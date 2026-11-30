@@ -2176,6 +2176,42 @@ JOBS.update(NAV_JOBS)
 JOBS.update(CHIP_JOBS)
 RELICS = ['ember-ring', 'flame-feather', 'lava-heart', 'frost-horn', 'snow-crystal', 'ice-lantern', 'golden-acorn', 'lucky-coin', 'beaver-crown', 'shard'] + list(RELIC_JOBS_V3) + list(RELIC_JOBS_V4)
 
+
+
+# ── UI 단추 셋 (2026-11-30, 사용자: 아이콘 콘셉트 "a와 c 섞어서 모두 수정") — ui/content-icons ui-back · ui-pointer · ui-close 가
+# 10월 나무 · 도토리 테 생성 그림이라 남색 UI 에서 혼자 갈색으로 튀었다. A(셀 스티커) 규칙: 물건 하나 · 굵은 잉크 · 조립의 흰 스티커 테
+def u_back(_):   # 뒤로 — 노란 U자 화살표(왼쪽을 가리킨다)
+    C.FACET = 0
+    gold = m('uback', '#ffc83a')
+    pts = []
+    for i in range(13):
+        a = math.radians(-90 + i * 15)   # 오른쪽 반원(아래 → 위)
+        pts.append(Vector((0.12 + 0.36 * math.cos(a), 0, 0.02 + 0.36 * math.sin(a))))
+    pts = [Vector((-0.2, 0, -0.34))] + pts + [Vector((-0.08, 0, 0.38))]
+    ob('ushaft', C.tube(pts, [0.12] * len(pts), seg=14), gold)
+    prism('uhead', [(-0.5, 0.38), (-0.06, 0.66), (-0.06, 0.1)][::-1], 0.26, gold, y=0.0)
+
+
+def u_pointer(_):   # 안내 손 — 비버 앞발(앞에서 본 발 · 발가락 넷 · 분홍 발바닥). 가리키는 손가락 하나는 열쇠처럼 읽혀 뺐다
+    C.FACET = 0
+    fur, pad = m('pfur', '#b8743a'), m('ppad', '#ff9ab0')
+    ob('palm', C.ellipsoid(Vector((0, 0, -0.16)), (0.42, 0.2, 0.36)), fur)
+    ob('pad', C.ellipsoid(Vector((0, -0.17, -0.2)), (0.22, 0.06, 0.18)), pad, O * 0.5)
+    for k, (x, z) in enumerate(((-0.36, 0.22), (-0.13, 0.36), (0.13, 0.36), (0.36, 0.22))):
+        ob(f'toe{k}', C.ellipsoid(Vector((x, 0, z)), (0.13, 0.15, 0.15)), fur)
+        ob(f'tpad{k}', C.ellipsoid(Vector((x, -0.12, z)), (0.07, 0.04, 0.07)), pad, O * 0.4)
+
+def u_close(_):   # 닫기 — 붉은 원판 + 흰 X
+    C.FACET = 0
+    ob('cdisc', C.tube([Vector((0, 0.08, 0)), Vector((0, -0.08, 0))], 0.62, seg=32), m('cdisc', '#e8453c'))
+    white = m('cx', '#ffffff')
+    for a in (45, -45):
+        ob(f'cx{a}', C.box(Vector((0, -0.14, 0)), (0.7, 0.08, 0.17), bevel=0.05, rot=Euler((0, math.radians(a), 0))), white, O * 0.6)
+
+
+UI_JOBS = {'ui2-back': (u_back, (-8, 4), 1.6), 'ui2-pointer': (u_pointer, (-10, 6), 1.6), 'ui2-close': (u_close, (-6, 4), 1.6)}
+JOBS.update(UI_JOBS)
+
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['relics', 'tree']
 names = []
 for a in argv:
@@ -2195,6 +2231,8 @@ for a in argv:
         names += list(NAV_JOBS)
     elif a == 'idle2':
         names += list(IDLE2_JOBS)
+    elif a == 'ui2':
+        names += list(UI_JOBS)
     elif a == 'pkg':
         names += list(PKG_JOBS)
     elif a == 'tree':

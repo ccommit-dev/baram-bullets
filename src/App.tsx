@@ -44,6 +44,7 @@ import "./ui/mypageTidy.css";   // 2026-11-23 마이페이지 — 초상 칸 채
 import "./ui/iconUnify.css";   // 2026-11-23 그림결 통일 — 빛 판 · 이벤트 상점 그림 틀에 스티커와 같은 남색 테 (맨 뒤)
 import "./ui/huntTidy.css";   // 2026-11-23 사냥터 읽기 — 피해 숫자 16px · 남색 외곽 · 치명 버프 빛 은은하게 (맨 뒤)
 import "./ui/dodgeForgeBlue.css";   // 2026-11-23 성문 방어 출발 화면 · 대장간 = 파란 그림결 — 남색 판 · 흰 칸 남색 테 · 칸 얼굴 (맨 뒤)
+import "./ui/medalTiles.css";   // 2026-11-30 스킬 · 퀘스트 칸 = 남색 메달(빛 판 네모 바탕 걷어냄) (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
