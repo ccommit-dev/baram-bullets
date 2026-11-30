@@ -191,7 +191,7 @@ POSES = {
 }
 
 
-def character(who, over, at, yaw, pose, idx):
+def character_beaverkit(who, over, at, yaw, pose, idx):   # 11-19 판 — 예전 통통한 비버 동료 키트(BEAT_KIT=beaver)
     cfg = dict(R.ALLIES[who], **over)
     cfg = A2.swap_hands(cfg)
     rig = BV.build(f'{who}{idx}', cfg)
@@ -201,6 +201,58 @@ def character(who, over, at, yaw, pose, idx):
     rig.arm.location = Vector(at)
     return rig
 
+
+# 지금 동료 몸(2026-11-30, 사용자 추천 2번 "비트 표지를 지금 캐릭터로") — 동료가 KayKit 몸 + 주인공과 같은 비버 머리(kaykit_allies.py, 다른 세션)로
+# 바뀌어 표지의 통통한 비버 키트와 얼굴 · 몸이 달랐다. 그 빌더를 그대로 불러 같은 동료를 세우고 자세는 KayKit 동작 한 장면으로 잡는다.
+_KK = None
+COVER_K = 1.4   # 표지는 캐릭터가 높이의 절반 넘게 — 전투 시트 키(K.H)보다 크게
+KK_POSE = {'idle': ('Idle_A', 0.2), 'cheer': ('Cheering', 0.45), 'wave': ('Waving', 0.4), 'point': ('Ranged_Magic_Raise', 0.55)}
+
+
+def _kk():
+    global _KK
+    if _KK is None:
+        saved = sys.argv
+        sys.argv = [saved[0], '--']   # kaykit_allies 는 불러올 때 argv 의 동료를 렌더한다 — 빈 목록으로 비켜 간다
+        import kaykit_allies as K
+        sys.argv = saved
+        K.load_actions()
+        for o in K._import(os.path.join(K.ANIMS, 'Rig_Medium_Simulation.glb')):   # 환호 · 손 흔들기
+            bpy.data.objects.remove(o, do_unlink=True)
+        _KK = K
+    return _KK
+
+
+def character(who, over, at, yaw, pose, idx):
+    if os.environ.get('BEAT_KIT') == 'beaver':
+        return character_beaverkit(who, over, at, yaw, pose, idx)
+    K = _kk()
+    arm, meshes, root, body = K.build(who)
+    name, frac = (K.plan(who)[3], 0.45) if pose == 'fight' else KK_POSE[pose]
+    K.set_action(arm, K.MOTION['idle'], 0.0)
+    lo, hi = K.bounds(body)
+    s = K.H * COVER_K / (hi.z - lo.z)
+    root.scale = tuple(v * s for v in root.scale)
+    bpy.context.view_layer.update()
+    lo, hi = K.bounds(body)
+    root.location = root.location - Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+    piv = bpy.data.objects.new(f'cover_piv{idx}', None)
+    bpy.context.scene.collection.objects.link(piv)
+    root.parent = piv
+    piv.rotation_euler = (0, 0, math.radians(yaw))
+    piv.location = Vector(at)
+    K.set_action(arm, name, frac)
+    bpy.context.view_layer.update()
+    for o in [m for m in meshes if not m.modifiers.get('outline')]:
+        sc = o.matrix_world.to_scale()
+        C.add_outline(o, BV.OUT / max(1e-6, (abs(sc.x) + abs(sc.y) + abs(sc.z)) / 3))
+    # 두 번째 동료를 불러오면 같은 이름 메시에 .001 이 붙어 빌더가 몸(_Body)을 못 찾았다 — 세운 뒤 이름을 비켜 준다
+    stack = [piv]
+    while stack:
+        o = stack.pop()
+        stack += list(o.children)
+        o.name = f'cover{idx}|{o.name}'
+    return arm
 
 # 곡마다 — 배경(위, 아래) · 동료 [(id, 덮을 cfg, (x, y, z), yaw, 자세)] · 소품 함수
 COVERS = {
@@ -254,8 +306,9 @@ def main():
     C.ortho_camera((0.0, 0.78), 2.2, elev_deg=6, dist=10)   # 화면 세로 −0.32 ~ 1.88 · 가로 ±1.1 — 캐릭터가 표지 높이의 절반 넘게
     rng = random.Random(sum(ord(c) * (i + 1) for i, c in enumerate(cid)))
     backdrop(*spec['bg'])
+    spread = 1.7 if len(spec['chars']) > 1 and os.environ.get('BEAT_KIT') != 'beaver' else 1.0   # 지금 동료 몸은 키가 커 둘이 서면 겹쳤다
     for i, (who, over, at, yaw, pose) in enumerate(spec['chars']):
-        character(who, over, at, yaw, pose, i)
+        character(who, over, (at[0] * spread, at[1], at[2]), yaw, pose, i)
     spec['props'](rng)
     if TOON.enabled():
         TOON.apply(bpy.context.scene)
