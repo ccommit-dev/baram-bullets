@@ -14,6 +14,10 @@
 받은 곳 https://quaternius.com/packs/ultimatemonsters.html (구글 드라이브 glTF 폴더 셋) → `art-gen/out/quaternius/{flying,blob,big}/glTF/` (저장소 밖). 렌더 `art-gen/blender/qt_monsters.py`(MODELS 가 게임 그림 id → 모델 짝).
 이전 Sketchfab 몬스터 여덟 · 상점 펫 넷은 이 묶음으로 바뀌어 아래 표에서 뺐다.
 
+## Quaternius — Ultimate Animated Animals (CC0, 2026-11-30 받음)
+
+탈것 넷(멧돼지 → 당나귀 · 사슴 · 늑대 · 비룡 → 백마)을 이 묶음으로 바꿨다 — 몬스터 · 펫(Ultimate Monsters)과 같은 작가 결. 받은 곳 https://quaternius.com/packs/ultimateanimatedanimals.html → art-gen/out/quaternius/animals/glTF (저장소 밖). 렌더 `art-gen/blender/qt_mounts.py`(안장 = 앞 · 뒤 어깨 가운데 등 꼭대기 · Torso 뼈, 높이는 ride_seat.SADDLE_POINT + 종 LIFT).
+
 ## Sketchfab 3D 모델 (2026-11-23 받음)
 
 모두 **CC BY 4.0**(작가 표기 · 상업 이용 허용)이다. 원본을 그대로 쓰지 않고 우리 셀 그림체(평면 음영 · 잉크 외곽선 · 테두리빛)로 다시 렌더했다 — CC BY 의 "변경 표시" 요건.

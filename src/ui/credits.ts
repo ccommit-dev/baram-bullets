@@ -8,6 +8,7 @@ export type ModelCredit = { title: string; author: string; url: string; use: str
 export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   // 몬스터 · 대장 · 펫 전부(2026-11-25, 사용자: "새로운 리소스들로 풍 균일하게") — 한 작가 50종 묶음(CC0, 표기는 의무 아님 · 감사 표기). 렌더 art-gen/blender/qt_monsters.py
   { title: "Ultimate Monsters", author: "Quaternius", url: "https://quaternius.com/packs/ultimatemonsters.html", use: "몬스터 · 대장 · 펫 그림 전부 (CC0)" },
+  { title: "Ultimate Animated Animals", author: "Quaternius", url: "https://quaternius.com/packs/ultimateanimatedanimals.html", use: "탈것 넷 — 당나귀 · 사슴 · 늑대 · 백마 (CC0)" },
   // 동료 58명 · 동료 스킨(2026-11-30, 사용자: "동료리소스 실제 조금더 좋은걸로" → KayKit, "사람이 아닌 비버로") — 몸 · 옷 · 무기 · 동작은 KayKit, 머리는 주인공과 같은 비버(CC0, 감사 표기). 렌더 art-gen/blender/kaykit_allies.py
   { title: "Character Pack: Adventurers", author: "Kay Lousberg (KayKit)", url: "https://kaylousberg.itch.io/kaykit-adventurers", use: "동료 몸 · 옷 · 갑옷 · 무기 (CC0)" },
   { title: "Character Animations", author: "Kay Lousberg (KayKit)", url: "https://kaylousberg.itch.io/kaykit-character-animations", use: "동료 대기 · 걷기 · 공격 · 피격 동작 (CC0)" },
