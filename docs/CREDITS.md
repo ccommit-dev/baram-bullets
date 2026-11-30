@@ -2,6 +2,12 @@
 
 게임 안에서는 설정 → 더 보기 → **외부 그림 크레딧**에서 볼 수 있다(`src/ui/credits.ts` — 이 문서와 같이 고친다).
 
+## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)
+
+동료 58명과 동료 스킨의 몸 · 옷 · 갑옷 · 무기 · 동작을 Kay Lousberg 의 KayKit 두 묶음으로 바꿨다 — 사용자 "동료리소스 실제 조금더 좋은걸로" → KayKit, 이어서 "사람이 아닌 비버로 · 주인공 캐릭터 풍이랑 맞게".
+사람 머리는 주인공과 같은 로우 폴리 비버 머리(art-gen/blender/lib/beaver.py)로 바꾸고, 살색은 동료 털색, 옷 색은 속성(스킨은 테마 — 옷과 쇠까지) 색, 모자는 동료 자기 모자(로스터)로 씌운다. 상점 동료 넷(토끼 · 오리 · 다람쥐 · 고양이)은 동물 옷 두건 · 꼬리 · 앞발 장갑(art-gen/blender/lib/suit_kit.py)을 씌운다.
+받은 곳 https://kaylousberg.itch.io/kaykit-adventurers (Free 2.0) · https://kaylousberg.itch.io/kaykit-character-animations (Free 1.1) → `art-gen/out/kaykit/` (저장소 밖). 렌더 `art-gen/blender/kaykit_allies.py`, 동료 표 `node scripts/kaykit-ally-table.mjs`.
+
 ## Quaternius — Ultimate Monsters (CC0, 2026-11-25 받음)
 
 몬스터 · 대장 · 펫 그림 전부를 이 한 묶음(50종, 같은 팔레트 · 같은 비율 · 대기/공격/피격 동작 포함)으로 바꿨다 — 사용자 "새로운 리소스들로 풍 균일하게". 여러 작가 모델을 섞을 때 그림결이 갈렸다.

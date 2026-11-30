@@ -35,7 +35,7 @@ const NEW_ALLY_KEYS = [...rosterExt.matchAll(/^    '([a-z0-9_-]+)': dict\(/gm)].
 // Sketchfab 몬스터(2026-11-23, art-gen/blender/sketchfab_monsters.py) — roster.py 밖 렌더. meta.source === "sketchfab" 인 b3d2 폴더를 몬스터로 더한다
 // 상점 펫(pet-cat · pet-fox · pet-penguin · pet-frog, 2026-11-24)도 같은 렌더라 sf- 말고 pet- 도 받는다(roster.py 의 pet-* 는 source 가 없어 안 겹친다)
 // 상점 전용 동료(2026-11-24) — 같은 렌더(sketchfab_monsters.py kind='ally'), meta.kind === "ally" 인 폴더. 동료 시트 배치로 · 오른쪽을 보게 뒤집는다
-const SKETCHFAB_ALLIES = existsSync(SRC) ? readdirSync(SRC).filter((d) => existsSync(`${SRC}/${d}/meta.json`) && (() => { const m = JSON.parse(readFileSync(`${SRC}/${d}/meta.json`, "utf8")); return m.source === "sketchfab" && m.kind === "ally"; })()) : [];
+const SKETCHFAB_ALLIES = existsSync(SRC) ? readdirSync(SRC).filter((d) => existsSync(`${SRC}/${d}/meta.json`) && (() => { const m = JSON.parse(readFileSync(`${SRC}/${d}/meta.json`, "utf8")); return (m.source === "sketchfab" && m.kind === "ally") || m.source === "kaykit"; })()) : [];   // KayKit 동료(2026-11-30, kaykit_allies.py)도 같은 길 — 왼쪽을 보게 굽고 칸마다 뒤집는다
 const SKETCHFAB_MONSTERS = existsSync(SRC) ? readdirSync(SRC).filter((d) => /^(sf|pet)-/.test(d) && existsSync(`${SRC}/${d}/meta.json`) && JSON.parse(readFileSync(`${SRC}/${d}/meta.json`, "utf8")).source === "sketchfab") : [];
 const ALLIES = [...keysOf("ALLIES"), ...NEW_ALLY_KEYS], SKINS = keysOf("SKINS"), MONSTERS = [...keysOf("MONSTERS"), ...SKETCHFAB_MONSTERS];
 const blank = (w, h) => ({ create: { width: Math.round(w), height: Math.round(h), channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
@@ -122,6 +122,7 @@ const UNIT = 1024 / RS / 2.3;   // 렌더 해상도에서 캐릭터 1단위(도�
   let kB = K;
   const beavers = {};
   for (const id of [...ALLIES, ...SKINS]) {
+    if (SKETCHFAB_ALLIES.includes(id)) continue;   // 받은 모델로 바꾼 동료(KayKit)는 아래 뒤집는 줄에서 — 비버 배율 계산에 섞지 않는다
     const c = await load(id); if (!c) continue;
     beavers[id] = c;
     kB = Math.min(kB, fitScale(allFrames(c), K, CW, CH, CW / 2, CH * A.feet, 3));
@@ -134,28 +135,40 @@ const UNIT = 1024 / RS / 2.3;   // 렌더 해상도에서 캐릭터 1단위(도�
     if (!want(id)) continue;
     await grid(c, A, kB, `${PUB}/allies/${id}.webp`);
     done.allies.push(id);
-    // 초상·스킨 썸네일·아틀라스 행도 새 렌더로 — 2판은 주 무기를 왼손(적 쪽)에 쥐어 1판 그림과 손이 다르다(파티 목록과 전투가 같은 그림이게)
-    const cellOf = async (f) => sharp(blank(CW, CH)).composite(await cellOps(f, c.res, kB, 0, 0, CW, CH, CW / 2, CH * A.feet)).png().toBuffer();
-    const idle0 = await cellOf(c.actions.idle[0]);
     if (PX) { console.log("ally", id); continue; }
-    const portrait = `public/titans/generated/allies/${id}.png`;
-    if (existsSync(portrait)) await sharp(idle0).trim().png().toFile(portrait);
-    const thumb = `public/titans/generated/allies/skins/${id}.png`;
-    if (existsSync(thumb)) await sharp(idle0).resize(313, 239, { fit: "fill" }).png().toFile(thumb);
-    const cells = [c.actions.idle[0], c.actions.attack[1], c.actions.attack[4], c.actions.hit[0]];
-    const rowOps = [];
-    for (const [i, f] of cells.entries()) rowOps.push(...(await cellOps(f, c.res, kB, i * CW, 0, CW, CH, CW / 2, CH * A.feet)));
-    const rowPng = await sharp(await sharp(blank(CW * 4, CH)).composite(rowOps).png().toBuffer()).resize(1254, 239, { fit: "fill" }).png().toBuffer();
-    if (SKINS.includes(id)) { mkdirSync("art-gen/skin-rows", { recursive: true }); await sharp(rowPng).toFile(`art-gen/skin-rows/${id}-row.png`); }
-    else { mkdirSync(`${SRC}/${id}`, { recursive: true }); await sharp(rowPng).toFile(`${SRC}/${id}/row.png`); }
+    await allyExtras(id, c, kB);
     console.log("ally", id);
   }
-  // 동료 아틀라스(기본 6 · 변형 12) 행 덮기 — 1판(assemble-b3d)과 같은 자리
+}
+
+/**
+ * 초상 · 스킨 썸네일 · 아틀라스 행도 새 렌더로 — 2판은 주 무기를 왼손(적 쪽)에 쥐어 1판 그림과 손이 다르다(파티 목록과 전투가 같은 그림이게).
+ * 비버 동료와 KayKit 동료(2026-11-30) 둘 다 — 상점 스킨 썸네일 · 이벤트 상품 · 공유 카드가 이 그림을 읽는다(전투 시트만 바꾸면 그 셋이 옛 몸으로 남는다)
+ */
+async function allyExtras(id, c, k) {
+  const A = LAYOUT.ally, [CW, CH] = A.cell;
+  const idle0 = await sharp(blank(CW, CH)).composite(await cellOps(c.actions.idle[0], c.res, k, 0, 0, CW, CH, CW / 2, CH * A.feet)).png().toBuffer();
+  const portrait = `public/titans/generated/allies/${id}.png`;
+  if (existsSync(portrait)) await sharp(idle0).trim().png().toFile(portrait);
+  const thumb = `public/titans/generated/allies/skins/${id}.png`;
+  if (existsSync(thumb)) await sharp(idle0).resize(313, 239, { fit: "fill" }).png().toFile(thumb);
+  const cells = [c.actions.idle[0], c.actions.attack[1], c.actions.attack[4], c.actions.hit[0]];
+  const rowOps = [];
+  for (const [i, f] of cells.entries()) rowOps.push(...(await cellOps(f, c.res, k, i * CW, 0, CW, CH, CW / 2, CH * A.feet)));
+  const rowPng = await sharp(await sharp(blank(CW * 4, CH)).composite(rowOps).png().toBuffer()).resize(1254, 239, { fit: "fill" }).png().toBuffer();
+  if (SKINS.includes(id)) { mkdirSync("art-gen/skin-rows", { recursive: true }); await sharp(rowPng).toFile(`art-gen/skin-rows/${id}-row.png`); }
+  else { mkdirSync(`${SRC}/${id}`, { recursive: true }); await sharp(rowPng).toFile(`${SRC}/${id}/row.png`); }
+}
+
+/** 동료 아틀라스(기본 6 · 변형 12 · 스킨 13) 행 덮기 — 1판(assemble-b3d)과 같은 자리(SpriteArt BASE_ROW · VARIANT_ROW · SKIN_ROW) */
+async function mergeAllyAtlases() {
   const BASE_ROW = { mia: 0, leon: 1, sera: 2, garen: 3, ari: 4, nox: 5 };
   const VARIANT_ROW = { pyro: 0, marina: 1, terra: 2, zephyr: 3, bronn: 4, iris: 5, cain: 6, sylph: 7, orion: 8, ember: 9, luna: 10, volt: 11 };
-  for (const [file, rowsOf] of PX ? [] : [["ally-animation-atlas-v1.png", BASE_ROW], ["ally-variant-atlas-v1.png", VARIANT_ROW]]) {
+  const SKIN_ROW = { "garen-magma": 0, "leon-frost": 1, "ari-blaze": 2, "nox-abyss": 3, "bronn-iron": 4, "iris-prism": 5, "cain-ash": 6, "sylph-dawn": 7, "orion-nova": 8, "ember-ruby": 9, "season-1": 10, "season-2": 11, "luna-eclipse": 12 };
+  const rowFile = (id) => (SKINS.includes(id) ? `art-gen/skin-rows/${id}-row.png` : `${SRC}/${id}/row.png`);
+  for (const [file, rowsOf] of PX ? [] : [["ally-animation-atlas-v1.png", BASE_ROW], ["ally-variant-atlas-v1.png", VARIANT_ROW], ["ally-skin-atlas-v1.png", SKIN_ROW]]) {
     const path = `public/titans/generated/allies/${file}`, ops = [];
-    for (const id of done.allies) if (rowsOf[id] !== undefined && existsSync(`${SRC}/${id}/row.png`)) ops.push({ input: readFileSync(`${SRC}/${id}/row.png`), left: 0, top: rowsOf[id] * 239 });
+    for (const id of done.allies) if (rowsOf[id] !== undefined && existsSync(rowFile(id))) ops.push({ input: readFileSync(rowFile(id)), left: 0, top: rowsOf[id] * 239 });
     if (!ops.length || !existsSync(path)) continue;
     const solid = await sharp({ create: { width: 1254, height: 239, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } }).png().toBuffer();
     const cleared = await sharp(path).composite(ops.map((o) => ({ input: solid, left: 0, top: o.top, blend: "dest-out" }))).png().toBuffer();
@@ -457,8 +470,10 @@ for (const id of SKETCHFAB_ALLIES) {
   const k = fitScale(mirrored, (CH * 0.655) / up0, CW, CH, px, py, 3, false);
   await grid(c, AL, k, `${PUB}/allies/${id}.webp`);
   done.allies.push(id);
+  if (!PX) await allyExtras(id, c, k);
   console.log("sketchfab ally", id, "k", k.toFixed(3));
 }
+await mergeAllyAtlases();
 
 if (!PX) {
   const path = "src/titans/animLayout.ts";
