@@ -22,6 +22,7 @@ from lib import toon as TOON
 import roster as R   # 동료마다 털색 · 모자(비버 그대로)
 
 PIXEL = os.environ.get('ART_STYLE', '') == 'pixel'
+FLAT = os.environ.get('KK_FLAT', '1') == '1'   # 12-01 A안: 몸 색판 평면 칠 + 외곽선 이음매 붙이기(KK_FLAT=0 이면 11-30 그대로)
 if PIXEL:
     RR.RES = int(os.environ.get('PIXEL_RES', '89'))
 OUT = os.environ.get('B3D2_OUT') or os.path.join(RR.ROOT, 'art-gen', 'out', 'b3d2-px' if PIXEL else 'b3d2')
@@ -211,8 +212,16 @@ def _skin_to_fur(meshes, fur, el_hue=None, k=1.0, theme=None):
                         v, sa = mx[cloth][:, None], sat[cloth][:, None]
                         rgb[cloth] = np.clip(v * (1 - sa * k) + v * sa * k * tgt[None, :], 0, 1)
                     shade = (mx / 0.97)[..., None]
+                    if FLAT:   # 털과 명도가 비슷한 갈색 가죽 · 천은 짙게 — 금빛 털 동료 몸이 옷과 한 덩어리로 보였다(12-01 A안)
+                        fv = float(fr.max())
+                        leather = (~skin) & (hue > 6) & (hue < 48) & (sat > 0.18) & (np.abs(mx - fv) < 0.3)
+                        rgb[leather] = np.clip(rgb[leather] * 0.62, 0, 1)
                     rgb[skin] = np.clip(fr[None, :] * shade[skin], 0, 1)
                     a[..., :3] = rgb
+                    if FLAT:   # 칸마다 위아래 그라데이션(KayKit 색판)을 한 색으로 — 셀 음영 위에서 줄무늬 · 얼룩으로 보였다(12-01 A안)
+                        bh = h // 4
+                        for r0 in range(0, h - bh + 1, bh):
+                            a[r0:r0 + bh, :, :3] = a[r0 + int(bh * 0.45), :, :3][None, :, :]
                     img.pixels.foreach_set(a.ravel())
                     img.pack()
                     done[key] = img
@@ -400,6 +409,8 @@ def render(ally_id):
     piv.rotation_euler = (0, 0, yaw)
     bpy.context.view_layer.update()
     for o in [m for m in meshes if not m.modifiers.get('outline')]:   # 비버와 같은 잉크 외곽선(굵기는 월드 단위 — 오브젝트 배율로 나눈다). 비버 머리 조각은 이미 있다
+        if FLAT and not o.modifiers.get('weld'):   # glTF 는 UV 이음매에서 꼭짓점을 가른다 — 붙이지 않으면 외곽선 껍질이 조각마다 떠서 너덜너덜했다(12-01 A안)
+            o.modifiers.new('weld', 'WELD').merge_threshold = 1e-4
         sc = o.matrix_world.to_scale()
         C.add_outline(o, BV.OUT / max(1e-6, (abs(sc.x) + abs(sc.y) + abs(sc.z)) / 3))
     scene = bpy.context.scene
