@@ -8,6 +8,14 @@
 사람 머리는 주인공과 같은 로우 폴리 비버 머리(art-gen/blender/lib/beaver.py)로 바꾸고, 살색은 동료 털색, 옷 색은 속성(스킨은 테마 — 옷과 쇠까지) 색, 모자는 동료 자기 모자(로스터)로 씌운다. 상점 동료 넷(토끼 · 오리 · 다람쥐 · 고양이)은 동물 옷 두건 · 꼬리 · 앞발 장갑(art-gen/blender/lib/suit_kit.py)을 씌운다.
 받은 곳 https://kaylousberg.itch.io/kaykit-adventurers (Free 2.0) · https://kaylousberg.itch.io/kaykit-character-animations (Free 1.1) → `art-gen/out/kaykit/` (저장소 밖). 렌더 `art-gen/blender/kaykit_allies.py`, 동료 표 `node scripts/kaykit-ally-table.mjs`.
 
+## Sketchfab — Dog Cartoon (CC BY 4.0, 2026-12-01 받음) · 동료 리트리버 머리
+
+동료 54명 · 동료 스킨 10종의 머리를 비버에서 리트리버로 바꿨다 — 사용자 "동료 리트리버 리소스 다운로드 수정". 몸 · 옷 · 무기 · 동작은 그대로 KayKit.
+원본 Miguexx24(@josmiguelsp2406) "Dog Cartoon" https://sketchfab.com/3d-models/dog-cartoon-2140e86988ea47d9b2958eef50de4e81 → `art-gen/out/sketchfab/dog-cartoon-retriever.glb` (저장소 밖).
+머리 · 늘어진 귀 · 코 · 꼬리 메시만 쓰고 몸 · 다리는 버렸다. 바꾼 것: 털색(동료 털 밝기 → 크림 · 금 · 붉은 금, 판타지 색 동료는 그대로), 귀 벌림 · 한 톤 짙게, 마름모 눈 → 주인공과 같은 흰자 눈, 크림 주둥이 · 혀 추가, 모자 · 투구는 개 머리 위로. 렌더 `art-gen/blender/lib/retriever_head.py`(kaykit_allies.py 가 부른다, `ALLY_HEAD=beaver` 면 11-30 비버 머리).
+상점 동료 넷(토끼 · 오리 · 다람쥐 · 고양이)은 동물 옷 동료라 그대로다.
+견준 뒤 뺀 후보: Poly Pizza "Golden Retriever"(Google Data Arts Team, CC BY) — 머리 · 몸이 한 덩어리 · 사실적 비율 · 눈 없음. Sketchfab 의 다른 리트리버는 사실적이거나 AI 생성 표기(Meshy 등)라 뺐다.
+
 ## Quaternius — Ultimate Monsters (CC0, 2026-11-25 받음)
 
 몬스터 · 대장 · 펫 그림 전부를 이 한 묶음(50종, 같은 팔레트 · 같은 비율 · 대기/공격/피격 동작 포함)으로 바꿨다 — 사용자 "새로운 리소스들로 풍 균일하게". 여러 작가 모델을 섞을 때 그림결이 갈렸다.

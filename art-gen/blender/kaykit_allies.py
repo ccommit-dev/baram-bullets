@@ -222,6 +222,10 @@ def _skin_to_fur(meshes, fur, el_hue=None, k=1.0, theme=None):
 def beaverize(ally_id, arm, meshes, char):
     base, cfg = ally_cfg(ally_id)
     tone = {k: cfg[k] for k in ('fur', 'light', 'dark') if k in cfg}
+    RET = os.environ.get('ALLY_HEAD', 'retriever') == 'retriever' and not cfg.get('suit')   # ALLY_HEAD=beaver 면 11-30 비버 머리
+    if RET:   # 리트리버 동료(12-01) — 털을 리트리버 털색으로(손 · 살 칸도 같이)
+        from lib import retriever_head as RH
+        tone = RH.tone_for(tone)
     arm.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     coll = bpy.context.scene.collection
@@ -264,6 +268,16 @@ def beaverize(ally_id, arm, meshes, char):
                 parts['tail'].remove(o)
                 bpy.data.objects.remove(o, do_unlink=True)
             tail = st
+    dog = None
+    if RET:   # 비버 머리 · 노 꼬리 대신 lib/retriever_head(Sketchfab CC BY) — 모자만 남긴다
+        for o in list(parts.get('head', [])) + tail:
+            if o in keep_head:
+                keep_head.remove(o)
+            bpy.data.objects.remove(o, do_unlink=True)
+        parts.pop('head', None)
+        parts.pop('tail', None)
+        tail = []
+        dog = RH.build(BV._mats(dict(tone)), coll, tone, C)
     for bone, objs in parts.items():   # 비버 몸 · 팔 · 다리는 버린다(KayKit 몸을 쓴다)
         if bone not in ('head', 'tail'):
             for o in objs:
@@ -287,6 +301,14 @@ def beaverize(ally_id, arm, meshes, char):
     for o in tail:
         o.matrix_world = Tt @ o.matrix_world
         _bone_keep(o, arm, 'hips')
+    if dog:
+        helmets = [m for m in meshes if m.name.endswith(HEADGEAR)]
+        RH.place(dog, hc, w, bhi.y, blo.z + 0.12, hats=list(keep_head), btop=Th @ (BV.HEAD_C + Vector((0, 0, BV.HEAD_R[2]))),
+                 helmets=helmets, htop=Vector((hc.x, hc.y, hi.z)))
+        for role, objs in dog.items():
+            for o in objs:
+                _bone_keep(o, arm, 'hips' if role == 'tail' else 'head')
+                (tail if role == 'tail' else keep_head).append(o)
     hue_, k_ = theme_tint(ally_id)
     _skin_to_fur(meshes, tone.get('fur', '#9a6640'), hue_, k_, skin_theme(ally_id))
     extra = []
