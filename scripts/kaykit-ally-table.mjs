@@ -12,6 +12,6 @@ writeFileSync(entry, `export * as allies from "${root}/src/titans/allies"; expor
 const out = join(dir, "b.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", logLevel: "error", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_COMMUNITY_URL": "undefined", "import.meta.env.MODE": '"production"', "import.meta.env.PROD": "true" } });
 const { allies, model } = await import(pathToFileURL(out).href);
-const rows = allies.ALLY_IDS.map((id) => ({ id, name: model.HEROES.find((h) => h.id === id)?.name, role: allies.ALLY_ROLE[id], el: allies.ALLY_ELEMENT[id], tier: allies.ALLY_RARITY[id] }));
+const rows = allies.ALLY_IDS.map((id) => ({ id, name: model.HEROES.find((h) => h.id === id)?.name, hue: model.HEROES.find((h) => h.id === id)?.hue, role: allies.ALLY_ROLE[id], el: allies.ALLY_ELEMENT[id], tier: allies.ALLY_RARITY[id] }));
 writeFileSync(process.argv[2] ?? `${root}/art-gen/out/kaykit/allies.json`, JSON.stringify(rows, null, 1));
 console.log(rows.length, JSON.stringify(rows.reduce((a, r) => ((a[r.role] = (a[r.role] || 0) + 1), a), {})));

@@ -73,6 +73,13 @@ NEW_ALLIES = {
     'cat': dict(GRAY, form=dict(ears='none', eyes='sharp', tail='none'), suit='cat', suit_extras=True, hat_color='#3c3870', suit_light='#f2e6d0', suit_accent='#ffd34d', role='melee'),   # 희귀 불 근접 — 밤고양이 옷 · 수염 · 방울 목걸이 · 큰 앞발 장갑(젤리) 냥냥 펀치
     'duck': dict(PALE, form=dict(ears='none', brows='fierce'), suit='duck', suit_extras=True, hat_color='#ffd84a', suit_light='#fff6d8', suit_accent='#3a7ad8', trim='#f2c232', weapon_r='sword', weapon_l='shield', weapon_l_color='#3a7ad8', role='tank'),   # 영웅 물 탱커 — 오리 옷 · 파란 방패 · 검
     'squirrel': dict(RUST, form=dict(ears='none', tail='none'), suit='squirrel', suit_extras=True, hat_color='#c8562a', suit_light='#fff0dc', suit_accent='#7a4a26', trim='#f2c232', weapon_l='slingshot', role='bow'),   # 영웅 흙 원거리 — 붉은 다람쥐 옷 · 말린 꼬리 · 두건 도토리 · 볼주머니 · 도토리 새총
+    # ── 견종 · 동물 동료 여섯 (2026-12-01, 사용자 "동료를 조금더 다양하게 추가") — 그림은 KayKit 몸 + lib/retriever_head 갈래(KIND). 비버 렌더 갈래는 없다 ──
+    'bao': dict(SNOW, role='tank', bare=True),                                  # 희귀 흙 탱커 — 판다 · 방패
+    'kong': dict(RUST, weapon_l='sword', role='melee'),             # 영웅 바람 근접 — 시바 · 한손검
+    'rocky': dict(GRAY, weapon_l='bow', role='bow'),                # 신화 불 원거리 — 너구리 · 큰 석궁
+    'coco': dict(RUST, role='tank', bare=True),                                 # 희귀 물 탱커(상점) — 코기 · 방패
+    'dot': dict(SNOW, role='healer'),                                # 영웅 물 치유(상점) — 달마시안 · 지팡이 · 책
+    'rex': dict(GOLDF, weapon_l='spear', role='melee', bare=True),             # 영웅 불 근접(상점) — 사자 · 대검 찌르기
 }
 
 # 주 무기를 weapon_l(적 쪽 손)에 바로 적은 줄은 색도 weapon_l_color 로 옮긴다(anim2.main_left 는 weapon_r 가 있을 때만 바꾼다)

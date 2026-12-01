@@ -19,6 +19,8 @@ export const NEW_ALLY_IDS = [
   "autumn",
   // 상점 전용(2026-11-24, 사용자: "sketchfab … 동료 · 캐릭터" → "상점 전용 동료") — 보석으로만(allies SHOP_ALLY_GEM_COST), 뽑기 풀 밖
   "bunny", "duck", "squirrel", "cat",
+  // 견종 · 동물 동료(2026-12-01, 사용자: "동료를 조금더 다양하게 추가" → 뽑기 · 상점 섞어서) — 뽑기 셋 · 상점 전용 셋
+  "bao", "kong", "rocky", "coco", "dot", "rex",
 ] as const;
 export type NewAllyId = (typeof NEW_ALLY_IDS)[number];
 
@@ -89,6 +91,14 @@ export const NEW_ALLIES: readonly NewAllyDef[] = [
   { id: "duck", name: "방패기사 덕", tier: "SR", role: "tank", element: "water", stage: 12, hue: 45, attackType: "방패 찌르기", attackInterval: 1.1, feature: "방패로 막고 검으로 찌른다", move: "방패 돌진", desc: "방패를 앞세워 몰아친다", fx: "slash", shop: true },
   { id: "squirrel", name: "도토리 다람쥐 레드", tier: "SR", role: "ranged", element: "earth", stage: 14, hue: 15, attackType: "도토리 던지기", attackInterval: 0.9, feature: "도토리를 연달아 던진다", move: "도토리 폭탄", desc: "도토리가 터진다", fx: "arrow", shop: true },
   { id: "autumn", name: "단풍 사냥꾼 오텀", tier: "UR", role: "ranged", element: "earth", stage: 16, hue: 22, attackType: "단풍 화살", attackInterval: 1.0, feature: "대장 사냥 — 대장에게 ×1.2 · 일반 몬스터 ×0.82", move: "낙엽 화살비", desc: "붉은 낙엽이 화살이 되어 대장에게 쏟아진다", fx: "arrow" },
+  // ── 견종 · 동물 동료 (2026-12-01) — 그림은 kaykit_allies + lib/retriever_head 갈래(판다 · 시바 · 너구리 · 코기 · 달마시안 · 사자).
+  //    뽑기 셋은 층으로 열린다(같은 등급 안에서 한 명당 확률만 조금 묽어진다). 상점 셋은 보석 전용(allies SHOP_ALLY_GEM_COST). 힘은 같은 층 · 같은 등급 곡선 그대로 ──
+  { id: "bao", name: "대나무 판다 바오", tier: "R", role: "tank", element: "earth", stage: 16, hue: 100, attackType: "대나무 방패", attackInterval: 1.45, feature: "대나무 방패로 받아친다", move: "대나무 방벽", desc: "대나무가 솟아 막아 준다" },
+  { id: "kong", name: "시바 검객 콩", tier: "SR", role: "melee", element: "wind", stage: 24, hue: 28, attackType: "바람 검", attackInterval: 0.9, feature: "바람처럼 빠른 칼질", move: "질풍 베기", desc: "바람을 가르는 연속 베기", fx: "slash" },
+  { id: "rocky", name: "불꽃 너구리 로키", tier: "UR", role: "ranged", element: "fire", stage: 30, hue: 18, attackType: "불꽃 석궁", attackInterval: 1.0, feature: "불꽃 화살을 연달아 쏜다", move: "불꽃 연사", desc: "불붙은 화살이 쏟아진다", fx: "arrow" },
+  { id: "coco", name: "코기 방패병 코코", tier: "R", role: "tank", element: "water", stage: 10, hue: 30, attackType: "방패 밀치기", attackInterval: 1.45, feature: "낮은 자세로 방패를 든다", move: "엉덩이 방패", desc: "방패를 앞세워 막는다", shop: true },
+  { id: "dot", name: "달마시안 물방울 도트", tier: "SR", role: "healer", element: "water", stage: 13, hue: 200, attackType: "물방울 지팡이", attackInterval: 1.25, feature: "물방울로 파티 기술을 서두른다", move: "물방울 소나기", desc: "시원한 물방울이 쏟아진다", fx: "halo", shop: true },
+  { id: "rex", name: "사자 왕자 렉스", tier: "SR", role: "melee", element: "fire", stage: 15, hue: 40, attackType: "왕자의 대검", attackInterval: 0.95, feature: "갈기를 휘날리며 찌른다", move: "사자후 찌르기", desc: "포효와 함께 대검을 내지른다", fx: "slash", shop: true },
 ];
 
 /** 등급 배율 — 같은 층 기준 힘 · 값 (기존 동료 곡선이 SR 쯤) */

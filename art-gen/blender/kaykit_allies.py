@@ -23,6 +23,7 @@ import roster as R   # 동료마다 털색 · 모자(비버 그대로)
 
 PIXEL = os.environ.get('ART_STYLE', '') == 'pixel'
 FLAT = os.environ.get('KK_FLAT', '1') == '1'   # 12-01 A안: 몸 색판 평면 칠 + 외곽선 이음매 붙이기(KK_FLAT=0 이면 11-30 그대로)
+VARY = os.environ.get('KK_VARY', '1') == '1'   # 12-01 다양화: 옷 색에 동료 고유 색 · 등급별 목수건 · 배낭 · 망토(KK_VARY=0 이면 이전 그대로)
 if PIXEL:
     RR.RES = int(os.environ.get('PIXEL_RES', '89'))
 OUT = os.environ.get('B3D2_OUT') or os.path.join(RR.ROOT, 'art-gen', 'out', 'b3d2-px' if PIXEL else 'b3d2')
@@ -60,6 +61,10 @@ def theme_tint(ally_id):
                 return h_ * 360.0, min(1.0, 0.25 + s_ * 1.2)
     base = ally_cfg(ally_id)[0]
     hue = HUE.get(TABLE.get(base, {}).get('el'))
+    own = TABLE.get(base, {}).get('hue')
+    if hue is not None and own is not None and VARY:   # 12-01 다양화: 속성색 쪽으로 동료 고유 색(게임 hue)을 35% — 같은 속성끼리 옷이 한 색이던 것을 조금씩 가른다
+        d = ((float(own) - hue + 540.0) % 360.0) - 180.0
+        hue = (hue + 0.35 * d) % 360.0
     return (hue, 1.0) if hue is not None else (None, 0.0)
 
 
@@ -228,13 +233,59 @@ def _skin_to_fur(meshes, fur, el_hue=None, k=1.0, theme=None):
                 n.image = done[key]
 
 
+def _props(ally_id, base, cfg, arm, meshes, coll, w, blo, bhi, char):
+    """12-01 다양화(사용자 "몸 · 옷 · 소품 다양화"): 인물 여섯에 동료 64명이라 몸이 겹친다 — 등급 · 역할로 등 · 목 소품을 가른다.
+    일반 · 희귀: KayKit 망토를 벗기고 근접 · 탱커 · 궁수는 목수건, 마법 · 치유 · 연주는 배낭. 영웅 이상은 망토 그대로(높은 등급 = 망토).
+    달마시안은 등급과 무관하게 빨간 목수건. 색은 동료 고유 색(게임 hue). 쉬는 자세 좌표로 짓고 가슴뼈에 붙인다"""
+    import colorsys as _cs
+    from lib import retriever_head as RH
+    tier = TABLE.get(base, {}).get('tier', 'N')
+    role = cfg.get('role', 'melee')
+    kind = RH.kind_of(base) if os.environ.get('ALLY_HEAD', 'retriever') == 'retriever' and not cfg.get('suit') else ''
+    low = tier in ('N', 'R')
+    if low:
+        for o in [m for m in meshes if m.name.endswith('_Cape')]:
+            meshes.remove(o)
+            bpy.data.objects.remove(o, do_unlink=True)
+    th = theme_tint(ally_id)[0]   # 옷 색 — 목수건은 그 반대쪽(+160°): 같은 색이면 옷에 묻혀 턱 밑 덩이로 보였다(2판 근접 확인)
+    hue = (th + 160.0) if th is not None else float(TABLE.get(base, {}).get('hue', 30))
+    r_, g_, b_ = _cs.hsv_to_rgb((hue % 360) / 360.0, 0.5, 0.8)   # KayKit 옷 채도에 맞춰 차분하게
+    col = '#%02x%02x%02x' % (int(r_ * 255), int(g_ * 255), int(b_ * 255))
+    if kind == 'dalmatian':
+        col = '#d8382e'
+    cx, cy = (blo.x + bhi.x) / 2, (blo.y + bhi.y) / 2
+    out = []
+    scarf = kind == 'dalmatian' or (low and (role in ('melee', 'tank') or char == 'Ranger'))
+    pack = low and not scarf
+    if scarf:   # 목수건 — 목 둘레 고리 + 가슴 앞 둥근 자락 + 옆 매듭. 첫 시험의 뾰족한 세모는 칸 크기에서 수정 · 칼날로 읽혔다(사용자 "어색하지 않은 아트톤")
+        m = C.principled(f'kk_scarf_{col}', col, rough=0.9, coat=0.0)
+        md = C.principled(f'kk_scarf_d_{col}', '#%02x%02x%02x' % tuple(int(int(col[k:k + 2], 16) * 0.78) for k in (1, 3, 5)), rough=0.9, coat=0.0)
+        z = bhi.z - 0.02 * w
+        ring = C.mesh_obj('kk_scarf_ring', C.torus(Vector((cx, cy, z)), 0.27 * w, 0.07 * w, seg=16, ring=6), m, coll, smooth=False)
+        flap = C.mesh_obj('kk_scarf_flap', C.ellipsoid((cx, blo.y + 0.05 * w, z - 0.1 * w), (0.17 * w, 0.05 * w, 0.13 * w), egg=-0.55, seg=10, rings=6), m, coll, smooth=False)
+        knot = C.mesh_obj('kk_scarf_knot', C.ellipsoid((cx + 0.19 * w, blo.y + 0.1 * w, z + 0.01 * w), (0.07 * w, 0.06 * w, 0.06 * w), seg=8, rings=6), md, coll, smooth=False)
+        out += [ring, flap, knot]
+    if pack:   # 배낭 — 등 뒤 가죽 가방 + 덮개 + 말린 담요
+        m = C.principled('kk_pack', '#8a5a32', rough=0.85, coat=0.0)
+        m2 = C.principled('kk_pack_flap', '#6a4224', rough=0.85, coat=0.0)
+        mb = C.principled(f'kk_roll_{col}', col, rough=0.9, coat=0.0)
+        zc = (blo.z + bhi.z) / 2 + 0.08 * w
+        y0 = bhi.y + 0.12 * w
+        out.append(C.mesh_obj('kk_pack', C.box((cx, y0, zc), (0.25 * w, 0.13 * w, 0.29 * w), bevel=0.04 * w), m, coll, smooth=False))
+        out.append(C.mesh_obj('kk_pack_flap', C.box((cx, y0 + 0.02 * w, zc + 0.22 * w), (0.26 * w, 0.14 * w, 0.09 * w), bevel=0.03 * w), m2, coll, smooth=False))
+        out.append(C.mesh_obj('kk_pack_roll', C.tube([(cx - 0.3 * w, y0, zc + 0.36 * w), (cx + 0.3 * w, y0, zc + 0.36 * w)], 0.09 * w, seg=8), mb, coll, smooth=False))
+    for o in out:
+        _bone_keep(o, arm, 'chest')
+    return out
+
+
 def beaverize(ally_id, arm, meshes, char):
     base, cfg = ally_cfg(ally_id)
     tone = {k: cfg[k] for k in ('fur', 'light', 'dark') if k in cfg}
     RET = os.environ.get('ALLY_HEAD', 'retriever') == 'retriever' and not cfg.get('suit')   # ALLY_HEAD=beaver 면 11-30 비버 머리
     if RET:   # 리트리버 동료(12-01) — 털을 리트리버 털색으로(손 · 살 칸도 같이)
         from lib import retriever_head as RH
-        tone = RH.tone_for(tone)
+        tone = RH.tone_for(tone, base)   # 갈래(견종 · 동물)마다 털색 — 12-01 2판
     arm.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     coll = bpy.context.scene.collection
@@ -247,7 +298,7 @@ def beaverize(ally_id, arm, meshes, char):
         meshes.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
     own_hat = cfg.get('hat') and not cfg.get('suit')
-    if own_hat or cfg.get('suit'):   # 동료 자기 모자(로스터) · 동물 옷 두건이 있으면 KayKit 투구 · 모자는 뺀다 — 인물 여섯에 58명이라 머리 장식이 동료를 가른다
+    if own_hat or cfg.get('suit') or cfg.get('bare'):   # bare — 12-01 새 동료: KayKit 투구 · 곰 모자가 동물 얼굴 · 갈기를 덮었다   # 동료 자기 모자(로스터) · 동물 옷 두건이 있으면 KayKit 투구 · 모자는 뺀다 — 인물 여섯에 58명이라 머리 장식이 동료를 가른다
         for o in [m for m in meshes if m.name.endswith(HEADGEAR)]:
             meshes.remove(o)
             bpy.data.objects.remove(o, do_unlink=True)
@@ -286,7 +337,7 @@ def beaverize(ally_id, arm, meshes, char):
         parts.pop('head', None)
         parts.pop('tail', None)
         tail = []
-        dog = RH.build(BV._mats(dict(tone)), coll, tone, C)
+        dog = RH.build(BV._mats(dict(tone)), coll, tone, C, base=base)
     for bone, objs in parts.items():   # 비버 몸 · 팔 · 다리는 버린다(KayKit 몸을 쓴다)
         if bone not in ('head', 'tail'):
             for o in objs:
@@ -333,6 +384,8 @@ def beaverize(ally_id, arm, meshes, char):
             ring2 = C.mesh_obj('aura_ring2', C.torus(Vector((0, 0, 0.05)), 0.8, 0.025, seg=48), BV._accent('aura2', col, emit=col, es=2.6), coll)
             _bone_keep(ring2, arm, 'root')
             extra.append(ring2)
+    if VARY:
+        extra += _props(ally_id, base, cfg, arm, meshes, coll, w, blo, bhi, char)
     arm.data.pose_position = 'POSE'
     bpy.context.view_layer.update()
     return keep_head + tail + extra
@@ -408,7 +461,8 @@ def render(ally_id):
     root.parent = piv
     piv.rotation_euler = (0, 0, yaw)
     bpy.context.view_layer.update()
-    for o in [m for m in meshes if not m.modifiers.get('outline')]:   # 비버와 같은 잉크 외곽선(굵기는 월드 단위 — 오브젝트 배율로 나눈다). 비버 머리 조각은 이미 있다
+    noink = [t for t in os.environ.get('KK_NOINK', '').split(',') if t]   # 진단용 — 이름에 이 글자가 든 조각은 외곽선을 두르지 않는다
+    for o in [m for m in meshes if not m.modifiers.get('outline') and not any(t in m.name for t in noink)]:   # 비버와 같은 잉크 외곽선(굵기는 월드 단위 — 오브젝트 배율로 나눈다). 비버 머리 조각은 이미 있다
         if FLAT and not o.modifiers.get('weld'):   # glTF 는 UV 이음매에서 꼭짓점을 가른다 — 붙이지 않으면 외곽선 껍질이 조각마다 떠서 너덜너덜했다(12-01 A안)
             o.modifiers.new('weld', 'WELD').merge_threshold = 1e-4
         sc = o.matrix_world.to_scale()
