@@ -34,12 +34,35 @@ function iconFinish(name) {
   return null;
 }
 
+// 합성 등급 그림(set-…-2 · -3) 자리 맞춤 (2026-11-30 장비 파츠 2판) — 등급 그림을 따로 잘라 맞추면 날개가 칸을 넓혀 물건이 기본보다 작아졌다
+// (신화 면적이 견갑 0.73 · 갑옷 0.74배). 기본 그림의 물건 상자로 같은 배율 · 같은 자리에 놓고, 덧붙인 장식은 칸 여백까지만 보인다.
+// TIER_CAM = gear_icons.py 등급 그림 카메라 배율(기본 대비) · TIER_GROW = 기본 물건 대비 크기(신화는 조금 크게)
+const TIER_CAM = { 2: 1.0, 3: 1.25 }, TIER_GROW = { 2: 1.0, 3: 1.06 };
+async function tierCanvas(src, base, step, W, H) {
+  const { info: bi } = await sharp(base).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+  const bx = -bi.trimOffsetLeft, by = -bi.trimOffsetTop, bw = bi.width, bh = bi.height;
+  const fs = Math.min((W * (1 - 2 * PAD)) / bw, (H * (1 - 2 * PAD)) / bh) * TIER_GROW[step];
+  const sm = await sharp(src).metadata();
+  const k = fs * TIER_CAM[step];   // 등급 그림 픽셀 → 칸 픽셀(넓게 찍어 물건이 카메라 배율만큼 작게 나왔으니 그만큼 키운다)
+  // 기본 물건 가운데 = 렌더 가운데 기준 같은 상대 자리(두 카메라 모두 원점 정렬)
+  const cx = sm.width / 2 + (bx + bw / 2 - sm.width / 2) / TIER_CAM[step], cy = sm.height / 2 + (by + bh / 2 - sm.height / 2) / TIER_CAM[step];
+  const RW = Math.round(sm.width * k), RH = Math.round(sm.height * k), pad = Math.max(W, H);
+  const big = await sharp(src).resize(RW, RH, { kernel: PX ? "nearest" : "lanczos3" }).extend({ top: pad, bottom: pad, left: pad, right: pad, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+  return sharp(big).extract({ left: Math.round(pad + cx * k - W / 2), top: Math.round(pad + cy * k - H / 2), width: W, height: H }).png().toBuffer();
+}
+
 async function place(src, dst, finish = null) {
   const meta = existsSync(dst) ? await sharp(dst).metadata() : existsSync(dst.replace(GEAR, "public/titans/gear")) ? await sharp(dst.replace(GEAR, "public/titans/gear")).metadata() : { width: 512, height: 512 };   // 도트는 셀 그림과 같은 크기
   const W = meta.width, H = meta.height;
-  const trimmed = await sharp(src).trim({ threshold: 1 }).png().toBuffer();
-  const fit = await sharp(trimmed).resize(Math.round(W * (1 - 2 * PAD)), Math.round(H * (1 - 2 * PAD)), { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: PX ? "nearest" : "lanczos3" }).png().toBuffer();
-  let img = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: fit, gravity: "center" }]).png().toBuffer();
+  const tm = src.match(/\/(set-[a-z]+-[a-z]+)-([23])\.png$/);
+  const baseSrc = tm ? src.replace(/-[23]\.png$/, ".png") : null;
+  let img;
+  if (tm && existsSync(baseSrc)) img = await tierCanvas(src, baseSrc, +tm[2], W, H);
+  else {
+    const trimmed = await sharp(src).trim({ threshold: 1 }).png().toBuffer();
+    const fit = await sharp(trimmed).resize(Math.round(W * (1 - 2 * PAD)), Math.round(H * (1 - 2 * PAD)), { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: PX ? "nearest" : "lanczos3" }).png().toBuffer();
+    img = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: fit, gravity: "center" }]).png().toBuffer();
+  }
   if (finish) {
     img = await sticker(img, { width: Math.round((6 * W) / 256) });   // 유물과 같은 굵기(256² 에 6px)
     if (finish.pop) img = await popRelicIcon(img, finish.pop[0], finish.pop[1]);
