@@ -23,6 +23,16 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Cactus | Pack", author: "YadroGames", url: "https://sketchfab.com/3d-models/cactus-pack-588596f1601d48e6ad4cb24b31c3f33c", use: "사냥터 바닥 선인장(폐허)" },
   // 보석 주인공 캐릭터(2026-11-25, art-gen/blender/lib/sf_rig.py · render_anim2 char@fox — 비버 자세 값을 여우 뼈에 옮겨 렌더)
   { title: "Cartoon Character", author: "MartinDL", url: "https://sketchfab.com/3d-models/cartoon-character-c951392387944060966ac6e8e5cfd2e3", use: "주인공 캐릭터 '여우 모험가'" },
+  // 세트 장비 아이콘(2026-12-01, 사용자: "리소스 자체가 퀄이 높아져야해" → 받은 모델 고해상도) — 부위로 떼어 계열색 · 등급 재질로 다시 칠했다. 렌더 art-gen/blender/gear_sf.py
+  { title: "Modular Medieval Armor", author: "Jhon Panesso", url: "https://sketchfab.com/3d-models/modular-medieval-armor-f4156f249ea34c19afb57519f6b032af", use: "기사 세트 투구 · 흉갑 · 견갑 · 건틀릿 · 장화" },
+  { title: "Fantasy scaled armor", author: "nordwar", url: "https://sketchfab.com/3d-models/fantasy-scaled-armor-c592ef6e41b346bca2e7de9109388276", use: "창기병 세트 비늘 투구 · 갑옷 · 견갑 · 팔토시 · 장화" },
+  { title: "Golden Dragon Barbute 1.0", author: "Joan LP", url: "https://sketchfab.com/3d-models/golden-dragon-barbute-10-2447991caa0c456ead38917216189252", use: "창기병 세트 신화 투구" },
+  { title: "4 Piece Leather Armor - MetaHuman (rigged)", author: "DevonLux", url: "https://sketchfab.com/3d-models/4-piece-leather-armor-metahuman-rigged-4c10a03dbf3a440c943d383d664248c1", use: "숲 사수 세트 가죽 갑옷 · 견갑 · 장화" },
+  { title: "Leather Arm Guard with Support", author: "Multipainkiller Studio", url: "https://sketchfab.com/3d-models/leather-arm-guard-with-support-2ceaf152c27243c99b2c79da3c5115cb", use: "숲 사수 세트 장갑(팔 보호대)" },
+  { title: "Wizard Robe and Hood", author: "K3DDesign", url: "https://sketchfab.com/3d-models/wizard-robe-and-hood-54823215e293428d8797086bf0cc4b9c", use: "현자 세트 로브 · 견갑, 숲 사수 세트 두건" },
+  { title: "Wizard's Hat", author: "Incg5764", url: "https://sketchfab.com/3d-models/wizards-hat-8a9905ccc8a441cb8de17615812ceb50", use: "현자 세트 모자" },
+  { title: "Arcane bracer", author: "Hobu", url: "https://sketchfab.com/3d-models/arcane-bracer-cc440a49df3c498287c70a8020e3225a", use: "현자 세트 장갑" },
+  { title: "Lowpoly PBR Knight Armour", author: "soidev", url: "https://sketchfab.com/3d-models/lowpoly-pbr-knight-armour-7e8485a272784e6cb3b5bda68ff319fa", use: "현자 세트 신발" },
 ];
 
 export const CREDIT_LICENSE = "CC BY 4.0(Quaternius · KayKit 는 CC0) — 우리 그림체(셀 음영 · 외곽선)로 다시 렌더해 바꿨다";

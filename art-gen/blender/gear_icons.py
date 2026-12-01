@@ -511,7 +511,7 @@ def torso(mat_, top=0.6, bot=-0.62, prof=((0.0, 0.47), (0.3, 0.37), (0.62, 0.47)
 def set_armor(k):
     S = SETS[k]
     if os.environ.get('GEAR_V1_ARMOR') != '1':   # 2026-11-30 2판 — 몸통 실루엣(넷 모두). 옛 달걀 몸통은 GEAR_V1_ARMOR=1
-        return set_armor_v2(k)
+        return set_armor_v3(k)
     ob('neck', C.ellipsoid(Vector((0, -0.04, 0.58)), (0.2, 0.15, 0.06)), m('dark', '#2a1a12', rough=0.9), 0)
     if k == 'sword':   # 판금 흉갑 — 큰 어깨받이 · 금 십자
         ob('chest', C.ellipsoid(Vector((0, 0, 0)), (0.5, 0.32, 0.62), egg=-0.22), metal_m(S['metal']))
@@ -553,64 +553,132 @@ def set_armor(k):
             ob(f'sleeve{sx}', C.ellipsoid(Vector((sx * 0.5, 0, 0.26)), (0.17, 0.2, 0.3), rot=Euler((0, sx * 0.4, 0))), m('sl', S['dark'], rough=0.85))
 
 
-def set_armor_v2(k):
-    """갑옷 2판(2026-11-30, 사용자 우선순위 ④ 장비 파츠) — 입은 모습(hero_gear.armor)과 같은 물건을 웃옷 실루엣으로.
-    창 = 강철 비늘 흉갑 + 파란 앞자락 + 허리 띠 둘(입은 모습의 고리 줄) · 활 = 초록 웃옷 + 화살통 끈 + 가죽 띠 · 금 버클 + 어깨 너머 화살 깃"""
+# ── 계열 특화 3판 (2026-12-01, 사용자: "장비들이 전반적으로 특색이 없고 너무 비슷비슷 — 계열별로 특화되게") ──
+# 색만 다르고 모양이 같으면 칸 크기에서 네 세트가 한 덩어리로 보였다. 실루엣과 무늬부터 계열마다 가른다:
+#   검 = 기사 — 둥글고 묵직한 판금 · 진홍 겉옷 · 금 십자 · 징
+#   창 = 창기병 — 날렵하고 뾰족 · 푸른 강철 · 뒤로 젖힌 지느러미 날 · V 무늬 · 창끝 문장
+#   활 = 숲 사수 — 부드러운 가죽 · 털 · 잎 · 깃털 · 한쪽만 걸친 망토(비대칭) · 화살통
+#   지팡이 = 현자 — 흘러내리는 천 · 높은 뾰족 깃 · 종 소매 · 초승달 · 떠 있는 구슬
+
+
+def _basis(d, face=(0, -1, 0)):
+    z = Vector(d).normalized()
+    h = Vector(face).normalized()
+    if abs(h.dot(z)) > 0.95:
+        h = Vector((0, 0, 1)) if abs(z.z) < 0.9 else Vector((1, 0, 0))
+    x = h.cross(z).normalized()
+    y = z.cross(x).normalized()
+    return x, y, z
+
+
+def _place(bm, base, d, face=(0, -1, 0), sy=1.0):
+    x, y, z = _basis(d, face)
+    for v in bm.verts:
+        p = v.co.copy()
+        v.co = Vector(base) + x * p.x + y * (p.y * sy) + z * p.z
+    return bm
+
+
+def blade(name, base, d, L, w, th, mat_, face=(0, -1, 0), outline=O * 0.7):
+    """납작한 날(마름모 단면 뿔) — base 에서 d 쪽으로 길이 L, 넓은 면이 face 쪽"""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=w, radius2=0.0, depth=L)
+    for v in bm.verts:
+        v.co.z += L / 2
+    return ob(name, _place(bm, base, d, face, th / w), mat_, outline)
+
+
+def leaf(name, base, d, L, w, mat_, face=(0, -1, 0), th=0.03, outline=O * 0.6):
+    """잎 · 깃 — 양끝이 뾰족한 납작 타원"""
+    return ob(name, _place(C.ellipsoid(Vector((0, 0, L / 2)), (w, th, L / 2)), base, d, face), mat_, outline)
+
+
+def fan(prefix, base, d, n, L, w, th, mats, spread=0.32, face=(0, -1, 0), shrink=0.14):
+    """부채꼴 날 n 개 — d 를 face 축으로 돌려 펼친다(가운데가 가장 길다)"""
+    x, y, z = _basis(d, face)
+    for i in range(n):
+        a = (i - (n - 1) / 2) * spread
+        di = z * math.cos(a) + x * math.sin(a)
+        Li = L * (1 - shrink * abs(i - (n - 1) / 2))
+        blade(f'{prefix}{i}', base, di, Li, w, th, mats[i % len(mats)], face)
+
+
+def crescent(name, c, R, r, mat_, a0=150, a1=390):
+    """초승달 — 가운데가 굵고 끝이 가는 호(앞 −Y 를 본다)"""
+    pts = [Vector(c) + Vector((R * math.cos(math.radians(a)), 0, R * math.sin(math.radians(a)))) for a in [a0 + (a1 - a0) * q / 20 for q in range(21)]]
+    return ob(name, C.tube(pts, interp([0.01, r, r * 1.15, r, 0.01], len(pts)), seg=8), mat_, O * 0.6)
+
+
+def star(prefix, c, R, mat_, face=(0, -1, 0)):
+    """다섯 갈래 별 — 가운데 구슬 + 날 다섯"""
+    x, y, z = _basis((0, 0, 1), face)
+    for i in range(5):
+        a = math.radians(90 + 72 * i)
+        d = x * math.cos(a) + z * math.sin(a)
+        blade(f'{prefix}{i}', Vector(c), d, R, R * 0.38, R * 0.12, mat_, face, O * 0.4)
+    ob(f'{prefix}c', C.ellipsoid(Vector(c), (R * 0.32, R * 0.2, R * 0.32)), mat_, O * 0.4)
+
+
+def set_armor_v3(k):
     S = SETS[k]
     ob('neck', C.ellipsoid(Vector((0, -0.02, 0.6)), (0.17, 0.12, 0.05)), m('dark', '#1c1a22', rough=0.95), 0)
-    if k == 'spear':
-        torso(metal_m(S['metal']))
-        for sx in (-1, 1):   # 어깨 덮개 — 몸통 위 양옆 반구 + 테(갑옷으로 읽히는 첫 단서)
-            cap = C.ellipsoid(Vector((sx * 0.5, 0.0, 0.42)), (0.22, 0.24, 0.17), rot=Euler((0, sx * 0.45, 0)))
-            ob(f'pad{sx}', cap, metal_m(S['metal']))
-            ob(f'padrim{sx}', C.torus(Vector((sx * 0.5, 0.0, 0.37)), 0.21, 0.035, rot=Euler((0, sx * 0.45, 0))), metal_m(S['trim']), O * 0.6)
-        ob('collar', C.torus(Vector((0, -0.02, 0.56)), 0.2, 0.05), metal_m(S['trim']), O * 0.7)
-        for j, z in enumerate((0.02, -0.16)):   # 허리 비늘 띠 — 앞쪽 호만(둥근 고리를 두르면 용수철로 보였다)
-            r = 0.385 + 0.02 * j
-            arc = [Vector((math.sin(u) * r * 1.02, -math.cos(u) * 0.27, z)) for u in [math.radians(-80 + 160 * q / 12) for q in range(13)]]
-            ob(f'lame{j}', C.tube(arc, 0.05, seg=6), metal_m(S['trim'] if j == 0 else S['metal']), O * 0.5)
-        ob('tabard', C.box(Vector((0, -0.29, -0.3)), (0.32, 0.04, 0.66)), m('tabard', S['main']))
-        ob('tabhem', C.box(Vector((0, -0.31, -0.62)), (0.34, 0.045, 0.05)), metal_m(S['trim']), O * 0.5)
-        ob('emblem', C.cone(Vector((0, -0.33, 0.12)), 0.11, 0.0, 0.26, seg=4, rot=Euler((math.radians(-90), 0, 0))), metal_m(S['trim']), O * 0.6)   # 창끝 문장
-        ob('emb2', C.ellipsoid(Vector((0, -0.32, 0.26)), (0.1, 0.035, 0.1)), m('embl', S['main']), O * 0.4)
-    elif k == 'sword':   # 판금 흉갑 — 진홍 어깨받이 · 금 십자 · 진홍 허리띠(입은 모습)
-        torso(metal_m(S['metal']))
+    if k == 'sword':   # 기사 판금 — 넓고 묵직한 몸통 · 둥근 진홍 어깨받이 + 징 · 진홍 겉옷에 큰 금 십자
+        torso(metal_m(S['metal']), prof=((0.0, 0.52), (0.3, 0.44), (0.62, 0.54), (0.86, 0.6), (1.0, 0.27)), depth=((0.0, 0.3), (0.4, 0.28), (0.8, 0.34), (1.0, 0.22)))
         for sx in (-1, 1):
-            ob(f'pad{sx}', C.ellipsoid(Vector((sx * 0.5, 0.0, 0.42)), (0.24, 0.26, 0.15), rot=Euler((0, sx * 0.5, 0))), m('pad', S['main']))
-            ob(f'padrim{sx}', C.torus(Vector((sx * 0.5, 0.0, 0.37)), 0.23, 0.035, rot=Euler((0, sx * 0.5, 0))), metal_m(S['trim']), O * 0.6)
-        ob('cv', C.box(Vector((0, -0.3, 0.1)), (0.11, 0.05, 0.56)), metal_m(S['trim']))
-        ob('ch', C.box(Vector((0, -0.3, 0.2)), (0.4, 0.05, 0.1)), metal_m(S['trim']))
-        ob('belt', C.torus(Vector((0, -0.01, -0.28)), 0.375, 0.055), m('belt', S['main']))
-        ob('buckle', C.box(Vector((0, -0.31, -0.28)), (0.15, 0.05, 0.12)), metal_m(S['trim']))
-        for sx in (-1, 1):   # 아랫단 미늘 둘
-            ob(f'tasset{sx}', C.ellipsoid(Vector((sx * 0.2, -0.22, -0.48)), (0.17, 0.06, 0.13), rot=Euler((0, sx * 0.15, 0))), metal_m(S['metal']))
-    elif k == 'staff':   # 긴 로브 — 아래로 퍼지는 자락 · 금 단 · 가운데 금 띠 · 큰 보석 · 소매
-        torso(m('robe', S['main'], rough=0.85), bot=-0.78, prof=((0.0, 0.58), (0.32, 0.4), (0.62, 0.45), (0.86, 0.52), (1.0, 0.22)))
+            ob(f'pad{sx}', C.ellipsoid(Vector((sx * 0.58, 0.0, 0.44)), (0.31, 0.31, 0.23), rot=Euler((0, sx * 0.45, 0))), m('pad', S['main']))
+            ob(f'padrim{sx}', C.torus(Vector((sx * 0.58, 0.0, 0.36)), 0.3, 0.045, rot=Euler((0, sx * 0.45, 0))), metal_m(S['trim']), O * 0.6)
+            for j in range(3):
+                a = math.radians(-35 + 35 * j)
+                ob(f'stud{sx}{j}', C.ellipsoid(Vector((sx * 0.58 + math.sin(a) * 0.17, -0.26 * math.cos(a) - 0.02, 0.56)), (0.045, 0.035, 0.045)), metal_m(S['trim']), 0)
+        ob('tabard', C.box(Vector((0, -0.31, -0.2)), (0.4, 0.04, 0.86)), m('tabard', S['main']))
         for sx in (-1, 1):
-            ob(f'sleeve{sx}', C.ellipsoid(Vector((sx * 0.5, 0.0, 0.34)), (0.2, 0.23, 0.26), rot=Euler((0, sx * 0.45, 0))), m('sl', S['dark'], rough=0.85))
-        hem = [Vector((math.sin(u) * 0.58, -math.cos(u) * 0.29, -0.74)) for u in [math.radians(-85 + 170 * q / 14) for q in range(15)]]
-        ob('hem', C.tube(hem, 0.05, seg=6), metal_m(S['trim']), O * 0.6)
-        ob('center', C.box(Vector((0, -0.29, -0.2)), (0.12, 0.05, 1.0)), metal_m(S['trim']))
-        ob('collar', C.torus(Vector((0, -0.02, 0.54)), 0.22, 0.07), m('col', S['dark']))
-        gem('g', S['gem'], Vector((0, -0.33, 0.24)), 0.12)
-    else:   # bow
+            ob(f'tabedge{sx}', C.box(Vector((sx * 0.2, -0.33, -0.2)), (0.035, 0.035, 0.86)), metal_m(S['trim']), O * 0.4)
+        ob('cv', C.box(Vector((0, -0.35, 0.02)), (0.1, 0.04, 0.5)), metal_m(S['trim']))
+        ob('ch', C.box(Vector((0, -0.35, 0.12)), (0.36, 0.04, 0.1)), metal_m(S['trim']))
+        ob('gorget', C.torus(Vector((0, -0.02, 0.55)), 0.22, 0.065), metal_m(S['trim']))
+        ob('belt', C.torus(Vector((0, -0.01, -0.3)), 0.43, 0.05), m('belt', S['dark']))
+    elif k == 'spear':   # 창기병 — 가는 허리 · V 무늬 둘 · 어깨 뒤로 젖힌 날 · 높은 깃 · 창끝 문장 · 뾰족 아랫단
+        torso(metal_m(S['metal']), prof=((0.0, 0.34), (0.3, 0.29), (0.62, 0.43), (0.86, 0.5), (1.0, 0.2)), depth=((0.0, 0.24), (0.4, 0.22), (0.8, 0.3), (1.0, 0.18)))
+        for j in range(2):
+            v = [Vector((-0.3 + 0.03 * j, -0.27, 0.36 - 0.17 * j)), Vector((0, -0.31, 0.12 - 0.17 * j)), Vector((0.3 - 0.03 * j, -0.27, 0.36 - 0.17 * j))]
+            ob(f'chev{j}', C.tube(v, 0.045, seg=6), metal_m(S['trim']) if j == 0 else m('chev', S['main']), O * 0.5)
+        for sx in (-1, 1):
+            ob(f'cap{sx}', C.ellipsoid(Vector((sx * 0.46, 0.0, 0.42)), (0.18, 0.2, 0.13), rot=Euler((0, sx * 0.5, 0))), metal_m(S['metal']))
+            fan(f'fin{sx}_', Vector((sx * 0.48, 0.06, 0.48)), (sx * 0.75, 0.25, 0.85), 3, 0.46, 0.1, 0.03, [m('fin', S['main']), metal_m(S['trim'])], spread=0.33 * sx)
+            blade(f'collar{sx}', Vector((sx * 0.13, 0.02, 0.54)), (sx * 0.35, 0.1, 1.0), 0.28, 0.07, 0.025, metal_m(S['trim']))
+            blade(f'tasset{sx}', Vector((sx * 0.16, -0.22, -0.5)), (sx * 0.2, 0.0, -1.0), 0.3, 0.12, 0.035, m('tas', S['main']))
+        blade('emblem', Vector((0, -0.33, -0.12)), (0, 0, 1), 0.34, 0.09, 0.03, metal_m(S['trim']))
+        sash = spline([Vector((-0.36, -0.22, 0.4)), Vector((0.0, -0.3, -0.02)), Vector((0.32, -0.22, -0.4))], 12)
+        ob('sash', C.tube(sash, 0.045, seg=6), m('sash', S['dark']), O * 0.5)
+    elif k == 'bow':   # 숲 사수 — 초록 웃옷 · 한쪽 어깨에만 걸친 망토 + 잎 걸쇠 · 뒤에 화살통(화살 셋) · 가죽 끈 · 주머니
         torso(m('tunic', S['main'], rough=0.88))
-        for sx in (-1, 1):   # 가죽 어깨받이 + 털
-            ob(f'pad{sx}', C.ellipsoid(Vector((sx * 0.5, 0.0, 0.42)), (0.2, 0.22, 0.13), rot=Euler((0, sx * 0.5, 0))), m('leather', S['metal'], rough=0.9))
-        ob('cowl', C.torus(Vector((0, 0.0, 0.53)), 0.24, 0.085), m('cowl', S['dark'], rough=0.92))   # 두건 깃 — 목둘레 두툼한 천
-        ob('vneck', C.cone(Vector((0, -0.27, 0.38)), 0.15, 0.0, 0.26, seg=3, rot=Euler((math.radians(180), 0, 0))), m('dark', '#1c2616', rough=0.95), 0)
-        for j in range(3):   # 앞 끈 — 엇갈린 짧은 막대
-            z = 0.3 - 0.09 * j
-            ob(f'lace{j}', C.box(Vector((0, -0.3, z)), (0.16, 0.025, 0.025), rot=Euler((0, 0.5 if j % 2 else -0.5, 0))), m('lace', S['trim']), O * 0.4)
-        strap = spline([Vector((0.44, -0.2, 0.44)), Vector((0.0, -0.32, 0.02)), Vector((-0.36, -0.24, -0.34))], 12)
+        ob('hood', C.ellipsoid(Vector((0, 0.22, 0.5)), (0.27, 0.2, 0.18)), m('hood', S['dark'], rough=0.92))
+        ob('cape', C.ellipsoid(Vector((0.4, 0.08, 0.1)), (0.28, 0.3, 0.64), rot=Euler((0, 0.18, 0))), m('cape', S['dark'], rough=0.92))
+        leaf('clasp', Vector((0.16, -0.31, 0.36)), (0.6, 0, 0.8), 0.24, 0.08, metal_m(S['trim']))
+        leaf('clasp2', Vector((0.16, -0.31, 0.36)), (-0.4, 0, 0.9), 0.18, 0.06, m('leafg', '#7ac24a'))
+        ob('pad', C.ellipsoid(Vector((-0.5, 0.0, 0.42)), (0.2, 0.22, 0.13), rot=Euler((0, -0.5, 0))), m('leather', S['metal'], rough=0.9))
+        ob('quiver', C.tube([Vector((-0.24, 0.26, -0.2)), Vector((-0.44, 0.3, 0.52))], [0.1, 0.12], seg=10), m('quiver', '#7a4a26', rough=0.85))
+        ob('qrim', C.torus(Vector((-0.44, 0.3, 0.52)), 0.12, 0.03, rot=Euler((0, -0.27, 0))), metal_m(S['trim']), O * 0.5)
+        for j, col in enumerate(('#f8e9c8', '#e8452c', '#f8e9c8')):
+            b0 = Vector((-0.5 + 0.07 * j, 0.3, 0.5))
+            ob(f'shaft{j}', C.tube([b0, b0 + Vector((-0.06, 0.0, 0.24))], 0.022, seg=5), m('shaft', '#8a5a2a'), O * 0.4)
+            leaf(f'fletch{j}', b0 + Vector((-0.05, 0.0, 0.18)), (-0.2, 0, 1), 0.16, 0.055, m(f'fl{j}', col))
+        strap = spline([Vector((-0.42, -0.2, 0.44)), Vector((0.0, -0.32, 0.02)), Vector((0.36, -0.24, -0.34))], 12)
         ob('strap', C.tube(strap, 0.055, seg=8), m('strap', '#6b3f1f', rough=0.85))
         ob('belt', C.torus(Vector((0, -0.01, -0.28)), 0.375, 0.05), m('belt', '#4a2c16', rough=0.85))
         ob('buckle', C.box(Vector((0, -0.31, -0.28)), (0.15, 0.05, 0.12)), metal_m(S['trim']))
-        ob('pouch', C.box(Vector((-0.32, -0.25, -0.4)), (0.15, 0.08, 0.16)), m('pouch', '#7a4a26', rough=0.85))
-        for j, (dx, col) in enumerate(((0.0, '#f8e9c8'), (0.09, '#e8452c'), (0.18, '#f8e9c8'))):   # 어깨 너머 화살 깃 셋 — 사수로 읽힌다
-            base = Vector((0.36 + dx, 0.16, 0.5 + 0.03 * j))
-            ob(f'shaft{j}', C.tube([base, base + Vector((0.05, 0.0, 0.2))], 0.022, seg=5), m('shaft', '#8a5a2a'), O * 0.4)
-            ob(f'fletch{j}', C.ellipsoid(base + Vector((0.06, 0.0, 0.25)), (0.05, 0.02, 0.1), rot=Euler((0, -0.25, 0))), m(f'fl{j}', col), O * 0.5)
+        ob('pouch', C.box(Vector((-0.3, -0.25, -0.42)), (0.15, 0.08, 0.16)), m('pouch', '#7a4a26', rough=0.85))
+    else:   # 현자 로브 — 아래로 넓게 퍼지는 자락 · 종 소매 · 뒤로 솟은 뾰족 깃 · 초승달 문장 · 금 단
+        torso(m('robe', S['main'], rough=0.85), bot=-0.82, prof=((0.0, 0.64), (0.3, 0.42), (0.6, 0.45), (0.86, 0.5), (1.0, 0.2)))
+        for sx in (-1, 1):
+            ob(f'sleeve{sx}', C.cone(Vector((sx * 0.62, 0.0, 0.1)), 0.25, 0.12, 0.56, seg=14, rot=Euler((0, sx * 0.38, 0))), m('sl', S['dark'], rough=0.85))
+            ob(f'slrim{sx}', C.torus(Vector((sx * 0.72, 0.0, -0.16)), 0.24, 0.035, rot=Euler((0, sx * 0.38, 0))), metal_m(S['trim']), O * 0.5)
+        fan('collar', Vector((0, 0.14, 0.48)), (0, 0.1, 1), 5, 0.4, 0.09, 0.025, [m('col', S['dark']), metal_m(S['trim'])], spread=0.42)
+        hem = [Vector((math.sin(u) * 0.62, -math.cos(u) * 0.3, -0.78)) for u in [math.radians(-85 + 170 * q / 14) for q in range(15)]]
+        ob('hem', C.tube(hem, 0.05, seg=6), metal_m(S['trim']), O * 0.6)
+        ob('center', C.box(Vector((0, -0.3, -0.26)), (0.11, 0.05, 1.0)), metal_m(S['trim']))
+        crescent('moon', Vector((0, -0.34, 0.24)), 0.13, 0.045, metal_m(S['trim']))
+        gem('g', S['gem'], Vector((0, -0.36, 0.24)), 0.08)
 
 
 def pauldron(k, P=None, feat=None):
@@ -673,6 +741,8 @@ def pauldron(k, P=None, feat=None):
 
 
 def set_gloves(k):
+    if k in ('sword', 'spear', 'staff') and os.environ.get('GEAR_V2_GLOVES') != '1':   # 3판 계열 특화(2026-12-01). 2판은 GEAR_V2_GLOVES=1
+        return set_gloves_v3(k)
     S = SETS[k]
     if k == 'sword':   # 건틀릿 — 판금 손가락 · 손등 판 · 마디 가시 · 넓은 손목
         col = metal_m(S['metal'])
@@ -768,9 +838,123 @@ def set_boots(k):
         ob('foot', C.ellipsoid(Vector((0, -0.12, -0.33)), (0.2, 0.42, 0.15), egg=0.1), col)
         pts = spline([Vector((0, -0.44, -0.32)), Vector((0, -0.66, -0.24)), Vector((0, -0.74, -0.04)), Vector((0, -0.62, 0.06))], 12)
         ob('curl', C.tube(pts, interp([0.12, 0.08, 0.05, 0.02], len(pts)), seg=7), col)
-        ob('pom', C.ellipsoid(pts[-1], (0.06, 0.06, 0.06)), metal_m(S['trim']), O * 0.5)
+        star('pom', pts[-1] + Vector((0, -0.02, 0.05)), 0.11, metal_m(S['trim']), face=(1, 0, 0))   # 3판 — 둥근 술 대신 별
         ob('rim', C.torus(Vector((0, 0.14, 0.22)), 0.21, 0.05), metal_m(S['trim']))
         gem('g', S['gem'], Vector((0, -0.28, -0.14)), 0.06)
+    set_boots_v3_extra(k)
+
+
+def shoulder_v3(k):
+    """세트 견갑 3판 — 기사는 둥근 판 한 벌(pauldron), 창기병은 뒤로 젖힌 날 날개, 사수는 털 목도리 + 가죽 판, 현자는 종 망토 + 높은 깃 + 떠 있는 구슬"""
+    S = SETS[k]
+    if k == 'sword':
+        return pauldron('sword')
+    if k == 'spear':
+        ob('yoke', C.tube(spline([Vector((-0.42, 0.08, 0.14)), Vector((0, 0.14, 0.24)), Vector((0.42, 0.08, 0.14))], 12), 0.07, seg=8), m('yoke', S['dark']))
+        for sx in (-1, 1):
+            ob(f'cap{sx}', C.ellipsoid(Vector((sx * 0.42, 0.0, 0.1)), (0.24, 0.24, 0.2), rot=Euler((0, sx * 0.5, 0))), metal_m(S['metal']))
+            ob(f'rim{sx}', C.torus(Vector((sx * 0.42, 0.0, 0.04)), 0.23, 0.035, rot=Euler((0, sx * 0.5, 0))), metal_m(S['trim']), O * 0.6)
+            fan(f'wing{sx}_', Vector((sx * 0.44, 0.06, 0.2)), (sx * 0.62, 0.2, 0.95), 4, 0.58, 0.11, 0.035, [m('fin', S['main']), metal_m(S['metal'])], spread=0.3 * sx)
+            for j in range(2):   # 아래로 뾰족한 판
+                blade(f'low{sx}{j}', Vector((sx * (0.44 + 0.08 * j), -0.02, -0.02 - 0.06 * j)), (sx * (0.35 + 0.25 * j), 0.0, -1.0), 0.36 - 0.07 * j, 0.13, 0.04, m('low', S['main']) if j == 0 else metal_m(S['metal']))
+        blade('tip', Vector((0, -0.16, -0.04)), (0, -0.15, 1), 0.42, 0.1, 0.035, metal_m(S['trim']))   # 가운데 창끝
+        return
+    if k == 'bow':   # 양 어깨를 가로지르는 털 목도리(끝으로 처진다) + 양 끝 큰 가죽 판 · 끈 + 뒤 초록 망토 + 잎 걸쇠 + 깃털 둘
+        fur = m('fur', S['trim'], rough=0.95)
+        ob('cloak', C.ellipsoid(Vector((0, 0.18, -0.16)), (0.44, 0.14, 0.34)), m('cloak', S['main'], rough=0.9))
+        for sx in (-1, 1):
+            ob(f'pad{sx}', C.ellipsoid(Vector((sx * 0.58, 0.0, -0.06)), (0.27, 0.27, 0.2), rot=Euler((0, sx * 0.7, 0))), m('leather', S['metal'], rough=0.9))
+            ob(f'padrim{sx}', C.torus(Vector((sx * 0.62, 0.0, -0.14)), 0.24, 0.03, rot=Euler((0, sx * 0.7, 0))), m('strap', '#4a2c16'), O * 0.4)
+            ob(f'stitch{sx}', C.tube([Vector((sx * 0.48, -0.25, 0.02)), Vector((sx * 0.68, -0.2, -0.14))], 0.02, seg=5), m('st', S['trim']), O * 0.3)
+        for row, (yy, kk) in enumerate(((0.1, 1.15), (-0.08, 1.0))):
+            for i in range(9):
+                t = -1 + 2 * i / 8
+                x = t * 0.62
+                rr = (0.15 + 0.035 * ((i * 7) % 3) / 2) * kk
+                ob(f'fur{row}{i}', C.ellipsoid(Vector((x, yy, 0.22 - 0.2 * t * t + 0.03 * ((i * 5) % 2))), (rr, rr * 0.9, rr * 0.78)), fur, O * 0.8)
+        leaf('clasp', Vector((0, -0.26, 0.16)), (0.5, 0, 0.85), 0.24, 0.09, metal_m(S['trim']))
+        leaf('clasp2', Vector((0, -0.26, 0.16)), (-0.55, 0, 0.8), 0.2, 0.07, m('leafg', '#7ac24a'))
+        for j, (dx, col) in enumerate(((0.0, '#f8e9c8'), (0.12, '#e8452c'))):
+            leaf(f'fe{j}', Vector((0.5 + dx, 0.1, 0.14)), (0.3, 0.05, 1), 0.46, 0.07, m(f'fe{j}', col))
+        return
+    # staff — 천 어깨판 한 벌(pauldron · 떠 있는 구슬) + 뒤로 높이 솟은 별 깃 + 초승달 걸쇠. 종 망토 시험은 모자 · 종으로 읽혔다
+    pauldron('staff')
+    fan('collar', Vector((0, 0.16, 0.22)), (0, 0.1, 1), 5, 0.56, 0.11, 0.025, [m('col', S['dark']), metal_m(S['trim'])], spread=0.36)
+    crescent('moon', Vector((0, -0.31, 0.05)), 0.12, 0.035, metal_m(S['trim']))
+
+def set_gloves_v3(k):
+    """세트 장갑 3판 — 기사는 주먹 쥔 건틀릿(마디 가시 · 진홍 넓은 손목), 창기병은 긴 팔덮개 + 날 셋 + 손끝 발톱, 현자는 펼친 손 위 떠 있는 빛 구슬. 사수는 2판 그대로"""
+    S = SETS[k]
+    if k == 'sword':
+        col = metal_m(S['metal'])
+        ob('fist', C.ellipsoid(Vector((0, 0, 0.12)), (0.34, 0.25, 0.28)), col)
+        for j in range(4):
+            x = -0.21 + 0.14 * j
+            ob(f'f{j}', C.tube([Vector((x, -0.16, 0.34)), Vector((x, -0.3, 0.26)), Vector((x, -0.28, 0.08))], 0.088, seg=7), col)
+            blade(f'kn{j}', Vector((x, -0.34, 0.3)), (0, -1, 0.25), 0.14, 0.05, 0.05, metal_m(S['trim']), (0, 0, 1), O * 0.5)
+        ob('knplate', C.ellipsoid(Vector((0, -0.26, 0.32)), (0.33, 0.07, 0.09)), metal_m(S['trim']), O * 0.6)
+        ob('thumb', C.tube([Vector((-0.32, -0.08, 0.1)), Vector((-0.26, -0.3, 0.14))], 0.09, seg=7), col)
+        ob('cuff', C.tube([Vector((0, 0.02, -0.54)), Vector((0, 0.02, -0.12))], [0.42, 0.26], seg=12), m('cuff', S['main']))
+        ob('rim', C.torus(Vector((0, 0.02, -0.53)), 0.42, 0.045), metal_m(S['trim']))
+        ob('ccv', C.box(Vector((0, -0.36, -0.34)), (0.06, 0.04, 0.26)), metal_m(S['trim']), O * 0.4)
+        ob('cch', C.box(Vector((0, -0.34, -0.3)), (0.2, 0.04, 0.06)), metal_m(S['trim']), O * 0.4)
+        return
+    if k == 'spear':
+        col = m('glove', S['main'])
+        ob('arm', C.tube([Vector((0, 0.02, -0.78)), Vector((0, 0.02, -0.04))], [0.2, 0.24], seg=10), metal_m(S['metal']))
+        for z in (-0.76, -0.06):
+            ob(f'ring{z}', C.torus(Vector((0, 0.02, z)), 0.22 if z < -0.4 else 0.25, 0.035), metal_m(S['trim']), O * 0.5)
+        for j in range(3):
+            blade(f'fin{j}', Vector((0.2, 0.04, -0.64 + 0.2 * j)), (1, 0.1, 0.75), 0.32 - 0.04 * j, 0.09, 0.03, col)
+        ob('palm', C.ellipsoid(Vector((0, 0, 0.14)), (0.28, 0.17, 0.24)), col)
+        for j in range(4):
+            x = -0.2 + 0.135 * j
+            top = Vector((x * 1.05, -0.06, 0.52 - abs(j - 1.5) * 0.05))
+            ob(f'f{j}', C.tube([Vector((x, -0.02, 0.32)), top], 0.074, seg=7), col)
+            blade(f'claw{j}', top, (0, -0.4, 1), 0.14, 0.05, 0.035, metal_m(S['metal']), (0, -1, 0), O * 0.4)
+        ob('thumb', C.tube([Vector((-0.27, -0.04, 0.16)), Vector((-0.42, -0.1, 0.34))], 0.074, seg=7), col)
+        return
+    # staff — 펼친 손(손바닥이 앞) · 가는 손가락 부채꼴 · 손 위 빛 구슬 + 금 고리 + 작은 별 · 종 소매 끝 뾰족
+    col = m('glove', S['main'], rough=0.8)
+    ob('palm', C.ellipsoid(Vector((0, -0.02, 0.06)), (0.27, 0.15, 0.24)), col)
+    for j in range(4):
+        a = math.radians(-24 + 16 * j)
+        b0 = Vector((-0.16 + 0.11 * j, -0.04, 0.26))
+        ob(f'f{j}', C.tube([b0, b0 + Vector((math.sin(a) * 0.24, -0.04, math.cos(a) * 0.24))], 0.058, seg=7), col)
+    ob('thumb', C.tube([Vector((-0.24, -0.06, 0.06)), Vector((-0.44, -0.12, 0.2))], 0.058, seg=7), col)
+    orb = Vector((0.02, -0.16, 0.74))
+    ob('orb', C.ellipsoid(orb, (0.15, 0.15, 0.15)), m('orb', S['gem'], rough=0.2, emit=S['gem'], es=1.0), O * 0.5)
+    ob('orbring', C.torus(orb, 0.22, 0.02, rot=Euler((math.radians(72), 0.35, 0))), metal_m(S['trim']), O * 0.3)
+    star('st', orb + Vector((0.3, -0.04, 0.12)), 0.08, metal_m(S['trim']))
+    ob('cuff', C.cone(Vector((0, 0.02, -0.34)), 0.42, 0.2, 0.42, seg=16), m('cuff', S['dark'], rough=0.85))
+    ob('rim', C.torus(Vector((0, 0.02, -0.55)), 0.42, 0.04), metal_m(S['trim']))
+    for i in range(5):
+        a = math.radians(-70 + 35 * i)
+        blade(f'cp{i}', Vector((math.sin(a) * 0.42, -math.cos(a) * 0.42 + 0.02, -0.55)), (math.sin(a) * 0.3, -math.cos(a) * 0.2, -1), 0.14, 0.07, 0.02, metal_m(S['trim']), (0, -1, 0), O * 0.4)
+    gem('g', S['gem'], Vector((0, -0.18, 0.06)), 0.07)
+
+
+def set_boots_v3_extra(k):
+    """세트 신발 3판 덧붙임 — 창기병은 발목 날개 · 무릎 날, 사수는 털 목 + 엇갈린 끈 + 잎, 현자는 말린 끝에 별. 기사는 무릎 뿔"""
+    S = SETS[k]
+    if k == 'sword':
+        blade('kspike', Vector((0, -0.1, 0.62)), (0, -0.3, 1), 0.22, 0.07, 0.07, metal_m(S['trim']))
+        for j in range(2):
+            ob(f'seg{j}', C.torus(Vector((0, -0.24 - 0.12 * j, -0.28 + 0.02 * j)), 0.2 - 0.03 * j, 0.025, rot=Euler((math.radians(90), 0, 0))), metal_m(S['trim']), O * 0.4)
+    elif k == 'spear':
+        fan('aw', Vector((0, 0.2, -0.12)), (0, 1.0, 0.55), 3, 0.42, 0.1, 0.03, [metal_m('#eef4fa'), m('aw', S['main'])], spread=0.3, face=(1, 0, 0))
+        fan('kw', Vector((0, 0.16, 0.5)), (0, 1.0, 0.7), 2, 0.3, 0.08, 0.025, [metal_m('#eef4fa')], spread=0.3, face=(1, 0, 0))
+        blade('toe', Vector((0, -0.46, -0.33)), (0, -1, 0.08), 0.24, 0.1, 0.07, metal_m(S['metal']), (0, 0, 1))
+    elif k == 'bow':
+        fur = m('fur', S['trim'], rough=0.95)
+        for i in range(8):
+            a = math.radians(45 * i)
+            ob(f'fur{i}', C.ellipsoid(Vector((math.cos(a) * 0.24, 0.12 + math.sin(a) * 0.24, 0.56)), (0.1, 0.1, 0.09)), fur, O * 0.7)
+        for sx in (-1, 1):
+            ob(f'wrap{sx}', C.tube([Vector((-0.2 * sx, -0.07, -0.12)), Vector((0.2 * sx, -0.07, 0.28))], 0.024, seg=5), m('wrap', '#4a2c16'), O * 0.4)
+        leaf('bleaf', Vector((0.16, -0.1, 0.4)), (0.6, -0.2, 0.7), 0.24, 0.08, m('leafg', '#7ac24a'))
+    else:
+        pass   # 현자 — 별 술은 set_boots 에서 pom 대신
 
 
 # 견갑 네 벌 — 기존 틀에 색 · 장식(모양 차이는 가시 수 · 보석 · 어깨 위 장식)
@@ -784,7 +968,7 @@ SHOULDERS.update({
 
 def set_shoulder(k):
     if os.environ.get('GEAR_V1_SHOULDER') != '1':   # 2026-11-30 2판 — 어깨판(pauldron). 옛 돔 + 띠 셋은 GEAR_V1_SHOULDER=1
-        return pauldron(k)
+        return shoulder_v3(k)
     kind = f'set-{k}'
     shoulder(kind)
     S = SETS[k]
@@ -874,15 +1058,31 @@ def tier_dress(stage, slot, k):
         sl, sn = _front_hit(cx + sx * r * 2.6, z - r * 0.4)
         if sl is not None:
             ob(f'dress_stud{sx}', C.ellipsoid(sl + sn * 0.015, (r * 0.38, r * 0.38, r * 0.38)), gold, O * 0.6)
-    if stage >= 3:   # 금 날개 — 몸 양옆 위쪽에서 바깥으로
+    if stage >= 3:   # 신화 장식 — 계열마다(3판, 2026-12-01): 기사 금 왕관 가시 · 창기병 흰 용 날개 · 사수 금 잎 · 현자 초승달 + 별. 몸 뒤(+Y)에서 위 · 바깥으로
         s = max(0.85, min(1.3, H / 1.15))
-        ym, zt = (y0 + y1) / 2, z0 + H * 0.7
+        ym, zt = (y0 + y1) / 2, z0 + H * 0.72
+        tk = 'pauldron' if slot == 'shoulder' else slot
+        rz = math.radians(TURN.get(tk, (0, 0))[0])
+        face = (-math.sin(rz), -math.cos(rz), 0.0)   # 부위를 돌려 찍으니 장식의 넓은 면이 카메라를 보게
+        gold2 = metal_m('#ffd34d')
+        if k == 'sword':
+            fan('dcrown', Vector((cx, ym + 0.14, z1 - 0.14 * s)), (0, 0.1, 1), 5, 0.36 * s, 0.085 * s, 0.03, [gold2], spread=0.36, face=face)
+        elif k == 'staff':
+            crescent('dmoon', Vector((cx, ym + 0.16, z1 + 0.02)), 0.2 * s, 0.06 * s, gold2)
+            for j, (dx, dz) in enumerate(((-0.5, -0.1), (0.52, 0.0), (0.36, 0.3))):
+                star(f'dstar{j}', Vector((cx + dx * s, ym, zt + dz * s)), 0.1 * s, gold2, face=face)
         for side in (-1, 1):
-            base = (x1 if side > 0 else x0) - side * 0.2   # 몸 안쪽 뒤에서 시작 — 조립이 기본 물건 크기에 맞추니 바깥 끝은 칸 여백까지만 보인다
-            for j in range(3):   # 깃 셋을 부채꼴로 — 가늘면 막대로 읽혔다(1차 시험)
-                c = Vector((base + side * (0.11 + 0.07 * j) * s, ym + 0.08, zt + 0.1 * j * s))
-                ob(f'dwing{side}{j}', C.ellipsoid(c, ((0.2 - 0.035 * j) * s, 0.06, (0.11 - 0.012 * j) * s), rot=Euler((0, side * (-0.25 - 0.34 * j), 0))), m('dwing', '#ffd34d' if j == 0 else '#fff3c4'), O * 0.7)
-
+            base = Vector(((x1 if side > 0 else x0) - side * 0.2, ym + 0.08, zt))
+            if k == 'spear':
+                fan(f'dwing{side}_', base, (side * 0.9, 0.1, 0.75), 3, 0.46 * s, 0.1 * s, 0.03, [m('dw', '#eef6ff'), m('dw2', '#7fd0ff')], spread=0.3 * side, face=face)
+            elif k == 'bow':
+                for j in range(3):
+                    a_ = (0.3 + 0.38 * j) * side
+                    leaf(f'dleaf{side}{j}', base, (math.sin(a_), 0.1, math.cos(a_)), (0.36 - 0.05 * j) * s, 0.1 * s, gold2 if j != 1 else m('dlg', '#9ad04a'), face=face)
+            elif k == 'sword':
+                for j in range(2):   # 작은 금 날개 둘 — 왕관 가시 양옆
+                    c = Vector((base.x + side * (0.08 + 0.08 * j) * s, base.y, base.z + 0.08 * j * s))
+                    ob(f'dwing{side}{j}', C.ellipsoid(c, ((0.18 - 0.04 * j) * s, 0.06, (0.1 - 0.015 * j) * s), rot=Euler((0, side * (-0.3 - 0.4 * j), 0))), m('dwing', '#ffd34d' if j == 0 else '#fff3c4'), O * 0.7)
 
 def dressed(arg):
     fn, k, slot, stage = arg

@@ -31,7 +31,8 @@
 | 대상 | 렌더 | 조립 |
 |---|---|---|
 | 동료 · 스킨 · 주인공(공격 · 탈것 위) · 몬스터 · 펫 · 탈것 | `ART_STYLE=toon blender -b -P art-gen/blender/render_anim2.py -- <id>` | `node scripts/assemble-anim2.mjs` · `hero-ride` · 주인공 스킨 `make-character-skins.mjs --anim2` |
-| 입는 파츠 | `ART_STYLE=toon … hero_gear.py -- <kind> [--ride]` (오텀은 `--only=gloves`) | `assemble-anim2.mjs hero-gear` |
+| 입는 파츠 | `ART_STYLE=toon … hero_gear.py -- <kind> [--ride]` (오텀은 `--only=gloves`). 2026-12-01 부터 세트 넷은 아이콘과 같은 받은 모델 조각(`gear_sf.build`, 영웅 색)을 비버 머리 · 몸 · 어깨 · 손 · 발에 맞춰 붙인다(`sf_wear` — 투구는 돔만 남겨 얼굴을 가리지 않음). 옛 만화 파츠는 `HERO_GEAR_SF=0`, 옛 렌더 `b3d2-gear-v1` · `b3d2-gear-px-v1` | `assemble-anim2.mjs hero-gear` · `--pixel hero-gear` |
+| 세트 장비 아이콘 5판(2026-12-01) | `… gear_sf.py -- [set-<k>-<부위>[-2\|-3] …]`(셀 음영 없이 원래 재질 · 768² · Standard 색) — 받은 Sketchfab 모델(CC BY, docs/CREDITS.md)을 부위로 떼어 계열색 · 등급 재질, 등급이 오르면 같은 묶음 조각이 붙는다 | `GEAR_REAL=1 GEAR_STICKER_W=3 GEAR_TIER_FIT=1 GEAR_SRC=art-gen/out/b3d-gear-sf node scripts/assemble-gear.mjs set-` — 얇은 외곽선, 영웅 · 신화만 금빛 별빛(빛살 없음) |
 | 손에 드는 무기 | `ART_STYLE=toon … gear_icons.py -- weapon-1 … staff-3` | `assemble-gear.mjs weapon spear bow staff` → `art-gen/weapon-skin-tint.mjs` |
 | 사냥터 배경 | — | `node scripts/style-backgrounds.mjs`(원본 `art-gen/backgrounds-src`: 잔결 지우기 → 28색 평면 → 색 경계 잉크선) |
 | 사냥터 바닥(2026-11-19) | `ART_STYLE=toon … hunt_ground.py -- all` | `node scripts/assemble-hunt-ground.mjs` → `backgrounds/ground-<지역>.webp` · `backgrounds-px`. 가운데 흙길(그림 세로 29~61%)이 발 자리 — 소품은 뒤 가장자리 · 아래 모서리만 |

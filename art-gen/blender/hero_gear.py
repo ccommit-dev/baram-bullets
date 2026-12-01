@@ -175,6 +175,117 @@ def ride_boot(k, S):
     put('bootR', 'body', 'cuff', C.torus(knee.lerp(foot, 0.35), 0.092, 0.018, rot=Euler((0, 0, 0))), metal_m(S['trim']), O * 0.7)
 
 
+# ── 받은 모델 입는 파츠 (2026-12-01, 사용자: 아이콘은 받은 고퀄 모델인데 "착용 내용은 다르네 어색하지 않게") ──
+# 아이콘(gear_sf.py, 영웅 등급 색)과 같은 조각을 비버 몸 자리 · 크기에 맞춰 붙인다. 투구는 얼굴을 가리지 않게 윗부분(돔)만.
+# 셀 그림결은 주인공과 같다(TOON) — 물건 · 색은 아이콘과 같고 칠만 주인공 결. HERO_GEAR_SF=0 이면 예전 만화 파츠
+SF_ON = os.environ.get('HERO_GEAR_SF', '1') == '1'
+SF_HELMET_TOP = {'sword': 0.42, 'spear': 0.5, 'bow': 0.0, 'staff': 0.0}   # 투구 돔만(아래쪽 면갑 · 비늘 드리개는 얼굴을 가린다) — 높이 비율
+
+
+def _sf_parts(k, slot, t=2):
+    import gear_sf as GS
+    before = set(bpy.data.objects)
+    parts = GS.build(k, slot, t)   # 원점 · 긴 변 1.25 · 계열색 · 등급 재질
+    for i, o in enumerate(parts):   # 이름을 바꿔 둔다 — 같은 GLB 를 또 불러오면 Blender 가 .001 을 붙여 메시 이름 찾기가 빗나갔다
+        o.name = f'hg_{k}_{slot}_{len(GROUPS)}_{i}'
+        o.data.update()
+    _ = before
+    return parts
+
+
+def _bounds(objs):
+    ws = [v.co for o in objs for v in o.data.vertices]
+    lo = Vector((min(w.x for w in ws), min(w.y for w in ws), min(w.z for w in ws)))
+    hi = Vector((max(w.x for w in ws), max(w.y for w in ws), max(w.z for w in ws)))
+    return lo, hi
+
+
+def _fit(objs, center, size, anchor='center', squash=None):
+    """parts 를 size(가로 · 깊이 · 높이 목표, None 이면 비율 유지) 상자에 맞춰 center 에 — anchor: center | bottom"""
+    from mathutils import Matrix
+    lo, hi = _bounds(objs)
+    d = hi - lo
+    sx = size[0] / max(d.x, 1e-6)
+    sz = size[2] / max(d.z, 1e-6) if size[2] else sx
+    sy = sx if size[1] is None else size[1] / max(d.y, 1e-6)
+    c = (lo + hi) / 2
+    pivot = Vector((c.x, c.y, lo.z if anchor == 'bottom' else c.z))
+    M = Matrix.Translation(center) @ Matrix.Diagonal((sx, sy, sz, 1.0)) @ Matrix.Translation(-pivot)
+    for o in objs:
+        o.data.transform(M)
+        o.data.update()
+
+
+def _cut_top(objs, frac):
+    """높이 아래쪽 frac 을 지운다(투구 면갑 · 드리개)"""
+    import bmesh
+    lo, hi = _bounds(objs)
+    z0 = lo.z + (hi.z - lo.z) * frac
+    for o in objs:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(v.co.z < z0 for v in f.verts)], context='FACES')
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+        bm.to_mesh(o.data)
+        bm.free()
+
+
+def _mirror(objs):
+    from mathutils import Matrix
+    for o in objs:
+        o.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+        o.data.flip_normals()
+        o.data.update()
+
+
+def _sf_put(group, bone, objs):
+    for o in objs:
+        C.add_outline(o, O)
+        GROUPS.setdefault(group, []).append((o, bone))
+
+
+def sf_wear(k, ride=False, only=None):
+    H, HR = BV.HEAD_C, BV.HEAD_R
+    if not only or 'helmet' in only:
+        p = _sf_parts(k, 'helmet')
+        if SF_HELMET_TOP[k]:
+            _cut_top(p, SF_HELMET_TOP[k])
+        w = HR[0] * 2 * {'sword': 1.2, 'spear': 1.2, 'bow': 1.5, 'staff': 1.7}[k]   # 두건은 크게 — 1.2 면 한쪽 눈을 덮었다
+        _fit(p, H + Vector((0, 0.07 if k == 'bow' else 0.02, HR[2] * (0.28 if k in ('sword', 'spear') else (0.22 if k == 'bow' else 0.55)))), (w, None, None), 'bottom' if k in ('sword', 'spear', 'staff') else 'center')
+        _sf_put('helmet', 'head', p)
+    if not only or 'armor' in only:
+        p = _sf_parts(k, 'armor', 1)
+        c, r = BV.BODY_C, BV.BODY_R
+        _fit(p, c + Vector((0, -0.02, 0.0)), (r[0] * 2 * 1.14, r[1] * 2 * 1.22, r[2] * 2 * 1.04))
+        _sf_put('armor', 'body', p)
+    if not only or 'shoulder' in only:
+        p = _sf_parts(k, 'shoulder', 1)
+        mid = (BV.SHOULDER_L + BV.SHOULDER_R) / 2
+        w = (BV.SHOULDER_L.x - BV.SHOULDER_R.x) + 0.3
+        _fit(p, mid + Vector((0, 0.0, 0.05)), (w, None, w * 0.42))
+        _sf_put('shoulder', 'body', p)
+    if not only or 'gloves' in only:
+        for side, hd in (('R', BV.HAND_R), ('L', BV.HAND_L)):
+            p = _sf_parts(k, 'gloves')
+            if side == 'L':
+                _mirror(p)
+            _fit(p, hd + Vector((0, 0.0, 0.02)), (0.2, None, 0.26))
+            _sf_put(f'glove{side}', f'hand.{side}', p)
+    if not only or 'boots' in only:
+        if ride:
+            p = _sf_parts(k, 'boots')
+            foot = Vector((-0.34, -0.1, -0.27))
+            _fit(p, foot + Vector((0, -0.02, -0.06)), (0.2, None, 0.3), 'bottom')
+            _sf_put('bootR', 'body', p)
+        else:
+            for sx, side in ((-1, 'R'), (1, 'L')):
+                p = _sf_parts(k, 'boots')
+                if side == 'L':
+                    _mirror(p)
+                _fit(p, Vector((sx * 0.15, -0.06, 0.0)), (0.2, None, 0.17), 'bottom')
+                _sf_put(f'boot{side}', f'leg.{side}', p)
+
+
 def run(kind, preview, ride=False, only=None):
     os.makedirs(OUT, exist_ok=True)
     cam = RR.setup()
@@ -185,10 +296,14 @@ def run(kind, preview, ride=False, only=None):
     C.FACET = 14
     hero_objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     S = SETS[kind]
-    for fn in (helmet, armor, shoulder, gloves, ride_boot if ride else boots):
-        if only and fn.__name__ not in only:   # 한정 장비는 한 부위만 (--only=gloves)
-            continue
-        fn(kind, S)
+    if SF_ON and kind in SF_HELMET_TOP:   # 받은 모델 파츠(아이콘과 같은 물건)
+        C.FACET = 0
+        sf_wear(kind, ride, only)
+    else:
+        for fn in (helmet, armor, shoulder, gloves, ride_boot if ride else boots):
+            if only and fn.__name__ not in only:   # 한정 장비는 한 부위만 (--only=gloves)
+                continue
+            fn(kind, S)
     C.FACET = 0
     bpy.context.view_layer.update()
     for objs in GROUPS.values():

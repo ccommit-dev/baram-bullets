@@ -27,6 +27,25 @@
 
 탈것 넷(멧돼지 → 당나귀 · 사슴 · 늑대 · 비룡 → 백마)을 이 묶음으로 바꿨다 — 몬스터 · 펫(Ultimate Monsters)과 같은 작가 결. 받은 곳 https://quaternius.com/packs/ultimateanimatedanimals.html → art-gen/out/quaternius/animals/glTF (저장소 밖). 렌더 `art-gen/blender/qt_mounts.py`(안장 = 앞 · 뒤 어깨 가운데 등 꼭대기 · Torso 뼈, 높이는 ride_seat.SADDLE_POINT + 종 LIFT).
 
+## Sketchfab — 세트 장비 아이콘 (CC BY 4.0, 2026-12-01 받음)
+
+사용자 "장비들이 특색이 없고 비슷비슷" → "계열별로 특화" → "리소스 자체가 퀄이 높아져야해" → 받은 모델을 반실사 고해상도 그대로(A). 세트 20부위 × 등급 3단(60장)을 이 모델들의 조각으로 그렸다.
+부위로 떼어(메시 고르기 · 상자로 자르기) 계열색(창 푸른 강철 · 활 숲 초록 · 지팡이 보라)과 등급 재질(낡음 → 기본 → 전설 광택 · 밝은 금)로 다시 칠했고, 등급이 오를수록 같은 묶음의 조각을 더 붙여 실루엣이 커진다. 렌더 `art-gen/blender/gear_sf.py`, 원본 GLB 는 저장소 밖 `art-gen/out/sketchfab/g-*.glb`.
+
+| 게임 안 | 원본 | 작가 | 주소 |
+|---|---|---|---|
+| 기사 세트 투구 · 흉갑 · 견갑 · 건틀릿 · 장화 | Modular Medieval Armor | Jhon Panesso | https://sketchfab.com/3d-models/modular-medieval-armor-f4156f249ea34c19afb57519f6b032af |
+| 창기병 세트 비늘 투구 · 갑옷 · 견갑 · 팔토시 · 장화 | Fantasy scaled armor | nordwar | https://sketchfab.com/3d-models/fantasy-scaled-armor-c592ef6e41b346bca2e7de9109388276 |
+| 창기병 세트 신화 투구 | Golden Dragon Barbute 1.0 | Joan LP | https://sketchfab.com/3d-models/golden-dragon-barbute-10-2447991caa0c456ead38917216189252 |
+| 숲 사수 세트 가죽 갑옷 · 견갑 · 장화 | 4 Piece Leather Armor - MetaHuman (rigged) | DevonLux | https://sketchfab.com/3d-models/4-piece-leather-armor-metahuman-rigged-4c10a03dbf3a440c943d383d664248c1 |
+| 숲 사수 세트 장갑 | Leather Arm Guard with Support | Multipainkiller Studio | https://sketchfab.com/3d-models/leather-arm-guard-with-support-2ceaf152c27243c99b2c79da3c5115cb |
+| 현자 세트 로브 · 견갑, 숲 사수 세트 두건 | Wizard Robe and Hood | K3DDesign | https://sketchfab.com/3d-models/wizard-robe-and-hood-54823215e293428d8797086bf0cc4b9c |
+| 현자 세트 모자 | Wizard's Hat | Incg5764 | https://sketchfab.com/3d-models/wizards-hat-8a9905ccc8a441cb8de17615812ceb50 |
+| 현자 세트 장갑 | Arcane bracer | Hobu | https://sketchfab.com/3d-models/arcane-bracer-cc440a49df3c498287c70a8020e3225a |
+| 현자 세트 신발 | Lowpoly PBR Knight Armour | soidev | https://sketchfab.com/3d-models/lowpoly-pbr-knight-armour-7e8485a272784e6cb3b5bda68ff319fa |
+
+거른 후보: Mastercraft Mithril Armor(Beyond Skyrim 모드) · Dragon Mask Pack(Skyrim) · Dragvisor(가면라이더) · Falcon Leather Armor(Oblivion 모드)는 남의 작품을 따른 것이라, 면 수가 딱 50000 인 묶음은 AI 생성 의심이라 뺐다.
+
 ## Sketchfab 3D 모델 (2026-11-23 받음)
 
 모두 **CC BY 4.0**(작가 표기 · 상업 이용 허용)이다. 원본을 그대로 쓰지 않고 우리 셀 그림체(평면 음영 · 잉크 외곽선 · 테두리빛)로 다시 렌더했다 — CC BY 의 "변경 표시" 요건.
