@@ -40,6 +40,13 @@ function load(): State | null {
   return state;
 }
 
+/** 팩이 낮은 해상도 도트라 최근접으로 키워야 하는가(manifest pixelated) */
+export function skinPixelated(): boolean { return !!load()?.manifest.pixelated; }
+/** html.skin-pixelated — 첫 그리기 전에 부른다(main · ui/pixelMode.css) */
+export function applySkinClass(): void {
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-pixelated", skinPixelated());
+}
+
 export function activeSkinPack(): SkinPackInfo | null { const s = load(); return s ? { id: s.id, name: s.manifest.name } : null; }
 
 /** 칸 배치를 가진 시트 항목인가(낱장 그림 · 초상 · files 는 아니다) — 다시 짜기 후보 */

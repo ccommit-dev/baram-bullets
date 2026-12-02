@@ -6,6 +6,7 @@
  *   node scripts/verify-skin-pack.mjs --pages            정적 검사 + Pages 빌드(/baram-bullets/game/)를 저장소 밖 임시 폴더에 만들어 직접 띄워서
  *   node scripts/verify-skin-pack.mjs --static           정적 검사만
  *   BASE=http://localhost:5173/ node scripts/verify-skin-pack.mjs      다른 개발 서버
+ *   --pack <id>   켬 검사에 쓸 팩(기본: 목록 첫 팩)
  *   SHOTS=<폴더>  화면 사진(사냥터 · 성문 방어 · 비트 × 켬/끔)
  *
  * 정적: index.json ↔ 폴더, manifest 형식(format · id · 상대 경로 · layout 필드), 적힌 파일이 다 있는가, 대응표 id 가 게임에 있는 id 인가.
@@ -91,7 +92,8 @@ for (const id of folders) {
   if (m) packs.push({ id, manifest: m });
 }
 if (STATIC_ONLY) { console.log(fails ? `\n${fails} FAIL` : "\nALL PASS"); process.exit(fails ? 1 : 0); }
-const pack = packs[0];
+const PACK_ARG = args.includes("--pack") ? args[args.indexOf("--pack") + 1] : null;
+const pack = PACK_ARG ? packs.find((p) => p.id === PACK_ARG) : packs[0];
 if (!pack) { ok("화면 검사에 쓸 팩이 있다", false); process.exit(1); }
 
 // ───────────── 서버 ─────────────
@@ -158,7 +160,7 @@ async function run(mode) {
     }
   });
   const clickText = (sel, re) => page.evaluate(({ sel, src }) => { const el = [...document.querySelectorAll(sel)].find((b) => new RegExp(src).test(b.textContent)); el?.click(); return !!el; }, { sel, src: re.source });
-  const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}-${mode}${PAGES ? "-pages" : ""}.png`) }); } };
+  const shot = async (name) => { if (SHOTS) { mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `${name}-${mode === "on" ? pack.id : mode}${PAGES ? "-pages" : ""}.png`) }); } };
   await dismiss(); await sleep(300); await dismiss();
 
   // 1) 사냥터 — 첫 화면. 몇 초 싸우게 둔다(이펙트 · 몬스터)
@@ -206,9 +208,12 @@ async function run(mode) {
     const got = (part) => [...skinReq].some((u) => u.includes(dir + part));
     const m = pack.manifest, want = [];
     const srcOf = (v) => (typeof v === "string" ? v : v.src);
-    for (const [cat, ids] of [["hero", ["idle"]], ["allies", ["mia", "leon"]], ["tiles", ["ground-meadow"]], ["monsters", ["slime"]]]) for (const id of ids) if (m[cat]?.[id]) want.push(srcOf(m[cat][id]));
+    for (const [cat, ids] of [["hero", ["idle"]], ["allies", ["mia", "leon"]], ["tiles", ["ground-meadow"]]]) for (const id of ids) if (m[cat]?.[id]) want.push(srcOf(m[cat][id]));
     const missing = want.filter((s) => !got(s));
-    ok("[on] 주인공 · 동료 · 바닥 · 몬스터 그림을 팩에서 받았다", missing.length === 0 && want.length >= 4, `안 받음: ${missing.join(", ") || "-"} · 받은 수 ${skinReq.size}`);
+    // 몬스터는 어느 종이 나오는지 스테이지마다 달라 — 팩이 대주는 몬스터 중 하나라도 받았으면 된다
+    const monSrcs = Object.values(m.monsters ?? {}).map(srcOf);
+    if (monSrcs.length && !monSrcs.some((s) => got(s))) missing.push("monsters/*");
+    ok("[on] 주인공 · 동료 · 바닥 · 몬스터 그림을 팩에서 받았다", missing.length === 0 && want.length >= 3, `안 받음: ${missing.join(", ") || "-"} · 받은 수 ${skinReq.size}`);
     const cssHit = await page.evaluate((d) => {
       for (const s of Array.from(document.styleSheets)) { let rules; try { rules = s.cssRules; } catch { continue; }
         const walk = (rs) => { for (const r of Array.from(rs)) { if (r.style && r.style.cssText.includes(d + "fx/")) return true; if (r.cssRules && walk(r.cssRules)) return true; } return false; };

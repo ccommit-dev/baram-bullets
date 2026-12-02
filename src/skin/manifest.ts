@@ -42,6 +42,8 @@ export type SkinManifest = {
   files: Record<string, string>;
   /** 주인공을 바꿀 때 입는 장비 겹 그림(titans/anim/hero-gear)을 숨긴다 — 기본 주인공 몸에 맞춘 그림이라 */
   hideHeroGear?: boolean;
+  /** 낮은 해상도 도트 팩 — 키울 때 번지지 않게 최근접으로 그린다(html.skin-pixelated · 캔버스 smoothing 끔) */
+  pixelated?: boolean;
 };
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -83,6 +85,7 @@ export function parseManifest(raw: unknown, expectId?: string): { manifest: Skin
   const m: SkinManifest = { format: 1, id: o.id, name: typeof o.name === "string" && o.name ? o.name : o.id, layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {} };
   if (typeof o.author === "string") m.author = o.author;
   if (o.hideHeroGear === true) m.hideHeroGear = true;
+  if (o.pixelated === true) m.pixelated = true;
   const lay = (o.layouts ?? {}) as Record<string, unknown>;
   for (const k of ["hero", "ally", "monster", "boss", "effect"] as const) { const l = readLayout(lay[k], `layouts.${k}`, errors); if (l) m.layouts[k] = l; }
   for (const cat of SKIN_CATEGORIES) {

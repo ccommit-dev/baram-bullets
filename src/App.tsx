@@ -49,7 +49,7 @@ import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
-import { activeSkinPack, cycleSkinPack } from "./skin/skinPack";
+import { activeSkinPack, cycleSkinPack, skinPixelated } from "./skin/skinPack";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
@@ -922,7 +922,7 @@ function App() {
         if (stateRef.current === "playing" && watchDodgeFrames(ts - lastTsRef.current)) setLowFx(true);
         if (stateRef.current === "playing" && scaleGovRef.current?.sample(ts - lastTsRef.current) != null) fitCanvas();
         applyLowFx(ctx);
-        if (isPixelArt()) ctx.imageSmoothingEnabled = false;   // 도트 그림체 — 시트를 키울 때 번지지 않게(ui/artStyle)
+        if (isPixelArt() || skinPixelated()) ctx.imageSmoothingEnabled = false;   // 도트 그림체 · 도트 스킨 팩 — 시트를 키울 때 번지지 않게(ui/artStyle)
         // 첫 스테이지 슬로모션 튜토리얼 (점검표 #6): 첫 원정의 처음 7초만 45% 속도로,
         // 분열 화살 규칙을 안전하게 한 번 본 뒤 정상 속도로 복귀한다
         // 실시간 기준 7초 — 감속된 게임 시간(stageElapsedMs)으로 재면 실제로는 15초가 걸린다

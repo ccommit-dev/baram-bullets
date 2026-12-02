@@ -7,6 +7,14 @@ html.art-pixel img[src*="/anim-px/"], html.art-pixel img[src*="/gear-px/"],
 html.art-pixel canvas {
   image-rendering: pixelated;
 }
+/* 낮은 해상도 도트 스킨 팩(manifest pixelated, skin/skinPack) — 팩 그림을 키울 때도 같은 방식으로 */
+html.skin-pixelated :is(.titans-field, .titan-ally-art, .equipped-character, .monster-art, .ally-showcase, .ally-cutin, .hero-pet, .ride-mount, .titans-background),
+html.skin-pixelated :is(.titans-field, .titan-ally-art, .equipped-character, .monster-art, .ally-showcase, .ally-cutin) *,
+html.skin-pixelated [style*="/skinpacks/"], html.skin-pixelated [style*="blob:"],
+html.skin-pixelated img[src*="/skinpacks/"],
+html.skin-pixelated canvas {
+  image-rendering: pixelated;
+}
 /* 도트는 그림 자체가 계단 색이라 무기 단계 빛(upgradeGlow)의 흐린 그림자 대신 또렷한 테두리 한 줄 */
 html.art-pixel .equipped-character .equipment-weapon-alt:not(.weapon-skin):not(.weapon-cast)[data-wgrade]:not([data-wgrade="0"]) { filter: drop-shadow(1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(-1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(0 1px 0 var(--wg-px, #fff7c0)) drop-shadow(0 -1px 0 var(--wg-px, #fff7c0)); }
 html.art-pixel .equipped-character .equipment-weapon-alt[data-wgrade="2"] { --wg-px: #8fe3ff; }
