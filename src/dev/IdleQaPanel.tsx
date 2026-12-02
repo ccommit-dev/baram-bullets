@@ -160,7 +160,8 @@ export function IdleQaPanel({ userHash }: { userHash: string }) {
                 type="button"
                 className="qa-danger"
                 onClick={() => {
-                  Object.keys(localStorage)
+                  // key(i) 로 — Pages 사이트는 키에 접두가 붙어(ui/storageScope) Object.keys 로는 이 사이트 키를 못 고른다
+                  Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? "")
                     .filter((k) => k.startsWith("dodgebullets:"))
                     .forEach((k) => localStorage.removeItem(k));
                   // 쿼리스트링을 유지해야 새로고침 후에도 QA 패널이 남는다.
