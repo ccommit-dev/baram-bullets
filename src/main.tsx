@@ -9,6 +9,7 @@ import { installUiSfx } from "./ui/sfx";
 import { installWebFrame } from "./ui/webFrame";
 import { applyArtStyleClass } from "./ui/artStyle";
 import { bootGuard } from "./ui/perfGovernor";
+import { prepareSkinPack } from "./skin/skinPack";
 import { onlineUrl } from "./online/config";
 
 // 렌더보다 먼저 — 부팅 중 오류도 잡히도록
@@ -21,11 +22,15 @@ installWebFrame();
 
 applyArtStyleClass();   // 그림체(셀 · 도트) — 첫 그리기 전에 html.art-pixel (ui/artStyle)
 bootGuard();   // 앞 실행이 켜자마자 죽었으면 이번엔 낮은 단계에서 시작 (ui/perfGovernor ③)
-createRoot(document.getElementById("root")!).render(
+const render = () => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+// 스킨 팩(skin/skinPack) — 꺼져 있으면 null 이라 예전처럼 바로 그린다. 켜져 있으면 시트 준비(칸 배치 맞추기 · CSS url) 뒤에
+const skinReady = prepareSkinPack();
+if (skinReady) void skinReady.then(render, (e) => { console.error("[skin-pack] 준비 실패 — 기본 그림으로 그립니다", e); render(); });
+else render();
 // 온라인(접속자 · 채팅 · 랭킹, src/online) — 서버 주소가 있을 때만 받아 띄운다(사이트 빌드만 · 개발은 localStorage 덮어쓰기). 없으면 받지도 않는다
 const online = onlineUrl();
 if (online) void import("./online/mount").then((m) => m.mountOnline(online)).catch(() => undefined);

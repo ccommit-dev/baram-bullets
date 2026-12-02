@@ -49,6 +49,7 @@ import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
+import { activeSkinPack, cycleSkinPack } from "./skin/skinPack";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
@@ -1913,6 +1914,18 @@ function App() {
                 >
                   <span>그림체</span>
                   <b>{getArtStyle() === "pixel" ? "도트" : "셀"}</b>
+                </button>
+                {/* 스킨 팩 — 끔 → 팩 → 다음 팩 … → 끔. 켜면 기본 그림 대신 public/skinpacks/<id>/ 그림(skin/skinPack · docs/SKIN_PACK.md). 바꾸면 다시 불러온다 */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="settings-skin-pack"
+                  aria-pressed={!!activeSkinPack()}
+                  onClick={() => { setSettingsOpen(false); void cycleSkinPack().then((r) => showToast(r.message, 1600)); }}
+                  title="스킨 팩: 켜면 팩이 대주는 그림(주인공 · 동료 · 몬스터 · 대장 · 이펙트 · 바닥)만 바꾸고 나머지는 기본 그림"
+                >
+                  <span>스킨 팩</span>
+                  <b>{activeSkinPack()?.name ?? "끔"}</b>
                 </button>
                 <button
                   type="button"
