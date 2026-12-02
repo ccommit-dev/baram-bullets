@@ -1,12 +1,12 @@
 {
   "packs": [
     {
-      "id": "sample",
-      "name": "예제 팩"
-    },
-    {
       "id": "retro",
       "name": "레트로 도트"
+    },
+    {
+      "id": "sample",
+      "name": "예제 팩"
     }
   ]
 }
