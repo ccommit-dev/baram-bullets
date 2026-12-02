@@ -279,6 +279,132 @@ def _props(ally_id, base, cfg, arm, meshes, coll, w, blo, bhi, char):
     return out
 
 
+# ── 받은 갑옷 조각 입히기 (2026-12-01, 사용자: "주인공 실사버전 파츠처럼 동료도 비슷하게") ──
+# 주인공 입는 파츠 · 세트 아이콘과 같은 받은 모델 조각(gear_sf.build — 계열색 · 등급 재질)을 KayKit 몸 뼈 자리에 맞춰 입힌다.
+# 계열 = 역할 · 무기(탱커 · 검 → 기사 판금 / 창 → 비늘 / 활 → 가죽 / 마법 · 치유 · 연주 → 로브 · 팔찌), 재질 단계 = 동료 등급(일반 · 희귀 1 · 영웅 · 전설 2 · 신화 · 초월 3).
+# 머리는 동물 얼굴이 보이게 그대로(투구 없음). ALLY_SF=0 이면 KayKit 옷 그대로
+SF_WEAR = os.environ.get('ALLY_SF', '1') == '1'
+
+
+def _sf_family(cfg):
+    role = cfg.get('role', 'melee')
+    w = cfg.get('weapon_l') or cfg.get('weapon_r') or ''
+    if role in ('mage', 'healer', 'bard'):
+        return 'staff'
+    if role == 'bow':
+        return 'bow'
+    if w in ('spear', 'lance', 'trident', 'shovel'):
+        return 'spear'
+    return 'sword'
+
+
+def _sf_fit(objs, center, size, anchor='center'):
+    ws = [v.co for o in objs for v in o.data.vertices]
+    lo = Vector((min(w.x for w in ws), min(w.y for w in ws), min(w.z for w in ws)))
+    hi = Vector((max(w.x for w in ws), max(w.y for w in ws), max(w.z for w in ws)))
+    d = hi - lo
+    sx = size[0] / max(d.x, 1e-6)
+    sz = size[2] / max(d.z, 1e-6) if size[2] else sx
+    sy = sx if size[1] is None else size[1] / max(d.y, 1e-6)
+    c = (lo + hi) / 2
+    piv = Vector((c.x, c.y, lo.z if anchor == 'bottom' else c.z))
+    M = Matrix.Translation(center) @ Matrix.Diagonal((sx, sy, sz, 1.0)) @ Matrix.Translation(-piv)
+    for o in objs:
+        o.data.transform(M)
+        o.data.update()
+
+
+def _sf_parts(fam, slot, t, tag):
+    import gear_sf as GS
+    parts = GS.build(fam, slot, t)
+    for i, o in enumerate(parts):   # 같은 GLB 를 또 불러오면 Blender 가 이름에 .001 을 붙여 메시 찾기가 빗나간다 — 이름을 바꿔 둔다
+        o.name = f'sfw_{tag}_{slot}_{i}'
+    return parts
+
+
+def _wear_staff_bits(ally_id, fam, t, arm, bone, out):
+    from mathutils import Matrix as _M
+    for side, sgn in (('r', -1), ('l', 1)):
+        p = _sf_parts(fam, 'gloves', t, ally_id)
+        for o in p:
+            o.data.transform(_M.Rotation(math.radians(90 * sgn), 4, 'Y'))
+        wr, hd = bone(f'wrist.{side}'), bone(f'hand.{side}')
+        ln = abs(hd.x - wr.x) * 3.4
+        _sf_fit(p, Vector((wr.x + sgn * ln * 0.3, wr.y, wr.z)), (ln, None, ln * 0.5))
+        for o in p:
+            _bone_keep(o, arm, f'hand.{side}')
+        out += p
+    for side, sgn in (('r', -1), ('l', 1)):
+        p = _sf_parts(fam, 'boots', t, ally_id)
+        if side == 'l':
+            for o in p:
+                o.data.transform(_M.Scale(-1, 4, (1, 0, 0)))
+                o.data.flip_normals()
+        ft, kn = bone(f'foot.{side}'), bone(f'lowerleg.{side}')
+        _sf_fit(p, Vector((ft.x, ft.y - 0.03, 0.0)), (0.26, None, kn.z * 1.05), 'bottom')
+        for o in p:
+            _bone_keep(o, arm, f'lowerleg.{side}')
+        out += p
+    return out
+
+
+def _wear_armor(ally_id, base, cfg, arm, meshes):
+    if not SF_WEAR or cfg.get('suit'):
+        return []
+    from mathutils import Matrix as _M
+    fam = _sf_family(cfg)
+    tier = TABLE.get(base, {}).get('tier', 'N')
+    t = 2 if tier in ('N', 'R', 'SR') else 3   # 낡음(1)은 칸 크기에서 어두운 옷 덩이로 묻혔다 — 동료는 광택(2)부터, 전설 이상 금빛(3)
+    bone = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
+    body = next(m for m in meshes if m.name.endswith('_Body'))
+    blo, bhi = _raw_bounds(body)
+    out = []
+    if fam == 'staff':   # 마법 · 치유 · 연주 — KayKit 마법사 옷이 이미 로브라 받은 로브(찢긴 자락)를 덧입히면 너덜한 천 조각이 떠 보였다(사용자 "겹치거나 어색한 부분") — 팔찌 · 신발만
+        return _wear_staff_bits(ally_id, fam, t, arm, bone, out)
+    # 몸통 — KayKit 몸 상자보다 조금 크게(옷 위에 입는다), 가슴뼈
+    p = _sf_parts(fam, 'armor', t, ally_id)
+    bw, bd, bh = bhi.x - blo.x, bhi.y - blo.y, bhi.z - blo.z
+    _sf_fit(p, Vector(((blo.x + bhi.x) / 2, (blo.y + bhi.y) / 2 - 0.02, blo.z + bh * 0.52)), (bw * 1.12, bd * 1.28, bh * (1.02 if fam == 'staff' else 0.92)))
+    for o in p:
+        _bone_keep(o, arm, 'chest')
+    out += p
+    # 견갑 — 양 어깨(위팔 뼈 머리) 사이, 가슴뼈
+    if fam != 'staff' or t >= 2:
+        p = _sf_parts(fam, 'shoulder', t, ally_id)
+        ul, ur = bone('upperarm.l'), bone('upperarm.r')
+        wdt = (ul.x - ur.x) * 2.5
+        _sf_fit(p, (ul + ur) / 2 + Vector((0, 0, 0.08)), (wdt, None, wdt * 0.45))
+        for o in p:
+            _bone_keep(o, arm, 'chest')
+        out += p
+    # 장갑 — 손끝이 팔 바깥쪽(T자세 ±X)으로, 손뼈
+    for side, sgn in (('r', -1), ('l', 1)):
+        p = _sf_parts(fam, 'gloves', t, ally_id)
+        R = _M.Rotation(math.radians(90 * sgn), 4, 'Y')
+        for o in p:
+            o.data.transform(R)
+        wr, hd = bone(f'wrist.{side}'), bone(f'hand.{side}')
+        ln = abs(hd.x - wr.x) * 4.2
+        _sf_fit(p, Vector((wr.x + sgn * ln * 0.38, wr.y, wr.z)), (ln, None, ln * 0.55))
+        for o in p:
+            _bone_keep(o, arm, f'hand.{side}')
+        out += p
+    # 신발 — 발바닥이 땅, 정강이뼈
+    for side, sgn in (('r', -1), ('l', 1)):
+        p = _sf_parts(fam, 'boots', t, ally_id)
+        if side == 'l':
+            for o in p:
+                o.data.transform(_M.Scale(-1, 4, (1, 0, 0)))
+                o.data.flip_normals()
+        ft = bone(f'foot.{side}')
+        kn = bone(f'lowerleg.{side}')
+        _sf_fit(p, Vector((ft.x, ft.y - 0.03, 0.0)), (0.26, None, kn.z * 1.05), 'bottom')
+        for o in p:
+            _bone_keep(o, arm, f'lowerleg.{side}')
+        out += p
+    return out
+
+
 def beaverize(ally_id, arm, meshes, char):
     base, cfg = ally_cfg(ally_id)
     tone = {k: cfg[k] for k in ('fur', 'light', 'dark') if k in cfg}
@@ -386,9 +512,36 @@ def beaverize(ally_id, arm, meshes, char):
             extra.append(ring2)
     if VARY:
         extra += _props(ally_id, base, cfg, arm, meshes, coll, w, blo, bhi, char)
+    extra += _wear_armor(ally_id, base, cfg, arm, meshes)
     arm.data.pose_position = 'POSE'
     bpy.context.view_layer.update()
     return keep_head + tail + extra
+
+def _book_leather(o):
+    """마법책 표지 분홍(색상 280~350°) → 가죽 갈색(밝기는 그대로). 텍스처를 복사해 바꾼다"""
+    import numpy as np
+    for mt in o.data.materials:
+        if not mt or not mt.use_nodes:
+            continue
+        for n in mt.node_tree.nodes:
+            if n.type != 'TEX_IMAGE' or not n.image:
+                continue
+            img = n.image.copy()
+            w_, h_ = img.size
+            a = np.array(img.pixels[:], dtype=np.float32).reshape(h_, w_, 4)
+            rgb = a[..., :3]
+            mx, mn = rgb.max(-1), rgb.min(-1)
+            sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+            r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+            hue = (np.degrees(np.arctan2(np.sqrt(3) * (g - b), 2 * r - g - b)) + 360) % 360
+            pink = (sat > 0.3) & ((hue > 280) | (hue < 8)) & (b > g)
+            leather = np.array([0.62, 0.38, 0.2], dtype=np.float32)
+            rgb[pink] = np.clip(mx[pink][:, None] * leather[None, :] / 0.62 * 0.95, 0, 1)
+            a[..., :3] = rgb
+            img.pixels.foreach_set(a.ravel())
+            img.pack()
+            n.image = img
+
 
 def build(ally_id):
     char, right, left, _ = plan(ally_id)
@@ -403,6 +556,8 @@ def build(ally_id):
         for o in _drop_helpers(_import(os.path.join(ITEMS, f'{item}.gltf'))):
             if o.type != 'MESH':
                 continue
+            if item.startswith('spellbook') and os.environ.get('RET_POLISH', '1') == '1':   # 12-01 3판 — 분홍 표지가 칸 크기에서 분홍 상자로 보였다 → 가죽 갈색 · 금 장식
+                _book_leather(o)
             o.parent = arm
             o.parent_type = 'BONE'
             o.parent_bone = slot

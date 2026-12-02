@@ -179,7 +179,7 @@ def ride_boot(k, S):
 # 아이콘(gear_sf.py, 영웅 등급 색)과 같은 조각을 비버 몸 자리 · 크기에 맞춰 붙인다. 투구는 얼굴을 가리지 않게 윗부분(돔)만.
 # 셀 그림결은 주인공과 같다(TOON) — 물건 · 색은 아이콘과 같고 칠만 주인공 결. HERO_GEAR_SF=0 이면 예전 만화 파츠
 SF_ON = os.environ.get('HERO_GEAR_SF', '1') == '1'
-SF_HELMET_TOP = {'sword': 0.42, 'spear': 0.5, 'bow': 0.0, 'staff': 0.0}   # 투구 돔만(아래쪽 면갑 · 비늘 드리개는 얼굴을 가린다) — 높이 비율
+SF_HELMET_TOP = {'sword': 0.56, 'spear': 0.5, 'bow': 0.0, 'staff': 0.0}   # 투구 돔만(아래쪽 면갑 · 비늘 드리개는 얼굴을 가린다) — 높이 비율
 
 
 def _sf_parts(k, slot, t=2):
@@ -244,17 +244,40 @@ def _sf_put(group, bone, objs):
         GROUPS.setdefault(group, []).append((o, bone))
 
 
+HEAD_BOX = None
+
+
+def _wbounds(objs):
+    ws = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
+    return Vector((min(w.x for w in ws), min(w.y for w in ws), min(w.z for w in ws))), Vector((max(w.x for w in ws), max(w.y for w in ws), max(w.z for w in ws)))
+
+
 def sf_wear(k, ride=False, only=None):
     H, HR = BV.HEAD_C, BV.HEAD_R
     if not only or 'helmet' in only:
         p = _sf_parts(k, 'helmet')
         if SF_HELMET_TOP[k]:
             _cut_top(p, SF_HELMET_TOP[k])
-        w = HR[0] * 2 * {'sword': 1.2, 'spear': 1.2, 'bow': 1.5, 'staff': 1.7}[k]   # 두건은 크게 — 1.2 면 한쪽 눈을 덮었다
-        _fit(p, H + Vector((0, 0.07 if k == 'bow' else 0.02, HR[2] * (0.28 if k in ('sword', 'spear') else (0.22 if k == 'bow' else 0.55)))), (w, None, None), 'bottom' if k in ('sword', 'spear', 'staff') else 'center')
+        # 12-01 사용자 "주인공 투구가 너무 크네 모델링에 맞춰서" — 돔 너비를 비버 머리 너비에 맞추고(1.2 → 1.02) 머리에 붙여 내린다
+        # 2차(사용자 "마저 사이즈 맞게") — 너비만 맞추면 높이가 비율대로 늘어 머리 위로 길게 솟았다. 높이까지 머리 돔에 맞춘다:
+        # 투구 아래 테 = 눈썹 위(H + 0.3R) · 꼭대기 = 정수리 바로 위(H + 1.1R). 두건은 뒤로 물려 두 눈을 틔운다
+        w = HR[0] * 2 * {'sword': 1.14, 'spear': 1.16, 'bow': 1.28, 'staff': 1.45}[k]   # 예전 만화 투구 껍질(머리 × 1.12)과 같은 품
+        if k in ('sword', 'spear'):
+            if HEAD_BOX:   # 실제 머리 상자 — 아래 테 = 눈썹, 꼭대기 = 머리 꼭대기 바로 위, 너비 · 깊이 = 머리 × 1.06
+                lo_, hi_ = HEAD_BOX
+                zb = H.z + HR[2] * 0.4
+                _fit(p, Vector(((lo_.x + hi_.x) / 2, (lo_.y + hi_.y) / 2 + 0.02, zb)), ((hi_.x - lo_.x) * 1.04, (hi_.y - lo_.y) * 1.08, hi_.z - zb + 0.03), 'bottom')
+            else:
+                _fit(p, H + Vector((0, 0.03, HR[2] * 0.4)), (w, HR[1] * 2 * 1.18, HR[2] * 1.05), 'bottom')   # 눈썹(H+0.4R) ~ 정수리 털 위(H+1.45R) — 0.82R 은 머리띠처럼 얇고 털이 삐져나왔다
+        elif k == 'bow':
+            _fit(p, H + Vector((0, 0.16, HR[2] * 0.36)), (w, None, HR[2] * 2 * 1.08))
+        else:
+            _fit(p, H + Vector((0, 0.03, HR[2] * 0.6)), (w, None, None), 'bottom')
         _sf_put('helmet', 'head', p)
     if not only or 'armor' in only:
         p = _sf_parts(k, 'armor', 1)
+        if k == 'staff':   # 로브 아랫단 너덜한 자락(아래 30%)이 몸 밖으로 삐져나와 어색했다 — 윗부분만
+            _cut_top(p, 0.3)
         c, r = BV.BODY_C, BV.BODY_R
         _fit(p, c + Vector((0, -0.02, 0.0)), (r[0] * 2 * 1.14, r[1] * 2 * 1.22, r[2] * 2 * 1.04))
         _sf_put('armor', 'body', p)
@@ -269,7 +292,8 @@ def sf_wear(k, ride=False, only=None):
             p = _sf_parts(k, 'gloves')
             if side == 'L':
                 _mirror(p)
-            _fit(p, hd + Vector((0, 0.0, 0.02)), (0.2, None, 0.26))
+            gs = {'bow': (0.13, None, 0.2), 'staff': (0.16, None, 0.24)}.get(k, (0.2, None, 0.26))   # 활 팔 보호대 · 마법 팔찌는 작게 — 손에 큰 원통으로 보였다
+            _fit(p, hd + Vector((0, 0.0, 0.02)), gs)
             _sf_put(f'glove{side}', f'hand.{side}', p)
     if not only or 'boots' in only:
         if ride:
@@ -298,6 +322,9 @@ def run(kind, preview, ride=False, only=None):
     S = SETS[kind]
     if SF_ON and kind in SF_HELMET_TOP:   # 받은 모델 파츠(아이콘과 같은 물건)
         C.FACET = 0
+        global HEAD_BOX   # 주인공 머리(정수리 털 · 귀 포함) 실제 상자 — 상수 HEAD_R 보다 커서 투구 돔이 머리 속에 묻혔다
+        hb = [o for o in hero_objs if o.parent_type == 'BONE' and o.parent_bone == 'head']
+        HEAD_BOX = _wbounds(hb) if hb else None
         sf_wear(kind, ride, only)
     else:
         for fn in (helmet, armor, shoulder, gloves, ride_boot if ride else boots):

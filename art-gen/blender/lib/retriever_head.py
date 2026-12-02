@@ -32,6 +32,34 @@ HEAD_DZ = float(os.environ.get('RET_HEAD_DZ', '0.06'))  # 머리 가운데를 �
 TAIL_K = float(os.environ.get('RET_TAIL_K', '0.5'))     # 꼬리 크기 = 머리 배율 × 이 값
 EAR_OUT = float(os.environ.get('RET_EAR_OUT', '22'))    # 귀 벌림(도) — 귀 끝이 머리 밖으로
 EYE_K = float(os.environ.get('RET_EYE_K', '0.9'))       # 눈 크기(주인공 비버 눈 비율 대비)
+# 3판 다듬기(12-01, 사용자: "동료가 다양해지긴 했는데 퀄이좀 아쉬워" → "지금 머리 다듬기") — 원본 1,853면 평면 칠 + 셀 단계가 얼룩진 각면으로 보였고,
+# 선 귀(육각뿔) · 사자 갈기(타원 덩이) · 낮은 분할 둥근 귀가 각졌다. 머리 · 귀 · 코 · 꼬리를 한 단 나눠 매끈하게(셀 띠가 깨끗한 곡선),
+# 선 귀는 끝이 뾰족한 잎 꼴, 갈기는 끝이 가는 털 뭉치 두 톤으로. RET_POLISH=0 이면 2판 그대로
+POLISH = os.environ.get('RET_POLISH', '1') == '1'
+
+
+def _subdiv(o, level=1):
+    """나누기 한 단을 메시에 굽고 매끈하게 — 원본 좌표(월드 = 메시) 그대로"""
+    if not POLISH:
+        return
+    m = o.modifiers.new('ret_sub', 'SUBSURF')
+    m.levels = m.render_levels = level
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    o.modifiers.remove(m)
+    old = o.data
+    o.data = me
+    for p in o.data.polygons:
+        p.use_smooth = True
+    if old.users == 0:
+        bpy.data.meshes.remove(old)
+
+
+def _smooth(o):
+    if POLISH:
+        for p in o.data.polygons:
+            p.use_smooth = True
+    return o
 # 리트리버 털 — 동료 털 밝기 순(어두운 → 밝은)
 COATS = ['#6e3f24', '#9c5a2c', '#c27b34', '#d99a46', '#e8b763', '#f2d39c']
 CAT_COATS = ['#3b3532', '#6f7279', '#a9acb2', '#c8742e', '#e3a258', '#f1e4cf']   # 검은 · 회색 · 은회 · 생강 · 귤 · 크림
@@ -216,6 +244,21 @@ def _prick_ear(C, sx, spec, mats, coll, tip=None):
     R = C.look_rot(d).to_matrix().to_4x4()
     flat = Matrix.Diagonal((1.0, 0.55, 1.0, 1.0))
     out = []
+    if POLISH:   # 잎 꼴 귀 — 둥근 밑에서 뾰족한 끝으로 좁아진다(육각뿔은 칸 크기에서 각진 삼각 판이었다)
+        def leaf(rr, hh, th):
+            bm = C.ellipsoid((0, 0, 0), (rr, rr * th, hh / 2), seg=18, rings=12)
+            for v in bm.verts:
+                t = (v.co.z + hh / 2) / hh
+                k = 1.0 - 0.92 * max(0.0, t) ** 1.7
+                v.co.x *= k
+                v.co.y *= 0.4 + 0.6 * k
+            return bm
+        out.append(_smooth(_new(C, f'ret_ear{sx}', _xf(leaf(r, h, 0.5), Matrix.Translation(base + d * (h * 0.42)) @ R), mats['ear'], coll)))
+        out.append(_smooth(_new(C, f'ret_earin{sx}', _xf(leaf(r * 0.6, h * 0.72, 0.3), Matrix.Translation(base + d * (h * 0.46) + Vector((0, -0.07, 0))) @ R),
+                                mats['inner'], coll, ink=False)))
+        if tip:
+            out.append(_smooth(_new(C, f'ret_eartip{sx}', _xf(leaf(r * 0.5, h * 0.38, 0.55), Matrix.Translation(base + d * (h * 0.74)) @ R), mats['tip'], coll)))
+        return out
     bm = C.cone((0, 0, 0), r, 0.0, h, seg=6)
     out.append(_new(C, f'ret_ear{sx}', _xf(bm, Matrix.Translation(base + d * (h / 2)) @ R @ flat), mats['ear'], coll))
     bm = C.cone((0, 0, 0), r * 0.58, 0.0, h * 0.72, seg=6)
@@ -232,10 +275,11 @@ def _prick_ear(C, sx, spec, mats, coll, tip=None):
 def _round_ear(C, sx, mats, coll):
     rot = Matrix.Rotation(math.radians(-sx * 28), 4, 'Y')
     c = Vector((sx * 0.5, 0.08, 2.16))
-    o1 = _new(C, f'ret_ear{sx}', _xf(C.ellipsoid((0, 0, 0), (0.2, 0.09, 0.18), seg=10, rings=7), Matrix.Translation(c) @ rot), mats['ear'], coll)
-    o2 = _new(C, f'ret_earin{sx}', _xf(C.ellipsoid((0, 0, 0), (0.11, 0.03, 0.1), seg=10, rings=6), Matrix.Translation(c + Vector((0, -0.075, -0.01))) @ rot),
+    sg, rg = (20, 14) if POLISH else (10, 7)
+    o1 = _new(C, f'ret_ear{sx}', _xf(C.ellipsoid((0, 0, 0), (0.2, 0.09, 0.18), seg=sg, rings=rg), Matrix.Translation(c) @ rot), mats['ear'], coll)
+    o2 = _new(C, f'ret_earin{sx}', _xf(C.ellipsoid((0, 0, 0), (0.11, 0.03, 0.1), seg=sg, rings=rg), Matrix.Translation(c + Vector((0, -0.075, -0.01))) @ rot),
               mats['inner'], coll, ink=False)
-    return [o1, o2]
+    return [_smooth(o1), _smooth(o2)]
 
 
 def _tail(C, kind, sp, M, mats, coll):
@@ -268,6 +312,7 @@ def _tail(C, kind, sp, M, mats, coll):
             out.append(_new(C, f'ret_tail{i}', C.ellipsoid(p, (r, r, r * 0.9), seg=8, rings=6), mats['band'] if i % 2 else fur, coll))
     for o in out:
         o['root'] = (0.0, 0.0, 0.0)
+        _smooth(o)
     return out
 
 
@@ -324,6 +369,9 @@ def build(M, coll, tone, C, base=None):
             lo, hi = _bounds([o])
             c = (lo + hi) / 2
             o.data.transform(Matrix.Translation(c) @ Matrix.Scale(sp['nose_k'], 4) @ Matrix.Translation(-c))
+    for role in ('head', 'ears', 'nose', 'tail'):   # 3판 — 한 단 나눠 매끈하게(무늬 · 눈 자리를 재는 BVH 도 나눈 머리로)
+        for o in parts.get(role, []):
+            _subdiv(o)
     hlo, hhi = _bounds(parts['head'])
     hc = (hlo + hhi) / 2
     D = (hhi.x - hlo.x) / 0.74   # 개 머리 폭 / 비버 머리 폭 — 비버 눈 크기 · 외곽선을 개 단위로
@@ -389,7 +437,7 @@ def build(M, coll, tone, C, base=None):
     nlo, nhi = _bounds(parts['nose'])
     nc = (nlo + nhi) / 2
     mz = sp.get('muzzle', (0.27, 0.17, 0.15))
-    parts['face'] = [_new(C, 'ret_muzzle', C.ellipsoid(nc + Vector((0, 0.06, -0.11)), mz, seg=10, rings=7), M['light'], coll, ink=False)]   # 외곽선 없이 — 머리에 묻힌 쪽 껍질이 얼굴을 가로지르는 검은 금으로 보였다
+    parts['face'] = [_smooth(_new(C, 'ret_muzzle', C.ellipsoid(nc + Vector((0, 0.06, -0.11)), mz, seg=18 if POLISH else 10, rings=12 if POLISH else 7), M['light'], coll, ink=False))]   # 외곽선 없이 — 머리에 묻힌 쪽 껍질이 얼굴을 가로지르는 검은 금으로 보였다
     if sp.get('tongue', True):
         parts['face'].append(C.mesh_obj('ret_tongue', C.ellipsoid(nc + Vector((0, -0.02, -0.27)), (0.07, 0.045, 0.08), seg=10, rings=7), M['blush'], coll, smooth=False))
     # 무늬
@@ -405,7 +453,23 @@ def build(M, coll, tone, C, base=None):
             for j, z in enumerate((0.22, 0.02, -0.18)):
                 marks.append(_decal(C, f'ret_cheek{sx}{j}', tree, (sx * 0.85, -0.32, z), (0.21, 0.045), mats['stripe'], coll))
             marks.append(_decal(C, f'ret_side{sx}', tree, (sx * 0.8, 0.35, 0.35), (0.05, 0.18), mats['stripe'], coll))
-    if sp.get('mane'):   # 사자 — 얼굴 둘레 굵은 갈기 덩이
+    if sp.get('mane') and POLISH:   # 사자 3판 — 얼굴 둘레 끝이 가는 털 뭉치 두 겹 · 두 톤(덩이 열넷은 칸 크기에서 울퉁불퉁한 고리였다)
+        mdk = _mat(C, _shade(sp['mane'], 0.78))
+        for layer, (n, rad, ln, ycen) in enumerate(((16, 0.78, 0.36, 0.26), (12, 0.64, 0.28, 0.12))):
+            for i in range(n):
+                a = 2 * math.pi * (i + 0.5 * layer) / n
+                d = Vector((math.cos(a), 0.18, math.sin(a) * 0.95)).normalized()
+                p = HC + Vector((math.cos(a) * rad, ycen, math.sin(a) * rad * 0.94))
+                bm = C.ellipsoid((0, 0, 0), (0.2, 0.15, ln / 2), seg=12, rings=8)
+                for v in bm.verts:
+                    t = (v.co.z + ln / 2) / ln
+                    k = 1.0 - 0.45 * max(0.0, t) ** 2.0   # 끝을 덜 좁혀 복슬한 털 뭉치(0.85 는 가시 · 햇살로 읽혔다)
+                    v.co.x *= k
+                    v.co.y *= k
+                R = C.look_rot(d).to_matrix().to_4x4()
+                o = _new(C, f'ret_mane{layer}_{i}', _xf(bm, Matrix.Translation(p + d * (ln * 0.3)) @ R), mats['mane'] if (i + layer) % 2 else mdk, coll)
+                marks.append(_smooth(o))
+    elif sp.get('mane'):   # 사자 — 얼굴 둘레 굵은 갈기 덩이
         for i in range(14):
             a = 2 * math.pi * i / 14
             p = HC + Vector((math.cos(a) * 0.8, 0.22, math.sin(a) * 0.74))
@@ -431,7 +495,7 @@ def build(M, coll, tone, C, base=None):
             o.data.materials.clear()
             o.data.materials.append(mfix[role])
             for p in o.data.polygons:
-                p.use_smooth = False   # 로우 폴리 면 그대로(KayKit · 주인공 로우 폴리 결)
+                p.use_smooth = POLISH   # 2판 = 로우 폴리 면 그대로, 3판 = 매끈하게(나눈 머리)
     # 머리 면 칠하기 — 갈래 무늬(볼 · 가면 · 이마 줄). 면 가운데 자리로 고른다(원본 좌표)
     reg = sp.get('region')
     if reg:
