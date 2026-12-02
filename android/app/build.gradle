@@ -18,7 +18,7 @@ android {
     namespace = "com.ccommit.dodgelab"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.ccommit.dodgelab"
+        applicationId "com.ccommit.barambullets"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode pkgMajor * 10000 + pkgMinor * 100 + pkgPatch

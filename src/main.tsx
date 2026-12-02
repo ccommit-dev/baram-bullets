@@ -1,3 +1,4 @@
+import "./ui/storageScope";   // 맨 먼저 — Pages 사이트에서 원본 게임과 세이브가 섞이지 않게(ui/storageScope)
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";

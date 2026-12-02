@@ -34,7 +34,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const WORK = join(tmpdir(), "dodge-ci-local");
+const WORK = join(tmpdir(), "baram-ci-local");
 const PASSED = join(WORK, "passed");
 // CI 단계가 쓰지 않는 무거운 폴더 — 꺼내지 않는다(eslint 도 android · ios · docs/game 은 무시한다).
 // art-gen 은 단언이 읽는 작은 설정(anim-layout.json 등)만 — 256KB 넘는 원화 · 모델은 뺀다. android/ 는 Gradle 단계 때만
@@ -87,7 +87,7 @@ function checkSteps(dir) {
 function checkPagesTree(tree, files) {
   if (!files.has("docs/game/index.html")) return [];
   const html = git(["show", `${tree}:docs/game/index.html`]);
-  const refs = [...html.matchAll(/(?:src|href)="(?:\.\/|\/dodge-bullets\/game\/)?(assets\/[^"?#]+)"/g)].map((m) => `docs/game/${m[1]}`);
+  const refs = [...html.matchAll(/(?:src|href)="(?:\.\/|\/baram-bullets\/game\/)?(assets\/[^"?#]+)"/g)].map((m) => `docs/game/${m[1]}`);
   return refs.filter((f) => !files.has(f)).map((f) => `Pages: index.html 이 가리키는 ${f} 가 커밋에 없어요`);
 }
 

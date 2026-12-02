@@ -24,7 +24,7 @@ const git = (args, opts = {}) => {
 
 const head = git(["rev-parse", "--short=7", "HEAD"]).trim();
 const subject = git(["log", "-1", "--format=%s", "HEAD"]).trim();
-const dir = join(tmpdir(), "dodge-pages-build", `src-${head}-${process.pid}`);
+const dir = join(tmpdir(), "baram-pages-build", `src-${head}-${process.pid}`);
 const unlinkJunction = () => {
   const nm = join(dir, "node_modules");
   try { if (lstatSync(nm).isSymbolicLink()) unlinkSync(nm); } catch { /* 없음 */ }

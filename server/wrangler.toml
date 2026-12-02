@@ -1,6 +1,6 @@
 # 총피하기 온라인 서버 — 접속자 · 채팅 · 랭킹 (Cloudflare Workers + Durable Object 하나)
 # 배포: GitHub Actions(.github/workflows/server.yml)가 server/** 가 바뀌면 자동으로. 로컬: cd server && npm ci && npm run dev
-name = "dodge-bullets-online"
+name = "baram-bullets-online"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true

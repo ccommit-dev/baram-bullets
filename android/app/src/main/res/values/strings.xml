@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">비버 키우기</string>
     <string name="title_activity_main">비버 키우기</string>
-    <string name="package_name">com.ccommit.dodgelab</string>
-    <string name="custom_url_scheme">com.ccommit.dodgelab</string>
+    <string name="package_name">com.ccommit.barambullets</string>
+    <string name="custom_url_scheme">com.ccommit.barambullets</string>
 </resources>

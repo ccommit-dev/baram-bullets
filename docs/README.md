@@ -4,4 +4,4 @@
 
 최초 1회 GitHub 저장소의 **Settings → Pages → Build and deployment → Source**가 `GitHub Actions`인지 확인합니다.
 
-공개 주소: <https://ccommit-dev.github.io/dodge-bullets/>
+공개 주소: <https://ccommit-dev.github.io/baram-bullets/>

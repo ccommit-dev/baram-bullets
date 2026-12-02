@@ -28,7 +28,7 @@
 
 | 항목 | 답 |
 |---|---|
-| 개인정보처리방침 URL | `https://ccommit-dev.github.io/dodge-bullets/privacy.html` (docs/privacy.html) |
+| 개인정보처리방침 URL | `https://ccommit-dev.github.io/baram-bullets/privacy.html` (docs/privacy.html) |
 | 광고 포함 | **아니요** (안드로이드 AdMob 미설치. 붙이면 예로 바꾸고 방침 개정) |
 | 앱 접근 권한 | 로그인 없음 — 모든 기능 접근 가능 |
 | 타깃 연령 | 13세 이상 권장(확률형 아이템·인앱 결제 포함) |

@@ -47,10 +47,10 @@ echo "  base64 -w0 \"$KS\"    (macOS: base64 -i \"$KS\")"
 if command -v gh >/dev/null 2>&1; then
   echo
   echo "gh CLI 로 넣으려면 (직접 확인 후 실행):"
-  echo "  base64 -w0 \"$KS\" | gh secret set KEYSTORE_BASE64 -R ccommit-dev/dodge-bullets"
-  echo "  gh secret set KEYSTORE_PASSWORD -R ccommit-dev/dodge-bullets"
-  echo "  gh secret set KEY_ALIAS -R ccommit-dev/dodge-bullets --body $ALIAS"
-  echo "  gh secret set KEY_PASSWORD -R ccommit-dev/dodge-bullets"
+  echo "  base64 -w0 \"$KS\" | gh secret set KEYSTORE_BASE64 -R ccommit-dev/baram-bullets"
+  echo "  gh secret set KEYSTORE_PASSWORD -R ccommit-dev/baram-bullets"
+  echo "  gh secret set KEY_ALIAS -R ccommit-dev/baram-bullets --body $ALIAS"
+  echo "  gh secret set KEY_PASSWORD -R ccommit-dev/baram-bullets"
 fi
 echo
 echo "넣은 뒤 main 에 푸시하면 Android Build 의 release-aab 잡이 서명된 AAB 를 아티팩트로 올린다."

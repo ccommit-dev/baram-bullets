@@ -6,7 +6,7 @@ import { join, extname } from "node:path";
 import { createRequire } from "node:module";
 const req = createRequire(join(process.env.PLAYWRIGHT_DIR ?? process.cwd(), "package.json"));
 const { webkit } = req("playwright");
-const ROOT = "docs/game", BASE = "/dodge-bullets/game/", PORT = 5192;
+const ROOT = "docs/game", BASE = "/baram-bullets/game/", PORT = 5192;
 const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".woff2": "font/woff2" };
 let block = null;
 const server = http.createServer((rq, res) => {

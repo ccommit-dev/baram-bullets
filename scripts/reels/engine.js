@@ -394,7 +394,7 @@ window.addEventListener('message', (e) => {
 document.addEventListener('visibilitychange', () => { if (SND.ctx) { if (document.hidden) SND.ctx.suspend(); else if (!paused) SND.ctx.resume(); } });
 function openStore() {
   emit('cta');
-  const url = SCENE.ctaUrl || 'https://ccommit-dev.github.io/dodge-bullets/';
+  const url = SCENE.ctaUrl || 'https://ccommit-dev.github.io/baram-bullets/';
   try { if (window.mraid && typeof window.mraid.open === 'function') { window.mraid.open(url); return; } } catch (err) { /* 아래로 */ }
   window.open(url, '_blank', 'noopener');
 }

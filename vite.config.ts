@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { webFrameCss } from "./web-frame-css";
 
 export default defineConfig({
-  base: process.env.GITHUB_PAGES === "true" ? "/dodge-bullets/game/" : "/",
+  base: process.env.GITHUB_PAGES === "true" ? "/baram-bullets/game/" : "/",
   plugins: [react()],
   // PC 웹 세로 기둥 (2026-10-20) — 폭 @media · vw 를 기둥 폭 기준으로 (web-frame-css.ts · src/ui/webFrame.ts)
   css: { postcss: { plugins: [webFrameCss()] } },

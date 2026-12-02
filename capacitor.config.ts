@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.ccommit.dodgelab',
+  appId: 'com.ccommit.barambullets',
   appName: '비버 키우기',
   webDir: 'dist',
   // 게임 배경색과 동일하게 — 부팅·회전 시 흰 플래시를 막는다.
