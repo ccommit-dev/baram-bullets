@@ -156,10 +156,10 @@ for (const f of readdirSync(join(PUB, "dodge/bg")).filter((x) => x.endsWith(".we
 manifest.files["beat/bg/stage.webp"] = await sheet("beat/bg/stage.webp", "bg/beat-stage.webp", { block: 4, kind: "plain", colours: 32 });
 
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-// 목록에 넣는다(이미 있으면 그대로) — 순서는 사용자가 고른 뒤 정한다
+// 목록 맨 앞에 넣는다(이미 있으면 그대로) — 기본 팩이라 설정에서 끔 → 레트로 → … 순서(src/skin/skinPack DEFAULT_SKIN_PACK)
 const indexPath = join(PUB, "skinpacks", "index.json");
 const index = JSON.parse(readFileSync(indexPath, "utf8"));
-if (!index.packs.some((p) => p.id === ID)) index.packs.push({ id: ID, name: manifest.name });
+if (!index.packs.some((p) => p.id === ID)) index.packs.unshift({ id: ID, name: manifest.name });
 writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n");
 const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
 const count = Object.values(manifest).filter((v) => v && typeof v === "object").reduce((n, v) => n + Object.keys(v).length, 0);

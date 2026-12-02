@@ -7,12 +7,27 @@
  *   main → prepareSkinPack(): manifest 새로 받기(바뀌었으면 적고 한 번 다시 불러옴) · 칸 배치가 다른 시트를 게임 배치로 다시 짬 ·
  *          CSS 의 url() 도 같은 표로 바꿈. 이게 끝난 뒤 첫 그리기.
  * 팩이 대주지 않는 그림은 그대로 기본 그림이다. 팩이 꺼져 있으면 아무것도 하지 않는다(받지도 않는다).
+ *
+ * 기본값(2026-12-02, 사용자 "디폴트를 … 수정"): 저장된 값이 없는 첫 실행은 레트로 도트 팩(DEFAULT_SKIN_PACK)으로 켠다.
+ *   그 팩의 manifest 는 번들에 넣어 두어(아래 import) 첫 실행도 다시 불러오기 없이 처음부터 팩 그림이다.
+ *   끔은 "off" 로 적어 둔다(값이 없는 것과 구별). 예전 판에서 열어 본 기기(값 없음 · 끔)는 KEY_DEFAULT 버전 키로 한 번만 기본 팩으로 옮기고,
+ *   그 뒤 사용자가 고른 값(끔 · 다른 팩)은 그대로 둔다.
  */
 import { parseManifest, resolveEntry, type Resolved, type SkinManifest } from "./manifest";
+import DEFAULT_MANIFEST from "../../public/skinpacks/retro/manifest.json";
+
+/** 처음 켰을 때의 팩 — 위 import 와 같은 팩이어야 한다 */
+export const DEFAULT_SKIN_PACK = "retro";
+/** 기본 팩으로 옮기기 버전 — 기본값을 다시 바꿔 모든 기기를 한 번 더 옮길 때만 올린다 */
+const DEFAULT_VERSION = "1";
 
 const KEY_ID = "dodgebullets:skin-pack";
 const KEY_MANIFEST = "dodgebullets:skin-pack-manifest";
 const KEY_RELOADED = "dodgebullets:skin-pack-reloaded";
+const KEY_DEFAULT = "dodgebullets:skin-pack-default";
+const OFF = "off";
+/** manifest 글을 비교할 꼴로(줄바꿈 · 들여쓰기 무시) */
+const canon = (raw: string): string => { try { return JSON.stringify(JSON.parse(raw)); } catch { return raw; } };
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 export type SkinPackInfo = { id: string; name: string };
@@ -29,11 +44,21 @@ let prepared = false;
 const lsGet = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* 저장 못 하면 이번만 */ } };
 
+/** 첫 실행 · 예전 판 기기 → 기본 팩(한 번만). 고른 팩(끔이 아닌 다른 id)은 그대로 */
+function migrateDefault(): void {
+  if (lsGet(KEY_DEFAULT) === DEFAULT_VERSION) return;
+  const cur = lsGet(KEY_ID);
+  if (!cur || cur === OFF) { lsSet(KEY_ID, DEFAULT_SKIN_PACK); lsSet(KEY_MANIFEST, JSON.stringify(DEFAULT_MANIFEST)); }
+  lsSet(KEY_DEFAULT, DEFAULT_VERSION);
+}
+
 function load(): State | null {
   if (state !== undefined) return state;
   state = null;
-  const id = typeof localStorage !== "undefined" ? lsGet(KEY_ID) : null;
-  const raw = id ? lsGet(KEY_MANIFEST) : null;
+  if (typeof localStorage === "undefined") return state;
+  migrateDefault();
+  const id = lsGet(KEY_ID);
+  const raw = id && id !== OFF ? lsGet(KEY_MANIFEST) : null;
   if (id && raw) {
     try { const { manifest } = parseManifest(JSON.parse(raw), id); if (manifest) state = { id, manifest, raw }; } catch { state = null; }
   }
@@ -93,13 +118,13 @@ async function fetchManifest(id: string): Promise<{ raw: string; manifest: SkinM
 /** 팩을 켜고(id) 끈다(null). 성공하면 다시 불러온다 — 미리 읽어 둔 그림이 섞이지 않게 */
 export async function setSkinPack(id: string | null, reload = true): Promise<{ ok: boolean; message: string }> {
   if (id === null) {
-    lsSet(KEY_ID, null); lsSet(KEY_MANIFEST, null);
+    lsSet(KEY_ID, OFF); lsSet(KEY_MANIFEST, null); lsSet(KEY_DEFAULT, DEFAULT_VERSION);   // 끔도 고른 값 — 다음 부팅에 기본 팩으로 돌아가지 않게
     if (reload && typeof location !== "undefined") location.reload();
     return { ok: true, message: "기본 그림으로 바꿔요" };
   }
   const got = await fetchManifest(id);
   if ("error" in got) return { ok: false, message: got.error };
-  lsSet(KEY_ID, id); lsSet(KEY_MANIFEST, got.raw);
+  lsSet(KEY_ID, id); lsSet(KEY_MANIFEST, got.raw); lsSet(KEY_DEFAULT, DEFAULT_VERSION);
   if (reload && typeof location !== "undefined") location.reload();
   return { ok: true, message: `스킨 팩: ${got.manifest.name}` };
 }
@@ -130,7 +155,7 @@ export function prepareSkinPack(): Promise<void> | null {
         return new Promise<void>(() => {});
       }
       console.warn(`[skin-pack] ${s.id}: ${fresh.error} — 적어 둔 manifest 로 갑니다`);
-    } else if (fresh.raw !== s.raw) {
+    } else if (canon(fresh.raw) !== canon(s.raw)) {
       // 팩이 바뀌었다 — 적고 한 번만 다시 불러온다(맨 위 모듈이 새 표로 다시 읽도록)
       lsSet(KEY_MANIFEST, fresh.raw);
       let again = false;

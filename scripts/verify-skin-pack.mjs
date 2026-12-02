@@ -6,7 +6,7 @@
  *   node scripts/verify-skin-pack.mjs --pages            정적 검사 + Pages 빌드(/baram-bullets/game/)를 저장소 밖 임시 폴더에 만들어 직접 띄워서
  *   node scripts/verify-skin-pack.mjs --static           정적 검사만
  *   BASE=http://localhost:5173/ node scripts/verify-skin-pack.mjs      다른 개발 서버
- *   --pack <id>   켬 검사에 쓸 팩(기본: 목록 첫 팩)
+ *   --pack <id>   끔 + 그 팩을 켠 상태로 검사. 없으면 끔 + 기본(저장값 없는 첫 실행 = 레트로 팩) + 설정에서 끔으로 바꾸기
  *   SHOTS=<폴더>  화면 사진(사냥터 · 성문 방어 · 비트 × 켬/끔)
  *
  * 정적: index.json ↔ 폴더, manifest 형식(format · id · 상대 경로 · layout 필드), 적힌 파일이 다 있는가, 대응표 id 가 게임에 있는 id 인가.
@@ -93,7 +93,8 @@ for (const id of folders) {
 }
 if (STATIC_ONLY) { console.log(fails ? `\n${fails} FAIL` : "\nALL PASS"); process.exit(fails ? 1 : 0); }
 const PACK_ARG = args.includes("--pack") ? args[args.indexOf("--pack") + 1] : null;
-const pack = PACK_ARG ? packs.find((p) => p.id === PACK_ARG) : packs[0];
+const DEFAULT_ID = readFileSync(join(ROOT, "src/skin/skinPack.ts"), "utf8").match(/DEFAULT_SKIN_PACK = "([^"]+)"/)?.[1];
+const pack = packs.find((p) => p.id === (PACK_ARG ?? DEFAULT_ID));
 if (!pack) { ok("화면 검사에 쓸 팩이 있다", false); process.exit(1); }
 
 // ───────────── 서버 ─────────────
@@ -131,12 +132,13 @@ const browser = await launchBrowser({ args: ["--no-sandbox", "--autoplay-policy=
 const H = "mock-local-dev", today = new Date().toLocaleDateString("sv-SE");
 
 async function run(mode) {
-  const on = mode === "on";
+  // on: 팩을 심어 켬 · default: 스킨 값을 안 심음(첫 실행 → 기본 팩이어야) · off: 끔을 심음
+  const on = mode === "on" || mode === "default";
   const page = await browser.newPage();
   const bad = new Set(), skinReq = new Set(), errors = [], logs = [];
   page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
   page.on("console", (m) => logs.push(m.text()));
-  page.on("response", (r) => { const u = r.url(); if (!u.startsWith(ORIGIN)) return; if (r.status() >= 400 && !u.endsWith("/favicon.ico") /* 브라우저가 스스로 찾는 아이콘(favicon.png 쪽에서) — 게임 요청 아님 */) bad.add(`${r.status()} ${u.replace(ORIGIN, "")}`); if (u.includes("/skinpacks/")) skinReq.add(u.replace(ORIGIN, "")); });
+  page.on("response", (r) => { const u = r.url(); if (!u.startsWith(ORIGIN)) return; if (r.status() >= 400 && !u.endsWith("/favicon.ico") /* 브라우저가 스스로 찾는 아이콘(favicon.png 쪽에서) — 게임 요청 아님 */) bad.add(`${r.status()} ${u.replace(ORIGIN, "")}`); if (u.includes("/skinpacks/") && !u.includes("import") /* 개발 서버가 번들에 넣은 기본 팩 manifest 를 모듈로 주는 요청 — 그림 아님 */) skinReq.add(u.replace(ORIGIN, "")); });
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   page.setDefaultNavigationTimeout(120000); page.setDefaultTimeout(60000);
   await page.goto(`${BASE}favicon.png`, { waitUntil: "domcontentloaded" });
@@ -148,7 +150,9 @@ async function run(mode) {
     [`dodgebullets:beatRpg:${H}`]: JSON.stringify({ sp: 40, skills: { kick: 5, hat: 5, snare: 5, fire: 5, throat: 5 }, records: {}, grades: {} }),
     "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0", "dodgebullets:beat:calibrationMs": "0", "dodgebullets:guide-seen:v1": "1", "dodgebullets:inapp-fs-hint": "1",
   };
-  if (on) { seed["dodgebullets:skin-pack"] = pack.id; seed["dodgebullets:skin-pack-manifest"] = readFileSync(join(PUB, "skinpacks", pack.id, "manifest.json"), "utf8"); }
+  if (mode !== "default") seed["dodgebullets:skin-pack-default"] = "1";   // 기본 팩 옮기기를 이미 한 기기로(끔 · 고른 팩을 지킨다)
+  if (mode === "off") seed["dodgebullets:skin-pack"] = "off";
+  if (mode === "on") { seed["dodgebullets:skin-pack"] = pack.id; seed["dodgebullets:skin-pack-manifest"] = readFileSync(join(PUB, "skinpacks", pack.id, "manifest.json"), "utf8"); }
   await page.evaluate((s, kp) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(kp + k, v); }, seed, KP);
   await page.goto(BASE, { waitUntil: "load" });
   await sleep(1500);
@@ -202,7 +206,7 @@ async function run(mode) {
   // 공통
   ok(`[${mode}] 같은 출처 요청에 404 · 오류 응답이 없다`, bad.size === 0, [...bad].slice(0, 10).join(" · "));
   ok(`[${mode}] 페이지 오류가 없다`, errors.length === 0, errors.slice(0, 3).join(" | "));
-  if (!on) ok("[off] 스킨 팩 파일을 받지 않는다", skinReq.size === 0, [...skinReq].slice(0, 5).join(" · "));
+  if (!on) ok(`[${mode}] 스킨 팩 파일을 받지 않는다`, skinReq.size === 0, [...skinReq].slice(0, 5).join(" · "));
   else {
     const dir = `/skinpacks/${pack.id}/`;
     const got = (part) => [...skinReq].some((u) => u.includes(dir + part));
@@ -213,23 +217,52 @@ async function run(mode) {
     // 몬스터는 어느 종이 나오는지 스테이지마다 달라 — 팩이 대주는 몬스터 중 하나라도 받았으면 된다
     const monSrcs = Object.values(m.monsters ?? {}).map(srcOf);
     if (monSrcs.length && !monSrcs.some((s) => got(s))) missing.push("monsters/*");
-    ok("[on] 주인공 · 동료 · 바닥 · 몬스터 그림을 팩에서 받았다", missing.length === 0 && want.length >= 3, `안 받음: ${missing.join(", ") || "-"} · 받은 수 ${skinReq.size}`);
+    ok(`[${mode}] ${pack.id}: 주인공 · 동료 · 바닥 · 몬스터 그림을 팩에서 받았다`, missing.length === 0 && want.length >= 3, `안 받음: ${missing.join(", ") || "-"} · 받은 수 ${skinReq.size}`);
     const cssHit = await page.evaluate((d) => {
       for (const s of Array.from(document.styleSheets)) { let rules; try { rules = s.cssRules; } catch { continue; }
         const walk = (rs) => { for (const r of Array.from(rs)) { if (r.style && r.style.cssText.includes(d + "fx/")) return true; if (r.cssRules && walk(r.cssRules)) return true; } return false; };
         if (walk(rules)) return true; }
       return false;
     }, dir);
-    ok("[on] CSS 이펙트 url() 이 팩 그림으로 바뀌었다", cssHit);
+    ok(`[${mode}] CSS 이펙트 url() 이 팩 그림으로 바뀌었다`, cssHit);
     const repackWant = Object.values(m.monsters ?? {}).concat(Object.values(m.allies ?? {}), Object.values(m.hero ?? {})).some((v) => typeof v === "object" && v.layout);
-    if (repackWant) ok("[on] 칸 배치가 다른 시트를 게임 배치로 다시 짰다(실패 없음)", logs.some((l) => /다시 짰어요/.test(l)) && !logs.some((l) => /다시 짜기 실패/.test(l)), logs.filter((l) => /skin-pack/.test(l)).join(" | ").slice(0, 200));
+    if (repackWant) ok(`[${mode}] 칸 배치가 다른 시트를 게임 배치로 다시 짰다(실패 없음)`, logs.some((l) => /다시 짰어요/.test(l)) && !logs.some((l) => /다시 짜기 실패/.test(l)), logs.filter((l) => /skin-pack/.test(l)).join(" | ").slice(0, 200));
+  }
+  if (mode === "default") {
+    // 설정에서 끔으로 — 누를 때마다 다음 팩(다시 불러옴). 끔이 될 때까지, 그 뒤 다시 불러와도 끔이 남는다
+    // 다시 불러온 직후엔 첫 그리기가 팩 준비 뒤라 늦다 — 톱니가 뜰 때까지 기다리고, 메뉴 · 더 보기가 안 열렸으면 다시 연다
+    const row = async () => {
+      await page.waitForSelector(".settings-gear", { timeout: 60000 }).catch(() => {});
+      for (let k = 0; k < 4; k += 1) {
+        const t = await page.evaluate(() => document.querySelector(".settings-skin-pack")?.textContent ?? null);
+        if (t !== null) return t;
+        const open = await page.evaluate(() => !!document.querySelector(".settings-more"));
+        if (!open) await page.evaluate(() => document.querySelector(".settings-gear")?.closest("button")?.click());
+        else await page.evaluate(() => document.querySelector(".settings-more")?.click());
+        await sleep(600);
+      }
+      return "";
+    };
+    await page.goto(BASE, { waitUntil: "load" }); await sleep(1500); await dismiss();
+    let text = await row(), steps = 0;
+    while (!text.includes("끔") && steps < packs.length + 1) {
+      steps += 1;
+      await Promise.all([page.waitForNavigation({ waitUntil: "load" }).catch(() => {}), page.evaluate(() => document.querySelector(".settings-skin-pack")?.click())]);
+      await sleep(1500); await dismiss(); text = await row();
+    }
+    skinReq.clear();
+    await page.goto(BASE, { waitUntil: "load" }); await sleep(3000); await dismiss();
+    const after = await row();
+    await shot("hunt-after-off");
+    ok("[default] 설정에서 끔으로 바꾸면 다시 불러와도 끔이 남는다(기본 팩으로 안 돌아감)", text.includes("끔") && after.includes("끔"), `누름 ${steps} · ${after}`);
+    ok("[default] 끔으로 바꾼 뒤엔 스킨 팩 파일을 받지 않는다", skinReq.size === 0, [...skinReq].slice(0, 5).join(" · "));
   }
   await page.close();
 }
 
 try {
   await run("off");
-  await run("on");
+  await run(PACK_ARG ? "on" : "default");
 } finally {
   await browser.close();
   if (server) server.close();
