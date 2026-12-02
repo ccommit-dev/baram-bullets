@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import bcommon as C
 from lib import beaver as BV
 from lib import toon as TOON
+from lib import cover_bg as BG
 import roster as R
 import anim2 as A2
 
@@ -32,6 +33,7 @@ def M(color, emit=None, es=0.0, metal=0.0, rough=0.7):
     k = (color, emit, es, metal, rough)
     if k not in _mats:
         _mats[k] = C.principled(f'cv{len(_mats)}', color, rough=rough, metal=metal, coat=0.0, emit=emit, emit_strength=es)
+        _mats[k]['glow'] = es >= 1.0   # 2판 빛 번짐 렌더에 남길 발광 소품(별 · 창 · 화면 · 플라스마)
     return _mats[k]
 
 
@@ -291,12 +293,374 @@ COVERS = {
 }
 
 
+# ── 2판 배경 · 이펙트 (2026-12-02, 사용자 "배경과 이펙트 조금 더 퀄 좋게") — BEAT_BG=1 이면 위 1판 소품 ──
+# 하늘(그라데이션 + 캐릭터 뒤 빛) → 먼 실루엣 층 둘 · 셋(외곽선 없는 평면 색, 멀수록 하늘색 쪽) → 곡 주제 소품(셀) →
+# 부드러운 이펙트(보케 · 별빛 · 빛줄기 · 충돌 불꽃) → 무대(원판 + 빛 고리 + 조명 웅덩이 + 발밑 그림자). 표지는 84px 폭 칸에
+# object-fit: cover 로 가운데 75% 만 보이니 주인공 거리(x ±0.8) 밖엔 덜 중요한 것만.
+TZ = math.tan(math.radians(6.0))
+FZ = -0.01   # floor_disc 윗면
+
+
+def bk(c, dy):
+    """같은 화면 자리 그대로 dy 만큼 뒤로(카메라가 6° 내려다봐 z 를 올려야 겹친다)"""
+    return (c[0], c[1] + dy, c[2] + dy * TZ)
+
+
+def stage(xs, floor, r=1.2, rim=None, pool=None, pool_a=0.35, shadow=0.45):
+    if floor:
+        floor_disc(floor, r)
+    if rim:
+        BG.rim(r * 0.97, rim, z=FZ)
+    if pool:
+        BG.spot_pool(sum(xs) / len(xs), pool, r=0.7 if len(xs) == 1 else 1.1, alpha=pool_a, z=FZ)
+    for x in xs:
+        BG.contact_shadow(x, alpha=shadow, z=FZ)
+
+
+def glow_notes(rng, n, cols, halo, x=(-1.0, 1.0), z=(0.9, 1.5), y=0.9):
+    for i in range(n):
+        c = rng.choice(cols)
+        at = Vector((rng.uniform(*x), y, rng.uniform(*z)))
+        put('nh', C.ellipsoid(at, (0.06, 0.03, 0.045), rot=Euler((0, math.radians(-25), 0))), M(c), OUT * 0.6)
+        put('ns', C.box(at + Vector((0.05, 0, 0.11)), (0.018, 0.018, 0.22)), M(c), OUT * 0.5)
+        put('nf', C.box(at + Vector((0.09, 0, 0.19)), (0.08, 0.018, 0.03), rot=Euler((0, math.radians(-30), 0))), M(c), OUT * 0.5)
+        BG.halo(bk((at.x + 0.03, y, at.z + 0.06), 0.3), 0.16, halo, s=1.2, alpha=0.5)
+
+
+def neon_line(pts, y, col, th=0.016):
+    m = BG.flat(col, s=2.4, glow=True)
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        BG.quad('neon', m, ((x0 + x1) / 2, y, (z0 + z1) / 2), math.hypot(x1 - x0, z1 - z0) + th, th, math.degrees(math.atan2(z1 - z0, x1 - x0)))
+
+
+def neon_ring(c, r, col, th=0.016, seg=36):
+    x, y, z = c
+    neon_line([(x + r * math.cos(2 * math.pi * i / seg), z + r * math.sin(2 * math.pi * i / seg)) for i in range(seg + 1)], y, col, th)
+
+
+def cloud_floor(r=1.05, col='#ffffff', shade='#d8ecff'):
+    """구름 무대 — 둥근 덩이 여럿(셀)"""
+    rng = random.Random(7)
+    for i in range(16):
+        a = 2 * math.pi * i / 16
+        x, y = math.cos(a) * r * 0.82, 0.15 + math.sin(a) * 0.38
+        s = rng.uniform(0.2, 0.3)
+        put('cf', C.ellipsoid(Vector((x, y, -0.1)), (s * 1.3, s, s * 0.55), seg=16, rings=10), M(shade if y > 0.3 else col), OUT)
+    put('cfc', C.ellipsoid(Vector((0, 0.15, -0.12)), (r * 0.9, 0.42, 0.11), seg=28, rings=12), M(col), OUT)
+
+
+def voxel_floor(top, side, n=9, w=0.26):
+    for i in range(n):
+        x = (i - (n - 1) / 2) * w
+        for j, dy in enumerate((0.0, w)):
+            put('vx', C.box(Vector((x, 0.12 + dy, -0.15)), (w, w, w - 0.02)), M(side), OUT)
+            put('vg', C.box(Vector((x, 0.12 + dy, FZ - 0.025)), (w, w, 0.05)), M(top), OUT)
+
+
+def pixel_cloud(x, f, y, s, col='#ffffff'):
+    m = BG.flat(col)
+    z = BG.sz(y, f)
+    for dx, dz, w, h in ((0, 0, 4, 1), (0.5, 1, 2, 1), (-1.0, 0.5, 1, 1), (1.5, 0.5, 1, 1)):
+        BG.quad('pcl', m, (x + dx * s, y, z + dz * s), w * s, h * s)
+
+
+def pixel_steps(y, f_base, col, step=0.1, amp=0.08, seed=1):
+    rng = random.Random(seed)
+    pts = [(-1.8, BG.sz(y, -0.3))]
+    x = -1.8
+    f = f_base
+    while x < 1.8:
+        f = max(f_base - amp, min(f_base + amp, f + rng.choice((-1, 0, 1)) * 0.03))
+        pts += [(x, BG.sz(y, f)), (x + step, BG.sz(y, f))]
+        x += step
+    pts.append((x, BG.sz(y, -0.3)))
+    BG.poly('vox', pts, y, BG.flat(col))
+
+
+def pixel_sun(c, r, col, cell=0.04):
+    x, y, z = c
+    m = BG.flat(col, s=1.6, glow=True)
+    n = int(r / cell)
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            if (i * i + j * j) * cell * cell <= r * r:
+                BG.quad('psun', m, (x + i * cell, y, z + j * cell), cell * 1.02, cell * 1.02)
+    BG.halo(bk(c, 0.05), r * 2.2, col, s=1.0, alpha=0.45, power=2.0)
+
+
+def pixel_sparkle(c, s, col):
+    x, y, z = c
+    m = BG.flat(col, s=2.4, glow=True)
+    for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        BG.quad('psp', m, (x + dx * s, y, z + dz * s), s, s)
+
+
+def coin(at, r=0.07):
+    p = Vector(at)
+    put('coin', C.cone(p, r, r, 0.02, seg=18, rot=Euler((math.radians(90), 0, math.radians(20)))), M('#ffd34d', emit='#ffd34d', es=0.5, metal=0.6, rough=0.3), OUT * 0.6)
+    BG.halo(bk(at, 0.05), r * 1.8, '#ffe066', alpha=0.4)
+
+
+def s_andromeda(rng, xs):
+    BG.sky('#0b0a24', '#2a1a5e', mid='#1a1244', glow='#6a3ad8', at=(0.5, 0.56), r=0.55, gs=0.5)
+    BG.nebula(rng, 3.2, 7, ('#7a3ad8', '#2a7ad8', '#d84ab8'))
+    BG.starfield(rng, 3.1, 80, ('#fff6c8', '#9fe8ff', '#ffffff'))
+    for _ in range(7):
+        BG.twinkle((rng.uniform(-1.0, 1.0), 2.6, BG.sz(2.6, rng.uniform(0.42, 0.97))), rng.uniform(0.025, 0.065), rng.choice(('#fff6c8', '#9fe8ff', '#ffb8f0')))
+    BG.shooting_star((0.75, 2.4, BG.sz(2.4, 0.9)), 0.55, '#ffffff', ang=-158)
+    planet((-0.6, 1.4, 1.38), 0.24, '#c084fc', '#7fe3ff')
+    BG.halo(bk((-0.6, 1.4, 1.38), 0.3), 0.5, '#b48cff', alpha=0.45)
+    stage(xs, '#2a1f5a', rim='#9fe8ff', pool='#b48cff')
+
+
+def s_arcade(rng, xs):
+    BG.sky('#2a0848', '#ff4a9a', mid='#8a1a7a', glow='#ff9ad8', at=(0.56, 0.5), r=0.5, gs=0.45)
+    y = 2.6
+    BG.skyline(rng, 3.0, 0.2, 0.05, 0.3, '#4a1060', win='#ff9af0', wp=0.12)
+    neon_ring((0.55, y, BG.sz(y, 0.78)), 0.17, '#4ad8ff')
+    neon_line([(-0.85, BG.sz(y, 0.86)), (-0.7, BG.sz(y, 0.94)), (-0.55, BG.sz(y, 0.86)), (-0.4, BG.sz(y, 0.94)), (-0.25, BG.sz(y, 0.86))], y, '#ffd34d')
+    neon_line([(0.05, BG.sz(y, 0.62)), (0.2, BG.sz(y, 0.9)), (0.35, BG.sz(y, 0.62)), (0.05, BG.sz(y, 0.62))], y, '#ff4ad8')
+    BG.bokeh(rng, 2.2, 14, ('#ff6ad8', '#4ad8ff', '#ffd34d'), f=(0.25, 0.95), r=(0.03, 0.09))
+    neon_grid('#ff6ad8')
+    cabinet((-0.72, 0.6, -0.05), '#2a2a4a', '#4ad8ff')
+    BG.halo(bk((-0.72, 0.39, 0.57), 0.05), 0.32, '#4ad8ff', alpha=0.5)
+    stage(xs, '#5a1a7a', rim='#4ad8ff', pool='#ff9ad8')
+
+
+def s_azure(rng, xs):
+    BG.sky('#eafaff', '#2f9ff0', mid='#8fd4ff', glow='#fffbe0', at=(0.8, 0.86), r=0.5, gs=0.85)
+    y = 3.0
+    sun = (0.62, y, BG.sz(y, 0.86))
+    BG.circle('sun', BG.flat('#fff6d0', s=1.6, glow=True), sun, 0.11)
+    BG.halo(bk(sun, 0.05), 0.32, '#fff2b0', alpha=0.6)
+    BG.beams([(0.78, 0.86, 0.3, 0.1), (0.78, 0.86, 0.55, 0.0), (0.78, 0.86, 0.05, 0.35)], '#fffbe0', y=2.8, alpha=0.13, w=(0.05, 0.45))
+    for i in range(22):   # 먼 구름 바다
+        BG.quad('csea', BG.soft(rng.choice(('#ffffff', '#e6f6ff')), 1.0, 0.95, 'disc', 0.25), (rng.uniform(-1.4, 1.4), 2.7, BG.sz(2.7, rng.uniform(0.04, 0.24))), rng.uniform(0.35, 0.6), rng.uniform(0.22, 0.36))
+    clouds(rng, [(-0.72, 1.4, 1.0), (0.8, 1.45, 0.62)])
+    birds = BG.flat('#3a6a9a')
+    for bx, bf in ((-0.35, 0.86), (-0.22, 0.9), (-0.28, 0.8)):
+        z = BG.sz(2.2, bf)
+        BG.quad('bird', birds, (bx - 0.018, 2.2, z), 0.04, 0.008, 25)
+        BG.quad('bird', birds, (bx + 0.018, 2.2, z), 0.04, 0.008, -25)
+    BG.bokeh(rng, 1.6, 8, ('#ffffff',), f=(0.3, 0.9), r=(0.02, 0.05), alpha=(0.4, 0.7))
+    cloud_floor()
+    stage(xs, None, pool='#fffbe0', pool_a=0.3, shadow=0.3)
+
+
+def s_city(rng, xs):
+    BG.sky('#0a0a14', '#1c2a58', mid='#141a34', glow='#3a4a8a', at=(0.5, 0.6), r=0.6, gs=0.45)
+    moon_c = (0.62, 3.1, BG.sz(3.1, 0.86))
+    BG.circle('moonf', BG.flat('#fff4c8', s=1.4, glow=True), moon_c, 0.09)
+    BG.halo(bk(moon_c, 0.05), 0.3, '#c8d8ff', alpha=0.45)
+    BG.starfield(rng, 3.2, 30, ('#ffffff', '#c8d8ff'), f=(0.55, 1.0))
+    BG.skyline(rng, 2.9, 0.22, 0.12, 0.42, '#232a4a', win='#ffd34d', wp=0.14)
+    BG.skyline(rng, 2.4, 0.14, 0.06, 0.3, '#151a2e', win='#ffb84d', wp=0.28, w=(0.18, 0.34))
+    BG.bokeh(rng, 2.0, 16, ('#ffb84d', '#ff6a8a', '#ffd34d', '#6ad8ff'), f=(0.12, 0.48), r=(0.025, 0.07), alpha=(0.3, 0.6))
+    drum((-0.62, -0.2, 0.12), '#c8352e', 0.85)
+    stage(xs, '#22222e', rim='#ff4a9a', pool='#ffd38a')
+
+
+def s_cherry(rng, xs):
+    BG.sky('#fff4f8', '#ffb0d4', mid='#ffd6e8', glow='#ffffff', at=(0.5, 0.55), r=0.55, gs=0.5)
+    BG.hills(rng, 3.1, 0.22, 0.03, '#ffd0e4')
+    BG.trees(rng, 2.7, 0.18, '#ff9ac4', top='#ffc4dc', n=4, xs=(-1.0, -0.62, 0.66, 1.05), trunk='#9a5a5a')
+    BG.hills(rng, 2.3, 0.12, 0.025, '#ffb0cc')
+    BG.bokeh(rng, 1.8, 14, ('#ff8fb8', '#ffffff', '#ffd0e4'), f=(0.2, 0.95), r=(0.03, 0.08), alpha=(0.35, 0.65), glow=False)
+    petals(rng, 22, ('#ff8fb8', '#ffd0e4', '#ffffff'))
+    for _ in range(4):
+        BG.twinkle((rng.uniform(-0.9, 0.9), 1.0, BG.sz(1.0, rng.uniform(0.55, 0.92))), rng.uniform(0.03, 0.05), '#ffffff')
+    strawberry((-0.78, 0.2, 0.05), 0.9)
+    stage(xs, '#ff9ac4', rim='#ffffff', pool='#ffffff', pool_a=0.3, shadow=0.35)
+
+
+def s_cyber(rng, xs):
+    BG.sky('#04050c', '#0a3a5a', mid='#071c2e', glow='#3ae0ff', at=(0.5, 0.5), r=0.5, gs=0.3)
+    m_c = BG.soft('#3ae0ff', 1.4, 0.35, 'beam', 1.0, True)
+    m_p = BG.soft('#ff4a9a', 1.4, 0.3, 'beam', 1.0, True)
+    for i in range(18):   # 데이터 기둥
+        x = -1.2 + i * 0.14 + rng.uniform(-0.03, 0.03)
+        f0 = rng.uniform(0.12, 0.2)
+        BG.beam_mesh('col', m_c if i % 3 else m_p, (x, 2.7, BG.sz(2.7, f0)), (x, 2.7, BG.sz(2.7, f0 + rng.uniform(0.25, 0.7))), 0.035, 0.035)
+    circ = BG.flat('#3ae0ff', s=1.5, glow=True)
+    for _ in range(9):   # 회로선
+        x, f = rng.uniform(-1.1, 1.1), rng.uniform(0.35, 0.95)
+        pts = [(x, BG.sz(2.9, f))]
+        for k in range(3):
+            if k % 2 == 0:
+                x += rng.choice((-1, 1)) * rng.uniform(0.12, 0.3)
+            else:
+                f += rng.choice((-1, 1)) * rng.uniform(0.05, 0.12)
+            pts.append((x, BG.sz(2.9, f)))
+        neon_line(pts, 2.9, '#2a9ab8', th=0.007)
+        BG.circle('node', circ, (pts[-1][0], 2.89, pts[-1][1]), 0.012)
+    neon_grid('#3ae0ff')
+    for _ in range(6):
+        BG.twinkle((rng.uniform(-0.95, 0.95), 1.2, BG.sz(1.2, rng.uniform(0.45, 0.95))), rng.uniform(0.025, 0.05), rng.choice(('#3ae0ff', '#ff4a9a')))
+    BG.rim(0.62, '#3ae0ff', z=-0.07, y=0.1)
+    BG.rim(0.46, '#ff4a9a', z=-0.07, y=0.1, s=1.6)
+    stage(xs, None, pool='#3ae0ff', pool_a=0.3)
+
+
+def s_racing(rng, xs):
+    y = 3.3
+    zt, zb = BG.sz(y, 1.15), BG.sz(y, -0.15)
+    seam_t, seam_b = BG.sx(0.6), BG.sx(0.4)
+    BG.poly('skyL', [(-1.6, zb), (seam_b, zb), (seam_t, zt), (-1.6, zt)], y, BG.flat('#ff7a3a', top='#c8202a'))
+    BG.poly('skyR', [(seam_b, zb), (1.6, zb), (1.6, zt), (seam_t, zt)], y, BG.flat('#4ad8ff', top='#2a3ac8'))
+    ang = math.degrees(math.atan2(zt - zb, seam_t - seam_b))
+    BG.quad('seam', BG.soft('#ffffff', 2.4, 0.9, 'streak', 1.0, True), ((seam_t + seam_b) / 2, y - 0.02, (zt + zb) / 2), math.hypot(seam_t - seam_b, zt - zb), 0.05, ang)
+    BG.speed_lines(rng, 2.0, 12, '#ffd0a0', x=(-1.2, -0.1), ang=0.0)
+    BG.speed_lines(rng, 2.0, 12, '#c8f0ff', x=(0.1, 1.2), ang=180.0)
+    BG.clash((0.0, 0.5, 0.75), '#ffd34d', rng=rng, size=0.3)
+    chk = (BG.flat('#ffffff'), BG.flat('#1a1a22'))
+    for i in range(16):
+        for j in range(2):
+            BG.floor_quad('chk', chk[(i + j) % 2], (-1.2 + i * 0.16, -0.55 + j * 0.08, FZ + 0.002), 0.16, 0.08)
+    stage(xs, '#34343e', r=1.5, rim='#ffffff', pool='#ffd34d', pool_a=0.25)
+
+
+def s_duel(rng, xs):
+    BG.sky('#ffd06a', '#3a2068', mid='#ff6a6a', glow='#fff0b0', at=(0.5, 0.42), r=0.5, gs=0.65)
+    sun_c = (0.0, 3.1, BG.sz(3.1, 0.5))
+    BG.circle('sunf', BG.flat('#ffe9a0', s=1.4, glow=True), sun_c, 0.3, seg=40)
+    BG.halo(bk(sun_c, 0.05), 0.62, '#ffd06a', alpha=0.5)
+    BG.mountains(rng, 2.9, 0.22, 0.2, '#8a3a6a', n=7)
+    BG.mountains(rng, 2.5, 0.13, 0.13, '#4a1a48', n=6)
+    BG.speed_lines(rng, 1.8, 8, '#ffe0c0', f=(0.3, 0.8), x=(-1.0, 1.0), ln=(0.3, 0.7), ang=0.0, alpha=0.3)
+    BG.clash((0.0, 0.5, 0.75), '#ff9a3a', rng=rng, size=0.32)
+    BG.bokeh(rng, 0.8, 14, ('#ffd8a0', '#fff0d0'), f=(0.08, 0.32), r=(0.01, 0.025), alpha=(0.5, 0.8))
+    stage(xs, '#5a3a3a', r=1.5, rim='#ffb04a', pool='#ffd06a', pool_a=0.25)
+
+
+def s_strum(rng, xs):
+    BG.sky('#f0fff0', '#4ab8ff', mid='#a8e4ff', glow='#fffbe0', at=(0.82, 0.86), r=0.45, gs=0.8)
+    sun_c = (0.66, 3.1, BG.sz(3.1, 0.86))
+    BG.circle('sunf', BG.flat('#ffe066', s=1.5, glow=True), sun_c, 0.11)
+    BG.halo(bk(sun_c, 0.05), 0.32, '#fff2a0', alpha=0.6)
+    BG.beams([(0.8, 0.86, 0.35, 0.15), (0.8, 0.86, 0.1, 0.45)], '#fffbe0', y=2.9, alpha=0.12, w=(0.05, 0.4))
+    BG.hills(rng, 3.0, 0.27, 0.035, '#b8e8a8')
+    BG.hills(rng, 2.6, 0.2, 0.04, '#86cc66')
+    BG.hills(rng, 2.2, 0.12, 0.03, '#5aa84a', top='#6ab858')
+    for _ in range(26):
+        BG.circle('flower', BG.flat(rng.choice(('#ffffff', '#ffd34d', '#ff8fb8', '#ffb0e0'))), (rng.uniform(-1.2, 1.2), 2.15, BG.sz(2.15, rng.uniform(0.02, 0.12))), rng.uniform(0.01, 0.018), seg=10)
+    clouds(rng, [(-0.72, 1.4, 1.3)])
+    glow_notes(rng, 5, ('#3b2415', '#e8604a'), '#fff6c8')
+    stage(xs, '#7ac04a', rim='#fff6c8', pool='#fff6c8', pool_a=0.3)
+
+
+def s_disco(rng, xs):
+    BG.sky('#ff4a9a', '#2a0a7a', mid='#7a2ad8', glow='#ff9af0', at=(0.5, 0.5), r=0.5, gs=0.4)
+    for _ in range(34):   # 디스코 공이 뿌린 빛 점
+        BG.quad('dspot', BG.soft(rng.choice(('#ffffff', '#ff9af0', '#7ae8ff', '#ffe066')), 1.6, 0.55, 'disc', 0.5, True),
+                (rng.uniform(-1.2, 1.2), 3.0, BG.sz(3.0, rng.uniform(0.15, 1.0))), *([rng.uniform(0.03, 0.07)] * 2))
+    BG.beams([(0.12, 1.05, 0.42, 0.0), (0.88, 1.05, 0.58, 0.0)], '#ff9af0', y=1.9, alpha=0.2, w=(0.05, 0.6))
+    BG.beams([(0.3, 1.05, 0.68, 0.0)], '#7ae8ff', y=1.9, alpha=0.16, w=(0.05, 0.5))
+    disco((0.62, 1.2, 1.45), 0.26)
+    BG.halo(bk((0.62, 1.2, 1.45), 0.2), 0.46, '#ffffff', alpha=0.4)
+    for _ in range(6):
+        BG.twinkle((rng.uniform(-0.95, 0.95), 1.0, BG.sz(1.0, rng.uniform(0.45, 0.95))), rng.uniform(0.03, 0.055), rng.choice(('#ffffff', '#ffe066')))
+    mic((-0.72, 0.0, -0.05))
+    stage(xs, '#4a1a7a', rim='#ff9af0', pool='#ffffff', pool_a=0.3)
+
+
+def s_pixel_rush(rng, xs):
+    BG.sky('#c8f6ff', '#3a8aff', mid='#7ad0ff', glow='#ffffff', at=(0.5, 0.6), r=0.5, gs=0.35)
+    pixel_cloud(-0.75, 0.84, 3.0, 0.07)
+    pixel_cloud(0.55, 0.92, 3.0, 0.06)
+    pixel_cloud(0.95, 0.72, 3.0, 0.05)
+    pixel_steps(2.9, 0.24, '#8ae08a', seed=3)
+    pixel_steps(2.5, 0.15, '#4ab85a', step=0.12, seed=5)
+    cubes(rng, 8, ('#ffd34d', '#ff5a4a', '#4ad8ff', '#ffffff'), z=(0.5, 1.8))
+    for c in ((-0.6, 0.8, 1.1), (0.7, 0.8, 0.95), (0.45, 0.8, 1.55)):
+        coin(c)
+    for _ in range(5):
+        pixel_sparkle((rng.uniform(-0.9, 0.9), 1.0, BG.sz(1.0, rng.uniform(0.5, 0.95))), 0.018, '#ffffff')
+    voxel_floor('#5ac84a', '#8a5a3a')
+    stage(xs, None, shadow=0.4)
+
+
+def s_plasma(rng, xs):
+    BG.sky('#000008', '#1e0c44', mid='#120830', glow='#6a3ad8', at=(0.62, 0.5), r=0.5, gs=0.4)
+    BG.nebula(rng, 3.2, 6, ('#6a2ad8', '#2a4ad8', '#b84ad8'))
+    BG.starfield(rng, 3.1, 60, ('#ffffff', '#b48cff', '#7fe3ff'))
+    orb = (0.58, 0.6, 0.9)
+    plasma(orb, '#b48cff')
+    BG.halo(bk(orb, 0.1), 0.5, '#b48cff', s=1.3, alpha=0.6, power=1.8)
+    BG.arcs(rng, bk(orb, -0.02), '#e0d0ff', n=5, ln=0.5)
+    BG.quad('shock', BG.soft('#b48cff', 1.6, 0.6, 'ring', 1.0, True, width=0.07), bk(orb, 0.05), 0.9, 0.9)
+    for _ in range(5):
+        BG.twinkle((rng.uniform(-0.95, 0.95), 2.4, BG.sz(2.4, rng.uniform(0.45, 0.95))), rng.uniform(0.025, 0.05), rng.choice(('#b48cff', '#7fe3ff')))
+    stage(xs, '#2a1a4a', rim='#b48cff', pool='#b48cff')
+
+
+def s_playful(rng, xs):
+    BG.sky('#ffb04a', '#ffe98a', mid='#ffcf5a', glow='#ffffff', at=(0.5, 0.55), r=0.5, gs=0.4)
+    pixel_sun((-0.6, 3.0, BG.sz(3.0, 0.82)), 0.14, '#fff6c8')
+    pixel_cloud(0.55, 0.86, 3.0, 0.06)
+    pixel_cloud(0.0, 0.95, 3.0, 0.05)
+    pixel_steps(2.8, 0.2, '#ffcf8a', seed=8)
+    cubes(rng, 12, ('#4ad8ff', '#ff4a9a', '#ffffff', '#7ac04a'), z=(0.4, 1.8))
+    for _ in range(7):
+        pixel_sparkle((rng.uniform(-0.95, 0.95), 1.0, BG.sz(1.0, rng.uniform(0.35, 0.95))), 0.018, rng.choice(('#ffffff', '#ff4a9a')))
+    voxel_floor('#ff9a5a', '#a85a2a')
+    stage(xs, None, shadow=0.4)
+
+
+def s_starlight(rng, xs):
+    BG.sky('#3a2a6a', '#0c0c2c', mid='#1a1a4a', glow='#5a4aa8', at=(0.5, 0.55), r=0.55, gs=0.45)
+    BG.starfield(rng, 3.2, 90, ('#fff6c8', '#ffffff', '#ffd0f0'))
+    for _ in range(8):
+        BG.twinkle((rng.uniform(-1.0, 1.0), 2.8, BG.sz(2.8, rng.uniform(0.45, 0.97))), rng.uniform(0.025, 0.06), rng.choice(('#fff6c8', '#ffd0f0', '#ffffff')))
+    BG.shooting_star((0.7, 2.6, BG.sz(2.6, 0.92)), 0.5, '#ffffff', ang=-155)
+    BG.shooting_star((-0.2, 2.6, BG.sz(2.6, 0.97)), 0.35, '#ffd0f0', ang=-150)
+    BG.crescent((-0.6, 1.4, 1.38), 0.22, '#fff4c8')
+    BG.halo(bk((-0.6, 1.4, 1.38), 0.3), 0.45, '#fff4c8', alpha=0.35)
+    BG.hills(rng, 2.9, 0.18, 0.03, '#2a2054')
+    BG.skyline(rng, 2.6, 0.12, 0.04, 0.2, '#1a1640', win='#ffd34d', wp=0.18)
+    BG.beams([(0.5, 1.08, 0.5, 0.02)], '#fff2c8', y=1.0, alpha=0.18, w=(0.12, 0.9))
+    stage(xs, '#4a3a8a', rim='#ffd0f0', pool='#fff2c8', pool_a=0.4)
+
+
+def s_lemonade(rng, xs):
+    BG.sky('#ffe68a', '#ff8fb0', mid='#ffb8a0', glow='#ffffff', at=(0.5, 0.6), r=0.5, gs=0.5)
+    BG.bubbles(rng, 2.0, 24, '#ffffff', r=(0.025, 0.08))
+    for _ in range(5):
+        BG.twinkle((rng.uniform(-0.95, 0.95), 1.0, BG.sz(1.0, rng.uniform(0.5, 0.95))), rng.uniform(0.03, 0.05), '#ffffff')
+    strawberry((-0.78, 0.3, 0.05))
+    strawberry((0.8, 0.5, 1.4), 0.8)
+    lemon((-0.7, 1.0, 1.45), 1.0, 0.4)
+    lemon((0.82, 0.1, 0.05), 0.85, -0.3)
+    stage(xs, '#ff6a90', rim='#fff6c8', pool='#ffffff', pool_a=0.3)
+
+
+def s_march(rng, xs):
+    BG.sky('#2a0606', '#6a1414', mid='#4a0c0c', glow='#ffb84a', at=(0.56, 0.45), r=0.45, gs=0.45)
+    for side in ('L', 'R'):
+        BG.curtain(side, '#b0221c', '#6a1010', y=1.3, trim='#f2c232')
+    BG.valance('#c02a20', '#7a1410', '#f2c232', y=1.25)
+    BG.beams([(0.58, 1.05, 0.58, 0.0)], '#ffe0a0', y=1.1, alpha=0.2, w=(0.12, 0.8))
+    planks = (BG.flat('#7a4a2a'), BG.flat('#6a3e22'))
+    for i in range(8):
+        BG.floor_quad('plank', planks[i % 2], (0, -0.6 + i * 0.22, FZ - 0.004), 3.2, 0.215)
+    drum((-0.6, -0.2, 0.12), '#f2c232', 0.9)
+    glow_notes(rng, 6, ('#ffd34d', '#fff6e0'), '#ffb84a')
+    stage(xs, None, pool='#ffe0a0', pool_a=0.45)
+
+
+SCENES = {'andromeda': s_andromeda, 'arcade-overdrive': s_arcade, 'azure-sky': s_azure, 'black-city-beat': s_city, 'cherry-pop': s_cherry,
+          'cybernetic-overload': s_cyber, 'dual-racing': s_racing, 'duel': s_duel, 'happy-strum-day': s_strum, 'one-more-time': s_disco,
+          'pixel-rush': s_pixel_rush, 'plasma-gun': s_plasma, 'playful-pixels': s_playful, 'starlight-strut': s_starlight,
+          'strawberry-lemonade': s_lemonade, 'turkish-march': s_march}
+BG_V = os.environ.get('BEAT_BG', '2')
+
+
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     cid = argv[0]
     spec = COVERS[cid]
     C.reset()
     _mats.clear()
+    BG.reset()
     C.setup_render(res=(RES, RES), samples=24, film_transparent=False)
     if PIXEL:
         bpy.context.scene.cycles.filter_width = 0.01
@@ -305,16 +669,25 @@ def main():
     C.lights()
     C.ortho_camera((0.0, 0.78), 2.2, elev_deg=6, dist=10)   # 화면 세로 −0.32 ~ 1.88 · 가로 ±1.1 — 캐릭터가 표지 높이의 절반 넘게
     rng = random.Random(sum(ord(c) * (i + 1) for i, c in enumerate(cid)))
-    backdrop(*spec['bg'])
     spread = 1.7 if len(spec['chars']) > 1 and os.environ.get('BEAT_KIT') != 'beaver' else 1.0   # 지금 동료 몸은 키가 커 둘이 서면 겹쳤다
+    if BG_V == '1':
+        backdrop(*spec['bg'])
     for i, (who, over, at, yaw, pose) in enumerate(spec['chars']):
         character(who, over, (at[0] * spread, at[1], at[2]), yaw, pose, i)
-    spec['props'](rng)
+    if BG_V == '1':
+        spec['props'](rng)
+    else:
+        SCENES[cid](rng, [at[0] * spread for _, _, at, _, _ in spec['chars']])
     if TOON.enabled():
         TOON.apply(bpy.context.scene)
     os.makedirs(OUTDIR, exist_ok=True)
     bpy.context.scene.render.filepath = os.path.join(OUTDIR, f'{cid}.png')
     bpy.ops.render.render(write_still=True)
+    if BG_V != '1' and os.environ.get('BEAT_BLOOM', '1') == '1':   # 빛 번짐 재료 — 발광만 남긴 두 번째 렌더(조립이 흐려 더한다)
+        BG.glow_pass_materials()
+        os.makedirs(os.path.join(OUTDIR, 'glow'), exist_ok=True)
+        bpy.context.scene.render.filepath = os.path.join(OUTDIR, 'glow', f'{cid}.png')
+        bpy.ops.render.render(write_still=True)
     print('DONE', cid)
 
 

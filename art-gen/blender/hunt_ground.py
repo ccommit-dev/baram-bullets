@@ -316,14 +316,68 @@ def scatter(fn, n, rng, vmin, vmax, umin=-0.04, umax=1.04, avoid_calm=True, trie
         u, v = rng.uniform(umin, umax), rng.uniform(vmin, vmax)
         if avoid_calm and calm(u, v):
             continue
-        fn(u2x(u), v2y(v))
+        group(lambda: fn(u2x(u), v2y(v)))
         placed += 1
+
+
+_GRP = [0]
+
+
+def group(make):
+    """소품 하나가 만든 메시를 한 무리로 묶는다(2판 그림자가 무리마다 하나)"""
+    before = set(bpy.context.scene.objects)
+    make()
+    _GRP[0] += 1
+    for o in bpy.context.scene.objects:
+        if o not in before:
+            o['grp'] = _GRP[0]
+
+
+GROUND_V = os.environ.get('GROUND_V', '2')
+FLAT = ('slab', 'patch', 'path', 'mark', 'crack', 'leaf', 'pool', 'cshadow', 'rut')
+
+
+def drop_shadows():
+    """2판(2026-12-02 "배경 조금 더 퀄 좋게") — 소품 발밑 그림자. 셀 칠은 그림자를 안 드리워 돌 · 덤불 · 기둥이 땅에 붙지 않고 떠 보였다.
+    빛은 화면 왼쪽 위(toon.LIGHT) → 그림자는 오른쪽 아래(카메라 쪽 −y)로 조금 밀린 납작한 반투명 타원"""
+    from lib import cover_bg as BG
+    sm = BG.soft('#24160c', 1.0, 0.34, 'disc', 1.2, False)
+    groups = {}
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH' and 'grp' in o and not o.name.startswith(FLAT):
+            groups.setdefault(o['grp'], []).append(o)
+    for objs in groups.values():
+        bb = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+        hz = max(v.z for v in bb)
+        x0, x1 = min(v.x for v in bb), max(v.x for v in bb)
+        y0, y1 = min(v.y for v in bb), max(v.y for v in bb)
+        r = max(x1 - x0, y1 - y0) / 2
+        if hz < 0.05 or r < 0.045:
+            continue
+        cx, cy = (x0 + x1) / 2 + min(0.25, hz * 0.22), (y0 + y1) / 2 - min(0.2, hz * 0.18)
+        BG.floor_quad('cshadow', sm, (cx, cy, 0.012), (x1 - x0) * 1.25 + hz * 0.35, (y1 - y0) * 1.3 + hz * 0.3)
+
+
+def ruts(cfg, rng):
+    """2판 — 길 가장자리 잔돌(길 가운데는 비운다). 바퀴 자국 두 줄은 점선처럼 읽혀 뺐다"""
+    path = cfg.get('path')
+    if not path:
+        return
+    for edge in PATH_V:
+        for k in range(14):
+            u = rng.uniform(-0.02, 1.02)
+            if 0.2 < u < 0.8 and rng.random() < 0.6:
+                continue
+            ev = edge + rng.uniform(-0.02, 0.02)
+            group(lambda: pebble(u2x(u), v2y(ev), cfg, rng, rng.uniform(0.04, 0.07), outline=0.006))
 
 
 def build(area):
     cfg = AREAS[area]
     rng = random.Random(sum(ord(c) * (i + 1) for i, c in enumerate(area)))   # hash() 는 실행마다 바뀐다
     ground(cfg, rng)
+    if GROUND_V != '1':
+        ruts(cfg, random.Random(7 + len(area)))   # 따로 rng — 1판 소품 자리를 그대로 둔다
     # 뒤 가장자리(위 0~14%) — 촘촘히: 이음선이 풀숲 · 돌무더기로 보이게
     edge_tuft = {'meadow': 34, 'forest': 30, 'ruins': 14, 'volcano': 0, 'abyss': 6}[area]
     scatter(lambda x, y: tuft(x, y, cfg, rng, 1.25), edge_tuft, rng, -0.01, 0.08, avoid_calm=False)
@@ -368,12 +422,16 @@ def build(area):
     # Sketchfab 소품(2026-11-23) — HG_SF=0 이면 빼고 옛 바닥만
     if os.environ.get('HG_SF', '1') != '0':
         for file, u, v, h, keep, yaw in SF_PROPS.get(area, []):
-            sf_prop(file, u, v, h, keep, yaw)
+            group(lambda: sf_prop(file, u, v, h, keep, yaw))
+    if GROUND_V != '1':
+        drop_shadows()
 
 
 def render(area):
     C.reset()
     _mats.clear()
+    from lib import cover_bg as BG
+    BG.reset()
     C.setup_render(res=RES, samples=24, film_transparent=False)
     C.lights()
     C.ortho_camera((0.0, 0.0), max(W, VEXT), elev_deg=ELEV, dist=14)   # ortho_scale 은 긴 변(세로) 기준
