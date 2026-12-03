@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { BOSSES, CAST, creatureSheet } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
-import { JOBS, dressJob, figure } from "./retro/figures.mjs";
+import { JOBS, dressJob, figure, noseCount } from "./retro/figures.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
 import { texts } from "./retro/texts.mjs";
@@ -43,7 +43,7 @@ for (const stem of ids("titans/anim/hero").map((s) => s.replace(/^hero-/, ""))) 
   for (const job of skin ? [null] : mode === "attack" ? [kind ?? "sword"] : KINDS) {
     const anchors = job && (ride ? A.rideAnchorsFor(mode, job) : mode === "attack" ? A.attackAnchorsFor(job) : mode === "walk" ? A.walkAnchorsFor() : A.idleAnchorsFor());
     const key = job && mode !== "attack" && job !== "sword" ? stem + "-" + job : stem;
-    m.hero[key] = await save((await figure(src, { cols, cell, dress: job ? dressJob(job, anchors, cell[0], cell[1], 38) : null })).out, "hero/" + key + ".webp");
+    m.hero[key] = await save((await figure(src, { cols, cell, muzzle: !parts.includes("fox"), dress: job ? dressJob(job, anchors, cell[0], cell[1], 38) : null })).out, "hero/" + key + ".webp");
   }
 }
 for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [38, 75], eyes: false })).out, "hero-gear/" + g + ".webp");
@@ -90,12 +90,14 @@ for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["g
 // ── 낱장: 아이콘 · 장비 · 성문 방어 · 비트 배경 ── 확장자는 그대로 둔다(파일 이름으로 무기 단계를 고르는 코드가 있다)
 async function flat(path, to, w, h, colours, hard) {
   const dst = join(OUT, to); mkdirSync(dirname(dst), { recursive: true });
+  const line = hard && path.startsWith("titans/gear/");   // 무기 · 장비는 윤곽이 또렷하게 1점 외곽선(자리와 크기는 그대로)
   const d = Buffer.from(await sharp(join(PUB, path)).ensureAlpha().resize(w, h, { fit: "fill", kernel: hard ? "lanczos3" : "cubic" }).raw().toBuffer());
   if (hard) {
     let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 3] >= 110 ? 255 : 0; if (d[i + 3]) { sum += Math.max(d[i], d[i + 1], d[i + 2]); n += 1; } }
     const g = Math.max(1, Math.min(2.2, 128 / Math.max(1, sum / Math.max(1, n))));   // 사진 같은 어두운 장비는 작은 칸에서 검은 덩이가 된다 — 평균 밝기를 맞춘다
     if (g > 1.05 && path.includes("/gear/")) for (let i = 0; i < d.length; i += 4) if (d[i + 3]) for (let k = 0; k < 3; k += 1) d[i + k] = Math.min(255, Math.round(d[i + k] * g + 8));
   }
+  if (line) { const o = new Dots(w, h); o.d = d; o.outline(); }
   const img = sharp(await sharp(d, { raw: { width: w, height: h, channels: 4 } }).png({ palette: true, colours, dither: 0, effort: 10 }).toBuffer());
   await (path.endsWith(".png") ? img.png({ palette: true, colours, dither: 0, effort: 10 }) : img.webp({ lossless: true })).toFile(dst);
   m.files[path] = to;
@@ -114,4 +116,4 @@ const indexPath = join(PUB, "skinpacks", "index.json"), index = JSON.parse(readF
 if (row) row.name = m.name; else index.packs.unshift({ id: ID, name: m.name });
 writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n");
 const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
-console.log("make-retro-pack: 동료 눈 " + eyes + " · files " + Object.keys(m.files).length + " · " + Math.round(size(OUT) / 1024) + "KB → " + OUT);
+console.log("make-retro-pack: 동료 눈 " + eyes + " · 코와 입 " + noseCount() + " · files " + Object.keys(m.files).length + " · " + Math.round(size(OUT) / 1024) + "KB → " + OUT);

@@ -74,3 +74,17 @@ html.skin-ui-dot .titans-field[data-area="forest"] { --ground-flat: #4a7046; }
 html.skin-ui-dot .titans-field[data-area="ruins"] { --ground-flat: #989455; }
 html.skin-ui-dot .titans-field[data-area="volcano"] { --ground-flat: #5f504a; }
 html.skin-ui-dot .titans-field[data-area="abyss"] { --ground-flat: #4b4c7a; }
+
+/* 6) 나머지 화면 — 대장간 · 마이페이지 · 도감 · 이벤트 · 출석 · 방치 보상 · 가이드 · 비트 */
+html.skin-ui-dot #root :is(
+  .forge-panel, .forge-material-grid > *, .forge-shop-card, .forge-header button, .forge-tabs, .forge-failure-card, .forge-button, .forge-tabs button, .forge-mastery, .forge-weapon-kinds button,
+  .character-hero-card, .character-header button, .character-content-grid > *, .status-card, .share-card-btn, .mypage-tabs button, .codex-tabs button, .mission-card, .bestiary-grid > *, .codex-grid > *, .badge-grid > *, .pet-grid > *, .character-skin-row > button,
+  .exit-card, .game-guide-card, .event-tabs button, .attendance-grid > *, .schedule-card, .filter-chips button, .codex-own button, .season-head
+) {
+  border-style: solid; border-image: var(--dot-frame, var(--dot-panel)) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; backdrop-filter: none !important;
+}
+html.skin-ui-dot #root .forge-button { --dot-frame: var(--dot-green); color: #fffdf0 !important; }
+html.skin-ui-dot #root :is(.filter-chips button.on, .codex-own button.on, .filter-chips button[aria-pressed="true"], .codex-own button[aria-pressed="true"]) { --dot-frame: var(--dot-gold); color: #2a1a14 !important; }
+html.skin-ui-dot #root :is(.mypage-tabs button.on, .codex-tabs button.on, .event-tabs button.on, .forge-tabs button.on, .forge-tabs button.active, .mypage-tabs button[aria-selected="true"], .codex-tabs button[aria-selected="true"], .forge-tabs button[aria-selected="true"], .forge-weapon-kinds button[aria-pressed="true"], .forge-weapon-kinds button.on, .character-skin-row > button.on, .schedule-card.selected) { --dot-frame: var(--dot-gold); }
+/* 흰 판은 한지 색으로 — 한지 · 나무 화면 안에서 하얗게 뜨지 않게 */
+html.skin-ui-dot #root :is(.forge-panel dl, .forge-panel [class*="cost"], .forge-stats, .forge-stats > *, .forge-info, .game-guide-card li, .game-guide-card article) { background-color: #fbefd2 !important; border-color: #6b4530 !important; box-shadow: none !important; }

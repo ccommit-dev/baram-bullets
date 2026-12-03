@@ -66,10 +66,23 @@ function allyEyes(src, X0, Y0, W, H) {
 }
 
 const WHITE = hex("#fffdf4");
+let noses = 0;
+export const noseCount = () => noses;
 function stampAlly(out, src, cols, rows, cw, ch) {
   const CW = src.w / cols, CH = src.h / rows; let n = 0;
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
     const list = allyEyes(src, Math.round(c * CW), Math.round(r * CH), Math.floor(CW) - 1, Math.floor(CH) - 1);
+    const f = list[0];
+    if (f) {
+      const X0 = Math.round(c * CW), Y0 = Math.round(r * CH); let best = null;   // 코: 앞눈 오른쪽 아래에서 어둡거나 분홍인 점들의 가운데
+      let sx = 0, sy = 0, n2 = 0, R = 0, G = 0, B = 0;
+      for (let v = 6; v <= 19; v += 1) for (let u = 10; u <= 30; u += 1) { const i = ((Y0 + Math.round(f.y) + v) * src.w + X0 + Math.round(f.x) + u) * 4, R1 = src.d[i], G1 = src.d[i + 1], B1 = src.d[i + 2]; if (src.d[i + 3] < 200) continue; if ((R1 + G1 + B1 < 190 && R1 > 32) || (R1 > 185 && R1 - G1 > 70 && B1 > 110)) { sx += u; sy += v; n2 += 1; R += R1; G += G1; B += B1; } }
+      if (n2 > 18 && n2 < 190) best = { x: f.x + sx / n2, y: f.y + sy / n2, c: [R / n2, G / n2, B / n2] };
+      if (best) {
+        const x = c * cw + Math.floor((best.x * cw) / CW), y = r * ch + Math.floor((best.y * ch) / CH), put = (u, v, col) => { if (out.op(x + u, y + v)) out.px(x + u, y + v, col); };
+        put(0, 0, best.c); put(1, 0, best.c); put(0, 2, hex("#5a2f2a")); put(1, 2, hex("#5a2f2a")); put(-1, 1, hex("#5a2f2a")); noses += 1;
+      }
+    }
     list.forEach((e, k) => {
       const x = c * cw + Math.floor((e.x * cw) / CW), y = r * ch + Math.floor((e.y * ch) / CH), put = (u, v, col) => { if (out.op(x + u, y + v)) out.px(x + u, y + v, col); };
       if (k === 0) { for (const [u, v] of [[-1, -2], [0, -2], [-2, -1], [-2, 0], [-2, 1], [1, -1], [1, 0], [1, 1], [-1, 2], [0, 2]]) put(u, v, WHITE); for (let v = -1; v <= 1; v += 1) { put(-1, v, INK); put(0, v, INK); } put(-1, -1, WHITE); }
@@ -79,12 +92,21 @@ function stampAlly(out, src, cols, rows, cw, ch) {
   }
   return n;
 }
-function stampEyes(out, src, cols, rows, cw, ch) {
+const NOSE = hex("#5a2742");
+function stampEyes(out, src, cols, rows, cw, ch, muzzle) {
   const CW = src.w / cols, CH = src.h / rows; let n = 0;
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
     const X0 = Math.round(c * CW), Y0 = Math.round(r * CH), list = pupils(src, X0, Y0, Math.floor(CW) - 1, Math.floor(CH) - 1);
     const px = list.map((e) => ({ x: c * cw + Math.round((e.x * cw) / CW - 0.5), y: r * ch + Math.round((e.y * ch) / CH - 0.5), w: Math.max(2, Math.round((e.w * cw) / CW)), h: Math.max(3, Math.round((e.h * ch) / CH)) })).sort((a, b) => a.x - b.x);
     if (px.length === 2 && px[1].x - px[0].x < px[0].w + 2) px[1].x = px[0].x + px[0].w + 2;   // 두 눈 사이 흰 점을 지킨다
+    // 코 · 입 · 앞니 — 얼굴 비례가 칸마다 같아 두 눈 가운데에서 정해진 자리. 몸 점 위에만 찍는다
+    if (px.length === 2 && muzzle) {
+      const mx = Math.round((px[0].x + px[1].x) / 2 + 1), my = Math.round((px[0].y + px[1].y) / 2), put = (x, y, col) => { if (out.op(mx + x, my + y)) out.px(mx + x, my + y, col); };
+      for (let x = -3; x <= 3; x += 1) for (let y = 5; y <= 7; y += 1) put(x, y, hex(y === 7 && Math.abs(x) === 3 ? "#e9cfa4" : "#fff3d6"));
+      for (let x = -2; x <= 2; x += 1) put(x, 3, NOSE); for (let x = -1; x <= 1; x += 1) put(x, 4, NOSE); put(-1, 3, hex("#a56a86"));
+      put(0, 5, NOSE); put(0, 6, NOSE); for (const x of [-3, -2, 2, 3]) put(x, x === -3 || x === 3 ? 6 : 7, NOSE);
+      for (let y = 7; y <= 9; y += 1) { put(-1, y, WHITE); put(0, y, y === 9 ? hex("#d8d2c4") : WHITE); put(1, y, WHITE); } put(0, 8, hex("#d8d2c4")); for (const x of [-1, 0, 1]) put(x, 10, INK);
+    }
     for (const e of px) {
       const x0 = e.x - Math.floor((e.w - 1) / 2), y0 = e.y - Math.floor(e.h / 2);
       for (let y = -1; y <= e.h; y += 1) for (let x = -1; x <= e.w; x += 1) if (!((y === -1 || y === e.h) && (x === -1 || x === e.w)) && out.op(x0 + x, y0 + y)) out.px(x0 + x, y0 + y, WHITE);
@@ -102,10 +124,10 @@ async function limit(out, colours) {
 }
 
 /** cell = 도트 칸 크기 [가로, 세로]. dress(out, 칸 번호, 왼쪽 x) 로 옷을 덧그린다 */
-export async function figure(path, { cols = 1, rows = 1, cell, colours = 28, eyes = true, outline = true, dress = null }) {
+export async function figure(path, { cols = 1, rows = 1, cell, colours = 28, eyes = true, outline = true, dress = null, muzzle = false }) {
   const src = await raw(path), [cw, ch] = cell, out = dominant(src, cols, rows, cw, ch);
   await limit(out, colours);
-  const n = eyes === "ally" ? stampAlly(out, src, cols, rows, cw, ch) : eyes ? stampEyes(out, src, cols, rows, cw, ch) : 0;
+  const n = eyes === "ally" ? stampAlly(out, src, cols, rows, cw, ch) : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
   if (dress) for (let c = 0; c < cols; c += 1) dress(out, c, c * cw);
   if (outline) out.outline(INK, cw, ch);
   return { out, eyes: n };
