@@ -96,5 +96,5 @@ export function ground(id) {
   rock(d, 78, 28, 6, p.stone, p.grass); rock(d, 87, 31, 3.6, p.stone);
   bush(d, 100, 36, 0.9, p.leaf); bush(d, 34, 46, 0.8, p.leaf);
   rock(d, 20, 128, 5, p.stone, p.grass); bush(d, 138, 128, 1, p.leaf); rock(d, 100, 172, 6, p.stone, p.grass); bush(d, 30, 174, 1, p.leaf);
-  return d;
+  return d.vivid();
 }

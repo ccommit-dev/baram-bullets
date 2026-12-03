@@ -162,6 +162,7 @@ function stampMount(out, cols, rows, cw, ch) {
 /** cell = 도트 칸 크기 [가로, 세로]. dress(out, 칸 번호, 왼쪽 x) 로 옷을 덧그린다 */
 export async function figure(path, { cols = 1, rows = 1, cell, colours = 28, eyes = true, outline = true, dress = null, muzzle = false }) {
   const src = await raw(path), [cw, ch] = cell, out = dominant(src, cols, rows, cw, ch);
+  out.vivid(1.16, 1.06);
   await limit(out, colours);
   const n = eyes === "critter" ? stampCritter(out, src, cols, rows, cw, ch) : eyes === "mount" ? stampMount(out, cols, rows, cw, ch) : eyes === "ally" || eyes === "panda" ? stampAlly(out, src, cols, rows, cw, ch, eyes === "panda") : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
   if (dress) for (let c = 0; c < cols; c += 1) dress(out, c, c * cw);

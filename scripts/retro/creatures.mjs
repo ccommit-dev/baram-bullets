@@ -92,5 +92,5 @@ export function creatureSheet(fn, n, box, flip) {
   const cx = ((box.x0 + box.x1) / 2) * n, ox = (flip ? n - cx : cx) - mid * s, oy = Math.min(n - 3, box.y1 * n - 1) - low * s;
   const out = new Dots(n * 4, n * 4);
   ROWS.forEach((row, j) => row.forEach((pose, i) => { const c = drawOne(fn, n, s, ox, oy, pose); c.outline(); out.blit(c, i * n, j * n, flip); }));
-  return out;
+  return out.vivid(1.22, 1.07);
 }

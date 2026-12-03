@@ -1,9 +1,10 @@
 // 사냥터 위쪽 배경 — 산골 마을 다섯 곳(176 × 120). 비버들이 통나무와 억새로 지은 둥근 '둥지집'이 이 마을의 얼굴이다.
 import { Dots, hex, noise2, ramp, rng } from "./dots.mjs";
+import { npc } from "./npcs.mjs";
 import { TERRAIN, bush, fence, rock, tree } from "./terrain.mjs";
 
 export const SW = 176, SH = 120;
-const SKY = {
+export const SKY = {
   meadow: { sky: ["#f7e3c0", "#f3d3b0", "#dcd6c0", "#b4d0cf", "#8fc0cb"].reverse(), ridge: ["#8fb3b0", "#6f9c90", "#517f69"], orb: ["#fff3cf", 132, 24, 9] },
   forest: { sky: ["#8fb0a6", "#a2bfb0", "#b7cdba", "#cbd8c4", "#d9e0cd"], ridge: ["#8da99a", "#6b8c7c", "#4a6f5f"], orb: null },
   ruins: { sky: ["#d98f62", "#e6a873", "#efc08a", "#f5d5a5", "#f9e4c1"], ridge: ["#c79a7e", "#a67a63", "#85604f"], orb: ["#fff0c0", 40, 30, 11] },
@@ -12,7 +13,7 @@ const SKY = {
 };
 
 /** 둥지집 — 통나무 벽 위 둥근 억새 지붕, 가운데 문, 옆에 등 */
-function lodge(d, x, y, s, p, glow, seed) {
+export function lodge(d, x, y, s, p, glow, seed) {
   const r = rng(seed), w = Math.round(17 * s), h = Math.round(11 * s);
   const thatch = ramp("#4e3a2a", "#80603a", "#a98549", "#cdab66", "#e6cd8c").map((c) => c.map((v, i) => Math.round(v * 0.7 + p.wood[2][i] * 0.3)));
   for (let j = 0; j < h; j += 1) for (let i = -w + 3; i <= w - 3; i += 1) d.px(x + i, y - j, p.wood[j % 4 === 0 ? 0 : j % 4 === 3 ? 3 : i < 0 ? 2 : 1]);
@@ -30,9 +31,9 @@ function lodge(d, x, y, s, p, glow, seed) {
 /** 물레방아 */
 function wheel(d, x, y, r, w) { for (let a = 0; a < 6.283; a += 0.04) { d.px(x + Math.cos(a) * r, y + Math.sin(a) * r, w[0]); d.px(x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), w[2]); d.px(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), w[1]); } for (let k = 0; k < 8; k += 1) { const a = (k * Math.PI) / 4 + 0.2; d.line(x, y, x + Math.cos(a) * (r + 2), y + Math.sin(a) * (r + 2), w[k % 2 ? 1 : 2]); } d.rect(x - 1, y - 1, 3, 3, w[0]); }
 /** 쌓은 돌 더미 */
-function cairn(d, x, y, n, s, st) { for (let k = 0; k < n; k += 1) { const r = (9 - k * (7 / n)) * s; d.ell(x + (k % 2 ? 1 : -1), y - k * 5.4 * s, r, 3.4 * s, st); } }
+export function cairn(d, x, y, n, s, st) { for (let k = 0; k < n; k += 1) { const r = (9 - k * (7 / n)) * s; d.ell(x + (k % 2 ? 1 : -1), y - k * 5.4 * s, r, 3.4 * s, st); } }
 /** 숯가마 */
-function kiln(d, x, y, s, p, r) { d.ell(x, y - 8 * s, 17 * s, 14 * s, p.stone); d.rect(x - 18 * s, y, 37 * s, 8 * s, p.grass[1]); for (let k = 0; k < 10; k += 1) d.line(x - 12 * s + k * 3 * s, y - 14 * s + (k % 3) * 4, x - 9 * s + k * 3 * s, y - 14 * s + (k % 3) * 4, p.stone[0]); d.ell(x, y - 2 * s, 5.5 * s, 6 * s, ramp("#1f1416", "#c8452a", "#f58a34", "#ffd46b")); d.rect(x - 6 * s, y, 13 * s, 5 * s, p.grass[1]); for (let k = 0; k < 16; k += 1) d.ell(x + 8 * s + Math.sin(k / 2.4) * 3 + k * 0.7, y - 23 * s - k * 3, 2 + k * 0.28, 1.6 + k * 0.22, ramp("#6d4a48", "#7d5751", "#8f665b"), { edge: false }); void r; }
+export function kiln(d, x, y, s, p, r) { d.ell(x, y - 8 * s, 17 * s, 14 * s, p.stone); d.rect(x - 18 * s, y, 37 * s, 8 * s, p.grass[1]); for (let k = 0; k < 10; k += 1) d.line(x - 12 * s + k * 3 * s, y - 14 * s + (k % 3) * 4, x - 9 * s + k * 3 * s, y - 14 * s + (k % 3) * 4, p.stone[0]); d.ell(x, y - 2 * s, 5.5 * s, 6 * s, ramp("#1f1416", "#c8452a", "#f58a34", "#ffd46b")); d.rect(x - 6 * s, y, 13 * s, 5 * s, p.grass[1]); for (let k = 0; k < 16; k += 1) d.ell(x + 8 * s + Math.sin(k / 2.4) * 3 + k * 0.7, y - 23 * s - k * 3, 2 + k * 0.28, 1.6 + k * 0.22, ramp("#6d4a48", "#7d5751", "#8f665b"), { edge: false }); void r; }
 
 export function scenery(id) {
   const p = TERRAIN[id], q = SKY[id], d = new Dots(SW, SH), n = noise2(p.seed + 5), r = rng(p.seed * 13);
@@ -65,5 +66,8 @@ export function scenery(id) {
     for (let x = 0; x < SW; x += 1) { d.px(x, 98, p.grass[3]); d.px(x, 97, p.dirt[0]); }
     for (let x = 92; x < 146; x += 1) { d.px(x, 90, p.wood[3]); d.px(x, 91, p.wood[1]); d.px(x, 92, p.wood[0]); if (x % 10 === 2) d.rect(x, 90, 2, 10, p.wood[0]); } lodge(d, 118, 90, 0.95, p, true, 4); road(60, 7); lodge(d, 26, 109, 1, p, true, 8); tree(d, 164, 110, p, "willow", 1.5, 2); for (const [x, y] of [[74, 84], [82, 94], [60, 88], [152, 86]]) { d.rect(x, y, 4, 3, hex("#ffbf57")); d.px(x + 1, y + 1, hex("#fff3b5")); d.rect(x, y + 4, 4, 1, p.water[3]); }
   }
+  // 마을 주민 둘 — 새 색으로 올린 배경 위에
+  d.vivid();
+  for (const [who, x, y, flip] of { meadow: [["otter", 74, 106], ["hog", 148, 110, true]], forest: [["hog", 62, 108], ["frog", 134, 112, true]], ruins: [["crane", 74, 110], ["otter", 116, 112, true]], volcano: [["badger", 58, 112], ["mole", 116, 110, true]], abyss: [["mole", 76, 112], ["crane", 140, 112, true]] }[id]) npc(d, who, x, y, flip);
   return d;
 }

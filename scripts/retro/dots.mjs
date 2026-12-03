@@ -26,8 +26,8 @@ export class Dots {
   ell(cx, cy, rx, ry, ramp, { edge = true, flat = false } = {}) {
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y += 1) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x += 1) {
       const u = (x - cx) / rx, v = (y - cy) / ry, r = u * u + v * v;
-      if (r > 1) continue;
-      const out = edge && (((x + 1 - cx) / rx) ** 2 + v * v > 1 || ((x - 1 - cx) / rx) ** 2 + v * v > 1 || u * u + ((y + 1 - cy) / ry) ** 2 > 1 || u * u + ((y - 1 - cy) / ry) ** 2 > 1);
+      if (r > 0.995) continue;   // 반지름이 정수면 네 끝에 점이 하나씩 튀어나온다
+      const out = edge && (((x + 1 - cx) / rx) ** 2 + v * v > 0.995 || ((x - 1 - cx) / rx) ** 2 + v * v > 0.995 || u * u + ((y + 1 - cy) / ry) ** 2 > 0.995 || u * u + ((y - 1 - cy) / ry) ** 2 > 0.995);
       const lit = flat ? 0.6 : -u * 0.42 - v * 0.62 + Math.sqrt(1 - r) * 0.5;
       const k = out ? 0 : Math.max(1, Math.min(ramp.length - 1, 1 + Math.floor((lit + 0.45) * (ramp.length - 1) * 0.72)));
       this.px(x, y, ramp[k]);
@@ -54,6 +54,8 @@ export class Dots {
     }
   }
   blit(o, x, y, flip = false) { for (let j = 0; j < o.h; j += 1) for (let i = 0; i < o.w; i += 1) { const k = (j * o.w + i) * 4; if (o.d[k + 3]) this.px(x + (flip ? o.w - 1 - i : i), y + j, [o.d[k], o.d[k + 1], o.d[k + 2]], o.d[k + 3]); } }
+  /** 밝고 선명하게 — 채도 · 밝기를 올린다(어두운 외곽선은 그대로) */
+  vivid(sat = 1.2, val = 1.06) { for (let i = 0; i < this.d.length; i += 4) { if (!this.d[i + 3]) continue; const r = this.d[i], g = this.d[i + 1], b = this.d[i + 2], m = Math.max(r, g, b); if (m < 60) continue; const l = r * 0.3 + g * 0.59 + b * 0.11; for (let k = 0; k < 3; k += 1) this.d[i + k] = Math.max(0, Math.min(255, Math.round((l + (this.d[i + k] - l) * sat) * val))); } return this; }
   bbox() { let x0 = this.w, y0 = this.h, x1 = -1, y1 = -1; for (let y = 0; y < this.h; y += 1) for (let x = 0; x < this.w; x += 1) if (this.op(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, y0, x1, y1 }; }
   async save(path) { mkdirSync(dirname(path), { recursive: true }); await sharp(this.d, { raw: { width: this.w, height: this.h, channels: 4 } }).webp({ lossless: true, effort: 6 }).toFile(path); }
 }

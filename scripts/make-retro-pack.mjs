@@ -15,6 +15,8 @@ import sharp from "sharp";
 import { BOSSES, CAST, PET_CAST, creatureSheet } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
 import { JOBS, dressJob, figure, noseCount } from "./retro/figures.mjs";
+import { gate } from "./retro/gates.mjs";
+import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
 import { texts } from "./retro/texts.mjs";
@@ -109,8 +111,17 @@ for (const p of ["ui", "titans/gear", "titans/relics", "titans/titles", "titans/
   await flat(p, "flat/" + p, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), /bg|stage|cards/.test(p) ? 40 : 24, !/^(ui|dodge)\/(bg|stage|content-cards)\//.test(p));
 }
 await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
+// 새로 그린 것은 줄인 그림을 덮는다 — 성문 다섯(장마다 쓰는 번호는 draw.ts STAGE_BACKGROUNDS), 재화 · 메뉴 아이콘
+for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await save(gate(id, !!w), "gates/" + id + w + ".webp");
+const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
+for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
+await png(contentSprite(), "ui/content-icons/content-sprite-v1.png");
 for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
 
+// 새 그림으로 덮여 아무도 안 쓰는 파일은 지운다(ui/ 테두리는 CSS 가 직접 쓴다)
+const used = new Set([...["hero", "allies", "monsters", "bosses", "effects", "tiles"].flatMap((c) => Object.values(m[c])), ...Object.values(m.files)]);
+const prune = (dir, rel = "") => { for (const e of readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + "/" + e.name : e.name; if (e.isDirectory()) { if (r !== "ui") prune(join(dir, e.name), r); } else if (!used.has(r)) rmSync(join(dir, e.name)); } };
+prune(OUT);
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(m, null, 1) + "\n");
 const indexPath = join(PUB, "skinpacks", "index.json"), index = JSON.parse(readFileSync(indexPath, "utf8")), row = index.packs.find((x) => x.id === ID);
 if (row) row.name = m.name; else index.packs.unshift({ id: ID, name: m.name });

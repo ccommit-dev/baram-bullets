@@ -116,3 +116,5 @@ html.skin-ui-dot #root :is(.premium-product-card, .titans-card, .ally-card-actio
 /* 밝은 글자가 얹히는 알림 · 순간 특가는 나무판 */
 html.skin-ui-dot #root :is(.growth-message, .toast, .titans-toast) { border-image-source: var(--dot-wood) !important; }
 html.skin-ui-dot #root .moment-offer { border: 3px solid #1d1426 !important; border-image: var(--dot-wood) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; }
+/* 작은 재화 아이콘 — 36점 그림을 14~20px 로 줄이는 자리라 최근접이면 점이 빠져 뭉갠다 */
+html.skin-ui-dot #root :is(.currency-icon, .titans-wallet img, .wallet-item img, .hud-coins img, .quest-pay img, button .currency-icon) { image-rendering: auto; }
