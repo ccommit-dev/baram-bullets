@@ -103,3 +103,10 @@ html.skin-ui-dot #root :is(.auto-train-toggle i, .season-nav, .hub-card, .nav-po
 /* 막대는 모두 네모 */
 html.skin-ui-dot #root :is([class*="-bar"], [class*="-fill"], [class*="progress"], [class*="meter"], [class*="-track"]):not(.titans-field *):not(.wallet-bar):not([class*="cover"]) { border-radius: 0 !important; }
 html.skin-ui-dot #root .titans-party-hp, html.skin-ui-dot #root .titans-party-hp * { border-radius: 0 !important; }
+
+/* 8) 우편함 · 뽑기 결과 · 귀환 정산 · 레벨 업 카드 · 이벤트 상품 */
+html.skin-ui-dot #root :is(.inbox-sheet, .advice-sheet, .moment-offer, .idle-card article, .relic-draw-modal > section, .relic-draw-modal > article, .relic-draw-modal > div) {
+  border-style: solid; border-image: var(--dot-panel) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; image-rendering: pixelated;
+}
+html.skin-ui-dot #root .perk-choice { background: #4a2f24 !important; border-color: #c08c58 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .3) !important; }
+html.skin-ui-dot #root .perk-choice > :is(strong, b, h3, .perk-name, .perk-title) { background-color: #2f1d17 !important; }

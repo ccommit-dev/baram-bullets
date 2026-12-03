@@ -78,6 +78,8 @@ function stampAlly(out, src, cols, rows, cw, ch) {
       let sx = 0, sy = 0, n2 = 0, R = 0, G = 0, B = 0;
       for (let v = 6; v <= 19; v += 1) for (let u = 10; u <= 30; u += 1) { const i = ((Y0 + Math.round(f.y) + v) * src.w + X0 + Math.round(f.x) + u) * 4, R1 = src.d[i], G1 = src.d[i + 1], B1 = src.d[i + 2]; if (src.d[i + 3] < 200) continue; if ((R1 + G1 + B1 < 190 && R1 > 32) || (R1 > 185 && R1 - G1 > 70 && B1 > 110)) { sx += u; sy += v; n2 += 1; R += R1; G += G1; B += B1; } }
       if (n2 > 18 && n2 < 190) best = { x: f.x + sx / n2, y: f.y + sy / n2, c: [R / n2, G / n2, B / n2] };
+      // 코 색을 못 찾은 칸 — 두 눈이 다 보이면(얼굴이 이쪽을 향하면) 머리 뼈대가 같으니 앞눈에서 정해진 자리에
+      else if (list.length === 2) best = { x: f.x + 20, y: f.y + 12, c: hex("#4a2c2a") };
       if (best) {
         const x = c * cw + Math.floor((best.x * cw) / CW), y = r * ch + Math.floor((best.y * ch) / CH), put = (u, v, col) => { if (out.op(x + u, y + v)) out.px(x + u, y + v, col); };
         put(0, 0, best.c); put(1, 0, best.c); put(0, 2, hex("#5a2f2a")); put(1, 2, hex("#5a2f2a")); put(-1, 1, hex("#5a2f2a")); noses += 1;
