@@ -155,3 +155,7 @@ html.skin-ui-dot #root .titans-card button:disabled { background-color: #7d7779 
 html.skin-ui-dot #root .titans-layer .equip-window .equip-bag .equip-item img, html.skin-ui-dot #root .titans-layer .equip-window .equip-slot img { width: 84% !important; height: 84% !important; object-fit: contain; }
 /* 모험 카드 — 아래 글자 띠가 그림 중심을 가린다. 띠를 얇은 한지로, 그림은 아래쪽 장면이 띠 위로 보이게 작게 앉힌다 */
 html.skin-ui-dot #root .hub-cards .hub-card { image-rendering: pixelated; }
+/* 강화로 새 모습이 된 순간 — 화면 가운데 크게(WeaponEvolution) */
+html.skin-ui-dot #root .weapon-reveal { position: fixed; inset: auto; left: 50%; top: 50%; width: min(84vw, 330px); height: 310px; margin: -155px 0 0 calc(min(84vw, 330px) / -2); z-index: 400; }
+html.skin-ui-dot #root .weapon-reveal > img { width: 168px; height: 168px; max-width: none; }
+html.skin-ui-dot #root .weapon-reveal > b { font-size: 26px; }
