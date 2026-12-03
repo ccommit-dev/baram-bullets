@@ -68,7 +68,7 @@ function allyEyes(src, X0, Y0, W, H) {
 const WHITE = hex("#fffdf4");
 let noses = 0;
 export const noseCount = () => noses;
-function stampAlly(out, src, cols, rows, cw, ch) {
+function stampAlly(out, src, cols, rows, cw, ch, panda = false) {
   const CW = src.w / cols, CH = src.h / rows; let n = 0;
   for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
     const list = allyEyes(src, Math.round(c * CW), Math.round(r * CH), Math.floor(CW) - 1, Math.floor(CH) - 1);
@@ -87,7 +87,10 @@ function stampAlly(out, src, cols, rows, cw, ch) {
     }
     list.forEach((e, k) => {
       const x = c * cw + Math.floor((e.x * cw) / CW), y = r * ch + Math.floor((e.y * ch) / CH), put = (u, v, col) => { if (out.op(x + u, y + v)) out.px(x + u, y + v, col); };
-      if (k === 0) { for (const [u, v] of [[-1, -2], [0, -2], [-2, -1], [-2, 0], [-2, 1], [1, -1], [1, 0], [1, 1], [-1, 2], [0, 2]]) put(u, v, WHITE); for (let v = -1; v <= 1; v += 1) { put(-1, v, INK); put(0, v, INK); } put(-1, -1, WHITE); }
+      if (panda) {   // 눈 둘레가 검은 무늬라 흰자 고리 대신 무늬를 먼저 깔고 흰자 · 눈동자를 얹는다
+        const lo = k === 0 ? -3 : -1; for (let v = -2; v <= 2; v += 1) for (let u = lo; u <= 1; u += 1) if (!(Math.abs(v) === 2 && (u === lo || u === 1))) put(u, v, hex("#3a2a2c"));
+        if (k === 0) { for (const v of [-1, 0, 1]) { put(-2, v, WHITE); put(-1, v, WHITE); put(0, v, INK); } put(-1, 0, INK); put(-1, 1, INK); } else { put(0, -1, WHITE); put(0, 0, INK); for (const v of [-1, 0, 1]) put(-2, v, WHITE); }
+      } else if (k === 0) { for (const [u, v] of [[-1, -2], [0, -2], [-2, -1], [-2, 0], [-2, 1], [1, -1], [1, 0], [1, 1], [-1, 2], [0, 2]]) put(u, v, WHITE); for (let v = -1; v <= 1; v += 1) { put(-1, v, INK); put(0, v, INK); } put(-1, -1, WHITE); }
       else { for (let v = -1; v <= 1; v += 1) { put(-1, v, WHITE); put(0, v, INK); } }
       n += 1;
     });
@@ -160,7 +163,7 @@ function stampMount(out, cols, rows, cw, ch) {
 export async function figure(path, { cols = 1, rows = 1, cell, colours = 28, eyes = true, outline = true, dress = null, muzzle = false }) {
   const src = await raw(path), [cw, ch] = cell, out = dominant(src, cols, rows, cw, ch);
   await limit(out, colours);
-  const n = eyes === "critter" ? stampCritter(out, src, cols, rows, cw, ch) : eyes === "mount" ? stampMount(out, cols, rows, cw, ch) : eyes === "ally" ? stampAlly(out, src, cols, rows, cw, ch) : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
+  const n = eyes === "critter" ? stampCritter(out, src, cols, rows, cw, ch) : eyes === "mount" ? stampMount(out, cols, rows, cw, ch) : eyes === "ally" || eyes === "panda" ? stampAlly(out, src, cols, rows, cw, ch, eyes === "panda") : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
   if (dress) for (let c = 0; c < cols; c += 1) dress(out, c, c * cw);
   if (outline) out.outline(INK, cw, ch);
   return { out, eyes: n };

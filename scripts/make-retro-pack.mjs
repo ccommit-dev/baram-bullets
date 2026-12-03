@@ -50,7 +50,7 @@ for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" +
 
 // ── 동료 ── 칸 52 × 40
 let eyes = 0;
-for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; const r = await figure(src, { cols: 8, rows: 4, cell: [52, 40], eyes: a.startsWith("momo") ? false : "ally" }); eyes += r.eyes; m.allies[a] = await save(r.out, "allies/" + a + ".webp"); }
+for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; const r = await figure(src, { cols: 8, rows: 4, cell: [52, 40], eyes: a.startsWith("momo") ? "panda" : "ally" }); eyes += r.eyes; m.allies[a] = await save(r.out, "allies/" + a + ".webp"); }
 
 // ── 몬스터 · 대장 ── 새로 그린 것은 칸 48² · 64², 나머지(탈것 · 펫 · 황금 사자)는 저장소 그림을 줄인다
 const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);   // SpriteArt FLIP_MONSTERS — 게임이 뒤집으니 오른쪽을 보게
