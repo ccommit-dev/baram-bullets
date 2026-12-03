@@ -1,6 +1,6 @@
 // 자주 쓰는 동료 여덟 — 얼굴 · 옷 · 무기를 처음부터 새로 디자인(역할과 종족은 그대로). 칸 65 × 49, 줄 = 대기 6 · 걷기 6 · 공격 8 · 피격 4, 오른쪽을 본다
-import { Dots, INK, hex, ramp } from "./dots.mjs";
-export const PW = 65, PH = 49;
+import { Dots, HK, INK, fine, hex, ramp } from "./dots.mjs";
+export const PW = 65, PH = 49;   // 그림은 65 × 49 좌표로 그리고 두 배 촘촘한 점(130 × 98)에 찍는다 — 곡선 · 선은 그 해상도로 새로 계산한다
 const W = hex("#fffdf6"), P = hex("#ff8f8a"), FEET = 42.6;
 const S = { steel: ramp("#46546e", "#7e90aa", "#b8c8d8", "#f2f8fc"), gold: ramp("#95571a", "#df9628", "#ffcf4c", "#fff3b0"), wood: ramp("#4a2c1c", "#7c4c2a", "#ac7440", "#d8a468"), cream: ramp("#b99468", "#ebcfa2", "#fcefd2", "#fffaf0") };
 const C = {
@@ -32,7 +32,7 @@ function weapon(d, id, x, y, a, c, ps) {
   if (id === "volt") { d.rect(Math.round(x - 1), Math.round(y - 2), 12, 4, c.trim[1]); d.rect(Math.round(x - 1), Math.round(y - 2), 12, 1, c.trim[3]); d.rect(Math.round(x + 10), Math.round(y - 3), 2, 6, S.gold[2]); d.line(x + 2, y + 2, x + 1, y + 5, S.wood[1], 2); if (ps.swing) for (const [u, v] of [[13, 0], [14, -1], [15, 1], [16, -1], [17, 1], [18, 0]]) { glow(x + u, y + v, S.gold[3]); glow(x + u, y + v + 1, S.gold[2]); } }
 }
 export function figureCell(id, row, i) {
-  const d = new Dots(PW, PH); d.fx = []; const c = C[id], p = pose(row, i), x = 31, y = FEET, bx = x + p.lean * 0.5, by = y - 9 + p.bob * 0.5, hx = x + p.lean + 0.5, hy = y - 21 + p.bob;
+  const d = fine(PW, PH); const c = C[id], p = pose(row, i), x = 31, y = FEET, bx = x + p.lean * 0.5, by = y - 9 + p.bob * 0.5, hx = x + p.lean + 0.5, hy = y - 21 + p.bob;
   // 망토 · 꼬리
   if (["mia", "nox", "luna", "ari"].includes(id)) d.poly([[bx - 3, by - 6], [bx - 9 - p.cape, by + 7], [bx - 1, by + 6]], id === "luna" ? C.sera.coat : id === "ari" ? c.trim : c.coat, { tone: 1 });
   else d.line(bx - 4, by + 4, bx - 9 - p.cape * 0.5, by - 1 + p.cape * 0.4, c.fur[2], 3);
@@ -61,7 +61,10 @@ export function figureCell(id, row, i) {
   for (const [u, w] of [[-1, 3], [5, 2]]) {   // 큰 눈 — 눈꺼풀 · 눈동자 · 반짝임
     if (p.hurt) { for (const k of [-1, 0, 1]) { d.px(EX + u + 1 + k, EY - 1 + k, INK); d.px(EX + u + 1 + k, EY - 1 - k, INK); } continue; }
     if (p.blink) { d.rect(EX + u, EY, w, 1, INK); continue; }
-    d.rect(EX + u, EY - 3, w, 5, INK); d.rect(EX + u + (w > 2 ? 1 : 0), EY, w - (w > 2 ? 1 : 0), 2, hex(iris)); d.rect(EX + u, EY - 2, w > 2 ? 2 : 1, 2, W); d.px(EX + u - 1, EY - 1, W);
+    const X = (EX + u + w / 2) * HK, Y = (EY - 0.5) * HK + 1, rx = w > 2 ? 3.2 : 2.5, ry = 5; const o = d.o;   // 흰 테 → 짙은 눈동자 → 아래쪽 홍채 → 반짝임 둘
+    for (let v = -7; v <= 7; v += 1) for (let h = -5; h <= 5; h += 1) if ((h / (rx + 1.2)) ** 2 + (v / (ry + 1)) ** 2 <= 1) o.px(X + h, Y + v, W);
+    for (let v = -5; v <= 5; v += 1) for (let h = -4; h <= 4; h += 1) if ((h / rx) ** 2 + (v / ry) ** 2 <= 1) o.px(X + h, Y + v, v > 0.5 ? hex(iris) : INK);
+    o.rect(Math.round(X) - 2, Math.round(Y) - 3, 2, 3, W); o.px(X + 1, Y + 2, W); for (let h = -rx; h <= rx; h += 1) o.px(X + h, Y - 5 + (Math.abs(h) > rx - 1 ? 1 : 0), INK);
   }
   d.rect(EX + 4, EY + 2, 2, 1, INK); d.px(EX - 2, EY + 3, P); d.px(EX - 1, EY + 3, P); if (p.yell) { d.rect(EX + 3, EY + 4, 3, 2, hex("#8a2436")); d.px(EX + 4, EY + 5, P); } else { d.px(EX + 3, EY + 4, INK); d.px(EX + 4, EY + 5, INK); d.px(EX + 5, EY + 4, INK); }
   // 머리 장식
@@ -76,7 +79,7 @@ export function figureCell(id, row, i) {
   // 앞팔 · 무기
   const ax = bx + 6, ay = by - 0.5 + Math.sin(p.arm) * 1.5; d.line(bx + 3, by - 3, ax, ay, c.coat[1], 3); weapon(d, id, ax + 1, ay, id === "volt" || id === "leon" ? 0 : p.arm - 0.35, c, p); d.ell(ax, ay, 1.9, 1.9, c.fur);
   if (p.hurt) for (let k = 0; k < d.d.length; k += 4) if (d.d[k + 3] && i === 0) { d.d[k] = Math.min(255, d.d[k] + 50); d.d[k + 1] = Math.round(d.d[k + 1] * 0.85); }
-  d.outline(); for (const [u, v, col] of d.fx) d.px(u, v, col); return d;
+  d.outline(); for (const [u, v, col] of d.fx) d.px(u, v, col); return d.o;
 }
-export function partySheet(id) { const out = new Dots(PW * 8, PH * 4); [6, 6, 8, 4].forEach((n, r) => { for (let i = 0; i < n; i += 1) out.blit(figureCell(id, r, i), i * PW, r * PH); }); return out; }
+export function partySheet(id) { const out = new Dots(PW * HK * 8, PH * HK * 4); [6, 6, 8, 4].forEach((n, r) => { for (let i = 0; i < n; i += 1) out.blit(figureCell(id, r, i), i * PW * HK, r * PH * HK); }); return out; }
 export const PARTY = Object.keys(C);

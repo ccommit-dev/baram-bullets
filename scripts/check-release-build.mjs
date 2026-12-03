@@ -18,7 +18,8 @@ const FORBIDDEN = [
   "dodgebullets:qa-pay",        // 결제 스텁
   "dodgebullets:qa-ads",        // 광고 스텁
   "무료 1회 (QA)",
-  "테스트 · 보석 무제한",
+  "dodgebullets:qa-money",      // 돈 무제한 토글
+  "테스트 · 돈 무제한",
   "테스트 구매 (즉시 지급)",
 ];
 

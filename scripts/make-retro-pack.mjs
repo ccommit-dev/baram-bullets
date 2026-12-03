@@ -2,7 +2,7 @@
 // 기본 스킨 팩 "산골 도트"(id retro) 만들기 — sharp 만 쓴다(Blender · GPU 없음). 그림 도구와 디자인은 scripts/retro/ 에 있다.
 //   · terrain · scenery: 사냥터 다섯 곳의 바닥과 배경을 처음부터 그린다(풀 · 흙길 · 물가 · 돌바닥 · 나무 · 바위 · 울타리 · 둥지집)
 //   · creatures: 몬스터 23 · 대장 15 — 우리 디자인. 크기와 발 자리는 원래 그림 자리에 맞춰 게임 간격표가 그대로 맞는다
-//   · figures: 주인공 · 동료는 이 저장소 그림을 점마다 가장 많은 색으로 줄이고 눈을 새로 찍는다. 기본 주인공은 무기마다 직업 옷
+//   · figures · hero: 주인공 · 동료는 이 저장소 그림을 점마다 가장 많은 색으로 줄이고 명암과 눈을 새로 찍는다. 기본 주인공은 무기마다 직업 옷
 //   · ui · 아이콘: 9칸 테두리, 아이콘은 긴 변 32점
 //   · texts: 마을 · 몬스터 · 직업 이름
 //
@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { BOSSES, CAST, PET_CAST, creatureSheet } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
-import { JOBS, dressJob, figure, noseCount } from "./retro/figures.mjs";
+import { JOBS, figure } from "./retro/figures.mjs";
+import { HA, HH, HW, dressHero, fineFigure, heroFigure } from "./retro/hero.mjs";
 import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { NPCS, npcSheet } from "./retro/npcs.mjs";
@@ -38,25 +39,24 @@ const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 rmSync(OUT, { recursive: true, force: true });
 const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
-// ── 주인공 ── 칸 38 × 75(공격 47 × 75)
+// ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 const FRAMES_OF = { idle: 6, walk: 6, attack: 8, guard: 4 }, SKINS = new Set(["dawn", "ember", "fox", "frost", "obsidian"]), KINDS = ["sword", "spear", "bow", "staff"];
 for (const stem of ids("titans/anim/hero").map((s) => s.replace(/^hero-/, ""))) {
   const src = join(PUB, "titans/anim/hero/hero-" + stem + ".webp");
-  if (stem === "portrait") { m.hero.portrait = await save((await figure(src, { cell: [48, 48] })).out, "hero/portrait.webp"); continue; }
+  if (stem === "portrait") { m.hero.portrait = await save((await heroFigure(src, { cell: [96, 96], face: false })).out, "hero/portrait.webp"); continue; }
   const parts = stem.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0], kind = parts.find((x) => KINDS.includes(x)), skin = parts.some((x) => SKINS.has(x));
-  const cell = [mode === "attack" ? 47 : 38, 75], cols = FRAMES_OF[mode];
+  const cell = [mode === "attack" ? HA : HW, HH], cols = FRAMES_OF[mode];
   // 기본 주인공은 직업 옷 — 공격은 제 무기, 나머지 동작은 무기마다 한 장씩(검은 본 이름, 다른 무기는 -bow 처럼 덧붙인다)
   for (const job of skin ? [null] : mode === "attack" ? [kind ?? "sword"] : KINDS) {
     const anchors = job && (ride ? A.rideAnchorsFor(mode, job) : mode === "attack" ? A.attackAnchorsFor(job) : mode === "walk" ? A.walkAnchorsFor() : A.idleAnchorsFor());
     const key = job && mode !== "attack" && job !== "sword" ? stem + "-" + job : stem;
-    m.hero[key] = await save((await figure(src, { cols, cell, muzzle: !parts.includes("fox"), dress: job ? dressJob(job, anchors, cell[0], cell[1], 38) : null })).out, "hero/" + key + ".webp");
+    m.hero[key] = await save((await heroFigure(src, { cols, cell, face: !parts.includes("fox"), dress: job ? dressHero(job, anchors, cell[0]) : null })).out, "hero/" + key + ".webp");
   }
 }
-for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [38, 75], eyes: false })).out, "hero-gear/" + g + ".webp");
+for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [HW, HH] })).out, "hero-gear/" + g + ".webp");
 
-// ── 동료 ── 칸 52 × 40
-let eyes = 0;
-for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; const r = await figure(src, { cols: 8, rows: 4, cell: [52, 40], eyes: a.startsWith("momo") ? "panda" : "ally" }); eyes += r.eyes; m.allies[a] = await save(r.out, "allies/" + a + ".webp"); }
+// ── 동료 ── 칸 104 × 80
+for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; if (PARTY.includes(a)) continue; m.allies[a] = await save(await fineFigure(src, { cols: 8, rows: 4, cell: [104, 80] }), "allies/" + a + ".webp"); }
 
 // ── 몬스터 · 대장 ── 새로 그린 것은 칸 48² · 64², 나머지(탈것 · 펫 · 황금 사자)는 저장소 그림을 줄인다
 const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);   // SpriteArt FLIP_MONSTERS — 게임이 뒤집으니 오른쪽을 보게
@@ -65,19 +65,19 @@ const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
   if (def) {
-    const n = 48, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
+    const n = 96, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) d.d.copy(t.d, y * n * 4, y * d.w * 4, y * d.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
-  } else m.monsters[id] = await save((await figure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [60, 60], eyes: "mount" } : { cols: 4, rows: 4, cell: [48, 48], eyes: "critter" })).out, to);
+  } else m.monsters[id] = await save(await fineFigure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [120, 120], lift: 0 } : { cols: 4, rows: 4, cell: [96, 96], lift: 0 }), to);
 }
-for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(BOSSES[id] ? creatureSheet(BOSSES[id][1], 64, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id)) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [64, 64], eyes: false })).out, "bosses/" + id + ".webp");
+for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(BOSSES[id] ? creatureSheet(BOSSES[id][1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id)) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [128, 128] })).out, "bosses/" + id + ".webp");
 
 // ── 낱장 몬스터(도감 실루엣 등) — <id>.png · -hit · -defeat. 게임이 파일 이름으로 상태를 고르므로 이름을 지킨다
 for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
-  const sheet = creatureSheet(fn, 64, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id));
+  const sheet = creatureSheet(fn, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id));
   for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
     const path = "titans/generated/monsters/" + id + suf + ".png"; if (!existsSync(join(PUB, path))) continue;
     const to = join(OUT, "generated", id + suf + ".png"); mkdirSync(dirname(to), { recursive: true });
-    await sharp(sheet.d, { raw: { width: sheet.w, height: sheet.h, channels: 4 } }).extract({ left: c * 64, top: r * 64, width: 64, height: 64 }).png({ palette: true, dither: 0 }).toFile(to);
+    await sharp(sheet.d, { raw: { width: sheet.w, height: sheet.h, channels: 4 } }).extract({ left: c * 128, top: r * 128, width: 128, height: 128 }).png({ palette: true, dither: 0 }).toFile(to);
     m.files[path] = "generated/" + id + suf + ".png";
   }
 }
@@ -140,4 +140,4 @@ const indexPath = join(PUB, "skinpacks", "index.json"), index = JSON.parse(readF
 if (row) row.name = m.name; else index.packs.unshift({ id: ID, name: m.name });
 writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n");
 const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
-console.log("make-retro-pack: 동료 눈 " + eyes + " · 코와 입 " + noseCount() + " · files " + Object.keys(m.files).length + " · " + Math.round(size(OUT) / 1024) + "KB → " + OUT);
+console.log("make-retro-pack: files " + Object.keys(m.files).length + " · " + Math.round(size(OUT) / 1024) + "KB → " + OUT);

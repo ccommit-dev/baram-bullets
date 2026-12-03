@@ -7,7 +7,8 @@ import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageB
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
 import { ladderOpen } from "./progression/ladder";
-import { QA_BUILD, QA_GEMS_AMOUNT, QA_GEMS_KEY, QA_MODE_KEY, QA_PROFILE_KEY, TEST_PHASE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaUnlockAll } from "./progression/storage";
+import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, TEST_PHASE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
+import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import "./App.css";
@@ -30,6 +31,7 @@ import "./ui/gearRunes.css";   // 2026-11-17 세트 파츠 룬 홈 — 홈 세 �
 import "./ui/huntFocus.css";   // 2026-11-17 사냥 화면 집중 — 큰 무대 · 얇은 HUD 띠 · 성장 판 서랍 · 캐릭터 1.5배 (맨 뒤)
 import "./ui/pixelMode.css";   // 2026-11-17 도트 그림체 — html.art-pixel 일 때 시트 · 배경을 번지지 않게 (맨 뒤)
 import "./ui/dotUi.css";   // 도트 UI — 스킨 팩 uiTheme "dot" 일 때만(html.skin-ui-dot). 맨 뒤
+import "./ui/switches.css";   // 켬/끔 표시 · 훈련 카드 고정 — dotUi 뒤
 import "./ui/card-grid.css";   // 2026-11-18 카드 격자 · 출전 무대 — 등급색 정사각 카드 · 받침대 위 동료 · 오두막 무대 배경 (맨 뒤)
 import "./ui/skill-grid.css";   // 2026-11-18 스킬 탭 단순화 1판 — 3열 아이콘 판 · 접힌 판엔 이름 · Lv · 장착 · 카드 · 단추 하나 (맨 뒤)
 import "./ui/codexCompact.css";   // 2026-11-19 도감 촘촘하게 — 4열 · 꽉 찬 등급 타일 · 캐릭터 5장 초상 · 펫 · 칭호 (맨 뒤)
@@ -463,7 +465,7 @@ function App() {
     try { if (next) localStorage.setItem(QA_MODE_KEY, "1"); else { localStorage.setItem(QA_MODE_KEY, "0"); localStorage.removeItem(QA_GEMS_KEY); } } catch { /* 저장 불가 환경 */ }
     setTestMode(next);
     setQaUnlockOpen(next);
-    setSettingsToast(next ? "테스트 모드 ON — 콘텐츠·스킬 칸 전부 열림 · 보석 무제한 메뉴" : "테스트 모드 OFF — 해금 규칙이 다시 걸립니다");
+    setSettingsToast(next ? "테스트 모드 ON — 콘텐츠·스킬 칸 전부 열림 · 돈 무제한" : "테스트 모드 OFF — 해금 규칙이 다시 걸립니다");
     window.setTimeout(() => setSettingsToast(""), 2200);
   };
   const [insets, setInsets] = useState<SafeInsets>(() => normalizeInsets(null));
@@ -1877,7 +1879,7 @@ function App() {
                     setMode("profile");
                   }}
                 >
-                  <span><ContentIcon name="profile" /> 마이페이지</span><b>›</b>
+                  <span><ContentIcon name="profile" /> 마이페이지</span><b>›</b><small>내 정보 · 외형 · 환생</small>
                 </button>
                 <button
                   type="button"
@@ -1886,7 +1888,7 @@ function App() {
                   aria-pressed={soundOn}
                 >
                   <span>사운드</span>
-                  <b>{soundOn ? "ON" : "OFF"}</b>
+                  <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
                 </button>
                 {soundOn && <VolumeSliders />}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
@@ -1902,7 +1904,7 @@ function App() {
                   onClick={() => { setSkillDockLeft(!dockLeft); setDockLeft(!dockLeft); }}
                 >
                   <span>스킬 칸 위치</span>
-                  <b>{dockLeft ? "왼쪽" : "주인공 곁"}</b>
+                  <b className="set-value">{dockLeft ? "왼쪽" : "주인공 곁"}</b><small>전투 중 스킬 버튼 자리</small>
                 </button>
                 {/* 그림체 (2026-11-17, /goal ③) — 셀(기본) · 도트. 바꾸면 다시 불러온다(ui/artStyle) */}
                 <button
@@ -1914,7 +1916,7 @@ function App() {
                   title="셀: 평면 색 · 굵은 외곽선(기본) / 도트: 같은 캐릭터를 낮은 해상도 도트로"
                 >
                   <span>그림체</span>
-                  <b>{getArtStyle() === "pixel" ? "도트" : "셀"}</b>
+                  <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
                 </button>
                 {/* 스킨 팩 — 끔 → 팩 → 다음 팩 … → 끔. 켜면 기본 그림 대신 public/skinpacks/<id>/ 그림(skin/skinPack · docs/SKIN_PACK.md). 바꾸면 다시 불러온다 */}
                 <button
@@ -1926,7 +1928,7 @@ function App() {
                   title="스킨 팩: 켜면 팩이 대주는 그림(주인공 · 동료 · 몬스터 · 대장 · 이펙트 · 바닥)만 바꾸고 나머지는 기본 그림"
                 >
                   <span>스킨 팩</span>
-                  <b>{activeSkinPack()?.name ?? "끔"}</b>
+                  <b className={`set-value ${activeSkinPack() ? "" : "is-off"}`}>{activeSkinPack()?.name ?? "끔"}</b><small>누를 때마다 다음 그림 묶음</small>
                 </button>
                 <button
                   type="button"
@@ -1936,8 +1938,8 @@ function App() {
                   aria-pressed={!fxLow}
                   title="저사양: 반짝이·광선·흐림 그림자 같은 이펙트를 줄인다 (느린 기기에서 자동으로 켜지기도 한다)"
                 >
-                  <span>이펙트</span>
-                  <b>{fxLow ? "저사양" : "전체"}</b>
+                  <span>화려한 이펙트</span>
+                  <SwitchTag on={!fxLow} /><small>끄면 느린 기기에서 부드러워요</small>
                 </button>
                 {/* 외부 그림 크레딧 (2026-11-23) — Sketchfab CC BY 모델(우리 그림체로 다시 렌더). CC BY 는 작가 표기가 조건이라 게임 안에서 볼 수 있게 */}
                 <button type="button" role="menuitem" className="settings-credits-toggle" aria-expanded={creditsOpen} onClick={() => setCreditsOpen((v) => !v)}>
@@ -1967,15 +1969,15 @@ function App() {
                       }}
                     >
                       <span>전체 화면</span>
-                      <b>{fm.kind === "toggle" ? (isFullscreen() ? "끄기" : "켜기") : "브라우저로 열기"}</b>
+                      {fm.kind === "toggle" ? <SwitchTag on={isFullscreen()} /> : <b className="set-value">브라우저로 열기</b>}<small>주소창을 숨기고 넓게</small>
                     </button>
                   );
                 })()}
                 <button type="button" role="menuitem" className="settings-orientation" onClick={cycleOrientation} aria-label={`화면 방향 ${ORIENTATION_LABEL[orientationPref]}`}>
-                  <span>화면 방향</span><b>{ORIENTATION_LABEL[orientationPref]}</b>
+                  <span>화면 방향</span><b className="set-value">{ORIENTATION_LABEL[orientationPref]}</b><small>자동 → 가로 → 세로</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setGuideOpen(true); }}>
-                  <span>게임 가이드</span><b>진행법</b>
+                  <span>게임 가이드</span><b>진행법</b><small>처음이라면 여기부터</small>
                 </button>
                 {/* 온보딩(§8) — 이벤트류는 마지막 단계(4)에서 열린다 */}
                 {!attendanceDone && (
@@ -1997,38 +1999,34 @@ function App() {
                   <span>모험가 이벤트</span><b>{((progress.onboardingStep < 4 || !ladderOpen("events", progress.titanBestStage)) && !qaOpen) ? "잠김" : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
-                  <span>세이브 백업</span><b className="menu-badge-warn">권장</b>
+                  <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
                 </button>
                 {paymentEnvironment() !== "web" && (
                   <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); void handleRestorePurchases(); }}>
                     <span>구매 복원</span><b>스토어</b>
                   </button>
                 )}
-                {/* 테스트용 — 보석 무제한. 라이브에 노출되지 않도록 DEV 빌드이거나 빌드 라벨을 7번 탭해 테스트 모드를 연 뒤에만 보인다 */}
-                {QA_BUILD && (import.meta.env.DEV || testMode) && <button
+                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
+                {QA_BUILD && testMode && <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    const on = localStorage.getItem(QA_GEMS_KEY) === "1";
-                    if (on) localStorage.removeItem(QA_GEMS_KEY); else localStorage.setItem(QA_GEMS_KEY, "1");
-                    setSettingsOpen(false);
-                    void updateCharacterProgress(userHashRef.current, (current) => (on ? current : { ...current, redGems: QA_GEMS_AMOUNT })).then((next) => setProgress(next));
-                  }}
-                  aria-pressed={qaGemsEnabled()}
+                  className="settings-qa-money"
+                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
+                  aria-pressed={qaMoneyEnabled()}
                 >
-                  <span>테스트 · 보석 무제한</span><b>{qaGemsEnabled() ? "ON" : "OFF"}</b>
+                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
                 </button>}
                 {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 두 줄. 바꾸면 다시 불러온다 */}
                 {QA_BUILD && (
                   <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
                     onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 모드 · 전부 해금 · 보석 ∞</span><b>{freshProfileActive() ? "신규 보기 중" : testMode ? "ON" : "OFF"}</b>
+                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
                   </button>
                 )}
                 {QA_BUILD && (
                   <button type="button" role="menuitem" className="settings-qa-fresh" aria-pressed={freshProfileActive()}
                     onClick={() => { try { if (freshProfileActive()) localStorage.removeItem(QA_PROFILE_KEY); else localStorage.setItem(QA_PROFILE_KEY, "fresh"); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>신규 유저로 보기 · 빈 저장</span><b>{freshProfileActive() ? "ON" : "OFF"}</b>
+                    <span>신규 유저로 보기</span><SwitchTag on={freshProfileActive()} /><small>빈 저장으로 시작 · 끄면 복귀</small>
                   </button>
                 )}
                 <button type="button" role="menuitem" className="settings-build" onClick={tapBuildLabel}>
@@ -2102,7 +2100,7 @@ function App() {
               aria-pressed={soundOn}
               aria-label={soundOn ? "사운드 끄기" : "사운드 켜기"}
             >
-              {soundOn ? "사운드 On" : "사운드 Off"}
+              사운드 <SwitchTag on={soundOn} />
             </button>}
             {(gameState === "playing" || gameState === "paused") && (
               <>
@@ -2595,7 +2593,7 @@ function App() {
             <h1 className="title">일시정지</h1>
             <p className="subtitle">몬스터는 멈춰 있습니다. 장착 스킬은 계속 자동으로 나갑니다 — 재개하면 쿨타임이 이어집니다.</p>
             <div className="pause-actions">
-              <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>{soundOn ? "사운드 On" : "사운드 Off"}</button>
+              <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>사운드 <SwitchTag on={soundOn} /></button>
               <button type="button" className="cta cta-ghost exit-toggle" onClick={handleBackToHub} aria-label="사냥터로 돌아가기">사냥터로</button>
             </div>
             <button type="button" className="cta" onClick={() => { lastTsRef.current = 0; stateRef.current = "playing"; setGameState("playing"); }}>계속하기</button>

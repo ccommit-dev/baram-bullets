@@ -3,6 +3,7 @@ import type { BeatPatternId, BeatTrackDef } from "./tracks";
 import { BEAT_TRACKS, GRADE_ORDER, gradeOf, type BeatGrade } from "./tracks";
 import { killGoldOldUnit } from "../titans/model";
 import { COIN_UNIT } from "../economy/units";
+import { qaUnlockOpen } from "../progression/qaUnlock";
 
 /** Solo raising stats (Roadmap A). */
 export type SkillId = "kick" | "hat" | "snare" | "fire" | "throat";
@@ -262,7 +263,7 @@ export function spendStamina(progress: BeatRpgProgress, cost: number): BeatRpgPr
 
 /** HARD 변형 해금 — 같은 곡 NORMAL(또는 곡 기본 난이도가 hard면 즉시) A 이상 */
 export function hardUnlocked(progress: Pick<BeatRpgProgress, "grades">, track: Pick<BeatTrackDef, "id" | "difficulty">): boolean {
-  if (track.difficulty === "hard") return true;
+  if (track.difficulty === "hard" || qaUnlockOpen()) return true;
   const g = progress.grades[`${track.id}:medium`];
   return !!g && GRADE_ORDER[g] >= GRADE_ORDER.A;
 }

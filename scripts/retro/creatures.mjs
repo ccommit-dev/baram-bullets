@@ -22,7 +22,7 @@ function brush(d, ox, oy, s, a) {
     ell: (x, y, rx, ry, r, o) => d.ell(X(x, y), Y(y), Math.max(0.8, rx * s * (1 + a.sq)), Math.max(0.8, ry * s * (1 - a.sq)), r, o),
     poly: (pts, r, o) => d.poly(pts.map(([x, y]) => [X(x, y), Y(y)]), r, o),
     line: (x0, y0, x1, y1, c, t = 1) => d.line(X(x0, y0), Y(y0), X(x1, y1), Y(y1), c, Math.max(1, Math.round(t * s))),
-    dot: (x, y, c, w = 1, h = 1) => d.rect(Math.round(X(x, y) - (w - 1) / 2), Math.round(Y(y) - (h - 1) / 2), w, h, c),
+    dot: (x, y, c, w = 1, h = 1) => { if (s > 1.2) { w = Math.max(1, Math.round(w * s * 0.85)); h = Math.max(1, Math.round(h * s * 0.85)); } d.rect(Math.round(X(x, y) - (w - 1) / 2), Math.round(Y(y) - (h - 1) / 2), w, h, c); },
     /** 눈 — 흰자 · 눈동자 · 반짝임. 배율에 맞춰 점 수를 고르되 늘 또렷한 네모 점 */
     eye: (x, y, big = 1, col = K) => {
       const px = Math.round(X(x, y)), py = Math.round(Y(y)), u = Math.max(1, Math.round(big * s));
@@ -31,7 +31,7 @@ function brush(d, ox, oy, s, a) {
       d.rect(px - u, py - u - 1, u * 2 + 1, u * 2 + 2, W); d.rect(px - u, py - u, u + 1, u * 2, col); d.px(px - u, py - u, W);
       if (a.angry) d.line(px - u - 1, py - u - 1, px + u, py - u - 3, col);
     },
-    mouth: (x, y, w = 2) => { const px = Math.round(X(x, y)), py = Math.round(Y(y)), n = Math.max(1, Math.round(w * s)); if (a.bite) { d.rect(px - n, py - 1, n * 2 + 1, 3 + Math.round(s), hex("#5c1f2b")); d.px(px - n + 1, py - 1, W); d.px(px + n - 1, py - 1, W); } else { d.rect(px - n + 1, py, n * 2 - 1, 1, K); d.px(px - n, py - 1, K); } },
+    mouth: (x, y, w = 2) => { const px = Math.round(X(x, y)), py = Math.round(Y(y)), n = Math.max(1, Math.round(w * s)); if (a.bite) { d.rect(px - n, py - 1, n * 2 + 1, 3 + Math.round(s), hex("#5c1f2b")); d.px(px - n + 1, py - 1, W); d.px(px + n - 1, py - 1, W); } else { d.rect(px - n + 1, py, n * 2 - 1, s > 1.2 ? 2 : 1, K); d.px(px - n, py - 1, K); d.px(px + n, py - 1, K); } },
     blush: (x, y) => { d.rect(Math.round(X(x, y)), Math.round(Y(y)), Math.max(2, Math.round(2 * s)), 1, BLUSH); },
   };
 }

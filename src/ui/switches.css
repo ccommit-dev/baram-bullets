@@ -1,0 +1,54 @@
+/* 켬/끔이 한눈에 보이게 (2026-12-03, 사용자: "UI on/off 표시 잘 모르겠음 · 디스크립션을 가독성 좋게 요약 수정 · 무기 훈련버튼이 안보임")
+ * 켜짐 = 초록 스위치(손잡이 오른쪽) · 노란 단추 + 초록 불, 꺼짐 = 잿빛 스위치(손잡이 왼쪽) · 흐린 단추 + 꺼진 불 */
+
+/* 1) 설정 줄 — 왼쪽 이름과 한 줄 설명, 오른쪽 스위치나 지금 값 */
+.titans-bottom-nav .settings-wrap .settings-menu { width: min(300px, calc(100vw - 24px)); }
+.titans-bottom-nav .settings-wrap .settings-menu > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 1px; min-height: 46px; padding: 6px 10px; border-bottom: 1px solid rgba(59, 36, 21, .16); border-radius: 0; text-align: left; }
+.titans-bottom-nav .settings-wrap .settings-menu > button > span { grid-column: 1; font-size: 15px !important; font-weight: 800; line-height: 1.2; }
+.titans-bottom-nav .settings-wrap .settings-menu > button > b { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+.titans-bottom-nav .settings-wrap .settings-menu > button > small { grid-column: 1; font-size: 13px !important; line-height: 1.25; color: #6b5338 !important; white-space: normal; word-break: keep-all; }
+.titans-bottom-nav .settings-wrap .settings-menu > button > span:first-child:nth-last-child(2) { grid-row: 1 / span 2; }
+.titans-bottom-nav .settings-wrap .settings-menu .set-value { padding: 3px 9px; border: 2px solid #3b2415; background: #fff3d6; color: #3b2415 !important; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.titans-bottom-nav .settings-wrap .settings-menu .set-value.is-off { background: #cfc6b8; color: #5d5348 !important; }
+
+/* 2) 스위치 */
+.set-switch { display: inline-flex; align-items: center; gap: 5px; min-width: 62px; height: 26px; padding: 0 8px 0 3px; box-sizing: border-box; border: 2px solid #2a1a14; border-radius: 999px; font-size: 13px !important; font-weight: 900; line-height: 1; vertical-align: middle; white-space: nowrap; }
+.set-switch > i { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #2a1a14; }
+#root .set-switch.is-on { flex-direction: row-reverse; padding: 0 3px 0 8px; background: #1f8a48 !important; color: #fff !important; }
+#root .set-switch.is-off { background: #8d8580 !important; color: #fff !important; }
+#root .set-switch.is-off > i { background: #d9d2c8; }
+
+/* 3) 전장 AUTO · 배속 — 불이 켜지면 켬 */
+/* 불은 단추 아래쪽 띠 — 옆에 달면 단추가 넓어져 스킬 칸과 겹친다 */
+#root .battle-qol .qol-btn { position: relative; }
+.battle-qol .qol-btn::before { content: ""; position: absolute; left: 7px; right: 7px; bottom: 3px; height: 3px; background: #3d3833; }
+.battle-qol .qol-btn.on::before { background: #1fae52; box-shadow: 0 0 4px #35d46a; }
+#root .battle-qol .qol-btn:not(.on) { color: #6b5f55 !important; }
+
+/* 4) 장비 성장 — 훈련 카드가 장비창 아래 화면 밖에 있었다. 서랍 바닥에 붙여 어디를 보든 훈련 단추가 보인다 */
+.titans-shop > .equipment-training-card:not(.is-other-slot) { position: sticky; bottom: -8px; z-index: 6; }
+.equipment-training-card > button { min-width: 78px !important; }
+.equipment-training-card > button:not(:disabled) { color: #fff !important; background: #1f8a48 linear-gradient(180deg, #37b866, #1f8a48) !important; border-color: #123d22 !important; font-size: 15px !important; text-shadow: 0 1px 0 #123d22; }
+.equipment-training-card > button:not(:disabled) .btn-cost { color: #fff4c4 !important; opacity: 1 !important; }
+.equipment-training-card > button:disabled { opacity: 1 !important; color: #fff !important; background: #6f6862 !important; }
+.equipment-training-card > button:disabled .btn-cost { color: #ffd0c4 !important; opacity: 1 !important; }
+
+/* 5) 무기 설명 — 능력치는 칩, 기술은 따로 한 줄 */
+.weapon-kind-stat .stat-chip { display: inline-block; margin: 2px 5px 2px 0; padding: 1px 7px; border: 1px solid rgba(255, 232, 170, .55); background: rgba(0, 0, 0, .28); color: #fff3c8; font-style: normal; font-weight: 800; }
+.weapon-kind-stat .tech-line { display: block; margin-top: 3px; }
+.weapon-kind-stat .tech-line em { padding: 0 6px; margin-right: 2px; background: #ffcf4c; color: #2a1a14; font-style: normal; font-weight: 900; }
+
+/* 6) 성장 서랍 탭 — 닫기(▾)가 다음 줄로 밀려 하단 바에 잘렸다 */
+.titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) 36px !important; }
+.titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs > .growth-drawer-close { padding: 0 !important; min-width: 0; }
+
+/* 7) 도트 UI — 9칸 테두리가 고른 색을 지우던 단추들. 고른 것 = 놋쇠 판 + 진한 글자, 안 고른 것 = 잿빛 판 */
+html.skin-ui-dot #root :is(.bulk-toggle button, .battle-qol .qol-btn, .equip-sort, .equip-merge-toggle, .auto-train-toggle, .battle-toggle):is(.on, [aria-pressed="true"]) { --dot-frame: var(--dot-gold) !important; color: #2a1a14 !important; text-shadow: none !important; }
+html.skin-ui-dot #root :is(.bulk-toggle button, .battle-qol .qol-btn):not(.on) { --dot-frame: var(--dot-gray) !important; color: #fffdf0 !important; text-shadow: 0 1px 0 #1d1426 !important; }
+html.skin-ui-dot #root .auto-train-toggle.on :is(b, small) { color: #2a1a14 !important; }
+html.skin-ui-dot #root .set-switch, html.skin-ui-dot #root .set-switch > i, html.skin-ui-dot #root .set-value { border-radius: 0 !important; }
+.auto-train-toggle:not(.on) > b::after { content: " · 꺼짐"; color: #8a3a22; }
+/* 가로 화면은 탭 줄이 서랍 아래쪽을 덮는다 */
+@media (orientation: landscape) and (max-height: 560px) { .titans-shop > .equipment-training-card:not(.is-other-slot) { bottom: 30px; } }
+/* 열린 장 탭 — 한지 판에 흰 글자라 안 읽혔다(잠겼을 때만 잿빛 판이 깔린다) */
+html.skin-ui-dot #root .chapter-tab:not(.on):not(.locked), html.skin-ui-dot #root .chapter-tab:not(.on):not(.locked) * { color: #3b2415 !important; text-shadow: none !important; opacity: 1 !important; }

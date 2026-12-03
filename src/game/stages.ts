@@ -1,5 +1,6 @@
 import { skinTable } from "../skin/skinPack";
 import { silverFromOld } from "../economy/units";
+import { qaUnlockOpen } from "../progression/qaUnlock";
 import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./types";
 
 /**
@@ -328,7 +329,7 @@ export function mainCleared(index: number, best: number, stars: Record<string, n
 
 /** 갈림길이 열렸는가 */
 export function branchUnlocked(def: BranchDef, best: number, stars: Record<string, number>, branchStars: Record<string, number>): boolean {
-  return "main" in def.requires ? mainCleared(def.requires.main, best, stars) : (branchStars[def.requires.branch] ?? 0) >= 1;
+  return qaUnlockOpen() || ("main" in def.requires ? mainCleared(def.requires.main, best, stars) : (branchStars[def.requires.branch] ?? 0) >= 1);
 }
 
 /**
@@ -401,6 +402,9 @@ export function isLastStage(index: number): boolean {
 export function stageUnlocked(index: number, best: number, stars: Record<string, number>): boolean {
   if (index <= 0) return true;
   if (index >= STAGES.length) return false;
+  return qaUnlockOpen() || stageEarned(index, best, stars);   // 테스트 모드는 쉰 판을 다 연다(2026-12-03) — 다음 판 추천은 깬 기록대로
+}
+function stageEarned(index: number, best: number, stars: Record<string, number>): boolean {
   if ((stars[String(index - 1)] ?? 0) >= 1) return true;
   return best >= 2 ? index <= best : false;
 }
@@ -408,7 +412,7 @@ export function stageUnlocked(index: number, best: number, stars: Record<string,
 /** 다음에 할 스테이지 — 열린 것 중 가장 깊은 것 */
 export function nextStageIndex(best: number, stars: Record<string, number>): number {
   let i = 0;
-  while (i + 1 < STAGES.length && stageUnlocked(i + 1, best, stars)) i += 1;
+  while (i + 1 < STAGES.length && stageEarned(i + 1, best, stars)) i += 1;
   return i;
 }
 

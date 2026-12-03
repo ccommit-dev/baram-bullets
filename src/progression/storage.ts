@@ -92,7 +92,7 @@ export async function loadCharacterProgress(userHash: string): Promise<Character
   // 믿을 수 없는 읽기(토스 Storage 응답 없음)는 화면용으로만 — 저장하지 않는다. 빈 값을 "새 유저"로 저장해 진행도를 지우던 경로 (리뷰 #2)
   if (!r.reliable) return r.value;
   // 합친 결과가 달라졌을 때만 저장 — 그것도 큐로 (그 안에서 다시 읽어 합치므로 최신 위에 쓴다)
-  if (r.changed) return updateCharacterProgress(userHash, (current) => current);
+  if (r.changed || (QA_BUILD && qaMoneyEnabled() && qaTopUp(r.value) !== r.value)) return updateCharacterProgress(userHash, (current) => current);
   return r.value;
 }
 
@@ -209,9 +209,9 @@ export function profileHash(hash: string): string {
   return freshProfileActive() ? `${hash}:fresh` : hash;
 }
 /**
- * 테스트 단계 켜짐? — "1" 켬 · "0" 끔 · 없으면 **개발 서버만 켜짐**(2026-11-13). 공개 사이트 · 디버그 APK 는 기본 꺼짐 —
- * 예전엔 QA 빌드면 기본 켜짐이라 사이트에서 늘 전부 해금 · 보석 999,999 로 보여 설계한 해금 흐름을 볼 수 없었다.
- * 브라우저 검사 하니스는 개발 서버(5173)라 그대로 켜짐을 본다
+ * 테스트 단계 켜짐? — "1" 켬 · "0" 끔 · 없으면 **QA 빌드면 켜짐**(2026-12-03, 사용자: "테스트니 모든 콘텐츠 해금해줘 · 돈도 우선은 무제한으로").
+ * 공개 사이트 · 디버그 APK 도 처음부터 전부 열린다. 2026-11-13 에는 설계한 해금 흐름을 보려고 개발 서버만 켰었다 — 그 흐름은
+ * 설정의 "신규 유저로 보기" 나 테스트 모드 끔("0")으로 본다. 출시 빌드는 TEST_PHASE 가 false 라 늘 꺼짐
  */
 export function testPhaseActive(): boolean {
   if (!TEST_PHASE || freshProfileActive()) return false;
@@ -220,7 +220,7 @@ export function testPhaseActive(): boolean {
     const v = localStorage.getItem(TEST_PHASE_KEY);
     if (v === "0") return false;
     if (v === "1") return true;
-    return import.meta.env.DEV;
+    return true;
   } catch { return true; }
 }
 export function testModeEnabled(): boolean {
@@ -248,6 +248,28 @@ export function qaUnlockAll(): boolean {
   return testPhaseActive();
 }
 export const QA_GEMS_AMOUNT = 999_999;
+/**
+ * 돈 무제한 (2026-12-03) — 테스트 단계면 은화 · 강화석 · 인장 · 조각 · 코인 · 표까지 저장할 때마다 이만큼으로 채운다(사냥터 골드는 TitansGame 이 채운다).
+ * 개발 서버는 기본 꺼짐 — 브라우저 검사들이 은화 · 골드가 줄어드는지 본다("dodgebullets:qa-money"="1" 로 켠다). 출시 빌드는 늘 꺼짐
+ */
+export const QA_MONEY_KEY = "dodgebullets:qa-money";
+export const QA_GOLD_AMOUNT = 999e12;
+export function qaMoneyEnabled(): boolean {
+  if (!QA_BUILD || !qaGemsEnabled()) return false;
+  try {
+    const v = localStorage.getItem(QA_MONEY_KEY);
+    return v === "1" || (v !== "0" && !import.meta.env.DEV);
+  } catch { return false; }
+}
+const QA_PURSE = { sharedCoins: 99_000_000, enhancementMaterials: 999_000, shoulderShards: 99_000, expeditionSeals: 999_000, eventCoins: 999_000, skillPoints: 9_999, towerTickets: 99, beatTicketsBought: 99 } as const;
+/** 모자라면 채운 진행도, 넉넉하면 그대로(같은 객체) */
+function qaTopUp(p: CharacterProgress): CharacterProgress {
+  if (!QA_BUILD) return p;
+  const low: Partial<CharacterProgress> = {};
+  if (qaGemsEnabled() && p.redGems < QA_GEMS_AMOUNT) low.redGems = QA_GEMS_AMOUNT;
+  if (qaMoneyEnabled()) for (const [k, v] of Object.entries(QA_PURSE) as [keyof typeof QA_PURSE, number][]) if (p[k] < v) low[k] = v;
+  return Object.keys(low).length > 0 ? { ...p, ...low } : p;
+}
 
 /**
  * 진행도 갱신은 **한 줄로 세운다** (2026-10-02) — 읽고·고치고·쓰기 사이에 다른 갱신이 끼면 한쪽이 지워진다.
@@ -262,7 +284,7 @@ export function updateCharacterProgress(
     const { value: current, reliable } = await readProgress(userHash);
     if (!reliable) throw new ProgressUnreadableError();
     const next = updater(current);
-    return saveCharacterProgress(userHash, qaGemsEnabled() && next.redGems < QA_GEMS_AMOUNT ? { ...next, redGems: QA_GEMS_AMOUNT } : next);
+    return saveCharacterProgress(userHash, qaTopUp(next));
   });
   progressQueue = run.catch(() => undefined);
   return run;

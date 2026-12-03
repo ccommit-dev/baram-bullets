@@ -52,7 +52,7 @@ import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_TIER, SLOT_LABEL, SL
 import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkinIcon, weaponSkinStyle } from "./economy/gemCatalog";
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
 import { PROGRESSION_BALANCE } from "./progression/balance";
-import { grantCharacterReward, loadCharacterProgress, QA_BUILD, qaGemsEnabled, testModeEnabled, updateCharacterProgress } from "./progression/storage";
+import { grantCharacterReward, loadCharacterProgress, QA_BUILD, QA_GOLD_AMOUNT, qaGemsEnabled, qaMoneyEnabled, testModeEnabled, updateCharacterProgress } from "./progression/storage";
 import { track as trackEvent } from "./analytics/events";
 import { loadBeatRpg } from "./game/storage";
 import { bestScoreOverall } from "./beat/rpg";
@@ -1246,6 +1246,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       battleTimers.current = [];
     };
   }, [userHash, spawn, scheduleIdleCapNotify, reloadKey]);
+
+  // 테스트 단계 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled) — 사냥터 골드 · 스킬 코어는 줄면 다시 채운다
+  useEffect(() => {
+    if (!QA_BUILD || !ready || !qaMoneyEnabled() || (save.gold >= QA_GOLD_AMOUNT && save.skillInventory.skillCores >= 999)) return;
+    setSave((prev) => ({ ...prev, gold: Math.max(prev.gold, QA_GOLD_AMOUNT), skillInventory: { ...prev.skillInventory, skillCores: Math.max(prev.skillInventory.skillCores, 999) } }));
+  }, [ready, save.gold, save.skillInventory.skillCores]);
 
   useEffect(() => {
     if (!ready || saveFrozenRef.current) return;
@@ -4687,6 +4693,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               type="button"
               className={`qol-btn ${save.autoSkill ? "on" : ""}`}
               title="쿨타임 찬 스킬 자동 시전"
+              aria-pressed={save.autoSkill}
               onClick={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
             >
               AUTO
@@ -4695,6 +4702,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               type="button"
               className={`qol-btn ${save.battleSpeed === 2 ? "on" : ""}`}
               title="전투 배속"
+              aria-pressed={save.battleSpeed === 2}
               onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
             >
               ×2
@@ -4959,7 +4967,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   })() : slot === "weapon" ? (
                     <>
                       <b><em className={`tier-chip tier-${weaponEquipTier(wantedLv)}`}>{TIER_LABEL[weaponEquipTier(wantedLv)]}</em> {WEAPON_FORGE_NAME[wantedWeaponKind]} +{wantedLv}</b>
-                      <small className="weapon-kind-stat">{lookPending ? <b className="look-pending">다음 몬스터부터 {WEAPON_LABEL[wantedWeaponKind]} · </b> : null}{weaponStatText(wantedWeaponKind)} · 기술 {WEAPON_TECH[wantedWeaponKind].name} — {WEAPON_TECH[wantedWeaponKind].desc}</small>
+                      <small className="weapon-kind-stat">{lookPending ? <b className="look-pending">다음 몬스터부터 {WEAPON_LABEL[wantedWeaponKind]} · </b> : null}{weaponStatText(wantedWeaponKind).split(" · ").map((t) => <i key={t} className="stat-chip">{t}</i>)}<span className="tech-line"><em>기술</em> {WEAPON_TECH[wantedWeaponKind].name} · {WEAPON_TECH[wantedWeaponKind].desc}</span></small>
                     </>
                   ) : (
                     <>

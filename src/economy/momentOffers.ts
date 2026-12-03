@@ -12,6 +12,7 @@
  */
 import type { CharacterProgress } from "../progression/model";
 import { STORE_PRODUCTS } from "./productCatalog";
+import { qaUnlockOpen } from "../progression/qaUnlock";
 
 /** 트리거 팩 구매 여부 — payments/store.packagePurchased 와 같은 키 규칙 (순환 import 회피용 복제) */
 function packagePurchased(progress: CharacterProgress, productId: string): boolean {
@@ -41,7 +42,7 @@ export function activeMomentOffers(progress: CharacterProgress, now: number = Da
 
 /** 유료 상품 노출 게이트 — 상점 패키지 탭과 같은 규칙 (출석 3일 또는 Lv 20). 첫 며칠은 무료 카드만 */
 export function paidOffersUnlocked(progress: Pick<CharacterProgress, "attendanceStreak" | "level">): boolean {
-  return progress.attendanceStreak >= 3 || progress.level >= 20;
+  return qaUnlockOpen() || progress.attendanceStreak >= 3 || progress.level >= 20;
 }
 
 /** 순간 제안을 연다 — 유료 게이트 전·이미 산 트리거 팩·이미 열린 창·미등록 상품이면 그대로 */

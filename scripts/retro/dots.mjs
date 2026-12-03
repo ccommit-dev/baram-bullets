@@ -61,3 +61,15 @@ export class Dots {
 }
 /** 색 계단 — 어두운 → 밝은 */
 export const ramp = (...hs) => hs.map(hex);
+export const HK = 2;
+/** 좌표만 두 배로 옮겨 주는 붓 — 속 캔버스(o)에 매끈하게 그린다 */
+export function fine(w, h) {
+  const k = HK, o = new Dots(w * k, h * k), m = (v) => v * k + (k - 1) / 2;
+  return { o, fx: [], get d() { return o.d; },
+    px: (x, y, c, a) => { const X = Math.round(x) * k, Y = Math.round(y) * k; for (let v = 0; v < k; v += 1) for (let u = 0; u < k; u += 1) o.px(X + u, Y + v, c, a); },
+    rect: (x, y, w2, h2, c) => o.rect(Math.round(x) * k, Math.round(y) * k, Math.round(w2 * k), Math.round(h2 * k), c),
+    ell: (x, y, rx, ry, r, q) => o.ell(m(x), m(y), (rx + 0.1) * k, (ry + 0.1) * k, r, q),
+    poly: (pts, r, q) => o.poly(pts.map(([x, y]) => [m(x), m(y)]), r, q),
+    line: (x0, y0, x1, y1, c, t = 1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * k * 1.5) + 1, q = (t * k) / 2; for (let i = 0; i <= n; i += 1) { const X = m(x0 + ((x1 - x0) * i) / n), Y = m(y0 + ((y1 - y0) * i) / n); for (let v = -Math.ceil(q); v <= q; v += 1) for (let u = -Math.ceil(q); u <= q; u += 1) if (u * u + v * v <= q * q + 0.3) o.px(X + u, Y + v, c); } },
+    outline: () => o.outline() };
+}

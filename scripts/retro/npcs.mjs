@@ -1,5 +1,5 @@
 // 마을 주민 여섯 — 우리 디자인. 원점 = 두 발 사이 바닥, 키 약 24점. 배경(scenery)과 성문(gates)에 선다
-import { INK, Dots, hex, ramp } from "./dots.mjs";
+import { HK, INK, Dots, fine, hex, ramp } from "./dots.mjs";
 const W = hex("#fffdf4"), P = hex("#ff9d8f");
 const C = {
   otter: ramp("#5a3524", "#8a5636", "#b57a4c", "#d9a470"), badger: ramp("#3a3d4a", "#5a5f70", "#848a9a", "#b4b9c4"), mole: ramp("#43304a", "#644a6c", "#8b6c92", "#b596b8"),
@@ -27,10 +27,10 @@ const DRAW = {
 export const NPCS = Object.keys(DRAW);
 /** 외곽선까지 두른 주민을 (x, y) 바닥에 */
 export function npc(d, kind, x, y, flip = false) { const t = new Dots(40, 40); DRAW[kind](t, 20, 36); t.outline(); d.blit(t, Math.round(x) - 20, Math.round(y) - 36, flip); }
-/** NPC 시트 160 × 40 — 서기 · 숨(윗몸 한 점 위로) · 눈 감기 · 여분 */
+/** NPC 시트 320 × 80 — 서기 · 숨(윗몸 한 점 위로) · 눈 감기 · 여분. 배경 속 주민(npc)과 같은 그림을 두 배 촘촘한 점에 */
 export function npcSheet(kind) {
-  const base = new Dots(40, 40), out = new Dots(160, 40); DRAW[kind](base, 20, 36);
-  const up = new Dots(40, 40); for (let y = 0; y < 40; y += 1) for (let x = 0; x < 40; x += 1) { const sy = y < 28 ? y + 1 : y, i = (Math.min(39, sy) * 40 + x) * 4; if (base.d[i + 3]) up.px(x, y, [base.d[i], base.d[i + 1], base.d[i + 2]]); }
-  const shut = new Dots(40, 40); shut.blit(base, 0, 0); if (kind !== "crane" && kind !== "frog") for (const s of [-3, 3]) for (const y of [19, 20]) for (const x of [20 + s - 1, 20 + s]) { const i = (18 * 40 + x) * 4; shut.px(x, y, [base.d[i], base.d[i + 1], base.d[i + 2]]); }
-  [base, up, shut, base].forEach((f, i) => { const c = new Dots(40, 40); c.blit(f, 0, 0); c.outline(); out.blit(c, i * 40, 0); }); return out;
+  const N = 40 * HK, f = fine(40, 40), out = new Dots(N * 4, N); DRAW[kind](f, 20, 36); const base = f.o;
+  const up = new Dots(N, N); for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) { const sy = y < 28 * HK ? y + 1 : y, k = (Math.min(N - 1, sy) * N + x) * 4; if (base.d[k + 3]) up.px(x, y, [base.d[k], base.d[k + 1], base.d[k + 2]]); }
+  const shut = new Dots(N, N); shut.blit(base, 0, 0); if (kind !== "crane" && kind !== "frog") for (const s of [-3, 3]) for (let y = 19 * HK; y < 21 * HK; y += 1) for (let x = (20 + s - 1) * HK; x < (20 + s + 1) * HK; x += 1) { const k = (18 * HK * N + x) * 4; shut.px(x, y, [base.d[k], base.d[k + 1], base.d[k + 2]]); }
+  [base, up, shut, base].forEach((g, j) => { const c = new Dots(N, N); c.blit(g, 0, 0); c.outline(); out.blit(c, j * N, 0); }); return out;
 }

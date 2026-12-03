@@ -9,6 +9,7 @@
 import { HEROES, RETIRED_ALLY_IDS, type TitanHeroId } from "./model";
 import { NEW_ALLIES, NEW_ALLY_IDS, type Tier } from "./allyRoster";
 import { TIER_COLOR, TIER_LABEL } from "./summonLevel";
+import { qaUnlockOpen } from "../progression/qaUnlock";
 
 const fromNew = <V,>(f: (d: (typeof NEW_ALLIES)[number]) => V) => Object.fromEntries(NEW_ALLIES.map((d) => [d.id, f(d)])) as Record<(typeof NEW_ALLY_IDS)[number], V>;
 
@@ -116,6 +117,7 @@ export const ELEMENT_LABEL: Record<AllyElement, string> = { fire:"불", water:"�
 
 /** 편성 슬롯 수 — 기본 4, 성벽 50/100층에서 +1씩. partyCap은 소급 완화 하한(기존 유저). */
 export function partySlotCount(towerBestFloor: number, partyCap: number): number {
+  if (qaUnlockOpen()) return 6;
   const fromTower = 4 + (towerBestFloor >= 50 ? 1 : 0) + (towerBestFloor >= 100 ? 1 : 0);
   return Math.min(6, Math.max(fromTower, partyCap));
 }
