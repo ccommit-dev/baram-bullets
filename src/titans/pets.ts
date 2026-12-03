@@ -8,6 +8,7 @@
  * 크럼블 참조점: 펫은 "도감 등록만으로 영구 능력치"(더뷰어스) — 부화 자체가
  * 영구 보너스(§7 도감 전투력)이고, 장착 펫 1마리가 액티브 패시브를 더한다.
  */
+import { skinTable } from "../skin/skinPack";
 import type { TitanMonsterKind } from "./model";
 
 /** 상점 펫 (2026-11-24, 사용자: "sketchfab … 동료 · 캐릭터" → "펫 4종 추가") — 몬스터의 아기가 아니라 도감 처치로는 안 나오고 상점(보석)에서만 데려온다.
@@ -33,7 +34,7 @@ export type PetDef = {
   unit: string;
 };
 
-export const PET_DEFS: Record<PetId, PetDef> = {
+export const PET_DEFS: Record<PetId, PetDef> = skinTable<Record<PetId, PetDef>>({
   slime: { id: "slime", name: "아기 슬라임", passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" },
   goblin: { id: "goblin", name: "꼬마 고블린", passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" },
   wolf: { id: "wolf", name: "아기 늑대", passive: "bossTime", desc: "보스 제한시간 연장", base: 3, perLevel: 0.5, unit: "초" },
@@ -45,7 +46,7 @@ export const PET_DEFS: Record<PetId, PetDef> = {
   frog: { id: "frog", name: "노랑 개구리", passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" },
   fox: { id: "fox", name: "꼬마 병아리", passive: "bossTime", desc: "보스 제한시간 연장", base: 3, perLevel: 0.5, unit: "초" },
   penguin: { id: "penguin", name: "통통 새", passive: "materials", desc: "방치 강화석 증가", base: 0.2, perLevel: 0.04, unit: "%" },
-};
+});
 
 /** 몬스터 펫 — 도감 1,000 처치로 부화 · 도감 전투력 */
 export const HATCH_PET_IDS: TitanMonsterKind[] = ["slime", "goblin", "wolf", "ogre", "dragon", "boss"];

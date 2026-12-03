@@ -2,6 +2,7 @@ import type { GameWorld, Player } from "./types";
 import { predecode } from "../ui/predecode";
 import { footFractions } from "../ui/heroFoot";
 import { assetUrl } from "../asset";
+import { skinHeroKind } from "../skin/skinPack";
 import { WEAPON_ATTACK_POSE, WEAPON_GRIP } from "../ui/EquippedCharacter";
 import { weaponIconPath } from "../titans/weapons";
 import { HERO_FIG } from "../equipment/heroAnchors";
@@ -36,6 +37,8 @@ export const SHOOT_MS = 300;
 // 대기 시트가 오른쪽을 보는 원화로 교체됐다(2026-09-08) — 예전 정면/왼쪽 시트는 -1 이었다
 const EXPEDITION_NATIVE_FACING = 1;
 const expeditionHero: Partial<Record<"idle" | "walk", HTMLImageElement>> = {};
+/** 지금 받아 둔 대기 · 걷기 시트의 무기 꼬리 — 스킨 팩이 직업마다 다른 시트를 주면 무기를 바꿀 때 새로 받는다(skin/skinPack) */
+let expeditionKind = "";
 const wearImages = new Map<string, HTMLImageElement>();
 function wearImage(key: string): HTMLImageElement {
   let img = wearImages.get(key);
@@ -58,12 +61,14 @@ function footXs(img: HTMLImageElement | null, frames: number): number[] | null {
   return out;
 }
 
-function getExpeditionHero(mode: "idle" | "walk"): HTMLImageElement | null {
+function getExpeditionHero(mode: "idle" | "walk", weapon?: string): HTMLImageElement | null {
   if (typeof Image === "undefined") return null;
-  if (!expeditionHero.idle) {
+  const kind = HERO_ANIM ? skinHeroKind("idle", weapon) : "";
+  if (!expeditionHero.idle || expeditionKind !== kind) {
+    expeditionKind = kind;
     for (const m of HERO_ANIM ? (["idle", "walk"] as const) : (["idle"] as const)) {
       const img = new Image();
-      img.src = assetUrl(HERO_ANIM ? `titans/anim/hero/hero-${m}.webp` : "titans/character/base/hero-idle.png");
+      img.src = assetUrl(HERO_ANIM ? `titans/anim/hero/hero-${m}${skinHeroKind(m, weapon)}.webp` : "titans/character/base/hero-idle.png");
       expeditionHero[m] = predecode(img);
     }
   }
@@ -189,7 +194,7 @@ export function drawStickman(
   ctx.fill();
 
   const sheetMode: "idle" | "walk" = HERO_ANIM && p.anim === "run" ? "walk" : "idle";
-  const idleHero = getExpeditionHero(sheetMode);
+  const idleHero = getExpeditionHero(sheetMode, world.rangedWeapon);
   // 쏘는 동작 (2026-10-08, 사용자: "활이나 지팡이로 쏠 때 애니메이션이 동작을 안 해"): 기본 사격·스킬 무기 발사마다 무기 시트가 한 번 돈다
   const shooting = p.shootMs > 0 && p.anim !== "dead" && p.anim !== "hit" && p.anim !== "dash";
   // 2026-10-16: 쏠 때도 같은 대기 시트 + 캔버스 기울임이었다 → 2026-10-27: 무기별 공격 시트가 있으면 쏘는 동안 그 시트(몸 전체가 당기고 · 들고 · 찌른다)

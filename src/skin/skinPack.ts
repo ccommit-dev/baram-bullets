@@ -70,6 +70,32 @@ export function skinPixelated(): boolean { return !!load()?.manifest.pixelated; 
 /** html.skin-pixelated — 첫 그리기 전에 부른다(main · ui/pixelMode.css) */
 export function applySkinClass(): void {
   if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-pixelated", skinPixelated());
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-ui-dot", load()?.manifest.uiTheme === "dot");
+}
+
+let textKeys: string[] | null = null;
+/** 팩 이름표(manifest texts)로 바꾼 글 — 팩이 없거나 바꿀 이름이 없으면 그대로 */
+export function skinText(text: string): string {
+  const t = load()?.manifest.texts;
+  if (!t) return text;
+  if (Object.prototype.hasOwnProperty.call(t, text)) return t[text];
+  textKeys ??= Object.keys(t).sort((a, b) => b.length - a.length);
+  // 한 번에 하나씩, 이미 바꾼 자리는 다시 바꾸지 않는다
+  let out = "", i = 0;
+  while (i < text.length) { const k = textKeys.find((x) => text.startsWith(x, i)); if (k) { out += t[k]; i += k.length; } else { out += text[i]; i += 1; } }
+  return out;
+}
+/** 표 안의 글(한글이 든 것만)을 모두 skinText 로 — 이름표를 가진 상수 표를 읽을 때 한 번 */
+export function skinTable<T>(v: T): T {
+  if (!load()) return v;
+  const go = (x: unknown): unknown => (typeof x === "string" ? (/[가-힣]/.test(x) ? skinText(x) : x) : Array.isArray(x) ? x.map(go) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, go(y)])) : x);
+  return go(v) as T;
+}
+/** 지금 무기의 직업 이름 — 팩이 정하지 않았으면 null */
+export function skinJob(weaponKind: string): string | null { return load()?.manifest.jobs[weaponKind] ?? null; }
+/** 공격이 아닌 동작에도 무기마다 다른 주인공 시트가 팩에 있으면 그 꼬리(-bow …), 없으면 "" */
+export function skinHeroKind(stem: string, weaponKind: string | undefined): string {
+  return weaponKind && load()?.manifest.hero[`${stem}-${weaponKind}`] ? `-${weaponKind}` : "";
 }
 
 export function activeSkinPack(): SkinPackInfo | null { const s = load(); return s ? { id: s.id, name: s.manifest.name } : null; }

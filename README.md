@@ -1,6 +1,6 @@
 # 총알 피하기 — baram-bullets
 
-[dodge-bullets](https://github.com/ccommit-dev/dodge-bullets) 를 그대로 복사한 저장소입니다. 게임 코드 · 콘텐츠는 같고, 여기에 **스킨 팩 켬/끔**(설정 → 더 보기 → 스킨 팩)이 더해졌고, **기본값은 레트로 도트 팩**(우리 그림을 옛 2D 도트 장르 느낌으로 후처리한 것)입니다. 형식과 만드는 법은 [docs/SKIN_PACK.md](docs/SKIN_PACK.md) 에 있습니다.
+[dodge-bullets](https://github.com/ccommit-dev/dodge-bullets) 를 그대로 복사한 저장소입니다. 게임 코드 · 콘텐츠는 같고, 여기에 **스킨 팩 켬/끔**(설정 → 더 보기 → 스킨 팩)이 더해졌고, **기본값은 산골 도트 팩**(우리 디자인의 산골 마을 · 몬스터 · 직업 · 도트 UI)입니다. 형식과 만드는 법은 [docs/SKIN_PACK.md](docs/SKIN_PACK.md) 에 있습니다.
 
 ## 이 저장소에서 달라진 것
 

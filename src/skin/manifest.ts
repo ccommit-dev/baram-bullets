@@ -44,6 +44,12 @@ export type SkinManifest = {
   hideHeroGear?: boolean;
   /** 낮은 해상도 도트 팩 — 키울 때 번지지 않게 최근접으로 그린다(html.skin-pixelated · 캔버스 smoothing 끔) */
   pixelated?: boolean;
+  /** "dot" 이면 창 · 단추 · 막대도 도트로(html.skin-ui-dot · src/ui/dotUi.css) */
+  uiTheme?: "dot";
+  /** 무기 → 직업 이름(주인공 명패) */
+  jobs: Record<string, string>;
+  /** 게임 안 이름 → 팩 이름. 긴 것부터 바꾼다 */
+  texts: Record<string, string>;
 };
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -82,10 +88,12 @@ export function parseManifest(raw: unknown, expectId?: string): { manifest: Skin
   if (o.format !== 1) errors.push(`format 은 1 이어야 해요 (받은 값: ${String(o.format)})`);
   if (typeof o.id !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(o.id)) return { manifest: null, errors: [...errors, "id 는 영문 소문자 · 숫자 · - · _"] };
   if (expectId && o.id !== expectId) errors.push(`id(${o.id}) 가 폴더 이름(${expectId}) 과 달라요`);
-  const m: SkinManifest = { format: 1, id: o.id, name: typeof o.name === "string" && o.name ? o.name : o.id, layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {} };
+  const m: SkinManifest = { format: 1, id: o.id, name: typeof o.name === "string" && o.name ? o.name : o.id, layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, jobs: {}, texts: {} };
   if (typeof o.author === "string") m.author = o.author;
   if (o.hideHeroGear === true) m.hideHeroGear = true;
   if (o.pixelated === true) m.pixelated = true;
+  if (o.uiTheme === "dot") m.uiTheme = "dot";
+  for (const k of ["jobs", "texts"] as const) for (const [a, b] of Object.entries((o[k] ?? {}) as Record<string, unknown>)) { if (a && typeof b === "string" && b) m[k][a] = b; else errors.push(`${k}.${a}: 글자여야 해요`); }
   const lay = (o.layouts ?? {}) as Record<string, unknown>;
   for (const k of ["hero", "ally", "monster", "boss", "effect"] as const) { const l = readLayout(lay[k], `layouts.${k}`, errors); if (l) m.layouts[k] = l; }
   for (const cat of SKIN_CATEGORIES) {

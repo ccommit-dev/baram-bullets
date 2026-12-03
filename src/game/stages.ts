@@ -1,3 +1,4 @@
+import { skinTable } from "../skin/skinPack";
 import { silverFromOld } from "../economy/units";
 import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./types";
 
@@ -15,7 +16,7 @@ import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./
  */
 
 /** 웨이브 배너용 패턴 이름 (HUD "WAVE n · 조준 사격") */
-export const PATTERN_LABEL: Record<string, string> = { rain: "슬라임 떼", aimed: "늑대 돌진", cross: "교차 습격", fan: "고블린 떼", side: "측면 기습", ricochet: "오우거 돌진", sweep: "휩쓸기", explosive: "비룡 습격", burst: "연속 습격" };
+export const PATTERN_LABEL: Record<string, string> = skinTable<Record<string, string>>({ rain: "슬라임 떼", aimed: "늑대 돌진", cross: "교차 습격", fan: "고블린 떼", side: "측면 기습", ricochet: "오우거 돌진", sweep: "휩쓸기", explosive: "비룡 습격", burst: "연속 습격" });
 
 /** 스테이지의 패턴 구간 = 웨이브. 경과 시간으로 현재 웨이브(1부터)와 총 수를 돌려준다 (HUD "WAVE n/N", 보스는 별도) */
 export function waveAt(stage: Pick<StageDef, "patterns">, elapsedMs: number): { index: number; count: number } {
@@ -46,7 +47,7 @@ export type ChapterDef = {
   secretBoss: { name: string; art: string };
 };
 
-export const CHAPTERS: ChapterDef[] = [
+export const CHAPTERS: ChapterDef[] = skinTable<ChapterDef[]>([
   {
     name: "새벽 초원", debut: ["rain", "side", "fan"], pool: ["rain", "side", "fan", "cross", "aimed"], boss: "이끼 골렘",
     names: ["외곽 초소 돌파", "슬라임 늪지", "고블린 매복로", "늑대 사냥터", "이끼 망루", "초원 돌진로", "갈림길 협공", "초소 포위전", "정찰대 습격", "이끼 골렘의 언덕"],
@@ -77,7 +78,7 @@ export const CHAPTERS: ChapterDef[] = [
     hint: "가장 깊은 곳 — 대장간 강화와 스킬 무기 레벨이 모두 필요하다",
     midboss: { name: "공허의 물고기", art: "void-lich" }, branchNames: { treasure: "잊힌 왕의 금고", elite: ["뼈의 계단", "망령의 회랑"], secret: "심해 어인의 동굴" }, secretBoss: { name: "심해 어인", art: "bone-dragon" },
   },
-];
+]);
 
 type SlotDef = {
   kind: StageSlotKind;

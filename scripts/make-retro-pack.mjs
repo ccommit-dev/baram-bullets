@@ -1,166 +1,117 @@
 #!/usr/bin/env node
-// "레트로 도트" 스킨 팩 만들기 — 이 저장소의 기본 그림(비버 · 동료 · 몬스터 · 대장 · 이펙트 · 바닥)을 후처리만 해서
-// 옛 2D 도트 게임 장르의 느낌을 낸다. 캐릭터 모습은 그대로, 바꾸는 것은 그리는 방식뿐:
-//   · 해상도: 지금 도트 그림체(anim-px)의 절반 안팎 — 시트는 낮은 해상도 그대로 저장하고 게임이 최근접으로 키운다(manifest pixelated)
-//   · 색: 시트마다 24색 제한 팔레트, 디더링 없음
-//   · 1px 짙은 외곽선(칸 밖으로 넘지 않게 칸마다)
-//   · 그림자 계단: 밝기를 밝은 면 · 기본 · 그림자 1단 · 그림자 2단으로 끊는다
-//   · 바닥: 원래 바닥 그림에서 가장 흔한 땅 한 칸을 작은 타일로 줄여 반복(타일마다 밝기를 살짝 엇갈려 이음매가 보이게)
-// 칸 배치(줄 · 칸 수 · 비율)는 게임 시트와 같다 — 게임은 시트 크기를 비율로만 읽어 낮은 해상도도 그대로 그린다.
-// Blender · GPU 없이 sharp 만 쓴다.
+// 기본 스킨 팩 "산골 도트"(id retro) 만들기 — sharp 만 쓴다(Blender · GPU 없음). 그림 도구와 디자인은 scripts/retro/ 에 있다.
+//   · terrain · scenery: 사냥터 다섯 곳의 바닥과 배경을 처음부터 그린다(풀 · 흙길 · 물가 · 돌바닥 · 나무 · 바위 · 울타리 · 둥지집)
+//   · creatures: 몬스터 23 · 대장 15 — 우리 디자인. 크기와 발 자리는 원래 그림 자리에 맞춰 게임 간격표가 그대로 맞는다
+//   · figures: 주인공 · 동료는 이 저장소 그림을 점마다 가장 많은 색으로 줄이고 눈을 새로 찍는다. 기본 주인공은 무기마다 직업 옷
+//   · ui · 아이콘: 9칸 테두리, 아이콘은 긴 변 32점
+//   · texts: 마을 · 몬스터 · 직업 이름
 //
 //   node scripts/make-retro-pack.mjs
+import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { BOSSES, CAST, creatureSheet } from "./retro/creatures.mjs";
+import { Dots } from "./retro/dots.mjs";
+import { JOBS, dressJob, figure } from "./retro/figures.mjs";
+import { scenery } from "./retro/scenery.mjs";
+import { ground } from "./retro/terrain.mjs";
+import { texts } from "./retro/texts.mjs";
+import { FRAMES, frame } from "./retro/ui.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const PUB = join(ROOT, "public");
-const ID = "retro";
-const OUT = join(PUB, "skinpacks", ID);
-const OUTLINE = [24, 16, 31];   // 외곽선 — 짙은 보라 검정
-const V_LEVELS = [0.24, 0.46, 0.7, 0.94];   // 그림자 2단 · 기본 · 밝은 면
-
-// ── 픽셀 연산 ──
-function rgb2hsv(r, g, b) {
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-  let h = 0;
-  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60 < 0 ? h * 60 + 360 : h * 60, mx ? d / mx : 0, mx / 255];
-}
-function hsv2rgb(h, s, v) {
-  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
-  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
-}
-const nearest = (v, levels) => levels.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
-
-/** 밝기 계단 + 채도 살짝 — 불투명 픽셀만 */
-function stepShade(buf, { alphaHard = true } = {}) {
-  for (let i = 0; i < buf.length; i += 4) {
-    const a = buf[i + 3];
-    if (alphaHard) buf[i + 3] = a >= 128 ? 255 : 0;
-    if (buf[i + 3] === 0) { buf[i] = buf[i + 1] = buf[i + 2] = 0; continue; }
-    const [h, s, v] = rgb2hsv(buf[i], buf[i + 1], buf[i + 2]);
-    const [r, g, b] = hsv2rgb(h, Math.min(1, s * 1.12), nearest(v, V_LEVELS));
-    buf[i] = r; buf[i + 1] = g; buf[i + 2] = b;
-  }
-}
-/** 이펙트 — 빛이라 외곽선 · 계단 대신 알파만 4단으로 끊는다 */
-function stepAlpha(buf) {
-  for (let i = 0; i < buf.length; i += 4) { const a = buf[i + 3]; buf[i + 3] = a < 40 ? 0 : a < 110 ? 96 : a < 190 ? 176 : 255; if (!buf[i + 3]) buf[i] = buf[i + 1] = buf[i + 2] = 0; }
-}
-/** 제한 팔레트(디더링 없음) — libimagequant 로 줄였다가 다시 raw 로 */
-async function quantize(buf, w, h, colours) {
-  const png = await sharp(buf, { raw: { width: w, height: h, channels: 4 } }).png({ palette: true, colours, dither: 0, effort: 10 }).toBuffer();
-  const { data } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return Buffer.from(data);
-}
-/** 1px 외곽선 — 빈 칸 중 4방향 이웃이 불투명인 곳. 칸(cw × ch) 경계는 넘지 않는다 */
-function outline(buf, w, h, cw, ch) {
-  const src = Buffer.from(buf);
-  const op = (x, y) => src[(y * w + x) * 4 + 3] >= 128;
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    if (op(x, y)) continue;
-    const cx = Math.floor(x / cw), cy = Math.floor(y / ch);
-    const same = (nx, ny) => nx >= 0 && ny >= 0 && nx < w && ny < h && Math.floor(nx / cw) === cx && Math.floor(ny / ch) === cy;
-    if ((same(x - 1, y) && op(x - 1, y)) || (same(x + 1, y) && op(x + 1, y)) || (same(x, y - 1) && op(x, y - 1)) || (same(x, y + 1) && op(x, y + 1))) {
-      const i = (y * w + x) * 4;
-      buf[i] = OUTLINE[0]; buf[i + 1] = OUTLINE[1]; buf[i + 2] = OUTLINE[2]; buf[i + 3] = 255;
-    }
-  }
-}
-
-/** 시트 하나: cols × rows 칸, 칸 한 변을 block 원본 픽셀마다 한 점으로 */
-async function sheet(from, to, { cols = 1, rows = 1, block, kind = "sprite", colours = 24 }) {
-  const src = join(PUB, from);
-  const { width: W, height: H } = await sharp(src).metadata();
-  const cw = Math.max(1, Math.round(W / cols / block)), ch = Math.max(1, Math.round(H / rows / block));
-  const w = cw * cols, h = ch * rows;
-  let buf = Buffer.from(await sharp(src).ensureAlpha().resize(w, h, { fit: "fill", kernel: "cubic" }).raw().toBuffer());
-  if (kind === "fx") stepAlpha(buf);
-  else stepShade(buf, { alphaHard: kind !== "plain" });
-  buf = await quantize(buf, w, h, colours);
-  if (kind === "sprite") outline(buf, w, h, cw, ch);
-  const dst = join(OUT, to);
-  mkdirSync(dirname(dst), { recursive: true });
-  await sharp(buf, { raw: { width: w, height: h, channels: 4 } }).webp({ lossless: true, effort: 6 }).toFile(dst);
-  return to;
-}
-
-/** 바닥 — 원래 바닥에서 그림 전체 평균색에 가장 가까운 정사각형(곧 가장 흔한 땅)을 tile × tile 로 줄여 반복. 타일마다 밝기를 엇갈려 반복 칸이 보이게 */
-async function groundTile(from, to, { block = 16, tile = 16 }) {
-  const src = join(PUB, from);
-  const { width: W, height: H } = await sharp(src).metadata();
-  const side = Math.round(Math.min(W, H) * 0.3);
-  // 후보 5 × 5 자리 중 평균색이 그림 평균에 가장 가까운 곳 — 가운데 길 · 돌 같은 드문 부분을 피한다
-  const mean = async (sh) => { const st = await sh.stats(); return st.channels.slice(0, 3).map((c) => c.mean); };
-  const all = await mean(sharp(src).removeAlpha());
-  let best = { d: Infinity, left: 0, top: 0 };
-  for (let gy = 0; gy < 5; gy += 1) for (let gx = 0; gx < 5; gx += 1) {
-    const left = Math.round(((W - side) * gx) / 4), top = Math.round(((H - side) * gy) / 4);
-    const m = await mean(sharp(src).removeAlpha().extract({ left, top, width: side, height: side }));
-    const d = m.reduce((n, v, i) => n + (v - all[i]) ** 2, 0);
-    if (d < best.d) best = { d, left, top };
-  }
-  let t = Buffer.from(await sharp(src).ensureAlpha().extract({ left: best.left, top: best.top, width: side, height: side }).resize(tile, tile, { kernel: "cubic" }).raw().toBuffer());
-  stepShade(t, { alphaHard: false });
-  for (let i = 3; i < t.length; i += 4) t[i] = 255;
-  t = await quantize(t, tile, tile, 10);
-  const w = Math.round(W / block), h = Math.round(H / block);
-  const out = Buffer.alloc(w * h * 4);
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
-    const s = ((y % tile) * tile + (x % tile)) * 4, d = (y * w + x) * 4;
-    const k = (Math.floor(x / tile) + Math.floor(y / tile)) % 2 ? 0.9 : 1;   // 타일 엇갈림
-    out[d] = Math.round(t[s] * k); out[d + 1] = Math.round(t[s + 1] * k); out[d + 2] = Math.round(t[s + 2] * k); out[d + 3] = 255;
-  }
-  const dst = join(OUT, to);
-  mkdirSync(dirname(dst), { recursive: true });
-  await sharp(out, { raw: { width: w, height: h, channels: 4 } }).webp({ lossless: true, effort: 6 }).toFile(dst);
-  return to;
-}
-
-// ── 목록 ──
-const layout = readFileSync(join(ROOT, "src/titans/animLayout.ts"), "utf8");
-const setOf = (name) => JSON.parse(layout.match(new RegExp(`${name}: readonly string\\[\\] = (\\[[^\\]]*\\])`))[1]);
-const ids = (dir) => readdirSync(join(PUB, dir)).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/\.webp$/, "")).sort();
-const SKINS = new Set(["dawn", "ember", "fox", "frost", "obsidian"]);
-const HERO_FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 };
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), ".."), PUB = join(ROOT, "public"), ID = "retro", OUT = join(PUB, "skinpacks", ID);
+const read = (f) => readFileSync(join(ROOT, f), "utf8");
+const esbuild = createRequire(import.meta.url)("esbuild");
+const js = (await esbuild.build({ entryPoints: [join(ROOT, "src/equipment/anchors.ts")], bundle: true, write: false, format: "esm" })).outputFiles[0].text;
+const A = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));   // 손 · 머리 앵커 표
+const ids = (dir, ext = ".webp") => readdirSync(join(PUB, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)).sort();
+const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new RegExp(name + ": readonly string\\[\\] = (\\[[^\\]]*\\])"))[1]);
+const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const manifest = { format: 1, id: ID, name: "레트로 도트", author: "이 저장소의 기본 그림을 후처리(scripts/make-retro-pack.mjs)", pixelated: true, layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {} };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
-// 주인공 — 스킨 변형(-frost 등)은 빼고 기본 동작 · 무기 · 탈것 위만. 스킨은 팩의 기본 동작으로 대신한다(docs/SKIN_PACK.md 주인공 키)
+// ── 주인공 ── 칸 38 × 75(공격 47 × 75)
+const FRAMES_OF = { idle: 6, walk: 6, attack: 8, guard: 4 }, SKINS = new Set(["dawn", "ember", "fox", "frost", "obsidian"]), KINDS = ["sword", "spear", "bow", "staff"];
 for (const stem of ids("titans/anim/hero").map((s) => s.replace(/^hero-/, ""))) {
-  const parts = stem.split("-");
-  if (parts.some((p) => SKINS.has(p))) continue;
-  if (stem === "portrait") { manifest.hero.portrait = await sheet("titans/anim/hero/hero-portrait.webp", "hero/portrait.webp", { block: 6 }); continue; }
-  const mode = parts[0] === "ride" ? parts[1] : parts[0];
-  manifest.hero[stem] = await sheet(`titans/anim/hero/hero-${stem}.webp`, `hero/${stem}.webp`, { cols: HERO_FRAMES[mode] ?? 6, block: 16 });
+  const src = join(PUB, "titans/anim/hero/hero-" + stem + ".webp");
+  if (stem === "portrait") { m.hero.portrait = await save((await figure(src, { cell: [48, 48] })).out, "hero/portrait.webp"); continue; }
+  const parts = stem.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0], kind = parts.find((x) => KINDS.includes(x)), skin = parts.some((x) => SKINS.has(x));
+  const cell = [mode === "attack" ? 47 : 38, 75], cols = FRAMES_OF[mode];
+  // 기본 주인공은 직업 옷 — 공격은 제 무기, 나머지 동작은 무기마다 한 장씩(검은 본 이름, 다른 무기는 -bow 처럼 덧붙인다)
+  for (const job of skin ? [null] : mode === "attack" ? [kind ?? "sword"] : KINDS) {
+    const anchors = job && (ride ? A.rideAnchorsFor(mode, job) : mode === "attack" ? A.attackAnchorsFor(job) : mode === "walk" ? A.walkAnchorsFor() : A.idleAnchorsFor());
+    const key = job && mode !== "attack" && job !== "sword" ? stem + "-" + job : stem;
+    m.hero[key] = await save((await figure(src, { cols, cell, dress: job ? dressJob(job, anchors, cell[0], cell[1], 38) : null })).out, "hero/" + key + ".webp");
+  }
 }
-// 입는 장비 겹 그림 — 주인공과 같은 굵기로(셀 그림이 도트 몸 위에 얹히지 않게)
-for (const g of ids("titans/anim/hero-gear")) manifest.files[`titans/anim/hero-gear/${g}.webp`] = await sheet(`titans/anim/hero-gear/${g}.webp`, `hero-gear/${g}.webp`, { block: 16 });
-for (const a of setOf("ALLY_ANIM_SET")) if (existsSync(join(PUB, `titans/anim/allies/${a}.webp`))) manifest.allies[a] = await sheet(`titans/anim/allies/${a}.webp`, `allies/${a}.webp`, { cols: 8, rows: 4, block: 10 });
-for (const m of ids("titans/anim/monsters")) manifest.monsters[m] = await sheet(`titans/anim/monsters/${m}.webp`, `monsters/${m}.webp`, m.startsWith("mount-") ? { cols: 6, rows: 4, block: 12 } : { cols: 4, rows: 4, block: 12 });
-for (const b of ids("titans/anim/monsters-hd")) manifest.bosses[b] = await sheet(`titans/anim/monsters-hd/${b}.webp`, `bosses/${b}.webp`, { cols: 4, rows: 4, block: 18 });
-for (const f of ids("titans/fx")) manifest.effects[f] = await sheet(`titans/fx/${f}.webp`, `fx/${f}.webp`, { cols: 6, block: 8, kind: "fx", colours: 20 });
-for (const t of ids("titans/backgrounds")) {
-  manifest.tiles[t] = t.startsWith("ground-")
-    ? await groundTile(`titans/backgrounds/${t}.webp`, `tiles/${t}.webp`, { block: 16, tile: 16 })
-    : await sheet(`titans/backgrounds/${t}.webp`, `tiles/${t}.webp`, { block: t.endsWith("-sm") ? 4 : 8, kind: "plain", colours: 32 });
+for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [38, 75], eyes: false })).out, "hero-gear/" + g + ".webp");
+
+// ── 동료 ── 칸 52 × 40
+let eyes = 0;
+for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; const r = await figure(src, { cols: 8, rows: 4, cell: [52, 40], eyes: a.startsWith("momo") ? false : "ally" }); eyes += r.eyes; m.allies[a] = await save(r.out, "allies/" + a + ".webp"); }
+
+// ── 몬스터 · 대장 ── 새로 그린 것은 칸 48² · 64², 나머지(탈것 · 펫 · 황금 사자)는 저장소 그림을 줄인다
+const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);   // SpriteArt FLIP_MONSTERS — 게임이 뒤집으니 오른쪽을 보게
+async function boxOf(file) { const { data, info } = await sharp(file).ensureAlpha().extract({ left: 0, top: 0, width: 384, height: 384 }).raw().toBuffer({ resolveWithObject: true }); let x0 = 384, y0 = 384, x1 = 0, y1 = 0; for (let y = 0; y < 384; y += 1) for (let x = 0; x < 384; x += 1) if (data[(y * info.width + x) * 4 + 3] > 200) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0: x0 / 384, y0: y0 / 384, x1: x1 / 384, y1: y1 / 384 }; }
+const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
+for (const id of ids("titans/anim/monsters")) {
+  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
+  if (def) {
+    const n = 48, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
+    if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) d.d.copy(t.d, y * n * 4, y * d.w * 4, y * d.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
+  } else m.monsters[id] = await save((await figure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [60, 60], eyes: false } : { cols: 4, rows: 4, cell: [48, 48], eyes: false })).out, to);
+}
+for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(BOSSES[id] ? creatureSheet(BOSSES[id][1], 64, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id)) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [64, 64], eyes: false })).out, "bosses/" + id + ".webp");
+
+// ── 낱장 몬스터(도감 실루엣 등) — <id>.png · -hit · -defeat. 게임이 파일 이름으로 상태를 고르므로 이름을 지킨다
+for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
+  const sheet = creatureSheet(fn, 64, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id));
+  for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
+    const path = "titans/generated/monsters/" + id + suf + ".png"; if (!existsSync(join(PUB, path))) continue;
+    const to = join(OUT, "generated", id + suf + ".png"); mkdirSync(dirname(to), { recursive: true });
+    await sharp(sheet.d, { raw: { width: sheet.w, height: sheet.h, channels: 4 } }).extract({ left: c * 64, top: r * 64, width: 64, height: 64 }).png({ palette: true, dither: 0 }).toFile(to);
+    m.files[path] = "generated/" + id + suf + ".png";
+  }
 }
 
-// 성문 방어 · 비트 배경 — 분류 밖 그림이라 files 로(같은 그림을 점으로)
-for (const f of readdirSync(join(PUB, "dodge/bg")).filter((x) => x.endsWith(".webp")).sort()) manifest.files[`dodge/bg/${f}`] = await sheet(`dodge/bg/${f}`, `bg/dodge-${f}`, { block: 4, kind: "plain", colours: 32 });
-manifest.files["beat/bg/stage.webp"] = await sheet("beat/bg/stage.webp", "bg/beat-stage.webp", { block: 4, kind: "plain", colours: 32 });
+// ── 이펙트 ── 빛이라 알파만 4단, 칸 40²
+for (const f of ids("titans/fx")) {
+  const src = join(PUB, "titans/fx/" + f + ".webp"), w = 240, h = 40, d = new Dots(w, h);
+  d.d = Buffer.from(await sharp(src).ensureAlpha().resize(w, h, { fit: "fill", kernel: "cubic" }).raw().toBuffer());
+  for (let i = 0; i < d.d.length; i += 4) { const a = d.d[i + 3]; d.d[i + 3] = a < 40 ? 0 : a < 110 ? 96 : a < 190 ? 176 : 255; for (let k = 0; k < 3; k += 1) d.d[i + k] = Math.min(255, Math.round(d.d[i + k] / 32) * 32); }
+  m.effects[f] = await save(d, "fx/" + f + ".webp");
+}
 
-writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
-// 목록 맨 앞에 넣는다(이미 있으면 그대로) — 기본 팩이라 설정에서 끔 → 레트로 → … 순서(src/skin/skinPack DEFAULT_SKIN_PACK)
-const indexPath = join(PUB, "skinpacks", "index.json");
-const index = JSON.parse(readFileSync(indexPath, "utf8"));
-if (!index.packs.some((p) => p.id === ID)) index.packs.unshift({ id: ID, name: manifest.name });
+// ── 바닥 · 배경 ──
+for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await save(ground(id), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await save(scenery(id), "tiles/" + id + ".webp"); }
+
+// ── 낱장: 아이콘 · 장비 · 성문 방어 · 비트 배경 ── 확장자는 그대로 둔다(파일 이름으로 무기 단계를 고르는 코드가 있다)
+async function flat(path, to, w, h, colours, hard) {
+  const dst = join(OUT, to); mkdirSync(dirname(dst), { recursive: true });
+  const d = Buffer.from(await sharp(join(PUB, path)).ensureAlpha().resize(w, h, { fit: "fill", kernel: hard ? "lanczos3" : "cubic" }).raw().toBuffer());
+  if (hard) {
+    let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 3] >= 110 ? 255 : 0; if (d[i + 3]) { sum += Math.max(d[i], d[i + 1], d[i + 2]); n += 1; } }
+    const g = Math.max(1, Math.min(2.2, 128 / Math.max(1, sum / Math.max(1, n))));   // 사진 같은 어두운 장비는 작은 칸에서 검은 덩이가 된다 — 평균 밝기를 맞춘다
+    if (g > 1.05 && path.includes("/gear/")) for (let i = 0; i < d.length; i += 4) if (d[i + 3]) for (let k = 0; k < 3; k += 1) d[i + k] = Math.min(255, Math.round(d[i + k] * g + 8));
+  }
+  const img = sharp(await sharp(d, { raw: { width: w, height: h, channels: 4 } }).png({ palette: true, colours, dither: 0, effort: 10 }).toBuffer());
+  await (path.endsWith(".png") ? img.png({ palette: true, colours, dither: 0, effort: 10 }) : img.webp({ lossless: true })).toFile(dst);
+  m.files[path] = to;
+}
+const walk = (dir) => readdirSync(join(PUB, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(dir + "/" + e.name) : /\.(png|webp)$/.test(e.name) ? [dir + "/" + e.name] : []));
+for (const p of ["ui", "titans/gear", "titans/relics", "titans/titles", "titans/quests", "titans/quests-tile", "titans/mounts", "dodge", "forge"].flatMap(walk)) {
+  const { width: W, height: H } = await sharp(join(PUB, p)).metadata(), big = Math.max(W, H);
+  const k = /^dodge\/bg\//.test(p) ? 1 / 4 : /^ui\/(bg|stage)\//.test(p) ? 1 / 5 : /^ui\/content-cards\//.test(p) ? 1 / 3 : /content-sprite/.test(p) ? 144 / 888 : /^titans\/gear\/(skins\/[\w-]+\/)?(weapon|spear|bow|staff)-\d/.test(p) ? 64 / big : Math.min(1, 36 / big);
+  await flat(p, "flat/" + p, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), /bg|stage|cards/.test(p) ? 40 : 24, !/^(ui|dodge)\/(bg|stage|content-cards)\//.test(p));
+}
+await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
+for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
+
+writeFileSync(join(OUT, "manifest.json"), JSON.stringify(m, null, 1) + "\n");
+const indexPath = join(PUB, "skinpacks", "index.json"), index = JSON.parse(readFileSync(indexPath, "utf8")), row = index.packs.find((x) => x.id === ID);
+if (row) row.name = m.name; else index.packs.unshift({ id: ID, name: m.name });
 writeFileSync(indexPath, JSON.stringify(index, null, 2) + "\n");
 const size = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
-const count = Object.values(manifest).filter((v) => v && typeof v === "object").reduce((n, v) => n + Object.keys(v).length, 0);
-console.log(`make-retro-pack: ${count}장 · ${Math.round(size(OUT) / 1024)}KB → ${OUT}`);
+console.log("make-retro-pack: 동료 눈 " + eyes + " · files " + Object.keys(m.files).length + " · " + Math.round(size(OUT) / 1024) + "KB → " + OUT);

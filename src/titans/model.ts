@@ -4,6 +4,7 @@ import { emptyAcorns, normalizeAcorns, type AcornState } from "./acorns";
 import { emptyQuests, normalizeQuests, type QuestState } from "./quests";
 import { emptyUrgent, normalizeUrgent, type UrgentState } from "./urgent";
 import { assetUrl } from "../asset";
+import { skinTable, skinText } from "../skin/skinPack";
 import { GEM_UNIT } from "../economy/units";
 import { huntBossVariant, huntMonsterVariant } from "./bestiary";
 
@@ -51,13 +52,13 @@ export type HuntingAreaDef = {
   groundArt: string;
 };
 
-export const HUNTING_AREAS: HuntingAreaDef[] = [
+export const HUNTING_AREAS: HuntingAreaDef[] = skinTable<HuntingAreaDef[]>([
   { id: "meadow", name: "새벽 초원", stageFrom: 1, stageTo: 5, normalKinds: ["slime", "goblin"], bossName: "이끼 골렘", rewardMultiplier: 1, sky: "#155e75", ground: "#166534", accent: "#67e8f9", background: assetUrl("titans/backgrounds/meadow.webp"), groundArt: assetUrl("titans/backgrounds/ground-meadow.webp") },
   { id: "forest", name: "그림자 숲", stageFrom: 6, stageTo: 10, normalKinds: ["goblin", "wolf"], bossName: "월광 원숭이왕", rewardMultiplier: 1.45, sky: "#1e3a5f", ground: "#14532d", accent: "#a7f3d0", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
   { id: "ruins", name: "붉은 폐허", stageFrom: 11, stageTo: 15, normalKinds: ["wolf", "ogre"], bossName: "고대 오우거", rewardMultiplier: 2.05, sky: "#7f1d1d", ground: "#451a03", accent: "#fdba74", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
   { id: "volcano", name: "용암 협곡", stageFrom: 16, stageTo: 23, normalKinds: ["ogre", "dragon"], bossName: "화염 비룡", rewardMultiplier: 3.1, sky: "#7c2d12", ground: "#3f1d16", accent: "#fb7185", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
   { id: "abyss", name: "심연의 성", stageFrom: 24, stageTo: 9999, normalKinds: ["dragon", "wolf", "ogre"], bossName: "심연의 타이탄", rewardMultiplier: 5, sky: "#312e81", ground: "#1e1b4b", accent: "#c4b5fd", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
-];
+]);
 
 export function huntingArea(stage: number): HuntingAreaDef {
   return HUNTING_AREAS.find((area) => stage >= area.stageFrom && stage <= area.stageTo) ?? HUNTING_AREAS[HUNTING_AREAS.length - 1];
@@ -703,13 +704,13 @@ export function monsterLabel(kind: TitanMonsterKind, chesterson: boolean, stage 
   if (variant) return variant.name;
   switch (kind) {
     case "slime":
-      return "슬라임";
+      return skinText("슬라임");
     case "goblin":
-      return "고블린";
+      return skinText("고블린");
     case "wolf":
-      return "그림자 늑대";
+      return skinText("그림자 늑대");
     case "ogre":
-      return "오우거";
+      return skinText("오우거");
     case "dragon":
       return "아기 비룡";   // 2026-11-25 Quaternius 몬스터 묶음(작은 주황 비룡)으로 바꾸며 이름도
     case "boss":

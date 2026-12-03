@@ -51,6 +51,7 @@ import { sheetFor } from "./titans/anim";
 import { PetArt, monsterAssetFor } from "./titans/SpriteArt";
 import { bestiaryEntries, bestiaryThumb } from "./titans/bestiary";
 import { assetUrl } from "./asset";
+import { activeSkinPack, skinText } from "./skin/skinPack";
 import { CHARACTER_GEM_COST, CHARACTER_LABEL, CHARACTER_SKINS, ridesVisually, type CharacterSkinId } from "./titans/anim";
 import { THEMES, WEAPON_FX } from "./economy/cosmetics";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
@@ -435,7 +436,7 @@ export function CharacterStatus({
             const kills = progress.monsterKills[kind];
             const bonus = kills >= 1000 ? 8 : kills >= 100 ? 4 : kills >= 10 ? 2 : 0;
             const nextAt = kills >= 1000 ? null : kills >= 100 ? 1000 : kills >= 10 ? 100 : 10;
-            const label = { slime: "슬라임", goblin: "고블린", wolf: "늑대", ogre: "오우거", dragon: "용", boss: "보스" }[kind];
+            const label = activeSkinPack() ? skinText({ slime: "슬라임", goblin: "고블린", wolf: "그림자 늑대", ogre: "오우거", dragon: "아기 비룡", boss: "보스" }[kind]) : { slime: "슬라임", goblin: "고블린", wolf: "늑대", ogre: "오우거", dragon: "용", boss: "보스" }[kind];
             return (
               <div key={kind} className={`codex-chip ${bonus > 0 ? "tiered" : ""} ${kills > 0 ? "seen" : "unseen"}`}>
                 {/* 도감 썸네일 — 만난 적 없는 몬스터는 실루엣 */}

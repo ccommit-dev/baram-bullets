@@ -1,4 +1,5 @@
 import { assetUrl } from "../asset";
+import { skinHeroKind } from "../skin/skinPack";
 import { HERO_ANIM, heroFrameMs, type HeroAnimMode } from "./spriteAnim";
 
 export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
@@ -34,14 +35,14 @@ export const HERO_WEAPON_SHEETS = ["spear", "bow", "staff"] as const;
 export type HeroWeaponSheet = (typeof HERO_WEAPON_SHEETS)[number];
 export const hasWeaponSheet = (kind: string | undefined): kind is HeroWeaponSheet => (HERO_WEAPON_SHEETS as readonly string[]).includes(kind ?? "");
 export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
-  if (HERO_ANIM) return assetUrl(`titans/anim/hero/hero-${mode}${mode === "attack" && hasWeaponSheet(weaponKind) ? `-${weaponKind}` : ""}${isSkin(character) ? `-${character}` : ""}.webp`);
+  if (HERO_ANIM) return assetUrl(`titans/anim/hero/hero-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(mode, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
   const m = mode === "walk" ? "idle" : mode;
   if (isSkin(character)) return assetUrl(`titans/character/skins/hero-${m}-${character}.png`);
   return m === "attack" ? ATTACK_SHEET : IDLE_SHEET;
 }
 /** 탈것 위 주인공 시트 — 앉은 자세. 스킨은 같은 팔레트 파생 */
 export function rideSheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
-  return assetUrl(`titans/anim/hero/hero-ride-${mode}${mode === "attack" && hasWeaponSheet(weaponKind) ? `-${weaponKind}` : ""}${isSkin(character) ? `-${character}` : ""}.webp`);
+  return assetUrl(`titans/anim/hero/hero-ride-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(`ride-${mode}`, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
 }
 /** 주인공 초상(머리~가슴 정사각, scripts/make-hero-portrait.mjs) — 마이페이지 · 스킬 연계 · 순위 아이콘. 1:2 칸 시트를 정사각에 늘리면 납작했다 (2026-10-19) */
 export function heroPortrait(): string {

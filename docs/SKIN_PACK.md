@@ -2,14 +2,14 @@
 
 게임 내용은 그대로 두고 **그림만** 바꾸는 묶음입니다. 설정 → 더 보기 → **스킨 팩** 줄을 누르면 `index.json` 순서로 다음 팩 → … → 끔 → 첫 팩으로 바뀌고, 바꾸면 게임을 다시 불러옵니다.
 
-**기본값은 레트로 도트 팩(`retro`)입니다.** 저장된 값이 없는 첫 실행은 레트로로 켜고, 이 기본값이 생기기 전 판에서 열어 본 기기(값 없음 · 끔)도 한 번만 레트로로 옮깁니다(`dodgebullets:skin-pack-default` 버전 키). 그 뒤 설정에서 고른 값(끔 `"off"` · 다른 팩)은 그대로 지킵니다. 기본 팩의 manifest 는 번들에 들어 있어 첫 실행도 다시 불러오기 없이 처음부터 팩 그림입니다. 기본 팩을 바꾸려면 `src/skin/skinPack.ts` 의 `DEFAULT_SKIN_PACK` 과 manifest import 를 함께 바꾸고, 모든 기기를 다시 옮기려면 `DEFAULT_VERSION` 을 올립니다.
+**기본값은 산골 도트 팩(`retro`)입니다.** 저장된 값이 없는 첫 실행은 레트로로 켜고, 이 기본값이 생기기 전 판에서 열어 본 기기(값 없음 · 끔)도 한 번만 레트로로 옮깁니다(`dodgebullets:skin-pack-default` 버전 키). 그 뒤 설정에서 고른 값(끔 `"off"` · 다른 팩)은 그대로 지킵니다. 기본 팩의 manifest 는 번들에 들어 있어 첫 실행도 다시 불러오기 없이 처음부터 팩 그림입니다. 기본 팩을 바꾸려면 `src/skin/skinPack.ts` 의 `DEFAULT_SKIN_PACK` 과 manifest import 를 함께 바꾸고, 모든 기기를 다시 옮기려면 `DEFAULT_VERSION` 을 올립니다.
 
 검사 스크립트(`scripts/verify-*.mjs`)가 localStorage 를 비우고 심으면 이제 레트로 팩이 켜진 채로 돕니다. 기본 그림으로 보려면 `"dodgebullets:skin-pack": "off"` 와 `"dodgebullets:skin-pack-default": "1"` 을 함께 심습니다.
 
 - 팩이 대주는 그림만 바뀝니다. 대응표에 없는 id · 분류는 **기본 그림**을 그대로 씁니다.
 - 스킨 팩이 켜져 있으면 팩 그림이 그림체(셀 · 도트)보다 앞섭니다. 팩이 대주지 않는 그림은 고른 그림체를 따릅니다.
 - 팩이 꺼져 있으면 팩 파일을 하나도 받지 않습니다. 게임은 원래 그림으로 똑같이 돕니다.
-- 팩에 넣는 그림은 **쓸 권리가 있는 것만** 넣습니다. 이 저장소에는 우리 기본 그림을 후처리한 팩 둘이 있습니다: 예제 팩(`sample`, 색만 바꿈) · 레트로 도트(`retro`, 아래).
+- 팩에 넣는 그림은 **쓸 권리가 있는 것만** 넣습니다. 이 저장소에는 우리 그림으로 만든 팩 둘이 있습니다: 예제 팩(`sample`, 색만 바꿈) · 산골 도트(`retro`, 아래).
 
 코드: `src/skin/` (manifest 읽기 `manifest.ts` · 켬/끔과 경로 바꾸기 `skinPack.ts` · 칸 배치 맞추기 `repack.ts` `targets.ts` · CSS url 바꾸기 `skinCss.ts`), 그림 경로는 `src/asset.ts` 의 `assetUrl` 한 곳에서 바뀝니다.
 
@@ -58,7 +58,10 @@ public/skinpacks/
   "tiles":    { "ground-meadow": "tiles/grass.png", "meadow": "tiles/meadow-bg.png" },
   "files":    { "beat/bg/stage.webp": "misc/stage.png" },
   "hideHeroGear": true,
-  "pixelated": false
+  "pixelated": false,
+  "uiTheme": "dot",
+  "jobs": { "sword": "둑지기" },
+  "texts": { "새벽 초원": "물안골 어귀" }
 }
 ```
 
@@ -70,6 +73,9 @@ public/skinpacks/
 | `hero` · `allies` · `monsters` · `bosses` · `effects` · `tiles` | id 대응표. 값은 팩 안 파일 경로 문자열, 또는 `{ "src": 경로, "layout": 칸 배치 }` |
 | `files` | 게임 경로(`public/` 아래) → 팩 파일. 위 분류에 없는 그림(아이콘 · 성문 방어 배경 · 낱장 몬스터 그림 등)을 바꾸는 탈출구. 칸 배치는 맞추지 않습니다(게임 그림과 같은 모양이어야 합니다) |
 | `pixelated` | `true` 면 낮은 해상도 도트 팩으로 보고, 키울 때 번지지 않게 최근접으로 그립니다(`html.skin-pixelated` · `src/ui/pixelMode.css`, 성문 방어 캔버스 smoothing 끔) |
+| `uiTheme` | `"dot"` 이면 창 · 단추 · 막대도 도트로(`html.skin-ui-dot` · `src/ui/dotUi.css`) |
+| `jobs` | 무기(`sword` `spear` `bow` `staff`) → 주인공 명패의 직업 이름(칭호 · 승급 이름이 있으면 그것이 앞) |
+| `texts` | 게임 안 이름 → 팩 이름. 사냥터 · 몬스터 · 펫 · 성문 방어 장의 이름표에만 쓰고 저장값은 바꾸지 않습니다 |
 | `hideHeroGear` | `true` 면 주인공을 바꿀 때 몸에 입히는 장비 겹 그림(`titans/anim/hero-gear/`)을 숨깁니다. 그 그림은 기본 주인공 몸에 맞춘 것이라 다른 몸 위에서는 어긋납니다. 손에 든 무기는 그대로 그립니다 |
 
 경로는 모두 **팩 폴더 안 상대 경로**입니다(`/` 로 시작 · `..` · `http:` 는 받지 않습니다). 틀린 항목은 콘솔에 경고하고 그 항목만 빼고(기본 그림) 나머지를 씁니다.
@@ -78,7 +84,7 @@ public/skinpacks/
 
 | 분류 | 바꾸는 게임 그림 | id 를 찾는 곳 |
 |---|---|---|
-| `hero` | `titans/anim/hero/hero-<id>.webp` | 동작 `idle` · `walk` · `attack` · `guard`, 탈것 위 `ride-idle` · `ride-walk` · `ride-attack` · `ride-guard`, 무기별 `attack-bow` · `attack-spear` · `attack-staff`(검은 `attack`), 스킨별 `idle-frost` 같은 꼴, 초상 `portrait` |
+| `hero` | `titans/anim/hero/hero-<id>.webp` | 동작 `idle` · `walk` · `attack` · `guard`, 탈것 위 `ride-idle` · `ride-walk` · `ride-attack` · `ride-guard`, 무기별 `attack-bow` · `attack-spear` · `attack-staff`(검은 `attack`), 스킨별 `idle-frost` 같은 꼴, 초상 `portrait`. 공격이 아닌 동작도 `idle-bow` `walk-spear` 처럼 무기를 붙이면 그 무기를 들었을 때 씁니다(직업 옷) |
 | `allies` | `titans/anim/allies/<id>.webp` | `src/titans/animLayout.ts` 의 `ALLY_ANIM_SET` (예: `mia` `leon` `toto`) |
 | `monsters` | `titans/anim/monsters/<id>.webp` | 같은 폴더의 파일 이름 (예: `slime` `goblin` `wolf`). 탈것(`mount-*`) · 펫(`pet-*`) 시트도 여기 있습니다 |
 | `bosses` | `titans/anim/monsters-hd/<id>.webp` (대장 큰 칸 시트) | 같은 폴더의 파일 이름. 큰 칸 시트가 없는 대장은 `monsters` 의 같은 id 를 씁니다 |
@@ -108,7 +114,7 @@ public/skinpacks/
 - 자리: 팩 발 앵커를 게임 발 앵커 위에 놓습니다. 칸 밖으로 나간 부분은 잘립니다.
 - 게임 그리기 코드는 늘 기본 배치를 받습니다. 그래서 팩이 꺼져 있을 때와 같은 코드로 돌아갑니다.
 
-게임 기본 배치(팩 시트를 이대로 만들면 다시 짜지 않고 그대로 씁니다). **해상도는 달라도 됩니다** — 게임은 시트 크기를 비율로만 읽으므로 줄 · 칸 수와 칸 가로세로 비율이 같으면 작은 시트도 그대로 씁니다(`layout` 을 적지 않습니다). 레트로 도트 팩이 이렇게 동료 칸 36 × 27 처럼 작은 시트를 씁니다:
+게임 기본 배치(팩 시트를 이대로 만들면 다시 짜지 않고 그대로 씁니다). **해상도는 달라도 됩니다** — 게임은 시트 크기를 비율로만 읽으므로 줄 · 칸 수와 칸 가로세로 비율이 같으면 작은 시트도 그대로 씁니다(`layout` 을 적지 않습니다). 산골 도트 팩이 이렇게 동료 칸 52 × 40 처럼 작은 시트를 씁니다:
 
 | 분류 | 칸 | 줄(동작: 칸 수) | 발 앵커 |
 |---|---|---|---|
@@ -136,16 +142,16 @@ node scripts/verify-skin-pack.mjs
 
 예제 팩은 `node scripts/make-sample-skinpack.mjs` 로 다시 만듭니다(기본 그림의 색을 돌린 복사본, 몬스터 `slime` 은 반 크기 칸이라 다시 짜기 경로도 돕니다).
 
-## 레트로 도트 팩 (`retro`)
+## 산골 도트 팩 (`retro`, 기본값)
 
-우리 기본 그림을 `node scripts/make-retro-pack.mjs`(sharp 후처리)로 옛 2D 도트 장르 느낌으로 바꾼 팩입니다. 캐릭터 모습은 그대로이고 그리는 방식만 바꿉니다.
+`node scripts/make-retro-pack.mjs`(sharp 만, 약 1분)로 만듭니다. 그림 도구와 디자인은 `scripts/retro/` 에 있습니다. 다른 게임의 그림 · 이름 · 모양은 쓰지 않습니다.
 
-- 해상도: 지금 도트 그림체의 절반 안팎(원본 픽셀 블록 — 주인공 16 · 동료 10 · 몬스터 12 · 대장 18 · 이펙트 8). 낮은 해상도 그대로 저장하고 `pixelated` 로 최근접 확대.
-- 색: 시트마다 24색(이펙트 20 · 배경 32) 제한 팔레트, 디더링 없음.
-- 1px 짙은 외곽선(칸 밖으로 넘지 않게 칸마다).
-- 그림자 계단: 밝기를 밝은 면 · 기본 · 그림자 2단으로 끊음.
-- 바닥(`ground-*`): 바닥 그림에서 가장 흔한 땅 한 칸을 16 × 16 타일로 줄여 반복, 타일마다 밝기를 엇갈림.
-- 주인공(스킨 변형은 기본 동작으로 대신) · 입는 장비 겹 그림 · 동료 · 몬스터 · 대장 · 이펙트 · 사냥터 배경 · 성문 방어 · 비트 배경까지 297장, 약 440KB.
+- **바닥 · 마을**(`terrain.mjs` `scenery.mjs`): 사냥터 다섯 곳의 바닥(160 × 184)과 배경(176 × 120)을 처음부터 그립니다. 풀 · 흙길 · 물가 · 돌바닥이 한 장에 이어져 되풀이 무늬가 없고, 나무 · 바위 · 울타리 · 둥지집이 같은 도트입니다. 싸우는 줄은 늘 길입니다.
+- **캐릭터**(`figures.mjs`): 우리 캐릭터 시트를 점마다 가장 많은 색으로 줄이고(평균이면 얼굴이 뭉개집니다), 원본에서 눈동자를 찾아 눈을 새로 찍습니다. 주인공 칸 38 × 75 · 동료 52 × 40.
+- **직업**: 기본 주인공은 무기마다 모자 · 목도리가 다릅니다 — 검 둑지기 · 창 장대꾼 · 활 솔매 · 지팡이 안개등지기. 구매 외형은 제 옷 그대로입니다.
+- **몬스터**(`creatures.mjs`): 일반 23 · 대장 15 를 새로 그렸습니다(박둥이 · 옹기게 · 등불나방 · 맷돌거북 …). 크기와 발 자리는 원래 그림 자리에 맞춥니다. 체력 · 공격 같은 수치는 바꾸지 않습니다.
+- **UI**(`ui.mjs` · `src/ui/dotUi.css`): 9칸 테두리(나무 · 한지 · 놋쇠 · 쪽빛 · 풀빛), 눈금 체력 막대, 아이콘은 긴 변 36점.
+- **이름**(`texts.mjs`): 물안골 어귀 · 안개솔숲 · 돌탑고개 · 숯가마재 · 달못 벼랑, 몬스터 · 펫 이름.
 
 ## 한계
 

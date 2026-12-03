@@ -8,6 +8,7 @@ import { drawWoodArrow } from "./arrowArt";
 import { BARRIER_BREACH_MS, barrierRx, barrierY, barrierYAt, bossSize } from "./arrows";
 import type { Arrow, GameWorld } from "./types";
 import { assetUrl } from "../asset";
+import { skinTable } from "../skin/skinPack";
 import { ANIM_LAYOUT, MONSTER_ANIM_SET, MONSTER_HD } from "../titans/animLayout";
 import { drawDropShape, drawLeafShape } from "../ui/shapes";
 import { drawRock, drawRockCrumble, isRock, preloadRocks, rocksOffForDev } from "./rockArt";
@@ -406,7 +407,7 @@ function monsterSpriteFor(kind: Arrow["kind"], chapter: number): string {
 /** 장 대장 — 사냥터 지역 보스와 같은 그림 (2026-10-02 다섯 장): 이끼 골렘 · 달빛 늑대왕 · 늑대 왕 · 화염 비룡 · 심연의 타이탄 */
 const BOSS_SPRITE = ["moss-golem-clean", "moon-wolf-king-clean", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan"];
 /** 보스 바에 쓰는 대장 이름 — 사냥터 지역 보스와 같은 그림이라 이름도 같다 */
-export const BOSS_NAME = ["이끼 골렘", "달빛 늑대왕", "늑대 왕", "화염 비룡", "심연의 타이탄"];
+export const BOSS_NAME = skinTable(["이끼 골렘", "달빛 늑대왕", "늑대 왕", "화염 비룡", "심연의 타이탄"]);
 /** 그 스테이지 대장 그림 — HUD 웨이브 점 끝의 대장 얼굴(2026-11-13). 중간 보스 · 비밀 대장은 stages.bossArt */
 export function stageBossArt(stageIndex: number): string {
   const st = getStage(stageIndex);

@@ -43,6 +43,7 @@ const GAME_IDS = {
   hero: new Set(["portrait", ...readdirSync(join(PUB, "titans/anim/hero")).map((f) => f.replace(/^hero-/, "").replace(/\.webp$/, ""))]),
 };
 // 주인공 키는 파일 이름 그대로 또는 줄인 꼴(attack-bow-frost → attack-bow → attack) — 줄인 꼴도 받는다
+for (const r of ["", "ride-"]) for (const m of ["idle", "walk", "guard"]) for (const w of ["spear", "bow", "staff"]) GAME_IDS.hero.add(`${r}${m}-${w}`);   // 직업 시트(skinHeroKind)
 for (const k of [...GAME_IDS.hero]) { const p = k.split("-"); for (let n = 1; n < p.length; n += 1) GAME_IDS.hero.add(p.slice(0, n).join("-")); }
 
 const checkLayout = (l, where, errs) => {
