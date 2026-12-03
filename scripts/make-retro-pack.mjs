@@ -17,6 +17,10 @@ import { Dots } from "./retro/dots.mjs";
 import { JOBS, dressJob, figure, noseCount } from "./retro/figures.mjs";
 import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
+import { NPCS, npcSheet } from "./retro/npcs.mjs";
+import { PARTY, partySheet } from "./retro/party.mjs";
+import { CARDS, skillIcons } from "./retro/skills.mjs";
+import { KINDS as WEAPONS, badge, held, sparkle } from "./retro/weapons.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
 import { texts } from "./retro/texts.mjs";
@@ -32,7 +36,7 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 38 × 75(공격 47 × 75)
 const FRAMES_OF = { idle: 6, walk: 6, attack: 8, guard: 4 }, SKINS = new Set(["dawn", "ember", "fox", "frost", "obsidian"]), KINDS = ["sword", "spear", "bow", "staff"];
@@ -115,11 +119,20 @@ await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
 for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await save(gate(id, !!w), "gates/" + id + w + ".webp");
 const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
 for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
+for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + path.split("/").slice(-2).join("-"); if (!existsSync(join(OUT, to))) await png(d, path); m.files[path] = to; }
+for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
+// 자주 쓰는 동료 여덟 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
+for (const id of PARTY) m.allies[id] = await save(partySheet(id), "allies/" + id + ".webp");
+for (const id of NPCS) m.npcs[id] = await save(npcSheet(id), "npcs/" + id + ".webp");
+const gear = async (d, path) => { const to = "gear/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "gear"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
+for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(held(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(held(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
+const STEP = [0, 3, 6, 9, 12, 14, 16];
+for (let lv = 0; lv < 16; lv += 1) { const g = STEP.findIndex((t, i) => lv >= t && lv < STEP[i + 1]); await gear(sparkle(held("sword", g), g, lv - STEP[g]), "forge/swords/s" + String(lv).padStart(2, "0") + ".png"); }
 await png(contentSprite(), "ui/content-icons/content-sprite-v1.png");
 for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
 
 // 새 그림으로 덮여 아무도 안 쓰는 파일은 지운다(ui/ 테두리는 CSS 가 직접 쓴다)
-const used = new Set([...["hero", "allies", "monsters", "bosses", "effects", "tiles"].flatMap((c) => Object.values(m[c])), ...Object.values(m.files)]);
+const used = new Set([...["hero", "allies", "monsters", "bosses", "effects", "tiles"].flatMap((c) => Object.values(m[c])), ...Object.values(m.files), ...Object.values(m.npcs)]);
 const prune = (dir, rel = "") => { for (const e of readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + "/" + e.name : e.name; if (e.isDirectory()) { if (r !== "ui") prune(join(dir, e.name), r); } else if (!used.has(r)) rmSync(join(dir, e.name)); } };
 prune(OUT);
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(m, null, 1) + "\n");

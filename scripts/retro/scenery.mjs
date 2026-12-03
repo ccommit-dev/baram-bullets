@@ -1,6 +1,5 @@
 // 사냥터 위쪽 배경 — 산골 마을 다섯 곳(176 × 120). 비버들이 통나무와 억새로 지은 둥근 '둥지집'이 이 마을의 얼굴이다.
 import { Dots, hex, noise2, ramp, rng } from "./dots.mjs";
-import { npc } from "./npcs.mjs";
 import { TERRAIN, bush, fence, rock, tree } from "./terrain.mjs";
 
 export const SW = 176, SH = 120;
@@ -66,8 +65,6 @@ export function scenery(id) {
     for (let x = 0; x < SW; x += 1) { d.px(x, 98, p.grass[3]); d.px(x, 97, p.dirt[0]); }
     for (let x = 92; x < 146; x += 1) { d.px(x, 90, p.wood[3]); d.px(x, 91, p.wood[1]); d.px(x, 92, p.wood[0]); if (x % 10 === 2) d.rect(x, 90, 2, 10, p.wood[0]); } lodge(d, 118, 90, 0.95, p, true, 4); road(60, 7); lodge(d, 26, 109, 1, p, true, 8); tree(d, 164, 110, p, "willow", 1.5, 2); for (const [x, y] of [[74, 84], [82, 94], [60, 88], [152, 86]]) { d.rect(x, y, 4, 3, hex("#ffbf57")); d.px(x + 1, y + 1, hex("#fff3b5")); d.rect(x, y + 4, 4, 1, p.water[3]); }
   }
-  // 마을 주민 둘 — 새 색으로 올린 배경 위에
-  d.vivid();
-  for (const [who, x, y, flip] of { meadow: [["otter", 74, 106], ["hog", 148, 110, true]], forest: [["hog", 62, 108], ["frog", 134, 112, true]], ruins: [["crane", 74, 110], ["otter", 116, 112, true]], volcano: [["badger", 58, 112], ["mole", 116, 110, true]], abyss: [["mole", 76, 112], ["crane", 140, 112, true]] }[id]) npc(d, who, x, y, flip);
+  d.vivid();   // 주민은 게임이 움직이는 NPC 로 세운다(src/skin/VillageNpcs)
   return d;
 }

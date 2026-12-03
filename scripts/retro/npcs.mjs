@@ -27,3 +27,10 @@ const DRAW = {
 export const NPCS = Object.keys(DRAW);
 /** 외곽선까지 두른 주민을 (x, y) 바닥에 */
 export function npc(d, kind, x, y, flip = false) { const t = new Dots(40, 40); DRAW[kind](t, 20, 36); t.outline(); d.blit(t, Math.round(x) - 20, Math.round(y) - 36, flip); }
+/** NPC 시트 160 × 40 — 서기 · 숨(윗몸 한 점 위로) · 눈 감기 · 여분 */
+export function npcSheet(kind) {
+  const base = new Dots(40, 40), out = new Dots(160, 40); DRAW[kind](base, 20, 36);
+  const up = new Dots(40, 40); for (let y = 0; y < 40; y += 1) for (let x = 0; x < 40; x += 1) { const sy = y < 28 ? y + 1 : y, i = (Math.min(39, sy) * 40 + x) * 4; if (base.d[i + 3]) up.px(x, y, [base.d[i], base.d[i + 1], base.d[i + 2]]); }
+  const shut = new Dots(40, 40); shut.blit(base, 0, 0); if (kind !== "crane" && kind !== "frog") for (const s of [-3, 3]) for (const y of [19, 20]) for (const x of [20 + s - 1, 20 + s]) { const i = (18 * 40 + x) * 4; shut.px(x, y, [base.d[i], base.d[i + 1], base.d[i + 2]]); }
+  [base, up, shut, base].forEach((f, i) => { const c = new Dots(40, 40); c.blit(f, 0, 0); c.outline(); out.blit(c, i * 40, 0); }); return out;
+}

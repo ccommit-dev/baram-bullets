@@ -49,6 +49,10 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
   const [byTier, setByTier] = useState(false);
   const [merging, setMerging] = useState(false);
   const mergeRows = bag.filter((b) => b.copies !== undefined && (b.copies > 0 || b.mergeable));
+  // 합성 성공 — 결과 파츠를 빛살 앞에 크게(1.7초). 눌러서 바로 닫는다
+  const [merged, setMerged] = useState<{ icon: string; tier: Tier; seq: number } | null>(null);
+  useEffect(() => { if (!merged) return; const t = window.setTimeout(() => setMerged(null), 1700); return () => window.clearTimeout(t); }, [merged]);
+  const showMerged = (it: EquipBagItem | undefined) => { if (it?.mergeable && it.nextTier) setMerged({ icon: it.nextIcon ?? it.icon, tier: it.nextTier, seq: Date.now() }); };
   const anyMergeable = bag.some((b) => b.mergeable);
   // 등급순 — 높은 등급 먼저, 같으면 원래 순서(낀 것 표시는 그대로)
   const shown = bag.filter((b) => b.slot === bagSlot).map((b, i) => ({ b, i })).sort((x, y) => (byTier ? (TIER_RANK[y.b.tier ?? "N"] - TIER_RANK[x.b.tier ?? "N"]) : 0) || x.i - y.i).map((x) => x.b);
@@ -129,8 +133,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
       </div>
       {merging && onMerge && (
         <div className="equip-merge" role="group" aria-label="합성 — 같은 파츠 3개를 합치면 한 등급 위">
+          {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{TIER_LABEL[merged.tier]}</small></button>}
           <div className="equip-merge-head"><span>같은 파츠 <b>3개</b> → 한 등급 위 · 강화 · 룬은 그대로</span>
-            <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => onMerge()}>모두 합성</button></div>
+            <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(mergeRows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
           {mergeRows.length === 0 && <p className="equip-empty">여분 파츠가 없어요 — 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
           {mergeRows.map((it) => {
             const have = it.copies ?? 0;
@@ -140,7 +145,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
                 {Array.from({ length: mergeNeed }, (_, k) => <span key={k} className={`equip-merge-tile ${k < have ? "" : "missing"}`} data-tier={it.tier}><img src={it.icon} alt="" />{k === mergeNeed - 1 && <small>{have}/{mergeNeed}</small>}</span>)}
                 <i aria-hidden="true">=</i>
                 {it.nextTier ? <span className="equip-merge-tile result" data-tier={it.nextTier}><img src={it.nextIcon ?? it.icon} alt="" /><small>{TIER_LABEL[it.nextTier]}</small></span> : <span className="equip-merge-tile result max"><small>최고</small></span>}
-                <button type="button" className="equip-merge-go" disabled={!it.mergeable} onClick={() => onMerge(it.key)}>합성</button>
+                <button type="button" className="equip-merge-go" disabled={!it.mergeable} onClick={() => { showMerged(it); onMerge(it.key); }}>합성</button>
               </div>
             );
           })}

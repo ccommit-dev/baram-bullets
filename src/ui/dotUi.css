@@ -118,3 +118,40 @@ html.skin-ui-dot #root :is(.growth-message, .toast, .titans-toast) { border-imag
 html.skin-ui-dot #root .moment-offer { border: 3px solid #1d1426 !important; border-image: var(--dot-wood) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; }
 /* 작은 재화 아이콘 — 36점 그림을 14~20px 로 줄이는 자리라 최근접이면 점이 빠져 뭉갠다 */
 html.skin-ui-dot #root :is(.currency-icon, .titans-wallet img, .wallet-item img, .hud-coins img, .quest-pay img, button .currency-icon) { image-rendering: auto; }
+
+/* 9) 무기 — 강화 · 합성이 기다려지게: 여섯 모습 줄, 성공 빛살, 합성 결과 */
+.weapon-evolution { margin: 8px 0; padding: 10px 10px 9px; color: #fff3d2; border: 3px solid #1d1426; border-image: url("/skinpacks/retro/ui/wood.png") 3 fill / 6px / 0 stretch; image-rendering: pixelated; }
+.weapon-evolution ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.weapon-evolution li { position: relative; display: grid; justify-items: center; padding: 3px 0 2px; background: #3a241b; border: 2px solid #1d1426; }
+.weapon-evolution img { width: 100%; max-width: 52px; aspect-ratio: 1; image-rendering: pixelated; }
+.weapon-evolution small { font-size: 12px; font-weight: 900; }
+.weapon-evolution .now { background: #7a5124; border-color: #ffcf4c; }
+.weapon-evolution .past { opacity: .75; }
+.weapon-evolution .next img { filter: brightness(0) drop-shadow(0 0 3px #ffe9a8) drop-shadow(0 0 3px #ffcf4c); animation: evo-next 1.6s steps(6) infinite alternate; }
+.weapon-evolution .far img { filter: brightness(0) opacity(.45); }
+.weapon-evolution p { margin: 7px 0 0; font-size: 13px; text-align: center; }
+.weapon-evolution p b { color: #ffd75a; }
+@keyframes evo-next { to { filter: brightness(0) drop-shadow(0 0 6px #fff6c8) drop-shadow(0 0 5px #ffcf4c); } }
+html.skin-ui-dot #root .forge-stage { isolation: isolate; }
+html.skin-ui-dot #root .forge-stage.forge-phase-success::before, html.skin-ui-dot #root .forge-showcase:has(.just-enhanced)::before, .merge-reveal > i { content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; margin: -75% 0 0 -75%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 226, 130, .5) 0 12deg, transparent 12deg 30deg); mask: radial-gradient(circle, #000 20%, transparent 66%); animation: forge-rays 6s steps(48) infinite; }
+html.skin-ui-dot #root .forge-showcase:has(.just-enhanced)::before { animation: forge-rays 6s steps(48) infinite, forge-rays-out 1.4s .6s forwards; }
+html.skin-ui-dot #root :is(.forge-sword.painted, .showcase-item) { image-rendering: pixelated; }
+@keyframes forge-rays { to { transform: rotate(360deg); } }
+@keyframes forge-rays-out { to { opacity: 0; } }
+.equip-merge { position: relative; }
+.merge-reveal { position: absolute; inset: 0; z-index: 8; min-height: 210px; display: grid; place-items: center; align-content: center; gap: 6px; overflow: hidden; border: 3px solid #ffcf4c; background: #2a1830; color: #fff6d6; cursor: pointer; }
+.merge-reveal > img { position: relative; z-index: 1; width: 104px; height: 104px; image-rendering: pixelated; filter: drop-shadow(0 0 6px #ffe9a8); animation: merge-pop .5s cubic-bezier(.2, 1.7, .4, 1); }
+.merge-reveal > b, .merge-reveal > small { position: relative; z-index: 1; font-size: 20px; text-shadow: 0 2px 0 #1d1426; }
+.merge-reveal > small { font-size: 14px; color: #ffd75a; font-weight: 900; }
+@keyframes merge-pop { from { transform: scale(.2) rotate(-25deg); } }
+html.skin-ui-dot #root .equip-merge-row.ready .equip-merge-tile.result { box-shadow: 0 0 0 2px #ffcf4c, 0 0 12px #ffcf4c !important; animation: merge-ready 1s steps(5) infinite alternate; }
+@keyframes merge-ready { to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .weapon-evolution .next img, .merge-reveal > i, .merge-reveal > img, html.skin-ui-dot #root .forge-stage::before, .equip-merge-tile.result { animation: none !important; } }
+html.skin-ui-dot #root .merge-reveal > b { color: #fff6d6 !important; }
+html.skin-ui-dot #root .merge-reveal > small { color: #ffd75a !important; }
+/* 틀이 없는 못 누르는 단추(스킬 학습 등)는 잿빛 바탕을 준다 — 글자만 밝아져 한지에 묻혔다 */
+html.skin-ui-dot #root .titans-card button:disabled { background-color: #7d7779 !important; }
+html.skin-ui-dot #root .titans-layer .equip-window .equip-bag .equip-item img, html.skin-ui-dot #root .titans-layer .equip-window .equip-slot img { width: 84% !important; height: 84% !important; object-fit: contain; }
+/* 모험 카드 — 아래 글자 띠가 그림 중심을 가린다. 띠를 얇은 한지로, 그림은 아래쪽 장면이 띠 위로 보이게 작게 앉힌다 */
+html.skin-ui-dot #root .hub-cards .hub-card { image-rendering: pixelated; }

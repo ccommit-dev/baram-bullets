@@ -141,6 +141,7 @@ import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, a
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_IDS, activePetEffect, isShopPet, pendingHatches, petAttackMul, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinJob } from "./skin/skinPack";
+import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
 import { NOTIFY_ID, cancelLocalNotification, scheduleLocalNotification, weeklyDeadlineAt, setNotifyPromptAllowed } from "./game/native";
 import { dateKey, emptyEventSave, loadEventSave, updateEventSave, type EventSave } from "./events/eventSave";
 import { claimableHotTime, nextHotTime } from "./events/hotTime";
@@ -675,6 +676,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const id = CONTENT_LADDER[c as string];
     if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockHint(id), 2600); return; }
     onOpenContent(c);
+  };
+  /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
+  const npcGo = (go: NpcGo) => {
+    if (go === "forge" || go === "dodge") { openContent(go); return; }
+    const lock = go === "shop" ? "events" : go;
+    if (!ladderOpen(lock, ladderBest())) { flash(ladderLockHint(lock), 2600); return; }
+    if (go === "shop") { setTab("premium"); return; }
+    setGrowthOpen(true); setTab(go);
   };
   const waveRef = useRef(wave);
   const bossRef = useRef(boss);
@@ -4412,6 +4421,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
+        <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />
         {/* 2026-10-07 사용자: "스테이지 줄·자동 사냥 문구를 작게 해 맵 HP바 아래로, 맵은 더 크게" — 위에 있던 스테이지 줄·방치 카드를 전장 안 한 줄로 */}
         <div className="titans-stagebar in-field">
           <div>

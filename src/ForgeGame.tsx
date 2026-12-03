@@ -1,6 +1,6 @@
 import { partEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { GEAR_ENHANCE_MAX, GEAR_PARTS, GEAR_PART_DEF, emptyGearLevels, gearEnhanceCost, gearTierOfEnhance, type GearLevels, type GearPart } from "./equipment/parts";
-import { WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, weaponBadgePath, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_GRADE_LEVELS, weaponBadgePath, weaponGradeBadge, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { assetUrl } from "./asset";
 import type { SafeInsets } from "./game/toss";
@@ -24,6 +24,7 @@ import { sfxReforge } from "./ui/sfx";
 import { requestReviewOnce } from "./game/native";
 import { loadForgeSave, saveForgeSave } from "./forge/storage";
 import { SwordArt } from "./forge/swords";
+import { WeaponEvolution } from "./forge/WeaponEvolution";
 import { PROGRESSION_BALANCE } from "./progression/balance";
 import { COIN_UNIT } from "./economy/units";
 import { grantCharacterReward, loadCharacterProgress, updateCharacterProgress } from "./progression/storage";
@@ -706,9 +707,10 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                   <strong>{tier.name}</strong>
                 </div>
                 {phase === "forging" && <div className="forge-impact">강화 중…</div>}
-                {phase === "success" && <div className="forge-impact success">{save.level === 5 || save.level === 10 || save.level === 15 ? "외형 변화!" : "SUCCESS!"}</div>}
+                {phase === "success" && <div className="forge-impact success">{(weaponGradeBadge("sword", 0) ? WEAPON_GRADE_LEVELS.some((n) => n === save.level) : save.level === 5 || save.level === 10 || save.level === 15) ? "새 모습!" : "SUCCESS!"}</div>}
                 {phase === "sold" && <div className="forge-impact sold">SOLD</div>}
               </section>
+              <WeaponEvolution kind="sword" level={save.level} />
 
               <section className="forge-panel">
                 <div className="forge-stats forge-stats-4">
@@ -838,6 +840,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
           ) : effView === "weapons" ? (
             <section className="forge-expweapons">
               <ForgeShowcase src={assetUrl(weaponBadgePath(selWeapon, Math.round((expForge[selWeapon] * 15) / 20)))} level={expForge[selWeapon]} name={WEAPON_FORGE_NAME[selWeapon]} tier={(expForge[selWeapon] >= 14 ? 3 : expForge[selWeapon] >= 7 ? 2 : 1) as 1 | 2 | 3} flash={gearFlash} />
+              <WeaponEvolution kind={selWeapon} level={expForge[selWeapon]} max={20} />
               <p className="forge-note">성문 방어의 무기 — 높은 단계는 실패 · 파괴(+0) 확률이 있어요(방지권 {save.tickets}장이 파괴를 막음). 활은 주인공의 기본 사격과 <b>물리</b> 스킬 무기를, 지팡이는 <b>마법</b> 스킬 무기를 세게 한다.</p>
               {(equippedKind === "sword" ? [] : [equippedKind]).map((kind) => {
                 const lv = expForge[kind];

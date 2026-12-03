@@ -1,0 +1,20 @@
+/* 마을 주민 NPC (skin/VillageNpcs.tsx) — 배경 띠 높이 = 120점. 100cqh / 120 이 한 점 */
+.village-npcs { position: absolute; left: 0; right: 0; top: 0; height: var(--ground-top, 44%); container-type: size; z-index: 2; pointer-events: none; }
+.village-npc { --dot: calc(100cqh / 120); position: absolute; left: calc(50% + var(--nx) * var(--dot)); bottom: calc((var(--ny) - 4) * var(--dot)); width: calc(40 * var(--dot)); height: calc(40 * var(--dot)); margin-left: calc(-20 * var(--dot)); animation: npc-stroll 9s steps(12) calc(var(--ni) * -2.7s) infinite alternate; }
+.village-npc.is-talking { animation-play-state: paused; z-index: 5; }
+html.skin-ui-dot #root .village-npc .npc-body { position: absolute; left: 14%; right: 14%; top: 24%; bottom: 4%; min-width: 0; min-height: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; pointer-events: auto; cursor: pointer; overflow: visible; }
+.village-npc .npc-body i { position: absolute; left: -19.4%; top: -33.3%; width: calc(40 * var(--dot)); height: calc(40 * var(--dot)); background-size: 400% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: npc-idle 2.8s steps(1) calc(var(--ni) * -.9s) infinite; }
+.village-npc .npc-mark { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); padding: 0 5px 2px; background: #fff6d6; color: #4a2f24; border: 2px solid #1d1426; font: 900 11px/11px inherit; animation: npc-mark 1.6s steps(2) calc(var(--ni) * -.5s) infinite; }
+.village-npc .npc-bubble { position: absolute; left: 50%; bottom: 92%; transform: translateX(-50%); width: 176px; box-sizing: border-box; padding: 9px 11px 10px; pointer-events: auto; color: #3b2415; text-align: left; border: 3px solid #1d1426; border-image: url("/skinpacks/retro/ui/panel.png") 3 fill / 6px / 0 stretch; image-rendering: pixelated; animation: npc-pop .18s steps(3); }
+.village-npc.at-left .npc-bubble { left: 0; transform: none; }
+.village-npc.at-right .npc-bubble { left: auto; right: 0; transform: none; }
+.village-npc .npc-bubble b { display: block; font-size: 13px; color: #8a3a1c; }
+.village-npc .npc-bubble p { margin: 3px 0 8px; font-size: 13px; line-height: 1.35; }
+html.skin-ui-dot #root .village-npc .npc-bubble button { display: block; width: 100%; min-height: 34px; padding: 4px 8px; font-size: 13px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; border: 2px solid #1d1426; border-image: url("/skinpacks/retro/ui/green.png") 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; }
+@keyframes npc-idle { 0%, 44% { background-position-x: 0%; } 45%, 88% { background-position-x: 33.333%; } 89%, 93% { background-position-x: 66.667%; } 94%, 100% { background-position-x: 0%; } }
+@keyframes npc-stroll { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+@keyframes npc-mark { 50% { transform: translate(-50%, -3px); } }
+@keyframes npc-pop { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .village-npc, .village-npc .npc-body i, .village-npc .npc-mark, .village-npc .npc-bubble { animation: none; } }
+/* 말하는 동안에는 전장 HUD 위로 */
+.village-npcs:has(.is-talking) { z-index: 60; }

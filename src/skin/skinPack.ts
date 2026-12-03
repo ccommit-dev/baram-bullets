@@ -98,6 +98,11 @@ export function skinHeroKind(stem: string, weaponKind: string | undefined): stri
   return weaponKind && load()?.manifest.hero[`${stem}-${weaponKind}`] ? `-${weaponKind}` : "";
 }
 
+/** 팩이 이 게임 경로의 그림을 따로 주는가 — 원래 게임에 없는 경로(무기 등급 gN)를 쓰기 전에 묻는다 */
+export function skinHasFile(path: string): boolean { const f = load()?.manifest.files; return !!f && Object.prototype.hasOwnProperty.call(f, path); }
+/** 주민 NPC 시트 — 팩이 없으면 null */
+export function skinNpcUrl(id: string): string | null { const s = load(), src = s?.manifest.npcs[id]; return s && src ? skinPackDir(s.id) + src : null; }
+
 export function activeSkinPack(): SkinPackInfo | null { const s = load(); return s ? { id: s.id, name: s.manifest.name } : null; }
 
 /** 칸 배치를 가진 시트 항목인가(낱장 그림 · 초상 · files 는 아니다) — 다시 짜기 후보 */

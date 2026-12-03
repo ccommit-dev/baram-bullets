@@ -82,7 +82,7 @@ for (const id of folders) {
     for (const [gp, src] of Object.entries(m.files ?? {})) {
       if (!safeRel(gp) || !safeRel(src)) { errs.push(`files.${gp}`); continue; }
       if (!existsSync(join(dir, src))) missing.push(`files.${gp} → ${src}`);
-      if (!existsSync(join(PUB, gp))) unknown.push(`files.${gp}(게임에 없는 경로)`);
+      if (!existsSync(join(PUB, gp)) && !/^titans\/gear\/(icon\/)?\w+-g[0-5]\.png$/.test(gp) /* 무기 등급 — 팩에만 있는 경로 */) unknown.push(`files.${gp}(게임에 없는 경로)`);
     }
   }
   ok(`팩 ${id}: manifest 형식`, errs.length === 0, errs.join(" · "));

@@ -127,7 +127,7 @@ export function EquippedCharacter({ mode, frame, weaponLevel = 0, evolution = "n
   // 새 무기는 반짝 고리와 함께 튀어 들어온다(gear-attach). 처음 그릴 때는 움직이지 않는다
   // 2026-10-27 무기 4종 — 검 · 창 · 활 · 지팡이 모두 장비 그림(titans/weapons weaponIconPath). 예전 북(SwordArt)은 검 그림으로 바뀌었다
   // 외형도 무기 종류 · 단계와 같이 키에 — 외형을 낀 채 종류를 바꿔도 떼고 끼운다. 키 끝 두 마디가 언제나 종류-단계라 떼는 그림을 거기서 찾는다
-  const weaponKey = blade ? `skin-${weaponSkin}-${weaponKind}-${weaponTier}` : `${weaponKind}-${weaponTier}`;
+  const weaponKey = blade ? `skin-${weaponSkin}-${weaponKind}-${weaponTier}` : weaponIconPath(weaponKind, weaponLevel);
   const prevKey = useRef(weaponKey);
   const [swap, setSwap] = useState<{ from: string; seq: number }>({ from: "", seq: 0 });
   useEffect(() => {

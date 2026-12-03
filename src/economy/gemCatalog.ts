@@ -9,7 +9,7 @@
  */
 import { killGold } from "../titans/model";
 import { assetUrl } from "../asset";
-import { weaponIconPath, type WeaponKind } from "../titans/weapons";
+import { weaponBaseIconPath, type WeaponKind } from "../titans/weapons";
 import type { CharacterProgress } from "../progression/model";
 
 /* ── 무기 외형 (커스텀) — 강화 티어 색을 덮어쓰는 칼날 외형. 성능 무관 ── */
@@ -55,7 +55,7 @@ export const WEAPON_SKINS: Record<string, WeaponSkinDef> = {
  * 그림은 art-gen/weapon-skin-tint.mjs 가 만든다(public/titans/gear/skins/<외형 id>/) — 금 장식 · 흰 날 · 보석 · 술은 그대로.
  * 처음엔 CSS hue-rotate 로 그림 전체를 돌려 금 장식까지 색이 바뀌었다. 예전 북 그림(premium-weapon-sheet · spriteIndex)은 더는 그리지 않는다 */
 export function weaponSkinIcon(skinId: string, kind: WeaponKind, level15: number): string {
-  return weaponIconPath(kind, level15).replace("titans/gear/", `titans/gear/skins/${skinId}/`);
+  return weaponBaseIconPath(kind, level15).replace("titans/gear/", `titans/gear/skins/${skinId}/`);
 }
 export function weaponSkinStyle(def: WeaponSkinDef): Record<string, string> {
   return { "--blade-aura": def.aura };

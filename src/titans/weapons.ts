@@ -9,6 +9,8 @@
  * - 기술: 무기마다 N 번째 탭에 이름 있는 한 방(번개와 따로 센다).
  * - 스킬 세트: 무기를 바꾸면 그 무기에 장착해 둔 스킬 세트로 바뀐다(TitansSave.skillInventory.loadouts).
  */
+import { skinHasFile } from "../skin/skinPack";
+
 export type WeaponKind = "sword" | "spear" | "bow" | "staff";
 export const WEAPON_KINDS: readonly WeaponKind[] = ["sword", "spear", "bow", "staff"];
 
@@ -81,8 +83,18 @@ export function weaponForgeBonus(kind: WeaponKind, swordLevel: number, forge: Pa
 export function weaponTier(level15: number): 1 | 2 | 3 {
   return level15 >= 10 ? 3 : level15 >= 5 ? 2 : 1;
 }
+/** 새 모습이 되는 강화 단계(0~15 눈금) — 등급 N · R · SR · SSR · UR · LR 과 같다(equipment/equipTier weaponEquipTier) */
+export const WEAPON_GRADE_LEVELS = [0, 3, 6, 9, 12, 14] as const;
+export function weaponGrade(level15: number): number { let g = 0; WEAPON_GRADE_LEVELS.forEach((t, i) => { if (level15 >= t) g = i; }); return g; }
+/** 팩이 주는 등급별 칸 아이콘 — 없으면 null */
+export function weaponGradeBadge(kind: WeaponKind, grade: number): string | null { const p = `titans/gear/icon/${kind}-g${grade}.png`; return skinHasFile(p) ? p : null; }
 /** 장비 그림 — 검은 weapon-N(기존 검 아이콘), 나머지는 <kind>-N. **손에 드는 그림**(EquippedCharacter · 손잡이 점 WEAPON_GRIP)이라 세로로 곧다 */
 export function weaponIconPath(kind: WeaponKind, level15: number): string {
+  const g = `titans/gear/${kind === "sword" ? "weapon" : kind}-g${weaponGrade(level15)}.png`;
+  return skinHasFile(g) ? g : weaponBaseIconPath(kind, level15);
+}
+/** 원래 세 단계 그림 — 무기 외형(skins/<id>/)은 이 이름으로만 있다 */
+export function weaponBaseIconPath(kind: WeaponKind, level15: number): string {
   return `titans/gear/${kind === "sword" ? "weapon" : kind}-${weaponTier(level15)}.png`;
 }
 /**
@@ -90,5 +102,5 @@ export function weaponIconPath(kind: WeaponKind, level15: number): string {
  * 굵게(1.6배) · 45° 대각선 · 2단계 리본 · 3단계 금 날개(art-gen/blender/gear_icons.py icon-* → scripts/assemble-gear.mjs). 손에 드는 그림은 weaponIconPath 그대로
  */
 export function weaponBadgePath(kind: WeaponKind, level15: number): string {
-  return `titans/gear/icon/${kind}-${weaponTier(level15)}.png`;
+  return weaponGradeBadge(kind, weaponGrade(level15)) ?? `titans/gear/icon/${kind}-${weaponTier(level15)}.png`;
 }
