@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { BOSSES, CAST, creatureSheet } from "./retro/creatures.mjs";
+import { BOSSES, CAST, PET_CAST, creatureSheet } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
 import { JOBS, dressJob, figure, noseCount } from "./retro/figures.mjs";
 import { scenery } from "./retro/scenery.mjs";
@@ -57,11 +57,11 @@ const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "l
 async function boxOf(file) { const { data, info } = await sharp(file).ensureAlpha().extract({ left: 0, top: 0, width: 384, height: 384 }).raw().toBuffer({ resolveWithObject: true }); let x0 = 384, y0 = 384, x1 = 0, y1 = 0; for (let y = 0; y < 384; y += 1) for (let x = 0; x < 384; x += 1) if (data[(y * info.width + x) * 4 + 3] > 200) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0: x0 / 384, y0: y0 / 384, x1: x1 / 384, y1: y1 / 384 }; }
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 for (const id of ids("titans/anim/monsters")) {
-  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
+  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
   if (def) {
     const n = 48, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) d.d.copy(t.d, y * n * 4, y * d.w * 4, y * d.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
-  } else m.monsters[id] = await save((await figure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [60, 60], eyes: false } : { cols: 4, rows: 4, cell: [48, 48], eyes: false })).out, to);
+  } else m.monsters[id] = await save((await figure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [60, 60], eyes: "mount" } : { cols: 4, rows: 4, cell: [48, 48], eyes: "critter" })).out, to);
 }
 for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(BOSSES[id] ? creatureSheet(BOSSES[id][1], 64, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id)) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [64, 64], eyes: false })).out, "bosses/" + id + ".webp");
 

@@ -123,11 +123,42 @@ async function limit(out, colours) {
   for (let i = 3; i < out.d.length; i += 4) out.d[i] = out.d[i] >= 128 ? 255 : 0;
 }
 
+/** 펫 · 황금사자 — 푸르스름한 흰자 덩이를 찾아 또렷한 흰자 · 눈동자로 다시 찍고, 두 눈 사이 아래에 입을 둔다. 흰자가 안 보이는 종은 건너뛴다 */
+function stampCritter(out, src, cols, rows, cw, ch) {
+  const CW = src.w / cols, CH = src.h / rows; let n = 0;
+  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+    const W = Math.floor(CW), H = Math.floor(CH), X0 = Math.round(c * CW), Y0 = Math.round(r * CH), seen = new Uint8Array(W * H), list = [];
+    const eye = (x, y) => { const i = ((Y0 + y) * src.w + X0 + x) * 4, R = src.d[i], G = src.d[i + 1], B = src.d[i + 2]; return src.d[i + 3] > 200 && R > 135 && R < 205 && Math.abs(R - G) < 12 && B - R > 8 && B - R < 48; };
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+      if (seen[y * W + x] || !eye(x, y)) continue;
+      const st = [[x, y]]; seen[y * W + x] = 1; let a = x, b = x, f = y, d = y, m = 0;
+      while (st.length) { const [u, v] = st.pop(); m += 1; a = Math.min(a, u); b = Math.max(b, u); f = Math.min(f, v); d = Math.max(d, v); for (const [q, t] of [[u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]]) if (q >= 0 && t >= 0 && q < W && t < H && !seen[t * W + q] && eye(q, t)) { seen[t * W + q] = 1; st.push([q, t]); } }
+      const w = b - a + 1, h = d - f + 1; if (w > 13 && h > 18 && w < 80 && h < 80 && w / h < 1.5 && m > w * h * 0.5) list.push({ x: (a + b) / 2, y: (f + d) / 2, m });
+    }
+    list.sort((u, v) => v.m - u.m);
+    const pts = list.slice(0, 3).map((e) => [c * cw + Math.round((e.x * cw) / CW), r * ch + Math.round((e.y * ch) / CH)]);
+    for (const [x, y] of pts) { for (let v = -2; v <= 2; v += 1) for (let u = -2; u <= 2; u += 1) if (!(Math.abs(u) === 2 && Math.abs(v) === 2) && out.op(x + u, y + v)) out.px(x + u, y + v, WHITE); for (const [u, v] of [[-1, 0], [0, 0], [-1, 1], [0, 1], [0, -1]]) out.px(x + u, y + v, INK); n += 1; }
+  }
+  return n;
+}
+/** 탈것 — 머리는 왼쪽 위 끝. 눈 한 점과 콧구멍 */
+function stampMount(out, cols, rows, cw, ch) {
+  let n = 0;
+  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+    let top = ch, low = -1; for (let y = 0; y < ch; y += 1) for (let x = 0; x < cw; x += 1) if (out.op(c * cw + x, r * ch + y)) { top = Math.min(top, y); low = Math.max(low, y); }
+    if (low < 0) continue;
+    let hx = cw, hy = 0; for (let y = top; y < top + (low - top) * 0.45; y += 1) for (let x = 0; x < cw; x += 1) if (out.op(c * cw + x, r * ch + y) && x < hx) { hx = x; hy = y; }
+    if (hx > cw - 8) continue;
+    const X = c * cw + hx, Y = r * ch + hy; if (out.op(X + 4, Y - 1)) { out.px(X + 4, Y - 1, INK); n += 1; } if (out.op(X + 1, Y)) out.px(X + 1, Y, hex("#4a2c2a"));
+  }
+  return n;
+}
+
 /** cell = 도트 칸 크기 [가로, 세로]. dress(out, 칸 번호, 왼쪽 x) 로 옷을 덧그린다 */
 export async function figure(path, { cols = 1, rows = 1, cell, colours = 28, eyes = true, outline = true, dress = null, muzzle = false }) {
   const src = await raw(path), [cw, ch] = cell, out = dominant(src, cols, rows, cw, ch);
   await limit(out, colours);
-  const n = eyes === "ally" ? stampAlly(out, src, cols, rows, cw, ch) : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
+  const n = eyes === "critter" ? stampCritter(out, src, cols, rows, cw, ch) : eyes === "mount" ? stampMount(out, cols, rows, cw, ch) : eyes === "ally" ? stampAlly(out, src, cols, rows, cw, ch) : eyes ? stampEyes(out, src, cols, rows, cw, ch, muzzle) : 0;
   if (dress) for (let c = 0; c < cols; c += 1) dress(out, c, c * cw);
   if (outline) out.outline(INK, cw, ch);
   return { out, eyes: n };

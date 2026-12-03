@@ -65,6 +65,8 @@ export const CAST = {
   "magma-imp": ["숯강아지", (b) => BODY.pup(b, R.coal, R.ember)], "lava-drake": ["불씨나방", (b) => BODY.moth(b, M("kite", "ember"))], hellhound: ["잿불여우", (b) => BODY.fox(b, R.coal, R.ember)], "sf-dragon-red": ["불티연", (b) => BODY.kite(b, R.ember)],
   "storm-drake": ["달못잉어", (b) => BODY.carp(b, R.carp)], dragon: ["노을잉어", (b) => BODY.carp(b, R.dusk)], "void-imp": ["밤숯강아지", (b) => BODY.pup(b, R.night, R.moon)], "sf-ghost": ["달등나방", (b) => BODY.moth(b, M("deep", "moon"))], "armored-ogre": ["물이끼맷돌거북", (b) => BODY.mill(b, R.deep)],
 };
+/** 상점 펫 중 눈이 안 보이던 개구리 — 노랑 두꺼비 몸으로 */
+export const PET_CAST = { "pet-frog": ["노랑 개구리", (b) => BODY.toad(b, R.straw)] };
 export const BOSSES = {
   "moss-golem-clean": ["이끼 돌탑 할멈", (b) => { BODY.cairn(b, R.stone); crown(b, 1, -31, 5, R.leaf); }], "thorn-boar-king": ["볏단 장수", (b) => { BODY.straw(b, R.straw); crown(b, 0, -29, 8); }], "goblin-warlord": ["큰독 옹기게", (b) => { BODY.potcrab(b, R.clay); crown(b, 0, -32, 6); }],
   "moon-wolf-king-clean": ["달빛 싸리여우", (b) => { BODY.fox(b, R.mist, R.moon); crown(b, -9, -25, 5); }], "ancient-treant": ["천년 갓버섯", (b) => { BODY.shroom(b, R.green); crown(b, 0, -28, 6); }], "spider-queen": ["솔방울 여왕벌레", (b) => { BODY.cone(b, R.cone); crown(b, 3, -23, 6); }],
