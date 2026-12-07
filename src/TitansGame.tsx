@@ -175,6 +175,7 @@ import { FilterChips } from "./ui/FilterChips";
 import "./ui/simple-lists.css";
 import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 — 맨 뒤(ui-polish · simple-lists 의 상점 규칙을 덮는다)
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
+import "./ui/powerDelta.css";   // 2026-12-07 전투력 A → B 알림
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
 import "./ui/equipRider.css";   // 2026-12-07 장비창 인형 탄 모습
 import "./ui/huntCombo.css";   // 2026-12-07 사냥터 탭 연타
@@ -335,6 +336,8 @@ type BuffState = {
   cloneMult: number;
   warcryUntil: number;
   warMult: number;
+  /** 동료 고무를 건 스킬마다 (2026-12-07) — 바위 수호 · 번개 연계가 같은 칸(war)이라 나중 것이 앞 배율을 덮어썼다. 이제 걸린 것끼리 곱한다 */
+  warParts?: { id: string; value: number; until: number }[];
   hasteUntil: number;
   hasteMult: number;
   freezeUntil: number;
@@ -344,7 +347,12 @@ type BuffState = {
   burnBossOnly: boolean;
 };
 
-const EMPTY_BUFFS: BuffState = { critUntil: 0, critBonus: 0, cloneUntil: 0, cloneMult: 1, warcryUntil: 0, warMult: 1, hasteUntil: 0, hasteMult: 1, freezeUntil: 0, burnUntil: 0, burnPerSec: 0, burnBossOnly: false };
+const EMPTY_BUFFS: BuffState = { critUntil: 0, critBonus: 0, cloneUntil: 0, cloneMult: 1, warcryUntil: 0, warMult: 1, warParts: [], hasteUntil: 0, hasteMult: 1, freezeUntil: 0, burnUntil: 0, burnPerSec: 0, burnBossOnly: false };
+/** 지금 동료 고무 배율 — 걸린 스킬(warParts)끼리 곱한다. 옛 상태(warParts 없음)는 예전처럼 warMult */
+function warMultAt(b: BuffState, now: number): number {
+  if (b.warParts && b.warParts.length) return b.warParts.reduce((m, p) => (now < p.until ? m * p.value : m), 1);
+  return now < b.warcryUntil ? b.warMult : 1;
+}
 const AUTO_SKILL_ORDER = autoSkillOrder();
 
 type CooldownMap = Record<TitanSkillId, number>;
@@ -991,6 +999,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const perm = useMemo(() => permanentEffects(character), [character.crystalTree, character.relics]);
   const permRef = useRef(perm);
   permRef.current = perm;
+  // 전투력 A → B (2026-12-07, 성장 검토 P0) — 예전엔 숙련 · 대장간 · 견갑에만 전후 숫자가 있었다. 동료 레벨 · 성급 · 유물 · 결정 트리 ·
+  //   세트 합성 · 승급전 · 사다리까지, 통합 전투력(ui/powerFormat)이 1% 넘게 오르면 위에 한 줄로 띄운다. 연달아 오르면(자동 강화) 처음 값 → 마지막 값으로 묶는다.
+  //   불러오기 직후(빈 저장 → 실제 저장)는 4초 동안 세지 않는다
+  const powerNow = useMemo(() => unifiedPower(character, save.heroes, save.equipmentTraining.weaponMastery), [character, save.heroes, save.equipmentTraining.weaponMastery]);
+  const powerDeltaRef = useRef({ prev: 0, from: 0, timer: 0, armedAt: Number.POSITIVE_INFINITY });
+  const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
+  useEffect(() => { powerDeltaRef.current.armedAt = performance.now() + 4000; }, []);
+  useEffect(() => {
+    const r = powerDeltaRef.current, prev = r.prev;
+    r.prev = powerNow;
+    if (prev <= 0 || performance.now() < r.armedAt || powerNow < prev * 1.01) return;
+    if (!r.timer) r.from = prev;
+    window.clearTimeout(r.timer);
+    setPowerDelta({ from: r.from, to: powerNow, key: Date.now() });
+    r.timer = window.setTimeout(() => { r.timer = 0; setPowerDelta(null); }, 2400);
+  }, [powerNow]);
   const bossTimeRef = useRef(bossTimeSec);
   useEffect(() => {
     bossTimeRef.current = bossTimeSec;
@@ -2332,7 +2356,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const inv = saveRef.current.skillInventory;
       const passive = passiveTotals(inv.learned, inv.equipped, inv.levels);
       // 동료 배율 = 고무 버프(댐 방벽 북소리·번개 합주·별빛 피날레) × 숲의 공명(패시브)
-      const war = (now < buff.warcryUntil ? buff.warMult : 1) * (1 + passive.allyDmg);
+      const war = warMultAt(buff, now) * (1 + passive.allyDmg);
       if (document.visibilityState !== "hidden") {
         // 도토리 합성은 뺐다 (2026-10-26 사용자: "도토리 콘텐츠는 삭제 · 오늘도 환생 자동 돈 버는 시스템으로") — 저장의 acorns 는 옛 저장 호환으로만 남는다
         // 퀘스트 — 배속과 무관하게 실제 시간으로 돈다
@@ -3623,7 +3647,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         switch (kind) {
           case "crit": return { ...b, critUntil: Math.max(b.critUntil, until), critBonus: value };
           case "clone": return { ...b, cloneUntil: Math.max(b.cloneUntil, until), cloneMult: value };
-          case "war": return { ...b, warcryUntil: Math.max(b.warcryUntil, until), warMult: value };
+          case "war": {
+            const parts = [...(b.warParts ?? []).filter((p) => p.until > now && p.id !== id), { id, value, until }];
+            return { ...b, warcryUntil: Math.max(b.warcryUntil, until), warMult: parts.reduce((m, p) => m * p.value, 1), warParts: parts };
+          }
           case "haste": return { ...b, hasteUntil: Math.max(b.hasteUntil, until), hasteMult: value };
           case "freeze": return { ...b, freezeUntil: Math.max(b.freezeUntil, until) };
           case "burn": return { ...b, burnUntil: Math.max(b.burnUntil, until), burnPerSec: value, burnBossOnly: bossOnlyBurn };
@@ -4336,6 +4363,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const rideAction: MountAction = rideMoving ? "walk" : rideGuard ? "guard" : animMode === "attack" ? "attack" : "idle";
   return (
     <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""}`} style={pad}>
+      {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPower(powerDelta.from)} → <b>{formatPower(powerDelta.to)}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
       <header className="titans-header">
         <button type="button" className="titans-back" onClick={() => openContent("profile")}>
           <span className="mypage-icon" aria-hidden="true" style={{ backgroundImage:`url(${heroPortrait()})`, backgroundSize:"cover", backgroundPosition:"center" }} />
@@ -4784,7 +4812,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       <div className="titans-buffs">
         {now < buffs.critUntil && <span>치명 +{Math.round(buffs.critBonus * 100)}%</span>}
         {now < buffs.cloneUntil && <span>분신 ×{buffs.cloneMult.toFixed(1)}</span>}
-        {now < buffs.warcryUntil && <span>고무 ×{buffs.warMult.toFixed(1)}</span>}
+        {now < buffs.warcryUntil && <span>고무 ×{warMultAt(buffs, now).toFixed(1)}</span>}
         {now < buffs.hasteUntil && <span>가속</span>}
         {now < buffs.freezeUntil && <span>빙결</span>}
         {now < buffs.burnUntil && <span>화상</span>}
@@ -5391,7 +5419,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         ? `${TIER_LABEL[rarity]} · ${h.attackType}`
                         : `전투력 ${formatPower(heroDps(h, lv || 1) * mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)))}${lv > 0 ? ` → ${formatPower(heroDps(h, lv + 1) * mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)))}` : ""}`}
                   </p>
-                  {!(shopOnly && lv === 0) && <small className="ally-attack-line">{h.attackType}{(save.acorns.allyAmmo[h.id] ?? 0) > 0 ? ` · 도토리 Lv.${save.acorns.allyAmmo[h.id]}` : ""}{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 ? ` · 체험 ×${trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE ${h.unlockStage} 개척 시 제 힘)` : ""}</small>}
+                  {!(shopOnly && lv === 0) && <small className="ally-attack-line">{h.attackType}{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 ? ` · 체험 ×${trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE ${h.unlockStage} 개척 시 제 힘)` : ""}</small>}
                   {lv === 0 && !shopOnly && <small className="ally-draw-rate">뽑기 {(drawRate * 100).toFixed(drawRate < 0.001 ? 3 : 2)}% · 골드 소환 {formatGold(h.baseCost)}G</small>}
                   <small className="ally-feature">{h.feature}</small>
                   <AllySigInfo hero={h} />

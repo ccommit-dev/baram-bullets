@@ -1,5 +1,11 @@
-import { formatGold, tapDamage, totalHeroDps } from "../titans/model";
-import { combatPower, totalSkillMastery, type CharacterProgress } from "../progression/model";
+import { HEROES, formatGold, heroDps, tapDamage, type TitanHeroId } from "../titans/model";
+import { combatPower, type CharacterProgress } from "../progression/model";
+import { effectiveStars, starMultiplier } from "../titans/allies";
+import { permanentEffects } from "../progression/crystalTree";
+import { ladderEffects } from "../titans/bossLadder";
+import { heroRankAtkMul } from "../titans/promotion";
+import { gearSetEffects } from "../equipment/gearSets";
+import { WEAPON_EFFECTS, weaponForgeBonus } from "../titans/weapons";
 
 /**
  * 전투력 표시 단위 (2026-11-18, 사용자 /goal "수치는 낮은게 핵심" → 고른 안 "전투력 표시만 줄인다").
@@ -8,12 +14,48 @@ import { combatPower, totalSkillMastery, type CharacterProgress } from "../progr
  */
 export const POWER_UNIT = 100;
 
+/** 통합 전투력에서 탭 한 번을 초당 몇 번으로 셀까 — 균형 시뮬 · gold-pace 의 손 조작 가정(초당 4탭)과 같다 */
+export const POWER_TAPS_PER_SEC = 4;
+
+export type PowerParts = { tap: number; allies: number; base: number; total: number };
+
 /**
- * 통합 전투력(계산 단위) — 마이페이지 · 장비창 칩 · 기록 카드가 같은 값을 쓴다(2026-11-18: 장비창은 기본 전투력 1,954 · 마이페이지는 9,174 로 달랐다).
- * 진행도 전투력과 '탭 + 동료 DPS + 숙련 + 대장간' 중 큰 쪽
+ * 통합 전투력의 구성 (2026-12-07, 성장 검토 P0 "전투력을 실제 강함과 맞춘다").
+ * 예전 식은 max(진행 전투력, 탭 + 동료 DPS 합 + …) 이라 동료 레벨이 지수로 커지면 나머지를 덮었고,
+ * 동료 성급 · 유물 · 결정 트리 · 대장 사다리 · 승급전 · 세트 파츠는 식에 아예 없어 올려도 숫자가 그대로였다.
+ * 이제 사냥터 피해식(TitansGame tapBaseNow · 동료 피해)과 같은 배율을 곱한다:
+ *  - 탭: 무기 종류 × 세트(검) × 숙련+대장간 눈금 × 대장 사다리 × 결정 트리·유물 × 승급전 — 초당 4탭으로 센다
+ *  - 동료: 편성된 동료만, 레벨 DPS × 성급 × 대장 사다리 × 결정 트리·유물 × 견갑 강화
+ *  - 바닥: 진행 전투력(레벨 · 최고 층 · 도감 …) — 새 계정도 0 이 아니게. max 가 아니라 더한다(어느 성장이든 숫자가 움직이게)
+ * 버프 · 치명 · 스킬 · 약점처럼 전투 중에 오르내리는 것은 넣지 않는다.
  */
-export function unifiedPower(progress: CharacterProgress, heroes: Parameters<typeof totalHeroDps>[0], weaponMastery: number, mastery = totalSkillMastery(progress), forgeBest = progress.bestForgeLevel): number {
-  return Math.max(combatPower(progress), tapDamage(weaponMastery) + Math.floor(totalHeroDps(heroes)) + mastery * 3 + forgeBest * 12);
+export function powerParts(progress: CharacterProgress, heroes: Partial<Record<TitanHeroId, number>>, weaponMastery: number, swordLevel = progress.bestForgeLevel): PowerParts {
+  const kind = progress.equippedWeaponKind ?? "sword";
+  const perm = permanentEffects(progress);
+  const ladder = ladderEffects(progress.bossLadder);
+  const forge = weaponForgeBonus(kind, swordLevel, progress.expeditionWeaponForge ?? {});
+  const tap = WEAPON_EFFECTS[kind].tapMul
+    * gearSetEffects(progress.equippedGear, kind, progress.gearSetLevels, progress.gearTiers).tapMul
+    * tapDamage(Math.max(0, weaponMastery) + forge)
+    * ladder.tapMul * perm.tapMul * heroRankAtkMul(progress.heroRank ?? 0);
+  const shoulder = 1 + (progress.armorLevel ?? 0) * 0.02;
+  const allyRaw = progress.partyIds.reduce((sum, id) => {
+    const level = heroes[id] ?? 0;
+    const def = HEROES.find((h) => h.id === id);
+    if (!def || level <= 0) return sum;
+    return sum + heroDps(def, level) * starMultiplier(effectiveStars(progress.allyStars[id], level));
+  }, 0);
+  const allies = allyRaw * ladder.allyMul * perm.allyMul * shoulder;
+  const base = combatPower(progress);
+  return { tap, allies, base, total: tap * POWER_TAPS_PER_SEC + allies + base };
+}
+
+/**
+ * 통합 전투력(계산 단위) — 마이페이지 · 장비창 칩 · 기록 카드 · 사냥터 전투력 알림이 같은 값을 쓴다.
+ * 넷째 인자(숙련 합)는 예전 호출과 맞추려고 남겨 두었다 — 비트 숙련은 진행 전투력(바닥)에 이미 들어 있다.
+ */
+export function unifiedPower(progress: CharacterProgress, heroes: Partial<Record<TitanHeroId, number>>, weaponMastery: number, _mastery?: number, forgeBest = progress.bestForgeLevel): number {
+  return Math.max(1, Math.round(powerParts(progress, heroes, weaponMastery, forgeBest).total));
 }
 
 export function powerValue(raw: number): number {

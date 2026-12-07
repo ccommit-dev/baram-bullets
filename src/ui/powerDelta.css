@@ -1,0 +1,7 @@
+/* 전투력 A → B 알림 (2026-12-07, TitansGame powerDelta) — 스테이지 막대 아래 가운데(지갑 줄과 겹치지 않게), 오를 때마다 다시 튄다 */
+.titans-layer .power-delta { position: absolute; left: 50%; top: calc(122px + env(safe-area-inset-top, 0px)); z-index: 70; translate: -50% 0; display: flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; background: rgba(28, 20, 12, .86); border: 1px solid rgba(250, 204, 21, .6); color: #fef3c7; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); animation: power-delta-in .28s ease-out, power-delta-out .4s ease-in 2s forwards; }
+.titans-layer .power-delta b { color: #fde047; font-size: 15px; }
+.titans-layer .power-delta em { font-style: normal; color: #86efac; font-size: 12px; }
+@keyframes power-delta-in { from { opacity: 0; translate: -50% -8px; scale: 1.15; } }
+@keyframes power-delta-out { to { opacity: 0; translate: -50% -6px; } }
+@media (prefers-reduced-motion: reduce) { .titans-layer .power-delta { animation: none; } }

@@ -40,6 +40,8 @@ writeFileSync(entry, [
   `export * as dodgeOps from "${root}/src/game/expeditionOps";`,
   `export * as towerTickets from "${root}/src/game/towerTickets";`,
   `export * as hub from "${root}/src/titans/hubCards";`,
+  `export * as power from "${root}/src/ui/powerFormat";`,
+  `export * as rec from "${root}/src/progression/recommend";`,
   `export * as riftSeal from "${root}/src/events/riftSealRules";`,
   `export * as sweep from "${root}/src/game/sweep";`,
   `export * as dayEvents from "${root}/src/game/dayEvents";`,
@@ -65,7 +67,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -1485,6 +1487,17 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const g = riftSeal.riftGrade;
   ok("균열 막기 등급: 0 → C ×1.0 · 7 → B · 14 → A · 20 → S ×1.3", g(0) === "C" && riftSeal.riftGradeMult("C") === 1 && g(7) === "B" && g(14) === "A" && g(20) === "S" && riftSeal.riftGradeMult("S") === 1.3);
   ok("균열 막기: 등장 간격은 갈수록 짧고 대장 뒤엔 느려진다 · 크리티컬 최대 40%", riftSeal.riftSpawnGapMs(0) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftSpawnGapMs(15000) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftCritChance(999) === 0.4 && riftSeal.riftTapDamage(true) === 2);
+}
+// ── 통합 전투력 = 실제 강함 (2026-12-07, 성장 검토 P0) — 어떤 성장을 올려도 숫자가 오르고, 벤치 동료는 세지 않는다 ──
+{
+  const base = { ...prog.emptyCharacterProgress(), level: 80, titanBestStage: 25, bestForgeLevel: 8, partyIds: ["mia", "leon"] };
+  const heroes = Object.fromEntries(model.HEROES.map((h) => [h.id, 0])); heroes.mia = 40; heroes.leon = 40; heroes.sera = 60;
+  const P = (p, h = heroes, m = 60) => power.unifiedPower(p, h, m);
+  const b0 = P(base);
+  ok("전투력: 동료 성급 · 대장간 · 결정 트리 · 승급전 · 견갑 · 숙련 · 동료 레벨이 모두 올린다", P({ ...base, allyStars: { mia: 3 } }) > b0 && P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, crystalTree: { ...base.crystalTree, atk: 2 } }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P({ ...base, armorLevel: 5 }) > b0 && P(base, heroes, 70) > b0 && P(base, { ...heroes, mia: 50 }) > b0);
+  ok("전투력: 편성 안 한 동료(벤치) 레벨은 세지 않는다", P(base, { ...heroes, sera: 90 }) === b0);
+  const fix = rec.cheapestWallFix({ ratio: 0.2, stage: 25 }, { ...base, inheritanceCrystals: 30 }, { gold: 0, heroes, equipmentTraining: { weaponMastery: 60 } });
+  ok("벽 추천: 동료 · 성급이 막혀도 남은 결정이 있으면 결정 트리를 권한다", /결정/.test(fix.text) && fix.action.kind === "content", fix.text);
 }
 // ── 성문 소탕 배율 (2026-10-13, docs/FOCUS_CAPYGO P0) ──
 {
