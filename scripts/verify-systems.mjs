@@ -1506,6 +1506,11 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const mig = model.normalizeTitansSave({ heroes: { mia: 5 }, skillInventory: { learned: ["strike", "frostEdge"], levels: { strike: 1, frostEdge: 2 }, equipped: { starter: "frostEdge" }, skillCores: 0, loadouts: { bow: { starter: "frostEdge" } } } });
   ok("열충격: 옛 저장의 시동기 칸 얼음 물방울은 연계 A 로 옮겨진다(무기별 세트도)", mig.skillInventory.equipped.linkA === "frostEdge" && !mig.skillInventory.equipped.starter && mig.skillInventory.loadouts.bow.linkA === "frostEdge", JSON.stringify(mig.skillInventory.equipped));
 }
+// ── 대장 도전 3택 (2026-12-07, 성장 검토 P1) — 고른 강화 · 고른 층이 저장에 남는다(다시 접속해도 같은 지역이면 유지) ──
+{
+  const kept = model.normalizeTitansSave({ heroes: { mia: 5 }, stage: 3, huntMods: { allyMul: 1.1, picked: ["allyUp"], lastPickStage: 3 } });
+  ok("대장 3택: 강화 · 고른 층이 저장에서 살아남는다", kept.huntMods.allyMul === 1.1 && kept.huntMods.picked[0] === "allyUp" && kept.huntMods.lastPickStage === 3, JSON.stringify(kept.huntMods));
+}
 // ── 성문 소탕 배율 (2026-10-13, docs/FOCUS_CAPYGO P0) ──
 {
   const p0 = { ...prog.emptyCharacterProgress(), dodgeBestStage: 6, dodgeSpeed3: false, sharedCoins: 0, shoulderShards: 0 };

@@ -1,0 +1,17 @@
+/* 대장 도전 3택 (2026-12-07, TitansGame bossPick) — 전장 위에 판 하나, 카드 셋 */
+.titans-layer .boss-pick { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(10, 6, 2, .62); }
+.titans-layer .boss-pick-sheet { display: grid; gap: 8px; width: min(100%, 420px); padding: 14px; border-radius: 14px; background: #f6e7c8; border: 3px solid #3b2415; color: #3b2415; }
+.titans-layer .boss-pick-title { font-size: 16px; }
+.titans-layer .boss-pick-sub { font-size: 12px; color: #6b4a2f; }
+.titans-layer .boss-pick-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.titans-layer .boss-pick-card { display: grid; gap: 4px; align-content: start; min-height: 120px; padding: 9px 8px; border-radius: 10px; border: 2px solid #8a6a46; background: #fffaf0; color: #3b2415; text-align: left; cursor: pointer; }
+.titans-layer .boss-pick-card em { font-style: normal; font-size: 11px; font-weight: 800; color: #6b4a2f; }
+.titans-layer .boss-pick-card strong { font-size: 14px; }
+.titans-layer .boss-pick-card small { font-size: 11.5px; line-height: 1.35; color: #5a3d24; }
+.titans-layer .boss-pick-card.rar-rare { border-color: #3b82f6; }
+.titans-layer .boss-pick-card.rar-rare em { color: #1d4ed8; }
+.titans-layer .boss-pick-card.rar-epic { border-color: #a855f7; background: #faf5ff; }
+.titans-layer .boss-pick-card.rar-epic em { color: #7e22ce; }
+.titans-layer .boss-pick-card:active { translate: 0 1px; }
+.titans-layer .boss-pick-skip { justify-self: end; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #8a6a46; background: transparent; color: #5a3d24; font-size: 12px; }
+@media (max-width: 360px) { .titans-layer .boss-pick-cards { grid-template-columns: 1fr; } .titans-layer .boss-pick-card { min-height: 0; } }

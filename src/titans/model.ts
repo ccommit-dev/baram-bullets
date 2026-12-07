@@ -1,4 +1,4 @@
-import { emptyHuntMods, type HuntMods } from "./huntPerks";
+import { emptyHuntMods, normalizeHuntMods, type HuntMods } from "./huntPerks";
 import { NEW_ALLIES, newAllyBaseCost, newAllyBaseDps, preRebalanceBaseCost, preRebalanceBaseDps, type NewAllyId } from "./allyRoster";
 import { emptyAcorns, normalizeAcorns, type AcornState } from "./acorns";
 import { emptyQuests, normalizeQuests, type QuestState } from "./quests";
@@ -473,8 +473,9 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
     autoSkill: value.autoSkill === true,
     battleSpeed: value.battleSpeed === 2 ? 2 : 1,
     lastActiveAt: n(value.lastActiveAt, Date.now(), Date.now()),
-    // 사냥 강화 3택은 뺐다(2026-10-21, 사용자: "사냥터에서도 3개중 하나 선택하는 내용은 제거") — 남은 강화 · 선택권도 중립으로
-    huntMods: emptyHuntMods(),
+    // 사냥 강화 3택은 뺐다(2026-10-21, 사용자: "사냥터에서도 3개중 하나 선택하는 내용은 제거") → 2026-12-07 성장 검토 P1(사용자 승인)로 대장 도전 앞에서만 1장.
+    // 고른 강화는 이 지역 동안 이어지므로 저장한다(지역이 바뀌면 TitansGame 이 비운다)
+    huntMods: normalizeHuntMods((value as { huntMods?: unknown }).huntMods),
     huntPicks: 0,
     acorns: normalizeAcorns((value as { acorns?: unknown }).acorns),
     // 번개 강화 삭제 (2026-10-28) — 옛 저장의 단계는 이번 판에 쓴 골드로 돌려준다(환생하면 어차피 0 이던 런 강화)

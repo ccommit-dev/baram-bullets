@@ -39,6 +39,10 @@ import {
   type TitanSkillSlot,
   type TitansSave,
 } from "./titans/model";
+import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
+import { HUNTING_AREAS } from "./titans/model";
+import "./ui/bossPick.css";   // 2026-12-07 대장 도전 3택
+import "./ui/walletSheet.css";   // 2026-12-07 재화 한눈에
 import { WEAK_LABEL, WEAK_MUL, WEAK_WINDOW_MS, allyHitsWeak, partyWeakMatches, rollBossWeak, skillHitsWeak, type BossWeak } from "./titans/bossWeak";
 import { ALLY_FEATURES, allyFeatureEffects } from "./titans/allyFeatures";
 import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
@@ -3641,7 +3645,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 열충격 (2026-12-07, 성장 검토 P1 "조합 하나를 되살린다") — 예전엔 사냥 강화 카드(꺼짐)가 있어야 했고, 불꽃 장작 타 · 얼음 물방울이 둘 다 시동기라
       //   함께 낄 수 없었다. 이제 얼음 물방울은 연계 A 칸이고, 화상 중에 얼리든 언 적을 태우든 어느 순서로든 터진다
       if ((kind === "freeze" && now < buffsRef.current.burnUntil) || (kind === "burn" && now < buffsRef.current.freezeUntil)) {
-        applyDamage(computeTapHit().base * 6, true, { source: "skill", label: "열충격 연계!", skill: id, delayMs: 200 });
+        applyDamage(computeTapHit().base * (saveRef.current.huntMods.thermalShock ? 9 : 6), true, { source: "skill", label: "열충격 연계!", skill: id, delayMs: 200 });
         pushFxAt("burst", "monster", 0.45, 0.45, 70, 40, 18, 0, "fire");
       }
       setBuffSource((prev) => (prev[kind] === id ? prev : { ...prev, [kind]: id }));
@@ -3931,6 +3935,28 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 처치 수가 매번 1로 되돌아갔다(10마리를 못 채워 대장 · 다음 스테이지가 영영 안 왔다). 이제 전환이 하려던 spawn 을 그대로 한다 — 이미 나왔으면 다시 부르지 않는다
   /** 보스 도전 (2026-11-05, 사용자: "해당 라운드만 종료되고 다시 시작되게 · 동료나 캐릭터도 맨 왼쪽에서 다시 오게") — 지금 몬스터와 라운드를 끝내고,
    * 대열이 스테이지 넘어갈 때처럼 뛰어나갔다가 왼쪽 끝에서 걸어 들어온다. 뛰어나가는 동안은 전투가 멈춰 대장 제한 시간도 안 흐른다 */
+  /** 대장 도전 3택 (2026-12-07, 성장 검토 P1) — 꺼 둔 사냥 강화 카드를 대장 앞에서만 1장. 같은 층 재도전은 다시 고르지 않는다. 지역이 바뀌면 지금처럼 비운다 */
+  const [bossPick, setBossPick] = useState<HuntPerkDef[] | null>(null);
+  /** 재화 한눈에 (2026-12-07, 성장 검토 P2 — 합치지 않고 보이게) — 지갑 줄을 누르면 19종 가까운 재화를 한 판에: 보유 · 얻는 곳 · 쓰는 곳 */
+  const [walletSheet, setWalletSheet] = useState(false);
+  const tryBossChallenge = () => {
+    const s = saveRef.current;
+    if (s.huntMods.lastPickStage === s.stage) { startBossRound(); return; }
+    const areaIndex = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === huntingArea(s.stage).id));
+    const cards = pickHuntPerks(s.huntMods, { learned: s.skillInventory.learned, equipped: Object.values(s.skillInventory.equipped).filter(Boolean) as TitanSkillId[] }, Math.random, areaIndex);
+    if (cards.length === 0) { startBossRound(); return; }
+    setBossPick(cards);
+  };
+  const chooseBossPerk = (card: HuntPerkDef | null) => {
+    setBossPick(null);
+    setSave((prev) => {
+      const mods = { ...prev.huntMods, picked: card ? [...prev.huntMods.picked, card.id] : prev.huntMods.picked, lastPickStage: prev.stage };
+      if (card) card.apply(mods);
+      return { ...prev, huntMods: mods };
+    });
+    if (card) flash(`${card.label} — ${card.desc}`, 2200);
+    startBossRound();
+  };
   const startBossRound = () => {
     battleTimers.current.forEach(window.clearTimeout);
     battleTimers.current = [];
@@ -4365,6 +4391,58 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const rideAction: MountAction = rideMoving ? "walk" : rideGuard ? "guard" : animMode === "attack" ? "attack" : "idle";
   return (
     <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""}`} style={pad}>
+      {walletSheet && (() => {
+        const sum = (o: Partial<Record<string, number>> | undefined) => Object.values(o ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
+        const rows: { name: string; amount: number; gets: string; uses: string }[] = [
+          { name: "골드", amount: save.gold, gets: "사냥 처치 · 퀘스트", uses: "무기 숙련 · 동료 레벨 · 스킬 강화" },
+          { name: "은화", amount: character.sharedCoins, gets: "방치 정산 · 성문 방어 · 비트 수련 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
+          { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기" },
+          { name: "강화석", amount: character.enhancementMaterials, gets: "성문 방어 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
+          { name: "인장", amount: character.expeditionSeals, gets: "성문 방어", uses: "칩 · 보급" },
+          { name: "SP", amount: character.skillPoints, gets: "비트 수련 · 출석", uses: "스킬 배우기" },
+          { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기" },
+          { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화" },
+          { name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 성벽", uses: "동료 ★ 승급" },
+          { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기 · 몬스터", uses: "유물 ★" },
+          { name: "견갑 조각", amount: character.shoulderShards, gets: "성문 방어 · 비트 수련", uses: "견갑" },
+          { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 성벽" },
+          { name: "이벤트 코인", amount: character.eventCoins, gets: "몬스터가 가끔", uses: "이벤트 상점" },
+        ];
+        return (
+          <div className="wallet-sheet" role="dialog" aria-label="재화 한눈에" onClick={() => setWalletSheet(false)}>
+            <div className="wallet-sheet-panel" onClick={(e) => e.stopPropagation()}>
+              <b className="wallet-sheet-title">재화 한눈에</b>
+              <div className="wallet-sheet-rows">
+                {rows.map((r) => (
+                  <div key={r.name} className="wallet-sheet-row" data-currency={r.name}>
+                    <span className="ws-name">{r.name}</span><strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
+                    <small className="ws-flow"><em>얻기</em> {r.gets} · <em>쓰기</em> {r.uses}</small>
+                  </div>
+                ))}
+              </div>
+              <button type="button" className="wallet-sheet-close" onClick={() => setWalletSheet(false)}>닫기</button>
+            </div>
+          </div>
+        );
+      })()}
+      {bossPick && (
+        <div className="boss-pick" role="dialog" aria-label="대장 도전 강화 고르기">
+          <div className="boss-pick-sheet">
+            <b className="boss-pick-title">대장 앞 — 강화 하나를 고르고 도전</b>
+            <small className="boss-pick-sub">이 지역을 벗어나기 전까지 이어집니다 · 같은 층 재도전은 다시 고르지 않아요</small>
+            <div className="boss-pick-cards">
+              {bossPick.map((c) => (
+                <button key={c.id} type="button" className={`boss-pick-card rar-${c.rarity} ${c.combo ? "is-combo" : ""}`} data-perk={c.id} onClick={() => chooseBossPerk(c)}>
+                  <em>{c.rarity === "epic" ? "에픽" : c.rarity === "rare" ? "레어" : "일반"}{c.combo ? " · 조합" : ""}</em>
+                  <strong>{c.label}</strong>
+                  <small>{c.desc}</small>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="boss-pick-skip" onClick={() => chooseBossPerk(null)}>고르지 않고 도전</button>
+          </div>
+        </div>
+      )}
       {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
       <header className="titans-header">
         <button type="button" className="titans-back" onClick={() => openContent("profile")}>
@@ -4398,7 +4476,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </div>
           );
         })()}
-        <div className="titans-wallet">
+        <div className="titans-wallet" role="button" tabIndex={0} title="누르면 재화 한눈에" onClick={() => setWalletSheet(true)} onKeyDown={(e) => { if (e.key === "Enter") setWalletSheet(true); }}>
           <span><CurrencyIcon kind="gold" /><strong><TweenNumber value={save.gold} /></strong></span>
           {/* 은화 (2026-11-16 정리) — 자동 사냥 줄 · 귀환 정산이 은화를 주는데 지갑엔 없었다. 성문 방어 지갑과 같은 순서: 은화 · 강화석 · 보석 */}
           <span className="titans-silver" title="은화"><CurrencyIcon kind="silver" /><strong data-wallet="silver">{formatGold(character.sharedCoins)}</strong></span>
@@ -4407,7 +4485,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             ? <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
             : <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
           {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
-          <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 상점"} onClick={() => setTab("premium")} onKeyDown={(e) => { if (e.key === "Enter") setTab("premium"); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>
+          <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 상점"} onClick={(e) => { e.stopPropagation(); setTab("premium"); }} onKeyDown={(e) => { if (e.key === "Enter") setTab("premium"); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>
         </div>
       </header>
 
@@ -4717,7 +4795,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onPointerDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation();
-              startBossRound();
+              tryBossChallenge();
             }}
           >
             보스 도전 ›

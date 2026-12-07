@@ -41,10 +41,12 @@ export type HuntMods = {
   chainLightning: boolean;
   /** 고른 카드 기록 — 화면 칩·중복 방지 */
   picked: HuntPerkId[];
+  /** 대장 도전 3택을 마지막으로 고른 층 (2026-12-07) — 같은 층을 다시 도전할 땐 다시 고르지 않는다(재도전으로 쌓기 방지) */
+  lastPickStage: number;
 };
 
 export function emptyHuntMods(): HuntMods {
-  return { tapMul: 1, allyMul: 1, bossTimeBonus: 0, cooldownMul: 1, burnMul: 1, freezeMul: 1, critDmgMul: 1, weakWindowMs: 0, weakBonus: 0, weakHunt: false, thermalShock: false, chainLightning: false, picked: [] };
+  return { tapMul: 1, allyMul: 1, bossTimeBonus: 0, cooldownMul: 1, burnMul: 1, freezeMul: 1, critDmgMul: 1, weakWindowMs: 0, weakBonus: 0, weakHunt: false, thermalShock: false, chainLightning: false, picked: [], lastPickStage: 0 };
 }
 
 /** 저장에서 읽은 값을 손본다 — 옛 저장·깨진 값이면 빈 것 */
@@ -58,6 +60,7 @@ export function normalizeHuntMods(raw: unknown): HuntMods {
     burnMul: num("burnMul", 1, 4), freezeMul: num("freezeMul", 1, 3), critDmgMul: num("critDmgMul", 1, 3), weakWindowMs: num("weakWindowMs", 0, 8000), weakBonus: num("weakBonus", 0, 2),
     weakHunt: r.weakHunt === true, thermalShock: r.thermalShock === true, chainLightning: r.chainLightning === true,
     picked: Array.isArray(r.picked) ? (r.picked.filter((id) => typeof id === "string" && HUNT_PERK_BY_ID[id as HuntPerkId]) as HuntPerkId[]) : [],
+    lastPickStage: num("lastPickStage", 0, 1e9),
   };
 }
 
@@ -101,7 +104,7 @@ export const HUNT_PERKS: HuntPerkDef[] = [
   // ── 에픽 — 빌드 방향이 바뀐다. 콤보는 두 요소가 맞물릴 때만
   { id: "overdrive", rarity: "epic", label: "북 폭주", desc: "스킬 재사용 −20% · 탭 피해 +20%", available: (m) => m.cooldownMul > 0.5, apply: (m) => { m.cooldownMul *= 0.8; m.tapMul *= 1.2; } },
   { id: "weakHunt", rarity: "epic", combo: true, label: "약점 사냥", desc: "약점을 맞힐 때마다 보스 제한시간 +1초", available: (m) => !m.weakHunt, apply: (m) => { m.weakHunt = true; } },
-  { id: "thermalShock", rarity: "epic", combo: true, needs: [...BURN, ...FREEZE], label: "열충격", desc: "불타는 적을 얼리면 탭 피해 ×6 의 폭발", available: (m, c) => hasAny(c, BURN) && hasAny(c, FREEZE) && !m.thermalShock, apply: (m) => { m.thermalShock = true; } },
+  { id: "thermalShock", rarity: "epic", combo: true, needs: [...BURN, ...FREEZE], label: "열충격 강화", desc: "열충격(화상 + 빙결) 폭발이 탭 피해 ×6 → ×9", available: (m, c) => hasAny(c, BURN) && hasAny(c, FREEZE) && !m.thermalShock, apply: (m) => { m.thermalShock = true; } },
   { id: "chainLightning", rarity: "epic", combo: true, needs: CRIT, label: "연쇄 번개", desc: "치명 스킬 명중 뒤 30% 추가 타가 한 번 더", available: (m, c) => hasAny(c, CRIT) && !m.chainLightning, apply: (m) => { m.chainLightning = true; } },
 ];
 
