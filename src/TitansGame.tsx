@@ -3967,6 +3967,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [bossPick, setBossPick] = useState<HuntPerkDef[] | null>(null);
   /** 재화 한눈에 (2026-12-07, 성장 검토 P2 — 합치지 않고 보이게) — 지갑 줄을 누르면 19종 가까운 재화를 한 판에: 보유 · 얻는 곳 · 쓰는 곳 */
   const [walletSheet, setWalletSheet] = useState(false);
+  /** 스킬 판 접기 (2026-12-07, 사용자: "스킬 단순화") — 지금 배울 수 없는 스킬(SP · 코어 · 카드 모자람)은 접어 두고 장착 · 보유 · 배울 수 있는 것만. 칸을 누르거나 '더 보기'면 다 */
+  const [skillShowAll, setSkillShowAll] = useState(false);
   const tryBossChallenge = () => {
     const s = saveRef.current;
     if (s.huntMods.lastPickStage === s.stage) { startBossRound(); return; }
@@ -5694,6 +5696,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const enhanceByCard = learned && cardPlan.used > 0;
             const maxed = learned && level >= sk.maxLevel;
             const mainAction: "equip" | "level" = learned && equipped ? "level" : "equip";
+            const later = !learned && !learnByCard && !canLearn && !skillShowAll && !skillSlotTab;
+            if (later) return null;
             return <article key={sk.id} data-slot={sk.slot} data-tier={tier} title={`${TIER_LABEL[tier]} 스킬`} className={`titans-card skill-learn-card skill-outline rarity-${tier.toLowerCase()} tier-${tier} ${equipFx?.id === sk.id ? "equip-pop" : ""} ${skillSlotTab === sk.slot ? "slot-focus" : ""} element-${sk.element} ${equipped ? "equipped" : ""} ${slotShut ? "slot-locked" : ""} ${learned ? "" : "unlearned"} ${openCard === `skill:${sk.id}` ? "is-open" : ""}`} onClick={toggleCard(`skill:${sk.id}`)}>
               <SkillIcon id={sk.id} />
               {/* 잠긴 칸 = 자물쇠 표시만(2026-11-19) — CSS 가상 요소로 그린다(ui/skill-grid.css .slot-locked .skill-card-actions::before) */}
@@ -5723,6 +5727,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </article>
           });
           })}
+        {tab === "skills" && !skillSlotTab && (() => {
+          const hidden = SKILLS.filter((sk) => { const inv = save.skillInventory; if (inv.learned.includes(sk.id)) return false; const cap = SKILLS.filter((x) => x.slot === sk.slot && inv.learned.includes(x.id)).length < skillTypeCapacity; const byCard = cap && (inv.copies?.[sk.id] ?? 0) > 0; const can = cap && skillPoints >= sk.learnSpCost && inv.skillCores >= sk.learnCoreCost; return !byCard && !can; }).length;
+          if (!hidden) return null;
+          return <button type="button" className="skill-show-all" data-skill-show-all onClick={() => setSkillShowAll((v) => !v)}>{skillShowAll ? "배울 수 있는 것만 보기" : `아직 배울 수 없는 스킬 ${hidden}개 더 보기 — SP · 스킬 코어가 모이면 열려요`}</button>;
+        })()}
         {tab === "premium" && (
           <>
             {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && (

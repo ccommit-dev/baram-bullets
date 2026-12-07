@@ -163,7 +163,7 @@ r = await page.evaluate(() => ({
   presets: document.querySelectorAll(".preset-row").length,
   auto: !!document.querySelector(".skill-preset-card > .skill-auto-equip"),
 }));
-ok("슬롯 탭 없음 · 장착 칸 묶음 5개(시동기 → 패시브) · 등급 글자 없음 · 카드 12장 모두 등급 윤곽선 · 시동기 3장", r.slotTabs === 0 && r.heads.join() === "시동기,연계 A,연계 B,마무리,패시브" && r.tierHeads === 0 && r.cards === 12 && r.outlines === 12 && r.starters === 3, `${r.heads.join("/")} cards=${r.cards} outlines=${r.outlines} tier=${r.tierHeads}`);
+ok("슬롯 탭 없음 · 장착 칸 묶음 5개(시동기 → 패시브) · 등급 글자 없음 · 카드 12장 모두 등급 윤곽선 · 시동기 2장", r.slotTabs === 0 && r.heads.join() === "시동기,연계 A,연계 B,마무리,패시브" && r.tierHeads === 0 && r.cards === 12 && r.outlines === 12 && r.starters === 2 /* 12-07 얼음 물방울 → 연계 A */, `${r.heads.join("/")} cards=${r.cards} outlines=${r.outlines} tier=${r.tierHeads} starters=${r.starters}`);
 ok("시전 순서 칸에 낀 스킬 이름(빈 칸은 '비어 있음')", r.comboNames.length === 5 && r.comboNames.every((n) => n.length > 0), r.comboNames.join(" · "));
 ok("카드에 효과 수치(탭 ×N · 쿨)", r.effects.every((e) => /탭 ×\d+/.test(e) && /쿨 \d+초/.test(e)), r.effects.join(" | "));
 ok("프리셋 줄 없음 · 자동 장착 단추 하나(2026-11-19)", r.presets === 0 && r.auto, JSON.stringify({ presets: r.presets, auto: r.auto }));

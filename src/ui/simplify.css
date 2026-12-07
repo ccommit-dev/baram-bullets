@@ -16,3 +16,6 @@ html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) >
 
 /* 상점 격자 안의 카드가 아닌 줄(구매 추천 · 하위 탭 · 안내)은 늘 한 줄 전체 — 꾸미기 탭에서 '구매 추천'이 반 칸으로 잘리던 것(기존 버그) */
 html #root .titans-layer.page-premium .titans-shop > :not(article) { grid-column: 1 / -1 !important; }
+
+/* 스킬 판 접기 (2026-12-07) — 배울 수 없는 스킬을 접었을 때 맨 아래 한 줄 단추 */
+html #root .titans-layer .skill-show-all { grid-column: 1 / -1; width: 100%; min-height: 40px; margin-top: 4px; padding: 8px 12px; border-radius: 10px; border: 1px dashed rgba(59, 36, 21, .45); background: #fff8e6; color: #5a3d24; font-size: 12.5px; font-weight: 700; }

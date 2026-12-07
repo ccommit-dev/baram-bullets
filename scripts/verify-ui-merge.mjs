@@ -34,6 +34,8 @@ ok("성장 탭 네 칸이 한 줄", (await rowsOf(".titans-growth-tabs > button:
 
 // ── 스킬 ──
 await click(".titans-tabs button", "스킬"); await sleep(700);
+// 2026-12-07 지금 못 배우는 스킬은 접혀 있다 — 모든 카드를 보려면 '더 보기'
+await page.evaluate(() => document.querySelector("[data-skill-show-all]")?.click()); await sleep(300);
 const skill = await page.evaluate(() => {
   const cards = [...document.querySelectorAll(".skill-learn-card:not(.is-open)")];
   return {
@@ -68,7 +70,7 @@ const hub = await page.evaluate(() => {
   const rects = bs.map((b) => b.getBoundingClientRect());
   return { n: bs.length, sizes: new Set(rects.map((r) => `${Math.round(r.width)}x${Math.round(r.height)}`)).size, cols: new Set(rects.map((r) => Math.round(r.left))).size, chips: document.querySelectorAll(".hub-feeds").length, lines: [...document.querySelectorAll(".hub-cards .hub-card-body")].map((c) => [...c.children].filter((e) => e.getClientRects().length > 0).length), head: document.querySelector(".hub-sheet-title")?.textContent };
 });
-ok("모험: 성문 방어 빼고 같은 크기 2열 · 재화 칩 없음 · 카드 글은 이름 + 남은 횟수 두 줄", hub.n >= 7 && hub.sizes === 1 && hub.cols === 2 && hub.chips === 0 && hub.lines.every((l) => l === 2) && hub.head === "모험", JSON.stringify(hub));
+ok("모험: 성문 방어 빼고 같은 크기 2열 · 재화 칩 없음 · 카드 글은 이름 + 남은 횟수 두 줄", hub.n >= 6 /* 669b6032 끝없는 성벽 카드 뺌 */ && hub.sizes === 1 && hub.cols === 2 && hub.chips === 0 && hub.lines.every((l) => l === 2) && hub.head === "모험", JSON.stringify(hub));
 
 // ── 동료 ──
 await click(".titans-bottom-nav button", "동료"); await sleep(700);
