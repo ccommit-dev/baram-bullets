@@ -1,0 +1,18 @@
+/* 단순화 층 (2026-12-07, 사용자: "스킬 · 유물 + 특히 상점이나 플레이에서 단순화") — 맨 뒤에 불러 도트 UI(dotUi.css) · 정리 층들을 덮는다.
+   원칙(참고 게임 둘에서 원칙만): 한 칸 = 그림 하나 · 이름 하나 · 값 하나. 설명은 자르지 않고 짧게, 판은 두 줄 격자. 모양 · 그림은 따라 하지 않는다 */
+
+/* ── 상점 재화 상품: 두 줄 격자 타일 ── */
+html #root .titans-layer.page-premium .titans-shop:has(> .gem-product):not(:has(> .shop-sub-tabs)) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; align-items: stretch; }
+html #root .titans-layer.page-premium .titans-shop:has(> .gem-product):not(:has(> .shop-sub-tabs)) > :not(.gem-product) { grid-column: 1 / -1 !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto 1fr auto !important; grid-template-areas: none !important; justify-items: center !important; align-items: start !important; align-content: start; gap: 6px !important; min-width: 0; min-height: 0 !important; margin: 0 !important; padding: 10px 8px !important; text-align: center !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > * { grid-column: 1 !important; grid-row: auto !important; position: static !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > img.pack-icon { width: 52px !important; height: 52px !important; margin: 0 !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > div { display: grid !important; gap: 3px; min-width: 0; width: 100%; justify-items: center; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product strong { font-size: 14px !important; line-height: 1.25; text-wrap: balance; white-space: normal !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product p { margin: 0 !important; width: 100%; font-size: 11.5px; line-height: 1.35; white-space: normal !important; overflow: hidden !important; text-overflow: clip !important; display: -webkit-box !important; -webkit-line-clamp: 3 !important; line-clamp: 3; -webkit-box-orient: vertical !important; max-height: none !important; height: auto !important; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product p .feeds { display: none; }
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > button { width: 100% !important; min-width: 0 !important; min-height: 40px; justify-content: center; margin: 0 !important; }
+@media (max-width: 330px) { html #root .titans-layer.page-premium .titans-shop:has(> .gem-product):not(:has(> .shop-sub-tabs)) { grid-template-columns: 1fr !important; } }
+
+/* 상점 격자 안의 카드가 아닌 줄(구매 추천 · 하위 탭 · 안내)은 늘 한 줄 전체 — 꾸미기 탭에서 '구매 추천'이 반 칸으로 잘리던 것(기존 버그) */
+html #root .titans-layer.page-premium .titans-shop > :not(article) { grid-column: 1 / -1 !important; }

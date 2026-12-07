@@ -183,6 +183,7 @@ import "./ui/powerDelta.css";   // 2026-12-07 전투력 A → B 알림
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
 import "./ui/equipRider.css";   // 2026-12-07 장비창 인형 탄 모습
 import "./ui/huntCombo.css";   // 2026-12-07 사냥터 탭 연타
+import "./ui/simplify.css";   // 2026-12-07 단순화 층 — 모든 화면 CSS 맨 뒤
 import { SKILL_BANNERS, SKILL_BANNER_LABEL, SKILL_BANNER_RATES, consumeSkillCopies, drawSkillCopies, skillBannerCost, skillGoldUpgradeCost, skillCardPlan, skillBannerTierRates, skillDrawRates, type SkillBanner } from "./titans/skillGacha";
 import { shoulderIconUrl } from "./ui/ShoulderIcon";
 import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
