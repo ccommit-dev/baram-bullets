@@ -19,7 +19,9 @@ import { HA, HH, HW, dressHero, fineFigure, heroFigure } from "./retro/hero.mjs"
 import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { NPCS, npcSheet } from "./retro/npcs.mjs";
-import { PARTY, partySheet } from "./retro/party.mjs";
+import { ALLY_SPECS, partySheet } from "./retro/party.mjs";
+import { RELICS, relicIcon } from "./retro/relics.mjs";
+import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
 import { CARDS, skillIcons } from "./retro/skills.mjs";
 import { KINDS as WEAPONS, badge, held, sparkle } from "./retro/weapons.mjs";
 import { scenery } from "./retro/scenery.mjs";
@@ -55,8 +57,8 @@ for (const stem of ids("titans/anim/hero").map((s) => s.replace(/^hero-/, ""))) 
 }
 for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [HW, HH] })).out, "hero-gear/" + g + ".webp");
 
-// ── 동료 ── 칸 104 × 80
-for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; if (PARTY.includes(a)) continue; m.allies[a] = await save(await fineFigure(src, { cols: 8, rows: 4, cell: [104, 80] }), "allies/" + a + ".webp"); }
+// ── 동료 ── 표(party.mjs SPECS)가 없는 동료만 저장소 그림을 줄인다(칸 104 × 80). 지금은 모두 표가 있다
+for (const a of setOf("ALLY_ANIM_SET")) { const src = join(PUB, "titans/anim/allies/" + a + ".webp"); if (!existsSync(src)) continue; if (ALLY_SPECS.includes(a)) continue; m.allies[a] = await save(await fineFigure(src, { cols: 8, rows: 4, cell: [104, 80] }), "allies/" + a + ".webp"); }
 
 // ── 몬스터 · 대장 ── 새로 그린 것은 칸 48² · 64², 나머지(탈것 · 펫 · 황금 사자)는 저장소 그림을 줄인다
 const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);   // SpriteArt FLIP_MONSTERS — 게임이 뒤집으니 오른쪽을 보게
@@ -82,8 +84,9 @@ for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
   }
 }
 
-// ── 이펙트 ── 빛이라 알파만 4단, 칸 40²
+// ── 이펙트 ── 칸 40² × 6. 타격감에 쓰는 것은 새로 그리고, 나머지(날아가는 탄 · 등급 빛)는 빛이라 알파만 4단으로 줄인다
 for (const f of ids("titans/fx")) {
+  if (HIT_FX[f]) { m.effects[f] = await save(hitFx(f), "fx/" + f + ".webp"); continue; }   // 타격 · 치명 · 베기 · 터짐은 새로 그린 도트(hitfx.mjs)
   const src = join(PUB, "titans/fx/" + f + ".webp"), w = 240, h = 40, d = new Dots(w, h);
   d.d = Buffer.from(await sharp(src).ensureAlpha().resize(w, h, { fit: "fill", kernel: "cubic" }).raw().toBuffer());
   for (let i = 0; i < d.d.length; i += 4) { const a = d.d[i + 3]; d.d[i + 3] = a < 40 ? 0 : a < 110 ? 96 : a < 190 ? 176 : 255; for (let k = 0; k < 3; k += 1) d.d[i + k] = Math.min(255, Math.round(d.d[i + k] / 32) * 32); }
@@ -121,8 +124,9 @@ const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2)
 for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
 for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + path.split("/").slice(-2).join("-"); if (!existsSync(join(OUT, to))) await png(d, path); m.files[path] = to; }
 for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
-// 자주 쓰는 동료 여덟 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
-for (const id of PARTY) m.allies[id] = await save(partySheet(id), "allies/" + id + ".webp");
+// 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
+for (const id of ALLY_SPECS) m.allies[id] = await save(partySheet(id), "allies/" + id + ".webp");
+for (const id of RELICS) await png(relicIcon(id), "titans/relics/" + id + ".png");   // 유물 67 — 줄인 그림(flat)을 새 도트로 덮는다
 for (const id of NPCS) m.npcs[id] = await save(npcSheet(id), "npcs/" + id + ".webp");
 const gear = async (d, path) => { const to = "gear/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "gear"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
 for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(held(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(held(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
