@@ -2,7 +2,7 @@ import type { GameWorld, Player } from "./types";
 import { predecode } from "../ui/predecode";
 import { footFractions } from "../ui/heroFoot";
 import { assetUrl } from "../asset";
-import { skinHeroKind } from "../skin/skinPack";
+import { skinHeroKind, skinPixelated } from "../skin/skinPack";
 import { WEAPON_ATTACK_POSE, WEAPON_GRIP } from "../ui/EquippedCharacter";
 import { weaponIconPath } from "../titans/weapons";
 import { HERO_FIG } from "../equipment/heroAnchors";
@@ -223,29 +223,35 @@ export function drawStickman(
     }
     if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __dodgeHeroSheet?: string; __dodgeFootShift?: number }).__dodgeFootShift = footShift;
     if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __dodgeHeroSheet?: string }).__dodgeHeroSheet = attackSheet ? `attack-${world.rangedWeapon}:${frame}` : usedMode;
+    // 도트 스킨 팩 (2026-12-07, 사용자: "성문방어 애니메이션 어색 · 바닥 고정") — 도트 그림을 캔버스로 돌리면 계단이 일그러지고,
+    //   쏠 때마다 몸을 들썩이던 위로 옮김(−1~−2px)이 발을 바닥에서 띄웠다. 도트면 기울임 · 들썩임을 끄고 칸 그림과 발 보정만 쓴다(쓰러짐만 돌린다).
+    //   좌표도 정수로 — 반 픽셀에 그리면 도트가 번진다
+    const pixel = skinPixelated();
+    const rot = (a: number) => { if (!pixel) ctx.rotate(a); };
     ctx.save();
-    ctx.imageSmoothingQuality = "high";   // 780px 칸을 ~150 실픽셀로 줄인다 — 기본(low)은 거칠고 흐릿했다
-    ctx.translate(p.x, p.y + p.radius);
+    ctx.imageSmoothingQuality = "high";
+    if (pixel) ctx.imageSmoothingEnabled = false;   // 780px 칸을 ~150 실픽셀로 줄인다 — 기본(low)은 거칠고 흐릿했다
+    ctx.translate(pixel ? Math.round(p.x) : p.x, pixel ? Math.round(p.y + p.radius) : p.y + p.radius);
     // 가는 쪽으로 몸이 살짝 기운다 (2026-11-06, 끌어서 이동) — 발을 축으로 최대 5도. 멈추면 바로 선다
-    if (p.anim !== "dead") ctx.rotate(Math.max(-1, Math.min(1, p.vx / 900)) * 0.09);
+    if (p.anim !== "dead") rot(Math.max(-1, Math.min(1, p.vx / 900)) * 0.09);
     // 시트마다 기준 방향이 다르다: idle 시트는 왼쪽(-1), 검격 시트는 4프레임 모두
     // 오른쪽(+1)을 본다. 일괄 -1을 곱하면 검격이 바라보는 방향과 반대로 베어진다.
     const nativeFacing = EXPEDITION_NATIVE_FACING;   // 무기 시트도 대기처럼 오른쪽을 본다 (prompt: facing right)
     ctx.scale(p.facing * nativeFacing, 1);
-    if (p.anim === "run" && !HERO_ANIM) ctx.rotate(Math.sin(p.animTime * 18) * 0.025);   // 2판은 걷기 칸이 뒤뚱거림을 갖는다
+    if (p.anim === "run" && !HERO_ANIM) rot(Math.sin(p.animTime * 18) * 0.025);   // 2판은 걷기 칸이 뒤뚱거림을 갖는다
     // 위를 바라본다 (2026-10-08, 사용자: "방어 원정에서는 위를 바라보고"): 몬스터는 위에서 내려오므로 조준 각도만큼
     // 몸이 뒤로 젖혀지고 머리가 들린다. 옆모습 원화라 완전한 뒷모습은 못 되지만 "위를 보며 쏜다"가 읽힌다
     if (p.anim !== "dead" && p.anim !== "hit") {
       const aimUp = Math.max(0, -Math.sin(world.aimAngle));
       const aimFwd = Math.cos(world.aimAngle) * p.facing;   // 바라보는 쪽이면 +, 등 뒤면 −
-      ctx.rotate(-0.2 * aimUp * (aimFwd >= 0 ? 1 : -1) - 0.08 * aimUp);   // 발을 축으로 젖힌다 — 예전 translate(0, −3px) 는 발이 바닥에서 떴다(2026-11-09)
+      rot(-0.2 * aimUp * (aimFwd >= 0 ? 1 : -1) - 0.08 * aimUp);   // 발을 축으로 젖힌다 — 예전 translate(0, −3px) 는 발이 바닥에서 떴다(2026-11-09)
     }
     if (shooting && !attackSheet) {
       // 쏘는 순간 — 당겼다 놓는 반동: 300ms 안에서 뒤로 2px → 앞으로 5px, 살짝 늘어난다
       const k = 1 - p.shootMs / SHOOT_MS;
       const rel = k < 0.3 ? 0 : Math.sin(((k - 0.3) / 0.7) * Math.PI);
-      ctx.translate(-2 * (1 - rel) + 5 * rel, -2 * rel);
-      ctx.rotate(-0.05 * Math.min(1, k / 0.3) * (1 - rel) + 0.08 * rel);   // 당길 때 뒤로 젖혔다가 놓으며 앞으로 숙인다 — 파츠도 같이 기운다
+      ctx.translate(-2 * (1 - rel) + 5 * rel, 0);   // 위로 들썩이던 −2px 는 뺐다 — 발이 떴다(2026-12-07)
+      rot(-0.05 * Math.min(1, k / 0.3) * (1 - rel) + 0.08 * rel);   // 당길 때 뒤로 젖혔다가 놓으며 앞으로 숙인다 — 파츠도 같이 기운다
       ctx.scale(1 + 0.04 * rel, 1 - 0.03 * rel);
     }
     if (p.anim === "jump" || p.anim === "fall") {
@@ -253,10 +259,10 @@ export function drawStickman(
       // 수직 속도를 그대로 포즈로 환산하면 상승→정점→낙하가 한 곡선으로 이어진다.
       // 분모 700은 기본 점프력(560)+α — 도약 직후 거의 최대 기울기가 나오는 값.
       const k = Math.max(-1, Math.min(1, p.vy / 700));
-      ctx.rotate(k * 0.075);
+      rot(k * 0.075);
       ctx.scale(1 + k * 0.05, 1 - k * 0.07);
     }
-    if (p.anim === "dash") ctx.rotate(-0.16);
+    if (p.anim === "dash") rot(-0.16);
     if (p.landingFxMs > 0 && p.onGround) {
       // 착지 스쿼시 — 링 이펙트(landingFxMs)와 같은 타이밍으로 몸도 눌렸다 펴진다.
       const s = p.landingFxMs / 180;
@@ -268,15 +274,15 @@ export function drawStickman(
       const phase = Math.min(1, p.animTime / 0.28);
       drawPhase = phase < 0.28 ? phase / 0.28 : 1;
       releasePhase = phase < 0.28 ? 0 : Math.sin(((phase - 0.28) / 0.72) * Math.PI);
-      ctx.translate(-p.facing * 3 * drawPhase + p.facing * 6 * releasePhase, -1 * releasePhase);
-      ctx.rotate(-0.07 * drawPhase * (1 - releasePhase) + 0.1 * releasePhase);
+      ctx.translate(-p.facing * 3 * drawPhase + p.facing * 6 * releasePhase, 0);
+      rot(-0.07 * drawPhase * (1 - releasePhase) + 0.1 * releasePhase);
       ctx.scale(1 + releasePhase * 0.03, 1 - releasePhase * 0.02);
     }
     // 피격 — 반투명만으로는 "맞았다"가 안 읽혔다. 맞은 쪽 반대로 몸이 젖혀졌다가 돌아오고 붉게 번쩍인다 (2026-10-01)
     if (p.anim === "hit") {
       const k = Math.max(0, 1 - p.animTime / 0.35);
       ctx.globalAlpha = 0.62 + 0.3 * (1 - k);
-      ctx.rotate(-p.facing * 0.22 * k);
+      rot(-p.facing * 0.22 * k);
       ctx.translate(-p.facing * 6 * k, 0);
       if (k > 0.4) ctx.filter = "brightness(1.6) saturate(1.4)";
     }
@@ -289,7 +295,7 @@ export function drawStickman(
       ctx.globalAlpha = 1 - 0.35 * e;
       ctx.filter = "saturate(" + (1 - 0.6 * e) + ")";
     }
-    ctx.translate(footShift, 0);   // 발 보정(대기 · 공격 칸) — 몸 · 입는 파츠가 같이 옮겨진다
+    ctx.translate(pixel ? Math.round(footShift) : footShift, 0);   // 발 보정(대기 · 공격 칸) — 몸 · 입는 파츠가 같이 옮겨진다
     if (p.dashActiveMs > 0) {
       for (let trail = 3; trail >= 1; trail--) {
         ctx.globalAlpha = 0.1 * (4 - trail);
