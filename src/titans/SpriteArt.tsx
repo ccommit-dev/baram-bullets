@@ -459,7 +459,11 @@ export function AllyArt({ id, stars = 0, attacking = false, pulse = 0, hitPulse 
         const hw = hero.width * 0.55, hx = hero.left + (hero.width - hw) / 2;
         const bw = body.width * 0.45, bx = body.left + (body.width - bw) / 2 - sortieRef.current;
         const sameRow = Math.abs(body.bottom - hero.bottom) <= fh * 0.06;
-        if (sameRow && bx + bw + dx > hx && bx < hx + hw) dy = -Math.round(fh * 0.06 + 8);
+        if (sameRow && bx + bw + dx > hx && bx < hx + hw) {
+          // 주민 구역 막기 (2026-12-07, 사용자 "npc쪽 캐릭터랑 동료 못가게") — 위로 돌면 머리(위 12% 투명 여백 제외)가 주민 줄(하늘 상자 아래 끝)을 넘을 때는 아래(앞)로 돈다
+          const up = Math.round(fh * 0.06 + 8), line = field.querySelector(".village-npc") ? field.querySelector<HTMLElement>(".titans-ground")?.getBoundingClientRect().top : undefined;
+          dy = line === undefined || body.top + body.height * 0.12 - up >= line + 2 ? -up : up;
+        }
       }
     }
     sortieRef.current = dx;

@@ -861,6 +861,43 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const id = window.setInterval(tick, 110);
     return () => window.clearInterval(id);
   }, []);
+  // 주민(NPC) 구역 막기 (2026-12-07, 사용자: "npc쪽 캐릭터랑 동료 못가게 … 라이브 반영", 산골 도트 팩의 마을 주민).
+  // 하늘 상자 아래 끝(.titans-ground 위 끝)이 주민이 서는 줄이다. 발은 늘 그 아래였지만(실측 23~103px), 전장이 낮은 화면(PC 1280×800 ·
+  // 1366×680 · 폰 360×640)이나 위쪽 깊이 만남에서 뒷줄 · 걸어 들어오는 동료의 머리가 주민 줄까지 올라가 주민 사이로 간 것처럼 보였다.
+  // 0.1초마다 사람마다 그린 몸의 머리를 재서, 주민 줄을 넘은 사람만 넘은 만큼 내린다. 그림 상자 위 투명 여백 — 동료 12%(위 충돌 분리와 같은 기준) ·
+  // 주인공은 대기 시트 여백 HERO_FIG.y0(약 31%) — 12% 로 재면 경계 아래 주인공을 넘었다고 보고 만남마다 다르게 내려 걸어 들어올 때 발이 흔들렸다(verify-walk-y 130→118).
+  // 대열 전체를 내리면 낮은 전장에선 앞줄 발이 스킬 줄에 막혀 다 못 내렸다(1280×800 머리 −36px) — 넘는 건 뒷줄 · 걸어 들어오는 사람뿐이라 그들만.
+  // 새 자리로 옮길 때(만남 깊이 · 대열이 바뀔 때)는 그리기 전에 한 번 더 맞춰(useLayoutEffect) 걷는 도중 높이가 바뀌지 않게 한다.
+  // 전장 높이 14% 까지. 주민이 없는 화면은 0(villageNpcs.css --npc-push)
+  const npcGuard = useCallback(() => {
+    const MARGIN = 2, MAX = 0.14;
+    const field = fieldRef.current;
+    if (!field) return;
+    const ground = field.querySelector<HTMLElement>(".titans-ground");
+    const on = !!ground && !!field.querySelector(".village-npc");
+    const line = on && ground ? ground.getBoundingClientRect().top + MARGIN : 0, cap = field.getBoundingClientRect().height * MAX;
+    const figs: Array<[HTMLElement | null, number]> = [[field.querySelector<HTMLElement>(".titans-hero"), HERO_FIG.y0 / 100],
+      ...[...field.querySelectorAll<HTMLElement>(".titans-allies .titan-ally-art[data-party-slot]")].map((el): [HTMLElement, number] => [el, 0.12])];
+    for (const [el, gap] of figs) {
+      if (!el) continue;
+      const cur = Number.parseFloat(el.style.getPropertyValue("--npc-push")) || 0;
+      let need = 0;
+      if (on) {
+        const r = (el.querySelector<HTMLElement>(".ally-body") ?? el).getBoundingClientRect();
+        // 달려든 몸짓(.ally-wander translate 세로)은 빼고 제자리로 잰다 — 넣으면 달려들 때마다 내린 양이 바뀌어 교전 중 동료가 오르내렸다(verify-walk-y 33px).
+        // 달려드는 길은 SpriteArt 가 주민 줄을 넘지 않게 고른다
+        const w = el.querySelector<HTMLElement>(".ally-wander"), wy = w ? Number.parseFloat((getComputedStyle(w).translate || "0px 0px").split(" ")[1] ?? "0") || 0 : 0;
+        // 지금 내려 둔 만큼(cur)을 빼고 잰 원래 머리
+        if (r.height > 0) need = Math.round(Math.max(0, Math.min(cap, line - (r.top - wy + r.height * gap - cur))));
+      }
+      if (Math.abs(need - cur) >= 1) el.style.setProperty("--npc-push", `${need}px`);
+    }
+  }, []);
+  useEffect(() => {
+    const id = window.setInterval(npcGuard, 100);
+    return () => window.clearInterval(id);
+  }, [npcGuard]);
+  useLayoutEffect(() => { npcGuard(); }, [npcGuard, encounterMotion.seq, encounterMotion.laneL, encounterMotion.laneR, encounterMotion.wide]);
   const toastTimer = useRef<number | null>(null);
   /** 동료별 누적 공격 수 — N 타마다 시그니처 기술 (allySignature.ts) */
   const allyAttackNo = useRef<Partial<Record<TitanHeroId, number>>>({});

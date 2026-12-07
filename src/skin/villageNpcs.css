@@ -21,3 +21,6 @@ html.skin-ui-dot #root .village-npc .npc-bubble button { display: block; width: 
 @media (prefers-reduced-motion: reduce) { .village-npc, .village-npc .npc-body i, .village-npc .npc-mark, .village-npc .npc-bubble { animation: none; } }
 /* 말하는 동안에는 전장 HUD 위로 */
 .village-npcs:has(.is-talking) { z-index: 60; }
+/* 주민(NPC) 구역 막기 (2026-12-07, 사용자 "npc쪽 캐릭터랑 동료 못가게") — TitansGame 이 머리가 주민 줄(하늘 상자 아래 끝)을 넘은 사람에게만 넘은 만큼 --npc-push 를 준다.
+   bottom 계산(깊이 · 원근)과 충돌 분리(translate)는 그대로 두고 음수 margin-bottom 으로만 내린다 — 주민이 없는 화면은 0 */
+.titans-field .titans-hero, .titans-field .titans-allies .titan-ally-art[data-party-slot] { margin-bottom: calc(-1 * var(--npc-push, 0px)); }
