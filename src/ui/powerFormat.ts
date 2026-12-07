@@ -62,6 +62,16 @@ export function powerValue(raw: number): number {
   return Math.max(0, raw) / POWER_UNIT;
 }
 
+/** 전투력 A → B 두 값 — 반올림하면 같아지는 작은 차이(15 → 15)는 소수 한두 자리까지 늘려 다르게 보이게 (2026-12-07) */
+export function formatPowerPair(from: number, to: number): [string, string] {
+  const a = formatPower(from), b = formatPower(to);
+  if (a !== b) return [a, b];
+  const pa = powerValue(from), pb = powerValue(to);
+  if (pb >= 10_000) return [a, b];
+  for (const d of [1, 2]) { const x = pa.toFixed(d), y = pb.toFixed(d); if (x !== y) return [x, y]; }
+  return [a, b];
+}
+
 /** 화면 글 — 1 아래는 소수 둘째 · 10 아래는 첫째 · 1만 아래는 정수(천 단위 쉼표) · 그 위는 K/M */
 export function formatPower(raw: number): string {
   const p = powerValue(raw);
