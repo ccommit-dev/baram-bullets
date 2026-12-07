@@ -40,6 +40,7 @@ writeFileSync(entry, [
   `export * as dodgeOps from "${root}/src/game/expeditionOps";`,
   `export * as towerTickets from "${root}/src/game/towerTickets";`,
   `export * as hub from "${root}/src/titans/hubCards";`,
+  `export * as riftSeal from "${root}/src/events/riftSealRules";`,
   `export * as sweep from "${root}/src/game/sweep";`,
   `export * as dayEvents from "${root}/src/game/dayEvents";`,
   `export * as talents from "${root}/src/forge/talents";`,
@@ -64,7 +65,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -1471,13 +1472,19 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p0 = { ...prog.emptyCharacterProgress(), onboardingStep: 4, towerOpen: false, towerTickets: 3, towerBestFloor: 0, dodgeBestStage: 3, enhancementMaterials: 40, expeditions: [], patronUntil: 0 };
   const ev = events.emptyEventSave();
   const cards = hub.hubCards(p0, ev, { beatBest: 0, now: Date.now() });
-  ok("허브 카드 6장 · 순서 성문→비트→성벽→균열→대장간→파견", cards.map((c) => c.id).join() === "dodge,beat,tower,rift,forge,expedition");
-  ok("빨간 점은 최대 HUB_DOT_MAX(1)개 · 잠긴 카드(성벽 미개방)엔 없다", cards.filter((c) => c.dot).length <= hub.HUB_DOT_MAX && cards.find((c) => c.id === "tower").locked && !cards.find((c) => c.id === "tower").dot);
+  ok("허브 카드 5장 · 순서 성문→비트→균열→대장간→파견 (성벽 카드는 2026-12-07 뺌)", cards.map((c) => c.id).join() === "dodge,beat,rift,forge,expedition");
+  ok("빨간 점은 최대 HUB_DOT_MAX(1)개", cards.filter((c) => c.dot).length <= hub.HUB_DOT_MAX);
   ok("카드마다 남은 횟수와 오늘 재화가 있다", cards.every((c) => c.remaining.length > 0 && c.feeds.length > 0));
   const open = hub.hubCards({ ...p0, towerOpen: true, towerTickets: 0 }, ev, {});
-  ok("성벽: 등반권 0이면 점 없음 · 남은 칸에 0/3", !open.find((c) => c.id === "tower").dot && /0\/3/.test(open.find((c) => c.id === "tower").remaining));
+  ok("성벽이 열려도 허브엔 성벽 카드가 없다", !open.some((c) => c.id === "tower"));
   const used = hub.hubCards(p0, { ...ev, riftAttempts: 3 }, {});
   ok("균열 3/3 소진이면 점 없음", !used.find((c) => c.id === "rift").dot);
+}
+// ── 균열 막기 (2026-12-07, events/riftSealRules) — 아무것도 안 해도 예전 보상(×1.0), 잘하면 최대 ×1.3 ──
+{
+  const g = riftSeal.riftGrade;
+  ok("균열 막기 등급: 0 → C ×1.0 · 7 → B · 14 → A · 20 → S ×1.3", g(0) === "C" && riftSeal.riftGradeMult("C") === 1 && g(7) === "B" && g(14) === "A" && g(20) === "S" && riftSeal.riftGradeMult("S") === 1.3);
+  ok("균열 막기: 등장 간격은 갈수록 짧고 대장 뒤엔 느려진다 · 크리티컬 최대 40%", riftSeal.riftSpawnGapMs(0) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftSpawnGapMs(15000) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftCritChance(999) === 0.4 && riftSeal.riftTapDamage(true) === 2);
 }
 // ── 성문 소탕 배율 (2026-10-13, docs/FOCUS_CAPYGO P0) ──
 {

@@ -1,5 +1,5 @@
 /**
- * 모험 허브 카드 6장 (2026-10-13, docs/FOCUS_CAPYGO P0 — 카피바라 Go! "가운데 모험 한 화면").
+ * 모험 허브 카드 5장 (2026-10-13, docs/FOCUS_CAPYGO P0 — 카피바라 Go! "가운데 모험 한 화면").
  *
  * 전부 기존 저장 상태에서 파생한다. 카드마다 ① 남은 횟수/티켓 ② 오늘 얻는 재화 ③ 빨간 점(지금 할 수 있고 오늘 안 한 것만, 최대 3개).
  * 탭하면 그 콘텐츠로 간다 — 안내가 곧 내비게이션이다(routine 과 같은 원칙).
@@ -8,9 +8,7 @@ import { chapterStageLabel } from "../game/stageLabel";
 import type { CharacterProgress } from "../progression/model";
 import { contentUnlocked, unlockInfo, type UnlockInfo } from "../progression/onboarding";
 import { dateKey, riftAttemptsFor, type EventSave } from "../events/eventSave";
-import { TOWER_DAILY_TICKETS } from "../game/towerTickets";
 import { EXPEDITION_MAX } from "./allies";
-import { qaUnlockOpen } from "../progression/qaUnlock";
 import { NAMES } from "../ui/names";
 import { ladderLockHint, ladderOpen, ladderStep, type LadderId } from "../progression/ladder";
 
@@ -52,7 +50,6 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
   const riftLeft = Math.max(0, riftMax - events.riftAttempts);
   const activeExpeditions = progress.expeditions.filter((e) => e.endsAt > now).length;
   const step = progress.onboardingStep;
-  const towerOpen = progress.towerOpen || qaUnlockOpen();   // 테스트 모드 해금 (progression/qaUnlock)
   const dodgeToday = progress.firstClearDates.dodge === today;
   const beatToday = progress.firstClearDates.beat === today;
   const forgeToday = progress.firstClearDates.forge === today;
@@ -68,11 +65,7 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
       remaining: (opts.beatBest ?? 0) > 0 ? `최고 ${(opts.beatBest ?? 0).toLocaleString()}점` : "첫 연주",
       dot: !beatToday, locked: !contentUnlocked(step, "beat"), lockHint: unlockInfo("beat", progress).hint, unlock: unlockInfo("beat", progress), go: { kind: "content", content: "beat" },
     },
-    {
-      id: "tower", label: NAMES.tower, desc: "죽을 때까지 층을 잇는 한 판 · 실패해도 등반권은 그대로", feeds: ["동료 조각", "방치 배율"],
-      remaining: towerOpen ? `등반권 ${progress.towerTickets}/${TOWER_DAILY_TICKETS} · 최고 ${progress.towerBestFloor}층` : "1장 대장을 깨면 열림",
-      dot: towerOpen && progress.towerTickets > 0, locked: !towerOpen, lockHint: unlockInfo("tower", progress).hint, unlock: unlockInfo("tower", progress), go: { kind: "content", content: "tower" },
-    },
+    // 끝없는 성벽 카드는 허브에서 뺐다 (2026-12-07 사용자: "끝없는 성벽 콘텐츠 아이콘 제거"). 성문 방어 메뉴의 '끝없는 성벽 등반' 줄과 본선 50 완료 뒤 이어 오르기는 그대로
     {
       id: "rift", label: NAMES.rift, desc: "방치 2시간치를 즉시 정산 · 요일마다 보상 축", feeds: ["은화", "강화석", "조각"],
       remaining: riftLeft > 0 ? `오늘 ${riftMax - riftLeft}/${riftMax}` : `${riftMax}/${riftMax} 완료`,

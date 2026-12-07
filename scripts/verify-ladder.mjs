@@ -39,7 +39,7 @@ ok("② 잠금 안내는 '무엇을 하면 열리나' — 층 · 얻는 것", L.
 const ev = EV.emptyEventSave ? EV.emptyEventSave() : EV.defaultEventSave?.() ?? { riftAttempts: 0, claimed: {} };
 const fresh = { ...M.emptyCharacterProgress(), onboardingStep: 4, towerOpen: true, titanBestStage: 1 };
 const low = HC.hubCards(fresh, ev, { huntBest: 1 });
-ok("③ 사냥터 1층 — 모험 카드 여섯 장 모두 잠김(계단)", low.length === 6 && low.every((c) => c.locked && /STAGE/.test(c.lockHint ?? "")), low.map((c) => `${c.id}:${c.locked}`).join(" "));
+ok("③ 사냥터 1층 — 모험 카드 다섯 장 모두 잠김(계단)", low.length === 5 && low.every((c) => c.locked && /STAGE/.test(c.lockHint ?? "")), low.map((c) => `${c.id}:${c.locked}`).join(" "));
 const high = HC.hubCards({ ...fresh, titanBestStage: 30 }, ev, { huntBest: 30 });
 ok("③ 사냥터 30층 — 계단 잠금 없음(남은 잠금은 예전 조건뿐) · 카드마다 얻는 것", high.every((c) => !(c.lockHint ?? "").includes("사냥터 STAGE")) && high.every((c) => !!c.gives), high.map((c) => `${c.id}:${c.locked}`).join(" "));
 ok("③ 빈 저장은 ladderSeen −1(옛 저장 조용히 맞춤)", M.emptyCharacterProgress().ladderSeen === -1 && M.normalizeCharacterProgress({ ladderSeen: 4 }).ladderSeen === 4, "");

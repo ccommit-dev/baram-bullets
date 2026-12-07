@@ -68,7 +68,7 @@ const seed = async () => {
 };
 const toasts = () => page.evaluate(() => [...document.querySelectorAll(".titans-toast, .settings-toast, .flash, [role=status]")].map((e) => e.textContent.trim()).filter(Boolean).join(" | "));
 const expect = { beat: ".beat-layer", forge: ".forge-layer", tower: "canvas", rift: ".event-modal" };
-for (const card of ["beat", "forge", "tower", "rift"]) {
+for (const card of ["beat", "forge", "rift"]) {   // 성벽 카드는 허브에서 뺐다(2026-12-07)
   await seed();
   await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("모험"))?.click()); await sleep(700);
   await page.evaluate((c) => document.querySelector(`.hub-card[data-card=${c}]`)?.click(), card); await sleep(400);

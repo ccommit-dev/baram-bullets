@@ -22,6 +22,8 @@ import { EquippedCharacter } from "./ui/EquippedCharacter";
 import { huntingArea } from "./titans/model";
 import { ContentIcon, type ContentIconName } from "./ui/ContentIcon";
 import { sfxRiftClaim } from "./ui/sfx";
+import { RiftSeal, type RiftBase, type RiftResult } from "./events/RiftSeal";
+import "./events/riftSeal.css";
 
 type EventTab = "daily" | "rift" | "weekly" | "journal" | "season";   // 2026-10-08: 주간 도전은 weekly 탭 안으로 (탭 6 → 5)
 
@@ -97,6 +99,9 @@ export function EventCenter({
   const [shadowLog, setShadowLog] = useState<{ id: string; win: boolean; text: string } | null>(null);
   // 화면 전환 콘텐츠 — 균열 진입은 원정대가 균열 몬스터를 쓸어 담는 연출, 랭크 시험은 그림자와의 대결 연출
   const [riftRun, setRiftRun] = useState<{ name: string; gold: number; exp: number; materials: number; shards: number; mult: number } | null>(null);
+  /** 균열 막기 한 판 (2026-12-07, events/riftSeal) — 진입 때 횟수만 쓰고, 보상은 판이 끝나 등급이 나온 뒤 준다. granted 는 두 번 주지 않게 */
+  const [riftGame, setRiftGame] = useState<{ key: number; base: RiftBase } | null>(null);
+  const riftPendingRef = useRef<{ base: RiftBase; granted: boolean } | null>(null);
   const [duel, setDuel] = useState<{ name: string; title: string; win: boolean; playerRoll: number; opponentRoll: number; bonus: number } | null>(null);
 
   useEffect(() => {
@@ -200,6 +205,24 @@ export function EventCenter({
 
   // 균열 진입은 한 줄로 (2026-10-28) — 연달아 누르면 앞 진입이 저장을 마치기 전에 다음 진입이 같은 옛 횟수(save)로 써서 한 번이 사라졌다
   //   (전체 검사 verify-retention 3번 눌러 2/8). 누른 만큼 차례로 하고, 매번 저장된 최신 횟수로 한도를 본다
+  /** 균열 막기 정산 — 등급 배율(×1.0~1.3)은 은화 · 강화석에만. EXP · 조각은 그대로 */
+  const grantRift = async (pending: { base: RiftBase; granted: boolean }, r: RiftResult) => {
+    if (pending.granted) return;
+    pending.granted = true;
+    const { base } = pending;
+    const gold = Math.floor(base.gold * r.mult), materials = Math.floor(base.materials * r.mult);
+    const titans = await loadTitansSave(userHash);
+    await updateCharacterProgress(userHash, (current) => {
+      const shards = { ...current.allyShards };
+      for (let i = 0; i < base.shards; i += 1) {
+        const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds);
+        shards[target] = (shards[target] ?? 0) + 1;
+      }
+      return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
+    });
+    onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp(current, SEASON.xp.rift)));
+    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · EXP +${base.exp.toLocaleString()} · 강화석 +${materials} · 동료 조각 +${base.shards}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
+  };
   const enterRift = () => {
     riftChainRef.current = riftChainRef.current.then(enterRiftOnce).catch(() => undefined);
     return riftChainRef.current;
@@ -218,27 +241,12 @@ export function EventCenter({
     const gold = Math.floor(riftYield.gold * rift.goldMult * eventMult * climbMult);
     const materials = Math.floor(riftYield.materials * rift.matMult * eventMult * climbMult);
     const shardCount = Math.round(rift.shards * eventMult);
-    const titans = await loadTitansSave(userHash);
-    const nextProgress = await updateCharacterProgress(userHash, (current) => {
-      const shards = { ...current.allyShards };
-      for (let i = 0; i < shardCount; i += 1) {
-        const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds);
-        shards[target] = (shards[target] ?? 0) + 1;
-      }
-      return {
-        ...current,
-        sharedCoins: current.sharedCoins + gold,
-        exp: current.exp + riftYield.exp,
-        enhancementMaterials: current.enhancementMaterials + materials,
-        allyShards: shards,
-      };
-    });
-    onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp(current, SEASON.xp.rift)));
-    void nextProgress;
-    setRiftRun({ name: rift.name, gold, exp: riftYield.exp, materials, shards: shardCount, mult: eventMult });
-    setRiftMessage(
-      `은화 +${formatGold(gold)} · EXP +${riftYield.exp.toLocaleString()} · 강화석 +${materials} · 동료 조각 +${shardCount}${event ? ` · ${event.name} ×${event.mult}` : ""}`,
-    );
+    // 앞 판이 아직 보상 전이면(연달아 진입) 그 판은 지금까지 막은 만큼 — 최소 ×1.0 — 으로 먼저 정산한다
+    const prev = riftPendingRef.current;
+    if (prev && !prev.granted) await grantRift(prev, { score: 0, grade: "C", mult: 1 });
+    const base: RiftBase = { name: rift.name, gold, exp: riftYield.exp, materials, shards: shardCount, mult: eventMult };
+    riftPendingRef.current = { base, granted: false };
+    setRiftGame({ key: Date.now(), base });
     await persist({ ...save, riftAttempts: save.riftAttempts + 1, weeklyRiftRuns: save.weeklyRiftRuns + 1 });
     // 비버 상자 (economy/chests, 2026-10-13 P2): 오늘 균열을 다 쓰면 상자 1개
     if (save.riftAttempts + 1 >= riftAttemptsFor(progress.patronUntil)) onUpdated(await updateCharacterProgress(userHash, (current) => grantChest(current)));
@@ -457,9 +465,9 @@ export function EventCenter({
               </div>
             )}
             <p>
-              균열 하나가 <b>방치 {formatDuration(RIFT_SECONDS)}</b>을 즉시 정산합니다.
+              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 두드려 막을수록 보상이 커져요(최대 ×1.3).
               <br />
-              현재 효율 {(riftYield.rate * 100).toFixed(0)}% · 배율 ×{riftYield.multiplier.toFixed(2)} 기준
+              기본 보상 = 방치 {formatDuration(RIFT_SECONDS)}치 · 현재 효율 {(riftYield.rate * 100).toFixed(0)}% · 배율 ×{riftYield.multiplier.toFixed(2)} 기준
             </p>
             <div className="rift-week" aria-label="요일 균열 일정">
               {weekdayRiftSchedule().map((slot) => (
@@ -674,6 +682,11 @@ export function EventCenter({
         <button className="cta cta-ghost" onClick={onClose}>
           닫기
         </button>
+        {riftGame && (
+          <RiftSeal key={riftGame.key} base={riftGame.base} area={huntingArea(Math.max(1, progress.titanBestStage))} party={progress.partyIds.slice(0, 3)} progress={progress}
+            onFinish={(r) => { const p = riftPendingRef.current; if (p && p.base === riftGame.base) riftChainRef.current = riftChainRef.current.then(() => grantRift(p, r)).catch(() => undefined); }}
+            onClose={() => setRiftGame(null)} />
+        )}
         {riftRun && <RiftRunOverlay run={riftRun} area={huntingArea(Math.max(1, progress.titanBestStage))} party={progress.partyIds.slice(0, 3)} progress={progress} onClose={() => setRiftRun(null)} />}
         {duel && <DuelOverlay duel={duel} progress={progress} onClose={() => setDuel(null)} />}
       </div>
