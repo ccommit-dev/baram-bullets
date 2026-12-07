@@ -1,0 +1,18 @@
+/* 장비창 인형 — 탈것을 끼우면 탄 모습 (2026-12-07). 마이페이지 탄 모습(ui/tiers.css .character-equipment-facing.is-riding)과 같은 값.
+   인형(.equip-hero .equipped-character)은 판 기준 절대 위치라(ui-polish · equipWindow.css) 감싸는 상자도 판을 꽉 채우는 절대 상자로 둔다 */
+.equip-hero .equip-rider { position: absolute; inset: 0; pointer-events: none; }
+.equip-hero .equip-rider.is-riding { scale: .78; transform-origin: 50% 96%; }
+/* 탈것 = 주인공 상자(152px) 의 두 배 정사각, 주인공 발 높이에 */
+.equip-hero .equip-rider .status-mount { position: absolute; left: 50%; bottom: calc(34px - 0.0275 * 304px); width: 304px; height: 304px; translate: -47% 0; z-index: 0; }
+.equip-hero:not(:has(.equip-stats)) .equip-rider .status-mount { bottom: calc(6px - 0.0275 * 304px); }
+.equip-hero .equip-rider .status-mount i { position: absolute; inset: 0; display: block; transform: scaleX(-1); }
+.equip-hero .equip-rider.is-riding .equipped-character { z-index: 1; translate: calc(-50% - .9% + var(--seat-dx, 0%)) calc(-16.9% + var(--seat-dy, 0%)); scale: .857; transform-origin: 47.95% 87%; }
+
+/* 탈것 크기 (2026-12-07, 사용자: "탈것 크기 어색") — 탈것이 주인공보다 작아(늑대 · 사슴이 강아지만 했다) 다리 사이에 끼어 보였다.
+   탈것 상자를 발 자리(가운데 47% · 아래 94.5%)를 축으로 --mount-scale 배 키우고, 안장이 그만큼 올라간 높이(안장 ≈ 주인공 상자 20%)만큼 주인공도 올린다.
+   사냥터(.titans-hero) · 장비창 인형(.equip-rider) · 마이페이지(.character-equipment-facing) 같은 값 */
+:root { --mount-scale: 1.32; }
+.titans-hero .hero-mount, .equip-hero .equip-rider .status-mount, .character-equipment-facing .status-mount { scale: var(--mount-scale); transform-origin: 47% 94.5%; }
+.titans-hero.has-mount .ride-rider { translate: 0 calc((1 - var(--mount-scale)) * 20%); }
+.equip-hero .equip-rider.is-riding .equipped-character { translate: calc(-50% - .9% + var(--seat-dx, 0%)) calc(-16.9% + var(--seat-dy, 0%) + (1 - var(--mount-scale)) * 20%); }
+.character-equipment-facing.is-riding .equipped-character { translate: calc(-.9% + var(--seat-dx, 0%)) calc(-16.9% + var(--seat-dy, 0%) + (1 - var(--mount-scale)) * 20%); }

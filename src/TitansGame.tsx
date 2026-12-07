@@ -176,6 +176,7 @@ import "./ui/simple-lists.css";
 import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 — 맨 뒤(ui-polish · simple-lists 의 상점 규칙을 덮는다)
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
+import "./ui/equipRider.css";   // 2026-12-07 장비창 인형 탄 모습
 import { SKILL_BANNERS, SKILL_BANNER_LABEL, SKILL_BANNER_RATES, consumeSkillCopies, drawSkillCopies, skillBannerCost, skillGoldUpgradeCost, skillCardPlan, skillBannerTierRates, skillDrawRates, type SkillBanner } from "./titans/skillGacha";
 import { shoulderIconUrl } from "./ui/ShoulderIcon";
 import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
@@ -4950,7 +4951,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 { key: "power", label: "전투력", value: formatPower(unifiedPower(character, save.heroes, save.equipmentTraining.weaponMastery)), title: "마이페이지 통합 전투력과 같은 값(화면 단위 ÷100)" },
               ]}
               onForge={() => openContent("forge")}
-              hero={<HeroFrameChar store={frameStore} mode="idle" weaponLevel={wantedLv} weaponKind={wantedWeaponKind} shoulder={equippedShoulder} character={character.activeCharacter} weaponSkin={character.equippedWeaponSkin} worn={character.equippedGear} wornLevels={character.gearSetLevels} wornRunes={resonantRunes} />}
+              // 장비창 인형도 탄 모습 (2026-12-07, 사용자: "인벤토리에 탈것 있을 때 캐릭터 모습에 반영") — 예전엔 탈것 칸에 끼워도 인형은 걸어 다니는 모습 그대로였다.
+              //   마이페이지(CharacterStatus)와 같은 방식: 탈것 그림을 아래에 깔고 주인공은 안장 자리에 앉힌다
+              hero={(() => {
+                const mid = heroRides && isMountId(character.activeMount) ? character.activeMount : null;
+                const seat = mid ? mountSeatShift(MOUNT_DEFS[mid].art) : null;
+                return (
+                  <div className={`equip-rider ${mid ? "is-riding" : ""}`} data-riding={mid ?? ""} style={seat ? ({ "--seat-dx": `${seat[0]}%`, "--seat-dy": `${seat[1]}%` } as CSSProperties) : undefined}>
+                    {mid && <div className="hero-mount status-mount" aria-hidden="true"><i style={mountAnimStyle(MOUNT_DEFS[mid].art, "idle")} /></div>}
+                    <HeroFrameChar store={frameStore} mode="idle" riding={!!mid} weaponLevel={wantedLv} weaponKind={wantedWeaponKind} shoulder={equippedShoulder} character={character.activeCharacter} weaponSkin={character.equippedWeaponSkin} worn={character.equippedGear} wornLevels={character.gearSetLevels} wornRunes={resonantRunes} />
+                  </div>
+                );
+              })()}
               footer={(slot) => (
                 <div className="equip-info">
                   {slot === "mount" ? (() => {
