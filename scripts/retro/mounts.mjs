@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { Dots, HK, fine, hex, ramp } from "./dots.mjs";
 
-const L = 76, FEET = 0.945 * L;   // 좌표 76 × 76 → 두 배 점(152²) — 주인공 칸(76 폭)과 같은 점 크기(탈것 상자는 주인공 상자의 두 배)
+const L = 76, FEET = 0.945 * L - 1.7;   // 발굽 타원 · 외곽선이 기준선 밑으로 1.7 나온다 — 그림 맨 아래 점이 칸 94.5% 에 오게(게임 .hero-mount 발 자리)   // 좌표 76 × 76 → 두 배 점(152²) — 주인공 칸(76 폭)과 같은 점 크기(탈것 상자는 주인공 상자의 두 배)
 const ride = JSON.parse(readFileSync(new URL("../../src/titans/mountRide.ts", import.meta.url), "utf8").match(/MOUNT_RIDE[^=]*= (\{.*\});/)[1]);
 const seat = JSON.parse(readFileSync(new URL("../../src/titans/mountRide.ts", import.meta.url), "utf8").match(/MOUNT_SEAT[^=]*= (\{.*\});/)[1]);
 const W = hex("#fffdf6"), INKC = hex("#1d1426");
