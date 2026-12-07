@@ -20,7 +20,8 @@ import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { NPCS, npcSheet } from "./retro/npcs.mjs";
 import { MOUNTS, mountIcon, mountSheet } from "./retro/mounts.mjs";
-import { ALLY_SPECS, partySheet } from "./retro/party.mjs";
+import { ALLY_SPECS } from "./retro/party.mjs";
+import { allyPixelSheet } from "./retro/ally-pixel.mjs";
 import { RELICS, relicIcon } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
 import { CARDS, skillIcons } from "./retro/skills.mjs";
@@ -128,7 +129,8 @@ for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + pa
 for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
 for (const id of MOUNTS) m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = await save(mountIcon(id).dots, "icons/mount-" + id.replace("mount-", "") + ".webp");   // 장비창 · 상점 아이콘
-for (const id of ALLY_SPECS) m.allies[id] = await save(partySheet(id), "allies/" + id + ".webp");
+// 동료 = 비버키우기 원본 동료를 도트로 줄인 것(scripts/retro/ally-pixel.mjs, 2026-12-07). party.mjs 는 동료 목록(ALLY_SPECS)만 쓴다
+for (const id of ALLY_SPECS) m.allies[id] = await save(await allyPixelSheet(join(PUB, "titans/anim/allies/" + id + ".webp")), "allies/" + id + ".webp");
 for (const id of RELICS) await png(relicIcon(id), "titans/relics/" + id + ".png");   // 유물 67 — 줄인 그림(flat)을 새 도트로 덮는다
 for (const id of NPCS) m.npcs[id] = await save(npcSheet(id), "npcs/" + id + ".webp");
 const gear = async (d, path) => { const to = "gear/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "gear"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
