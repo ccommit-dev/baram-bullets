@@ -347,7 +347,9 @@ const mk = () => { const w = world.createWorld(390, 700, 1); world.applyStats(w,
   ok("장 대장 스테이지는 갈수록 단단하다 (체력 10 < 20 < 30 < 40 < 50) · 장 대장 처치 수 > 같은 장 중간 보스",
     [9, 19, 29, 39, 49].every((i, k, a) => k === 0 || ST[i].monsterHp > ST[a[k - 1]].monsterHp) && [0, 1, 2, 3, 4].every((c) => ST[c * 10 + 9].bossCuts > ST[c * 10 + 4].bossCuts),
     [9, 19, 29, 39, 49].map((i) => ST[i].monsterHp + "/" + ST[i].bossCuts).join(" "));
-  ok("유도탄은 1장에 없고 장이 깊을수록 오른다", ST[0].homingChance === 0 && ST[9].homingChance === 0 && ST[10].homingChance > 0 && ST[40].homingChance > ST[10].homingChance && arrows.homingChanceFor(45) === ST[45].homingChance);
+  // 2026-12-07 소개 사다리(stages.ELITE_DEBUT) — 정예 승격은 오우거(11)와 같은 판이 아니라 14 스테이지부터. 소개 순서 전체는 verify-level-ladder
+  const E = stages.ELITE_DEBUT;
+  ok("유도탄(정예 승격)은 1장에 없고 ELITE_DEBUT 부터 · 장이 깊을수록 오른다", ST[0].homingChance === 0 && ST[9].homingChance === 0 && ST[E - 1].homingChance === 0 && ST[E].homingChance > 0 && ST[40].homingChance > ST[E].homingChance && arrows.homingChanceFor(45) === ST[45].homingChance, `${E + 1}판부터`);
   ok("표는 결정적이다 — 다시 만들어도 같은 스테이지", ST.every((x, i) => JSON.stringify(stages.buildStage(i)) === JSON.stringify(x)));
   ok("장 대장을 깨면 사냥터 지역이 열린다 (10 → 2 · 20 → 3 · 30 → 4 · 40 → 5) · 다른 스테이지는 열지 않는다",
     stages.areaOpenedByClear(9) === 2 && stages.areaOpenedByClear(19) === 3 && stages.areaOpenedByClear(29) === 4 && stages.areaOpenedByClear(39) === 5 && stages.areaOpenedByClear(3) === 0 && stages.areaOpenedByClear(14) === 0);

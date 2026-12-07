@@ -5,7 +5,7 @@ import { getStage } from "./stages";
 import { ELEMENT_COLOR, ELEMENT_LABEL, SKILL_BY_ID, type Element } from "./skills";
 import { weakSkillFor } from "./skillShots";
 import { drawWoodArrow } from "./arrowArt";
-import { BARRIER_BREACH_MS, barrierRx, barrierY, barrierYAt, bossSize } from "./arrows";
+import { BARRIER_BREACH_MS, TUNING, barrierRx, barrierY, barrierYAt, bossSize, wardenGuardOf } from "./arrows";
 import type { Arrow, GameWorld } from "./types";
 import { assetUrl } from "../asset";
 import { skinTable } from "../skin/skinPack";
@@ -478,6 +478,50 @@ function drawWeakMarks(ctx: CanvasRenderingContext2D, world: GameWorld): void {
   }
 }
 
+/**
+ * 결계 정예 (2026-12-07, 5장 새 움직임) — 정예 둘레의 보랏빛 결계와, 그 안에서 지켜지는 바위의 작은 고리.
+ * "이 괴물이 곁의 바위를 지킨다 → 먼저 잡아라"를 그림으로 읽게 한다(판정은 arrows.wardenGuardOf)
+ */
+function drawWardens(ctx: CanvasRenderingContext2D, world: GameWorld): void {
+  const t = (typeof performance !== "undefined" ? performance.now() : 0) * 0.001;
+  let any = false;
+  for (const w of world.arrows) {
+    if (!w.active || !w.warden || w.warningMs > 0) continue;
+    any = true;
+    ctx.save();
+    const r = TUNING.wardenRadius;
+    const g = ctx.createRadialGradient(w.x, w.y, r * 0.3, w.x, w.y, r);
+    g.addColorStop(0, "rgba(167,139,250,0)"); g.addColorStop(1, "rgba(167,139,250,.16)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(196,181,253,.7)"; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 18;
+    ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  if (!any) return;
+  for (const a of world.arrows) {
+    if (!a.active || a.warningMs > 0 || wardenGuardOf(world, a) >= 1) continue;
+    const s = monsterSize(a) * 0.5;
+    ctx.save();
+    ctx.strokeStyle = "rgba(196,181,253,.85)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k += 1) { const ang = Math.PI / 6 + k * Math.PI / 3; const x = a.x + Math.cos(ang) * s, y = a.y + Math.sin(ang) * s; if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** 멈칫 낙석이 멈춰 있는 동안 — 붉은 고리가 조여 들고 "!" 가 깜박인다(곧 빠르게 떨어진다). 멈춘 사이가 부술 틈 */
+function drawHangCue(ctx: CanvasRenderingContext2D, a: Arrow, size: number, t: number): void {
+  if (a.hangMs <= 0) return;
+  const left = Math.max(0, Math.min(1, a.hangMs / TUNING.hangMs));
+  ctx.save();
+  ctx.strokeStyle = "#fb3f5c"; ctx.lineWidth = 3; ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 18);
+  ctx.beginPath(); ctx.arc(a.x, a.y, size * (0.45 + 0.4 * left), 0, Math.PI * 2); ctx.stroke();
+  ctx.globalAlpha = 1; ctx.fillStyle = "#fb3f5c"; ctx.font = "800 16px Sunflower, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("!", a.x, a.y - size * 0.6);
+  ctx.restore();
+}
+
 function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow): void {
   if (a.reflected) return;   // 되쏘기는 없다 — 호환용 플래그
   const cos = Math.cos(a.angle);
@@ -528,7 +572,7 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow): void {
     ctx.setLineDash([]);
     ctx.fillStyle = warningColor;
     ctx.font = "700 11px Sunflower, sans-serif";
-    const warningText = a.fromBoss ? (a.smallOrb ? "정예 사격" : "대장 사격") : a.telegraph === "homing" ? "정예" : a.telegraph === "sniper" ? "돌진" : a.telegraph === "blast" ? "폭발" : a.telegraph === "charge" ? "측면 돌진" : a.telegraph === "aerial" ? "낙하" : a.telegraph === "dash" ? "돌파" : "떼";
+    const warningText = a.fromBoss ? (a.smallOrb ? "정예 사격" : "대장 사격") : a.warden ? "결계 정예" : a.telegraph === "homing" ? "정예" : a.telegraph === "sniper" ? "돌진" : a.telegraph === "blast" ? "폭발" : a.telegraph === "charge" ? "멈칫 낙석" : a.telegraph === "aerial" ? "낙하" : a.telegraph === "dash" ? "돌파" : "떼";
     // 위는 상단 버튼·HUD 글자(왼쪽 열이 더 길다)·일섬 게이지, 아래는 스킬 슬롯·조작 버튼이 덮는다 — 그 사이에만 쓴다
     const lx = Math.max(8, Math.min(ctx.canvas.clientWidth - 76, a.x));
     const top = labelBounds.top + (lx < labelBounds.leftColumn ? labelBounds.leftExtra : 0);
@@ -554,9 +598,17 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow): void {
     return;
   }
   // ── 낙석 (rockArt.ts, 2026-11-13) — 일반 다섯 종류는 그 장 재질 바위. 판정 · 체력은 그대로, 그림만
-  if (isRock(a) && drawRock(ctx, a, monsterSize(a), frameChapter, sprite, performance.now() * 0.001)) {
-    if (a.kind === "explosive") drawBlastRing(ctx, a, monsterSize(a), performance.now() * 0.001);
-    return;
+  if (isRock(a)) {
+    // 멈칫 낙석은 멈춘 동안 바르르 떤다(그림만)
+    const nowS = performance.now() * 0.001, shake = a.hangMs > 0 ? Math.sin(nowS * 70) * 2.2 : 0;
+    if (shake) { ctx.save(); ctx.translate(shake, 0); }
+    const drawn = drawRock(ctx, a, monsterSize(a), frameChapter, sprite, nowS);
+    if (shake) ctx.restore();
+    if (drawn) {
+      if (a.kind === "explosive") drawBlastRing(ctx, a, monsterSize(a), nowS);
+      drawHangCue(ctx, a, monsterSize(a), nowS);
+      return;
+    }
   }
   // ── 몬스터 몸 ──
   const img = monsterImg(a, a.hitFlashMs > 0 ? "hit" : "idle");
@@ -606,6 +658,7 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow): void {
   }
   ctx.restore();
   if (a.kind === "explosive") drawBlastRing(ctx, a, size, t);
+  drawHangCue(ctx, a, size, t);
   void tx; void ty;
 }
 
@@ -1039,6 +1092,7 @@ function drawFrameInner(ctx: CanvasRenderingContext2D, world: GameWorld): void {
   for (let i = 0; i < arrows.length; i++) {
     if (arrows[i].active) drawArrow(ctx, arrows[i]);
   }
+  drawWardens(ctx, world);
   drawWeakMarks(ctx, world);
 
   // 베기 파편 — 두 토막·불꽃·검광. 화살 뒤, 드롭 앞

@@ -2,7 +2,7 @@ import type { Arrow, GameWorld, RunMods } from "./types";
 import { EVO, evoCooldownMul } from "./evolutions";
 import { SUPPORT_BEHIND, SUPPORT_COOLDOWN_SEC } from "./supportAlly";
 import { PRIMED_COOLDOWN_MUL } from "./expeditionOps";
-import { cutArrow, pushSlashFx, TUNING } from "./arrows";
+import { cutArrow, pushSlashFx, TUNING, wardenGuardOf } from "./arrows";
 import { gainRunXp } from "./world";
 import { DODGE_WEAK_EXTRA_POWER } from "./bossWeak";
 import { SHOOT_MS } from "./player";
@@ -284,7 +284,8 @@ function hit(world: GameWorld, a: Arrow, element: Element, power: number, damage
   if (!a.boss) {
     // 체력 — 처음 맞을 때 그 스테이지 값으로 채운다. 상성이면 피해 ×1.5
     if (a.maxHp <= 0) { a.maxHp = arrowHpFor(world.stageIndex); a.hp = a.maxHp; }
-    a.hp -= damage * aff.mul * world.runMods.damageMul;
+    // 결계 정예 곁의 바위는 덜 깎인다(2026-12-07, 5장 — 정예를 먼저 잡게)
+    a.hp -= damage * aff.mul * world.runMods.damageMul * wardenGuardOf(world, a);
     if (a.hp > 0.001) {
       // 안 부서졌다 — 번쩍이고 파편 조금. 체력 눈금이 남은 양을 보여 준다
       if (quiet) { if (a.hitFlashMs <= 0) a.hitFlashMs = 140; return false; }

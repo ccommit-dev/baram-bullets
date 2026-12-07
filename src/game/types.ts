@@ -123,6 +123,15 @@ export type Arrow = {
   bossMaxCuts: number;
   /** 대장이 화면 위 밖에서 내려오는 중 — 자리를 잡기 전엔 맞지 않는다(내려오다 격파되면 마력탄을 한 번도 못 쏜다, 2026-10-02) */
   bossEntering: boolean;
+  /**
+   * 멈칫 낙석 (2026-12-07, 4장 새 움직임 — 소개 사다리 stages.PATTERN_DEBUT) — 이 높이(hangY)에 닿으면 멈춰 흔들리다(hangMs, 월드 ms)
+   * dropVy 로 내리꽂힌다. 멈춘 사이가 부술 틈이다. hangY 0 이면 없음
+   */
+  hangY: number;
+  hangMs: number;
+  dropVy: number;
+  /** 결계 정예 (2026-12-07, 5장 새 움직임) — 살아 있는 동안 곁(TUNING.wardenRadius)의 바위가 받는 피해를 줄인다. 먼저 잡아야 한다 */
+  warden: boolean;
 };
 
 export type SlashHitFx = {
@@ -180,6 +189,8 @@ export type ArrowPatternKind =
   | "fan"
   | "ricochet"
   | "explosive"
+  | "hang"
+  | "warden"
   | "rest";
 
 export type ArrowPattern = {

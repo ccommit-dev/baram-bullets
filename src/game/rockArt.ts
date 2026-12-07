@@ -78,7 +78,8 @@ export function drawRock(ctx: CanvasRenderingContext2D, a: Arrow, size: number, 
   const box = size * (256 / 240);   // 칸 256 안에 바위 240(여백 8씩) — 바위의 긴 변 = size
   // 회전 — 굴러 내려온다(위치로 정해 프레임과 무관). 뾰족 바위는 날아가는 쪽을 찌른다
   const dir = a.vx < -1 ? -1 : 1;
-  let rot = shape === "shard" ? Math.atan2(a.vy, a.vx) - Math.PI / 2 : ((a.y + a.x * 0.35) / Math.max(20, size)) * 1.1 * dir;
+  // 멈칫 낙석(2026-12-07)이 멈춘 동안은 속도가 0 이라 각도가 가로로 돌았다 — 아래를 찌른 채로 둔다
+  let rot = shape === "shard" ? (a.hangMs > 0 ? 0 : Math.atan2(a.vy, a.vx) - Math.PI / 2) : ((a.y + a.x * 0.35) / Math.max(20, size)) * 1.1 * dir;
   let press = 1, jitter = 0;
   if (a.atBarrier) {   // 방어막에 붙어 갈린다 — 좌우로 비비며 눌린다
     const g = Math.sin(t * 16 + a.x * 0.2);

@@ -1,4 +1,4 @@
-import { getStage } from "./stages";
+import { ELITE_SHOT_DEBUT, getStage } from "./stages";
 import { BASIC_SHOT_COOLDOWN, gaugeGainMul } from "./skills";
 import { bossCutsFor, gainRunXp } from "./world";
 import { bossPatternFor } from "./bossPatterns";
@@ -63,6 +63,10 @@ export function createArrowPool(size = POOL_SIZE): Arrow[] {
       atBarrier: false,
       barrierHitMs: 0,
       barrierVy: 0,
+      hangY: 0,
+      hangMs: 0,
+      dropVy: 0,
+      warden: false,
     };
   }
   return pool;
@@ -100,7 +104,13 @@ export const TUNING = {
   monsterShotMs: 2600,      // 한 마리가 쏘는 주기 — 정예가 드물어(장당 3~7%) 판당 2발 안팎. 2초면 48스테이지 기대 성장 계정이 한 판 진다(verify-content)
   monsterShotSpeed: 150,    // 탄 속도(px/s) — 대장 마력탄(170+)보다 느려 보고 쏠 틈이 있다
   monsterOrbDmg: 3,         // 방어막에 맞으면
-  monsterShotFromStage: 10, // 0부터 센 스테이지 — 11스테이지(2장)부터. 정예가 2장부터 나온다(stages.ts homingChance)
+  monsterShotFromStage: ELITE_SHOT_DEBUT, // 0부터 센 스테이지 — 18스테이지부터(2026-12-07 소개 사다리: 11 오우거 · 14 정예 승격 · 18 정예 사격을 띄워 연다, stages.ts)
+  // 멈칫 낙석 (2026-12-07, 4장) — 내려오다 높이 35~55% 에서 멈춰(월드 ms, 실제는 pace 로 3배) 흔들리다 이 배수로 내리꽂힌다
+  hangMs: 800,
+  hangDropMul: 2.4,          // 3 이면 35 · 39판(용암 중간 보스 · 정예 혼성)을 기대 성장 계정이 1~2/5 (2026-12-07 시뮬)
+  // 결계 정예 (2026-12-07, 5장) — 반지름(px) 안의 바위(정예 · 대장 · 탄 제외)는 받는 피해가 이 배수
+  wardenRadius: 96,
+  wardenGuard: 0.4,
   /** @deprecated 스테이지 표(stages.ts spawnScale)로 옮겼다 — 시뮬 스윕이 덮어쓰는 이름만 남긴다 */
   stageSpawnScale: [1, 1, 1, 1] as number[],   // 스테이지별 생성 간격 배수 — 1 보다 크면 드물게. S1·S2 는 촘촘히(방어막이 실제로 깎이게), S3 은 비룡·폭발이 세서 드물게 (스윕 2026-10-02)
   basicCooldown: BASIC_SHOT_COOLDOWN,
@@ -259,6 +269,25 @@ function activate(
   arrow.bossCutsLeft = 0;
   arrow.bossMaxCuts = 0;
   arrow.bossEntering = false;
+  arrow.hangY = 0;
+  arrow.hangMs = 0;
+  arrow.dropVy = 0;
+  arrow.warden = false;
+}
+
+/**
+ * 결계 정예가 지키는 바위인가 — 지키면 받는 피해 배수(TUNING.wardenGuard), 아니면 1 (2026-12-07, 5장 새 움직임).
+ * 정예 · 대장 · 대장 탄은 지키지 않는다. 결계 정예를 먼저 잡게 하는 우선순위 도전이다(무기는 가장 가까운 적을 겨눈다 → 정예 밑으로 가야 한다)
+ */
+export function wardenGuardOf(world: Pick<GameWorld, "arrows">, a: Arrow): number {
+  if (a.warden || a.boss || a.fromBoss || a.kind === "homing") return 1;
+  const r2 = TUNING.wardenRadius * TUNING.wardenRadius;
+  for (const w of world.arrows) {
+    if (!w.active || !w.warden || w.warningMs > 0) continue;
+    const dx = w.x - a.x, dy = w.y - a.y;
+    if (dx * dx + dy * dy <= r2) return TUNING.wardenGuard;
+  }
+  return 1;
 }
 
 function activePattern(world: GameWorld): ArrowPattern | null {
@@ -370,6 +399,28 @@ function spawnFromPattern(world: GameWorld, pattern: ArrowPattern): void {
       activate(arrow, originX, entryY, 0, speed * 0.86, "explosive", 560);
       break;
     }
+    case "hang": {
+      // 멈칫 낙석 (2026-12-07, 4장) — 뾰족 바위가 높이 35~55% 에서 멈춰 흔들리다 빠르게(hangDropMul) 내리꽂힌다. 1자 하강은 그대로(가로 속도 없음)
+      activate(arrow, minX + Math.random() * spanX, entryY, 0, speed * 0.9, "aimed", 620);
+      arrow.kind = "aimed"; arrow.telegraph = "charge"; arrow.hitRadius = HIT_R;   // 정예 승격 없이 바위로
+      const by = barrierYAt(world, arrow.x);
+      arrow.hangY = entryY + (by - entryY) * (0.35 + Math.random() * 0.2);
+      break;
+    }
+    case "warden": {
+      // 결계 정예 (2026-12-07, 5장) — 둘까지 느리게 내려오며 곁의 바위를 지킨다. 나머지 생성은 그 곁으로 내려오는 바위(호위)
+      const live = world.arrows.filter((a) => a.active && a.warden);
+      if (live.length < 2 && Math.random() < 0.34) {
+        activate(arrow, minX + spanX * (0.15 + Math.random() * 0.7), entryY, 0, speed * 0.7, "homing", 800);
+        arrow.kind = "homing"; arrow.telegraph = "homing"; arrow.hitRadius = HIT_R + 1;
+        arrow.warden = true;
+      } else {
+        const near = live.length ? live[Math.floor(Math.random() * live.length)].x : minX + Math.random() * spanX;
+        activate(arrow, Math.max(minX, Math.min(maxX, near + (Math.random() - 0.5) * 90)), entryY, 0, speed, "normal", 420);
+        arrow.kind = "normal"; arrow.telegraph = "aerial"; arrow.hitRadius = HIT_R;
+      }
+      break;
+    }
   }
 }
 
@@ -439,6 +490,10 @@ function configureSplitFragment(
   arrow.bossCutsLeft = 0;
   arrow.bossMaxCuts = 0;
   arrow.bossEntering = false;
+  arrow.hangY = 0;
+  arrow.hangMs = 0;
+  arrow.dropVy = 0;
+  arrow.warden = false;
 }
 
 function pushDebris(world: GameWorld, kind: "tip" | "tail" | "spark" | "streak", x: number, y: number, vx: number, vy: number, angle: number, len: number, lifeMs: number, color: string): void {
@@ -896,7 +951,7 @@ export function updateArrows(world: GameWorld, dtSec: number): number {
     }
     // 정예 사격 (2026-11-11, 탕탕에이스 비교표 2번) — 정예(homing) 몬스터가 화면 가운데쯤에서 주기마다 작은 탄을 방어막에 쏜다.
     // 쏘아 맞히면 한 방에 부서진다(보급 · 런 XP). 웨이브 중에도 "피할지 쏠지" 고를 거리 — 자동 사격은 조준 탄을 먼저 노려 몬스터에 쏠 화살을 나눠 쓴다
-    if (!a.boss && !a.fromBoss && a.splitLevel === 0 && a.kind === "homing" && a.warningMs <= 0 && !a.atBarrier && (world.stageIndex ?? 0) >= TUNING.monsterShotFromStage) {
+    if (!a.boss && !a.fromBoss && a.splitLevel === 0 && a.kind === "homing" && !a.warden && a.warningMs <= 0 && !a.atBarrier && (world.stageIndex ?? 0) >= TUNING.monsterShotFromStage) {
       const by = barrierYAt(world, a.x);
       if (a.y > world.safeTop + 30 && a.y < by - 140) {
         a.shotMs += dtSec * 1000;
@@ -925,6 +980,18 @@ export function updateArrows(world: GameWorld, dtSec: number): number {
       const speed = Math.hypot(a.vx, a.vy);
       a.vx = Math.cos(current + turn) * speed;
       a.vy = Math.sin(current + turn) * speed;
+    }
+
+    // 멈칫 낙석 (2026-12-07, 4장) — 높이(hangY)에 닿으면 멈춰 흔들리다(hangMs) hangDropMul 배로 내리꽂힌다. 멈춘 사이가 부술 틈
+    if (a.hangY > 0 && !a.atBarrier) {
+      if (a.hangMs > 0) {
+        a.hangMs = Math.max(0, a.hangMs - dtSec * 1000 * mul);
+        if (a.hangMs <= 0) { a.vy = a.dropVy; a.hangY = 0; } else a.vy = 0;
+      } else if (a.vy > 0 && a.y >= a.hangY) {
+        a.dropVy = a.vy * TUNING.hangDropMul;
+        a.vy = 0; a.y = a.hangY;
+        a.hangMs = TUNING.hangMs;
+      }
     }
 
     a.x += a.vx * mul * dtSec;

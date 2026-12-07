@@ -47,6 +47,22 @@ function pickCard(cards) {
   return [...cards].sort((x, y) => score(y) - score(x))[0];
 }
 
+/**
+ * 봇 실력 셋 (2026-12-07, 사용자: 레벨 디자인을 "AI로 프로토타입까진 쉬웠습니다" 영상 기준으로 — 밸런스 봇을 초보·보통·숙련으로 나눠
+ * 같은 판을 돌린다). 실력은 숫자로 못 재니 사람이 다르게 하는 것 셋만 바꾼다:
+ *   look    얼마나 앞을 보고 피하나(초) · margin 얼마나 넉넉히 비키나(px)
+ *   reactMs 판단을 몇 ms 마다 다시 하나(그 사이엔 누르던 방향을 그대로) · card 레벨업 카드를 고르는 법
+ * 보통 = 예전 봇 그대로(기본값) — verify-content · 주간 시뮬 숫자가 바뀌지 않는다
+ */
+export const SKILL_TIERS = {
+  novice: { label: "초보", look: 0.5, margin: 22, reactMs: 230, card: "random" },
+  normal: { label: "보통", look: 0.9, margin: 34, reactMs: 0, card: "best" },
+  expert: { label: "숙련", look: 1.3, margin: 42, reactMs: 0, card: "best", seek: true },
+};
+
+/** 종류별 방어막 피해(arrows.ts 와 같은 순서) — 숙련 봇이 먼저 잡을 몬스터를 고르는 무게 */
+const BARRIER_W = { explosive: 14, ricochet: 9, homing: 8, aimed: 7 };
+
 /** 봇의 한 프레임 입력 — 좌우 이동만. 떨어질 자리를 비키고, 안전하면 가운데로 */
 function botInput(w, p, inp, opts) {
   const look = opts.look ?? 0.9, margin = opts.margin ?? 34;
@@ -63,6 +79,20 @@ function botInput(w, p, inp, opts) {
     dangers.push({ x, t: Math.max(0.05, t), r: margin + (a.boss ? 24 : a.kind === "explosive" ? 30 : 0) + (a.hitRadius ?? 6) });
   }
   inp.left = false; inp.right = false; inp.jumpPressed = false; inp.slowPressed = false; inp.dashPressed = false;
+  if (opts.seek) {
+    // 숙련 — 무기는 가장 가까운 몬스터를 겨누므로, 방어막에 먼저 · 세게 닿을 몬스터 밑으로 가서 그것부터 잡게 한다
+    let goal = null, top = 0;
+    for (const a of w.arrows) {
+      if (!a.active || a.reflected || a.boss || a.fromBoss || a.atBarrier || (a.vy <= 1 && !(a.hangMs > 0))) continue;
+      const left = AR.barrierYAt(w, a.x) - a.y;
+      if (left < 0) continue;
+      // 결계 정예는 곁의 바위를 지키니 가장 먼저 · 멈칫 낙석은 멈춘 사이가 기회(남은 멈춤 + 세 배 낙하로 닿는 시간)
+      const eta = a.hangMs > 0 ? a.hangMs / 1000 + left / Math.max(1, a.dropVy) : left / a.vy;
+      const threat = (a.warden ? 30 : BARRIER_W[a.kind] ?? 5) / Math.max(0.25, eta);
+      if (threat > top) { top = threat; goal = a.x; }
+    }
+    if (goal !== null) { const x = Math.max(minX, Math.min(maxX, goal)); if (x > p.x + 6) inp.right = true; else if (x < p.x - 6) inp.left = true; return; }
+  }
   const danger = (x) => dangers.reduce((s, d) => s + (Math.abs(x - d.x) < d.r ? (d.r - Math.abs(x - d.x)) / d.t : 0), 0);
   const here = danger(p.x);
   if (here <= 0) {
@@ -151,11 +181,19 @@ export function simulateStage(stageIndex, seed, opts = {}) {
   const p = w.player;
   // 정예 사격 집계 (2026-11-11) — 쏜 탄 · 방어막에 맞은 탄(사라질 때 방어막 띠 근처였으면)
   const orbs = new Set(); let eliteShots = 0, eliteHits = 0;
+  const tier = SKILL_TIERS[opts.skill ?? "normal"] ?? SKILL_TIERS.normal;
+  const bot = { ...opts, look: opts.look ?? tier.look, margin: opts.margin ?? tier.margin, seek: opts.seek ?? tier.seek ?? false };
+  const reactFrames = Math.max(1, Math.round(tier.reactMs / 1000 * 60));
   while (frames < totalFrames) {
     frames += 1;
-    botInput(w, p, inp, opts);
+    if (reactFrames === 1 || frames % reactFrames === 1) botInput(w, p, inp, bot);
     const ev = W.updateWorld(w, dt, true, inp);
-    if (w.levelUps > 0) { w.levelUps = 0; const card = pickCard(P.pickPerks(w, () => ((perkSeed += 0.37) % 1))); if (card) P.applyPerk(w, card.id); }
+    if (w.levelUps > 0) {
+      w.levelUps = 0;
+      const cards = P.pickPerks(w, () => ((perkSeed += 0.37) % 1));
+      const card = tier.card === "random" ? cards[Math.floor(((perkSeed += 0.53) % 1) * cards.length)] : pickCard(cards);
+      if (card) P.applyPerk(w, card.id);
+    }
     if (w.barrierMaxHp > 0) minRatio = Math.min(minRatio, w.barrierHp / w.barrierMaxHp);
     maxActive = Math.max(maxActive, w.arrows.reduce((n, a) => n + (a.active ? 1 : 0), 0));
     for (const a of w.arrows) if (a.active && a.smallOrb && !orbs.has(a)) { orbs.add(a); eliteShots += 1; }
@@ -176,9 +214,9 @@ export function simulateStage(stageIndex, seed, opts = {}) {
   };
 }
 
-/** 시드 n 개 — 클리어 수 · 방어막 최저 평균(%) */
-export function stageGate(stageIndex, profile, seeds = 5) {
-  const runs = Array.from({ length: seeds }, (_, i) => simulateStage(stageIndex, (i + 1) * 7919 + stageIndex * 31, { profile }));
+/** 시드 n 개 — 클리어 수 · 방어막 최저 평균(%). skill = SKILL_TIERS 키(기본 보통) */
+export function stageGate(stageIndex, profile, seeds = 5, skill = "normal") {
+  const runs = Array.from({ length: seeds }, (_, i) => simulateStage(stageIndex, (i + 1) * 7919 + stageIndex * 31, { profile, skill }));
   return {
     clear: runs.filter((r) => r.clear).length,
     minPct: Math.round(runs.reduce((s, r) => s + r.barrierMinRatio, 0) / runs.length * 100),
@@ -200,11 +238,33 @@ export function checkpointCurve(seeds = 5, lag = 8) {
   });
 }
 
+/**
+ * 실력 셋 × 체크포인트 — 기대 성장으로 들어간 초보 · 보통 · 숙련의 클리어/5 · 방어막 최저.
+ * 영상의 두 질문 중 첫째("기대치 그대로 그 판에 넣었을 때 깨지는가")를 실력별로 본다. stagesList 를 주면 그 판들만
+ */
+export function tierCurve(seeds = 5, stagesList = CHECKPOINTS) {
+  return stagesList.map((s) => {
+    const prof = profileFor(s);
+    const row = { stage: s, name: stages.STAGES[s]?.name ?? `성벽 ${s}` };
+    for (const k of Object.keys(SKILL_TIERS)) { const g = stageGate(s, prof, seeds, k); row[k] = g.clear; row[`${k}Min`] = g.minPct; }
+    return row;
+  });
+}
+
 /** 주간 시뮬(dodge-week-sim)이 쓰는 모듈 묶음 — 번들에서 꺼낸 실제 소스 */
 export const api = { SK, CH, W, shop, P, stages, AR, I, SS, SA };
 
 const isMain = !!process.argv[1] && process.argv[1].endsWith("dodge-sim.mjs");
-if (isMain) {
+if (isMain && process.argv.includes("--tiers")) {
+  // node scripts/dodge-sim.mjs --tiers [--all] [--json] — --all 이면 1~50 전부
+  const rows = tierCurve(Number(process.env.SEEDS ?? 5), process.argv.includes("--all") ? Array.from({ length: 50 }, (_, i) => i) : CHECKPOINTS);
+  if (process.argv.includes("--json")) console.log(JSON.stringify(rows));
+  else {
+    console.log("| 스테이지 | 이름 | 초보 | 보통 | 숙련 | 방어막 최저 초보/보통/숙련 |");
+    console.log("|---|---|---|---|---|---|");
+    for (const r of rows) console.log(`| ${r.stage + 1} | ${r.name} | ${r.novice} | ${r.normal} | ${r.expert} | ${r.noviceMin}% / ${r.normalMin}% / ${r.expertMin}% |`);
+  }
+} else if (isMain) {
   const rows = checkpointCurve();
   if (process.argv.includes("--json")) console.log(JSON.stringify(rows));
   else {

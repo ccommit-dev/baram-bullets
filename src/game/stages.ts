@@ -1,4 +1,4 @@
-import { skinTable } from "../skin/skinPack";
+import { skinTable, skinText } from "../skin/skinPack";
 import { silverFromOld } from "../economy/units";
 import { qaUnlockOpen } from "../progression/qaUnlock";
 import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./types";
@@ -17,7 +17,9 @@ import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./
  */
 
 /** 웨이브 배너용 패턴 이름 (HUD "WAVE n · 조준 사격") */
-export const PATTERN_LABEL: Record<string, string> = skinTable<Record<string, string>>({ rain: "슬라임 떼", aimed: "늑대 돌진", cross: "교차 습격", fan: "고블린 떼", side: "측면 기습", ricochet: "오우거 돌진", sweep: "휩쓸기", explosive: "비룡 습격", burst: "연속 습격" });
+export const PATTERN_LABEL: Record<string, string> = skinTable<Record<string, string>>({ rain: "슬라임 떼", aimed: "늑대 돌진", cross: "교차 습격", fan: "고블린 떼", side: "측면 기습", ricochet: "오우거 돌진", sweep: "휩쓸기", explosive: "비룡 습격", burst: "연속 습격", hang: "멈칫 낙석", warden: "결계 정예" });
+/** 처음 나오는 판의 소개에 붙는 대응법 한 줄 — 새 움직임은 무엇을 해야 하는지까지 알려 준다(2026-12-07) */
+export const PATTERN_TIP: Record<string, string> = skinTable<Record<string, string>>({ hang: "중간에 멈춘 사이에 부숴라 — 놓치면 빠르게 떨어진다", warden: "곁의 바위를 단단하게 한다 — 그 밑으로 가서 먼저 잡아라" });
 
 /** 스테이지의 패턴 구간 = 웨이브. 경과 시간으로 현재 웨이브(1부터)와 총 수를 돌려준다 (HUD "WAVE n/N", 보스는 별도) */
 export function waveAt(stage: Pick<StageDef, "patterns">, elapsedMs: number): { index: number; count: number } {
@@ -68,13 +70,13 @@ export const CHAPTERS: ChapterDef[] = skinTable<ChapterDef[]>([
     midboss: { name: "폐허의 가면 정령", art: "ruin-sentinel" }, branchNames: { treasure: "왕실 보물고", elite: ["무너진 지하 회랑", "미궁의 문"], secret: "광폭 토끼의 굴" }, secretBoss: { name: "광폭 토끼", art: "minotaur" },
   },
   {
-    name: "용암 협곡", debut: ["burst", "explosive"], pool: ["side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "화염 비룡",
+    name: "용암 협곡", debut: ["hang"], pool: ["side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "화염 비룡",
     names: ["붉은 협곡 입구", "화염 떼", "비룡 둥지", "용암 정예", "화산 감시탑", "용암 돌진로", "협곡 협공", "분화구 포위전", "비룡 편대", "화염 비룡의 분화구"],
     hint: "모든 몬스터가 빨라진다 — 장착 무기 넷을 고르게 세워라",
     midboss: { name: "용암 해파리", art: "magma-golem" }, branchNames: { treasure: "흑요석 광맥", elite: ["끓는 용암 다리", "유황 계곡"], secret: "마신의 제단" }, secretBoss: { name: "화염 마신", art: "fire-demon" },
   },
   {
-    name: "심연의 성", debut: ["aimed", "ricochet"], pool: ["rain", "side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "심연의 타이탄",
+    name: "심연의 성", debut: ["warden", "hang"], pool: ["rain", "side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "심연의 타이탄",
     names: ["심연의 문", "어둠의 떼", "검은 성문 탈출", "심연 정예", "공허의 파수꾼", "심연 돌진로", "성채 협공", "심연 포위전", "종말의 전위대", "심연의 타이탄"],
     hint: "가장 깊은 곳 — 대장간 강화와 스킬 무기 레벨이 모두 필요하다",
     midboss: { name: "공허의 물고기", art: "void-lich" }, branchNames: { treasure: "잊힌 왕의 금고", elite: ["뼈의 계단", "망령의 회랑"], secret: "심해 어인의 동굴" }, secretBoss: { name: "심해 어인", art: "bone-dragon" },
@@ -119,6 +121,8 @@ const KIND_BASE: Record<Exclude<ArrowPatternKind, "rest">, { speed: number; spaw
   fan: { speed: 430, spawnMs: 620 },
   ricochet: { speed: 420, spawnMs: 520 },
   explosive: { speed: 450, spawnMs: 600 },
+  hang: { speed: 400, spawnMs: 760 },     // 멈칫 낙석 — 뾰족 바위와 같은 빠르기 · 조금 드물게(620 이면 35 · 39판이 기대 성장 1~2/5, 2026-12-07)
+  warden: { speed: 330, spawnMs: 560 },   // 결계 정예 웨이브 — 정예(셋 중 하나) + 그 곁으로 내려오는 바위 (2026-12-07)
 };
 
 /**
@@ -135,11 +139,116 @@ function pick(pool: ArrowPatternKind[], index: number, n: number): ArrowPatternK
   return pool[(index * 3 + n * 5 + Math.floor(index / 7)) % pool.length];
 }
 
+type WaveKind = Exclude<ArrowPatternKind, "rest">;
+
+/**
+ * 새 적 소개 사다리 (2026-12-07, 사용자: 판이 오를 때마다의 레벨 디자인을 영상 "AI로 프로토타입까진 쉬웠습니다"
+ * (참고 Ian Schreiber, Game Balance Concepts) 기준으로 — "새 도구는 안전한 데서 먼저 써 보게, 쉬운 도전을 거쳐, 마지막에 섞어서" ·
+ * "새 패턴을 한꺼번에 다 보여 주면 뒤가 심심해진다").
+ * 예전엔 장 풀만 있어 1스테이지에 슬라임 · 교차 습격 · 고블린 떼 셋이, 11스테이지에 오우거 · 정예 승격 · 정예 사격이 한꺼번에 열렸다.
+ *   - 한 스테이지에 새 것은 하나 — 패턴 · 정예 승격(ELITE_DEBUT) · 정예 사격(ELITE_SHOT_DEBUT)을 모두 센다. 되도록 한 판씩 띄운다
+ *   - 처음 나오는 스테이지: 새 몬스터 + 익숙한 몬스터 하나(두 종류) — 무엇이 새로운지 바로 보인다
+ *   - 다시 나오는 첫 판(바로 다음 판): 세 종류까지 — 짝을 지어 나온다
+ *   - 그 뒤: 장 풀에서 섞는다. 장의 뒤 세 칸(포위전 · 정예 혼성 · 장 대장)은 세 종류 이상
+ *   - 장마다 새 것이 있다 — 4장 멈칫 낙석 · 5장 결계 정예(새 움직임). 장 풀에는 넣지 않고 '장의 색' 웨이브로만(buildPatterns)
+ * 값 = 처음 나오는 본선 인덱스(0-based). 판 이름과 맞췄다(2 고블린 매복로 · 4 늑대 사냥터 · 14 은빛 늑대굴 · 18 달빛 포위전 …).
+ * scripts/verify-level-ladder.mjs 가 1~50 전부를 이 규칙으로 검사한다
+ */
+export const PATTERN_DEBUT: Record<WaveKind, number> = { rain: 0, fan: 1, aimed: 3, side: 5, ricochet: 10, cross: 12, sweep: 15, explosive: 20, burst: 25, hang: 30, warden: 40 };
+/** 정예 승격(달빛 늑대 — 방어막 피해 8)이 처음 섞이는 스테이지(14 은빛 늑대굴) — 오우거(11)와 같은 판에 열리지 않게 띄운다 */
+export const ELITE_DEBUT = 13;
+/** 정예가 마력탄을 쏘기 시작하는 스테이지(18 달빛 포위전, arrows.ts TUNING.monsterShotFromStage) — 정예를 네 판 먼저 본 뒤. 예전 의도(2장부터 쏜다)는 지킨다 */
+export const ELITE_SHOT_DEBUT = 17;
+
+const WAVE_KINDS = Object.keys(PATTERN_DEBUT) as WaveKind[];
+const knownAt = (k: ArrowPatternKind, index: number) => k !== "rest" && PATTERN_DEBUT[k] <= index;
+/** 이 스테이지에서 처음 나오는 패턴 — 없으면 null */
+export function patternDebutAt(index: number): WaveKind | null {
+  return WAVE_KINDS.find((k) => PATTERN_DEBUT[k] === index) ?? null;
+}
+/** 이 판이 짝을 지어 줄 몬스터 — 처음 나온 뒤 아직 다시 안 나온 것(사이 판이 모두 다른 몬스터의 첫 판이었다) */
+export function pairingAt(index: number): WaveKind[] {
+  if (index <= 1 || patternDebutAt(index)) return [];
+  return WAVE_KINDS.filter((k) => {
+    const d = PATTERN_DEBUT[k];
+    if (d <= 0 || d >= index) return false;
+    for (let j = d + 1; j < index; j += 1) if (!patternDebutAt(j)) return false;
+    return true;
+  });
+}
+
+/** 이 판에서 처음 보는 것 한 줄 — 스테이지 소개 끝에 붙는다(보상 · 새 도전은 알아차리게, 영상 "보상을 줬으면 알아차리게") */
+export function newThingNote(index: number): string {
+  const fresh = patternDebutAt(index);
+  if (fresh) return ` · 처음 보는 적: ${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? ` — ${PATTERN_TIP[fresh]}` : ""}`;
+  if (index === ELITE_DEBUT) return skinText(" · 처음 보는 적: 정예(달빛 늑대) — 방어막을 더 세게 깎는다");
+  if (index === ELITE_SHOT_DEBUT) return skinText(" · 정예가 마력탄을 쏘기 시작한다");
+  return "";
+}
+
+/** 장의 뒤 세 칸 — 섞인 도전(포위전 · 정예 혼성 · 장 대장) */
+export const MIX_SLOTS: StageSlotKind[] = ["siege", "elitemix", "boss"];
+
 function buildPatterns(index: number, chapter: ChapterDef, slot: SlotDef, durationMs: number): ArrowPattern[] {
-  // 템플릿이 정한 몬스터(예: 정예의 오우거)도 **그 장의 풀에 있을 때만** — 1장 정예에 2장 오우거가, 2장에 3장 비룡이 나오던 것을 막는다
-  const waves = slot.waves.map((w, n) => (w === "debut" ? chapter.debut[n % chapter.debut.length] : w === "pool" || !chapter.pool.includes(w) ? pick(chapter.pool, index, n) : w));
-  // 이웃 웨이브가 같은 패턴이면 풀에서 다음 것으로 — 같은 웨이브가 두 번 이어지면 웨이브 배너가 바뀌어도 화면이 그대로다
-  for (let n = 1; n < waves.length; n += 1) if (waves[n] === waves[n - 1]) waves[n] = pick(chapter.pool, index + 1, n + 3);
+  // 이 스테이지까지 소개된 것만 — 장 풀이 아직 얇으면(1장 초반) 소개된 것 전부
+  const chapterKnown = chapter.pool.filter((k) => knownAt(k, index));
+  const avail: ArrowPatternKind[] = chapterKnown.length >= 2 ? chapterKnown : WAVE_KINDS.filter((k) => knownAt(k, index));
+  // 장 풀 · 돌려 고르기(pick)는 예전 그대로 — 50판 난이도 곡선(체크포인트 · 성장 벽 · SPAWN_EASE · WALL_HP)이 이 구성 위에서 맞춰졌다.
+  // 새 움직임(멈칫 낙석 · 결계 정예)을 풀에 넣으면 돌려 고르기가 다시 섞여 연속 습격(생성 240ms)이 엉뚱한 웨이브로 옮겨 가고
+  // 35 · 39판이 기대 성장 1/5 · 50판이 덜 자란 계정 5/5 가 됐다(2026-12-07 시뮬). 그래서 새 움직임은 '장의 색' 웨이브로만 들어간다
+  const fromPool: ArrowPatternKind[] = avail;
+  const fresh = patternDebutAt(index);
+  const pairing = fresh ? [] : pairingAt(index);
+  // 익숙한 몬스터 — 처음 나온 판에서 두 판 넘게 지난 것(2스테이지는 슬라임뿐)
+  const familiar = (k: ArrowPatternKind) => k !== fresh && knownAt(k, index) && PATTERN_DEBUT[k as WaveKind] <= index - 2;
+  let waves: ArrowPatternKind[];
+  // 이 판에서 쓸 수 있는 종류 — 처음 나오는 판 · 짝 판은 정한 몇 종류 안에서만(이웃 중복을 풀 때도)
+  let allowed: ArrowPatternKind[] = fromPool;
+  if (fresh) {
+    // 처음 나오는 판 — 새 것과 칸 템플릿의 익숙한 몬스터 하나가 번갈아, 새 것이 먼저
+    const filler = slot.waves.find((w): w is ArrowPatternKind => w !== "debut" && w !== "pool" && familiar(w)) ?? avail.find(familiar) ?? "rain";
+    waves = slot.waves.map((_, n) => (n % 2 === 0 ? fresh : filler));
+    allowed = [fresh, filler];
+  } else {
+    // 템플릿이 정한 몬스터(예: 정예의 오우거)도 **그 장의 풀에 있고 이미 소개됐을 때만**
+    const spotlight = chapter.debut.filter((k) => knownAt(k, index));
+    waves = slot.waves.map((w, n) => (w === "debut" ? (spotlight.length ? spotlight[n % spotlight.length] : pick(fromPool, index, n)) : w === "pool" || !avail.includes(w) ? pick(fromPool, index, n) : w));
+    // 2장부터 장마다 같은 템플릿 칸(돌진 · 협공 · 포위전 …)이 똑같던 것 — 한 웨이브는 그 장의 몬스터로(장의 색).
+    // 템플릿에 장의 몬스터 자리("debut" — 개막 · 중간 보스 · 장 대장)가 이미 있으면 그대로. 보통 칸은 마지막 웨이브에 장의 대표(첫째),
+    // 섞인 도전 칸(포위전 · 정예 혼성)은 첫 웨이브에 — 마지막 몰아치기(연속 습격)는 그 칸의 벽이라 그대로 둔다(50판이 쉬워졌다)
+    if (index >= STAGES_PER_CHAPTER && spotlight.length && !slot.waves.includes("debut")) {
+      if (MIX_SLOTS.includes(slot.kind)) waves[0] = spotlight[index % spotlight.length];
+      else waves[waves.length - 1] = spotlight[0];
+    }
+    // 앞 판에서 처음 나온 몬스터는 다시 나오는 첫 판에 짝으로 — 꼭 나오게 하고 종류는 셋까지(장 풀 밖의 새 움직임도)
+    const pairs = pairing;
+    if (pairs.length) {
+      pairs.forEach((k, n) => { if (!waves.includes(k)) waves[(1 + n * 2) % waves.length] = k; });
+      const keep: ArrowPatternKind[] = [];
+      for (const w of [...pairs, ...waves]) if (!keep.includes(w) && keep.length < 3) keep.push(w);
+      waves = waves.map((w, n) => (keep.includes(w) ? w : keep[n % keep.length]));
+      // 두 종류뿐이면 앞 판(새 것 + 익숙한 것)과 똑같아진다 — 익숙한 셋째를 마지막 웨이브로
+      const third = keep.length < 3 ? fromPool.find((k) => !keep.includes(k) && familiar(k)) : undefined;
+      if (third) { keep.push(third); waves[waves.length - 1] = third; }
+      allowed = keep;
+    }
+    // 섞인 도전 칸은 세 종류 이상 — 모자라면 풀에서 아직 안 쓴 것으로
+    if (MIX_SLOTS.includes(slot.kind)) {
+      for (let n = 1; new Set(waves).size < 3 && n < waves.length; n += 2) {
+        const extra = fromPool.find((k) => !waves.includes(k));
+        if (extra) waves[n] = extra;
+      }
+    }
+  }
+  // 이웃 웨이브가 같은 패턴이면 앞뒤와 다른 것으로 — 같은 웨이브가 두 번 이어지면 웨이브 배너가 바뀌어도 화면이 그대로다.
+  // 처음 나오는 판 · 짝 판은 정한 종류(allowed) 안에서만 바꾼다. 먼저 예전 규칙(풀에서 다음 것 — 난이도 곡선이 이 구성 위에서 맞춰졌다)을,
+  // 그것이 앞뒤와 같거나 허용 밖이면 앞뒤와 다른 첫 종류를(예전엔 24 · 44 에 오우거 둘 · 41 에 늑대 둘이 이어졌다)
+  for (let n = 1; n < waves.length; n += 1) {
+    if (waves[n] !== waves[n - 1]) continue;
+    const old = pick(allowed, index + 1, n + 3);
+    const alt = old !== waves[n - 1] && old !== waves[n + 1] ? old : allowed.find((k) => k !== waves[n - 1] && k !== waves[n + 1]) ?? allowed.find((k) => k !== waves[n - 1]);
+    if (alt) waves[n] = alt;
+  }
   const span = durationMs * 0.96 / waves.length;
   return waves.map((kind, n) => {
     const base = KIND_BASE[kind as Exclude<ArrowPatternKind, "rest">];
@@ -207,11 +316,12 @@ export function buildStage(index: number): StageDef {
     bossTier: chapter,
     bossName: slot.kind === "midboss" ? ch.midboss.name : ch.boss,
     ...(slot.kind === "midboss" ? { bossArt: ch.midboss.art } : {}),
-    homingChance: chapter === 0 ? 0 : round2(0.02 + 0.012 * chapter),
+    // 정예 승격 · 정예 사격이 처음 열리는 판은 정예가 두 배로 — 장당 3~7% 라 첫 판에 한 마리도 못 보고 지나갈 수 있었다(새 것은 알아차리게)
+    homingChance: i < ELITE_DEBUT ? 0 : round2((0.02 + 0.012 * chapter) * (i === ELITE_DEBUT || i === ELITE_SHOT_DEBUT ? 2 : 1)),
     chapter,
     slot: slotIndex + 1,
     slotKind: slot.kind,
-    intro: `${ch.name} ${slotIndex + 1}/10 · ${slot.label} — ${slot.intro}${slotIndex === 0 ? ` · ${ch.hint}` : ""}`,
+    intro: `${ch.name} ${slotIndex + 1}/10 · ${slot.label} — ${slot.intro}${slotIndex === 0 ? ` · ${ch.hint}` : ""}${newThingNote(i)}`,
     platforms: [],
     patterns: buildPatterns(i, ch, slot, durationMs),
   };
