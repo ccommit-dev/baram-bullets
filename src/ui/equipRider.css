@@ -11,7 +11,7 @@
 /* 탈것 크기 (2026-12-07, 사용자: "탈것 크기 어색") — 탈것이 주인공보다 작아(늑대 · 사슴이 강아지만 했다) 다리 사이에 끼어 보였다.
    탈것 상자를 발 자리(가운데 47% · 아래 94.5%)를 축으로 --mount-scale 배 키우고, 안장이 그만큼 올라간 높이(안장 ≈ 주인공 상자 20%)만큼 주인공도 올린다.
    사냥터(.titans-hero) · 장비창 인형(.equip-rider) · 마이페이지(.character-equipment-facing) 같은 값 */
-:root { --mount-scale: 1.32; }
+:root { --mount-scale: 1; }   /* 12-07 220f56e0 에서 팩 탈것을 크게 새로 그려(안장 · 발 0.945 그대로) 1 로 — 팩이 아닌 그림에서 작으면 이 값만 올린다 */
 .titans-hero .hero-mount, .equip-hero .equip-rider .status-mount, .character-equipment-facing .status-mount { scale: var(--mount-scale); transform-origin: 47% 94.5%; }
 .titans-hero.has-mount .ride-rider { translate: 0 calc((1 - var(--mount-scale)) * 20%); }
 .equip-hero .equip-rider.is-riding .equipped-character { translate: calc(-50% - .9% + var(--seat-dx, 0%)) calc(-16.9% + var(--seat-dy, 0%) + (1 - var(--mount-scale)) * 20%); }
