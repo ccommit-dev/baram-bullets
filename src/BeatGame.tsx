@@ -1,7 +1,7 @@
 import { silverFromOld } from "./economy/units";
 import { heroPortrait } from "./titans/anim";
 import { appWidth } from "./ui/webFrame";
-import { hasMonsterAnim, heroFrames, monsterAnimStyle } from "./titans/spriteAnim";
+import { HERO_ATTACK_IMPACT, hasMonsterAnim, heroFrames, monsterAnimStyle } from "./titans/spriteAnim";
 import { HUNT_BOSSES, bestiaryThumb } from "./titans/bestiary";
 import { HUNTING_AREAS, formatGold } from "./titans/model";
 import { SLOT_LABEL } from "./titans/skills";
@@ -308,12 +308,15 @@ export function BeatGame({
   const beatModsRef = useRef(emptyBeatMods());
   const weakLaneRef = useRef<NoteLane | null>(null);
   const [weakLane, setWeakLane] = useState<NoteLane | null>(null);
-  const [beatFloats, setBeatFloats] = useState<Array<{ id: number; text: string; lane: NoteLane; weak: boolean }>>([]);
+  const [beatFloats, setBeatFloats] = useState<Array<{ id: number; text: string; lane: NoteLane; weak: boolean; crit?: boolean }>>([]);
+  /** 판정이 곧 타격 (2026-12-07, 사용자: "비트를 성공하면 크리티컬이나 히트되게 해서 애니메이션이 녹아들게") — 성공한 노트마다 +1, PERFECT 면 크리티컬 */
+  const [strike, setStrike] = useState<{ n: number; crit: boolean }>({ n: 0, crit: false });
+  const partyIdleTimerRef = useRef(0);
   const beatFloatId = useRef(0);
-  const pushBeatFloat = useCallback((damage: number, lane: NoteLane, weak: boolean) => {
+  const pushBeatFloat = useCallback((damage: number, lane: NoteLane, weak: boolean, crit = false) => {
     const id = ++beatFloatId.current;
-    setBeatFloats((prev) => [...prev.slice(-7), { id, text: String(damage), lane, weak }]);
-    window.setTimeout(() => setBeatFloats((prev) => prev.filter((x) => x.id !== id)), weak ? 820 : 600);
+    setBeatFloats((prev) => [...prev.slice(-7), { id, text: String(damage), lane, weak, crit }]);
+    window.setTimeout(() => setBeatFloats((prev) => prev.filter((x) => x.id !== id)), weak || crit ? 820 : 600);
   }, []);
   const lastRaidTapRef = useRef({ lane: -1, at: 0 });
   const laneHoldTimersRef = useRef<Partial<Record<NoteLane, number>>>({});
@@ -336,9 +339,14 @@ export function BeatGame({
     if (!session) return;
     const world = session.world;
     const perfect = judge.includes("PERFECT") || judge.startsWith("HOLD");
-    // 판정별 모션 (계획안 D): PERFECT → 피격 프레임 · GREAT/GOOD → 가드 · 스킬 레인 → 경직
-    setEnemyAction(lane === 3 ? "stagger" : perfect ? "hit" : "guard");
+    // 판정 = 타격 (2026-12-07): 성공한 노트마다 주인공 · 동료가 실제로 치고 몬스터가 맞는다. PERFECT 는 크리티컬(큰 숫자 · 섬광 · 흔들림).
+    //   예전엔 GREAT/GOOD 이면 몬스터가 막았고(가드), 파티 동작은 누른 레인(공격 · 가드 · 회피 · 스킬)을 따라가서 노트를 맞혀도 막거나 피하는 모습이었다
+    setEnemyAction(lane === 3 ? "stagger" : "hit");
     window.setTimeout(() => setEnemyAction("idle"), lane === 3 ? 620 : 390);
+    setPartyAction(lane === 3 ? "skill" : "attack");
+    window.clearTimeout(partyIdleTimerRef.current);
+    partyIdleTimerRef.current = window.setTimeout(() => setPartyAction("idle"), 300);
+    setStrike((st) => ({ n: st.n + 1, crit: perfect }));
 
     setInstrumentLayers((current) => {
       const next = [...current] as [number, number, number, number];
@@ -351,7 +359,11 @@ export function BeatGame({
     const buff = lane === 0 ? raidBuffRef.current.kick : lane === 3 ? raidBuffRef.current.drop : raidBuffRef.current.allies;
     // 출격 강화(레인·콤보 배수) · 약점 레인 ×2.5 (2026-10-08)
     const weakHit = weakLaneRef.current !== null && weakLaneRef.current === lane;
-    let damage = Math.round(([14, 7, 6, 25][lane] + buff * 7 + Math.floor(world.combo * .8 * bm.comboMul)) * bm.laneMul[lane] * (weakHit ? bm.weakMul : 1));
+    let damage = Math.round(([14, 7, 6, 25][lane] + buff * 7 + Math.floor(world.combo * .8 * bm.comboMul)) * bm.laneMul[lane] * (weakHit ? bm.weakMul : 1) * (perfect ? 1.25 : 1));
+    if (perfect) {
+      world.shakeMs = Math.max(world.shakeMs, 70);
+      world.zoomPulse = Math.max(world.zoomPulse, .22);
+    }
     if (weakHit) {
       world.zoomPulse = Math.max(world.zoomPulse, .5);
       world.shakeMs = Math.max(world.shakeMs, 120);
@@ -373,7 +385,7 @@ export function BeatGame({
     }
     beatEnemyHpRef.current = Math.max(0, beatEnemyHpRef.current - damage);
     setBeatEnemyHp(beatEnemyHpRef.current);
-    pushBeatFloat(damage, lane, weakHit);
+    pushBeatFloat(damage, lane, weakHit, perfect);
     // 몬스터 토벌 성공 시 곡을 조기 종료하지 않고 다음 웨이브 몬스터를 소환해 곡 끝까지 연주를 이어 간다
     if (beatEnemyHpRef.current === 0) {
       waveCountRef.current += 1;
@@ -404,9 +416,7 @@ export function BeatGame({
     if (!session) return;
     const result = performBeatLane(session, lane);
     if (result === "held") return;
-    const action = lane === 0 ? "attack" : lane === 1 ? "guard" : lane === 2 ? "dodge" : "skill";
-    setPartyAction(action);
-    // 노트 없는 탭은 파티 동작만 — 피해·게이지·적 반격 없음 (연타 이득도, 벌점도 없다)
+    // 노트 없는 탭은 아무 동작도 없다 — 피해·게이지·적 반격 없음 (연타 이득도, 벌점도 없다). 파티는 노트를 맞혔을 때만 친다(applyRaidReward)
     // 롱노트 머리·점프 한쪽은 아직 완성이 아니다 — 보상은 완성될 때(drainRaidRewards)
     drainRaidRewards();
   }, [drainRaidRewards]);
@@ -1128,8 +1138,8 @@ export function BeatGame({
           <div key={dropFlash} className={`beat-command-party action-${partyAction} enemy-${enemyAction} ${dropFlash > 0 ? "drop-burst" : ""} ${feverMultiplier > 1 ? `fever-x${feverMultiplier}` : ""}`} aria-live="polite">
             <div className="beat-enemy-hp"><i style={{width:`${beatEnemyHp / beatEnemyMaxHp * 100}%`}}/><strong>{waveCount > 0 ? `토벌 ×${waveCount} · ` : ""}{beatEnemyHp / beatEnemyMaxHp > .66 ? "접근" : beatEnemyHp / beatEnemyMaxHp > .3 ? "교전" : "DROP 결전"} · 몬스터 {beatEnemyHp}/{beatEnemyMaxHp}</strong></div>
             {/* 피해 숫자 (2026-10-08) — 노트마다 몬스터 위로. 약점 레인은 크게 */}
-            <span className="beat-floats" aria-hidden="true">{beatFloats.map((fl) => <em key={fl.id} className={`beat-float lane-${fl.lane} ${fl.weak ? "weak" : ""}`}>{fl.weak ? "약점 " : ""}-{fl.text}</em>)}</span>
-            <div className="beat-command-track"><span className={`beat-party-character facing-${partyAction === "attack" || partyAction === "skill" ? "attack" : "idle"}`}><EquippedCharacter worn={charProg?.equippedGear} wornLevels={charProg?.gearSetLevels} mode={partyAction === "attack" || partyAction === "skill" ? "attack" : "idle"} frame={combo % heroFrames(partyAction === "attack" || partyAction === "skill" ? "attack" : "idle")} shoulder={shoulderBlueprint} /></span><span className="beat-party-allies"><AllyArt id="mia" attacking pulse={partyAction === "attack" || partyAction === "skill" || feverMultiplier > 1 ? score + dropFlash : 0}/><AllyArt id="leon" attacking pulse={partyAction === "attack" || partyAction === "skill" || feverMultiplier > 1 ? score + dropFlash + 1 : 0}/></span>{(() => { const mKey = beatMonsterAt(stageNo, waveCount); const act = enemyAction === "hit" || enemyAction === "stagger" ? "hit" : enemyAction === "skill" ? "attack" : "idle"; return <span key={beatTick} className="beat-monster-wrap beat-pulse" data-beat={beatTick}>{hasMonsterAnim(mKey) ? <i key={act} className={`beat-monster-sheet ${monsterFacesRight(mKey) ? "face-flip" : ""}`} style={monsterAnimStyle(mKey, act)} role="img" aria-label="레이드 몬스터" data-art={mKey} data-act={act} /> : <img className="beat-monster-thumb" src={assetUrl(bestiaryThumb(mKey))} alt="레이드 몬스터" data-art={mKey} />}</span>; })()}{materialGain > 0 && <b className="beat-material-drop">강화석 +{materialGain}</b>}</div>
+            <span className="beat-floats" aria-hidden="true">{beatFloats.map((fl) => <em key={fl.id} className={`beat-float lane-${fl.lane} ${fl.weak ? "weak" : ""} ${fl.crit ? "crit" : ""}`}>{fl.crit ? "크리티컬 " : fl.weak ? "약점 " : ""}-{fl.text}</em>)}</span>
+            <div className="beat-command-track"><span className={`beat-party-character facing-${partyAction === "attack" || partyAction === "skill" ? "attack" : "idle"}`}><EquippedCharacter worn={charProg?.equippedGear} wornLevels={charProg?.gearSetLevels} mode={partyAction === "attack" || partyAction === "skill" ? "attack" : "idle"} frame={(partyAction === "attack" || partyAction === "skill" ? HERO_ATTACK_IMPACT : combo) % heroFrames(partyAction === "attack" || partyAction === "skill" ? "attack" : "idle")} shoulder={shoulderBlueprint} /></span><span className="beat-party-allies"><AllyArt id="mia" attacking pulse={partyAction === "attack" || partyAction === "skill" || feverMultiplier > 1 ? score + dropFlash : 0}/><AllyArt id="leon" attacking pulse={partyAction === "attack" || partyAction === "skill" || feverMultiplier > 1 ? score + dropFlash + 1 : 0}/></span>{(() => { const mKey = beatMonsterAt(stageNo, waveCount); const act = enemyAction === "hit" || enemyAction === "stagger" ? "hit" : enemyAction === "skill" ? "attack" : "idle"; return <span key={beatTick} className="beat-monster-wrap beat-pulse" data-beat={beatTick}>{hasMonsterAnim(mKey) ? <i key={act} className={`beat-monster-sheet ${monsterFacesRight(mKey) ? "face-flip" : ""}`} style={monsterAnimStyle(mKey, act)} role="img" aria-label="레이드 몬스터" data-art={mKey} data-act={act} /> : <img className="beat-monster-thumb" src={assetUrl(bestiaryThumb(mKey))} alt="레이드 몬스터" data-art={mKey} />}{strike.n > 0 && <i key={`spark-${strike.n}`} className={`beat-hit-spark ${strike.crit ? "crit" : ""}`} data-strike={strike.n} aria-hidden="true" />}</span>; })()}{materialGain > 0 && <b className="beat-material-drop">강화석 +{materialGain}</b>}</div>
             {/* FEVER 가 바(패널 안)와 버튼(화면 오른쪽) 두 곳에서 같은 값을 보여 줬다 — 버튼 하나로 합치고
                 충전량은 버튼 배경이 채운다. 자리도 패널 안으로 올렸다: 판정선과 패드 사이,
                 손이 오가는 띠에 떠 있었다 (2026-09-21 실측 캡처) */}

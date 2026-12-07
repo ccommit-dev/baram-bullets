@@ -1224,7 +1224,7 @@
 .beat-command-party { position:fixed; z-index:4; top:max(86px,calc(env(safe-area-inset-top) + 62px)); right:12px; width:min(43vw,410px); padding:8px; border:1px solid rgba(103,232,249,.25); border-radius:14px; background:linear-gradient(180deg,rgba(8,47,73,.78),rgba(15,23,42,.9)); box-shadow:inset 0 -16px 28px rgba(0,0,0,.18),0 12px 32px rgba(0,0,0,.38); pointer-events:none; backdrop-filter:blur(7px); }
 .beat-command-track { position:relative; height:76px; border-bottom:2px solid rgba(167,243,208,.35); overflow:hidden; }
 /* 비트 트랙 주인공 — 동료(48px 셀, 본체 ~41px)와 같은 눈높이: 폭 24px = 높이 48px (예전 43px = 86px, 동료의 3배) */
-.beat-party-character { position:absolute; left:18%; bottom:0; width:28px; transform:translateX(-50%); transition:left .24s ease; filter:drop-shadow(0 7px 6px rgba(0,0,0,.55)); }
+.beat-party-character { position:absolute; left:18%; bottom:0; width:44px; /* 2026-12-07 28 → 44: 동료(48px)보다 작아 주인공이 아이처럼 보였다 */ transform:translateX(-50%); transition:left .24s ease; filter:drop-shadow(0 7px 6px rgba(0,0,0,.55)); }
 .beat-party-character.facing-idle .equipped-character { transform:scaleX(1); }
 /* 비트 트랙은 주인공 좌(18%)·몬스터 우(5%) — 공격 시트는 오른쪽을 보므로 뒤집지 않는다 (예전엔 몬스터 반대편으로 주먹을 뻗었다) */
 .beat-party-character.facing-attack .equipped-character { transform:scaleX(1); }
@@ -5413,3 +5413,9 @@ small, p, li, .nav-help, .hub-card-body small, .gacha-detail > p, .gacha-detail 
 .inapp-fs-hint button { flex: none; border: 2px solid var(--flat-ink, #3b2a1a); border-radius: 10px; background: #ffd34e; color: var(--flat-ink, #3b2a1a); font-family: var(--font-cute); font-weight: 700; font-size: 12px; padding: 4px 10px; min-height: 30px; }
 .inapp-fs-hint .inapp-fs-close { background: transparent; border: 0; font-size: 18px; padding: 0 6px; }
 .inapp-fs-hint small { font-size: 11px; opacity: .85; }
+
+/* 비트 수련 — 판정 = 타격 (2026-12-07, BeatGame strike): 노트를 맞히면 몬스터에 타격 불꽃, PERFECT 는 크리티컬 섬광 */
+.beat-hit-spark { position: absolute; left: 30%; top: 22%; width: 46px; height: 46px; pointer-events: none; z-index: 3; background: radial-gradient(circle, #fff 0 18%, #fde68a 30%, rgba(251, 146, 60, .7) 48%, transparent 70%); clip-path: polygon(50% 0, 61% 35%, 100% 50%, 61% 65%, 50% 100%, 39% 65%, 0 50%, 39% 35%); animation: beat-hit-spark .22s ease-out forwards; }
+.beat-hit-spark.crit { left: 18%; top: 6%; width: 74px; height: 74px; background: radial-gradient(circle, #fff 0 22%, #fef08a 34%, rgba(250, 204, 21, .85) 50%, transparent 72%); animation-duration: .32s; filter: drop-shadow(0 0 8px #facc15); }
+@keyframes beat-hit-spark { 0% { transform: scale(.4) rotate(0); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(1.25) rotate(20deg); opacity: 0; } }
+.beat-float.crit { font-size: 21px; color: #fde047; text-shadow: 0 2px 0 #7c2d12, 0 0 8px rgba(250, 204, 21, .8); animation-duration: .82s; }
