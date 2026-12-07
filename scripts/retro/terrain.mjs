@@ -41,14 +41,14 @@ export function fence(d, x0, x1, y, wood) {
 export function ground(id) {
   const p = T[id], d = new Dots(GW, GH), n = noise2(p.seed), r = rng(p.seed * 97);
   const path = (x) => { const c = 88 + Math.sin(x / 23 + p.seed) * 4 + (n(x / 18, 3) - 0.5) * 8; return [c - 27 - (n(x / 9, 9) - 0.5) * 6, c + 25 + (n(x / 8, 17) - 0.5) * 7]; };
-  // 시냇물: 길 아래를 비스듬히. 돌바닥: 길 가운데 한 구역(폐허는 넓게)
+  // 시냇물: 길 아래를 비스듬히. 돌바닥은 폐허만(길 전체) — 다른 곳은 흙길 한가운데 네모난 돌판이 몬스터 발밑에 떠 보여서 뺐다(2026-12-07)
   const stream = (x) => 148 + Math.sin(x / 19) * 5 + p.stream * (x - 80) * 0.16;
-  const paveX = p.paved ? [-1, 161] : [100, 152];
+  const paveX = p.paved ? [-1, 161] : null;
   const mat = (x, y) => {
     const s = stream(x), w = 8 + n(x / 14, 41) * 4;
     if (Math.abs(y - s) < w) return "water";
     const [a, b] = path(x);
-    if (y > a && y < b) { const inset = 5 + (n(x / 6, y / 6) * 5); return x > paveX[0] + inset && x < paveX[1] - inset && y > a + inset && y < b - inset ? "stone" : "dirt"; }
+    if (y > a && y < b) { if (!paveX) return "dirt"; const inset = 5 + (n(x / 6, y / 6) * 5); return x > paveX[0] + inset && x < paveX[1] - inset && y > a + inset && y < b - inset ? "stone" : "dirt"; }
     return "grass";
   };
   const M = []; for (let y = 0; y < GH; y += 1) { const row = []; for (let x = 0; x < GW; x += 1) row.push(mat(x, y)); M.push(row); }

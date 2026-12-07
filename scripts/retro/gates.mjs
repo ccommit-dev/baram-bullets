@@ -26,7 +26,8 @@ export function gate(id, wide) {
   for (const side of [-1, 1]) { const x = side < 0 ? 90 - door - tw : 90 + door; if (stone) stones(d, x, gy, tw, H, p.stone, n); else post(d, x, gy, tw, H, p.wood); stones(d, x - 2, gy, tw + 4, U(16), p.stone, n); }
   for (let j = 0; j < U(78); j += 1) for (let i = -door; i < door; i += 1) { const m = (i + door) % 10; d.px(90 + i, gy - j, i === 0 || i === -1 ? hex("#2a1a18") : m === 0 ? p.wood[0] : m === 1 ? p.wood[3] : p.wood[n(i / 2, j / 9) > 0.6 ? 1 : 2]); }
   for (const j of [U(14), U(60)]) { d.rect(90 - door, gy - j, door * 2, 4, p.stone[1]); d.rect(90 - door, gy - j, door * 2, 1, p.stone[3]); for (let i = -door + 4; i < door; i += 9) d.px(90 + i, gy - j + 2, p.stone[3]); }
-  for (const side of [-1, 1]) for (let a = 0; a < 6.28; a += 0.15) d.px(90 + side * U(7) + Math.cos(a) * U(5), gy - U(38) + Math.sin(a) * U(5), hex("#ffcf4c"));
+  const RING = ramp("#5a3410", "#a8661c", "#e8a83c", "#ffe08a");   // 문고리 — 판 · 고리 · 빛 한 점
+  for (const side of [-1, 1]) { const cx = 90 + side * U(7), cy = gy - U(38); d.ell(cx, cy - U(3.5), Math.max(2, U(2.5)), Math.max(2, U(2.5)), RING); for (let q = 0; q < 6.28; q += 0.06) { const rr = U(4), x = cx + Math.cos(q) * rr, y = cy + U(1) + Math.sin(q) * rr; d.px(x, y + 1, RING[0]); d.px(x, y, q > 3.3 && q < 5.6 ? RING[3] : RING[1]); } d.px(cx - 1, cy - U(5), RING[3]); }
   d.rect(90 - door - tw - 3, gy - H + 2, (door + tw) * 2 + 6, U(16), p.wood[1]); d.rect(90 - door - tw - 3, gy - H + 2, (door + tw) * 2 + 6, 2, p.wood[3]);
   roof(d, 90, gy - H + 2, door + tw + U(16), U(34), THATCH.map((c) => c.map((v, i) => Math.round(v * 0.76 + p.leaf[2][i] * 0.24))));
   // 현판 — 비버 앞니 문장

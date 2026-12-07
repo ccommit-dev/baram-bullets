@@ -19,6 +19,7 @@ import { HA, HH, HW, dressHero, fineFigure, heroFigure } from "./retro/hero.mjs"
 import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { NPCS, npcSheet } from "./retro/npcs.mjs";
+import { MOUNTS, mountIcon, mountSheet } from "./retro/mounts.mjs";
 import { ALLY_SPECS, partySheet } from "./retro/party.mjs";
 import { RELICS, relicIcon } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
@@ -66,6 +67,7 @@ async function boxOf(file) { const { data, info } = await sharp(file).ensureAlph
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
+  if (MOUNTS.includes(id)) { m.monsters[id] = await save(mountSheet(id), "monsters/" + id + ".webp"); continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
   if (def) {
     const n = 96, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) d.d.copy(t.d, y * n * 4, y * d.w * 4, y * d.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
@@ -125,6 +127,7 @@ for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
 for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + path.split("/").slice(-2).join("-"); if (!existsSync(join(OUT, to))) await png(d, path); m.files[path] = to; }
 for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
+for (const id of MOUNTS) m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = await save(mountIcon(id).dots, "icons/mount-" + id.replace("mount-", "") + ".webp");   // 장비창 · 상점 아이콘
 for (const id of ALLY_SPECS) m.allies[id] = await save(partySheet(id), "allies/" + id + ".webp");
 for (const id of RELICS) await png(relicIcon(id), "titans/relics/" + id + ".png");   // 유물 67 — 줄인 그림(flat)을 새 도트로 덮는다
 for (const id of NPCS) m.npcs[id] = await save(npcSheet(id), "npcs/" + id + ".webp");
