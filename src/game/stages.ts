@@ -154,7 +154,7 @@ type WaveKind = Exclude<ArrowPatternKind, "rest">;
  * 값 = 처음 나오는 본선 인덱스(0-based). 판 이름과 맞췄다(2 고블린 매복로 · 4 늑대 사냥터 · 14 은빛 늑대굴 · 18 달빛 포위전 …).
  * scripts/verify-level-ladder.mjs 가 1~50 전부를 이 규칙으로 검사한다
  */
-export const PATTERN_DEBUT: Record<WaveKind, number> = { rain: 0, fan: 1, aimed: 3, side: 5, ricochet: 10, cross: 12, sweep: 15, explosive: 20, burst: 25, hang: 30, warden: 40 };
+export const PATTERN_DEBUT: Record<WaveKind, number> = { rain: 0, fan: 1, aimed: 3, side: 5, ricochet: 10, cross: 16, sweep: 12, explosive: 20, burst: 21, hang: 30, warden: 40 };
 /** 정예 승격(달빛 늑대 — 방어막 피해 8)이 처음 섞이는 스테이지(14 은빛 늑대굴) — 오우거(11)와 같은 판에 열리지 않게 띄운다 */
 export const ELITE_DEBUT = 13;
 /** 정예가 마력탄을 쏘기 시작하는 스테이지(18 달빛 포위전, arrows.ts TUNING.monsterShotFromStage) — 정예를 네 판 먼저 본 뒤. 예전 의도(2장부터 쏜다)는 지킨다 */
@@ -184,6 +184,19 @@ export function newThingNote(index: number): string {
   if (index === ELITE_DEBUT) return skinText(" · 처음 보는 적: 정예(달빛 늑대) — 방어막을 더 세게 깎는다");
   if (index === ELITE_SHOT_DEBUT) return skinText(" · 정예가 마력탄을 쏘기 시작한다");
   return "";
+}
+
+/**
+ * 새 것이 열리는 본선 판의 첫 웨이브 배너 (2026-12-07) — 판 소개 판(gameState intro)은 지금 흐름에서 건너뛰어 소개 글이 안 보였다.
+ * 첫 웨이브는 원래 배너가 없으니 그 자리에 "처음 보는 적 · 이름 — 대응법"을 띄운다. 본선(0~49)만
+ */
+export function newThingBanner(index: number): { title: string; sub: string } | null {
+  if (index < 0 || index >= CHAPTER_COUNT * STAGES_PER_CHAPTER) return null;
+  const fresh = patternDebutAt(index);
+  if (fresh) return { title: skinText("처음 보는 적"), sub: `${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? ` — ${PATTERN_TIP[fresh]}` : ""}` };
+  if (index === ELITE_DEBUT) return { title: skinText("처음 보는 적"), sub: skinText("정예(달빛 늑대) — 방어막을 더 세게 깎는다") };
+  if (index === ELITE_SHOT_DEBUT) return { title: skinText("새 도전"), sub: skinText("정예가 마력탄을 쏜다 — 날아오는 탄도 무기가 떨군다") };
+  return null;
 }
 
 /** 장의 뒤 세 칸 — 섞인 도전(포위전 · 정예 혼성 · 장 대장) */

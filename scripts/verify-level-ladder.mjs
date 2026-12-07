@@ -2,7 +2,7 @@
  * 성문 방어 새 적 소개 사다리 검사 (2026-12-07, 사용자: 판이 오를 때마다의 레벨 디자인을 영상 "AI로 프로토타입까진 쉬웠습니다"
  * (참고 Ian Schreiber, Game Balance Concepts) 기준으로). 1~50 스테이지의 실제 웨이브 표(stages.ts STAGES)를 읽어 본다:
  *   ① 1스테이지는 한 종류          ② 판마다 새 것은 하나(패턴 · 정예 승격 · 정예 사격)
- *   ③ 처음 나오는 판 = 새 것 + 익숙한 것 하나   ④ 다음 판 = 세 종류 이하, 그 새 것이 짝으로 나온다
+ *   ③ 처음 나오는 판 = 새 것 + 익숙한 것 하나   ④ 다시 나오는 첫 판 = 세 종류 이하, 그 새 것이 짝으로 나온다
  *   ⑤ 이웃 웨이브가 같지 않다        ⑥ 50판의 웨이브 목록이 서로 다르다(같은 템플릿 칸이 장마다 똑같지 않다)
  *   ⑦ 섞인 도전 칸(포위전 · 정예 혼성 · 장 대장)은 세 종류 이상
  *   ⑧ 정예 승격은 ELITE_DEBUT 부터 · 정예 사격은 ELITE_SHOT_DEBUT 부터
@@ -49,8 +49,16 @@ const many = rows.filter((r) => r.newThings.length > 1);
 ok("② 판마다 새 것은 하나 (패턴 · 정예 승격 · 정예 사격)", many.length === 0, many.map((r) => `${r.i + 1}: ${r.newThings.join("+")}`).join(" / ") || `새 것이 나오는 판 ${rows.filter((r) => r.newThings.length).map((r) => r.i + 1).join(",")}`);
 const debutBad = rows.filter((r) => r.fresh.length && r.i > 0 && (kinds(r).length !== 2 || r.waves[0] !== r.fresh[0]));
 ok("③ 처음 나오는 판 = 새 것(첫 웨이브) + 익숙한 것 하나", debutBad.length === 0, debutBad.map((r) => `${r.i + 1}: ${r.waves.join(",")}`).join(" / "));
-const pairBad = rows.filter((r) => r.i > 0 && rows[r.i - 1].fresh.length && r.i - 1 > 0 && (kinds(r).length > 3 || !r.waves.includes(rows[r.i - 1].fresh[0])));
-ok("④ 다음 판 = 세 종류 이하 · 그 새 것이 짝으로", pairBad.length === 0, pairBad.map((r) => `${r.i + 1}: ${r.waves.join(",")}`).join(" / "));
+// 다시 나오는 첫 판 = 처음 나온 판 다음의, 그 자신이 첫 판이 아닌 판(21 비룡 · 22 연속 습격처럼 첫 판이 이어지면 비룡은 23 에서 짝)
+const pairBad = [];
+for (const r of rows) {
+  if (!r.fresh.length || r.i === 0) continue;
+  let j = r.i + 1;
+  while (j < rows.length && rows[j].fresh.length) j += 1;
+  if (j < rows.length && j - r.i <= 2 && (kinds(rows[j]).length > 3 || !rows[j].waves.includes(r.fresh[0]))) pairBad.push(`${r.fresh[0]} → ${j + 1}: ${rows[j].waves.join(",")}`);
+  if (j - r.i > 2) pairBad.push(`${r.fresh[0]} → 짝 판이 ${j - r.i}판 뒤`);
+}
+ok("④ 다시 나오는 첫 판(첫 판이 이어지면 그 다음) = 세 종류 이하 · 그 새 것이 짝으로 · 두 판 안", pairBad.length === 0, pairBad.join(" / "));
 const adj = rows.filter((r) => r.i > 0 && r.waves.some((w, n) => n > 0 && w === r.waves[n - 1]));
 ok("⑤ 이웃 웨이브가 같지 않다 (1스테이지 — 슬라임만 — 은 뺀다)", adj.length === 0, adj.map((r) => `${r.i + 1}: ${r.waves.join(",")}`).join(" / "));
 const sig = new Map(), dup = [];

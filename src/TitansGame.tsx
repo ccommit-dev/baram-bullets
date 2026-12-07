@@ -6,7 +6,7 @@ import { allySignature, isSignatureHit, signatureBaseMul, SIG_HALO_CD_SEC, SIG_Q
 import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul } from "./titans/limitedAllies";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
-import { heroFrameMs, heroFrames } from "./titans/spriteAnim";
+import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
 import { heroPortrait, ridesVisually } from "./titans/anim";
 import type { SafeInsets } from "./game/toss";
 import {
@@ -168,7 +168,7 @@ import { RewardIcon, grantRewardKinds } from "./ui/RewardIcon";
 import { CurrencyIcon, GemMark } from "./ui/CurrencyIcon";
 import { ProductIcon } from "./ui/ProductIcon";
 import { WalletBar, formatWallet } from "./ui/WalletBar";
-import { bestiaryThumb, monsterArtKey } from "./titans/bestiary";
+import { bestiaryThumb, huntMonsterVariant, monsterArtKey } from "./titans/bestiary";
 import { BEAT_SHOP_ITEMS, beatItemIcon, equipBeatItem, equippedBeatItem, grantBeatItem, ownsBeatItem, type BeatShopItem } from "./beat/shop";
 import { CURRENCY_LABEL, closestGoal, purchaseAdvice, shortfallLabel, topAffordable, type AdviceAction, type PurchaseAdvice } from "./economy/purchaseAdvice";
 import { SkillIcon } from "./ui/SkillIcon";
@@ -1195,6 +1195,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     };
     return () => { delete (window as unknown as { __huntStartBoss?: unknown }).__huntStartBoss; };
   }, [spawn]);
+
+  // 이 층에 나올 몬스터 시트를 미리 디코드 (2026-12-07) — 한 층 10마리에 종류가 섞여 만남마다 시트가 바뀐다(안드로이드 첫 교체 깜빡임)
+  useEffect(() => {
+    const area = huntingArea(save.stage);
+    const arts = [...new Set(Array.from({ length: MOBS_PER_STAGE }, (_, i) => monsterKind(save.stage, false, false, i + 1)))]
+      .map((k) => (k === "boss" ? undefined : huntMonsterVariant(k, area, save.stage)?.art))
+      .filter((a): a is string => !!a);
+    warmMonsterSheets(arts);
+  }, [save.stage]);
 
   useEffect(() => {
     let cancelled = false;

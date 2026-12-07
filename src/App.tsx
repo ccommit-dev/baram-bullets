@@ -135,7 +135,7 @@ import {
   statsFromLevels,
 } from "./game/shop";
 import { createSoundController, loadSoundEnabled } from "./game/sound";
-import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, areaOpenedByClear, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
+import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, areaOpenedByClear, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
 import { RouteMap, branchRewardLabel } from "./game/RouteMap";
 import { addRelicSpare, grantRelicShards, relicMerged } from "./titans/relics";
 import { RewardIcon, type RewardIconKind } from "./ui/RewardIcon";
@@ -400,10 +400,10 @@ function App() {
   const hudWaveRef = useRef(0);
   const hudBossRef = useRef(false);
   const bannerTimerRef = useRef(0);
-  const showBanner = (title: string, sub: string, boss: boolean) => {
+  const showBanner = (title: string, sub: string, boss: boolean, ms?: number) => {
     setHudBanner({ key: Date.now(), title, sub, boss });
     window.clearTimeout(bannerTimerRef.current);
-    bannerTimerRef.current = window.setTimeout(() => setHudBanner(null), boss ? 2600 : 1700);
+    bannerTimerRef.current = window.setTimeout(() => setHudBanner(null), ms ?? (boss ? 2600 : 1700));
   };
   /** 클리어 보상 ×2 광고 (P1) */
   const [adBusy, setAdBusy] = useState(false);
@@ -1046,7 +1046,10 @@ function App() {
               const first = hudWaveRef.current === 0 || Math.floor(hudWaveRef.current / 100) !== world.stageIndex;
               hudWaveRef.current = waveKey;
               hudBossRef.current = false;
-              if (!first && !world.bossSpawned) showBanner(`WAVE ${wv.index}`, PATTERN_LABEL[getStage(world.stageIndex).patterns[wv.index - 1]?.kind ?? ""] ?? "", false);
+              // 새 것이 열리는 판은 첫 웨이브에 "처음 보는 적" 배너(2026-12-07 소개 사다리 — 첫 웨이브는 원래 배너가 없다)
+              const fresh = first ? newThingBanner(world.stageIndex) : null;
+              if (fresh) showBanner(fresh.title, fresh.sub, false, 3200);   // 대응법까지 읽게 조금 길게
+              else if (!first && !world.bossSpawned) showBanner(`WAVE ${wv.index}`, PATTERN_LABEL[getStage(world.stageIndex).patterns[wv.index - 1]?.kind ?? ""] ?? "", false);
             }
             if (world.bossSpawned && !hudBossRef.current) {
               hudBossRef.current = true;

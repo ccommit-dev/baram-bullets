@@ -50,6 +50,23 @@ export function allyAnimStyle(sheetId: string, action: AllyAnimAction, delayMs =
   const ms = a.loop ? Math.round(a.ms * loopScale) : a.ms / Math.max(1, speed);
   return sheetAnimStyle(assetUrl(`titans/anim/allies/${sheetId}.webp`), L.cols, Object.keys(L.actions).length, a.row, a.frames, ms, a.loop, a.loop ? delayMs : 0);
 }
+/**
+ * 한 층에 나올 몬스터 시트를 미리 디코드해 둔다 (2026-12-07 — 사냥터 한 층에 종류가 섞이며 만남마다 시트가 바뀐다).
+ * 안드로이드 WebView 는 큰 background-image 를 처음 갈아 끼울 때 1~3칸 비었다(webview-sheet-swap-flicker). 최근 것만 붙잡는다
+ */
+const warmSheets = new Map<string, HTMLImageElement>();
+export function warmMonsterSheets(arts: readonly string[]): void {
+  if (typeof Image === "undefined") return;
+  for (const art of arts) {
+    if (!MONSTER_ANIM_SET.includes(art) || warmSheets.has(art)) continue;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = assetUrl(`titans/anim/monsters/${art}.webp`);
+    void img.decode?.().catch(() => {});
+    warmSheets.set(art, img);
+    if (warmSheets.size > 12) warmSheets.delete(warmSheets.keys().next().value as string);
+  }
+}
 /** boss — 대장이면 큰 칸(576²) 시트(있을 때). 칸 배치는 같고 그림만 크다 */
 export function monsterAnimStyle(art: string, action: MonsterAnimAction, delayMs = 0, boss = false): CSSProperties {
   const L = ANIM_LAYOUT.monster, a = L.actions[action];
