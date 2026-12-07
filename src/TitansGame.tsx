@@ -177,6 +177,7 @@ import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 —
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
 import "./ui/equipRider.css";   // 2026-12-07 장비창 인형 탄 모습
+import "./ui/huntCombo.css";   // 2026-12-07 사냥터 탭 연타
 import { SKILL_BANNERS, SKILL_BANNER_LABEL, SKILL_BANNER_RATES, consumeSkillCopies, drawSkillCopies, skillBannerCost, skillGoldUpgradeCost, skillCardPlan, skillBannerTierRates, skillDrawRates, type SkillBanner } from "./titans/skillGacha";
 import { shoulderIconUrl } from "./ui/ShoulderIcon";
 import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
@@ -701,6 +702,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 몬스터 번쩍임 간격 · 히트스톱 간격 — 동료 넷이 연타해도 몬스터가 늘 보이게 */
   const lastFlashRef = useRef(0);
   const hitStopAtRef = useRef({ big: 0, small: 0 });
+  /** 탭 연타 (2026-12-07, 사용자: "사냥터 재미가 없다") — 1.5초 안에 이어 치면 오르고, 10연타마다 확정 치명 + 큰 멈춤. 손으로 두드리는 맛 */
+  const tapComboRef = useRef({ n: 0, last: 0, hide: 0 });
+  const [tapCombo, setTapCombo] = useState({ n: 0, burst: 0 });
   /** 타격음 간격 — 동료 넷 연타가 소리를 덮지 않게 평타 70ms · 탄 110ms (2026-10-21) */
   const sfxAtRef = useRef({ hit: 0, shoot: 0 });
   /** 주인공 무기 소리 간격(2026-10-28) — 탭 연타가 소리를 덮지 않게 120ms */
@@ -2245,7 +2249,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank);   // × 결정 트리 공격력 · 불씨 반지 (2026-10-26)
   }, [forgeBonus]);
 
-  const computeTapHit = useCallback(() => {
+  const computeTapHit = useCallback((forceCrit = false) => {
     const now = performance.now();
     const inv = saveRef.current.skillInventory;
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels);
@@ -2260,14 +2264,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (import.meta.env.DEV && (window as unknown as { __huntProbe?: { expectCrit?: boolean } }).__huntProbe?.expectCrit) {
       return { dmg: base * hm.tapMul * clone * (1 + Math.min(1, critChance) * (3.2 * hm.critDmgMul - 1)), crit: false, base: base * hm.tapMul };
     }
-    const crit = Math.random() < critChance;
+    const crit = forceCrit || Math.random() < critChance;
     return { dmg: base * hm.tapMul * clone * (crit ? 3.2 * hm.critDmgMul : 1), crit, base: base * hm.tapMul };
   }, [tapBaseNow]);
 
   const doTap = useCallback(
     (clientX?: number, clientY?: number) => {
       if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
-      const { dmg, crit } = computeTapHit();
+      const tc = tapComboRef.current, tnow = performance.now();
+      tc.n = tnow - tc.last <= 1500 ? tc.n + 1 : 1;   // 몬스터가 쓰러지고 다음이 오는 사이(≈1.2초)에도 이어지게
+      tc.last = tnow;
+      const burst = tc.n % 10 === 0;
+      const { dmg, crit } = computeTapHit(burst);
+      setTapCombo((c) => ({ n: tc.n, burst: burst ? c.burst + 1 : c.burst }));
+      window.clearTimeout(tc.hide);
+      tc.hide = window.setTimeout(() => setTapCombo((c) => ({ ...c, n: 0 })), 1600);
+      if (burst) hitStop(90, 0);
       playAttackAnim();
       const fly = heroAttackFx(0.08);   // 무기마다 다른 한 방(2026-10-28)
       setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
@@ -4404,6 +4416,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           if (battlePhase === "combat") doTap(e.clientX, e.clientY);
         }}
       >
+        {/* 탭 연타 (2026-12-07) — 3연타부터 보이고, 10연타마다 터진다. 1.6초 손을 떼면 사라진다 */}
+        {tapCombo.n >= 3 && <b key={`tc-${tapCombo.n}`} className={`hunt-tap-combo ${tapCombo.n % 10 === 0 ? "is-burst" : ""}`} data-tap-combo={tapCombo.n}>{tapCombo.n} 연타{tapCombo.n % 10 === 0 ? " · 치명!" : ""}</b>}
         <div className="titans-background" aria-hidden="true" />
         {tierFx && !lowFxRef.current && (
           <i key={tierFx.seq} className={`skill-tier-fx tier-${tierFx.tier}`} data-tier={tierFx.tier} aria-hidden="true" style={{ "--fx-x": `${tierFx.x}%`, "--fx-y": `${tierFx.y}%` } as CSSProperties}>

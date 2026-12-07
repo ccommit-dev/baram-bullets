@@ -1,0 +1,5 @@
+/* 사냥터 탭 연타 (2026-12-07, TitansGame tapCombo) — 전장 위 가운데, 누를 때마다 튀고 10연타마다 크게 터진다 */
+.titans-field .hunt-tap-combo { position: absolute; left: 50%; top: 22%; z-index: 40; translate: -50% 0; padding: 2px 10px; border-radius: 999px; background: rgba(30, 20, 10, .62); color: #fde68a; font-size: 16px; font-weight: 900; white-space: nowrap; text-shadow: 0 2px 0 #7c2d12; pointer-events: none; animation: hunt-combo-pop .18s ease-out; }
+.titans-field .hunt-tap-combo.is-burst { font-size: 22px; color: #fff7c2; background: rgba(180, 83, 9, .85); box-shadow: 0 0 18px rgba(250, 204, 21, .8); animation: hunt-combo-burst .36s ease-out; }
+@keyframes hunt-combo-pop { from { scale: 1.35; } }
+@keyframes hunt-combo-burst { 0% { scale: 1.8; } 40% { scale: .92; } 100% { scale: 1; } }
