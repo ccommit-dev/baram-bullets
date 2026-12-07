@@ -59,7 +59,7 @@ await clickText(".titans-bottom-nav button", "모험"); await sleep(600);
 await clickText("button", "비트 수련"); await sleep(1500);
 await shot("06-beat-hub-perks");
 const perks = await page.evaluate(() => [...document.querySelectorAll(".schedule-perks .perk-chip")].slice(0, 6).map((c) => c.textContent + (c.classList.contains("on") ? "*" : "")));
-await page.evaluate(() => { const cards = [...document.querySelectorAll(".schedule-card")]; (cards[1] ?? cards[0])?.click(); }); await sleep(1200);
+await page.evaluate(() => { const cards = [...document.querySelectorAll(".schedule-card")]; (cards[1] ?? cards[0])?.click(); }); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07) await sleep(1200);
 const ws = await page.evaluate(() => { const s = window.__beatSession; if (s) s.world.elapsedMs = 8200; return !!s; });
 await sleep(400);
 await shot("07-beat-weak-lane");

@@ -302,6 +302,10 @@ export function BeatGame({
   const raidBuffRef = useRef({ kick: 0, allies: 0, drop: 0 });
   // 출격 강화 · 약점 레인 · 피해 숫자 (2026-10-08, beat/beatPerks.ts) — 곡 사이 1택, 장 대장 약점 레인, 노트마다 숫자
   const [beatPerkChoice, setBeatPerkChoice] = useState<Record<string, BeatPerkId>>({});
+  /** 출격 강화 3택 (2026-12-07, 성장 검토 P1 "곡 전 1택을 진짜 선택으로") — 예전엔 곡 · 날짜로 고정된 3장 중 안 고르면 첫 장이 저절로 들었다.
+   *  이제 곡 카드나 ▶ 시작을 누르면 3장이 펼쳐지고, 한 장을 골라야 곡이 시작된다. 판마다 새로 뽑는다(perkRunRef). 다음 곡 · 재도전은 마지막에 고른 것 */
+  const [perkPick, setPerkPick] = useState<{ trackId: string; offer: BeatPerkId[] } | null>(null);
+  const perkRunRef = useRef(0);
   // 고른 곡 (2026-11-09, 사용자: 곡 칩 16 + 곡 카드 16 이 같은 곡을 두 번 보였다 → "칩을 누르면 카드 하나만") — 없으면 추천 곡
   const [pickedTrack, setPickedTrack] = useState<string | null>(null);
   const pickedCardRef = useRef<HTMLDivElement | null>(null);
@@ -816,7 +820,11 @@ export function BeatGame({
   const freeRetryKey = (trackId: string) => `dodgebullets:beat:freeRetry:${new Date().toLocaleDateString("sv-SE")}:${trackId}`;
   const freeRetryAvailable = (trackId: string) => { try { return !localStorage.getItem(freeRetryKey(trackId)); } catch { return false; } };
 
-  const startSlot = async (slot: PracticeSlot, opts?: { freeRetry?: boolean }) => {
+  const openPerkPick = (slot: PracticeSlot) => {
+    perkRunRef.current += 1;
+    setPerkPick({ trackId: slot.track.id, offer: beatPerkOffer(slot.track.id, `${new Date().toLocaleDateString("sv-SE")}:${perkRunRef.current}`, beatBossStage(slot.stageIndex)) });
+  };
+  const startSlot = async (slot: PracticeSlot, opts?: { freeRetry?: boolean; perk?: BeatPerkId }) => {
     // 고른 곡 · 오디오를 누른 순간에 먼저 만든다(2026-10-28) — 아래 시도권 · 스태미나 저장(await) 뒤에 만들면 iOS 가 곡을 막았다
     const primed = (() => {
       if (!soundEnabled || !slot.track) return null;
@@ -870,7 +878,9 @@ export function BeatGame({
     pendingClearRef.current = false;
     activeSlotRef.current = slot;
     // 출격 강화 — 고른 카드(없으면 오늘 첫 장)가 이 곡에만 듣는다
-    const perkId = beatPerkChoice[slot.track.id] ?? beatPerkOffer(slot.track.id, new Date().toLocaleDateString("sv-SE"), beatBossStage(slot.stageIndex))[0];
+    const perkId = opts?.perk ?? beatPerkChoice[slot.track.id] ?? beatPerkOffer(slot.track.id, new Date().toLocaleDateString("sv-SE"), beatBossStage(slot.stageIndex))[0];
+    if (opts?.perk) setBeatPerkChoice((v) => ({ ...v, [slot.track.id]: opts.perk! }));
+    setPerkPick(null);
     beatModsRef.current = beatModsOf(perkId);
     weakLaneRef.current = null;
     setWeakLane(null);
@@ -1023,11 +1033,11 @@ export function BeatGame({
                     className={`schedule-card ${recommended ? "today" : ""} ${
                       done ? "done" : ""
                     }`}
-                    onClick={() => void startSlot(slot)}
+                    onClick={() => openPerkPick(slot)}
                     onKeyDown={(e) => {
                       if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
                       e.preventDefault();
-                      void startSlot(slot);
+                      openPerkPick(slot);
                     }}
                   >
                     {/* 곡 커버 — 곡명 모티프로 생성한 이미지 (scripts/make-beat-covers.mjs) */}
@@ -1057,15 +1067,20 @@ export function BeatGame({
                         <span className="schedule-foot">{got ? <>보상 <b>+{formatGold(estGold)} 은화</b>{stBonus > 0 ? <small> (사냥터 연동)</small> : null} · 견갑 조각</> : <>첫 클리어 <b>{beatRewardText(BEAT_FIRST_CLEAR[d])}</b> · +{formatGold(estGold)} 골드</>}</span>
                       ); })()}
                       <span className="schedule-actions">
-                        {/* 출격 강화 1택 (2026-10-08) — 곡 · 날짜로 정해진 3장. 칩 셋 대신 하나를 보이고 누르면 다음 것으로 바뀐다 */}
-                        <span className="schedule-perks" onClick={(e) => e.stopPropagation()}>
-                          {(() => { const offer = beatPerkOffer(slot.track.id, new Date().toLocaleDateString("sv-SE"), beatBossStage(slot.stageIndex)); const chosen = beatPerkChoice[slot.track.id] ?? offer[0]; const def = BEAT_PERK_BY_ID[chosen]; return (
-                            <button type="button" className={`perk-chip on icon-${def.icon}`} title={`${def.desc} — 누르면 다른 강화(${offer.length}개 중)`} aria-label={`출격 강화 ${def.label} · 바꾸기`}
-                              onClick={(e) => { e.stopPropagation(); setBeatPerkChoice((v) => ({ ...v, [slot.track.id]: offer[(offer.indexOf(chosen) + 1) % offer.length] })); }}>{def.label}<i aria-hidden="true">↻</i></button>
-                          ); })()}
-                        </span>
-                        <button type="button" className="schedule-play" onClick={(e) => { e.stopPropagation(); void startSlot(slot); }}>▶ 시작</button>
+                        {/* 출격 강화 — 곡을 누르면 3장이 펼쳐진다(아래 .perk-pick, 2026-12-07). 예전 날짜 고정 칩(누르면 다음 장)은 뺐다 */}
+                        <button type="button" className="schedule-play" onClick={(e) => { e.stopPropagation(); openPerkPick(slot); }}>▶ 시작</button>
                       </span>
+                      {perkPick?.trackId === slot.track.id && (
+                        <span className="perk-pick" role="group" aria-label="출격 강화 하나 고르기" onClick={(e) => e.stopPropagation()}>
+                          <b className="perk-pick-title">이번 판 출격 강화 — 하나를 고르면 시작</b>
+                          {perkPick.offer.map((id) => { const d = BEAT_PERK_BY_ID[id]; return (
+                            <button key={id} type="button" className={`perk-pick-card icon-${d.icon}`} data-perk={id} onClick={(e) => { e.stopPropagation(); void startSlot(slot, { perk: id }); }}>
+                              <strong>{d.label}</strong><small>{d.desc}</small>
+                            </button>
+                          ); })}
+                          <button type="button" className="perk-pick-cancel" onClick={(e) => { e.stopPropagation(); setPerkPick(null); }}>닫기</button>
+                        </span>
+                      )}
                     </span>
                   </div>
                 );

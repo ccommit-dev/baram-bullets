@@ -199,7 +199,7 @@ async function run(mode) {
   // 곡 목록은 나중에 받는 조각이라 새로 띄운 서버 · 바쁜 PC 에서는 1.8초를 넘긴다 — 뜰 때까지 기다린다(판정은 그대로)
   await page.waitForSelector(".schedule-card", { timeout: 40000 }).catch(() => {}); await sleep(500);
   await clickText("button", /^확인$/); await sleep(400);
-  await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await sleep(600);
+  await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07) await sleep(600);
   for (let k = 0; k < 5 && !(await page.$(".beat-command-track, .beat-monster-wrap")); k += 1) { await clickText("button", /시작/); await sleep(900); }
   const beat = await page.waitForSelector(".beat-command-track, .beat-monster-wrap", { timeout: 15000 }).then(() => true, () => false);
   await sleep(1500);   // 입력이 없으면 몇 초 뒤 비트 아웃 — 그 전에 찍는다

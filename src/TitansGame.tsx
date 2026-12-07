@@ -3638,8 +3638,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 빙결은 [깊은 얼음]·루나 결박만큼 길다. [열충격] — 불타는 적을 얼리면 탭 피해 ×6 폭발 (사냥 강화 콤보)
       const freezeMul = kind === "freeze" ? saveRef.current.huntMods.freezeMul * allyFeatureEffects(characterRef.current.partyIds).freezeMul : 1;
       const until = now + durMs * freezeMul;
-      if (kind === "freeze" && saveRef.current.huntMods.thermalShock && now < buffsRef.current.burnUntil) {
-        applyDamage(computeTapHit().base * 6, true, { source: "skill", label: "열충격", skill: id, delayMs: 200 });
+      // 열충격 (2026-12-07, 성장 검토 P1 "조합 하나를 되살린다") — 예전엔 사냥 강화 카드(꺼짐)가 있어야 했고, 불꽃 장작 타 · 얼음 물방울이 둘 다 시동기라
+      //   함께 낄 수 없었다. 이제 얼음 물방울은 연계 A 칸이고, 화상 중에 얼리든 언 적을 태우든 어느 순서로든 터진다
+      if ((kind === "freeze" && now < buffsRef.current.burnUntil) || (kind === "burn" && now < buffsRef.current.freezeUntil)) {
+        applyDamage(computeTapHit().base * 6, true, { source: "skill", label: "열충격 연계!", skill: id, delayMs: 200 });
         pushFxAt("burst", "monster", 0.45, 0.45, 70, 40, 18, 0, "fire");
       }
       setBuffSource((prev) => (prev[kind] === id ? prev : { ...prev, [kind]: id }));

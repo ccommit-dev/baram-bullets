@@ -136,7 +136,7 @@ await closeModal();
 await openContent("비트 수련");
 await sleep(1200);
 ok("G 비트 메뉴 진입", await page.evaluate(() => !!document.querySelector(".schedule-card")));
-await page.evaluate(() => document.querySelector(".schedule-card")?.click());
+await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07)
 await sleep(1500);
 // 강제 게임오버: 세션 HP를 0으로 만들 수 없으므로 오버레이 존재만 검증 (무료 재도전 라벨은 로직 테스트로 대체)
 const freeKeyAbsent = await page.evaluate((h) => Object.keys(localStorage).filter((k) => k.startsWith("dodgebullets:beat:freeRetry:")).length === 0, H);

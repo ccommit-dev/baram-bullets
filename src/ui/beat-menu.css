@@ -103,3 +103,13 @@ button.schedule-play:active { transform: translateY(1px); box-shadow: 0 1px 0 #b
   .beat-layer .game-overlay .beat-hunt-bridge { margin: 2px auto; padding: 5px 9px; }
   .beat-layer .game-overlay .cta, .beat-layer .game-overlay button.cta-ghost { min-height: 46px; margin-top: 4px; }
 }
+
+/* 출격 강화 3택 (2026-12-07, BeatGame perkPick) — 곡 카드 안에서 펼쳐지고, 한 장을 고르면 곡이 시작된다 */
+.schedule-card .perk-pick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(28, 18, 8, .9); }
+.schedule-card .perk-pick-title { grid-column: 1 / -1; color: #fde68a; font-size: 12px; }
+.schedule-card .perk-pick-card { display: grid; gap: 3px; align-content: start; min-height: 74px; padding: 7px 6px; border-radius: 8px; border: 2px solid #f59e0b !important; background: #fff7e6 !important; color: #3a2410 !important; text-align: left; cursor: pointer; }
+.schedule-card .perk-pick-card strong { font-size: 13px; }
+.schedule-card .perk-pick-card small { font-size: 10.5px; line-height: 1.3; color: #6b4a2f; }
+.schedule-card .perk-pick-card:active { translate: 0 1px; }
+.schedule-card .perk-pick-cancel { grid-column: 1 / -1; justify-self: end; min-height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(253, 230, 138, .4); background: transparent; color: #fde68a; font-size: 12px; }
+@media (max-width: 360px) { .schedule-card .perk-pick { grid-template-columns: 1fr; } }

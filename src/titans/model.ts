@@ -293,8 +293,8 @@ export const ALL_SKILLS: TitanSkillDef[] = [
   // ── 시동기 4종: 탭 배율 단발 + 서로 다른 부가 효과 ──
   { id: "strike", name: "도토리 일격", desc: "기본 시동기 — 장착 무기로 한 방(검 베기 · 창 찌르기 · 활 화살 · 지팡이 마탄)", slot: "starter", element: "blade", learnSpCost: 2, learnCoreCost: 0, maxLevel: 20, cooldownSec: 12, durationSec: 0 },
   { id: "pierce", name: "통나무 관통", desc: "가장 강한 단발 시동기 — 무기로 꿰뚫는다", slot: "starter", element: "blade", learnSpCost: 3, learnCoreCost: 1, maxLevel: 20, cooldownSec: 10, durationSec: 0 },
-  { id: "emberCut", name: "불꽃 장작 타", desc: "타격 후 화상 — 초당 탭 피해가 이어진다", slot: "starter", element: "fire", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 9, durationSec: 5 },
-  { id: "frostEdge", name: "얼음 물방울", desc: "타격 후 빙결 — 보스 제한시간이 멈춘다", slot: "starter", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 11, durationSec: 4 },
+  { id: "emberCut", name: "불꽃 장작 타", desc: "타격 후 화상 — 초당 탭 피해가 이어진다 · 얼음 물방울과 함께면 열충격(탭 ×6)", slot: "starter", element: "fire", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 9, durationSec: 5 },
+  { id: "frostEdge", name: "얼음 물방울", desc: "타격 후 빙결 — 보스 제한시간이 멈춘다 · 불꽃 장작 타와 함께면 열충격(탭 ×6)", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 11, durationSec: 4 },
   // ── 연계 A 4종: 치명 · 짧은 치명 · 동료 강화 · 영웅 가속 ──
   { id: "crit", name: "급소 노리기", desc: "치명 확률 대폭 상승 — 무기 끝이 급소를 찾는다", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 22, durationSec: 8 },
   { id: "waterStep", name: "물수제비 스텝", desc: "짧고 자주 — 치명 확률 상승", slot: "linkA", element: "wind", learnSpCost: 5, learnCoreCost: 1, maxLevel: 20, cooldownSec: 18, durationSec: 7 },
@@ -431,6 +431,8 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
   const storedEquipped = value.skillInventory?.equipped;
   if (storedEquipped) {
     for (const skill of SKILLS) if (learned.includes(skill.id) && storedEquipped[skill.slot] === skill.id) equipped[skill.slot] = skill.id;
+    // 얼음 물방울은 2026-12-07 시동기 → 연계 A 로 옮겼다(열충격 조합). 옛 저장의 시동기 칸에 있던 것은 연계 A 가 비었으면 그리로 옮긴다
+    if (learned.includes("frostEdge") && storedEquipped.starter === "frostEdge" && !equipped.linkA) equipped.linkA = "frostEdge";
   } else {
     for (const skill of SKILLS) if (learned.includes(skill.id)) equipped[skill.slot] = equipped[skill.slot] ?? skill.id;
   }
@@ -455,7 +457,8 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
       // 무기별 스킬 세트 — 배운 스킬 · 맞는 칸만 남긴다
       loadouts: Object.fromEntries(Object.entries((value.skillInventory as { loadouts?: Record<string, Partial<Record<TitanSkillSlot, TitanSkillId>>> } | undefined)?.loadouts ?? {})
         .filter(([k]) => k === "sword" || k === "spear" || k === "bow" || k === "staff")
-        .map(([k, eq]) => [k, Object.fromEntries(Object.entries(eq ?? {}).filter(([slot, id]) => learned.includes(id as TitanSkillId) && SKILLS.find((sk) => sk.id === id)?.slot === slot))])),
+        // 얼음 물방울 시동기 → 연계 A (2026-12-07) — 무기별 세트에서도 연계 A 가 비었으면 옮긴다
+        .map(([k, eq]) => [k, Object.fromEntries(Object.entries(eq?.starter === "frostEdge" && !eq.linkA ? { ...eq, starter: undefined, linkA: "frostEdge" } : eq ?? {}).filter(([slot, id]) => !!id && learned.includes(id as TitanSkillId) && SKILLS.find((sk) => sk.id === id)?.slot === slot))])),
       loadoutKind: ((k) => (k === "spear" || k === "bow" || k === "staff" || k === "sword" ? k : undefined))((value.skillInventory as { loadoutKind?: unknown } | undefined)?.loadoutKind),
       // 스킬 카드 — 있는 스킬 id · 양수만 (최대 레벨 수까지)
       copies: Object.fromEntries(SKILLS.map((sk) => [sk.id, n((value.skillInventory as { copies?: Record<string, unknown> } | undefined)?.copies?.[sk.id], 0, sk.maxLevel)] as const).filter(([, c]) => c > 0)) as Partial<Record<TitanSkillId, number>>,

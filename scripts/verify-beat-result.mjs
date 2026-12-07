@@ -32,7 +32,7 @@ async function run(w, h, tag) {
   await sleep(500);
   await page.evaluate(() => [...document.querySelectorAll(".nav-popup-grid button, .hub-card")].find((b) => /비트 수련/.test(b.textContent))?.click());
   await sleep(1600);
-  await page.evaluate(() => document.querySelector(".schedule-card")?.click());
+  await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07)
   await waitFor(() => page.evaluate(() => !!window.__beatSession), 8000);
   await sleep(1500);
   // 곡을 짧게 — 다음 틱에 클리어

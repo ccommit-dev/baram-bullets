@@ -88,7 +88,7 @@ const beatRow = async (id) => {
   await tap(".nav-popup-grid button", "비트 수련"); await sleep(1800);
   // 곡 칩은 고르기(2026-11-09) — 고른 곡 카드의 ▶ 시작이 곡을 튼다
   await tap(`.beat-song-chip[data-track="${id}"]`); await sleep(500);
-  await tap(`.schedule-card[data-track="${id}"] .schedule-play`); await sleep(2500);
+  await tap(`.schedule-card[data-track="${id}"] .schedule-play`); await sleep(300); await tap(`.perk-pick-card`); await sleep(2500);
   const rows = await measure(5000);
   return { ...pick(rows, true), session: await page.evaluate(() => { const s = window.__beatSession; return s ? { track: s.track?.id, vol: s.backingAudio?.volume, paused: s.backingAudio?.paused } : null; }) };
 };

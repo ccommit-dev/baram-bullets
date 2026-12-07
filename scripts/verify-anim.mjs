@@ -140,7 +140,7 @@ await clickText(".titans-bottom-nav button", "모험");
 await sleep(400);
 await clickText(".nav-popup-grid button", "비트 수련");
 await sleep(1500);
-await page.evaluate(() => document.querySelector(".schedule-card")?.click());
+await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07)
 await sleep(2500);
 const beatsSeen = new Set();
 const actionsSeen = new Set();

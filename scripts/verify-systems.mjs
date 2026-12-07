@@ -1499,6 +1499,13 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const fix = rec.cheapestWallFix({ ratio: 0.2, stage: 25 }, { ...base, inheritanceCrystals: 30 }, { gold: 0, heroes, equipmentTraining: { weaponMastery: 60 } });
   ok("벽 추천: 동료 · 성급이 막혀도 남은 결정이 있으면 결정 트리를 권한다", /결정/.test(fix.text) && fix.action.kind === "content", fix.text);
 }
+// ── 열충격 조합 (2026-12-07, 성장 검토 P1) — 얼음 물방울은 연계 A 칸, 옛 저장의 시동기 칸은 옮긴다 ──
+{
+  const frost = model.SKILLS.find((x) => x.id === "frostEdge"), ember = model.SKILLS.find((x) => x.id === "emberCut");
+  ok("열충격: 얼음 물방울(연계 A)과 불꽃 장작 타(시동기)를 함께 낄 수 있다", frost.slot === "linkA" && ember.slot === "starter");
+  const mig = model.normalizeTitansSave({ heroes: { mia: 5 }, skillInventory: { learned: ["strike", "frostEdge"], levels: { strike: 1, frostEdge: 2 }, equipped: { starter: "frostEdge" }, skillCores: 0, loadouts: { bow: { starter: "frostEdge" } } } });
+  ok("열충격: 옛 저장의 시동기 칸 얼음 물방울은 연계 A 로 옮겨진다(무기별 세트도)", mig.skillInventory.equipped.linkA === "frostEdge" && !mig.skillInventory.equipped.starter && mig.skillInventory.loadouts.bow.linkA === "frostEdge", JSON.stringify(mig.skillInventory.equipped));
+}
 // ── 성문 소탕 배율 (2026-10-13, docs/FOCUS_CAPYGO P0) ──
 {
   const p0 = { ...prog.emptyCharacterProgress(), dodgeBestStage: 6, dodgeSpeed3: false, sharedCoins: 0, shoulderShards: 0 };
