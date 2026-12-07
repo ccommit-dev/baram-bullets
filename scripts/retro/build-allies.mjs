@@ -3,9 +3,9 @@
 //   node scripts/retro/build-allies.mjs [출력 폴더]   (기본: public/skinpacks/retro)
 import { join, resolve } from "node:path";
 import { ALLY_SPECS } from "./party.mjs";
-import { allyPixelSheet } from "./ally-pixel.mjs";
+import { chibiSheet } from "./ally-chibi.mjs";
 
 const OUT = resolve(process.argv[2] ?? "public/skinpacks/retro");
 let n = 0;
-for (const id of ALLY_SPECS) { await (await allyPixelSheet(resolve("public/titans/anim/allies", id + ".webp"))).save(join(OUT, "allies", id + ".webp")); n += 1; }
+for (const id of ALLY_SPECS) { await (await chibiSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies", id + ".webp")); n += 1; }
 console.log(`build-allies: ${n}명 → ${OUT}/allies`);

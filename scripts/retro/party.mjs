@@ -242,3 +242,5 @@ export function partySheet(id) { const out = new Dots(PW * HK * 8, PH * HK * 4);
 export const PARTY = ["mia", "leon", "sera", "garen", "ari", "nox", "luna", "volt"];
 /** 표가 있는 모든 동료 — 팩은 이 그림으로 원래 시트를 덮는다 */
 export const ALLY_SPECS = Object.keys(SPECS);
+/** 동료 표 · 색 계단 — 굵은 외곽선 2D 동료(ally-chibi.mjs)도 같은 표로 그린다 */
+export { SPECS, R as RAMPS, S as METAL };

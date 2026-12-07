@@ -15,17 +15,20 @@ import sharp from "sharp";
 import { BOSSES, CAST, PET_CAST, creatureSheet } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
 import { JOBS, figure } from "./retro/figures.mjs";
-import { HA, HH, HW, dressHero, fineFigure, heroFigure } from "./retro/hero.mjs";
+import { HH, HW, fineFigure } from "./retro/hero.mjs";
 import { gate } from "./retro/gates.mjs";
 import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
 import { NPCS, npcSheet } from "./retro/npcs.mjs";
-import { MOUNTS, mountIcon, mountSheet } from "./retro/mounts.mjs";
+import { MOUNTS } from "./retro/mounts.mjs";
 import { ALLY_SPECS } from "./retro/party.mjs";
-import { allyPixelSheet } from "./retro/ally-pixel.mjs";
+import { chibiSheet } from "./retro/ally-chibi.mjs";
+import { buildHeroChibi } from "./retro/hero-chibi.mjs";
+import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
+import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { RELICS, relicIcon } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
 import { CARDS, skillIcons } from "./retro/skills.mjs";
-import { KINDS as WEAPONS, badge, held, sparkle } from "./retro/weapons.mjs";
+import { KINDS as WEAPONS } from "./retro/weapons.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
 import { texts } from "./retro/texts.mjs";
@@ -44,19 +47,8 @@ rmSync(OUT, { recursive: true, force: true });
 const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
-const FRAMES_OF = { idle: 6, walk: 6, attack: 8, guard: 4 }, SKINS = new Set(["dawn", "ember", "fox", "frost", "obsidian"]), KINDS = ["sword", "spear", "bow", "staff"];
-for (const stem of ids("titans/anim/hero").map((s) => s.replace(/^hero-/, ""))) {
-  const src = join(PUB, "titans/anim/hero/hero-" + stem + ".webp");
-  if (stem === "portrait") { m.hero.portrait = await save((await heroFigure(src, { cell: [96, 96], face: false })).out, "hero/portrait.webp"); continue; }
-  const parts = stem.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0], kind = parts.find((x) => KINDS.includes(x)), skin = parts.some((x) => SKINS.has(x));
-  const cell = [mode === "attack" ? HA : HW, HH], cols = FRAMES_OF[mode];
-  // 기본 주인공은 직업 옷 — 공격은 제 무기, 나머지 동작은 무기마다 한 장씩(검은 본 이름, 다른 무기는 -bow 처럼 덧붙인다)
-  for (const job of skin ? [null] : mode === "attack" ? [kind ?? "sword"] : KINDS) {
-    const anchors = job && (ride ? A.rideAnchorsFor(mode, job) : mode === "attack" ? A.attackAnchorsFor(job) : mode === "walk" ? A.walkAnchorsFor() : A.idleAnchorsFor());
-    const key = job && mode !== "attack" && job !== "sword" ? stem + "-" + job : stem;
-    m.hero[key] = await save((await heroFigure(src, { cols, cell, face: !parts.includes("fox"), dress: job ? dressHero(job, anchors, cell[0]) : null })).out, "hero/" + key + ".webp");
-  }
-}
+// 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
+Object.assign(m.hero, await buildHeroChibi(join(PUB, "titans/anim/hero"), OUT)); m.hideHeroGear = true;
 for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [HW, HH] })).out, "hero-gear/" + g + ".webp");
 
 // ── 동료 ── 표(party.mjs SPECS)가 없는 동료만 저장소 그림을 줄인다(칸 104 × 80). 지금은 모두 표가 있다
@@ -68,7 +60,7 @@ async function boxOf(file) { const { data, info } = await sharp(file).ensureAlph
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
-  if (MOUNTS.includes(id)) { m.monsters[id] = await save(mountSheet(id), "monsters/" + id + ".webp"); continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
+  if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
   if (def) {
     const n = 96, d = creatureSheet(def[1], n, await boxOf(src), flips.has(id)); m.monsters[id] = await save(d, to);
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) d.d.copy(t.d, y * n * 4, y * d.w * 4, y * d.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
@@ -128,15 +120,16 @@ for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
 for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + path.split("/").slice(-2).join("-"); if (!existsSync(join(OUT, to))) await png(d, path); m.files[path] = to; }
 for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
-for (const id of MOUNTS) m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = await save(mountIcon(id).dots, "icons/mount-" + id.replace("mount-", "") + ".webp");   // 장비창 · 상점 아이콘
-// 동료 = 비버키우기 원본 동료를 도트로 줄인 것(scripts/retro/ally-pixel.mjs, 2026-12-07). party.mjs 는 동료 목록(ALLY_SPECS)만 쓴다
-for (const id of ALLY_SPECS) m.allies[id] = await save(await allyPixelSheet(join(PUB, "titans/anim/allies/" + id + ".webp")), "allies/" + id + ".webp");
+for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
+// 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
+for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
 for (const id of RELICS) await png(relicIcon(id), "titans/relics/" + id + ".png");   // 유물 67 — 줄인 그림(flat)을 새 도트로 덮는다
 for (const id of NPCS) m.npcs[id] = await save(npcSheet(id), "npcs/" + id + ".webp");
-const gear = async (d, path) => { const to = "gear/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "gear"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
-for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(held(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(held(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badge(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
+// 2026-12-07 3판: 무기 = 굵은 외곽선 2D(scripts/retro/weapons-chibi.mjs) — 손 무기 64 · 아이콘 48 · 대장간 검 16단계
+const gear = async (svg, path) => { const to = "gear/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "gear"), { recursive: true }); await sharp(Buffer.from(svg)).png().toFile(join(OUT, to)); m.files[path] = to; };
+for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(heldSvg(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(heldSvg(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
 const STEP = [0, 3, 6, 9, 12, 14, 16];
-for (let lv = 0; lv < 16; lv += 1) { const g = STEP.findIndex((t, i) => lv >= t && lv < STEP[i + 1]); await gear(sparkle(held("sword", g), g, lv - STEP[g]), "forge/swords/s" + String(lv).padStart(2, "0") + ".png"); }
+for (let lv = 0; lv < 16; lv += 1) { const g = STEP.findIndex((t, i) => lv >= t && lv < STEP[i + 1]); await gear(forgeSvg(g, lv - STEP[g]), "forge/swords/s" + String(lv).padStart(2, "0") + ".png"); }
 await png(contentSprite(), "ui/content-icons/content-sprite-v1.png");
 for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
 
