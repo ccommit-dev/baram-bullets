@@ -1,0 +1,15 @@
+/* 파견 화면 정리 (2026-12-07, 사용자: "파견 UI 어색") — 맨 뒤에 불러 ui-polish · 도트 UI 의 여백 빠짐을 덮는다.
+   머리글이 판 왼쪽 끝에 붙어 잘리고, 안내 상자가 판 폭을 꽉 채워 여백이 없었다 */
+.titans-layer .titans-shop .expedition-panel { gap: 12px; padding: 12px; border-radius: 16px; background: #f6e7c8; }
+.titans-layer .titans-shop .expedition-head { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #fff8e6; border: 2px solid rgba(59, 36, 21, .25); }
+.titans-layer .titans-shop .expedition-head img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.titans-layer .titans-shop .expedition-head span { display: grid; gap: 2px; min-width: 0; }
+.titans-layer .titans-shop .expedition-head b { font-size: 16px; color: #3b2415; }
+.titans-layer .titans-shop .expedition-head small { font-size: 12px; line-height: 1.35; color: #6b4a2f; }
+.titans-layer .titans-shop .expedition-slot.empty b { font-size: 13px; }
+.titans-layer .titans-shop .expedition-slot.empty small { font-size: 11px; }
+.titans-layer .titans-shop .expedition-bench-title { margin: 2px 2px 0; padding: 0; font-size: 14px; }
+.titans-layer .titans-shop .expedition-empty { display: grid; gap: 10px; justify-items: center; margin: 0; padding: 14px 12px; border-radius: 12px; border: 2px dashed rgba(59, 36, 21, .3); background: #fff8e6; text-align: center; }
+.titans-layer .titans-shop .expedition-empty p { margin: 0; font-size: 13px; line-height: 1.45; color: #6b4a2f; }
+.titans-layer .titans-shop .expedition-go-allies { min-height: 40px; padding: 0 18px; border-radius: 10px; border: 2px solid #2f5d2a; background: #4e8a3e; color: #fff; font-weight: 800; }
+.titans-layer .titans-shop .expedition-ally { background: #fffdf6; }

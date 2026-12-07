@@ -175,6 +175,7 @@ import { FilterChips } from "./ui/FilterChips";
 import "./ui/simple-lists.css";
 import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 — 맨 뒤(ui-polish · simple-lists 의 상점 규칙을 덮는다)
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
+import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
 import { SKILL_BANNERS, SKILL_BANNER_LABEL, SKILL_BANNER_RATES, consumeSkillCopies, drawSkillCopies, skillBannerCost, skillGoldUpgradeCost, skillCardPlan, skillBannerTierRates, skillDrawRates, type SkillBanner } from "./titans/skillGacha";
 import { shoulderIconUrl } from "./ui/ShoulderIcon";
 import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
@@ -5154,6 +5155,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const full = character.expeditions.length >= EXPEDITION_MAX;
           return (
             <section className="expedition-panel" aria-label="파견" data-slots={character.expeditions.length} data-done={expeditionsDone}>
+              {/* 무엇을 하는 곳인지 한 줄 (2026-12-07, 사용자: "파견 UI 어색") — 예전엔 빈 자리 두 칸과 '0명'만 있어 왜 보내는지 알 수 없었다 */}
+              <header className="expedition-head">
+                <img src={assetUrl("ui/idle/expedition.png")} alt="" aria-hidden="true" />
+                <span><b>파견</b><small>쉬는 동료를 보내 두면 {EXPEDITION_HOURS.join(" · ")}시간 뒤 조각과 강화석을 들고 와요 · 자리 {character.expeditions.length}/{EXPEDITION_MAX}</small></span>
+              </header>
               <div className="expedition-slots">
                 {Array.from({ length: EXPEDITION_MAX }, (_, i) => {
                   const e = character.expeditions[i];
@@ -5183,7 +5189,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               )}
               <h3 className="expedition-bench-title">보낼 수 있는 동료 {bench.length}명{full ? " · 자리가 다 찼어요" : ""}</h3>
               {bench.length === 0 ? (
-                <p className="expedition-empty">출전 중이 아닌 동료가 없습니다 — 동료 도감에서 벤치로 내리거나 새 동료를 소환하면 보낼 수 있어요</p>
+                <div className="expedition-empty">
+                  <p>출전 중이 아닌 동료가 없어요. 출전 대열에서 한 명을 내리거나 새 동료를 소환하면 보낼 수 있어요.</p>
+                  <button type="button" className="expedition-go-allies" onClick={() => setTab("heroes")}>동료 보러 가기</button>
+                </div>
               ) : (
                 <div className="expedition-bench">
                   {bench.map((h) => {
