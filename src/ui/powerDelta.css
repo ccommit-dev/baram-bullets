@@ -1,7 +1,20 @@
-/* 전투력 A → B 알림 (2026-12-07, TitansGame powerDelta) — 스테이지 막대 아래 가운데(지갑 줄과 겹치지 않게), 오를 때마다 다시 튄다 */
-.titans-layer .power-delta { position: absolute; left: 50%; top: calc(122px + env(safe-area-inset-top, 0px)); z-index: 70; translate: -50% 0; display: flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; background: rgba(28, 20, 12, .86); border: 1px solid rgba(250, 204, 21, .6); color: #fef3c7; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); animation: power-delta-in .28s ease-out, power-delta-out .4s ease-in 2s forwards; }
-.titans-layer .power-delta b { color: #fde047; font-size: 15px; }
-.titans-layer .power-delta em { font-style: normal; color: #86efac; font-size: 12px; }
-@keyframes power-delta-in { from { opacity: 0; translate: -50% -8px; scale: 1.15; } }
-@keyframes power-delta-out { to { opacity: 0; translate: -50% -6px; } }
-@media (prefers-reduced-motion: reduce) { .titans-layer .power-delta { animation: none; } }
+/* 전투력 A → B 알림 (2026-12-07, TitansGame powerDelta) — 강화 단추 바로 위(전장 오른쪽 아래), 오를 때마다 다시 튄다 */
+.titans-field .power-delta { position: absolute; right: 10px; bottom: 74px; z-index: 70; display: flex; align-items: baseline; gap: 6px; padding: 5px 14px; border-radius: 999px; background: rgba(28, 20, 12, .86); border: 1px solid rgba(250, 204, 21, .6); color: #fef3c7; font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); animation: power-delta-in .28s ease-out, power-delta-out .4s ease-in 2s forwards; }
+.titans-field .power-delta b { color: #fde047; font-size: 15px; }
+.titans-field .power-delta em { font-style: normal; color: #86efac; font-size: 12px; }
+@keyframes power-delta-in { from { opacity: 0; translate: 0 8px; scale: 1.15; } }
+@keyframes power-delta-out { to { opacity: 0; translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { .titans-field .power-delta { animation: none; } }
+
+/* 전장 오른쪽 위 전투력 칩 (2026-12-07) — 우편함 · 자동 사냥 줄과 같은 높이, 오르면 금빛으로 튄다 */
+.titans-field .hud-power { position: absolute; top: 46px; right: 10px; z-index: 12; display: flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid rgba(250, 204, 21, .55); background: rgba(28, 20, 12, .72); color: #fde68a; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
+.titans-field .hud-power i { font-style: normal; font-size: 12px; }
+.titans-field .hud-power.is-up { animation: hud-power-up .5s ease-out; border-color: #facc15; box-shadow: 0 0 10px rgba(250, 204, 21, .6); }
+@keyframes hud-power-up { 0% { scale: 1.25; } 100% { scale: 1; } }
+
+/* 한 번 눌러 강화 (2026-12-07, TitansGame bestUpgrade) — 전장 오른쪽 아래, 스킬 독(왼쪽 아래)과 마주 본다 */
+.titans-field .hud-best-upgrade { position: absolute; right: 10px; bottom: 12px; z-index: 12; display: grid; justify-items: center; gap: 1px; min-width: 112px; min-height: 52px; padding: 6px 12px; border-radius: 12px; border: 2px solid #1f4d1a; background: linear-gradient(180deg, #5fb24a, #3e8a2f); color: #fff; box-shadow: 0 3px 0 #1f4d1a; cursor: pointer; }
+.titans-field .hud-best-upgrade b { font-size: 15px; letter-spacing: .02em; }
+.titans-field .hud-best-upgrade small { font-size: 10.5px; font-weight: 700; opacity: .92; white-space: nowrap; }
+.titans-field .hud-best-upgrade:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 #1f4d1a; }
+.titans-field .hud-best-upgrade:disabled { filter: grayscale(.8) brightness(.85); cursor: default; }

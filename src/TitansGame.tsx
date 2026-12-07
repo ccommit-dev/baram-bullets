@@ -1008,6 +1008,31 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   //   불러오기 직후(빈 저장 → 실제 저장)는 4초 동안 세지 않는다
   const powerNow = useMemo(() => unifiedPower(character, save.heroes, save.equipmentTraining.weaponMastery), [character, save.heroes, save.equipmentTraining.weaponMastery]);
   const powerDeltaRef = useRef({ prev: 0, from: 0, timer: 0, armedAt: Number.POSITIVE_INFINITY });
+  const powerNowRef = useRef(powerNow);
+  powerNowRef.current = powerNow;
+  /** 한 번 눌러 강해지기 (2026-12-07, 사용자: "단순화 · 성장 재미") — 골드로 살 수 있는 무기 숙련 · 출전 동료 레벨 중 골드당 전투력이 가장 많이 오르는 한 칸.
+   *  성장 판을 열지 않아도 전장 오른쪽 아래 단추 하나로 오른다. 값은 통합 전투력(ui/powerFormat)으로 잰다 */
+  const bestUpgrade = useMemo(() => {
+    const gold = save.gold, wm = save.equipmentTraining.weaponMastery;
+    let best: { kind: "weapon" | "ally"; id?: TitanHeroId; name: string; cost: number; gain: number } | null = null;
+    const consider = (c: NonNullable<typeof best>) => { if (c.cost <= gold && c.gain > 0 && (!best || c.gain / c.cost > best.gain / best.cost)) best = c; };
+    consider({ kind: "weapon", name: "무기 숙련", cost: equipmentTrainingCost("weapon", wm), gain: unifiedPower(character, save.heroes, wm + 1) - powerNow });
+    for (const id of character.partyIds) {
+      const lv = save.heroes[id] ?? 0, def = HEROES.find((h) => h.id === id);
+      if (!def || lv <= 0) continue;
+      consider({ kind: "ally", id, name: def.name, cost: heroUpgradeCost(def, lv), gain: unifiedPower(character, { ...save.heroes, [id]: lv + 1 }, wm) - powerNow });
+    }
+    return best as { kind: "weapon" | "ally"; id?: TitanHeroId; name: string; cost: number; gain: number } | null;
+  }, [save.gold, save.heroes, save.equipmentTraining.weaponMastery, character, powerNow]);
+  const doBestUpgrade = () => {
+    const b = bestUpgrade;
+    if (!b || saveRef.current.gold < b.cost) return;
+    sfxUpgrade();
+    if (b.kind === "weapon") setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, equipmentTraining: { ...prev.equipmentTraining, weaponMastery: prev.equipmentTraining.weaponMastery + 1 } }));
+    else if (b.id) { const id = b.id; setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, heroes: { ...prev.heroes, [id]: prev.heroes[id] + 1 } })); }
+  };
+  /** 대장 자동 도전 (2026-12-07, 사용자: "스킵을 안 눌러도 자동 보스까지") — 진 대장은 그때 전투력 · 시각을 적어 두고, 10% 강해지거나 60초 뒤에 다시 덤빈다 */
+  const autoBossFailRef = useRef<{ power: number; at: number } | null>(null);
   const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
   useEffect(() => { powerDeltaRef.current.armedAt = performance.now() + 4000; }, []);
   useEffect(() => {
@@ -1998,6 +2023,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       killCountsRef.current[killedKind] = (killCountsRef.current[killedKind] ?? 0) + 1;
       if (wasBoss) {
         bossFailStreakRef.current = 0;
+        autoBossFailRef.current = null;
         setWallInfo(null);
         bossWeakRef.current = null;
         setBossWeak(null);
@@ -2528,6 +2554,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           // 벽은 실패가 아니라 이정표다: 최초 도달 시 보석 보상 + 돌파 3택 배너,
           // 그리고 wallAreas 기록이 환생 조건(3지역)을 채운다.
           bossFailStreakRef.current += 1;
+          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now() };
           sfxBossFail();
           sessionBossFailsRef.current += 1;
           void scheduleLocalNotification(NOTIFY_ID.bossRetry, "보스 재도전 준비 완료", `Stage ${saveRef.current.stage} 보스가 기다립니다 — 동료 레벨업 후 다시 도전하세요.`, new Date(Date.now() + 30 * 60000));
@@ -3957,6 +3984,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (card) flash(`${card.label} — ${card.desc}`, 2200);
     startBossRound();
   };
+  // 대장이 기다리면 저절로 도전한다 — 처음엔 2.5초 뒤(검사 · 손으로 누를 틈), 진 뒤엔 전투력 +10% 또는 60초. 특수 대결 중 · 3택이 떠 있으면 기다린다
+  useEffect(() => {
+    if (!bossReady || boss || battlePhase !== "combat" || bossPick || specialFight) return;
+    const f = autoBossFailRef.current;
+    const wait = !f ? 2500 : powerNow >= f.power * 1.1 ? 1200 : Math.max(800, f.at + 60_000 - Date.now());
+    const t = window.setTimeout(() => { if (battlePhaseRef.current === "combat") tryBossChallenge(); }, wait);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bossReady, boss, battlePhase, bossPick, specialFight, powerNow]);
+  // 3택은 3초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게
+  useEffect(() => {
+    if (!bossPick) return;
+    const t = window.setTimeout(() => chooseBossPerk(bossPick[0]), 3000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bossPick]);
   const startBossRound = () => {
     battleTimers.current.forEach(window.clearTimeout);
     battleTimers.current = [];
@@ -4429,7 +4472,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className="boss-pick" role="dialog" aria-label="대장 도전 강화 고르기">
           <div className="boss-pick-sheet">
             <b className="boss-pick-title">대장 앞 — 강화 하나를 고르고 도전</b>
-            <small className="boss-pick-sub">이 지역을 벗어나기 전까지 이어집니다 · 같은 층 재도전은 다시 고르지 않아요</small>
+            <small className="boss-pick-sub">이 지역을 벗어나기 전까지 이어집니다 · 3초 안에 안 고르면 첫 장으로 자동</small>
             <div className="boss-pick-cards">
               {bossPick.map((c) => (
                 <button key={c.id} type="button" className={`boss-pick-card rar-${c.rarity} ${c.combo ? "is-combo" : ""}`} data-perk={c.id} onClick={() => chooseBossPerk(c)}>
@@ -4443,7 +4486,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         </div>
       )}
-      {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
       <header className="titans-header">
         <button type="button" className="titans-back" onClick={() => openContent("profile")}>
           <span className="mypage-icon" aria-hidden="true" style={{ backgroundImage:`url(${heroPortrait()})`, backgroundSize:"cover", backgroundPosition:"center" }} />
@@ -4798,7 +4840,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               tryBossChallenge();
             }}
           >
-            보스 도전 ›
+            {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); return <>다시 도전 ›<small className="auto-boss-note">{need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
             {perkForStage(character.bossLadder, save.stage) && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
           </button>
         )}
@@ -4811,6 +4853,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
         {/* 스킬 독 — 전장 안 좌하단. 스킬은 전투 중 누르는 것이라 전장 밖(하단 카드 열)에
             있으면 시선이 오간다. 힌트 텍스트는 우하단으로 비켜난다 (사용자 지시). */}
+        {!boss && !specialFight && (
+          <button type="button" className="hud-best-upgrade" data-best-upgrade disabled={!bestUpgrade} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); doBestUpgrade(); }}
+            title={bestUpgrade ? `${bestUpgrade.name} +1 · ${formatGold(bestUpgrade.cost)} 골드` : "골드가 모이면 켜집니다"}>
+            <b>▲ 강화{bestUpgrade ? ` +${Math.max(0.1, (bestUpgrade.gain / Math.max(1, powerNow)) * 100).toFixed(1)}%` : ""}</b>
+            <small>{bestUpgrade ? `${bestUpgrade.name} · ${formatGold(bestUpgrade.cost)}G` : "골드 모으는 중"}</small>
+          </button>
+        )}
+        {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
         <div ref={skillDockRef} className="titans-skill-dock" onPointerDown={(e) => e.stopPropagation()}>
           <div className="battle-qol" role="group" aria-label="전투 편의">
             <button
@@ -4877,6 +4927,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <i className="inbox-glyph" aria-hidden="true" /><b>{inboxItems.length}</b>
             {/* 긴급 의뢰가 있으면 남은 시간(예전 딱지) — 1분 전엔 붉게 */}
             {urgentNow && ladderOpen("urgent", huntBest) && (() => { const left = Math.max(0, urgentNow.deadline - nowTick); return <small className={`inbox-urgent ${left < 60_000 ? "is-last" : ""}`}>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}</small>; })()}
+          </button>
+        )}
+        {/* 전투력 (2026-12-07, 사용자: "유저가 성장 재미를 느끼게") — 전장 오른쪽 위에 늘. 무엇을 올리든 이 숫자가 오르고, 오르면 반짝인다(power-delta 와 같은 값) */}
+        {!boss && !specialFight && (
+          <button type="button" className={`hud-power ${powerDelta ? "is-up" : ""}`} data-hud-power onPointerDown={(event) => event.stopPropagation()} onClick={() => setTab("sword")} title="통합 전투력 — 누르면 장비 성장">
+            <i aria-hidden="true">⚔</i><b>{formatPower(powerNow)}</b>
           </button>
         )}
         {/* 다음 목표 한 줄 — 알림 줄 자리에 하나만 */}

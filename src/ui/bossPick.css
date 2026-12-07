@@ -15,3 +15,5 @@
 .titans-layer .boss-pick-card:active { translate: 0 1px; }
 .titans-layer .boss-pick-skip { justify-self: end; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #8a6a46; background: transparent; color: #5a3d24; font-size: 12px; }
 @media (max-width: 360px) { .titans-layer .boss-pick-cards { grid-template-columns: 1fr; } .titans-layer .boss-pick-card { min-height: 0; } }
+/* 대장 자동 도전 (2026-12-07) — 버튼 아래 작은 줄: 자동 · 다시 도전 조건 */
+.titans-boss-challenge .auto-boss-note { display: block; font-size: 10.5px; font-weight: 700; opacity: .85; }
