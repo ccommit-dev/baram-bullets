@@ -693,11 +693,40 @@ export function totalHeroDps(
   return HEROES.reduce((sum, def) => sum + heroDps(def, heroes[def.id]) * (starMultOf?.(def.id) ?? 1), 0);
 }
 
-export function monsterKind(stage: number, boss: boolean, chesterson: boolean): TitanMonsterKind {
+/** 층의 대표 종류 — 예전 규칙 그대로(지역 종류를 층마다 돌린다). 도감 · 첫 등장 층이 이 값을 따른다 */
+export function stageLeadKind(stage: number): Exclude<TitanMonsterKind, "boss"> {
+  const pool = huntingArea(stage).normalKinds;
+  return pool[(Math.max(1, stage) - 1) % pool.length];
+}
+
+/** 그 종류가 처음 대표로 나오는 층 — slime 1 · goblin 2 · wolf 6 · ogre 12 · dragon 16 */
+export function kindDebutStage(kind: Exclude<TitanMonsterKind, "boss">): number {
+  for (let s = 1; s <= 200; s += 1) if (stageLeadKind(s) === kind) return s;
+  return Infinity;
+}
+
+/**
+ * 한 층 10마리의 종류 (2026-12-07, 사용자: 판이 오를 때마다의 레벨 디자인 — 영상 "AI로 프로토타입까진 쉬웠습니다"의
+ * "새 적은 처음엔 혼자 → 다음엔 짝 → 나중엔 여러 종류와 함께"). 예전엔 한 층 10마리가 모두 한 종류였다(섞이는 판이 없었다).
+ *   - 처음 나오는 층: 10마리 모두 새 종류(혼자)
+ *   - 바로 다음 층: 새 종류와 그 층 대표가 번갈아(짝)
+ *   - 그 뒤: 앞 셋은 그 층 대표, 나머지는 지역 종류를 돌린다(섞임 — 걷는 빠르기 · 자리 · 공격 몸짓이 종류마다 달라 한 층 안에서도 리듬이 바뀐다)
+ * 체력 · 골드 · 보스는 종류와 무관(monsterHp · killGold 는 층만 본다)이라 밸런스 수치는 그대로다. wave = 1~10(그 뒤 반복 사냥은 10)
+ */
+export function monsterKind(stage: number, boss: boolean, chesterson: boolean, wave = 1): TitanMonsterKind {
   if (boss) return "boss";
   if (chesterson) return "ogre";
   const pool = huntingArea(stage).normalKinds;
-  return pool[(stage - 1) % pool.length];
+  const lead = stageLeadKind(stage);
+  if (kindDebutStage(lead) === stage) return lead;
+  const w = Math.max(1, Math.min(MOBS_PER_STAGE, wave));
+  const prev = stage > 1 ? stageLeadKind(stage - 1) : null;
+  if (prev && prev !== lead && kindDebutStage(prev) === stage - 1 && pool.includes(prev)) return w % 2 === 1 ? prev : lead;
+  if (w <= 3) return lead;
+  // 섞을 때는 이미 소개된 종류만 — 11층(폐허 첫 층)에 12층에서 처음 나올 오우거가 먼저 섞이지 않게
+  const known = pool.filter((k) => kindDebutStage(k) <= stage);
+  if (known.length < 2) return lead;
+  return known[(known.indexOf(lead) + w - 3) % known.length];
 }
 
 export function monsterLabel(kind: TitanMonsterKind, chesterson: boolean, stage = 1): string {

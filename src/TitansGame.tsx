@@ -1130,7 +1130,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (want) setAppliedLook((prev) => (prev && prev.weaponKind === want.weaponKind && prev.weaponSkin === want.weaponSkin && prev.shoulder === want.shoulder ? prev : { ...want }));
     setMonsterIn(false);
     if (relocate) setFormationEngaged(false);
-    const rolledKind = monsterKind(stage, asBoss, isChest);
+    const rolledKind = monsterKind(stage, asBoss, isChest, nextWave);
     const speedBase = rolledKind === "wolf" ? 820 : rolledKind === "slime" ? 1180 : rolledKind === "ogre" ? 1550 : rolledKind === "dragon" ? 1080 : asBoss ? 1500 : 1250;
     // 걷는 속도 (2026-10-20, 사용자: "걷는 속도도 항상 같지 않게") — 종별 기준에 만남마다 0.7~1.3배(예전 0.88~1.12 는 늘 같아 보였다)
     // 스테이지 등장 걷기를 느려 '보이게' (2026-11-19 사용자: "스테이지 걸어오는 속도를 조금 늦춰줘" · 2026-11-20 고침).
@@ -2050,7 +2050,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       // 몬스터 도감 (LIVEOPS §2.3) — 종별 카운트는 배치로 모아 보스 클리어 때 플러시.
       // 킬마다 storage 쓰기를 하면 저장 부하가 크다.
-      const killedKind = monsterKind(s.stage, wasBoss, chestRef.current);
+      const killedKind = monsterKind(s.stage, wasBoss, chestRef.current, waveRef.current);
       discover("monster", killedKind, monsterLabel(killedKind, chestRef.current, s.stage));
       // 이벤트 코인 (2026-10-22 아처 키우기 8번) — 가끔 떨어진다. 드물어서 떨어질 때만 저장
       const coins = rollCoinDrop(Math.random(), Math.random(), wasBoss);
@@ -4106,7 +4106,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setBattlePhase("combat");
   };
 
-  const kind: TitanMonsterKind = monsterKind(save.stage, boss, chesterson);
+  const kind: TitanMonsterKind = monsterKind(save.stage, boss, chesterson, wave);
   const area = huntingArea(save.stage);
   // 특수 대결 — 현상범 · 수호자의 얼굴(지역 · 층 · 이름). 그림 · 이름 · 공격 방식만 따르고 체력 · 시간은 spawn 이 정한다
   const face = specialFight ? specialFace(specialFight, save.stage) : null;

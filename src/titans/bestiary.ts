@@ -60,7 +60,8 @@ export const SKETCHFAB_BOSS_ARTS: readonly string[] = [];
 export function huntMonsterVariant(kind: NormalKind, area: HuntingAreaDef, stage: number): MonsterArtDef | null {
   const list = HUNT_VARIANTS[area.id]?.[kind];
   if (!list || list.length === 0) return null;
-  const turn = Math.floor((Math.max(1, stage) - 1) / Math.max(1, area.normalKinds.length));
+  // 지역 안에서 센다(2026-12-07) — 예전엔 절대 층 번호로 세어 숲 첫 늑대가 대표(서리 설인)가 아니라 셋째 변종(보라 박쥐)으로 나왔다
+  const turn = Math.floor(Math.max(0, stage - area.stageFrom) / Math.max(1, area.normalKinds.length));
   return list[turn % list.length];
 }
 

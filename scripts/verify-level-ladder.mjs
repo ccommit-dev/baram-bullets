@@ -17,14 +17,14 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd().replace(/\\/g, "/");
 const dir = mkdtempSync(join(tmpdir(), "ladder-"));
 const entry = join(dir, "entry.ts");
-writeFileSync(entry, [`export * as stages from "${root}/src/game/stages";`, `export { TUNING } from "${root}/src/game/arrows";`].join("\n"));
+writeFileSync(entry, [`export * as stages from "${root}/src/game/stages";`, `export { TUNING } from "${root}/src/game/arrows";`, `export * as hunt from "${root}/src/titans/model";`, `export { huntMonsterVariant, HUNT_VARIANTS } from "${root}/src/titans/bestiary";`].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", logLevel: "error", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
 globalThis.window ??= { setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
 globalThis.localStorage ??= window.localStorage;
 globalThis.document ??= { createElement: () => ({ getContext: () => null, style: {} }) };
 globalThis.Image ??= class { set src(_v) {} };
-const { stages: ST, TUNING } = await import(pathToFileURL(out).href);
+const { stages: ST, TUNING, hunt: HU, huntMonsterVariant, HUNT_VARIANTS } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 let fails = 0;
@@ -66,5 +66,32 @@ ok("⑨ 장마다 새 것이 있다 — 뒤 장일수록 숫자만 커지지 않
 // 새 움직임은 이름만 다른 같은 하강이 아니다 — 실제 동작 필드가 있다(arrows.ts)
 ok("⑩ 4 · 5장 새 움직임은 손잡이가 있다 (멈춤 시간 · 낙하 배수 · 결계 반지름 · 피해 배수)", TUNING.hangMs > 0 && TUNING.hangDropMul > 1 && TUNING.wardenRadius > 0 && TUNING.wardenGuard < 1,
   `멈춤 ${TUNING.hangMs}ms × ${TUNING.hangDropMul} · 결계 ${TUNING.wardenRadius}px × ${TUNING.wardenGuard}`);
+// ── 사냥터 (titans/model.monsterKind) — 한 층 10마리. 예전엔 한 층이 늘 한 종류였다 ──
+{
+  const LAST = 40;
+  const floors = Array.from({ length: LAST }, (_, i) => { const s = i + 1; return { s, area: HU.huntingArea(s), kinds: Array.from({ length: HU.MOBS_PER_STAGE }, (_, w) => HU.monsterKind(s, false, false, w + 1)) }; });
+  const debut = {};
+  for (const f of floors) for (const k of f.kinds) debut[k] ??= f.s;
+  const kindsOf = (f) => [...new Set(f.kinds)];
+  const alone = Object.entries(debut).filter(([k, s]) => { const f = floors[s - 1]; return !(kindsOf(f).length === 1 && kindsOf(f)[0] === k); });
+  ok("⑪ 사냥터 — 새 종류가 처음 나오는 층은 10마리 모두 그 종류(혼자)", alone.length === 0, Object.entries(debut).map(([k, s]) => `${k} ${s}층`).join(" · "));
+  const pairBad = Object.entries(debut).filter(([, s]) => s > 1 && s < LAST).filter(([k, s]) => { const f = floors[s]; return !(kindsOf(f).length === 2 && kindsOf(f).includes(k)); });
+  ok("⑫ 사냥터 — 다음 층은 그 종류와 다른 하나가 번갈아(짝)", pairBad.length === 0, pairBad.map(([k, s]) => `${k} ${s + 1}층: ${kindsOf(floors[s]).join(",")}`).join(" / "));
+  const mixed = floors.filter((f) => !Object.values(debut).includes(f.s) && !Object.values(debut).includes(f.s - 1) && f.area.normalKinds.filter((k) => debut[k] <= f.s).length >= 2);
+  const mixBad = mixed.filter((f) => kindsOf(f).length < 2);
+  ok("⑬ 사냥터 — 그 뒤 층은 지역의 소개된 종류가 섞인다(두 종류 이상)", mixBad.length === 0, `섞인 층 ${mixed.length}개${mixBad.length ? " · 한 종류: " + mixBad.map((f) => f.s).join(",") : ""}`);
+  const early = floors.filter((f) => f.kinds.some((k) => debut[k] > f.s));
+  ok("⑭ 사냥터 — 소개 전 종류가 먼저 섞이지 않는다", early.length === 0, early.map((f) => f.s).join(","));
+  // 지역의 첫 층에서 그 지역 대표 그림(변종 목록 첫째)이 나온다 — 예전엔 절대 층으로 세어 숲 첫 늑대가 보라 박쥐였다
+  const repBad = [];
+  for (const area of HU.HUNTING_AREAS ?? []) {
+    for (const k of area.normalKinds) {
+      const first = floors.find((f) => f.area.id === area.id && f.kinds.includes(k));
+      const rep = HUNT_VARIANTS[area.id]?.[k]?.[0];
+      if (first && rep && huntMonsterVariant(k, area, first.s)?.art !== rep.art) repBad.push(`${area.id}/${k} ${first.s}층 ${huntMonsterVariant(k, area, first.s)?.name}`);
+    }
+  }
+  ok("⑮ 사냥터 — 지역에서 처음 보는 종류는 그 지역 대표 그림", repBad.length === 0 && (HU.HUNTING_AREAS ?? []).length > 0, repBad.join(" / ") || "다섯 지역");
+}
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
