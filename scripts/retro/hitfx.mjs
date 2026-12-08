@@ -182,3 +182,5 @@ export const HIT_FX = {
 };
 /** 띠 하나 — 없는 id 면 null */
 export function hitFx(id) { return HIT_FX[id] ? HIT_FX[id]() : null; }
+/** 굵은 외곽선 2D 판(fx-chibi.mjs)이 같은 속성 색을 쓴다 */
+export { EL as FX_EL };

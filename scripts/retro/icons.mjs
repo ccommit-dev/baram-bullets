@@ -26,3 +26,5 @@ export function icon(id) { const d = new Dots(36, 36); DRAW[id](d); d.outline();
 export function contentSprite() { const d = new Dots(144, 72); ["hunt", "dodge", "beat", "forge", "profile", "calendar", "compass", "gear"].forEach((k, i) => d.blit(icon(k), (i % 4) * 36, Math.floor(i / 4) * 36)); return d; }
 export const ICON_FILES = { "ui/attendance/gold.png": "gold", "ui/attendance/silver.png": "silver", "ui/attendance/gem.png": "gem", "ui/rewards/gem.png": "gem", "ui/attendance/enhance-stone.png": "stone", "ui/attendance/expedition-seal.png": "seal", "ui/content-icons/nav-ally.png": "ally", "ui/content-icons/nav-shop.png": "shop", "ui/content-icons/nav-settings.png": "gear" };
 export { V };
+/** 굵은 외곽선 2D 판(icons-chibi.mjs)이 같은 그림을 쓴다 */
+export { DRAW as ICON_DRAW };

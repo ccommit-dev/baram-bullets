@@ -50,3 +50,5 @@ export const CARDS = {
 };
 /** 카드 아래 45% 는 글자 띠가 덮는다 — 장면을 위로 26점 올리고 빈 아래는 마지막 줄들을 되비춘다 */
 for (const k of Object.keys(CARDS)) { const f = CARDS[k]; CARDS[k] = () => { const d = f().vivid(1.12, 1.03), o = new Dots(CW, CH), up = k === "rift" ? 10 : 24; for (let y = 0; y < CH; y += 1) { const sy = y + up < CH ? y + up : CH - 1 - ((y + up - CH) % 6); d.d.copy(o.d, y * CW * 4, sy * CW * 4, (sy + 1) * CW * 4); } return o; }; }
+/** 굵은 외곽선 2D 판(icons-chibi.mjs)이 같은 그림을 쓴다 */
+export { HUNT as SKILL_HUNT, GATE as SKILL_GATE, BG as SKILL_BG };

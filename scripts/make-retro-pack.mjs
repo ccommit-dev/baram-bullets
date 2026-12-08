@@ -17,7 +17,7 @@ import { Dots } from "./retro/dots.mjs";
 import { JOBS, figure } from "./retro/figures.mjs";
 import { HH, HW, fineFigure } from "./retro/hero.mjs";
 import { gate } from "./retro/gates.mjs";
-import { ICON_FILES, contentSprite, icon } from "./retro/icons.mjs";
+import { ICON_FILES } from "./retro/icons.mjs";
 import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
 import { MOUNTS } from "./retro/mounts.mjs";
@@ -27,9 +27,11 @@ import { buildHeroChibi } from "./retro/hero-chibi.mjs";
 import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
-import { RELICS, relicIcon } from "./retro/relics.mjs";
+import { fxChibiHas, fxChibiStrip } from "./retro/fx-chibi.mjs";
+import { contentSpriteChibi, iconSvg, png as svgPng, relicSvg, skillSvgs } from "./retro/icons-chibi.mjs";
+import { RELICS } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
-import { CARDS, skillIcons } from "./retro/skills.mjs";
+import { CARDS } from "./retro/skills.mjs";
 import { KINDS as WEAPONS } from "./retro/weapons.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
@@ -84,6 +86,8 @@ for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
 
 // ── 이펙트 ── 칸 40² × 6. 타격감에 쓰는 것은 새로 그리고, 나머지(날아가는 탄 · 등급 빛)는 빛이라 알파만 4단으로 줄인다
 for (const f of ids("titans/fx")) {
+  // 2026-12-07 3판: 타격 · 치명 · 베기 · 터짐 = 굵은 외곽선 2D(fx-chibi.mjs, 6칸 · 칸 160)
+  if (HIT_FX[f] && fxChibiHas(f)) { mkdirSync(join(OUT, "fx"), { recursive: true }); await (await fxChibiStrip(f)).webp({ lossless: true }).toFile(join(OUT, "fx/" + f + ".webp")); m.effects[f] = "fx/" + f + ".webp"; continue; }
   if (HIT_FX[f]) { m.effects[f] = await save(hitFx(f), "fx/" + f + ".webp"); continue; }   // 타격 · 치명 · 베기 · 터짐은 새로 그린 도트(hitfx.mjs)
   const src = join(PUB, "titans/fx/" + f + ".webp"), w = 240, h = 40, d = new Dots(w, h);
   d.d = Buffer.from(await sharp(src).ensureAlpha().resize(w, h, { fit: "fill", kernel: "cubic" }).raw().toBuffer());
@@ -119,14 +123,16 @@ await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
 // 새로 그린 것은 줄인 그림을 덮는다 — 성문 다섯(장마다 쓰는 번호는 draw.ts STAGE_BACKGROUNDS), 재화 · 메뉴 아이콘
 for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await save(gate(id, !!w), "gates/" + id + w + ".webp");
 const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
-for (const [path, id] of Object.entries(ICON_FILES)) await png(icon(id), path);
-for (const [path, d] of Object.entries(skillIcons())) { const to = "icons/" + path.split("/").slice(-2).join("-"); if (!existsSync(join(OUT, to))) await png(d, path); m.files[path] = to; }
+// 2026-12-07 3판: 아이콘 = 굵은 외곽선 2D(icons-chibi.mjs, 같은 디자인) — 재화/메뉴 · 스킬 · 유물 · 콘텐츠 판
+const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };
+for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg(svgPng(iconSvg(id)), path);
+for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(svgPng(svg), path);
 for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
 for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
 for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
-for (const id of RELICS) await png(relicIcon(id), "titans/relics/" + id + ".png");   // 유물 67 — 줄인 그림(flat)을 새 도트로 덮는다
+for (const id of RELICS) await pngSvg(svgPng(relicSvg(id)), "titans/relics/" + id + ".png");
 // 2026-12-07 3판: 마을 주민 = 굵은 외곽선 2D(npc-chibi.mjs, 같은 디자인 · 4칸 · 칸 160)
 for (const id of NPCS) { mkdirSync(join(OUT, "npcs"), { recursive: true }); await (await npcChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "npcs/" + id + ".webp")); m.npcs[id] = "npcs/" + id + ".webp"; }
 // 2026-12-07 3판: 무기 = 굵은 외곽선 2D(scripts/retro/weapons-chibi.mjs) — 손 무기 64 · 아이콘 48 · 대장간 검 16단계
@@ -134,7 +140,7 @@ const gear = async (svg, path) => { const to = "gear/" + path.split("/").slice(-
 for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(heldSvg(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(heldSvg(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
 const STEP = [0, 3, 6, 9, 12, 14, 16];
 for (let lv = 0; lv < 16; lv += 1) { const g = STEP.findIndex((t, i) => lv >= t && lv < STEP[i + 1]); await gear(forgeSvg(g, lv - STEP[g]), "forge/swords/s" + String(lv).padStart(2, "0") + ".png"); }
-await png(contentSprite(), "ui/content-icons/content-sprite-v1.png");
+await pngSvg(await contentSpriteChibi(), "ui/content-icons/content-sprite-v1.png");
 for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
 
 // 새 그림으로 덮여 아무도 안 쓰는 파일은 지운다(ui/ 테두리는 CSS 가 직접 쓴다)

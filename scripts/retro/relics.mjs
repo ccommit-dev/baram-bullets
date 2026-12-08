@@ -150,3 +150,5 @@ export function relicIcon(id) {
   d.outline(); const fx = []; for (const [x, y] of out) twinkle(fx, x, y, 1); for (const [x, y, c] of fx) if (!d.op(x, y)) d.px(x, y, c);
   return d;
 }
+/** 굵은 외곽선 2D 판(icons-chibi.mjs)이 같은 그림을 쓴다 */
+export { DRAW as RELIC_DRAW };
