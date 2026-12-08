@@ -80,6 +80,9 @@ Object.assign(SPECS, {
   bunny: { fur: R.snow, coat: R.pinkcoat, trim: R.leaf, ears: "bunny", back: "puff", robe: true, weapon: "carrot", iris: "#d04060" },
   cat: { fur: R.ink, coat: R.carrot, trim: R.scarlet, ears: "cat", catTail: true, muzzle: R.snow, hat: "none", weapon: "paw", iris: "#e8b424" },
   bao: { fur: R.snow, coat: R.bamboo, trim: R.leaf, ears: "round", earRamp: DARK, face: "panda", muzzle: R.snow, off: "shield", shield: R.bamboo, hat: "none", weapon: "bamboo", iris: "#4a2c1c" },
+  // 12-08 붉은 사제 · 흑기사(사용자 참고 캐릭터의 분위기만 — 색 · 옷 · 무기는 이 표로 새로)
+  ruby: { fur: R.russet, coat: R.pearl, trim: R.sun, ears: "flop", earRamp: R.russet, robe: true, hat: "band", hatRamp: R.sun, weapon: "sun", iris: "#2f9c50" },
+  onyx: { fur: R.coal, coat: R.coal, trim: R.wine, ears: "round", earRamp: DARK, off: "shield", shield: R.ink, boots: "steel", pauldron: true, cape: R.wine, hat: "helm", hatRamp: R.coal, weapon: "blade", bladeRamp: R.stone, iris: "#e0302c" },
   coco: { fur: R.amber, coat: R.cobalt, trim: R.honey, ears: "tall", muzzle: R.snow, off: "shield", shield: R.cobalt, back: "puff", hat: "none", weapon: "blade", blade: [11, 1.8], iris: "#5a3418" },
 });
 // 영웅 · 전설 · 신화 · 초월 · 예전 동료

@@ -21,6 +21,8 @@ export const NEW_ALLY_IDS = [
   "bunny", "duck", "squirrel", "cat",
   // 견종 · 동물 동료(2026-12-01, 사용자: "동료를 조금더 다양하게 추가" → 뽑기 · 상점 섞어서) — 뽑기 셋 · 상점 전용 셋
   "bao", "kong", "rocky", "coco", "dot", "rex",
+  // 2026-12-08 (사용자 참고: 작은 RPG 캐릭터 "붉은 머리 성직자 소녀" · "방패 든 암흑 기사" — 받은 그림은 재배포 금지라 우리 틀로 새로 그림) — 뽑기 풀 안
+  "ruby", "onyx",
 ] as const;
 export type NewAllyId = (typeof NEW_ALLY_IDS)[number];
 
@@ -99,6 +101,9 @@ export const NEW_ALLIES: readonly NewAllyDef[] = [
   { id: "coco", name: "코기 방패병 코코", tier: "R", role: "tank", element: "water", stage: 10, hue: 30, attackType: "방패 밀치기", attackInterval: 1.45, feature: "낮은 자세로 방패를 든다", move: "엉덩이 방패", desc: "방패를 앞세워 막는다", shop: true },
   { id: "dot", name: "달마시안 물방울 도트", tier: "SR", role: "healer", element: "water", stage: 13, hue: 200, attackType: "물방울 지팡이", attackInterval: 1.25, feature: "물방울로 파티 기술을 서두른다", move: "물방울 소나기", desc: "시원한 물방울이 쏟아진다", fx: "halo", shop: true },
   { id: "rex", name: "사자 왕자 렉스", tier: "SR", role: "melee", element: "fire", stage: 15, hue: 40, attackType: "왕자의 대검", attackInterval: 0.95, feature: "갈기를 휘날리며 찌른다", move: "사자후 찌르기", desc: "포효와 함께 대검을 내지른다", fx: "slash", shop: true },
+  // 12-08 붉은 사제 · 흑기사 — 영웅(SR), 층으로 열린다
+  { id: "ruby", name: "붉은 사제 루비", tier: "SR", role: "healer", element: "fire", stage: 20, hue: 8, attackType: "성광 지팡이", attackInterval: 1.3, feature: "성광으로 파티 기술을 서두른다", move: "성광 축복", desc: "붉은 머리 사제가 빛을 내려 파티를 북돋운다", fx: "halo" },
+  { id: "onyx", name: "흑기사 오닉스", tier: "SR", role: "tank", element: "earth", stage: 31, hue: 260, attackType: "검 · 탑 방패", attackInterval: 1.5, feature: "검은 탑 방패로 받아친다", move: "흑철 방벽", desc: "검은 갑옷 기사가 큰 방패로 버티다 베어 낸다", fx: "slash" },
 ];
 
 /** 등급 배율 — 같은 층 기준 힘 · 값 (기존 동료 곡선이 SR 쯤) */
