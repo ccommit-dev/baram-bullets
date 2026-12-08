@@ -13,6 +13,10 @@
 | Ninja Adventure | pixel-boy · AAA | CC0 | https://pixel-boy.itch.io/ninja-adventure-asset-pack |
 | 16x16 DungeonTileset II | 0x72 | CC0 | https://0x72.itch.io/dungeontileset-ii |
 | Monsters: Slime, Skeleton and Goblin | CookieEfedu | CC BY 4.0 | https://opengameart.org/content/monsters-slime-skeleton-and-goblin |
+| Classic Knight Animated | Disthron | CC0 | https://opengameart.org/content/classic-knight-animated |
+| Viking Shieldmaiden Animated | DezrasDragons | CC0 | https://opengameart.org/content/viking-shieldmaiden-animated |
+| Samurai Animated | DezrasDragons | CC0 | https://opengameart.org/content/samurai-animated |
+| Golden Knight Character Sprite | Flixberry Entertainment | CC0 | https://opengameart.org/content/golden-knight-character-sprite |
 
 ## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)
 

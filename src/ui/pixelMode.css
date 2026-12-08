@@ -15,6 +15,10 @@ html.skin-pixelated img[src*="/skinpacks/"],
 html.skin-pixelated canvas {
   image-rendering: pixelated;
 }
+/* 팩 주인공이 무기를 그림 안에 들고 있다(manifest hideHeroWeapon) — 손 무기 겹 그림은 엉뚱한 자리에 뜨니 숨긴다 */
+html.skin-hide-hero-weapon .equipped-character .equipment-weapon-alt,
+html.skin-hide-hero-weapon .equipped-character .equipment-weapon-ghost,
+html.skin-hide-hero-weapon .equipped-character .weapon-sparkle { display: none !important; }
 /* 도트는 그림 자체가 계단 색이라 무기 단계 빛(upgradeGlow)의 흐린 그림자 대신 또렷한 테두리 한 줄 */
 html.art-pixel .equipped-character .equipment-weapon-alt:not(.weapon-skin):not(.weapon-cast)[data-wgrade]:not([data-wgrade="0"]) { filter: drop-shadow(1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(-1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(0 1px 0 var(--wg-px, #fff7c0)) drop-shadow(0 -1px 0 var(--wg-px, #fff7c0)); }
 html.art-pixel .equipped-character .equipment-weapon-alt[data-wgrade="2"] { --wg-px: #8fe3ff; }

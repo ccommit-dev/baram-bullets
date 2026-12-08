@@ -18,6 +18,10 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "산골 도트 팩 몬스터 · 대장 대부분 (CC0)" },
   { title: "16x16 DungeonTileset II", author: "0x72", url: "https://0x72.itch.io/dungeontileset-ii", use: "산골 도트 팩 오우거 · 돌 거인 (CC0)" },
   { title: "Monsters: Slime, Skeleton and Goblin", author: "CookieEfedu", url: "https://opengameart.org/content/monsters-slime-skeleton-and-goblin", use: "산골 도트 팩 슬라임 (CC BY 4.0)" },
+  { title: "Classic Knight Animated", author: "Disthron", url: "https://opengameart.org/content/classic-knight-animated", use: "산골 도트 팩 주인공 — 검 (CC0)" },
+  { title: "Viking Shieldmaiden Animated", author: "DezrasDragons", url: "https://opengameart.org/content/viking-shieldmaiden-animated", use: "산골 도트 팩 주인공 — 창 (CC0)" },
+  { title: "Samurai Animated", author: "DezrasDragons", url: "https://opengameart.org/content/samurai-animated", use: "산골 도트 팩 주인공 — 활 (CC0)" },
+  { title: "Golden Knight Character Sprite", author: "Flixberry Entertainment", url: "https://opengameart.org/content/golden-knight-character-sprite", use: "산골 도트 팩 주인공 — 지팡이 (CC0)" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
   { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },

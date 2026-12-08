@@ -24,6 +24,7 @@ import { MOUNTS } from "./retro/mounts.mjs";
 import { ALLY_SPECS } from "./retro/party.mjs";
 import { chibiPixelSheet } from "./retro/ally-chibi.mjs";
 import { buildHeroChibi } from "./retro/hero-chibi.mjs";
+import { buildHeroExt } from "./retro/hero-ext.mjs";
 import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
@@ -48,11 +49,13 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0)", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai(DezrasDragons) · Golden Knight(Flixberry Entertainment), 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
 Object.assign(m.hero, await buildHeroChibi(join(PUB, "titans/anim/hero"), OUT, { pixel: true }));   // 2026-12-08 도트판(시안 B · 1/3) m.hideHeroGear = true;
+// 2026-12-08 4판: 받은 도트 주인공 넷(무기 직업마다 한 명, scripts/retro/hero-ext.mjs)이 위 시트를 덮어쓴다 — 무기를 그림 안에 들고 있어 손 무기 · 입는 파츠 겹 그림은 숨긴다
+Object.assign(m.hero, await buildHeroExt(OUT, Object.keys(m.hero)));   // hideHeroGear · hideHeroWeapon 은 위 m 에서 켠다
 for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [HW, HH] })).out, "hero-gear/" + g + ".webp");
 
 // ── 동료 ── 표(party.mjs SPECS)가 없는 동료만 저장소 그림을 줄인다(칸 104 × 80). 지금은 모두 표가 있다

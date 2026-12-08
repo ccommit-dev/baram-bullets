@@ -2,7 +2,7 @@ import type { GameWorld, Player } from "./types";
 import { predecode } from "../ui/predecode";
 import { footFractions } from "../ui/heroFoot";
 import { assetUrl } from "../asset";
-import { skinHeroKind, skinPixelated } from "../skin/skinPack";
+import { skinHeroKind, skinHidesHeroWeapon, skinPixelated } from "../skin/skinPack";
 import { WEAPON_ATTACK_POSE, WEAPON_GRIP } from "../ui/EquippedCharacter";
 import { weaponIconPath } from "../titans/weapons";
 import { HERO_FIG } from "../equipment/heroAnchors";
@@ -309,7 +309,7 @@ export function drawStickman(
     // 화살 · 마력탄이 나가는 자리(bowHand)는 그대로다 — 판정 · 밸런스 무관
     const handAnchors = attackSheet ? attackAnchorsFor(world.rangedWeapon) : usedMode === "walk" ? WALK_EQUIPMENT_ANCHORS : IDLE_EQUIPMENT_ANCHORS;
     const handA = p.anim !== "dead" && world.rangedWeapon !== "none" ? handAnchors[Math.min(frame, handAnchors.length - 1)]?.hand : undefined;
-    const held = handA ? () => drawHeldWeapon(ctx, world, handA, drawHeight * heroFrameAspect("idle"), drawHeight, attackSheet ? frame / Math.max(1, frameCount) : -1) : null;
+    const held = handA && !skinHidesHeroWeapon() ? () => drawHeldWeapon(ctx, world, handA, drawHeight * heroFrameAspect("idle"), drawHeight, attackSheet ? frame / Math.max(1, frameCount) : -1) : null;
     if (held && handA?.behind) held();   // 먼 손이 머리 뒤인 칸 — 몸 뒤에
     ctx.drawImage(
       hero,

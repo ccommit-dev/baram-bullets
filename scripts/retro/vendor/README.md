@@ -1,9 +1,10 @@
-# 받은 몬스터 도트 (scripts/retro/vendor-monsters.mjs 가 읽는다)
+# 받은 도트 — 몬스터(scripts/retro/vendor-monsters.mjs) · 주인공(scripts/retro/hero-ext.mjs)
 
 | 폴더 | 묶음 | 작가 | 라이선스 |
 |---|---|---|---|
 | `ninja/` | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) | pixel-boy · AAA | CC0 |
 | `0x72/` | [16x16 DungeonTileset II](https://0x72.itch.io/dungeontileset-ii) | 0x72 | CC0 |
 | `oga/` | [Monsters: Slime, Skeleton and Goblin](https://opengameart.org/content/monsters-slime-skeleton-and-goblin) | CookieEfedu | CC BY 4.0 (표기 필수) |
+| `heroes/` | [Classic Knight](https://opengameart.org/content/classic-knight-animated) · [Viking Shieldmaiden](https://opengameart.org/content/viking-shieldmaiden-animated) · [Samurai](https://opengameart.org/content/samurai-animated) · [Golden Knight](https://opengameart.org/content/golden-knight-character-sprite) | Disthron · DezrasDragons · Flixberry Entertainment | CC0 (Golden Knight 띠는 prep-golden-knight.mjs 가 원본 zip 에서 줄인 것) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.

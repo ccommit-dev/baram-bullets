@@ -67,9 +67,12 @@ function load(): State | null {
 
 /** 팩이 낮은 해상도 도트라 최근접으로 키워야 하는가(manifest pixelated) */
 export function skinPixelated(): boolean { return !!load()?.manifest.pixelated; }
-/** html.skin-pixelated — 첫 그리기 전에 부른다(main · ui/pixelMode.css) */
+/** 팩 주인공이 무기를 그림 안에 들고 있어 손 무기 겹 그림을 숨기는가(manifest hideHeroWeapon) */
+export function skinHidesHeroWeapon(): boolean { return !!load()?.manifest.hideHeroWeapon; }
+/** html.skin-pixelated · skin-hide-hero-weapon — 첫 그리기 전에 부른다(main · ui/pixelMode.css) */
 export function applySkinClass(): void {
   if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-pixelated", skinPixelated());
+  if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-hide-hero-weapon", skinHidesHeroWeapon());
   if (typeof document !== "undefined") document.documentElement.classList.toggle("skin-ui-dot", load()?.manifest.uiTheme === "dot");
 }
 
