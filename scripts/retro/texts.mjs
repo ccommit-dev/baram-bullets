@@ -10,11 +10,11 @@ export const WORLD = {
   "수습 모험가": "수습 마을지기",
   // 펫
   "아기 슬라임": "아기 박둥이", "꼬마 고블린": "꼬마 옹기게", "아기 늑대": "아기 싸리여우", "꼬마 설인": "꼬마 맷돌거북", "새끼 용": "새끼 노을잉어", "타이탄의 그림자": "큰잉어의 그림자",
-  // 몬스터 이름은 바꾸지 않는다(2026-12-08 4판 — 받은 도트가 슬라임 · 고블린 · 해골 모습이라 게임 이름 그대로가 맞다)
+  // 몬스터 이름은 받은 도트 그림에 맞춘 이름(vendor-monsters.mjs VENDOR name)으로 — 아래 texts() 가 잇는다
 };
 /** 그림 id → 원래 이름(bestiary.ts 에서 읽는다) 과 새 이름을 잇는다 */
 export function texts(bestiarySrc) {
   const out = { ...WORLD };
-  for (const m of bestiarySrc.matchAll(/\{ art: "([\w-]+)", name: "([^"]+)" \}/g)) { const n = VENDOR[m[1]] ? null : (CAST[m[1]] ?? BOSSES[m[1]])?.[0]; if (n) out[m[2]] = n; }
+  for (const m of bestiarySrc.matchAll(/\{ art: "([\w-]+)", name: "([^"]+)" \}/g)) { const n = VENDOR[m[1]] ? VENDOR[m[1]].name : (CAST[m[1]] ?? BOSSES[m[1]])?.[0]; if (n && n !== m[2]) out[m[2]] = n; }
   return out;
 }
