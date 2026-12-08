@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { BOSSES, CAST, PET_CAST } from "./creatures.mjs";
 import { creatureChibi } from "./creature-chibi.mjs";
+import { EXTRA_BOSSES, EXTRA_CAST } from "./creatures-extra.mjs";
 import { Dots } from "./dots.mjs";
 import { MOUNTS } from "./mounts.mjs";
 
@@ -18,14 +19,14 @@ async function boxOf(file) { const { data, info } = await sharp(file).ensureAlph
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 let nMon = 0, nBoss = 0, nOne = 0;
 for (const id of ids("titans/anim/monsters")) {
-  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
+  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
   if (MOUNTS.includes(id) || !def) continue;
   const n = 96, bx = await boxOf(src), d = await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = await creatureChibi(def[1], n, bx, flips.has(id), 1);
   m.monsters[id] = await save(d, to); nMon += 1;
   if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
 }
-for (const id of ids("titans/anim/monsters-hd")) if (BOSSES[id]) { m.bosses[id] = await save(await creatureChibi(BOSSES[id][1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2), "bosses/" + id + ".webp"); nBoss += 1; }
-for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
+for (const id of ids("titans/anim/monsters-hd")) if (BOSSES[id] ?? EXTRA_BOSSES[id]) { m.bosses[id] = await save(await creatureChibi((BOSSES[id] ?? EXTRA_BOSSES[id])[1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2), "bosses/" + id + ".webp"); nBoss += 1; }
+for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES, ...EXTRA_CAST, ...EXTRA_BOSSES })) {
   const sheet = await creatureChibi(fn, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id), 1);
   for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
     const path = "titans/generated/monsters/" + id + suf + ".png"; if (!existsSync(join(PUB, path))) continue;

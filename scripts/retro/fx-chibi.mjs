@@ -31,16 +31,31 @@ const KIND = {
     const rays = (r0, r1, o) => [...Array(10)].map((_, k) => { const a = (k / 10) * Math.PI * 2; return `<path d="M${C + Math.cos(a) * r0},${C + Math.sin(a) * r0} L${C + Math.cos(a) * r1},${C + Math.sin(a) * r1}" stroke="${OL}" stroke-width="4.4" stroke-linecap="round" opacity="${o}"/><path d="M${C + Math.cos(a) * r0},${C + Math.sin(a) * r0} L${C + Math.cos(a) * r1},${C + Math.sin(a) * r1}" stroke="${rgb(e[3])}" stroke-width="2.4" stroke-linecap="round" opacity="${o}"/>`; }).join("");
     return [circ(C, C, 12, "white"), circ(C, C, 9, rgb(e[2])) + rays(11, 16, 1), ring(12, rgb(e[3]), 3) + rays(14, 19, 1), ring(16, rgb(e[2]), 2, 0.8) + rays(16, 19.5, 0.8), rays(17, 19.5, 0.5), sparks(18, 4, rgb(e[4]), 1.6, 0.3)][f];
   },
+  proj: (e, f) => {
+    const a = (f / 6) * Math.PI * 2, trail = [...Array(4)].map((_, k) => circ(C - 6 - k * 4.2, C + Math.sin(a + k) * 1.2, 5 - k * 1.1, rgb(e[k < 2 ? 3 : 2]), 0.85 - k * 0.18, 0.9)).join("");
+    return trail + circ(C + 2, C, 7.5, rgb(e[2]), 1, 1.4) + circ(C + 0.5, C - 1.6, 3.6, rgb(e[4]), 1, 0) + sparks(10, 3, rgb(e[3]), 2, 0.9, a);
+  },
+  tier: (e, f) => {
+    const a = (f / 6) * Math.PI * 2, gid = "t" + Math.random().toString(36).slice(2, 7);
+    return `<defs><radialGradient id="${gid}"><stop offset="0" stop-color="${rgb(e[3])}" stop-opacity=".9"/><stop offset=".6" stop-color="${rgb(e[2])}" stop-opacity=".45"/><stop offset="1" stop-color="${rgb(e[2])}" stop-opacity="0"/></radialGradient></defs><circle cx="${C}" cy="${C}" r="19" fill="url(#${gid})"/>` + ring(12 + Math.sin(a) * 1.2, rgb(e[3]), 1.6, 0.9) + sparks(15, 4, rgb(e[4]), 2.4, 0.95, a / 2);
+  },
+  debris: (e, f) => {
+    const t = f / 5, rock = (dx, dy, r, rot) => P(star(C + dx * (4 + t * 14), C + dy * (4 + t * 14) + t * t * 10, r, r * 0.8, 3, rot + f), rgb(e[f % 2 ? 2 : 3]), 1 - t * 0.6, 1.2);
+    return (f === 0 ? circ(C, C, 9, "white") : "") + rock(-1, -0.6, 4, 0) + rock(1, -0.8, 3.4, 1) + rock(0.2, -1, 3, 2) + rock(-0.6, 0.3, 2.6, 3) + rock(0.8, 0.2, 2.4, 4);
+  },
 };
 const SPEC = {
   "impact-crit": ["crit", "crit"], "impact-bolt": ["bolt", "bolt"], "impact-warcry": ["warcry", "warcry"],
   "slash-default": ["slash", "blade"], "slash-crimson": ["slash", "crimson"], "slash-glacier": ["slash", "glacier"], "slash-solar": ["slash", "solar"], "slash-season": ["slash", "season"],
+  "debris-rock": ["debris", "earth"], "tier-r": ["tier", "tr"], "tier-sr": ["tier", "tsr"], "tier-ssr": ["tier", "tssr"], "tier-ur": ["tier", "tur"], "tier-lr": ["tier", "tlr"],
 };
-function specOf(id) { if (SPEC[id]) return SPEC[id]; const [k, el] = id.split("-"); return KIND[k] && EL[el] ? [k, el] : null; }
+const TIERC = { tr: ["#0c2a52", "#1f6cc0", "#3ab0f0", "#9ae4ff", "#ffffff"], tsr: ["#1e0c2c", "#5c2a8c", "#9a4ce0", "#d0a8ff", "#ffffff"], tssr: ["#4a3208", "#d08a14", "#ffc830", "#fff07a", "#ffffff"], tur: ["#3a0a14", "#d0283c", "#ff5c74", "#ffb0b8", "#ffffff"], tlr: ["#123040", "#3cc8c0", "#ff8cd8", "#fff07a", "#ffffff"] };
+const PAL = (el) => EL[el] ?? (TIERC[el] ? TIERC[el].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]) : null);
+function specOf(id) { if (SPEC[id]) return SPEC[id]; const [k, el] = id.split("-"); return KIND[k] && PAL(el) ? [k, el] : null; }
 export const fxChibiHas = (id) => !!specOf(id);
 /** 띠 하나(6칸) — sharp png */
 export async function fxChibiStrip(id) {
-  const [k, el] = specOf(id), e = EL[el], comps = [];
+  const [k, el] = specOf(id), e = PAL(el), comps = [];
   for (let f = 0; f < 6; f += 1) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${N * Z}" height="${N * Z}" viewBox="0 0 ${N} ${N}">${KIND[k](e, f)}</svg>`;
     comps.push({ input: await sharp(Buffer.from(svg)).png().toBuffer(), left: f * N * Z, top: 0 });

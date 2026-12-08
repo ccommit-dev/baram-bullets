@@ -27,11 +27,12 @@ import { buildHeroChibi } from "./retro/hero-chibi.mjs";
 import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
+import { EXTRA_BOSSES, EXTRA_CAST } from "./retro/creatures-extra.mjs";
 import { fxChibiHas, fxChibiStrip } from "./retro/fx-chibi.mjs";
 import { contentSpriteChibi, iconSvg, png as svgPng, relicSvg, skillSvgs } from "./retro/icons-chibi.mjs";
 import { RELICS } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
-import { CARDS } from "./retro/skills.mjs";
+import { CARD_IDS, cardPng } from "./retro/cards-chibi.mjs";
 import { KINDS as WEAPONS } from "./retro/weapons.mjs";
 import { scenery } from "./retro/scenery.mjs";
 import { ground } from "./retro/terrain.mjs";
@@ -63,7 +64,7 @@ const flips = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "l
 async function boxOf(file) { const { data, info } = await sharp(file).ensureAlpha().extract({ left: 0, top: 0, width: 384, height: 384 }).raw().toBuffer({ resolveWithObject: true }); let x0 = 384, y0 = 384, x1 = 0, y1 = 0; for (let y = 0; y < 384; y += 1) for (let x = 0; x < 384; x += 1) if (data[(y * info.width + x) * 4 + 3] > 200) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0: x0 / 384, y0: y0 / 384, x1: x1 / 384, y1: y1 / 384 }; }
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 for (const id of ids("titans/anim/monsters")) {
-  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id], to = "monsters/" + id + ".webp";
+  const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
   if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
   if (def) {
     // 2026-12-07 3판: 몬스터 · 펫 = 굵은 외곽선 2D(creature-chibi.mjs, 같은 몸 디자인 · 같은 상자). 시트는 2배, 도감 썸네일은 1배로
@@ -71,10 +72,10 @@ for (const id of ids("titans/anim/monsters")) {
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
   } else m.monsters[id] = await save(await fineFigure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [120, 120], lift: 0 } : { cols: 4, rows: 4, cell: [96, 96], lift: 0 }), to);
 }
-for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(BOSSES[id] ? await creatureChibi(BOSSES[id][1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [128, 128] })).out, "bosses/" + id + ".webp");
+for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save((BOSSES[id] ?? EXTRA_BOSSES[id]) ? await creatureChibi((BOSSES[id] ?? EXTRA_BOSSES[id])[1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [128, 128] })).out, "bosses/" + id + ".webp");
 
 // ── 낱장 몬스터(도감 실루엣 등) — <id>.png · -hit · -defeat. 게임이 파일 이름으로 상태를 고르므로 이름을 지킨다
-for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
+for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES, ...EXTRA_CAST, ...EXTRA_BOSSES })) {
   const sheet = await creatureChibi(fn, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id), 1);
   for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
     const path = "titans/generated/monsters/" + id + suf + ".png"; if (!existsSync(join(PUB, path))) continue;
@@ -87,7 +88,7 @@ for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES })) {
 // ── 이펙트 ── 칸 40² × 6. 타격감에 쓰는 것은 새로 그리고, 나머지(날아가는 탄 · 등급 빛)는 빛이라 알파만 4단으로 줄인다
 for (const f of ids("titans/fx")) {
   // 2026-12-07 3판: 타격 · 치명 · 베기 · 터짐 = 굵은 외곽선 2D(fx-chibi.mjs, 6칸 · 칸 160)
-  if (HIT_FX[f] && fxChibiHas(f)) { mkdirSync(join(OUT, "fx"), { recursive: true }); await (await fxChibiStrip(f)).webp({ lossless: true }).toFile(join(OUT, "fx/" + f + ".webp")); m.effects[f] = "fx/" + f + ".webp"; continue; }
+  if (fxChibiHas(f)) { mkdirSync(join(OUT, "fx"), { recursive: true }); await (await fxChibiStrip(f)).webp({ lossless: true }).toFile(join(OUT, "fx/" + f + ".webp")); m.effects[f] = "fx/" + f + ".webp"; continue; }
   if (HIT_FX[f]) { m.effects[f] = await save(hitFx(f), "fx/" + f + ".webp"); continue; }   // 타격 · 치명 · 베기 · 터짐은 새로 그린 도트(hitfx.mjs)
   const src = join(PUB, "titans/fx/" + f + ".webp"), w = 240, h = 40, d = new Dots(w, h);
   d.d = Buffer.from(await sharp(src).ensureAlpha().resize(w, h, { fit: "fill", kernel: "cubic" }).raw().toBuffer());
@@ -127,7 +128,8 @@ const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2)
 const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };
 for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg(svgPng(iconSvg(id)), path);
 for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(svgPng(svg), path);
-for (const [id, draw] of Object.entries(CARDS)) m.files["ui/content-cards/" + id + ".webp"] = await save(draw(), "cards/" + id + ".webp");
+// 2026-12-07 3판: 모험 카드 = 굵은 외곽선 2D(cards-chibi.mjs)
+for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true }); await cardPng(id).toFile(join(OUT, "cards/" + id + ".webp")); m.files["ui/content-cards/" + id + ".webp"] = "cards/" + id + ".webp"; }
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
 for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다

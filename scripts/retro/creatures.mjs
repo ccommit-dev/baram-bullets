@@ -95,4 +95,4 @@ export function creatureSheet(fn, n, box, flip) {
   return out.vivid(1.22, 1.07);
 }
 /** 굵은 외곽선 2D 판(creature-chibi.mjs)이 같은 동작 표를 쓴다 */
-export { ROWS, REST };
+export { ROWS, REST, BODY, R as CRE_R, crown, M as mothColors };
