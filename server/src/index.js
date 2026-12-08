@@ -6,6 +6,8 @@
  *   GET  /api/boards    랭킹(사냥터 최고 층 · 성문 방어 최고 점수) — CORS 허용
  *   GET  /api/online    접속자 수
  *   WS   /ws            hello → welcome(접속자 · 최근 채팅 · 소식 · 랭킹) 뒤 chat · status · score · name
+ *   POST /api/events    운영 지표(2026-12-08) — 익명 설치 id + 이벤트 몇 개(text/plain JSON, 16KB · 50건 상한) → Durable Object "Metrics"
+ *   GET  /api/metrics   지표 요약 — Authorization: Bearer <METRICS_KEY>(wrangler secret). 키가 없으면 404
  *
  * 공개 인터넷이라 지키는 것:
  *   - WebSocket 은 허용한 게임 주소(Origin)에서만 — wrangler.toml ALLOWED_ORIGINS + localhost
@@ -16,6 +18,7 @@
  * 절전(hibernation): 메모리는 언제든 비워진다 — 접속자는 소켓에 붙인 작은 정보(serializeAttachment)에서, 랭킹 · 채팅 · 소식은 저장소에서 다시 읽는다.
  */
 import { DurableObject } from "cloudflare:workers";
+import { MAX_BODY, SCHEMA, cleanBatch, ingest, metrics } from "./metrics.js";
 
 const CHAT_LEN = 100, CHAT_GAP_MS = 800, CHAT_KEEP = 40, FEED_KEEP = 30, BOARD_TOP = 50, BOARD_KEEP = 500;
 const PER_IP = 4, MAX_CONN = 300, PRESENCE_MS = 1500;
@@ -51,6 +54,23 @@ export default {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
       if (!allowedOrigin(req.headers.get("Origin") || "", env)) return new Response("origin not allowed", { status: 403 });
       return lobby.fetch(req);
+    }
+    if (url.pathname === "/api/events") {
+      // 허용한 게임 주소에서만 — text/plain 이라 미리 묻기(preflight) 없이 온다. 응답은 게임이 읽지 않는다
+      if (req.method !== "POST") return json({ error: "POST only" }, { status: 405 });
+      if (!allowedOrigin(req.headers.get("Origin") || "", env)) return json({ error: "origin not allowed" }, { status: 403 });
+      if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "too large" }, { status: 413 });
+      const body = await req.text();
+      if (body.length > MAX_BODY) return json({ error: "too large" }, { status: 413 });
+      const m = env.METRICS.get(env.METRICS.idFromName("main"));
+      const res = await m.fetch(new Request(url.toString(), { method: "POST", body }));
+      return new Response(res.body, { status: res.status, headers: { ...Object.fromEntries(res.headers), ...corsHeaders(req, env), "cache-control": "no-store" } });
+    }
+    if (url.pathname === "/api/metrics") {
+      if (!env.METRICS_KEY || req.headers.get("Authorization") !== `Bearer ${env.METRICS_KEY}`) return json({ error: "not found" }, { status: 404 });
+      const m = env.METRICS.get(env.METRICS.idFromName("main"));
+      const res = await m.fetch(new Request(url.toString(), { method: "GET" }));
+      return new Response(res.body, { status: res.status, headers: { ...Object.fromEntries(res.headers), "cache-control": "no-store" } });
     }
     if (url.pathname === "/api/boards" || url.pathname === "/api/online") {
       const res = await lobby.fetch(req);
@@ -205,4 +225,28 @@ export class Lobby extends DurableObject {
 
   async webSocketClose(ws) { try { ws.close(); } catch { /* 이미 닫힘 */ } await this.presenceSoon(); }
   async webSocketError() { await this.presenceSoon(); }
+}
+
+/** 운영 지표 저장소 — 로비와 따로(로비 절전 · 저장과 섞이지 않게). SQL 은 metrics.js */
+export class Metrics extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    for (const q of SCHEMA) ctx.storage.sql.exec(q);
+  }
+
+  run = (q, ...params) => this.ctx.storage.sql.exec(q, ...params).toArray();
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/api/events" && req.method === "POST") {
+      let parsed = null;
+      try { parsed = JSON.parse(await req.text()); } catch { /* 형식 틀림 */ }
+      const batch = cleanBatch(parsed);
+      if (!batch) return json({ error: "bad batch" }, { status: 400 });
+      this.ctx.storage.transactionSync(() => ingest(this.run, batch));
+      return json({ ok: true, n: batch.events.length });
+    }
+    if (url.pathname === "/api/metrics") return json(metrics(this.run, { includeQa: url.searchParams.get("qa") === "1" }));
+    return json({ error: "not found" }, { status: 404 });
+  }
 }

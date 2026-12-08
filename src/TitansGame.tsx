@@ -57,7 +57,7 @@ import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkin
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
 import { PROGRESSION_BALANCE } from "./progression/balance";
 import { grantCharacterReward, loadCharacterProgress, QA_BUILD, QA_GOLD_AMOUNT, qaGemsEnabled, qaMoneyEnabled, testModeEnabled, updateCharacterProgress } from "./progression/storage";
-import { track as trackEvent } from "./analytics/events";
+import { track as trackEvent, trackOnce } from "./analytics/events";
 import { loadBeatRpg } from "./game/storage";
 import { bestScoreOverall } from "./beat/rpg";
 import { emptyCharacterProgress, type CharacterProgress, type ShoulderId } from "./progression/model";
@@ -1308,6 +1308,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         // 희귀 드랍 — 쌓인 시간마다 낮은 확률로 유물 조각 · 스킬 카드(골드 뽑기 풀). DEV 검사는 __idleRareForce 로 개수를 고정한다
         const force = import.meta.env.DEV ? (window as unknown as { __idleRareForce?: { relicShards: number; skillCards: number } }).__idleRareForce : undefined;
         const rare = force ?? rollIdleRareDrops(result.seconds);
+        trackEvent("idle_offer", { duration: Math.round(result.seconds) });
         setIdleReport({
           result,
           stage,
@@ -1413,6 +1414,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setSave((prev) => { const urgent = issueUrgent(prev.urgent, "idle", Date.now(), dateKey()); return urgent === prev.urgent ? prev : { ...prev, urgent }; });
         }
         trackEvent("dungeon_reward_claim", { stage: report.stage, reward: report.result.gold, duration: Math.round(report.result.seconds) });
+        trackEvent("idle_claim", { stage: report.stage });
         setCharacter(next);
         setSkillPoints(next.skillPoints);
         scheduleIdleCapNotify(next);
@@ -3812,8 +3814,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (current) => {
       const next = onboardingTargetStep(current);
       return next > current.onboardingStep ? { ...current, onboardingStep: next } : current;
-    }).then(setCharacter);   // 알림은 사다리 쪽 하나만(아래 ladderSeen)
+    }).then((next) => {
+      setCharacter(next);   // 알림은 사다리 쪽 하나만(아래 ladderSeen)
+      if (next.onboardingStep >= 1) trackOnce("tutorial_complete", { stage: next.titanBestStage });   // 코치(첫 안내)가 끝나는 5층
+    });
   }, [ready, character, userHash]);
+
+  // 운영 지표 "첫 강화" — 무기 숙련 · 동료 레벨 합이 처음 오른 순간(▲강화 · 훈련 · 레벨업 · 자동 어느 길이든). 설치마다 한 번
+  const growthSeenRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const g = save.equipmentTraining.weaponMastery + Object.values(save.heroes).reduce((a, b) => a + b, 0);
+    if (growthSeenRef.current !== null && g > growthSeenRef.current) trackOnce("hunt_upgrade", { stage: save.stage });
+    growthSeenRef.current = g;
+  }, [ready, save.equipmentTraining.weaponMastery, save.heroes, save.stage]);
 
   const learnSkill = async (id: TitanSkillId) => {
     const def = SKILLS.find((skill) => skill.id === id);

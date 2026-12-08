@@ -21,6 +21,7 @@ import { playPurchase } from "./playBilling";
 import { tossPurchase } from "./tossIap";
 import type { PurchaseResult } from "./adapter";
 import { notifyStoreChanged } from "./prices";
+import { track } from "../analytics/events";
 
 /** Play Console에 등록할 상품 id — productCatalog의 id와 1:1 */
 export const PLAY_PRODUCT_IDS = ["gems-80", "gems-450", "gems-1200", "adventurer-starter", "daily-deal", "weekend-pack", "char-obsidian", "char-dawn", "patron-30d", "pack-wall", "pack-rebirth", "season-pass", "remove-ads", "char-ember", "char-frost", "gate-fund", "dodge-x3"] as const;
@@ -241,6 +242,7 @@ export async function buyWithStore(userHash: string, productId: string): Promise
   const box: { r: Awaited<ReturnType<typeof grantDurably>> | null } = { r: null };
   const grant = async (transactionId: string) => { box.r = await grantDurably(userHash, productId, transactionId); return box.r.durable; };
   inFlight += 1;
+  track("purchase_start", { content: productId });
   let result: PurchaseResult;
   try {
     result = paymentEnvironment() === "toss" ? await tossPurchase(productId, grant) : await playPurchase(productId, isConsumableProduct(productId), grant);
@@ -248,7 +250,7 @@ export async function buyWithStore(userHash: string, productId: string): Promise
     inFlight -= 1;
   }
   // 저장이 확인된 결제는 사용자에게 "구매 완료" — 그 사이 복귀 정산이 먼저 지급했어도(applied=false) 이번 결제의 지급이다
-  if (result.status === "verified" && box.r) return { status: "granted", progress: box.r.progress, cores: box.r.cores, bonus: box.r.bonus };
+  if (result.status === "verified" && box.r) { track("purchase_complete", { content: productId }); return { status: "granted", progress: box.r.progress, cores: box.r.cores, bonus: box.r.bonus }; }
   if (result.status === "pending") return { status: "pending", cores: 0, bonus: 0 };
   if (result.status === "not-configured") return { status: "unavailable", cores: 0, bonus: 0 };
   return { status: "cancelled", cores: 0, bonus: 0 };

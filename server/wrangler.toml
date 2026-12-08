@@ -10,10 +10,19 @@ send_metrics = false
 name = "LOBBY"
 class_name = "Lobby"
 
+# 운영 지표(2026-12-08, src/metrics.js) — 익명 설치 id + 이벤트 몇 개. 요약(/api/metrics)은 wrangler secret METRICS_KEY 가 있어야 열린다
+[[durable_objects.bindings]]
+name = "METRICS"
+class_name = "Metrics"
+
 # 무료 플랜은 SQLite 저장 Durable Object 만 된다
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Lobby"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Metrics"]
 
 [vars]
 # 채팅 끄기 스위치 — "false" 면 채팅만 막는다(랭킹 · 접속자는 그대로)

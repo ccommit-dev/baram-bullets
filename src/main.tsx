@@ -11,6 +11,7 @@ import { applyArtStyleClass } from "./ui/artStyle";
 import { bootGuard } from "./ui/perfGovernor";
 import { applySkinClass, prepareSkinPack } from "./skin/skinPack";
 import { onlineUrl } from "./online/config";
+import { startAnalyticsSession } from "./analytics/events";
 
 // 렌더보다 먼저 — 부팅 중 오류도 잡히도록
 installErrorLog();
@@ -34,4 +35,6 @@ if (skinReady) void skinReady.then(render, (e) => { console.error("[skin-pack] �
 else render();
 // 온라인(접속자 · 채팅 · 랭킹, src/online) — 서버 주소가 있을 때만 받아 띄운다(사이트 빌드만 · 개발은 localStorage 덮어쓰기). 없으면 받지도 않는다
 const online = onlineUrl();
+// 운영 지표(analytics/events) — 보낼 주소가 있을 때만 익명 설치 id 와 이벤트 몇 개를 보낸다. 없으면 로컬에만
+startAnalyticsSession();
 if (online) void import("./online/mount").then((m) => m.mountOnline(online)).catch(() => undefined);
