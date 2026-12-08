@@ -16,7 +16,7 @@ import { BOSSES, CAST, PET_CAST } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
 import { JOBS, figure } from "./retro/figures.mjs";
 import { HH, HW, fineFigure } from "./retro/hero.mjs";
-import { gate } from "./retro/gates.mjs";
+import { gateChibi, groundChibiSvg, renderSvg, sceneryChibiSvg } from "./retro/bg-chibi.mjs";
 import { ICON_FILES } from "./retro/icons.mjs";
 import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
@@ -34,8 +34,6 @@ import { RELICS } from "./retro/relics.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
 import { CARD_IDS, cardPng } from "./retro/cards-chibi.mjs";
 import { KINDS as WEAPONS } from "./retro/weapons.mjs";
-import { scenery } from "./retro/scenery.mjs";
-import { ground } from "./retro/terrain.mjs";
 import { texts } from "./retro/texts.mjs";
 import { FRAMES, frame } from "./retro/ui.mjs";
 
@@ -97,7 +95,9 @@ for (const f of ids("titans/fx")) {
 }
 
 // ── 바닥 · 배경 ──
-for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await save(ground(id), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await save(scenery(id), "tiles/" + id + ".webp"); }
+// 2026-12-08 3판: 하늘 · 바닥 = 동료와 같은 굵은 외곽선 2D(bg-chibi.mjs, 원래 구도 × 4)
+const saveBuf = async (buf, to) => { mkdirSync(dirname(join(OUT, to)), { recursive: true }); writeFileSync(join(OUT, to), buf); return to; };
+for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await saveBuf(await renderSvg(groundChibiSvg(id)), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await saveBuf(await renderSvg(sceneryChibiSvg(id)), "tiles/" + id + ".webp"); }
 
 // ── 낱장: 아이콘 · 장비 · 성문 방어 · 비트 배경 ── 확장자는 그대로 둔다(파일 이름으로 무기 단계를 고르는 코드가 있다)
 async function flat(path, to, w, h, colours, hard) {
@@ -122,7 +122,7 @@ for (const p of ["ui", "titans/gear", "titans/relics", "titans/titles", "titans/
 }
 await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
 // 새로 그린 것은 줄인 그림을 덮는다 — 성문 다섯(장마다 쓰는 번호는 draw.ts STAGE_BACKGROUNDS), 재화 · 메뉴 아이콘
-for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await save(gate(id, !!w), "gates/" + id + w + ".webp");
+for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await saveBuf(await gateChibi(id, !!w, npcChibiSheet), "gates/" + id + w + ".webp");   // 성문도 굵은 외곽선 2D(bg-chibi.mjs) · 문 옆 주민은 npc-chibi 첫 칸
 const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
 // 2026-12-07 3판: 아이콘 = 굵은 외곽선 2D(icons-chibi.mjs, 같은 디자인) — 재화/메뉴 · 스킬 · 유물 · 콘텐츠 판
 const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };
