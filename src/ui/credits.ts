@@ -14,6 +14,10 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Character Animations", author: "Kay Lousberg (KayKit)", url: "https://kaylousberg.itch.io/kaykit-character-animations", use: "동료 대기 · 걷기 · 공격 · 피격 동작 (CC0)" },
   // 동료 머리 · 귀 · 꼬리 = 리트리버(2026-12-01, 사용자: "동료 리트리버 리소스 다운로드 수정") — 털색 · 흰자 눈 · 주둥이 · 혀는 우리가 바꿔 그렸다. 같은 날 "동료를 조금더 다양하게" → 귀 · 주둥이 · 꼬리 · 무늬를 바꿔 견종 6 · 동물 7 갈래. 렌더 art-gen/blender/lib/retriever_head.py
   { title: "Dog Cartoon", author: "Miguexx24", url: "https://sketchfab.com/3d-models/dog-cartoon-2140e86988ea47d9b2958eef50de4e81", use: "동료 머리 바탕 — 리트리버 · 시바 · 허스키 · 코기 · 비글 · 달마시안과 고양이 · 여우 · 곰 · 판다 · 너구리 · 사자 · 호랑이 갈래로 고쳐 씀" },
+  // 산골 도트 팩(public/skinpacks/retro) 몬스터 · 대장 4판(2026-12-08, 사용자: "쓸만한 몬스터 4개 골랐어 리소스 수정") — 받은 도트를 게임 시트(대기 · 예비 · 공격 · 피격)로 다시 엮고 왼쪽을 보게 뒤집었다. 원본 scripts/retro/vendor/
+  { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "산골 도트 팩 몬스터 · 대장 대부분 (CC0)" },
+  { title: "16x16 DungeonTileset II", author: "0x72", url: "https://0x72.itch.io/dungeontileset-ii", use: "산골 도트 팩 오우거 · 임프 · 악마 · 주술사 (CC0)" },
+  { title: "Monsters: Slime, Skeleton and Goblin", author: "CookieEfedu", url: "https://opengameart.org/content/monsters-slime-skeleton-and-goblin", use: "산골 도트 팩 슬라임 · 고블린 · 해골 고블린 (CC BY 4.0)" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
   { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },

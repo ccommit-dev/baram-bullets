@@ -1,0 +1,3 @@
+"Monsters: Slime, Skeleton and Goblin" by CookieEfedu — https://opengameart.org/content/monsters-slime-skeleton-and-goblin
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Changes: frames re-laid into the game's 4x4 sheet (idle / wind-up / attack / hurt), mirrored to face left, scaled by an integer factor (nearest).

@@ -28,6 +28,7 @@ import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
 import { EXTRA_BOSSES, EXTRA_CAST } from "./retro/creatures-extra.mjs";
+import { VENDOR, vendorSheet } from "./retro/vendor-monsters.mjs";
 import { fxChibiHas, fxChibiStrip } from "./retro/fx-chibi.mjs";
 import { contentSpriteChibi, iconSvg, png as svgPng, relicSvg, skillSvgs } from "./retro/icons-chibi.mjs";
 import { RELICS } from "./retro/relics.mjs";
@@ -47,7 +48,7 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0)", pixelated: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
@@ -64,17 +65,19 @@ const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
   if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
-  if (def) {
+  // 2026-12-08 4판: 몬스터 · 대장 = 받은 도트(vendor-monsters.mjs). 펫 · 탈것은 그대로
+  const vend = VENDOR[id] && !id.startsWith("pet-");
+  if (vend || def) {
     // 2026-12-07 3판: 몬스터 · 펫 = 굵은 외곽선 2D(creature-chibi.mjs, 같은 몸 디자인 · 같은 상자). 시트는 2배, 도감 썸네일은 1배로
-    const n = 96, bx = await boxOf(src), d = await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = await creatureChibi(def[1], n, bx, flips.has(id), 1); m.monsters[id] = await save(d, to);
+    const n = 96, bx = await boxOf(src), d = vend ? await vendorSheet(id, n, bx, flips.has(id), 2) : await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = vend ? await vendorSheet(id, n, bx, flips.has(id), 1) : await creatureChibi(def[1], n, bx, flips.has(id), 1); m.monsters[id] = await save(d, to);
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
   } else m.monsters[id] = await save(await fineFigure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [120, 120], lift: 0 } : { cols: 4, rows: 4, cell: [96, 96], lift: 0 }), to);
 }
-for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save((BOSSES[id] ?? EXTRA_BOSSES[id]) ? await creatureChibi((BOSSES[id] ?? EXTRA_BOSSES[id])[1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [128, 128] })).out, "bosses/" + id + ".webp");
+for (const id of ids("titans/anim/monsters-hd")) m.bosses[id] = await save(VENDOR[id] ? await vendorSheet(id, 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2) : (BOSSES[id] ?? EXTRA_BOSSES[id]) ? await creatureChibi((BOSSES[id] ?? EXTRA_BOSSES[id])[1], 128, await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flips.has(id), 2) : (await figure(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"), { cols: 4, rows: 4, cell: [128, 128] })).out, "bosses/" + id + ".webp");
 
 // ── 낱장 몬스터(도감 실루엣 등) — <id>.png · -hit · -defeat. 게임이 파일 이름으로 상태를 고르므로 이름을 지킨다
 for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES, ...EXTRA_CAST, ...EXTRA_BOSSES })) {
-  const sheet = await creatureChibi(fn, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id), 1);
+  const sheet = VENDOR[id] ? await vendorSheet(id, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id), 1) : await creatureChibi(fn, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, flips.has(id), 1);
   for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
     const path = "titans/generated/monsters/" + id + suf + ".png"; if (!existsSync(join(PUB, path))) continue;
     const to = join(OUT, "generated", id + suf + ".png"); mkdirSync(dirname(to), { recursive: true });

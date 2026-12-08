@@ -2,6 +2,16 @@
 
 게임 안에서는 설정 → 더 보기 → **외부 그림 크레딧**에서 볼 수 있다(`src/ui/credits.ts` — 이 문서와 같이 고친다).
 
+## 산골 도트 팩 몬스터 · 대장 (2026-12-08 받음)
+
+`public/skinpacks/retro` 의 몬스터 · 대장 시트. 받은 도트를 게임 시트(대기 · 예비 · 공격 · 피격)로 다시 엮고, 적이 왼쪽을 보게 뒤집고, 정수배로 키웠다. 원본은 `scripts/retro/vendor/` (라이선스 같이).
+
+| 묶음 | 작가 | 라이선스 | 주소 |
+|---|---|---|---|
+| Ninja Adventure | pixel-boy · AAA | CC0 | https://pixel-boy.itch.io/ninja-adventure-asset-pack |
+| 16x16 DungeonTileset II | 0x72 | CC0 | https://0x72.itch.io/dungeontileset-ii |
+| Monsters: Slime, Skeleton and Goblin | CookieEfedu | CC BY 4.0 | https://opengameart.org/content/monsters-slime-skeleton-and-goblin |
+
 ## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)
 
 동료 58명과 동료 스킨의 몸 · 옷 · 갑옷 · 무기 · 동작을 Kay Lousberg 의 KayKit 두 묶음으로 바꿨다 — 사용자 "동료리소스 실제 조금더 좋은걸로" → KayKit, 이어서 "사람이 아닌 비버로 · 주인공 캐릭터 풍이랑 맞게".
