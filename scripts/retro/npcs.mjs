@@ -34,3 +34,5 @@ export function npcSheet(kind) {
   const shut = new Dots(N, N); shut.blit(base, 0, 0); if (kind !== "crane" && kind !== "frog") for (const s of [-3, 3]) for (let y = 19 * HK; y < 21 * HK; y += 1) for (let x = (20 + s - 1) * HK; x < (20 + s + 1) * HK; x += 1) { const k = (18 * HK * N + x) * 4; shut.px(x, y, [base.d[k], base.d[k + 1], base.d[k + 2]]); }
   [base, up, shut, base].forEach((g, j) => { const c = new Dots(N, N); c.blit(g, 0, 0); c.outline(); out.blit(c, j * N, 0); }); return out;
 }
+/** 굵은 외곽선 2D 판(npc-chibi.mjs)이 같은 그림을 쓴다 */
+export { DRAW, INK as NPC_INK };
