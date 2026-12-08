@@ -15,6 +15,10 @@ import { RELICS, relicUpgradable } from "../titans/relics";
 import { freeCrystals } from "./crystalTree";
 import { canMergeGear } from "../equipment/gearSets";
 import { canChallengeRank, nextHeroRank } from "../titans/promotion";
+import { ladderOpen, type LadderId } from "./ladder";
+
+/** 추천은 해금 사다리를 따른다(2026-12-08) — 예전엔 1층부터 잠긴 "대장간 강화 +0"을 권했다 */
+const opened = (id: LadderId, progress: CharacterProgress, titans: TitansSave) => ladderOpen(id, Math.max(progress.titanBestStage ?? 0, titans.bestStage ?? 0));
 
 export type RecommendAction =
   | { kind: "content"; content: "dodge" | "beat" | "forge" | "profile" }
@@ -91,7 +95,7 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
   });
   if (starUp) return { text: `${HEROES.find((h) => h.id === starUp)?.name} ★승급 가능 — 조각이 모였습니다`, action: { kind: "tab", tab: "heroes" } };
   // 동료 말고도 지금 바로 올릴 수 있는 곳 (2026-12-07, 성장 검토 P0 "추천이 동료 · 성급 · 대장간만 본다") — 재료가 이미 있는 순서로
-  const relicUp = RELICS.find((d) => relicUpgradable(progress.relics, progress.relicSpare, d.id));
+  const relicUp = opened("relic", progress, titans) ? RELICS.find((d) => relicUpgradable(progress.relics, progress.relicSpare, d.id)) : undefined;
   if (relicUp) return { text: `유물 「${relicUp.name}」 ★올리기 가능 — 남은 조각으로`, action: { kind: "tab", tab: "relic" } };
   const crystals = freeCrystals(progress);
   if (crystals > 0) return { text: `결정 ${crystals}개가 남았어요 — 결정 트리 공격 +5%/칸`, action: { kind: "content", content: "profile" } };
@@ -110,6 +114,7 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
       return { text: `무기 숙련 +${n} — 탭 피해 ×${(to / Math.max(1, from)).toFixed(2)}`, action: { kind: "tab", tab: "sword" } };
     }
   }
+  if (!opened("forge", progress, titans)) return { text: "골드를 모아 무기 숙련 · 동료 레벨을 올리고 다시", action: { kind: "tab", tab: "sword" } };
   if (progress.bestForgeLevel >= 15) return { text: "무한 재련으로 배율을 올리세요 (+0.02/회)", action: { kind: "content", content: "forge" } };
   return { text: `대장간 강화 +${progress.bestForgeLevel} → 배율을 올리고 다시`, action: { kind: "content", content: "forge" } };
 }
@@ -144,11 +149,11 @@ export function recommendNext(
     return { id: "wall", tone: "wall", title: `Stage ${extra.wall.stage} 벽 · ${Math.round(extra.wall.ratio * 100)}%`, desc: fix.text, cta: "가기", action: fix.action, meter: extra.wall.ratio };
   }
   // 3. 오늘 남은 무료
-  if (progress.onboardingStep >= 4) {
-    if (events.riftAttempts < riftAttemptsFor(progress.patronUntil, now)) {
+  {
+    if (opened("rift", progress, titans) && events.riftAttempts < riftAttemptsFor(progress.patronUntil, now)) {
       return { id: "rift", tone: "free", title: `차원 균열 ${riftAttemptsFor(progress.patronUntil, now) - events.riftAttempts}회 남음`, desc: "방치 2시간을 즉시 정산합니다", cta: "균열", action: { kind: "events", tab: "rift" } };
     }
-    if (!dailyMissionsDone(events)) {
+    if (opened("events", progress, titans) && !dailyMissionsDone(events)) {
       return { id: "mission", tone: "free", title: "오늘의 토벌령 미수령", desc: "4개 콘텐츠 보상을 챙기세요", cta: "토벌령", action: { kind: "events", tab: "daily" } };
     }
   }
@@ -157,18 +162,19 @@ export function recommendNext(
   const mult = idleMultiplier(progress);
   const cap = idleCapHours(progress);
   const ceiling = stageCeilingFor(progress.pioneeredArea);
-  if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea)) {
+  if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea) && opened("dodge", progress, titans)) {
     return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "성문 방어를 클리어하면 사냥터가 열립니다", cta: "출전", action: { kind: "content", content: "dodge" } };
   }
-  if (progress.bestForgeLevel < 15 && mult < IDLE.multCap) {
+  if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && mult < IDLE.multCap) {
     return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)} — 강화 1단계당 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };
   }
-  if (rate < IDLE.rateCap) {
+  if (opened("beat", progress, titans) && rate < IDLE.rateCap) {
     return { id: "beat", tone: "grow", title: `방치 효율 ${(rate * 100).toFixed(0)}%`, desc: "비트 수련으로 스킬 슬롯을 해금하세요", cta: "비트 수련", action: { kind: "content", content: "beat" } };
   }
-  if (cap < IDLE.hoursCap) {
+  if (opened("dodge", progress, titans) && cap < IDLE.hoursCap) {
     return { id: "dodge-cap", tone: "grow", title: `방치 시간 ${cap}h / ${IDLE.hoursCap}h`, desc: "성문 방어 스테이지를 클리어하면 +1시간", cta: "출전", action: { kind: "content", content: "dodge" } };
   }
   // 5. 장기
+  if (!opened("tower", progress, titans)) return null;
   return { id: "tower", tone: "grow", title: "끝없는 성벽 등반", desc: `최고 ${progress.towerBestFloor}층 · 100층당 배율 +0.05`, cta: "성벽", action: { kind: "content", content: "dodge" } };
 }

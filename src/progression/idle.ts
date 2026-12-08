@@ -175,10 +175,15 @@ export function stageCeilingFor(pioneeredArea: number): number {
   return HUNTING_AREAS[index].stageTo;
 }
 
-/** 다음 지역을 열기 위해 클리어해야 하는 성문 방어 스테이지 번호(1-based). */
+/** 장 하나의 성문 방어 스테이지 수 — game/stages STAGES_PER_CHAPTER 와 같다(가벼운 모듈이라 값만 둔다) */
+const GATE_STAGES_PER_CHAPTER = 10;
+
+/** 다음 지역을 열기 위해 클리어해야 하는 성문 방어 스테이지 번호(1-based).
+ * 지역은 장 대장이 연다(game/stages areaOpenedByClear) — 지역 2 = 1장 대장(1-10), 지역 5 = 4장 대장(4-10).
+ * 2026-12-08: 예전엔 개척도를 그대로 돌려줘 "1-1 클리어"라고 잘못 안내했다 */
 export function requiredDodgeStage(pioneeredArea: number): number | null {
   const next = Math.floor(pioneeredArea) + 1;
-  return next > HUNTING_AREAS.length ? null : next - 1;
+  return next > HUNTING_AREAS.length ? null : (next - 1) * GATE_STAGES_PER_CHAPTER;
 }
 
 export function nextAreaName(pioneeredArea: number): string | null {

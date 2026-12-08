@@ -73,6 +73,14 @@ export function formatPowerPair(from: number, to: number): [string, string] {
 }
 
 /** 화면 글 — 1 아래는 소수 둘째 · 10 아래는 첫째 · 1만 아래는 정수(천 단위 쉼표) · 그 위는 K/M */
+/** "0.37 → 0.41 ▲11%" — 작은 숫자라도 변화가 보이게(2026-12-08: 동료 카드가 "0.02 → 0.02"로 그대로처럼 보였다) */
+export function formatPowerChange(from: number, to: number): string {
+  const [a, b] = formatPowerPair(from, to);
+  if (!(from > 0) || !(to > from)) return `${a} → ${b}`;
+  const pct = (to / from - 1) * 100;
+  return `${a} → ${b} ▲${pct >= 10 ? Math.round(pct) : pct.toFixed(1)}%`;
+}
+
 export function formatPower(raw: number): string {
   const p = powerValue(raw);
   if (p <= 0) return "0";

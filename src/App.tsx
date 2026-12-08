@@ -6,7 +6,7 @@ import { bootsTierOf, chestTierOf, helmetTierOf, shieldTierOf, weaponTierOf } fr
 import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageBossArt, takeDrawnMonsters } from "./game/draw";
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
-import { ladderOpen } from "./progression/ladder";
+import { ladderOpen, ladderStep } from "./progression/ladder";
 import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, TEST_PHASE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
 import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
@@ -749,7 +749,8 @@ function App() {
       if (refillTowerTickets(character) !== character) void updateCharacterProgress(key.hash, (c) => refillTowerTickets(c)).then(setProgress);
       void Promise.all([readAttendanceDone(key.hash), readAttendanceClaimedToday(key.hash)]).then(([done, claimedToday]) => {
         setAttendanceDone(done);
-        if (!done && !claimedToday) setAttendanceOpen(true);
+        // 자동으로 띄우는 건 부팅 때 이미 이벤트 칸(사다리)이 열린 저장만 — 첫 세션 6층에서 싸우는 도중 튀어나오지 않게. 테스트 모드도 실제 층으로 판단
+        if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) setAttendanceOpen(true);
       });
 
       // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
@@ -1987,19 +1988,19 @@ function App() {
                   <button
                     type="button"
                     role="menuitem"
-                    disabled={((progress.onboardingStep < 4 || !ladderOpen("events", progress.titanBestStage)) && !qaOpen)}
+                    disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                     onClick={() => { setSettingsOpen(false); setAttendanceByMenu(true); setAttendanceOpen(true); }}
                   >
-                    <span>출석 이벤트</span><b>{((progress.onboardingStep < 4 || !ladderOpen("events", progress.titanBestStage)) && !qaOpen) ? "잠김" : "30일"}</b>
+                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "30일"}</b>
                   </button>
                 )}
                 <button
                   type="button"
                   role="menuitem"
-                  disabled={((progress.onboardingStep < 4 || !ladderOpen("events", progress.titanBestStage)) && !qaOpen)}
+                  disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                   onClick={() => { setSettingsOpen(false); setEventOpen(true); }}
                 >
-                  <span>모험가 이벤트</span><b>{((progress.onboardingStep < 4 || !ladderOpen("events", progress.titanBestStage)) && !qaOpen) ? "잠김" : "NEW"}</b>
+                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
                   <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
@@ -2803,7 +2804,7 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => setGuideOpen(false)} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
-      {bootReady && appMode === "titans" && ((progress.onboardingStep >= 4 && ladderOpen("events", progress.titanBestStage)) || (qaOpen && attendanceByMenu)) && (
+      {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
       )}
       {bootReady && appMode === "titans" && eventOpen && (

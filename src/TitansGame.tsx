@@ -158,7 +158,6 @@ import { CHEST_POINTS_FOR_CHEST, CHEST_POINTS_PER_OPEN, CHEST_TABLE, grantChest,
 import { recommendNext, type RecommendAction, type WallInfo } from "./progression/recommend";
 import {
   LOCK_HINT,
-  UNLOCK_BANNER,
   contentUnlocked,
   onboardingTargetStep,
 } from "./progression/onboarding";
@@ -174,7 +173,7 @@ import { CURRENCY_LABEL, closestGoal, purchaseAdvice, shortfallLabel, topAfforda
 import { SkillIcon } from "./ui/SkillIcon";
 import { LockIcon } from "./ui/LockIcon";
 import { ElementGlyph } from "./ui/ElementGlyph";
-import { formatPower, formatPowerPair, unifiedPower } from "./ui/powerFormat";
+import { formatPower, formatPowerChange, formatPowerPair, unifiedPower } from "./ui/powerFormat";
 import { FilterChips } from "./ui/FilterChips";
 import "./ui/simple-lists.css";
 import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 — 맨 뒤(ui-polish · simple-lists 의 상점 규칙을 덮는다)
@@ -629,7 +628,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [autoTrain, setAutoTrain] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1"; } catch { return false; } });
   const [autoTrainHit, setAutoTrainHit] = useState<{ slot: string; seq: number; count: number } | null>(null);
   /** 온보딩(§8) 개방 연출 — 방금 열린 단계 번호 */
-  const [unlockBanner, setUnlockBanner] = useState<number | null>(null);
+  // 개방 연출 — 2026-12-08: 해금 사다리 칸이 열릴 때만(예전 온보딩 단계 배너는 사다리와 어긋나 "대장간 개방"을 14층보다 먼저 띄웠다)
+  const [unlockBanner, setUnlockBanner] = useState<{ title: string; desc: string } | null>(null);
   /** 동료 탭 역할 필터 (점검표 #4) */
   const [allyFilter, setAllyFilter] = useState<"all" | "melee" | "ranged" | "tank" | "healer">("all");
   const [allyPage, setAllyPage] = useState(0);   // 보유 동료 쪽(6장씩)
@@ -1413,15 +1413,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setSave((prev) => { const urgent = issueUrgent(prev.urgent, "idle", Date.now(), dateKey()); return urgent === prev.urgent ? prev : { ...prev, urgent }; });
         }
         trackEvent("dungeon_reward_claim", { stage: report.stage, reward: report.result.gold, duration: Math.round(report.result.seconds) });
-        const finishedOnboarding = characterRef.current.onboardingStep === 3 && next.onboardingStep === 4;
         setCharacter(next);
         setSkillPoints(next.skillPoints);
         scheduleIdleCapNotify(next);
-        if (finishedOnboarding) {
-          sfxSlotUnlock();
-          setUnlockBanner(4);
-          window.setTimeout(() => setUnlockBanner(null), 3200);
-        }
         then?.();
       });
     },
@@ -3531,7 +3525,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }));
     // 레벨업은 DPS 전후를 같이 (2026-10-22 "효과가 안 보이는 강화" 피하기)
     const stars = starMultiplier(effectiveStars(character.allyStars[id], Math.max(1, lv + quote.count)));
-    flash(lv === 0 ? `${def.name} 소환!` : `${def.name} Lv.${lv + quote.count}${quote.count > 1 ? ` (+${quote.count})` : ""} · 전투력 ${formatPower(heroDps(def, lv) * stars)} → ${formatPower(heroDps(def, lv + quote.count) * stars)}`);
+    flash(lv === 0 ? `${def.name} 소환!` : `${def.name} Lv.${lv + quote.count}${quote.count > 1 ? ` (+${quote.count})` : ""} · 전투력 ${formatPowerChange(heroDps(def, lv) * stars, heroDps(def, lv + quote.count) * stars)}`);
     if (lv === 0) discover("ally", id, def.name);
     if (lv === 0) {
       setAllyPulse((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
@@ -3818,12 +3812,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (current) => {
       const next = onboardingTargetStep(current);
       return next > current.onboardingStep ? { ...current, onboardingStep: next } : current;
-    }).then((next) => {
-      setCharacter(next);
-      sfxSlotUnlock();
-      setUnlockBanner(next.onboardingStep);
-      window.setTimeout(() => setUnlockBanner(null), 3200);
-    });
+    }).then(setCharacter);   // 알림은 사다리 쪽 하나만(아래 ladderSeen)
   }, [ready, character, userHash]);
 
   const learnSkill = async (id: TitanSkillId) => {
@@ -4229,7 +4218,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (character.ladderSeen === count) return;
     const opened = character.ladderSeen >= 0 && count > character.ladderSeen ? LADDER.slice(character.ladderSeen, count) : [];
     void updateCharacterProgress(userHash, (c) => ({ ...c, ladderSeen: ladderCount(Math.max(c.titanBestStage, huntBest)) })).then(setCharacter);
-    if (opened.length) flash(`새로 열림 · ${opened.map((s) => s.name).join(" · ")} — 얻는 것: ${opened[opened.length - 1].gives}`, 3600, true);
+    if (opened.length) {
+      sfxSlotUnlock();
+      setUnlockBanner({ title: `${opened.map((s) => s.name).join(" · ")} 열림`, desc: `얻는 것: ${opened[opened.length - 1].gives}` });
+      window.setTimeout(() => setUnlockBanner(null), 3200);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, huntBest, character.ladderSeen]);
   const openEvents = (t: Parameters<NonNullable<typeof onOpenEvents>>[0]) => {
@@ -5602,7 +5595,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       ? `보석 상점 전용 동료 · ${h.attackType}`
                       : locked
                         ? `${TIER_LABEL[rarity]} · ${h.attackType}`
-                        : `전투력 ${formatPower(heroDps(h, lv || 1) * mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)))}${lv > 0 ? ` → ${formatPower(heroDps(h, lv + 1) * mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)))}` : ""}`}
+                        : (() => { const k = mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)); return lv > 0 ? `전투력 ${formatPowerChange(heroDps(h, lv) * k, heroDps(h, lv + 1) * k)}` : `전투력 ${formatPower(heroDps(h, 1) * k)}`; })()}
                   </p>
                   {!(shopOnly && lv === 0) && <small className="ally-attack-line">{h.attackType}{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 ? ` · 체험 ×${trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE ${h.unlockStage} 개척 시 제 힘)` : ""}</small>}
                   {lv === 0 && !shopOnly && <small className="ally-draw-rate">뽑기 {(drawRate * 100).toFixed(drawRate < 0.001 ? 3 : 2)}% · 골드 소환 {formatGold(h.baseCost)}G</small>}
@@ -6778,18 +6771,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         />
       )}
 
-      {unlockBanner !== null && UNLOCK_BANNER[unlockBanner] && (
+      {unlockBanner && (
         <div className="content-unlock-banner" role="status">
           <span className="unlock-rays" aria-hidden="true" />
           <img src={assetUrl("ui/idle/unlock-crest.png")} alt="" aria-hidden="true" />
-          <b>{UNLOCK_BANNER[unlockBanner].title}</b>
-          <small>{UNLOCK_BANNER[unlockBanner].desc}</small>
+          <b>{unlockBanner.title}</b>
+          <small>{unlockBanner.desc}</small>
         </div>
       )}
 
       {gateNotice && (
         <AreaGateModal
           pioneeredArea={character.pioneeredArea}
+          dodgeBest={character.dodgeBestStage}
           onGoDodge={() => {
             setGateNotice(false);
             openContent("dodge");

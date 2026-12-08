@@ -58,14 +58,6 @@ export function unlockInfo(content: OnboardContent | "tower", p: Pick<CharacterP
   return { done: false, label: "첫 방치 보상 정산", now: 0, goal: 1, unit: "", hint: `사냥터 방치 보상을 한 번 받으면 열립니다${tail}` };
 }
 
-/** 개방 연출 배너 문구 (step → 방금 열린 콘텐츠) */
-export const UNLOCK_BANNER: Record<number, { title: string; desc: string }> = {
-  1: { title: "성문 방어 개방", desc: "개척로가 열렸습니다 — 성문 방어를 클리어하면 새 사냥터가 열립니다" },
-  2: { title: "대장간 개방", desc: "쌓인 골드로 북을 벼리세요 — 강화가 방치 배율(M)을 올립니다" },
-  3: { title: "비트 수련 개방", desc: "비트 수련이 방치 효율(R)을 올립니다" },
-  4: { title: "모든 콘텐츠 개방", desc: "이벤트와 보석 상점이 열렸습니다 — 모험가의 하루가 완성됐습니다" },
-};
-
 /**
  * 진행도에서 도달 가능한 온보딩 단계 (1~3) — 4는 "첫 방치 정산" 행위로만 오른다.
  * 순서를 건너뛰지 않는다: Stage 10이어도 개척 전이면 2에서 멈춘다.

@@ -6,6 +6,8 @@ import { HUNTING_AREAS, huntingArea } from "./titans/model";
 type Props = {
   /** 현재 개척도 (1~5) */
   pioneeredArea: number;
+  /** 성문 방어 최고 기록(깬 스테이지 수) — 남은 판 수 안내 */
+  dodgeBest?: number;
   onGoDodge: () => void;
   onDismiss: () => void;
 };
@@ -13,11 +15,13 @@ type Props = {
 /**
  * 지역 개척 게이트 차단 모달.
  *
- * 하드 게이트라 여기서 막히면 사냥터 진행이 멈춘다. 대신 30초짜리 원정으로
- * 바로 보내는 탈출구를 함께 둬서 벽에 갇힌 느낌이 되지 않게 한다.
+ * 하드 게이트라 여기서 막히면 사냥터 진행이 멈춘다. 대신 성문 방어로
+ * 바로 보내는 탈출구와 남은 판 수를 함께 둬서 벽에 갇힌 느낌이 되지 않게 한다.
  */
-export function AreaGateModal({ pioneeredArea, onGoDodge, onDismiss }: Props) {
+export function AreaGateModal({ pioneeredArea, dodgeBest, onGoDodge, onDismiss }: Props) {
   const nextArea = huntingArea(stageCeilingFor(pioneeredArea) + 1);
+  const need = requiredDodgeStage(pioneeredArea);
+  const left = need !== null && dodgeBest !== undefined ? Math.max(0, need - Math.floor(dodgeBest)) : null;
   return (
     <div className="exit-modal gate-modal" role="dialog" aria-modal="true">
       <div className="exit-card gate-card">
@@ -34,11 +38,11 @@ export function AreaGateModal({ pioneeredArea, onGoDodge, onDismiss }: Props) {
         <p className="gate-desc">
           정찰병이 길을 뚫어야 사냥터가 열립니다.
           <br />
-          <b>성문 방어 {chapterStageLabel(requiredDodgeStage(pioneeredArea) ?? 4)}</b> 클리어가 필요합니다.
+          <b>성문 방어 {chapterStageLabel(need ?? 40)}</b>(장 대장) 클리어가 필요합니다.
         </p>
         <p className="gate-reward">개방 시 획득 배율 ×{nextArea.rewardMultiplier}</p>
         <button type="button" className="cta" onClick={onGoDodge}>
-          성문 방어 출발 (30초)
+          {left ? `성문 방어 출발 · ${left}판 남음` : "성문 방어 출발"}
         </button>
         <button type="button" className="cta cta-ghost" onClick={onDismiss}>
           여기서 더 사냥하기
