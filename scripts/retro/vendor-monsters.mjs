@@ -12,65 +12,64 @@ const V = join(dirname(fileURLToPath(import.meta.url)), "vendor");
 const N = "ninja/", X = "0x72/", O = "oga/";
 
 /** 게임 그림 id → 받은 그림. t: n4 = Ninja 몬스터 64² 시트(열 = 아래 · 위 · 왼 · 오른, 줄 = 걷기 4) · nb = Ninja 대장 가로 띠 · x = 0x72 낱장 · o = OGA 줄 시트
- *  2026-12-08 2판(사용자: "몬스터 1 · 2 · 14 · 20 · 19 · 16 · 22 · 30 · 32 · 42 · 43 · 45 로 바꿔주고 보스몬스터도 비슷하게") — 고른 열둘(둥글고 귀여운 것)만 쓰고,
- *  같은 그림이 겹치면 hue(색상 돌리기 °) · sat 로 가른다. name = 팩 이름표(그림과 맞게). 대장은 같은 작가의 둥근 대장 + 고른 몬스터를 크게 */
-const SLIME = { t: "o", f: O + "slime_sheet_v3.png" }, MUSH = { t: "n4", f: N + "Monster/Mushroom/mushroom.png" }, MUSH2 = { t: "n4", f: N + "Monster/Mushroom2/mushroom2.png" };
-const OGRE = { t: "x", f: X + "ogre" }, DRAGON = { t: "n4", f: N + "Monster/Dragon/SpriteSheet.png" }, DROP = { t: "n4", f: N + "Monster/Slime/Slime.png" };
-const EMBER = { t: "n4", f: N + "Monster/Spirit2/SpriteSheet.png" }, GHOST = { t: "n4", f: N + "Monster/Spirit/SpriteSheet.png" }, BLOB = { t: "n4", f: N + "Monster/Cyclope2/SpriteSheet.png" };
-const GIANT = { t: "x", f: X + "big_zombie" }, BIGSPIRIT = { t: "nb", f: N + "Boss/GiantSpirit/" }, BIGFLAM = { t: "nb", f: N + "Boss/GiantFlam/" };
+ *  2026-12-08 2판(사용자: "몬스터 1 · 2 · 14 · 20 · 19 · 16 · 22 · 30 · 32 · 42 · 43 · 45 로 바꿔주고 보스몬스터도 비슷하게") — 고른 열둘만 색 돌려 썼다.
+ *  3판(같은 날, 사용자: "받은 몬스터 전부 서로 다르게") — 칸마다 다른 받은 그림. 고른 열둘은 자리를 지키고 나머지는 Ninja 몬스터 66종에서 골랐다.
+ *  색 돌리기(hue · sat · val)는 쓰지 않는다(필요하면 다시 쓸 수 있게 recolor 는 남김). name = 팩 이름표(그림과 맞게) */
+const nm = (dir, file = "SpriteSheet.png") => ({ t: "n4", f: N + "Monster/" + dir + "/" + file });
+const nb = (dir, more = {}) => ({ t: "nb", f: N + "Boss/" + dir + "/", ...more });
 export const VENDOR = {
   // ── 몬스터 ── 사냥터 초원 · 숲 · 폐허 · 용암 · 심연 순
-  slime: { ...SLIME, name: "슬라임" },
-  "sf-mushy": { ...MUSH, name: "버섯 방울이" },
-  "sf-cyclops": { ...BLOB, name: "말랑이" },
-  goblin: { ...SLIME, hue: 60, name: "풀잎 슬라임" },
-  "goblin-shaman": { ...MUSH2, name: "파랑 버섯" },
-  "sf-eyeplant": { ...BLOB, hue: 150, name: "보라 말랑이" },
-  "sf-plant": { ...MUSH, hue: 210, name: "새싹 버섯" },
-  "frost-wolf": { ...GHOST, name: "서리 유령" },
-  "shadow-wolf-clean": { ...GHOST, val: 0.55, name: "그림자 유령" },
-  "sf-bat": { ...DROP, hue: 240, name: "보라 물방울" },
-  "skeleton-goblin": { ...SLIME, sat: 0.15, val: 1.1, name: "뼈 슬라임" },
-  "sf-tentacle": { ...DROP, name: "물방울" },
-  "stone-troll": { ...OGRE, sat: 0.25, name: "돌 오우거" },
-  ogre: { ...OGRE, name: "오우거" },
-  "magma-imp": { ...EMBER, name: "불씨 도깨비" },
-  "lava-drake": { ...EMBER, hue: 60, name: "보라 불씨" },
-  hellhound: { ...DRAGON, hue: 60, name: "불꽃 비룡" },
-  "sf-dragon-red": { ...EMBER, hue: 30, name: "붉은 불씨" },
-  "storm-drake": { ...DROP, hue: 330, name: "폭풍 물방울" },
-  dragon: { ...DRAGON, name: "아기 비룡" },
-  "void-imp": { ...GHOST, hue: 60, val: 0.85, name: "공허 유령" },
-  "sf-ghost": { ...GHOST, name: "꼬마 유령" },
-  "armored-ogre": { ...OGRE, hue: 210, name: "선인장 오우거" },
-  "golden-lion-clean": { ...SLIME, hue: 120, sat: 1.3, name: "황금 슬라임" },
-  "sf-dragon-blue": { ...DRAGON, hue: 240, name: "물 비룡" },
-  "sf-iceelemental": { ...DROP, sat: 0.5, val: 1.2, name: "얼음 물방울" },
-  "sf-icegolem": { ...GIANT, hue: 180, name: "얼음 거인" },
-  "sf-insect": { ...BLOB, hue: 30, name: "노랑 말랑이" },
-  "sf-lavagolem": { ...GIANT, hue: 30, sat: 1.4, name: "용암 거인" },
-  "sf-magicgolem": { ...BLOB, hue: 210, name: "마법 말랑이" },
-  "sf-magmahound": { ...DRAGON, hue: 90, name: "용암 비룡" },
-  "sf-mushking": { ...MUSH2, name: "버섯 왕" },
-  "sf-sandgolem": { ...GIANT, hue: 300, sat: 0.9, val: 1.15, name: "모래 거인" },
-  "sf-treefellow": { ...MUSH2, hue: 60, name: "숲 버섯" },
-  "sf-werewolf": { ...OGRE, hue: 270, name: "달빛 오우거" },
-  // ── 대장 ── 같은 작가의 둥근 대장 + 고른 몬스터를 크게
-  "moss-golem-clean": { t: "nb", f: N + "Boss/GiantSlime2/", fw: 62, name: "이끼 큰슬라임" },
-  "thorn-boar-king": { t: "nb", f: N + "Boss/GiantFrog/", name: "가시 개구리 왕" },
-  "goblin-warlord": { t: "nb", f: N + "Boss/DemonCyclop2/", name: "외눈 도깨비 대장" },
-  "moon-wolf-king-clean": { ...DRAGON, hue: 180, sat: 0.8, val: 1.15, name: "월광 비룡왕" },
-  "ancient-treant": { ...MUSH, name: "버섯 대왕" },
-  "spider-queen": { ...BLOB, hue: 90, name: "여왕 말랑이" },
-  "wolf-king-clean": { ...GIANT, name: "고대 돌 거인" },
-  "ruin-sentinel": { ...BIGSPIRIT, name: "폐허의 큰 정령" },
-  minotaur: { t: "nb", f: N + "Boss/GiantFrog2/", name: "광폭 개구리" },
-  "flame-wyvern-clean": { ...BIGFLAM, name: "화염 큰불꽃" },
-  "magma-golem": { t: "nb", f: N + "Boss/DemonCyclop/", name: "용암 외눈 도깨비" },
-  "fire-demon": { ...OGRE, hue: 330, sat: 1.5, name: "화염 오우거 왕" },
-  "abyss-titan": { t: "nb", f: N + "Boss/GiantSlime/", fw: 62, name: "심연 큰슬라임" },
-  "void-lich": { ...BIGSPIRIT, hue: 240, name: "공허의 큰 정령" },
-  "bone-dragon": { ...BIGFLAM, hue: 150, name: "심해 큰불꽃" },
+  slime: { t: "o", f: O + "slime_sheet_v3.png", name: "슬라임" },
+  "sf-mushy": { ...nm("Mushroom", "mushroom.png"), name: "버섯 방울이" },
+  "sf-cyclops": { ...nm("Cyclope2"), name: "말랑이" },
+  goblin: { ...nm("Slime2", "Slime2.png"), name: "풀잎 슬라임" },
+  "goblin-shaman": { ...nm("Mushroom2", "mushroom2.png"), name: "파랑 버섯" },
+  "sf-eyeplant": { ...nm("Eye", "Eye.png"), name: "외눈 잎새" },
+  "sf-plant": { ...nm("Bamboo"), name: "대나무 꼬마" },
+  "frost-wolf": { ...nm("Spirit"), name: "서리 유령" },
+  "shadow-wolf-clean": { ...nm("Beast2", "Beast2.png"), name: "그림자 짐승" },
+  "sf-bat": { ...nm("BlueBat"), name: "파랑 박쥐" },
+  "skeleton-goblin": { ...nm("Skull"), name: "해골 방울" },
+  "sf-tentacle": { ...nm("Slime", "Slime.png"), name: "물방울" },
+  "stone-troll": { t: "x", f: X + "big_zombie", min: 0.55, name: "돌 거인" },
+  ogre: { t: "x", f: X + "ogre", name: "오우거" },
+  "magma-imp": { ...nm("Spirit2"), name: "불씨 도깨비" },
+  "lava-drake": { ...nm("Flam"), name: "용암 불꽃" },
+  hellhound: { ...nm("Beast", "Beast.png"), name: "불꽃 짐승" },
+  "sf-dragon-red": { ...nm("DragonYellow"), name: "붉은 비룡" },
+  "storm-drake": { ...nm("Reptile", "Reptile.png"), name: "폭풍 도마뱀" },
+  dragon: { ...nm("Dragon"), name: "아기 비룡" },
+  "void-imp": { ...nm("Eye2", "Eye2.png"), name: "공허의 눈" },
+  "sf-ghost": { ...nm("Mole2", "Mole2.png"), name: "잿빛 유령" },
+  "armored-ogre": { ...nm("Mollusc2", "Mollusc2.png"), name: "등딱지 거북" },
+  "golden-lion-clean": { ...nm("GoldRacoon"), name: "황금 너구리" },
+  "sf-dragon-blue": { ...nm("AxolotBlue"), name: "파랑 도롱뇽" },
+  "sf-iceelemental": { ...nm("Slime3", "Slime3.png"), name: "얼음 슬라임" },
+  "sf-icegolem": { ...nm("Octopus2"), name: "얼음 해파리" },
+  "sf-insect": { ...nm("SpiderRed"), name: "붉은 거미" },
+  "sf-lavagolem": { ...nm("Mole", "Mole.png"), name: "용암 두더지" },
+  "sf-magicgolem": { ...nm("LanternRed"), name: "마법 등롱" },
+  "sf-magmahound": { ...nm("Lizard2", "Lizard2.png"), name: "불 도마뱀" },
+  "sf-mushking": { ...nm("KappaGreen"), name: "초록 갓파" },
+  "sf-sandgolem": { ...nm("TRex"), name: "모래 공룡" },
+  "sf-treefellow": { ...nm("Larva", "Larva.png"), min: 0.45, name: "숲 애벌레" },
+  "sf-werewolf": { ...nm("Grey Trex"), name: "달빛 늑대룡" },
+  // ── 대장 ── 같은 작가의 대장 띠 열다섯(서로 다른 그림)
+  "moss-golem-clean": { ...nb("GiantSlime2", { fw: 62 }), name: "이끼 큰슬라임" },
+  "thorn-boar-king": { ...nb("GiantFrog"), name: "가시 개구리 왕" },
+  "goblin-warlord": { ...nb("DemonCyclop2"), name: "외눈 도깨비 대장" },
+  "moon-wolf-king-clean": { ...nb("TenguBlue"), name: "월광 텐구" },
+  "ancient-treant": { ...nb("GiantBamboo"), name: "고목 대나무 거인" },
+  "spider-queen": { ...nb("SquidGreen"), name: "독 문어 여왕" },
+  "wolf-king-clean": { ...nb("GiantRacoon"), name: "폐허 너구리 왕" },
+  "ruin-sentinel": { ...nb("GiantRedSamurai", { fw: 96, atk: "AttackLeft.png" }), name: "폐허 무사" },
+  minotaur: { ...nb("GiantFrog2"), name: "광폭 개구리" },
+  "flame-wyvern-clean": { ...nb("GiantFlam"), name: "화염 큰불꽃" },
+  "magma-golem": { ...nb("DemonCyclop"), name: "용암 외눈 도깨비" },
+  "fire-demon": { ...nb("TenguRed"), name: "화염 텐구" },
+  "abyss-titan": { ...nb("GiantSlime", { fw: 62 }), name: "심연 큰슬라임" },
+  "void-lich": { ...nb("GiantSpirit"), name: "공허의 큰 정령" },
+  "bone-dragon": { ...nb("SquidRed"), name: "심해 문어 대왕" },
 };
 
 /** 저장소에 옮길 원본 파일 목록(vendor 기준 경로) */
@@ -160,7 +159,7 @@ export async function vendorSheet(id, n, box, flip, z = 2) {
   const A = await frames(id), C = n * z;
   const ref = bbox(A.idle[0]) ?? { x0: 0, y0: 0, x1: A.idle[0].w - 1, y1: A.idle[0].h - 1 }, sw = ref.x1 - ref.x0 + 1, sh = ref.y1 - ref.y0 + 1;
   const th = (box.y1 - box.y0) * C, tw = (box.x1 - box.x0) * C;
-  let k = Math.max(1, Math.round(th / sh)); while (k > 1 && sw * k > tw * 1.5) k -= 1; k = Math.max(k, Math.round(((n >= 128 && z === 2 ? 0.5 : 0.34) * C) / sh));   // 원래 상자가 작아도 도트가 읽히게
+  let k = Math.max(1, Math.round(th / sh)); while (k > 1 && sw * k > tw * 1.5) k -= 1; k = Math.max(k, Math.round(((VENDOR[id].min ?? (n >= 128 && z === 2 ? 0.5 : 0.34)) * C) / sh));   // 원래 상자가 작아도 도트가 읽히게
   const cx0 = ((box.x0 + box.x1) / 2) * C, cx = flip ? C - cx0 : cx0, foot = Math.min(C - 2, box.y1 * C);
   const U = C / 100;
   // 칸 = [동작 그림, 밀기 x(칸 %), 들기 y(칸 %)]
