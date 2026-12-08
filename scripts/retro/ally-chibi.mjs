@@ -143,6 +143,7 @@ export function chibiSvg(c, row, i, o = {}) {
   if (c.ears === "flop") { const fl = c.earRamp ?? fur; head += e(hx - 34, hy + 4 + p.cape * 0.3, 11, 22, at(fl, 1), `transform="rotate(12 ${hx - 34} ${hy + 4})"`); }
   // 눈
   const eye = (x, y, big) => {
+    if (o.pixel && !p.hurt) return p.blink ? `<rect x="${x - 7}" y="${y}" width="14" height="4" fill="${OL}"/>` : `<rect x="${x - 6}" y="${y - 9}" width="12" height="17" fill="${OL}"/><rect x="${x - 6}" y="${y + 2}" width="12" height="6" fill="${c.iris}"/><rect x="${x - 5}" y="${y - 8}" width="6" height="6" fill="white"/>`;
     if (p.hurt) return `<path d="M${x - 5},${y - 5} L${x + 5},${y + 5} M${x + 5},${y - 5} L${x - 5},${y + 5}" stroke="${OL}" stroke-width="4" stroke-linecap="round"/>`;
     if (p.blink) return `<path d="M${x - 6},${y + 1} Q${x},${y + 5} ${x + 6},${y + 1}" stroke="${OL}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
     return `<ellipse cx="${x}" cy="${y}" rx="${big ? 6 : 5}" ry="${big ? 8 : 7}" fill="${OL}"/><ellipse cx="${x}" cy="${y + 3}" rx="${big ? 4 : 3}" ry="3" fill="${c.iris}" opacity=".9"/><circle cx="${x - 2}" cy="${y - 3}" r="2.6" fill="white"/>`;
@@ -172,4 +173,11 @@ export async function chibiSheet(id) {
     comps.push({ input: await img.png().toBuffer(), left: i * CW, top: r * CH });
   }
   return sharp({ create: { width: CW * 8, height: CH * 4, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps);
+}
+/** 도트판(2026-12-08 시안 B) — 같은 그림을 1/3(칸 80 × 61) 도트로, 시트 한 팔레트 */
+export async function chibiPixelSheet(id) {
+  const { pixelSheet } = await import("./pixel-chibi.mjs");
+  const cells = [];
+  for (const [r, n] of [6, 6, 8, 4].entries()) for (let i = 0; i < n; i += 1) cells.push({ svg: chibiSvg(SPECS[id], r, i, { pixel: true }), col: i, row: r });
+  return pixelSheet(cells, 80, 61, 8, 4);
 }

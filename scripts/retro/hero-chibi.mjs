@@ -5,6 +5,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { chibiSvg } from "./ally-chibi.mjs";
+import { pixelSheet } from "./pixel-chibi.mjs";
 import { RAMPS as R, METAL as M } from "./party.mjs";
 
 const K3 = 3, HW = 76 * K3, HA = 94 * K3, HH = 150 * K3;   // 칸 228 × 450 (공격 282 × 450)
@@ -25,29 +26,31 @@ const SKIN = {
 };
 const specOf = (job, skin) => ({ ...BASE, ...JOB[job], ...(skin ? SKIN[skin] : {}) });
 
-async function sheet(spec, mode, ride) {
+async function sheet(spec, mode, ride, pixel = false) {
   const n = FRAMES[mode], cw = mode === "attack" ? HA : HW, row = { idle: 0, walk: 1, attack: 2, guard: 3 }[mode];
   const comps = [];
   for (let i = 0; i < n; i += 1) {
-    const svg = chibiSvg(spec, row, i, { cw, ch: HH, x: mode === "attack" ? 132 : 120, fy: HH - 4, scale: 1.52, ride, guard: mode === "guard" });
+    const svg = chibiSvg(spec, row, i, { cw, ch: HH, x: mode === "attack" ? 132 : 120, fy: HH - 4, scale: 1.52, ride, guard: mode === "guard", pixel });
+    if (pixel) { comps.push({ svg, col: i, row: 0 }); continue; }
     comps.push({ input: await sharp(Buffer.from(svg)).png().toBuffer(), left: i * cw, top: 0 });
   }
+  if (pixel) return pixelSheet(comps, cw / K3, HH / K3, n, 1);   // 도트판: 원래 팩 칸 크기(76 · 94 × 150) 그대로
   return sharp({ create: { width: cw * n, height: HH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps);
 }
 
 /** 팩의 주인공 이름표대로 모두 굽는다. src = 원래 주인공 시트 폴더(이름만 읽는다) */
-export async function buildHeroChibi(src, out) {
+export async function buildHeroChibi(src, out, { pixel = false } = {}) {
   mkdirSync(join(out, "hero"), { recursive: true });
   const keys = {};
   for (const stem of readdirSync(src).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/^hero-/, "").replace(/\.webp$/, ""))) {
     if (stem === "portrait") {
-      const svg = chibiSvg(specOf("sword"), 0, 0, { cw: 288, ch: 288, x: 132, fy: 430, scale: 3 });
-      await sharp(Buffer.from(svg)).webp({ lossless: true }).toFile(join(out, "hero/portrait.webp")); keys.portrait = "hero/portrait.webp"; continue;
+      const svg = chibiSvg(specOf("sword"), 0, 0, { cw: 288, ch: 288, x: 132, fy: 430, scale: 3, pixel });
+      await (pixel ? await pixelSheet([{ svg, col: 0, row: 0 }], 96, 96, 1, 1) : sharp(Buffer.from(svg))).webp({ lossless: true }).toFile(join(out, "hero/portrait.webp")); keys.portrait = "hero/portrait.webp"; continue;
     }
     const parts = stem.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0], kind = parts.find((x) => KINDS.includes(x)), skin = parts.find((x) => SKINS.includes(x));
     for (const job of skin ? [kind ?? "sword"] : mode === "attack" ? [kind ?? "sword"] : KINDS) {
       const key = !skin && mode !== "attack" && job !== "sword" ? stem + "-" + job : stem;
-      await (await sheet(specOf(job, skin), mode, ride)).webp({ lossless: true, effort: 4 }).toFile(join(out, "hero", key + ".webp"));
+      await (await sheet(specOf(job, skin), mode, ride, pixel)).webp({ lossless: true, effort: 4 }).toFile(join(out, "hero", key + ".webp"));
       keys[key] = "hero/" + key + ".webp";
     }
   }
@@ -55,6 +58,6 @@ export async function buildHeroChibi(src, out) {
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}`) {
-  const keys = await buildHeroChibi(process.argv[2] ?? "public/titans/anim/hero", process.argv[3] ?? "public/skinpacks/retro");
+  const keys = await buildHeroChibi(process.argv[2] ?? "public/titans/anim/hero", process.argv[3] ?? "public/skinpacks/retro", { pixel: process.argv.includes("--pixel") });
   console.log("hero-chibi:", Object.keys(keys).length);
 }

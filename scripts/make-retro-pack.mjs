@@ -22,7 +22,7 @@ import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
 import { MOUNTS } from "./retro/mounts.mjs";
 import { ALLY_SPECS } from "./retro/party.mjs";
-import { chibiSheet } from "./retro/ally-chibi.mjs";
+import { chibiPixelSheet } from "./retro/ally-chibi.mjs";
 import { buildHeroChibi } from "./retro/hero-chibi.mjs";
 import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
@@ -51,7 +51,7 @@ const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 —
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
-Object.assign(m.hero, await buildHeroChibi(join(PUB, "titans/anim/hero"), OUT)); m.hideHeroGear = true;
+Object.assign(m.hero, await buildHeroChibi(join(PUB, "titans/anim/hero"), OUT, { pixel: true }));   // 2026-12-08 도트판(시안 B · 1/3) m.hideHeroGear = true;
 for (const g of ids("titans/anim/hero-gear")) m.files["titans/anim/hero-gear/" + g + ".webp"] = await save((await figure(join(PUB, "titans/anim/hero-gear/" + g + ".webp"), { cell: [HW, HH] })).out, "hero-gear/" + g + ".webp");
 
 // ── 동료 ── 표(party.mjs SPECS)가 없는 동료만 저장소 그림을 줄인다(칸 104 × 80). 지금은 모두 표가 있다
@@ -133,7 +133,7 @@ for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true });
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
 for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
-for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
+for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
 for (const id of RELICS) await pngSvg(svgPng(relicSvg(id)), "titans/relics/" + id + ".png");
 // 2026-12-07 3판: 마을 주민 = 굵은 외곽선 2D(npc-chibi.mjs, 같은 디자인 · 4칸 · 칸 160)
 for (const id of NPCS) { mkdirSync(join(OUT, "npcs"), { recursive: true }); await (await npcChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "npcs/" + id + ".webp")); m.npcs[id] = "npcs/" + id + ".webp"; }
