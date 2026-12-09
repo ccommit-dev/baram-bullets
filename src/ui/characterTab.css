@@ -1,0 +1,33 @@
+/* 아래 메뉴 "캐릭터" 탭 (2026-12-09, 사용자: "캐릭터 변경 탭이 없어 · 캐릭터 아이콘 추가 및 설정 · 동료 왼쪽에")
+   탭이 다섯이 되어 열을 하나 늘린다(톱니는 그대로 좁은 칸) · 아이콘은 주인공 얼굴 · 시트 위에 장착 중 캐릭터가 숨 쉰다 */
+nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr)) 46px !important; }
+.titans-bottom-nav .nav-character-icon { background-size: cover; background-position: center 20%; background-repeat: no-repeat; border-radius: 50%; box-shadow: 0 0 0 2px rgba(29, 20, 38, .55); image-rendering: pixelated; }
+.titans-bottom-nav button.on .nav-character-icon { box-shadow: 0 0 0 2px #ffcf4c; }
+@media (orientation: landscape) and (max-height: 560px) { nav.titans-bottom-nav.compact { grid-template-columns: minmax(0, 1fr) !important; } }
+
+.character-panel { display: grid; gap: 12px; }
+.character-panel .character-stage { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(180deg, rgba(255, 246, 214, .9), rgba(236, 214, 168, .9)); }
+.character-panel .character-stage-hero { display: block; width: 96px; aspect-ratio: 76 / 150; max-height: 150px; background-repeat: no-repeat; background-position-y: 0; image-rendering: pixelated; animation: character-stage-idle 1.2s steps(6) infinite; }
+.character-panel .character-stage-info { display: grid; gap: 3px; color: #3b2415; }
+.character-panel .character-stage-info small { font-size: 12px; font-weight: 800; color: #8a5a28; }
+.character-panel .character-stage-info b { font-size: 20px; line-height: 1.2; }
+.character-panel .character-stage-info span { font-size: 13px; color: #5a4228; }
+.hub-sheet .character-panel .character-skin-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+.hub-sheet .character-panel .character-skin-chip { min-height: 128px; }
+.hub-sheet .character-panel .character-skin-chip b { font-size: 14px; white-space: nowrap; }
+.hub-sheet .character-panel .character-skin-chip small { font-size: 12px; }
+@keyframes character-stage-idle { from { background-position-x: 0%; } to { background-position-x: var(--stage-end, 120%); } }
+/* 가로 낮은 화면 — 무대는 숨기고(장착 칩이 노랗게 표시) 칩 한 줄 여섯 */
+@media (orientation: landscape) and (max-height: 560px) {
+  .character-panel .character-stage { display: none; }
+  .hub-sheet .character-panel .character-skin-row { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .hub-sheet .character-panel { padding-right: 72px; }  /* 시트가 오른쪽 세로 메뉴 밑까지 깔려 마지막 칩이 가려졌다 */
+  .hub-sheet .character-panel .character-skin-chip { min-height: 0; }
+  .hub-sheet .character-panel .character-skin-chip .skin-thumb { max-height: 82px; }
+}
+@media (prefers-reduced-motion: reduce) { .character-panel .character-stage-hero { animation: none; } }
+
+/* 썸네일 — 정사각 판 안에 대기 시트 한 칸 크기 틀(76:150). 몸(칸 높이 31~97%)이 판에 차게 칸 높이 138% · 바닥 맞춤.
+   예전엔 판에 시트를 바로 깔아(450%) 칸 폭이 판의 75% — 칸 끝까지 그린 도트 주인공은 옆 칸(깃털 · 무기)이 오른쪽에 비쳤다 */
+.character-skin-row .character-skin-chip .skin-thumb { display: flex !important; align-items: flex-end; justify-content: center; overflow: hidden; background-image: none !important; }
+.character-skin-row .character-skin-chip .skin-thumb-cell { display: block; flex: none; height: 138%; aspect-ratio: 76 / 150; margin-bottom: -4%; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; }
