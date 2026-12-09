@@ -18,10 +18,12 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "산골 도트 팩 몬스터 · 대장 대부분 · 스킬 아이콘 (CC0)" },
   { title: "16x16 DungeonTileset II", author: "0x72", url: "https://0x72.itch.io/dungeontileset-ii", use: "산골 도트 팩 오우거 · 돌 거인 (CC0)" },
   { title: "Monsters: Slime, Skeleton and Goblin", author: "CookieEfedu", url: "https://opengameart.org/content/monsters-slime-skeleton-and-goblin", use: "산골 도트 팩 슬라임 (CC BY 4.0)" },
-  { title: "Classic Knight Animated", author: "Disthron", url: "https://opengameart.org/content/classic-knight-animated", use: "산골 도트 팩 주인공 — 검 (CC0)" },
-  { title: "Viking Shieldmaiden Animated", author: "DezrasDragons", url: "https://opengameart.org/content/viking-shieldmaiden-animated", use: "산골 도트 팩 주인공 — 창 (CC0)" },
-  { title: "Samurai Animated", author: "DezrasDragons", url: "https://opengameart.org/content/samurai-animated", use: "산골 도트 팩 주인공 — 활 (CC0)" },
-  { title: "Golden Knight Character Sprite", author: "Flixberry Entertainment", url: "https://opengameart.org/content/golden-knight-character-sprite", use: "산골 도트 팩 주인공 — 지팡이 (CC0)" },
+  { title: "Classic Knight Animated", author: "Disthron", url: "https://opengameart.org/content/classic-knight-animated", use: "산골 도트 팩 주인공 — 은빛 기사 (CC0)" },
+  { title: "Viking Shieldmaiden Animated", author: "DezrasDragons", url: "https://opengameart.org/content/viking-shieldmaiden-animated", use: "산골 도트 팩 주인공 — 뿔투구 방패수 (CC0)" },
+  { title: "Samurai Animated", author: "DezrasDragons", url: "https://opengameart.org/content/samurai-animated", use: "산골 도트 팩 주인공 — 삿갓 무사 (CC0)" },
+  { title: "Esquire [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/esquire-animated-classic-hero-edit", use: "산골 도트 팩 주인공 — 황금 기사(갑옷을 금빛으로 칠함) (CC0)" },
+  { title: "Ninja [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/ninja-animated", use: "산골 도트 팩 주인공 — 흑영 닌자 (CC0)" },
+  { title: "Ranger [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/ranger-animated", use: "산골 도트 팩 주인공 — 여우 궁수 (CC0)" },
   // 산골 도트 팩 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정") — 39종은 받은 도트, 나머지는 우리 그림을 같은 40칸 도트로. scripts/retro/relics-pixel.mjs
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 39종 · 재화 · 메뉴 아이콘 (CC0)" },
   // 산골 도트 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs

@@ -1,6 +1,5 @@
 // 주인공 4판 — 받은 도트 주인공 넷 (2026-12-08, 사용자: 바깥 리소스 시안 중 "캐릭터는 7,2,3,4 … 수정반영")
-//   기사 = Classic Knight(Disthron) · 바이킹 = Viking Shieldmaiden(DezrasDragons) · 무사 = Samurai(DezrasDragons) · 황금 기사 = Golden Knight(Flixberry Entertainment)
-//   모두 OGA CC0(Golden Knight 는 CC0 · CC BY 중 CC0). 원본은 vendor/heroes(Golden Knight 는 prep-golden-knight.mjs 가 줄인 띠).
+//   기사 = Classic Knight(Disthron) · 바이킹 = Viking Shieldmaiden(DezrasDragons) · 무사 = Samurai(DezrasDragons). 모두 OGA CC0, 원본은 vendor/heroes.
 //   2026-12-09 사용자: "무기 변경시에 캐릭터 변경이 아닌 캐릭터 인벤토리에서 변경되게, 캐릭마다 무기는 동일"
 //     → 그림은 무기가 아니라 캐릭터(마이페이지 플레이어블 캐릭터, activeCharacter)로 고른다. 무기마다 다른 시트 이름표(idle-bow …)는
 //       모두 그 캐릭터의 같은 파일을 가리킨다(manifest 에서 이름표 여럿 → 파일 하나). 캐릭터 이름은 texts.mjs 가 바꿔 부른다.
@@ -8,6 +7,10 @@
 //   그림에 무기가 들어 있으니 팩 manifest 에 hideHeroWeapon 을 켠다(손 앵커 무기 그림을 숨김).
 //   탄 모습(ride-*) — 2026-12-09 사용자: "탈것 애니메이션 어색" → 서 있는(걷는) 그림을 안장 위에 올리던 것을, 엉덩이 아래를 잘라
 //     안장에 앉히고 앞다리만 옆구리로 늘어뜨린다(seated). 걷기 칸은 다리를 놀리지 않게 대기 칸을 쓴다(흔들림은 탈것 칸 값이 준다).
+//   그림결 맞추기 — 2026-12-09 사용자: "캐릭터부터 풍이 안맞는데..? 맞춰줄수 있을까" → 캐릭터 12판(asset-mock-12) 추천대로:
+//     모두 Classic Hero 계열 도트(41 × 30 칸 · 1px 검은 외곽선)로. 벡터였던 Golden Knight 를 빼고
+//     황금 기사(dawn) = Esquire(umz) 를 금 갑옷으로 칠함 · 흑기사(obsidian) = Ninja(DezrasDragons) · 여우(fox) = Ranger(DezrasDragons).
+//     유료 캐릭터(흑요석 · 새벽)가 기본 기사 색만 바꾼 모습이 되지 않게 실루엣이 다른 원본을 쓴다.
 //   node scripts/retro/hero-ext.mjs   → public/skinpacks/retro/hero/*.webp + manifest(hero 이름표 · hideHeroWeapon)
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,22 +26,27 @@ const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 };
 // Classic Knight 는 칸이 고르지 않은 묶음 — 그림 덩어리 상자 [x, y, w, h] (알파 연결 성분, 위에서부터)
 const KNIGHT = [[34, 5, 15, 19], [50, 5, 15, 19], [66, 5, 15, 19], [82, 6, 15, 18], [97, 5, 22, 17], [120, 8, 16, 16], [34, 27, 15, 19], [50, 25, 15, 20], [66, 25, 13, 21], [82, 27, 15, 19], [98, 24, 15, 21], [114, 26, 15, 20], [32, 47, 17, 22], [50, 49, 15, 20], [66, 51, 13, 19], [82, 48, 15, 21], [112, 51, 18, 18], [33, 76, 16, 17], [51, 75, 16, 16], [70, 75, 15, 14], [87, 76, 16, 16], [106, 75, 16, 16], [126, 75, 15, 14], [32, 97, 15, 19], [50, 98, 24, 18], [78, 98, 27, 18], [33, 119, 13, 19], [52, 119, 18, 19]];
 
-/** 받은 주인공 넷. hip = 엉덩이 줄(원본 칸 위에서, 그 줄부터 아래가 다리)· leg = 다리 줄 수 */
+/** 받은 주인공 여섯. hip = 엉덩이 줄(원본 칸 위에서, 그 줄부터 아래가 다리)· leg = 다리 줄 수 */
 const HEROES = {
   knight: { file: "classic-knight.png", atlas: KNIGHT, body: 7, hip: (h) => h - 4, leg: 4, idle: [0, 1, 2, 3, 2, 1], walk: [6, 7, 8, 9, 10, 11], attack: [0, 23, 23, 24, 25, 25, 24, 0], guard: [27, 27, 27, 27] },
-  // DezrasDragons 두 장은 41 × 30 칸(1px 검은 격자선) — [열, 줄]
+  // Classic Hero 계열 41 × 30 칸(1px 격자선) — [열, 줄]. 열 0 = 대기 4칸 · 열 1 = 걷기 6칸 · 열 2 · 3 = 공격(시트마다 다름)
   valkyrie: { file: "valkyrie.png", grid: true, body: 16, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [3, 0], [3, 1], [3, 1], [3, 0], [2, 5], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
   samurai: { file: "samurai.png", grid: true, body: 17, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [2, 0], [3, 0], [1, 3], [2, 3], [3, 3]], attack: [[0, 0], [3, 4], [3, 4], [3, 5], [3, 6], [3, 6], [3, 7], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
-  gold: { gk: true, hip: (h) => h - 4, leg: 4 },
+  // 종자 기사 — 열 3 = 칼 세우기 → 찌르기
+  esquire: { file: "Esquire.png", grid: true, body: 15, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 0], [3, 0], [3, 2], [3, 3], [3, 3], [3, 2], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  // 닌자 — 열 2 = 뛰어 베기 · 내려 베기 · 휘두르기
+  ninja: { file: "Ninja_1.png", grid: true, body: 16, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [2, 1], [2, 2], [2, 3], [2, 3], [3, 1], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  // 레인저 — 열 3 = 활 들기 → 당기기 → 쏘기
+  ranger: { file: "Archer_0.png", grid: true, body: 16, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 0], [3, 1], [3, 2], [3, 2], [3, 3], [3, 3], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
 };
 /** 캐릭터(activeCharacter — 마이페이지 "플레이어블 캐릭터") → 받은 주인공 · 색. 이름은 texts.mjs WORLD 가 바꿔 부른다 */
 export const CHARS = {
   default: { hero: "knight" },
-  obsidian: { hero: "knight", tint: "dark" },
-  dawn: { hero: "gold" },
+  obsidian: { hero: "ninja" },
+  dawn: { hero: "esquire", tint: "gold" },
   ember: { hero: "samurai" },
   frost: { hero: "valkyrie" },
-  fox: { hero: "samurai", tint: { r: 255, g: 160, b: 70 } },
+  fox: { hero: "ranger" },
 };
 
 const raw = async (img) => { const { data, info } = await sharp(img).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };
@@ -79,48 +87,8 @@ async function cellOf(fr, mode, foot = FOOT) {
   return { input: await png(part), left: left + sx, top: top + sy };
 }
 
-// Golden Knight — 굵은 외곽선 벡터 그림. 12-08 엔 화면 키 84px 로 바로 줄였는데(k 1) 2026-12-09 사용자: "4번만 혼자 픽셀이 다름 통일"
-//   → 다른 셋과 같은 도트 격자(원본 1점 = 4px)로: 21점 키로 줄이고 · 알파 0/255 · 10색 · 가장자리 안쪽 1점을 진한 외곽선으로. 화면 키는 그대로 84px
-const GK_ART = 21, GK_INK = [34, 22, 18];
-async function gkStrip(name) {
-  const src = await raw(join(V, `golden-knight-${name}.png`)), n = 6, fw = src.w / n;
-  return Array.from({ length: n }, (_, i) => crop(src, i * fw, 0, fw, src.h));
-}
-/** 다리(아래 30%) 무게 가운데 x — 띠 칸끼리 같은 기준 */
-function legCenter(r) { let s = 0, n = 0; for (let y = Math.floor(r.h * 0.7); y < r.h; y += 1) for (let x = 0; x < r.w; x += 1) { const a = r.data[(y * r.w + x) * 4 + 3]; if (a > 128) { s += x; n += 1; } } return n ? s / n : r.w / 2; }
-async function pixelize(hi, ax) {
-  const k = GK_ART / hi.h, w = Math.max(1, Math.round(hi.w * k));
-  const a = await raw(await sharp(await png(hi)).resize(w, GK_ART, { kernel: "mitchell" }).modulate({ brightness: 1.12, saturation: 1.3 }).linear(1.25, -28).png().toBuffer());   // 줄이면 금빛이 올리브색으로 탁해진다 — 밝기 · 채도 · 대비를 올린 뒤 색을 줄인다
-  for (let i = 3; i < a.data.length; i += 4) a.data[i] = a.data[i] >= 120 ? 255 : 0;
-  const small = await raw(await sharp(await png(a)).png({ palette: true, colours: 10, dither: 0, effort: 10 }).toBuffer());
-  // 알파 경계(위 · 아래 · 옆이 빈 칸)인 안쪽 점 → 진한 외곽선(다른 주인공처럼 1점 테두리, 몸집은 그대로)
-  const op = (x, y) => x >= 0 && y >= 0 && x < small.w && y < small.h && small.data[(y * small.w + x) * 4 + 3] > 0;
-  const edge = [];
-  for (let y = 0; y < small.h; y += 1) for (let x = 0; x < small.w; x += 1) if (op(x, y) && (!op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1))) edge.push((y * small.w + x) * 4);
-  for (const i of edge) { const l = small.data[i] * 0.3 + small.data[i + 1] * 0.59 + small.data[i + 2] * 0.11; if (l > 70) small.data.set(GK_INK, i); }
-  return { img: small, ax: ax * k, fy: GK_ART };
-}
-/** 공격 — 칼 든 대기 첫 칸을 발 기준으로 뒤로 젖혔다 앞으로 기울이며 내딛는다(원본에 공격 동작이 없다) */
-async function gkAttack(base, ax) {
-  const POSE = [[0, 0], [-7, -6], [-11, -10], [8, 8], [17, 18], [15, 16], [7, 8], [0, 0]], pad = 70;
-  const b64 = (await png(base)).toString("base64"), W = base.w + pad * 2, fx = ax + pad, fy = base.h;
-  const out = [];
-  for (const [deg, dx] of POSE) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${base.h}"><g transform="translate(${dx} 0) rotate(${deg} ${fx} ${fy})"><image href="data:image/png;base64,${b64}" x="${pad}" y="0" width="${base.w}" height="${base.h}"/></g></svg>`;
-    out.push(await pixelize(await raw(await sharp(Buffer.from(svg)).png().toBuffer()), fx));
-  }
-  return out;
-}
-
 async function framesFor(id, mode) {
   const hero = HEROES[id];
-  if (hero.gk) {
-    const idle = await gkStrip("idle"), walk = await gkStrip("walk"), ax = legCenter(idle[0]), axw = legCenter(walk[0]);
-    if (mode === "attack") return gkAttack(idle[0], ax);
-    if (mode === "walk") return Promise.all(walk.map((f) => pixelize(f, axw)));
-    const list = mode === "guard" ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5];
-    return Promise.all(list.map((i) => pixelize(idle[i], ax)));
-  }
   const src = await raw(join(V, hero.file));
   if (hero.grid && hero.feet === undefined) hero.feet = Math.max(...await Promise.all(hero.idle.map(async ([c, r]) => feetRow(crop(src, 1 + c * 41, 1 + r * 30, 40, 29)))));
   return Promise.all(hero[mode].map((f) => frameOf(hero, src, f)));
@@ -140,8 +108,22 @@ async function sheet(id, mode, ride) {
   sheets.set(key, buf);
   return buf;
 }
-function tinted(buf, tint) {
+/** 금 갑옷 — 채도 낮은 회색 칸(투구 · 갑옷)만 밝기 따라 금빛 4단으로. 깃털 · 방패 · 살색 · 외곽선 · 하얀 칼날은 그대로 */
+const GOLD = [[255, 244, 160], [250, 212, 70], [214, 160, 40], [150, 102, 26]];   // 노란 쪽 금 — 주황이면 살색 얼굴과 섞인다
+async function goldify(buf) {
+  const r = await raw(buf);
+  for (let i = 0; i < r.data.length; i += 4) {
+    if (!r.data[i + 3]) continue;
+    const mx = Math.max(r.data[i], r.data[i + 1], r.data[i + 2]), mn = Math.min(r.data[i], r.data[i + 1], r.data[i + 2]);
+    if (mx - mn > 30 || mx < 60 || mx > 235) continue;
+    const L = mx / 255, g = GOLD[L > 0.66 ? 0 : L > 0.46 ? 1 : L > 0.3 ? 2 : 3];
+    r.data[i] = g[0]; r.data[i + 1] = g[1]; r.data[i + 2] = g[2];
+  }
+  return png(r);
+}
+async function tinted(buf, tint) {
   if (!tint) return sharp(buf);
+  if (tint === "gold") return sharp(await goldify(buf));
   return tint === "dark" ? sharp(buf).modulate({ brightness: 0.55, saturation: 0.5 }) : sharp(buf).tint(tint);
 }
 
@@ -161,7 +143,7 @@ export async function buildHeroExt(out, keys) {
     const parts = key.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0];
     if (!(mode in FRAMES)) continue;
     const char = parts.find((p) => p !== "default" && p in CHARS) ?? "default", file = `hero/${ride ? "ride-" : ""}${mode}${char === "default" ? "" : "-" + char}.webp`;
-    if (!written.has(file)) { await tinted(await sheet(CHARS[char].hero, mode, ride), CHARS[char].tint).webp({ lossless: true, effort: 4 }).toFile(join(out, file)); written.add(file); }
+    if (!written.has(file)) { (await tinted(await sheet(CHARS[char].hero, mode, ride), CHARS[char].tint)).webp({ lossless: true, effort: 4 }).toFile(join(out, file)); written.add(file); }
     done[key] = file;
   }
   for (const [key, file] of Object.entries(done)) { const own = join(out, "hero", key + ".webp"); if (file !== "hero/" + key + ".webp" && !written.has("hero/" + key + ".webp") && existsSync(own)) unlinkSync(own); }

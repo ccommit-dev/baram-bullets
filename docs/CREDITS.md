@@ -18,7 +18,9 @@
 | Classic Knight Animated | Disthron | CC0 | https://opengameart.org/content/classic-knight-animated |
 | Viking Shieldmaiden Animated | DezrasDragons | CC0 | https://opengameart.org/content/viking-shieldmaiden-animated |
 | Samurai Animated | DezrasDragons | CC0 | https://opengameart.org/content/samurai-animated |
-| Golden Knight Character Sprite | Flixberry Entertainment | CC0 | https://opengameart.org/content/golden-knight-character-sprite |
+| Esquire [Animated] - Classic Hero Edit | Umz | CC0 | https://opengameart.org/content/esquire-animated-classic-hero-edit |
+| Ninja [Animated] | DezrasDragons | CC0 | https://opengameart.org/content/ninja-animated |
+| Ranger [Animated] | DezrasDragons | CC0 | https://opengameart.org/content/ranger-animated |
 | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
 | Superpowers Asset Packs (RPG battle backgrounds 11) | Pixel-boy (Sparklin Labs) | CC0 | https://github.com/sparklinlabs/superpowers-asset-packs |
 
