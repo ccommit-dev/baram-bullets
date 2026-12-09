@@ -2,7 +2,7 @@
  "format": 1,
  "id": "retro",
  "name": "산골 도트",
- "author": "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), 모두 CC0",
+ "author": "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 동료 도트: Ye Oldy 강령술사 · 총사 대장 · 단검 · 갑옷 단검 · 머스킷 · 가시(Disthron) · 해적 선장 · 정비공(DezrasDragons) · 오우거 · 노란 옷(Umz) · 개구리(xxgicoxx), CC0 · Rabbit Surge(DezrasDragons, CC BY 3.0) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), CC BY 라고 적은 둘 말고는 모두 CC0",
  "pixelated": true,
  "hideHeroGear": true,
  "hideHeroWeapon": true,
