@@ -101,6 +101,9 @@ export function skinHeroKind(stem: string, weaponKind: string | undefined): stri
   return weaponKind && load()?.manifest.hero[`${stem}-${weaponKind}`] ? `-${weaponKind}` : "";
 }
 
+/** 팩이 이 주인공 시트 이름표(idle-crimson · ride-attack-bow-jade …)를 주는가 — 팩에만 있는 캐릭터가 팩을 끄면 기존 스킨을 빌려 입는다(titans/anim.ts) */
+export function skinHasHero(key: string): boolean { return !!load()?.manifest.hero[key]; }
+
 /** 팩이 이 게임 경로의 그림을 따로 주는가 — 원래 게임에 없는 경로(무기 등급 gN)를 쓰기 전에 묻는다 */
 export function skinHasFile(path: string): boolean { const f = load()?.manifest.files; return !!f && Object.prototype.hasOwnProperty.call(f, path); }
 /** 주민 NPC 시트 — 팩이 없으면 null */

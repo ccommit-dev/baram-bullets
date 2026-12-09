@@ -47,6 +47,14 @@ export const CHARS = {
   ember: { hero: "samurai" },
   frost: { hero: "valkyrie" },
   fox: { hero: "ranger" },
+  // 2026-12-09 추가 6종(사용자: "캐릭터 종류 조금 더") — 받은 원본 여섯을 하나씩 새 색으로. 얻는 길은 src/titans/anim.ts CHARACTER_ACQUIRE
+  //   통째 tint 는 얼굴까지 물들어 recolor 로 — 피부 · 외곽선은 그대로, 쇠(무채색)는 cast 색을 곱해 섞고, 색 있는 천 · 깃털은 hue 만큼 돌린다
+  crimson: { hero: "knight", tint: { recolor: { cast: [255, 80, 70], mix: 0.7, hue: 45 } } },          // 진홍 기사 — 상점 보석
+  storm: { hero: "ninja", tint: { recolor: { cast: [110, 150, 255], mix: 0.6, hue: 200 } } },        // 폭풍 닌자 — 환생 1회
+  shadow: { hero: "samurai", tint: { recolor: { cast: [90, 80, 120], mix: 0.75, hue: 250, dim: 0.62, skin: false } } },   // 그림자 무사 — 삿갓까지 어둡게(삿갓이 살빛으로 잡혀 원래 무사와 같아 보였다) · 뽑기
+  azure: { hero: "esquire", tint: { recolor: { cast: [120, 170, 255], mix: 0.6, hue: 170 } } },      // 청금 기사 — 뽑기
+  rose: { hero: "valkyrie", tint: { recolor: { cast: [255, 150, 200], mix: 0.6, hue: 300 } } },      // 장미 방패수 — 뽑기
+  jade: { hero: "ranger", tint: { recolor: { cast: [110, 230, 150], mix: 0.6, hue: 100 } } },        // 비취 궁수 — 사냥터 30층
 };
 
 const raw = async (img) => { const { data, info } = await sharp(img).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };
@@ -121,8 +129,30 @@ async function goldify(buf) {
   }
   return png(r);
 }
+/** 갑옷 · 옷만 다시 칠하기 — 피부(살빛) · 진한 외곽선은 둔다 */
+async function recolored(buf, { cast, mix, hue, dim = 1, skin = true }) {
+  const r = await raw(buf), d = r.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const R = d[i], G = d[i + 1], B = d[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 510, s = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+    if (l < 0.16) continue;                                                     // 외곽선
+    if (skin && R > G && G > B && R - B > 40 && R - B < 150 && G - B >= 30 && R >= 180 && B >= 60) continue;   // 살빛(밝은 살구빛 — 채도는 보지 않는다: 밝은 살빛은 HSL 채도가 높다)
+    let o;
+    if (s < 0.2) o = [0, 1, 2].map((c) => d[i + c] * (1 - mix) + (d[i + c] * cast[c] / 255) * mix * 1.25);   // 쇠 · 흰 천 — 색 곱해 섞기(조금 밝게)
+    else {                                                                       // 색 있는 천 · 깃털 — 색상만 돌린다
+      let h = mx === R ? ((G - B) / (mx - mn)) % 6 : mx === G ? (B - R) / (mx - mn) + 2 : (R - G) / (mx - mn) + 4;
+      h = ((h * 60 + hue) % 360 + 360) % 360;
+      const C = (1 - Math.abs(2 * l - 1)) * s, X = C * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - C / 2;
+      const [a, b, c] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+      o = [(a + m) * 255, (b + m) * 255, (c + m) * 255];
+    }
+    for (let c = 0; c < 3; c += 1) d[i + c] = Math.max(0, Math.min(255, Math.round(o[c] * dim)));
+  }
+  return sharp(d, { raw: { width: r.w, height: r.h, channels: 4 } });
+}
 async function tinted(buf, tint) {
   if (!tint) return sharp(buf);
+  if (tint.recolor) return recolored(buf, tint.recolor);
   if (tint === "gold") return sharp(await goldify(buf));
   return tint === "dark" ? sharp(buf).modulate({ brightness: 0.55, saturation: 0.5 }) : sharp(buf).tint(tint);
 }
@@ -137,6 +167,9 @@ async function portrait() {
 /** 팩 주인공 이름표 모두 → 캐릭터마다 받은 주인공 한 명. 무기 꼬리(-bow · -spear · -staff)는 보지 않고 같은 파일을 가리킨다.
  *  keys = 팩 hero 이름표 목록(hero-chibi 가 만든 것). 쓰지 않게 된 hero-chibi 파일은 지운다 */
 export async function buildHeroExt(out, keys) {
+  // 새 캐릭터 이름표 — hero-chibi SKINS 에 없더라도 기존 캐릭터(frost)와 같은 13개 이름표를 붙인다
+  const tmpl = keys.filter((k) => k.endsWith("-frost")).map((k) => k.slice(0, -"-frost".length));
+  keys = [...keys, ...Object.keys(CHARS).filter((c) => c !== "default" && !keys.some((k) => k.endsWith("-" + c))).flatMap((c) => tmpl.map((s) => `${s}-${c}`))];
   const done = {}, written = new Set();
   for (const key of keys) {
     if (key === "portrait") { await (await portrait()).toFile(join(out, "hero/portrait.webp")); done.portrait = "hero/portrait.webp"; continue; }

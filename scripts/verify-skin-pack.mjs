@@ -44,6 +44,9 @@ const GAME_IDS = {
 };
 // 주인공 키는 파일 이름 그대로 또는 줄인 꼴(attack-bow-frost → attack-bow → attack) — 줄인 꼴도 받는다
 for (const r of ["", "ride-"]) for (const m of ["idle", "walk", "guard"]) for (const w of ["spear", "bow", "staff"]) GAME_IDS.hero.add(`${r}${m}-${w}`);   // 직업 시트(skinHeroKind)
+// 팩에만 그림이 있는 캐릭터(2026-12-09 새 6종) — 기본 그림 없이 팩을 끄면 기존 스킨을 빌려 입는다(src/titans/anim.ts BASE_LOOK). 빌려 입는 스킨의 이름표를 그 id 로도 허용
+{ const src = readFileSync("src/titans/anim.ts", "utf8"), body = /const BASE_LOOK[^{]*\{([^}]*)\}/.exec(src)?.[1] ?? "";
+  for (const [, id, look] of body.matchAll(/(\w+):\s*"(\w+)"/g)) for (const k of [...GAME_IDS.hero]) if (k.endsWith(`-${look}`)) GAME_IDS.hero.add(k.slice(0, -look.length) + id); }
 for (const k of [...GAME_IDS.hero]) { const p = k.split("-"); for (let n = 1; n < p.length; n += 1) GAME_IDS.hero.add(p.slice(0, n).join("-")); }
 
 const checkLayout = (l, where, errs) => {

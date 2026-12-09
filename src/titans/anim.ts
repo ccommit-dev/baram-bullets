@@ -1,12 +1,12 @@
 import { assetUrl } from "../asset";
-import { skinHeroKind, skinTable } from "../skin/skinPack";
+import { skinHasHero, skinHeroKind, skinTable } from "../skin/skinPack";
 import { HERO_ANIM, heroFrameMs, type HeroAnimMode } from "./spriteAnim";
 
 export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
 export const ATTACK_SHEET = assetUrl("titans/character/base/hero-attack.png");
 
 /** 구매 캐릭터 스킨 — 2판 시트는 Blender 동물 옷(2026-11-19, art-gen/blender/hero_skins.py · lib/suit_kit.py), 1판 PNG 는 옛 팔레트 파생(scripts/make-character-skins.mjs) */
-export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox"] as const;
+export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade"] as const;
 export type CharacterSkinId = (typeof CHARACTER_SKINS)[number];
 
 // 팩 이름표(texts)로 바꿔 부른다 — 도트 팩은 캐릭터마다 다른 받은 주인공이라 이름도 그 그림대로(2026-12-09)
@@ -19,16 +19,39 @@ export const CHARACTER_LABEL: Record<CharacterSkinId, string> = skinTable({
   frost: "서리 무희",
   // 3D 캐릭터(2026-11-25) — Sketchfab 모델(MartinDL "Cartoon Character", CC BY)을 비버 풍 처리해 렌더(art-gen/blender/lib/sf_rig.py · char@fox)
   fox: "여우 모험가",
+  // 2026-12-09 추가 6종(사용자: "캐릭터 종류 조금 더") — 도트 팩은 받은 주인공 넷(CC0)을 새 색으로(scripts/retro/hero-ext.mjs CHARS)
+  crimson: "진홍 기사",
+  storm: "폭풍 닌자",
+  shadow: "그림자 무사",
+  azure: "청금 기사",
+  rose: "장미 방패수",
+  jade: "비취 궁수",
 });
+
+/** 캐릭터를 얻는 길 (2026-12-09, 사용자: "상점에서 사거나 뽑기로 얻거나 콘텐츠에서 해금되게") — 실결제(paid)는 예전 char-* 상품 그대로,
+ *  새 길은 모두 보석 · 진행으로 준다(환불 회수 대상 아님). 해금 조건 값은 titans/characterUnlock.ts */
+export type CharacterAcquire = { kind: "start" } | { kind: "paid" } | { kind: "gems"; cost: number } | { kind: "gacha"; weight: number } | { kind: "unlock" };
+export const CHARACTER_ACQUIRE: Record<CharacterSkinId, CharacterAcquire> = {
+  default: { kind: "start" },
+  obsidian: { kind: "paid" }, dawn: { kind: "paid" }, ember: { kind: "paid" }, frost: { kind: "paid" },
+  fox: { kind: "gems", cost: 60 }, crimson: { kind: "gems", cost: 90 },
+  shadow: { kind: "gacha", weight: 45 }, azure: { kind: "gacha", weight: 35 }, rose: { kind: "gacha", weight: 20 },
+  storm: { kind: "unlock" }, jade: { kind: "unlock" },
+};
+/** 팩에 그림이 없을 때(팩 끔) 빌려 입는 기존 스킨 — 새 6종은 기본 그림(1.7MB/종)을 따로 두지 않는다 */
+const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost" };
 
 /** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 외형 전용 · 패시브 없음.
  * 남의 리그라 손 앵커가 따로(equipment/charAnchors.ts) · 탈것 위 시트 없음(타지 않는다 — 탈것 효과는 그대로) · 입는 파츠는 그리지 않는다 */
-export const CHARACTER_GEM_COST: Partial<Record<CharacterSkinId, number>> = { fox: 60 };
-export const isModelCharacter = (character: string | undefined): boolean => character !== undefined && CHARACTER_GEM_COST[character as CharacterSkinId] !== undefined;
+export const CHARACTER_GEM_COST: Partial<Record<CharacterSkinId, number>> = Object.fromEntries(Object.entries(CHARACTER_ACQUIRE).flatMap(([id, a]) => (a.kind === "gems" ? [[id, a.cost]] : [])));
+// 3D 모델 캐릭터는 여우 하나 — 예전엔 "보석 값이 있으면 3D" 로 읽어, 보석 캐릭터를 늘리면 타지 못하고 손 앵커가 바뀌었다
+export const isModelCharacter = (character: string | undefined): boolean => character === "fox";
 /** 주인공이 탈것 위에 앉아 보이는가 — 3D 캐릭터는 앉은 시트가 없어 걸어 다닌다 */
 export const ridesVisually = (character: string | undefined, mounted: boolean): boolean => mounted && !isModelCharacter(character);
 
-const isSkin = (character: string) => character === "obsidian" || character === "dawn" || character === "ember" || character === "frost" || isModelCharacter(character);
+const isSkin = (character: string) => character !== "default" && (CHARACTER_SKINS as readonly string[]).includes(character);
+/** 시트 이름표(idle · ride-attack-bow …)에 붙일 캐릭터 — 팩이 그 캐릭터 그림을 안 주면 BASE_LOOK 으로 */
+const lookFor = (character: string, stem: string): string => { const b = BASE_LOOK[character as CharacterSkinId]; return b && !skinHasHero(`${stem}-${character}`) ? b : character; };
 /** 주인공 시트 — 애니메이션 2판(2026-10-19)이면 대기 6 · 걷기 6 · 공격 8칸 webp(스킨은 make-character-skins --anim2 파생), 아니면 1판 4칸 PNG */
 /** 무기별 공격 시트가 있는 무기 (2026-10-27, 사용자: "활·지팡이 동작 — 몸 전체가 활을 당기거나 지팡이를 드는 동작") — 창 찌르기 · 활 당기기 · 지팡이 들어 내뻗기.
  * art-gen/blender/anim2.py HERO_WEAPON_ATTACK → render_anim2 hero-<무기> → assemble-anim2 → hero-attack-<무기>[-스킨].webp. 검은 hero-attack */
@@ -36,6 +59,7 @@ export const HERO_WEAPON_SHEETS = ["spear", "bow", "staff"] as const;
 export type HeroWeaponSheet = (typeof HERO_WEAPON_SHEETS)[number];
 export const hasWeaponSheet = (kind: string | undefined): kind is HeroWeaponSheet => (HERO_WEAPON_SHEETS as readonly string[]).includes(kind ?? "");
 export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
+  character = lookFor(character, mode === "attack" && hasWeaponSheet(weaponKind) ? `attack-${weaponKind}` : mode);
   if (HERO_ANIM) return assetUrl(`titans/anim/hero/hero-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(mode, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
   const m = mode === "walk" ? "idle" : mode;
   if (isSkin(character)) return assetUrl(`titans/character/skins/hero-${m}-${character}.png`);
@@ -43,6 +67,7 @@ export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: str
 }
 /** 탈것 위 주인공 시트 — 앉은 자세. 스킨은 같은 팔레트 파생 */
 export function rideSheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
+  character = lookFor(character, `ride-${mode}${mode === "attack" && hasWeaponSheet(weaponKind) ? `-${weaponKind}` : ""}`);
   return assetUrl(`titans/anim/hero/hero-ride-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(`ride-${mode}`, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
 }
 /** 주인공 초상(머리~가슴 정사각, scripts/make-hero-portrait.mjs) — 마이페이지 · 스킬 연계 · 순위 아이콘. 1:2 칸 시트를 정사각에 늘리면 납작했다 (2026-10-19) */

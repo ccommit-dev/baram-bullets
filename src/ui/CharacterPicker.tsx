@@ -1,57 +1,131 @@
 /**
- * 플레이어블 캐릭터 고르기 — 마이페이지와 아래 메뉴 "캐릭터" 탭(2026-12-09, 사용자: "캐릭터 변경 탭이 없어 · 동료 왼쪽에")이 같이 쓴다.
+ * 플레이어블 캐릭터 고르기 — 마이페이지 · 아래 메뉴 "캐릭터" 탭 · 상점(보석 캐릭터)이 같이 쓴다(2026-12-09).
+ * 얻는 길은 titans/anim.ts CHARACTER_ACQUIRE — 실결제(상점 상품) · 보석 구매(두 번 눌러) · 뽑기 · 콘텐츠 해금(조건을 채우면 눌러 받기).
  * 테스트 모드(QA 빌드 · 전부 해금)는 안 산 캐릭터도 입어 본다 — 소유는 주지 않아 패시브는 산 것만(progression/idle.ts).
- * 가진 캐릭터는 누르면 바로 장착, 보석 캐릭터는 두 번 눌러 산다(첫 번은 값 안내). 실결제 상품이 아니라 환불 회수 대상이 아니다.
  */
-import { useState } from "react";
-import { CHARACTER_GEM_COST, CHARACTER_LABEL, CHARACTER_SKINS, sheetFor, type CharacterSkinId } from "../titans/anim";
+import { useState, type CSSProperties } from "react";
+import { CHARACTER_ACQUIRE, CHARACTER_LABEL, CHARACTER_SKINS, sheetFor, type CharacterSkinId } from "../titans/anim";
 import { heroFrames } from "../titans/spriteAnim";
 import type { CharacterProgress } from "../progression/model";
 import { updateCharacterProgress } from "../progression/storage";
 import { characterPerk } from "./characterPerk";
 import { qaUnlockOpen } from "../progression/qaUnlock";
+import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, GACHA_POOL, applyGacha, gachaRate, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import "./characterTab.css";
 
-export function CharacterPicker({ progress, userHash, onChange, onMessage }: {
+type Props = {
   progress: CharacterProgress;
   userHash: string;
   onChange: (next: CharacterProgress) => void;
   onMessage: (msg: string) => void;
-}) {
+  /** 이 캐릭터만 보인다(상점의 보석 캐릭터 줄) */
+  only?: readonly CharacterSkinId[];
+  /** 실결제 캐릭터를 누르면 상점으로 */
+  onOpenShop?: () => void;
+};
+
+/** 캐릭터 썸네일 — 대기 시트 1프레임. 판(정사각)에 시트를 바로 깔면 옆 칸이 비쳐(도트 주인공은 칸 끝까지 그림) 칸 하나 크기 틀을 안에 둔다 */
+function Thumb({ skin }: { skin: CharacterSkinId }) {
+  const style: CSSProperties = { backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%` };
+  return <i className="skin-thumb" aria-hidden="true"><i className="skin-thumb-cell" style={style} /></i>;
+}
+
+/** 안 가진 캐릭터 칩 아래 한 줄 — 얻는 길 */
+function sourceLine(skin: CharacterSkinId, p: CharacterProgress): string {
+  const a = CHARACTER_ACQUIRE[skin];
+  if (a.kind === "gems") return `상점 · 보석 ${a.cost}`;
+  if (a.kind === "paid") return "상점 상품";
+  if (a.kind === "gacha") return `뽑기 ${gachaRate(skin)}%`;
+  if (a.kind === "unlock") { const u = unlockStatus(skin, p); return u ? (u.met ? "해금! 눌러 받기" : `${u.label} ${u.have}/${u.need}`) : "해금"; }
+  return "";
+}
+
+export function CharacterPicker({ progress, userHash, onChange, onMessage, only, onOpenShop }: Props) {
   const [confirmChar, setConfirmChar] = useState<CharacterSkinId | null>(null);
+  const qa = qaUnlockOpen();
+  const equip = (skin: CharacterSkinId, msg: string) =>
+    void updateCharacterProgress(userHash, (current) => ({ ...current, activeCharacter: skin })).then((next) => { onChange(next); onMessage(msg); });
   const pick = (skin: CharacterSkinId) => {
-    const owned = skin === "default" || progress.ownedCharacters.includes(skin) || qaUnlockOpen();
-    if (owned) {
+    const name = CHARACTER_LABEL[skin], a = CHARACTER_ACQUIRE[skin];
+    if (ownsCharacter(skin, progress)) {
       setConfirmChar(null);
-      if (progress.activeCharacter === skin) { onMessage(`${CHARACTER_LABEL[skin]} 장착 중`); return; }
-      void updateCharacterProgress(userHash, (current) => ({ ...current, activeCharacter: skin })).then((next) => { onChange(next); onMessage(`${CHARACTER_LABEL[skin]} 장착`); });
+      if (progress.activeCharacter === skin) { onMessage(`${name} 장착 중`); return; }
+      equip(skin, `${name} 장착`);
       return;
     }
-    const gemCost = CHARACTER_GEM_COST[skin];
-    if (gemCost === undefined) { onMessage("보석 상점에서 구매할 수 있는 캐릭터입니다."); return; }
+    // 콘텐츠 해금 — 조건을 채웠으면 받기(두 번 받아도 하나)
+    const u = unlockStatus(skin, progress);
+    if (u?.met) {
+      void updateCharacterProgress(userHash, (current) => {
+        const st = unlockStatus(skin, current);
+        return !st?.met || current.ownedCharacters.includes(skin) ? current : { ...current, ownedCharacters: [...current.ownedCharacters, skin], activeCharacter: skin };
+      }).then((next) => { onChange(next); onMessage(next.ownedCharacters.includes(skin) ? `${name} 해금 · 장착!` : `${u.label} 를 채우면 받습니다`); });
+      return;
+    }
+    if (qa) { equip(skin, `${name} 입어 보기 (테스트 모드 — 얻는 길: ${sourceLine(skin, progress)})`); return; }
+    if (u) { onMessage(`${name} — ${u.label}에서 해금 (${u.have}/${u.need})`); return; }
+    if (a.kind === "gacha") { onMessage(`${name} — 캐릭터 뽑기에서 ${gachaRate(skin)}% 확률로 나옵니다`); return; }
+    if (a.kind === "paid") { onMessage(`${name} — 상점 · 캐릭터·코스튬 상품입니다`); onOpenShop?.(); return; }
+    if (a.kind !== "gems") return;
+    const gemCost = a.cost;
     if (progress.redGems < gemCost) { onMessage(`보석 ${gemCost}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
-    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${CHARACTER_LABEL[skin]} — 보석 ${gemCost}개. 한 번 더 누르면 구매합니다`); return; }
+    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${name} — 보석 ${gemCost}개. 한 번 더 누르면 구매합니다`); return; }
     setConfirmChar(null);
     void updateCharacterProgress(userHash, (current) =>
       current.ownedCharacters.includes(skin) || current.redGems < gemCost ? current : { ...current, redGems: current.redGems - gemCost, ownedCharacters: [...current.ownedCharacters, skin], activeCharacter: skin },
-    ).then((next) => { onChange(next); onMessage(next.ownedCharacters.includes(skin) ? `${CHARACTER_LABEL[skin]} 구매 · 장착` : "보석이 부족합니다"); });
+    ).then((next) => { onChange(next); onMessage(next.ownedCharacters.includes(skin) ? `${name} 구매 · 장착` : "보석이 부족합니다"); });
   };
   return (
     <div className="character-skin-row">
-      {CHARACTER_SKINS.map((skin) => {
-        const owned = skin === "default" || progress.ownedCharacters.includes(skin) || qaUnlockOpen();
+      {(only ?? CHARACTER_SKINS).map((skin) => {
+        const owned = ownsCharacter(skin, progress);
         const active = progress.activeCharacter === skin;
+        const ready = !owned && !!unlockStatus(skin, progress)?.met;
+        const looks = owned || qa;   // 테스트 모드는 안 가진 것도 입을 수 있어 색을 살린다
         return (
-          <button key={skin} type="button" className={`character-skin-chip ${active ? "active" : ""} ${owned ? "" : "locked"}`} data-skin={skin} aria-pressed={active} onClick={() => pick(skin)}>
-            {/* 캐릭터 썸네일 — 대기 시트 1프레임. 판(정사각)에 시트를 바로 깔면 옆 칸이 비쳐(도트 주인공은 칸 끝까지 그림) 칸 하나 크기 틀을 안에 둔다 */}
-            <i className="skin-thumb" aria-hidden="true"><i className="skin-thumb-cell" style={{ backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%` }} /></i>
+          <button key={skin} type="button" className={`character-skin-chip ${active ? "active" : ""} ${looks ? "" : "locked"} ${ready ? "ready" : ""} ${confirmChar === skin ? "confirm" : ""}`} data-skin={skin} data-source={CHARACTER_ACQUIRE[skin].kind} aria-pressed={active} onClick={() => pick(skin)}>
+            <Thumb skin={skin} />
             <b>{CHARACTER_LABEL[skin]}</b>
-            <small>
-              {active ? "장착 중" : [owned ? characterPerk(skin) || "패시브 없음" : "", owned ? "" : CHARACTER_GEM_COST[skin] !== undefined ? `보석 ${CHARACTER_GEM_COST[skin]}` : "미보유"].filter(Boolean).join(" · ")}
-            </small>
+            <small>{active ? "장착 중" : owned ? characterPerk(skin) || "패시브 없음" : sourceLine(skin, progress)}</small>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** 캐릭터 뽑기 판 — 캐릭터 탭 · 상점이 같이 쓴다. 확률은 그대로 보여 준다 */
+export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit<Props, "only" | "onOpenShop">) {
+  const [last, setLast] = useState<{ id: CharacterSkinId; dup: boolean; n: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const pull = () => {
+    if (busy) return;
+    if (progress.redGems < CHARACTER_GACHA_COST) { onMessage(`보석 ${CHARACTER_GACHA_COST}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
+    const pick = rollCharacterGacha();
+    let dup = false;
+    setBusy(true);
+    void updateCharacterProgress(userHash, (current) => { const r = applyGacha(current, pick); if (!r) return current; dup = r.dup; return r.next; })
+      .then((next) => {
+        onChange(next);
+        setLast((prev) => ({ id: pick, dup, n: (prev?.n ?? 0) + 1 }));
+        onMessage(dup ? `${CHARACTER_LABEL[pick]} — 이미 가진 캐릭터, 보석 ${CHARACTER_GACHA_REFUND} 돌려받음` : `새 캐릭터! ${CHARACTER_LABEL[pick]} — 눌러서 장착하세요`);
+      })
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="character-gacha">
+      <div className="character-gacha-head">
+        <div><small>CHARACTER DRAW</small><b>캐릭터 뽑기</b></div>
+        <button type="button" className="character-gacha-go" disabled={busy} onClick={pull}>뽑기 · 보석 {CHARACTER_GACHA_COST}</button>
+      </div>
+      <div className="character-gacha-pool">
+        {GACHA_POOL.map(({ id }) => (
+          <span key={id} className={`${ownsCharacter(id, progress) ? "owned" : ""} ${last?.id === id ? "hit" : ""}`} data-pull={last?.id === id ? last.n : undefined}>
+            <Thumb skin={id} /><em>{CHARACTER_LABEL[id]}</em><small>{gachaRate(id)}%{ownsCharacter(id, progress) ? " · 보유" : ""}</small>
+          </span>
+        ))}
+      </div>
+      <p className="character-gacha-note">이미 가진 캐릭터가 나오면 보석 {CHARACTER_GACHA_REFUND}개를 돌려받습니다.</p>
     </div>
   );
 }

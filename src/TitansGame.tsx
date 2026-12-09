@@ -7,8 +7,8 @@ import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul }
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
-import { heroPortrait, ridesVisually, sheetFor } from "./titans/anim";
-import { CharacterPicker } from "./ui/CharacterPicker";
+import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, ridesVisually, sheetFor } from "./titans/anim";
+import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk } from "./ui/characterPerk";
 import type { SafeInsets } from "./game/toss";
 import {
@@ -269,7 +269,7 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "성문 시즌 한정 보급품과 성장 재료를 교환하세요." },
   "event-shop2": { kicker: "SPECIAL SUPPLY", title: "특별 상점", desc: "주간 도전과 출석을 위한 기간 한정 패키지입니다." },
 };
-type PremiumCategory = "currency" | "package" | "relic" | "skill" | "ally" | "chest" | "title" | "weapon" | "pet" | "mount" | "gear";
+type PremiumCategory = "currency" | "package" | "relic" | "skill" | "ally" | "chest" | "chardraw" | "title" | "weapon" | "pet" | "mount" | "gear" | "character";
 /**
  * 상점 탭 합치기 (2026-11-03, 사용자: "유저 입장에서 난잡하지 않게 탭을 머지해서 가독성이 딱 좋게") — 예전엔 위 3칸(상점 · 이벤트 · 특별) 아래에 8칸(재화 ~ 외형)이
  * 두 줄로 있어 한 화면에 탭이 11개였다. 이제 시트 머리 5칸 하나로 고르고, 작은 아래 줄은 종류가 나뉘는 뽑기 · 꾸미기에만 둔다. 특별 상품은 패키지 칸 아래로
@@ -277,10 +277,10 @@ type PremiumCategory = "currency" | "package" | "relic" | "skill" | "ally" | "ch
 type ShopGroup = "currency" | "package" | "draw" | "style" | "event";
 const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
 const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategory, string])[]>> = {
-  draw: [["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chest", "상자"]],   // 동료 뽑기 · 비버 상자도 여기 하나로 (2026-11-03, 사용자: "뽑기는 상점탭에만 일원화")
-  style: [["gear", "장비"], ["pet", "펫"], ["mount", "탈것"], ["title", "칭호"], ["weapon", "외형"]],
+  draw: [["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chest", "상자"], ["chardraw", "캐릭터"]],   // 캐릭터 뽑기(2026-12-09) — 동료 소환과 따로   // 동료 뽑기 · 비버 상자도 여기 하나로 (2026-11-03, 사용자: "뽑기는 상점탭에만 일원화")
+  style: [["gear", "장비"], ["character", "캐릭터"], ["pet", "펫"], ["mount", "탈것"], ["title", "칭호"], ["weapon", "외형"]],
 };
-const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" ? "draw" : "style");
+const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" ? "draw" : "style");
 /**
  * 상점 카드 화면 문구 (2026-10-26 사용자: "글이 너무 길다") — 상품 데이터(productCatalog)의 설명은 스토어 등록 CSV 에도 쓰여 그대로 두고,
  * 카드에선 한 줄 설명(blurb) + 짧은 효과 칩(lines)만 보인다. 없는 상품은 원래 설명 · 내용 그대로
@@ -5495,7 +5495,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <i className="character-stage-hero" style={{ backgroundImage: `url(${sheetFor(cur, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
                 <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>{characterPerk(cur) || "패시브 없음"}</span></div>
               </div>
-              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
+              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />
+              <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
             </article>
           );
         })()}
@@ -6124,6 +6125,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 }),
               ];
             })}
+            {/* 캐릭터 (2026-12-09, 사용자: "추가된 캐릭터를 상점에서 사거나 뽑기로 얻거나 콘텐츠에서 해금되게") — 보석 캐릭터는 여기서 사고, 뽑기는 뽑기 › 캐릭터 */}
+            {premiumCategory === "character" && (
+              <section className="shop-character" aria-label="캐릭터 상점">
+                <p className="list-note">보석 캐릭터는 두 번 눌러 삽니다 · 뽑기 캐릭터는 뽑기 › 캐릭터 · 해금 캐릭터는 아래 메뉴 캐릭터 탭</p>
+                <CharacterPicker only={CHARACTER_SKINS.filter((id) => CHARACTER_ACQUIRE[id].kind === "gems" || CHARACTER_ACQUIRE[id].kind === "paid")} progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => setPremiumCategory("package")} />
+              </section>
+            )}
+            {premiumCategory === "chardraw" && (
+              <section className="shop-character" aria-label="캐릭터 뽑기">
+                <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
+              </section>
+            )}
             {premiumCategory === "mount" && <p className="list-note">주인공이 타고 사냥 · 장착 1마리 · 사냥 골드 증가 · 강화석으로 강화</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];

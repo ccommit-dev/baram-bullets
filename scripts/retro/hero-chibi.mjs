@@ -9,7 +9,7 @@ import { pixelSheet } from "./pixel-chibi.mjs";
 import { RAMPS as R, METAL as M } from "./party.mjs";
 
 const K3 = 3, HW = 76 * K3, HA = 94 * K3, HH = 150 * K3;   // 칸 228 × 450 (공격 282 × 450)
-const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 }, KINDS = ["sword", "spear", "bow", "staff"], SKINS = ["dawn", "ember", "fox", "frost", "obsidian"];
+const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 }, KINDS = ["sword", "spear", "bow", "staff"], SKINS = ["dawn", "ember", "fox", "frost", "obsidian"];   // 2026-12-09 추가 6종(crimson …)은 hero-ext.mjs 가 frost 이름표를 본떠 붙인다
 const BASE = { fur: R.amber, ears: "round", muzzle: M.cream, teeth: true, tail: "beaver", iris: "#5a3418", boots: null };
 const JOB = {
   sword: { coat: R.iron, trim: R.scarlet, hat: "sprout", off: "shield", shield: R.scarlet, pauldron: true, weapon: "blade", blade: [16, 2] },
