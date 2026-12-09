@@ -28,6 +28,8 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 39종 · 재화 · 메뉴 아이콘 (CC0)" },
   // 산골 도트 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs
   { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "산골 도트 팩 초원 사냥터 배경 (CC0)" },
+  // 효과음(2026-12-09, 사용자: 영상 속 무료 오픈소스 "제공하는 사운드를 우리 게임에 맞게 수정") — 소리 정의 CC0 · 재생 코드 MIT. src/ui/plink.ts · sfx.ts · game/sound.ts
+  { title: "plinkfx", author: "Maxi (maximilianfeix)", url: "https://github.com/maximilianfeix/plinkfx", use: "효과음 — 사냥터 · 스킬 · 유물 · 상점 · 성문 방어 (소리 CC0 · 코드 MIT)" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
   { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },
