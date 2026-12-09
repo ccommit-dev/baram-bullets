@@ -17,7 +17,7 @@ import { Dots } from "./retro/dots.mjs";
 import { JOBS, figure } from "./retro/figures.mjs";
 import { HH, HW, fineFigure } from "./retro/hero.mjs";
 import { gateChibi, groundChibiSvg, renderSvg, sceneryChibiSvg } from "./retro/bg-chibi.mjs";
-import { groundVendor, skyVendor } from "./retro/bg-vendor.mjs";
+import { gateVendor, groundVendor, skyVendor } from "./retro/bg-vendor.mjs";
 import { contentSpriteVendor, iconVendor, skillVendorPngs } from "./retro/icons-vendor.mjs";
 import { VENDOR_ALLIES, vendorAllySheet } from "./retro/ally-vendor.mjs";
 import { ICON_FILES } from "./retro/icons.mjs";
@@ -132,7 +132,7 @@ for (const p of ["ui", "titans/gear", "titans/relics", "titans/titles", "titans/
 }
 await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
 // 새로 그린 것은 줄인 그림을 덮는다 — 성문 다섯(장마다 쓰는 번호는 draw.ts STAGE_BACKGROUNDS), 재화 · 메뉴 아이콘
-for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await saveBuf(await gateChibi(id, !!w, npcChibiSheet), "gates/" + id + w + ".webp");   // 성문도 굵은 외곽선 2D(bg-chibi.mjs) · 문 옆 주민은 npc-chibi 첫 칸
+for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"], [4, "abyss"]]) for (const w of ["", "-wide"]) m.files["dodge/bg/s" + n + w + ".webp"] = await saveBuf((await gateVendor(id, !!w, npcChibiSheet)) ?? (await gateChibi(id, !!w, npcChibiSheet)), "gates/" + id + w + ".webp");   // 2026-12-09 4판: 받은 맵 장면 + 같은 점 크기 성문(bg-vendor gateVendor), 맵이 없으면 3판   // 성문도 굵은 외곽선 2D(bg-chibi.mjs) · 문 옆 주민은 npc-chibi 첫 칸
 const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
 // 2026-12-07 3판: 아이콘 = 굵은 외곽선 2D(icons-chibi.mjs, 같은 디자인) — 재화/메뉴 · 스킬 · 유물 · 콘텐츠 판
 const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };

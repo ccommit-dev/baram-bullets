@@ -172,7 +172,8 @@ export async function renderSvg(svg, file) {
 }
 
 /** 성문 방어 배경 — 하늘 · 산 · 흙길 · 성벽 · 문 · 지붕 · 현판 · 등불 · 지역 소품(gates.mjs 와 같은 구도, 180 × 263 · 넓은 판 180 × 123, × K) */
-export function gateChibiSvg(id, wide) {
+/** gateOnly — 하늘 · 산 · 나무 · 땅 없이 성벽 · 문 · 소품만(투명 바탕) — 받은 맵 위에 얹을 때(bg-vendor gateVendor) */
+export function gateChibiSvg(id, wide, { gateOnly = false } = {}) {
   const p = TERRAIN[id], q = SKY[id], w = 180, h = wide ? 123 : 263, gy = h - (wide ? 16 : 52), s = wide ? 0.62 : 1, W = w * K, H = h * K;
   const bands = q.sky.map(hx), X = (v) => v * K, U = (v) => v * s * K;
   let out = `<rect width="${W}" height="${H}" fill="${css(bands[0])}"/>`;
@@ -189,6 +190,7 @@ export function gateChibiSvg(id, wide) {
   // 땅 · 흙길(문으로 들어가는 길)
   out += `<rect x="-10" y="${X(gy)}" width="${W + 20}" height="${H}" fill="${css(p.grass[2])}" stroke="${OL}" stroke-width="${SW}"/>`;
   out += `<path d="M${X(90 - 24)},${X(gy)} L${X(90 + 24)},${X(gy)} L${X(90 + 24 + (h - gy) * 0.5)},${H + 10} L${X(90 - 24 - (h - gy) * 0.5)},${H + 10} Z" fill="${css(p.dirt[2])}" stroke="${css(dark(p.dirt[0], 0.75))}" stroke-width="${SW}"/>`;
+  if (gateOnly) out = "";
   // 성벽 — 돌(폐허 · 화산 · 심연) 또는 통나무 울타리
   const stone = id === "ruins" || id === "volcano" || id === "abyss", wallH = U(50), door = U(34), tw = U(17), towerH = U(96), cx = X(90);
   if (stone) {

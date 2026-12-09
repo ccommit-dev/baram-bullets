@@ -26,7 +26,10 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   // 산골 도트 팩 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정") — 39종은 받은 도트, 나머지는 우리 그림을 같은 40칸 도트로. scripts/retro/relics-pixel.mjs
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 39종 · 재화 · 메뉴 아이콘 (CC0)" },
   // 산골 도트 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs
-  { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "산골 도트 팩 초원 · 화산 사냥터 배경(화산 = 밤 장면을 용암빛으로) (CC0)" },
+  { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "산골 도트 팩 초원 · 화산 사냥터 · 성문 방어 배경(화산 = 밤 장면을 용암빛으로) (CC0)" },
+  { title: "Forest Pass", author: "Blackwolfdave", url: "https://opengameart.org/content/forest-pass", use: "산골 도트 팩 숲 사냥터 · 성문 방어 배경 (CC0)" },
+  { title: "Phantasy Dungeon Entrance", author: "ansimuz", url: "https://opengameart.org/content/phantasy-dungeon-entrance", use: "산골 도트 팩 폐허 사냥터 · 성문 방어 배경 (CC0)" },
+  { title: "Gothicvania Town", author: "ansimuz", url: "https://opengameart.org/content/gothicvania-town", use: "산골 도트 팩 심연 사냥터 · 성문 방어 배경 — 하늘 · 마을 층만, 사람 없음 (CC0)" },
   // 효과음(2026-12-09, 사용자: 영상 속 무료 오픈소스 "제공하는 사운드를 우리 게임에 맞게 수정") — 소리 정의 CC0 · 재생 코드 MIT. src/ui/plink.ts · sfx.ts · game/sound.ts
   { title: "plinkfx", author: "Maxi (maximilianfeix)", url: "https://github.com/maximilianfeix/plinkfx", use: "효과음 — 사냥터 · 스킬 · 유물 · 상점 · 성문 방어 (소리 CC0 · 코드 MIT)" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
