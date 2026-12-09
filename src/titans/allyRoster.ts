@@ -23,6 +23,8 @@ export const NEW_ALLY_IDS = [
   "bao", "kong", "rocky", "coco", "dot", "rex",
   // 2026-12-08 (사용자 참고: 작은 RPG 캐릭터 "붉은 머리 성직자 소녀" · "방패 든 암흑 기사" — 받은 그림은 재배포 금지라 우리 틀로 새로 그림) — 뽑기 풀 안
   "ruby", "onyx",
+  // 2026-12-09 (사용자: 캐릭터 12판 "2번 … 동료로 채택" — 받은 도트 Viking Shieldmaiden(CC0), 주인공 캐릭터 frost 와 같은 원본이라 망토 · 머리 색을 바꿈) — 뽑기 풀 안
+  "hilda",
 ] as const;
 export type NewAllyId = (typeof NEW_ALLY_IDS)[number];
 
@@ -103,6 +105,7 @@ export const NEW_ALLIES: readonly NewAllyDef[] = [
   { id: "rex", name: "사자 왕자 렉스", tier: "SR", role: "melee", element: "fire", stage: 15, hue: 40, attackType: "왕자의 대검", attackInterval: 0.95, feature: "갈기를 휘날리며 찌른다", move: "사자후 찌르기", desc: "포효와 함께 대검을 내지른다", fx: "slash", shop: true },
   // 12-08 붉은 사제 · 흑기사 — 영웅(SR), 층으로 열린다
   { id: "ruby", name: "붉은 사제 루비", tier: "SR", role: "healer", element: "fire", stage: 20, hue: 8, attackType: "성광 지팡이", attackInterval: 1.3, feature: "성광으로 파티 기술을 서두른다", move: "성광 축복", desc: "붉은 머리 사제가 빛을 내려 파티를 북돋운다", fx: "halo" },
+  { id: "hilda", name: "뿔투구 방패수 힐다", tier: "SR", role: "tank", element: "water", stage: 23, hue: 352, attackType: "창 · 둥근 방패", attackInterval: 1.4, feature: "둥근 방패로 버티며 창으로 찌른다", move: "방패벽 돌격", desc: "뿔투구 방패수가 방패를 앞세워 밀고 들어가 창을 내지른다", fx: "slash" },
   { id: "onyx", name: "흑기사 오닉스", tier: "SR", role: "tank", element: "earth", stage: 31, hue: 260, attackType: "검 · 탑 방패", attackInterval: 1.5, feature: "검은 탑 방패로 받아친다", move: "흑철 방벽", desc: "검은 갑옷 기사가 큰 방패로 버티다 베어 낸다", fx: "slash" },
 ];
 

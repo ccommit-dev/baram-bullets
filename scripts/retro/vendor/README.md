@@ -8,6 +8,6 @@
 | `heroes/` | [Classic Knight](https://opengameart.org/content/classic-knight-animated) · [Viking Shieldmaiden](https://opengameart.org/content/viking-shieldmaiden-animated) · [Samurai](https://opengameart.org/content/samurai-animated) · [Ninja](https://opengameart.org/content/ninja-animated) · [Ranger](https://opengameart.org/content/ranger-animated) · [Esquire](https://opengameart.org/content/esquire-animated-classic-hero-edit) | Disthron · DezrasDragons · Umz | CC0 (모두 Classic Hero 계열 도트. 2026-12-09 벡터였던 Golden Knight 는 그림결이 달라 뺌) |
 | `7soul1/` | [496 pixel art icons for medieval/fantasy RPG](https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg) | Henrique Lazarini (7Soul1) | CC0 (유물 아이콘 39종 · 재화 · 메뉴 아이콘) |
 | `ninja/SkillIcon/` | Ninja Adventure "Ui/Skill Icon" 35장 | pixel-boy · AAA | CC0 (스킬 아이콘, icons-vendor.mjs) |
-| `maps/` | [Superpowers Asset Packs](https://github.com/sparklinlabs/superpowers-asset-packs) rpg-battle-system/backgrounds/11 | Pixel-boy (Sparklin Labs) | CC0 (초원 사냥터 배경, bg-vendor.mjs · LICENSE-superpowers.txt) |
+| `maps/` | [Superpowers Asset Packs](https://github.com/sparklinlabs/superpowers-asset-packs) rpg-battle-system/backgrounds/11 · 1-night | Pixel-boy (Sparklin Labs) | CC0 (초원 · 화산 사냥터 배경, bg-vendor.mjs · LICENSE-superpowers.txt) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.

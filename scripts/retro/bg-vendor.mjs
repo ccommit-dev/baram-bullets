@@ -21,7 +21,8 @@ export const MAPS = {
   meadow: { file: "superpowers-11.png", horizon: 214, cx: 320, w: 300, lane: "#c9a465" },
   forest: { file: "forest-pass.png", horizon: 0, cx: 0, w: 0 },
   ruins: { file: "phantasy-dungeon-entrance.png", horizon: 0, cx: 0, w: 0 },
-  volcano: null,
+  // 화산(2026-12-09, 사용자 "이어서 진행" — 고른 맵이 없어 같은 CC0 묶음의 밤 갈라진 땅을 용암빛으로 돌림)
+  volcano: { file: "superpowers-1-night.png", horizon: 200, cx: 320, w: 300, lane: "#7a4a3a", grade: { mul: [1.45, 0.72, 0.45], add: [45, 10, 0] } },
   abyss: { file: "gothicvania-town.png", horizon: 0, cx: 0, w: 0 },
 };
 
