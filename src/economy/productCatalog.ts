@@ -46,11 +46,12 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   // L 광고 제거 — 보상형 자리 3곳(정산 2배·가속 4h·보스 +10초)을 광고 없이 자동 적용하는 상품
   { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 성문 방어 2배 · 비트 2배)", displayPrice: "₩3,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", "비트 디펜스 보상 2배 하루 3회"], visible: true },
   // ── LIVEOPS §3.3 — 실결제(₩) 상품. Play Billing 연동 전까지 not-configured 경로 ──
-  { id: "char-obsidian", kind: "entitlement", name: "캐릭터: 흑요석 검사", description: "전용 외형 + 방치 효율 +1%p", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 효율 +1%p"], visible: true },
-  { id: "char-dawn", kind: "entitlement", name: "캐릭터: 새벽의 무희", description: "전용 외형 + 방치 시간 +30분", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 캡 +30분"], visible: true },
-  // I 코스튬 2종 — 외형 전용 (패시브 없음)
-  { id: "char-ember", kind: "entitlement", name: "코스튬: 붉은 잔영", description: "잔불빛으로 물든 모험가 — 외형 전용", displayPrice: "₩5,900", contents: ["코스튬"], visible: true },
-  { id: "char-frost", kind: "entitlement", name: "코스튬: 서리 무희", description: "서릿발이 서린 푸른 모험가 — 외형 전용", displayPrice: "₩5,900", contents: ["코스튬"], visible: true },
+  // 캐릭터 4종의 패시브 · 고유 스킬 글자는 titans/characterKit 표와 같아야 한다(verify-systems) — 2026-12-09 모든 캐릭터에 패시브 · 고유 스킬
+  { id: "char-obsidian", kind: "entitlement", name: "캐릭터: 흑요석 검사", description: "전용 외형 + 방치 효율 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 효율 +1%p", "고유 스킬: 흑요 연참"], visible: true },
+  { id: "char-dawn", kind: "entitlement", name: "캐릭터: 새벽의 무희", description: "전용 외형 + 방치 시간 +30분 + 고유 스킬", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 캡 +30분", "고유 스킬: 여명의 축복"], visible: true },
+  // I 코스튬 2종 — 예전엔 외형 전용, 2026-12-09 부터 패시브 · 고유 스킬도 붙는다
+  { id: "char-ember", kind: "entitlement", name: "코스튬: 붉은 잔영", description: "잔불빛으로 물든 모험가 — 치명 확률 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["코스튬", "패시브: 치명 확률 +1%p", "고유 스킬: 잔영 일섬"], visible: true },
+  { id: "char-frost", kind: "entitlement", name: "코스튬: 서리 무희", description: "서릿발이 서린 푸른 모험가 — 대장 시간 +1초 + 고유 스킬", displayPrice: "₩5,900", contents: ["코스튬", "패시브: 대장 시간 +1초", "고유 스킬: 서리 방패"], visible: true },
   // 과금 점검: 20/일(600)은 ₩9.17/보석으로 1,200팩(₩12.50)을 무의미하게 만들었다 → 15/일(450, ₩12.2/보석) + 편의 효과
   { id: "patron-30d", kind: "bundle", name: "원정 후원 계약 30일", description: "매일 보석 1~2(30일 45) · 방치 캡 +2h · 균열 +1회", displayPrice: "₩5,500", badge: "월정액", contents: ["일일 보석 1~2", "방치 캡 +2h", "차원 균열 +1회/일"], visible: true },
   // ── 순간 제안 패키지 (벽·환생) — 감정 고점에서 1회. 개척 축하는 뺐다 (오늘의 보급과 겹침, 2026-10-08) ──
@@ -73,7 +74,7 @@ export const PATRON = {
   riftBonus: 1,
 } as const;
 
-/** 플레이어블 캐릭터 패시브 — 카탈로그 설명과 정확히 일치해야 한다 (허위 표시 방지) */
+/** 플레이어블 캐릭터 방치 패시브 — 카탈로그 설명과 정확히 일치해야 한다 (허위 표시 방지). 사냥터 패시브 · 고유 스킬은 titans/characterKit */
 export const CHARACTER_PASSIVE = {
   /** 흑요석 검사: 방치 효율 +1%p (캡 밖 가산) */
   obsidianIdleRate: 0.01,
@@ -117,7 +118,7 @@ export const PAID_GROUPS: ReadonlyArray<{ id: string; label: string; note: strin
   { id: "gems", label: "붉은 보석", note: "팩마다 첫 구매 2배", ids: ["gems-80", "gems-450", "gems-1200"] },
   { id: "pass", label: "패스·영구", note: "한 번 사면 계속", ids: ["patron-30d", "dodge-x3", "gate-fund"] },
   { id: "once", label: "1회 한정", note: "지금 이 순간에만", ids: ["adventurer-starter", "pack-wall", "pack-rebirth"] },
-  { id: "look", label: "캐릭터·코스튬", note: "외형 — 성능 차이 거의 없음", ids: ["char-obsidian", "char-dawn", "char-ember", "char-frost"] },
+  { id: "look", label: "캐릭터·코스튬", note: "외형 + 작은 패시브 · 고유 스킬", ids: ["char-obsidian", "char-dawn", "char-ember", "char-frost"] },
 ];
 
 /** 한도 상품 — 오늘의 보급은 하루 1회, 주말 보급은 토·일에 주 1회. 기록 키는 deal:<id>:<날짜|주> (claimedRewards) */

@@ -1,0 +1,78 @@
+/**
+ * 캐릭터마다 패시브 하나 · 고유 스킬 하나 (2026-12-09, 사용자: "패시브 추가랑 영구스킬도 하나씩 각자 추가해줘" → 영구 스킬 = "고유 스킬 (추천)").
+ *  - 패시브 — 가지고 있으면 붙는다(장착 무관, 흑요석 · 새벽의 방치 패시브와 같은 규칙). 기본 모험가는 누구나 가져 모두에게 붙는다.
+ *    사냥터 능력치는 skills.ts passiveTotals(넷째 인자 = 가진 캐릭터)가 스킬 패시브와 같이 더하고, 탭 · 동료 배율은 통합 전투력(ui/powerFormat)에도 곱한다.
+ *    방치 둘(흑요석 · 새벽)은 예전처럼 progression/idle.ts 가 CHARACTER_PASSIVE 로 읽는다.
+ *  - 고유 스킬 — 장착한 캐릭터 것 하나가 사냥터 전투 중 쿨마다 저절로 나간다(스킬 칸 · 자동 스위치와 무관). TitansGame castUnique.
+ *    효과는 탭 배율 한 방 · 처형(HP 30%↓) · 동료 고무(warParts 곱 — 다른 버프 값을 덮지 않는다) · 원정대 체력 회복만.
+ *    원정대 체력은 대장전에서만 깎이니 회복 스킬도 타격이나 고무를 같이 단다 — 회복만이면 일반 사냥에선 아무 일도 안 보인다.
+ *    치명 · 분신 · 가속 · 화상 · 빙결은 슬롯 스킬 값을 덮거나(applyBuff) 열충격을 공짜로 부르므로 쓰지 않는다.
+ *    세기는 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎 — SP · 코어로 키우는 스킬 칸이 여전히 주력.
+ * 실결제 캐릭터(흑요석 · 새벽 · 붉은 잔영 · 서리 무희)의 상점 설명은 이 표와 글자가 같아야 한다(scripts/verify-systems.mjs).
+ */
+import type { CharacterSkinId } from "./anim";
+import type { TitanSkillId } from "./model";
+import { CHARACTER_PASSIVE } from "../economy/productCatalog";
+
+export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg";
+export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
+export type UniqueSkill = {
+  name: string;
+  cooldownSec: number;
+  /** 연출을 빌려 올 슬롯 스킬(탄 · 오라 그림과 원소) — 효과 숫자는 아래 값만. 은퇴 스킬(model RETIRED_SKILL_IDS)은 SKILLS 에 없어 못 쓴다 */
+  look: TitanSkillId;
+  /** 탭 배율 한 방 */
+  mult?: number;
+  /** 적 HP 30% 미만이면 이 배율(처형) */
+  lowMult?: number;
+  /** 동료 고무 배율 · 지속(초) */
+  war?: number;
+  warSec?: number;
+  /** 원정대 체력 회복(최대의 몫) */
+  heal?: number;
+};
+export type CharacterKit = { passive: CharacterPassive; skill: UniqueSkill };
+
+export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = {
+  default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 15, look: "strike", mult: 20 } },
+  obsidian: { passive: { idle: "rate" }, skill: { name: "흑요 연참", cooldownSec: 18, look: "voidFinish", mult: 26 } },
+  dawn: { passive: { idle: "cap" }, skill: { name: "여명의 축복", cooldownSec: 24, look: "thunderLink", war: 1.25, warSec: 8 } },
+  ember: { passive: { stat: "critChance", value: 0.01 }, skill: { name: "잔영 일섬", cooldownSec: 20, look: "emberCut", mult: 22, lowMult: 40 } },
+  frost: { passive: { stat: "bossTime", value: 1 }, skill: { name: "서리 방패", cooldownSec: 25, look: "frostEdge", mult: 12, heal: 0.2 } },
+  fox: { passive: { stat: "allyDmg", value: 0.02 }, skill: { name: "여우비 화살", cooldownSec: 16, look: "crit", mult: 24 } },
+  crimson: { passive: { stat: "tapDmg", value: 0.03 }, skill: { name: "진홍 돌격", cooldownSec: 22, look: "meteor", mult: 32 } },
+  storm: { passive: { stat: "critChance", value: 0.02 }, skill: { name: "뇌우 표창", cooldownSec: 12, look: "thunderLink", mult: 18 } },
+  shadow: { passive: { stat: "allyDmg", value: 0.03 }, skill: { name: "그림자 처형", cooldownSec: 24, look: "voidFinish", mult: 18, lowMult: 48 } },
+  azure: { passive: { stat: "bossTime", value: 2 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
+  rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", war: 1.2, warSec: 6, heal: 0.15 } },
+  jade: { passive: { stat: "tapDmg", value: 0.04 }, skill: { name: "비취 관통", cooldownSec: 18, look: "crit", mult: 28 } },
+};
+
+/** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
+export const characterKit = (id: string): CharacterKit => CHARACTER_KIT[id as CharacterSkinId] ?? CHARACTER_KIT.default;
+const owns = (id: string, owned: readonly string[]) => id === "default" || owned.includes(id);
+
+/** 가진 캐릭터 패시브의 사냥터 능력치 합 */
+export function characterPassiveTotals(owned: readonly string[]): Record<CharacterHuntStat, number> {
+  const out: Record<CharacterHuntStat, number> = { tapDmg: 0, critChance: 0, bossTime: 0, allyDmg: 0 };
+  for (const [id, kit] of Object.entries(CHARACTER_KIT)) if ("stat" in kit.passive && owns(id, owned)) out[kit.passive.stat] += kit.passive.value;
+  return out;
+}
+
+const pct = (v: number) => `${Math.round(v * 1000) / 10}`;
+/** 패시브 한 줄 — 캐릭터 칩 · 캐릭터 탭 무대 · 상점 설명이 같은 말을 쓴다 */
+export function passiveLabel(p: CharacterPassive): string {
+  if ("idle" in p) return p.idle === "rate" ? `방치 효율 +${pct(CHARACTER_PASSIVE.obsidianIdleRate)}%p` : `방치 캡 +${Math.round(CHARACTER_PASSIVE.dawnCapHours * 60)}분`;
+  return p.stat === "tapDmg" ? `탭 피해 +${pct(p.value)}%`
+    : p.stat === "critChance" ? `치명 확률 +${pct(p.value)}%p`
+    : p.stat === "bossTime" ? `대장 시간 +${p.value}초`
+    : `동료 피해 +${pct(p.value)}%`;
+}
+/** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투 */
+export function uniqueSkillLabel(s: UniqueSkill): string {
+  const parts: string[] = [];
+  if (s.mult) parts.push(`탭 ×${s.mult}${s.lowMult ? ` · HP 30%↓ ×${s.lowMult}` : ""}`);
+  if (s.war) parts.push(`동료 ×${s.war} ${s.warSec}초`);
+  if (s.heal) parts.push(`원정대 체력 +${pct(s.heal)}%`);
+  return `${parts.join(" · ")} · 쿨 ${s.cooldownSec}초`;
+}

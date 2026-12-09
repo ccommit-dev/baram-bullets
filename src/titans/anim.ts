@@ -41,7 +41,7 @@ export const CHARACTER_ACQUIRE: Record<CharacterSkinId, CharacterAcquire> = {
 /** 팩에 그림이 없을 때(팩 끔) 빌려 입는 기존 스킨 — 새 6종은 기본 그림(1.7MB/종)을 따로 두지 않는다 */
 const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost" };
 
-/** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 외형 전용 · 패시브 없음.
+/** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 2026-12-09 부터 패시브 · 고유 스킬이 붙는다(titans/characterKit).
  * 남의 리그라 손 앵커가 따로(equipment/charAnchors.ts) · 탈것 위 시트 없음(타지 않는다 — 탈것 효과는 그대로) · 입는 파츠는 그리지 않는다 */
 export const CHARACTER_GEM_COST: Partial<Record<CharacterSkinId, number>> = Object.fromEntries(Object.entries(CHARACTER_ACQUIRE).flatMap(([id, a]) => (a.kind === "gems" ? [[id, a.cost]] : [])));
 // 3D 모델 캐릭터는 여우 하나 — 예전엔 "보석 값이 있으면 3D" 로 읽어, 보석 캐릭터를 늘리면 타지 못하고 손 앵커가 바뀌었다

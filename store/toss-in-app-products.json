@@ -53,7 +53,7 @@
       "sku": "char-obsidian",
       "type": "영구(일회성)",
       "name": "캐릭터: 흑요석 검사",
-      "description": "전용 외형 + 방치 효율 +1%p",
+      "description": "전용 외형 + 방치 효율 +1%p + 고유 스킬",
       "price": 5900,
       "currency": "KRW"
     },
@@ -61,7 +61,7 @@
       "sku": "char-dawn",
       "type": "영구(일회성)",
       "name": "캐릭터: 새벽의 무희",
-      "description": "전용 외형 + 방치 시간 +30분",
+      "description": "전용 외형 + 방치 시간 +30분 + 고유 스킬",
       "price": 5900,
       "currency": "KRW"
     },
@@ -109,7 +109,7 @@
       "sku": "char-ember",
       "type": "영구(일회성)",
       "name": "코스튬: 붉은 잔영",
-      "description": "잔불빛으로 물든 모험가 — 외형 전용",
+      "description": "잔불빛으로 물든 모험가 — 치명 확률 +1%p + 고유 스킬",
       "price": 5900,
       "currency": "KRW"
     },
@@ -117,7 +117,7 @@
       "sku": "char-frost",
       "type": "영구(일회성)",
       "name": "코스튬: 서리 무희",
-      "description": "서릿발이 서린 푸른 모험가 — 외형 전용",
+      "description": "서릿발이 서린 푸른 모험가 — 대장 시간 +1초 + 고유 스킬",
       "price": 5900,
       "currency": "KRW"
     },

@@ -11,6 +11,7 @@
  */
 import { SKILLS, type TitanSkillDef, type TitanSkillId, type TitanSkillSlot } from "./model";
 import type { Tier } from "./allyRoster";
+import { characterPassiveTotals } from "./characterKit";
 
 export type BuffKind = "crit" | "clone" | "war" | "haste" | "freeze" | "burn";
 
@@ -83,13 +84,14 @@ export function passiveValue(id: TitanSkillId, level: number): number {
   return e.value + Math.max(0, level - 1) * e.perLevel;
 }
 
-/** 장착·학습한 패시브 합 — 전투 계산용 */
+/** 장착·학습한 패시브 합 — 전투 계산용. owned(가진 캐릭터)를 주면 캐릭터 패시브(titans/characterKit, 2026-12-09)도 더한다 */
 export function passiveTotals(
   learned: TitanSkillId[],
   equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>,
   levels: Record<TitanSkillId, number>,
+  owned?: readonly string[],
 ): { tapDmg: number; critChance: number; bossTime: number; allyDmg: number } {
-  const out = { tapDmg: 0, critChance: 0, bossTime: 0, allyDmg: 0 };
+  const out = owned ? characterPassiveTotals(owned) : { tapDmg: 0, critChance: 0, bossTime: 0, allyDmg: 0 };
   const id = equipped.passive;
   if (!id || !learned.includes(id)) return out;
   const e = SKILL_EFFECTS[id];

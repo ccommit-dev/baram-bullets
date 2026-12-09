@@ -9,7 +9,8 @@ import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
 import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ridesVisually, sheetFor } from "./titans/anim";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
-import { characterPerk } from "./ui/characterPerk";
+import { characterPerk, characterUnique } from "./ui/characterPerk";
+import { characterKit } from "./titans/characterKit";
 import type { SafeInsets } from "./game/toss";
 import {
   ATTACK_CLIP_MS,
@@ -287,6 +288,8 @@ const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c ==
  * 상점 카드 화면 문구 (2026-10-26 사용자: "글이 너무 길다") — 상품 데이터(productCatalog)의 설명은 스토어 등록 CSV 에도 쓰여 그대로 두고,
  * 카드에선 한 줄 설명(blurb) + 짧은 효과 칩(lines)만 보인다. 없는 상품은 원래 설명 · 내용 그대로
  */
+/** 캐릭터 상품 카드 — 소개 줄은 패시브, 아래 줄은 고유 스킬. titans/characterKit 표에서 읽는다(2026-12-09, 예전 "외형 전용 코스튬" · 한 줄에 둘은 375px 카드에서 잘렸다) */
+const charShopCopy = (id: CharacterSkinId) => ({ blurb: `패시브 ${characterPerk(id)}`, lines: [`고유 스킬 ${characterUnique(id).name}`] });
 const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
   "remove-ads": { blurb: "보상 5곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", "성문 · 비트 2배 하루 3회씩"] },
   "dodge-x3": { blurb: "성문 방어를 3배 빠르게", lines: [] },
@@ -295,10 +298,10 @@ const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
   "pack-wall": { blurb: "벽에 막혔을 때 1회" },
   "pack-rebirth": { blurb: "첫 환생 뒤 1회" },
   "patron-30d": { blurb: "30일 동안 매일", lines: ["보석 1~2/일", "방치 캡 +2h", "균열 +1회/일"] },
-  "char-obsidian": { blurb: "전용 외형 + 방치 효율 +1%p", lines: [] },
-  "char-dawn": { blurb: "전용 외형 + 방치 시간 +30분", lines: [] },
-  "char-ember": { blurb: "외형 전용 코스튬", lines: [] },
-  "char-frost": { blurb: "외형 전용 코스튬", lines: [] },
+  "char-obsidian": charShopCopy("obsidian"),
+  "char-dawn": charShopCopy("dawn"),
+  "char-ember": charShopCopy("ember"),
+  "char-frost": charShopCopy("frost"),
 };
 
 /** 실제 앱 이탈이 이 시간 이상일 때만 귀환 정산을 표시한다. */
@@ -362,6 +365,11 @@ const EMPTY_BUFFS: BuffState = { critUntil: 0, critBonus: 0, cloneUntil: 0, clon
 function warMultAt(b: BuffState, now: number): number {
   if (b.warParts && b.warParts.length) return b.warParts.reduce((m, p) => (now < p.until ? m * p.value : m), 1);
   return now < b.warcryUntil ? b.warMult : 1;
+}
+/** 고무 한 갈래를 얹는다 — 같은 출처는 갈아 끼우고 끝난 갈래는 버린다. 슬롯 스킬 · 캐릭터 고유 스킬(char:<id>)이 같이 쓴다 */
+function withWarPart(b: BuffState, id: string, value: number, until: number, now: number): BuffState {
+  const parts = [...(b.warParts ?? []).filter((p) => p.until > now && p.id !== id), { id, value, until }];
+  return { ...b, warcryUntil: Math.max(b.warcryUntil, until), warMult: parts.reduce((m, p) => m * p.value, 1), warParts: parts };
 }
 const AUTO_SKILL_ORDER = autoSkillOrder();
 
@@ -945,6 +953,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const killCountsRef = useRef<Partial<Record<TitanMonsterKind, number>>>({});
   /** castSkill은 렌더마다 재생성 — 전투 인터벌(의존성 없음)에서 최신본을 쓰기 위한 ref */
   const castSkillRef = useRef<(id: TitanSkillId) => void>(() => {});
+  /** 캐릭터 고유 스킬 (2026-12-09, titans/characterKit) — 남은 쿨(초, 배속 반영)은 캐릭터를 바꿔도 이어진다(바꿔 끼워 연달아 쏘지 못하게). 첫 전투 몇 초 뒤 첫 발 */
+  const uniqueCdRef = useRef(5);
+  const castUniqueRef = useRef<() => void>(() => {});
   /**
    * 저사양 판정 (점검표 #12) — 코어 4개 이하 또는 메모리 3GB 이하면 이펙트·숫자
    * 동시 개수를 줄이고 대기 호흡 애니메이션을 끈다. 동료는 이미 출전 인원만 렌더한다.
@@ -1039,13 +1050,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       BOSS_TIME_SEC +
       partySynergies(fieldedParty(character.partyIds, stageCeilingFor(character.pioneeredArea), character.claimedRewards)).effects.bossTimeBonus +
       partyRoleEffects(character.partyIds).bossTimeBonus +
-      passiveTotals(save.skillInventory.learned, save.skillInventory.equipped, save.skillInventory.levels).bossTime +
+      passiveTotals(save.skillInventory.learned, save.skillInventory.equipped, save.skillInventory.levels, character.ownedCharacters).bossTime +   // + 캐릭터 패시브(titans/characterKit)
       activePetEffect(character.pets, character.activePet, "bossTime") +
       save.huntMods.bossTimeBonus +
       gearEffects(gearMasteryOf(save.equipmentTraining), character.gearEnhance).bossTimeSec +   // 투구 (equipment/parts)
       permanentEffects(character).bossTimeSec +   // 서리 유물 (titans/relics.ts)
       runeFx.bossTimeAdd,   // 대지 룬 (equipment/gearRunes)
-    [character.partyIds, character.pets, character.activePet, save.skillInventory, save.huntMods, save.equipmentTraining, character.gearEnhance, character.relics, runeFx],
+    [character.partyIds, character.pets, character.activePet, save.skillInventory, save.huntMods, save.equipmentTraining, character.gearEnhance, character.relics, runeFx, character.ownedCharacters],
   );
   /** 결정 강화 트리 × 유물 (progression/crystalTree.ts, 2026-10-26) — 탭 · 동료 · 대장 · 골드 배율 */
   const perm = useMemo(() => permanentEffects(character), [character.crystalTree, character.relics]);
@@ -2363,7 +2374,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 탭 기본 피해(버프 · 치명 전) — 타격과 장비창 능력치 칩이 같은 식을 쓴다 (2026-11-06) */
   const tapBaseNow = useCallback(() => {
     const inv = saveRef.current.skillInventory;
-    const passive = passiveTotals(inv.learned, inv.equipped, inv.levels);
+    const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     // 단단한 앞니(패시브) — 탭 기본 피해 상시 증가
     // × 대장 사다리 탭 피해 — 2026-10-22 아처 키우기 3번 (번개 강화는 2026-10-28 삭제)
     return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank);   // × 결정 트리 공격력 · 불씨 반지 (2026-10-26)
@@ -2372,7 +2383,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const computeTapHit = useCallback((forceCrit = false) => {
     const now = performance.now();
     const inv = saveRef.current.skillInventory;
-    const passive = passiveTotals(inv.learned, inv.equipped, inv.levels);
+    const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     const base = tapBaseNow();
     const b = buffsRef.current;
     const clone = now < b.cloneUntil ? b.cloneMult : 1;
@@ -2447,10 +2458,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           castSkillRef.current(id);
         }
       }
+      // 캐릭터 고유 스킬 — 자동 스위치 · 스킬 칸과 무관. 쿨은 슬롯 스킬처럼 배속 dt 로 준다
+      uniqueCdRef.current = Math.max(0, uniqueCdRef.current - dt);
+      if (uniqueCdRef.current <= 0 && battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden") castUniqueRef.current();
 
       const buff = buffsRef.current;
       const inv = saveRef.current.skillInventory;
-      const passive = passiveTotals(inv.learned, inv.equipped, inv.levels);
+      const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
       // 동료 배율 = 고무 버프(댐 방벽 북소리·번개 합주·별빛 피날레) × 숲의 공명(패시브)
       const war = warMultAt(buff, now) * (1 + passive.allyDmg);
       if (document.visibilityState !== "hidden") {
@@ -3746,10 +3760,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         switch (kind) {
           case "crit": return { ...b, critUntil: Math.max(b.critUntil, until), critBonus: value };
           case "clone": return { ...b, cloneUntil: Math.max(b.cloneUntil, until), cloneMult: value };
-          case "war": {
-            const parts = [...(b.warParts ?? []).filter((p) => p.until > now && p.id !== id), { id, value, until }];
-            return { ...b, warcryUntil: Math.max(b.warcryUntil, until), warMult: parts.reduce((m, p) => m * p.value, 1), warParts: parts };
-          }
+          case "war": return withWarPart(b, id, value, until, now);
           case "haste": return { ...b, hasteUntil: Math.max(b.hasteUntil, until), hasteMult: value };
           case "freeze": return { ...b, freezeUntil: Math.max(b.freezeUntil, until) };
           case "burn": return { ...b, burnUntil: Math.max(b.burnUntil, until), burnPerSec: value, burnBossOnly: bossOnlyBurn };
@@ -3785,8 +3796,50 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }
   };
 
+  /** 캐릭터 고유 스킬 (2026-12-09, 사용자: "영구스킬도 하나씩 각자") — 장착 캐릭터 것 하나가 전투 중 쿨마다 저절로. 효과는 titans/characterKit,
+   *  탄 · 오라 그림은 look 슬롯 스킬 것을 빌린다. 처형은 시전 순간의 HP 로 정한다(슬롯 처형처럼 아끼지 않는다 — 쿨이 짧다) */
+  const castUnique = () => {
+    const charId = characterRef.current.activeCharacter || "default";
+    const sk = characterKit(charId).skill;
+    const look = SKILLS.find((s) => s.id === sk.look);
+    if (!look) return;
+    uniqueCdRef.current = sk.cooldownSec;
+    const now = performance.now();
+    const geo = castGeometry();
+    playAttackAnim();
+    if (geo) spawnShot("aura", sk.look, look.element, geo.hx, geo.hy + 28);
+    if (sk.mult) {
+      if (geo) {
+        spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my);
+        spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS);
+      } else pushFxAt("slash", "hero", 0.95, 0.5, 30, 40);
+      const { dmg } = computeTapHit();
+      const hpMax = specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current);
+      const low = !!sk.lowMult && hpRef.current < hpMax * 0.3;
+      applyDamage(dmg * (low ? sk.lowMult ?? sk.mult : sk.mult), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: sk.name, skill: sk.look, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
+    }
+    if (sk.war) {
+      const war = sk.war, until = now + ((sk.warSec ?? 6) * 1000) / Math.max(1, saveRef.current.battleSpeed);
+      setBuffs((b) => withWarPart(b, `char:${charId}`, war, until, now));
+    }
+    const hpBefore = partyHpRef.current;
+    if (sk.heal) {
+      partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal);
+      setPartyHp(partyHpRef.current);
+    }
+    if (geo && (sk.war || sk.heal)) geo.allies.forEach((a, i) => spawnShot("link", sk.look, look.element, geo.hx, geo.hy, a.x, a.y, false, 60 + i * 50));
+    if (import.meta.env.DEV) {
+      // 개발 훅 — 고유 스킬 실검사가 읽는다. 고무는 상태가 반영된 뒤(다음 렌더) 값을 적는다
+      const entry: Record<string, unknown> = { t: now, id: charId, name: sk.name, hpBefore, partyHp: partyHpRef.current };
+      ((window as unknown as { __huntUniqueLog?: unknown[] }).__huntUniqueLog ??= []).push(entry);
+      window.setTimeout(() => { entry.war = warMultAt(buffsRef.current, performance.now()); }, 300);
+    }
+    flash(`${sk.name}!`);
+  };
+
   useEffect(() => {
     castSkillRef.current = castSkill;
+    castUniqueRef.current = castUnique;
   });
 
 
@@ -5506,7 +5559,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <article className="titans-card character-panel">
               <div className="character-stage">
                 <i className="character-stage-hero" style={{ backgroundImage: `url(${sheetFor(cur, "idle", weaponKind)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
-                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>{characterPerk(cur) || "패시브 없음"}</span></div>
+                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name} — {characterUnique(cur).effect}</span></div>
               </div>
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />
               <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />

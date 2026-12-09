@@ -41,6 +41,7 @@ writeFileSync(entry, [
   `export * as towerTickets from "${root}/src/game/towerTickets";`,
   `export * as hub from "${root}/src/titans/hubCards";`,
   `export * as power from "${root}/src/ui/powerFormat";`,
+  `export * as kit from "${root}/src/titans/characterKit";`,
   `export * as rec from "${root}/src/progression/recommend";`,
   `export * as riftSeal from "${root}/src/events/riftSealRules";`,
   `export * as sweep from "${root}/src/game/sweep";`,
@@ -67,7 +68,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { kit, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -209,6 +210,28 @@ ok("자동 시전 순서: 연계 → 시동기 → 마무리", (() => { const o 
 }
 const pt = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 });
 ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance === 0);
+
+// ── 캐릭터 패시브 · 고유 스킬 (2026-12-09, 사용자: "패시브 추가랑 영구스킬도 하나씩 각자") — titans/characterKit ──
+{
+  const K = kit.CHARACTER_KIT, ids = Object.keys(K);
+  ok("캐릭터 12종 모두 패시브 · 고유 스킬 — 패시브 줄 · 스킬 이름이 서로 다르다", ids.length === 12 && new Set(ids.map((id) => kit.passiveLabel(K[id].passive))).size === 12 && new Set(ids.map((id) => K[id].skill.name)).size === 12, ids.map((id) => `${id}:${kit.passiveLabel(K[id].passive)}/${K[id].skill.name}`).join(" "));
+  ok("고유 스킬 연출은 있는 슬롯 스킬을 빌린다", ids.every((id) => model.SKILLS.some((s) => s.id === K[id].skill.look)));
+  // 세기 — 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎. SP · 코어로 키우는 스킬 칸이 주력으로 남게
+  const strike = model.SKILLS.find((s) => s.id === "strike"), strikeRate = skills.SKILL_EFFECTS.strike.mult / strike.cooldownSec;
+  ok("고유 스킬 한 방 세기 ≤ 슬롯 시동기의 절반(처형 저체력 배율은 ≤ 0.65)", ids.every((id) => { const s = K[id].skill; return (!s.mult || s.mult / s.cooldownSec <= strikeRate * 0.5) && (!s.lowMult || s.lowMult / s.cooldownSec <= strikeRate * 0.65); }), `시동기 초당 ${strikeRate.toFixed(2)}`);
+  ok("고유 스킬 효과는 탭 · 처형 · 고무 · 회복만(치명 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal"].includes(k))));
+  const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
+  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && none.critChance === 0 && none.allyDmg === 0 && none.bossTime === 0 && all.tapDmg > none.tapDmg && all.critChance > 0 && all.allyDmg > 0 && all.bossTime > 0, JSON.stringify(all));
+  const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);
+  ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(진홍 +3% · 기본 +2%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.05) < 1e-9);
+  const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade"] }, {}, 10);
+  ok("통합 전투력: 탭 패시브를 곱한다(기본 +2% → 비취까지 +6%)", Math.abs(pb.tap / pa.tap - 1.06 / 1.02) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
+  // 실결제 캐릭터 상품 글자 = 표 (허위 표시 방지)
+  for (const [pid, cid] of [["char-obsidian", "obsidian"], ["char-dawn", "dawn"], ["char-ember", "ember"], ["char-frost", "frost"]]) {
+    const p = product.STORE_PRODUCTS.find((x) => x.id === pid);
+    ok(`상품 ${pid}: 패시브 · 고유 스킬 글자가 표와 같다`, !!p && p.contents.includes(`패시브: ${kit.passiveLabel(K[cid].passive)}`) && p.contents.includes(`고유 스킬: ${K[cid].skill.name}`) && !/외형 전용/.test(p.description), p ? p.contents.join(" · ") : "없음");
+  }
+}
 
 // ── 4. 과금 정합 ──
 const base = prog.emptyCharacterProgress();

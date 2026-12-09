@@ -64,3 +64,7 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 .character-gacha .character-gacha-head small { color: #d9b8ff !important; }
 .character-gacha .character-gacha-pool small, .character-gacha .character-gacha-note { color: #e8d4ff !important; }
 .hub-sheet .character-panel .character-skin-chip b { white-space: normal !important; word-break: keep-all; line-height: 1.15; }
+
+/* 패시브 · 고유 스킬 (2026-12-09, 사용자: "패시브 추가랑 영구스킬도 하나씩 각자") — 무대 글자 둘째 줄. 값은 titans/characterKit */
+.character-panel .character-stage-info .character-stage-unique { font-size: 12px; line-height: 1.35; color: #3b2415; }
+.character-panel .character-stage-info .character-stage-unique em { font-style: normal; font-weight: 900; color: #8a5a28; margin-right: 2px; }
