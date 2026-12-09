@@ -1,3 +1,8 @@
+import { coin, dash, explosionSmall, hitLight, hurt, ice, jumpSoft, kaChing, pew, powerup, roundStart, success, thud, whoosh, zap } from "plinkfx/sounds";
+import { plinkPlay, plinkWarm } from "../ui/plink";
+// 2026-12-09 효과음 = plinkfx(ui/plink.ts, CC0) — 사용자: "영상에 제공하는 사운드를 우리 게임에 맞게 수정". 크기는 옛 합성음(50ms 창 RMS)에 맞춘 배율.
+// 배경 북 리듬(startBgm)만 옛 합성음 그대로.
+
 export function loadSoundEnabled(): boolean {
   try {
     const raw = localStorage.getItem("dodge-bullets:soundEnabled");
@@ -126,6 +131,7 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
     if (ctx.state === "suspended") {
       await ctx.resume().catch(() => {});
     }
+    if (!unlocked) { plinkWarm(ctx, [pew, hitLight, coin, zap], 4); plinkWarm(ctx, [roundStart, hurt, jumpSoft, dash, whoosh, success, kaChing, explosionSmall, ice, thud, powerup], 1); }
     unlocked = true;
   };
 
@@ -190,96 +196,80 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
     },
 
     playStart() {
-      // 북 세 번 (출격)
+      // 출격 — 라운드 시작 신호
       if (!canPlay() || !ctx || !master) return;
-      for (let i = 0; i < 3; i += 1) { playTone(ctx, master, { freq: i === 2 ? 140 : 100, duration: 0.12, type: "sine", gain: 0.07 }, i * 0.11); playNoise(ctx, master, 0.04, 0.025, 1500, i * 0.11); }
-      playTone(ctx, master, { freq: 784, duration: 0.16, type: "triangle", gain: 0.04 }, 0.34);
+      plinkPlay(ctx, master, roundStart, 0.136);
     },
 
     playHit() {
-      // 통나무에 쿵 — 낮은 북 + 나무 잡음
+      // 맞음
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 110, duration: 0.2, type: "sine", gain: 0.07 });
-      playNoise(ctx, master, 0.08, 0.04, 600);
+      plinkPlay(ctx, master, hurt, 0.072);
     },
 
     playJump() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 420, duration: 0.07, type: "triangle", gain: 0.05 });
-      playTone(ctx, master, { freq: 620, duration: 0.08, type: "triangle", gain: 0.04 }, 0.04);
+      plinkPlay(ctx, master, jumpSoft, 0.028);
     },
 
     playDash() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 880, duration: 0.05, type: "sawtooth", gain: 0.035 });
-      playTone(ctx, master, { freq: 240, duration: 0.1, type: "sine", gain: 0.03 }, 0.03);
+      plinkPlay(ctx, master, dash, 0.033);
     },
 
     playWhoosh() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 700, duration: 0.04, type: "triangle", gain: 0.02 });
+      plinkPlay(ctx, master, whoosh, 0.023, { cut: 0.2 });
     },
 
     playClear() {
-      // 마림바 상행 + 마무리 북
+      // 웨이브 정리
       if (!canPlay() || !ctx || !master) return;
-      [523, 659, 784, 1047].forEach((f, i) => playTone(ctx!, master!, { freq: f, duration: 0.14, type: "triangle", gain: 0.055 }, i * 0.08));
-      playTone(ctx, master, { freq: 120, duration: 0.18, type: "sine", gain: 0.06 }, 0.34);
-      playNoise(ctx, master, 0.06, 0.03, 1200, 0.34);
+      plinkPlay(ctx, master, success, 0.121);
     },
 
     playCoin() {
-      // 도토리 톡 — 짧은 나무 틱
+      // 주움
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 1480, duration: 0.05, type: "sine", gain: 0.04 });
-      playTone(ctx, master, { freq: 1975, duration: 0.07, type: "sine", gain: 0.03 }, 0.045);
-      playNoise(ctx, master, 0.02, 0.02, 4000);
+      plinkPlay(ctx, master, coin, 0.033, { takes: 4 });
     },
 
     playBuy() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 392, duration: 0.07, type: "triangle", gain: 0.05 });
-      playTone(ctx, master, { freq: 523, duration: 0.1, type: "triangle", gain: 0.05 }, 0.06);
+      plinkPlay(ctx, master, kaChing, 0.061);
     },
 
-    // ── 활 사격. 자주 울리므로 짧고 작게 — 배경음과 검격 소리를 덮으면 안 된다
     playShot() {
-      // 북 한 번 — 음파 고리가 나간다
+      // 활 사격 — 자주 울리므로 짧고 작게(배경음 · 검격을 덮지 않게)
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 160, duration: 0.07, type: "sine", gain: 0.03 });
-      playNoise(ctx, master, 0.025, 0.018, 2000);
+      plinkPlay(ctx, master, pew, 0.026, { takes: 4, rate: 0.95 + Math.random() * 0.1 });
     },
     playArrowHit() {
-      // 도토리가 맞는 톡
+      // 명중
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 1200, duration: 0.035, type: "sine", gain: 0.022 });
+      plinkPlay(ctx, master, hitLight, 0.013, { takes: 4, rate: 0.94 + Math.random() * 0.12 });
     },
     playBoom() {
-      // 물 폭발 — 낮은 쿵 + 물보라 잡음
+      // 물 폭발
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 90, duration: 0.22, type: "sine", gain: 0.06 });
-      playNoise(ctx, master, 0.22, 0.05, 900, 0.02);
+      plinkPlay(ctx, master, explosionSmall, 0.068, { cut: 0.5 });
     },
     playFreeze() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 1568, duration: 0.08, type: "sine", gain: 0.03 });
-      playTone(ctx, master, { freq: 2093, duration: 0.12, type: "sine", gain: 0.025 }, 0.05);
+      plinkPlay(ctx, master, ice, 0.045, { cut: 0.5 });
     },
     playZap() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 1200, duration: 0.04, type: "sawtooth", gain: 0.03 });
-      playTone(ctx, master, { freq: 1800, duration: 0.05, type: "square", gain: 0.022 }, 0.03);
+      plinkPlay(ctx, master, zap, 0.021, { takes: 4 });
     },
     playThud() {
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 85, duration: 0.18, type: "sine", gain: 0.07 });
-      playNoise(ctx, master, 0.06, 0.03, 500);
+      plinkPlay(ctx, master, thud, 0.069);
     },
     playLearn() {
+      // 스킬 배움
       if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: 523, duration: 0.09, type: "triangle", gain: 0.05 });
-      playTone(ctx, master, { freq: 784, duration: 0.09, type: "triangle", gain: 0.05 }, 0.08);
-      playTone(ctx, master, { freq: 1047, duration: 0.16, type: "sine", gain: 0.05 }, 0.16);
+      plinkPlay(ctx, master, powerup, 0.094);
     },
 
     startBgm() {

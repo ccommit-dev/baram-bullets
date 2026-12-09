@@ -32,6 +32,7 @@
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/screen-orientation": "^8.0.2",
     "@capgo/native-purchases": "^8.8.1",
+    "plinkfx": "0.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
