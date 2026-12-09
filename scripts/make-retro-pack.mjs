@@ -52,7 +52,7 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 동료 도트: Ye Oldy 강령술사 · 총사 대장 · 단검 · 갑옷 단검 · 머스킷 · 가시(Disthron) · 해적 선장 · 정비공(DezrasDragons) · 오우거 · 노란 옷(Umz) · 개구리(xxgicoxx), CC0 · Rabbit Surge(DezrasDragons, CC BY 3.0) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), CC BY 라고 적은 둘 말고는 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
@@ -146,8 +146,8 @@ for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true });
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
 for (const id of MOUNTS) { await (await mountPixelIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
-for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
-// 2026-12-09 받은 도트 동료(ally-vendor.mjs) — 같은 8 × 4 칸 틀
+for (const id of ALLY_SPECS) { if (VENDOR_ALLIES[id]) continue; mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
+// 2026-12-09 받은 도트 동료(ally-vendor.mjs) — 같은 8 × 4 칸 틀. 저녁부터 동료 전원(손그림 줄은 목록에 없는 동료만 남는다)
 for (const id of Object.keys(VENDOR_ALLIES)) { await (await vendorAllySheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
 for (const id of RELICS) await pngSvg(await relicPixel(id), "titans/relics/" + id + ".png");   // 2026-12-09 유물 = 도트(relics-pixel.mjs: 7Soul1 받은 도트 + 우리 그림 40칸 도트화)
 // 2026-12-07 3판: 마을 주민 = 굵은 외곽선 2D(npc-chibi.mjs, 같은 디자인 · 4칸 · 칸 160)

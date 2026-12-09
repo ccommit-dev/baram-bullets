@@ -4,8 +4,9 @@
 import { join, resolve } from "node:path";
 import { ALLY_SPECS } from "./party.mjs";
 import { chibiPixelSheet } from "./ally-chibi.mjs";
+import { VENDOR_ALLIES, vendorAllySheet } from "./ally-vendor.mjs";
 
 const OUT = resolve(process.argv[2] ?? "public/skinpacks/retro");
 let n = 0;
-for (const id of ALLY_SPECS) { await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies", id + ".webp")); n += 1; }
+for (const id of new Set([...ALLY_SPECS, ...Object.keys(VENDOR_ALLIES)])) { await (await (VENDOR_ALLIES[id] ? vendorAllySheet(id) : chibiPixelSheet(id))).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies", id + ".webp")); n += 1; }
 console.log(`build-allies: ${n}명 → ${OUT}/allies`);

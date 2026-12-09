@@ -23,6 +23,18 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Esquire [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/esquire-animated-classic-hero-edit", use: "산골 도트 팩 주인공 — 황금 기사(갑옷을 금빛으로 칠함) (CC0)" },
   { title: "Ninja [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/ninja-animated", use: "산골 도트 팩 주인공 — 흑영 닌자 (CC0)" },
   { title: "Ranger [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/ranger-animated", use: "산골 도트 팩 주인공 — 여우 궁수 (CC0)" },
+  { title: "Mr. Necromancer Man [Animated]", author: "Disthron", url: "https://opengameart.org/content/mr-necromancer-man-animated", use: "산골 도트 팩 동료 강령술사 몸 — 세라 · 도도 · 시시 · 신더 · 타이드 · 어비스 · 엠버, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Musketeer Officer & Caonnon [Animated]", author: "Disthron", url: "https://opengameart.org/content/musketeer-officer-caonnon-animated", use: "산골 도트 팩 동료 총사 대장 몸 — 루나 · 솔라 · 프로스트 · 렉스 · 오리온 · 템페스트, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Classic Pirate Captain [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/classic-pirate-captain-animated", use: "산골 도트 팩 동료 해적 선장 몸 — 녹스 · 파이로 · 코랄 · 나나 · 리바이어선, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Mr Knife Guy [Animated]", author: "Disthron", url: "https://opengameart.org/content/mr-knife-guy-animated", use: "산골 도트 팩 동료 단검 도적 몸 — 미아 · 토토 · 감자 · 키키 · 레드, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Ye Oldy Armored Knife Guy [Animated]", author: "Disthron", url: "https://opengameart.org/content/ye-oldy-armored-knife-guy-animated", use: "산골 도트 팩 동료 갑옷 단검수 몸 — 가렌 · 하하 · 라라 · 모스 · 오닉스 · 덕 · 코코, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Ye Oldy Musket Guy [Animated]", author: "Disthron", url: "https://opengameart.org/content/ye-oldy-musket-guy-animated", use: "산골 도트 팩 동료 머스킷 병사 몸 — 레온 · 루루 · 리드 · 게일 · 호크 · 로키 · 오텀, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Ye Oldy Spike Guy [Animated]", author: "Disthron", url: "https://opengameart.org/content/ye-oldy-spike-guy-animated", use: "산골 도트 팩 동료 가시 전사 몸 — 아리 · 스톰 · 페블 · 피닉스, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Troll [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/troll-animated-classic-hero-edit", use: "산골 도트 팩 동료 오우거 몸 — 보보 · 플린트 · 블레이즈 · 인페르노 · 타이탄 · 버치 · 브론, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Rabbit - Surge [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/rabbit-surge-animated", use: "산골 도트 팩 동료 토끼 몸 — 보니 · 도트 · 바오 · 콩(털색 바꿈), 같은 몸은 옷 색으로 나눔 (CC BY 3.0)" },
+  { title: "Frog [Classic Hero]", author: "xxgicoxx", url: "https://opengameart.org/content/frog-classic-hero", use: "산골 도트 팩 동료 개구리 몸 — 마리나 · 브룩 · 윌로, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Mechanic [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/mechanic-animated", use: "산골 도트 팩 동료 정비공 몸 — 볼트 · 피피 · 애시 · 구구 · 앤빌 · 모모, 같은 몸은 옷 색으로 나눔 (CC0)" },
+  { title: "Guy In Yellow [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/guy-in-yellow-animated-classic-hero-edit", use: "산골 도트 팩 동료 노란 옷 모험가 몸 — 셀레스 · 세이지 · 가이아 · 오로라 · 루비, 같은 몸은 옷 색으로 나눔 (CC0)" },
   // 산골 도트 팩 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정") — 39종은 받은 도트, 나머지는 우리 그림을 같은 40칸 도트로. scripts/retro/relics-pixel.mjs
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 39종 · 재화 · 메뉴 아이콘 (CC0)" },
   // 산골 도트 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs

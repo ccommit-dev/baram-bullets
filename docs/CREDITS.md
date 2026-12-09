@@ -21,6 +21,18 @@
 | Esquire [Animated] - Classic Hero Edit | Umz | CC0 | https://opengameart.org/content/esquire-animated-classic-hero-edit |
 | Ninja [Animated] | DezrasDragons | CC0 | https://opengameart.org/content/ninja-animated |
 | Ranger [Animated] | DezrasDragons | CC0 | https://opengameart.org/content/ranger-animated |
+| Mr. Necromancer Man [Animated] (동료 강령술사 몸) | Disthron | CC0 | https://opengameart.org/content/mr-necromancer-man-animated |
+| Musketeer Officer & Caonnon [Animated] (동료 총사 대장 몸) | Disthron | CC0 | https://opengameart.org/content/musketeer-officer-caonnon-animated |
+| Classic Pirate Captain [Animated] (동료 해적 선장 몸) | DezrasDragons | CC0 | https://opengameart.org/content/classic-pirate-captain-animated |
+| Mr Knife Guy [Animated] (동료 단검 도적 몸) | Disthron | CC0 | https://opengameart.org/content/mr-knife-guy-animated |
+| Ye Oldy Armored Knife Guy [Animated] (동료 갑옷 단검수 몸) | Disthron | CC0 | https://opengameart.org/content/ye-oldy-armored-knife-guy-animated |
+| Ye Oldy Musket Guy [Animated] (동료 머스킷 병사 몸) | Disthron | CC0 | https://opengameart.org/content/ye-oldy-musket-guy-animated |
+| Ye Oldy Spike Guy [Animated] (동료 가시 전사 몸) | Disthron | CC0 | https://opengameart.org/content/ye-oldy-spike-guy-animated |
+| Troll [Animated] - Classic Hero Edit (동료 오우거 몸) | Umz | CC0 | https://opengameart.org/content/troll-animated-classic-hero-edit |
+| Rabbit - Surge [Animated] (동료 토끼 몸) | DezrasDragons | CC BY 3.0 | https://opengameart.org/content/rabbit-surge-animated |
+| Frog [Classic Hero] (동료 개구리 몸) | xxgicoxx | CC0 | https://opengameart.org/content/frog-classic-hero |
+| Mechanic [Animated] (동료 정비공 몸) | DezrasDragons | CC0 | https://opengameart.org/content/mechanic-animated |
+| Guy In Yellow [Animated] - Classic Hero Edit (동료 노란 옷 모험가 몸) | Umz | CC0 | https://opengameart.org/content/guy-in-yellow-animated-classic-hero-edit |
 | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
 | Superpowers Asset Packs (RPG battle backgrounds 11 · 1-night — 초원 · 화산) | Pixel-boy (Sparklin Labs) | CC0 | https://github.com/sparklinlabs/superpowers-asset-packs |
 | Forest Pass (숲) | Blackwolfdave | CC0 | https://opengameart.org/content/forest-pass |
