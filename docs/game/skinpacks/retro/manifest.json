@@ -173,7 +173,8 @@
   "ember": "allies/ember.webp",
   "bronn-iron": "allies/bronn-iron.webp",
   "ember-ruby": "allies/ember-ruby.webp",
-  "orion-nova": "allies/orion-nova.webp"
+  "orion-nova": "allies/orion-nova.webp",
+  "hilda": "allies/hilda.webp"
  },
  "monsters": {
   "abyss-titan": "monsters/abyss-titan.webp",
