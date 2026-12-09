@@ -8,7 +8,7 @@ import { BOSSES, CAST, PET_CAST } from "./creatures.mjs";
 import { creatureChibi } from "./creature-chibi.mjs";
 import { EXTRA_BOSSES, EXTRA_CAST } from "./creatures-extra.mjs";
 import { Dots } from "./dots.mjs";
-import { MOUNTS } from "./mounts.mjs";
+import { MOUNT_PIXEL as MOUNTS } from "./mount-pixel.mjs";   // 탈것 15종은 mount-pixel.mjs 가 굽는다
 
 const PUB = resolve("public"), OUT = join(PUB, "skinpacks", "retro"), MAN = join(OUT, "manifest.json");
 const m = JSON.parse(readFileSync(MAN, "utf8"));

@@ -14,20 +14,23 @@
   background-size: 36px 100%; animation: mount-ground .6s linear infinite; }
 .style-show > .mount-thumb::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .9;
   background-image: var(--mt-dots, none); background-size: 112px 88px; animation: var(--mt-dots-a, none); }
+/* 2026-12-09 도트 탈것(mount-pixel.mjs)은 몸이 칸을 거의 채운다 — 키우면(×1.2) 머리 · 꼬리가 잘려 칸을 정사각으로 두고 그대로 보인다 */
+.style-show > .mount-thumb > i { inset: 0 auto 0 50% !important; width: auto !important; aspect-ratio: 1; translate: -50% 0; transform: scaleX(-1) !important; image-rendering: pixelated; }
 @keyframes mount-ground { to { background-position: -36px 0; } }
 @keyframes mount-fall { from { background-position: 0 -88px; } to { background-position: -14px 0; } }
 @keyframes mount-rise { from { background-position: 0 88px; } to { background-position: 10px 0; } }
 
-.mount-product[data-mount="boar"] { --mt-sky1: #ffe2b8; --mt-sky2: #fff4df; --mt-ground1: #e0ad6a; --mt-ground2: #b97b3e; --mt-stripe: rgba(110, 60, 20, .2);
+/* 2026-12-09 탈것 15종 — 새 11종은 같은 등급(값) 예전 탈것의 무대 색을 같이 쓴다 */
+.mount-product:is([data-mount="boar"], [data-mount="horse"], [data-mount="capy"], [data-mount="ram"]) { --mt-sky1: #ffe2b8; --mt-sky2: #fff4df; --mt-ground1: #e0ad6a; --mt-ground2: #b97b3e; --mt-stripe: rgba(110, 60, 20, .2);
   --mt-dots: radial-gradient(5px 3px at 20% 30%, #e07a2a 60%, transparent 70%), radial-gradient(4px 3px at 70% 12%, #c2551d 60%, transparent 70%), radial-gradient(4px 3px at 88% 48%, #f0a43a 60%, transparent 70%);
   --mt-dots-a: mount-fall 3.2s linear infinite; }
-.mount-product[data-mount="deer"] { --mt-sky1: #d4f5cf; --mt-sky2: #f1fff0; --mt-ground1: #93d47d; --mt-ground2: #5dae4c; --mt-stripe: rgba(30, 90, 30, .18);
+.mount-product:is([data-mount="deer"], [data-mount="bear"], [data-mount="panda"], [data-mount="yak"], [data-mount="camel"], [data-mount="ostrich"]) { --mt-sky1: #d4f5cf; --mt-sky2: #f1fff0; --mt-ground1: #93d47d; --mt-ground2: #5dae4c; --mt-stripe: rgba(30, 90, 30, .18);
   --mt-dots: radial-gradient(3px 3px at 18% 40%, #fff7a8 55%, transparent 70%), radial-gradient(3px 3px at 62% 22%, #d9ff8a 55%, transparent 70%), radial-gradient(3px 3px at 84% 55%, #fff7a8 55%, transparent 70%), radial-gradient(2px 2px at 40% 64%, #ffffff 55%, transparent 70%);
   --mt-dots-a: mount-rise 2.8s linear infinite; }
-.mount-product[data-mount="wolf"] { --mt-sky1: #d8efff; --mt-sky2: #f4fbff; --mt-ground1: #eef5fc; --mt-ground2: #c3d8ee; --mt-stripe: rgba(80, 120, 170, .18);
+.mount-product:is([data-mount="wolf"], [data-mount="lion"], [data-mount="raptor"]) { --mt-sky1: #d8efff; --mt-sky2: #f4fbff; --mt-ground1: #eef5fc; --mt-ground2: #c3d8ee; --mt-stripe: rgba(80, 120, 170, .18);
   --mt-dots: radial-gradient(3px 3px at 14% 20%, #ffffff 60%, transparent 70%), radial-gradient(4px 4px at 46% 44%, #ffffff 55%, transparent 70%), radial-gradient(3px 3px at 76% 14%, #e6f7ff 60%, transparent 70%), radial-gradient(3px 3px at 92% 58%, #ffffff 60%, transparent 70%);
   --mt-dots-a: mount-fall 2.6s linear infinite; }
-.mount-product[data-mount="drake"] { --mt-sky1: #ffd2a6; --mt-sky2: #fff0dc; --mt-ground1: #eb9455; --mt-ground2: #bf5a2f; --mt-stripe: rgba(120, 30, 10, .2);
+.mount-product:is([data-mount="drake"], [data-mount="unicorn"]) { --mt-sky1: #ffd2a6; --mt-sky2: #fff0dc; --mt-ground1: #eb9455; --mt-ground2: #bf5a2f; --mt-stripe: rgba(120, 30, 10, .2);
   --mt-dots: radial-gradient(3px 4px at 16% 50%, #ffcf4a 55%, transparent 72%), radial-gradient(3px 4px at 52% 30%, #ff8a2a 55%, transparent 72%), radial-gradient(2px 3px at 74% 62%, #ffe08a 55%, transparent 72%), radial-gradient(3px 4px at 90% 20%, #ff6a1a 55%, transparent 72%);
   --mt-dots-a: mount-rise 2.2s linear infinite; }
 

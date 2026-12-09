@@ -23,12 +23,11 @@ import { VENDOR_ALLIES, vendorAllySheet } from "./retro/ally-vendor.mjs";
 import { ICON_FILES } from "./retro/icons.mjs";
 import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
-import { MOUNTS } from "./retro/mounts.mjs";
+import { MOUNT_PIXEL as MOUNTS, mountPixelSheet, mountPixelIcon } from "./retro/mount-pixel.mjs";   // 2026-12-09 탈것 15종 = 기사와 같은 점 크기 도트
 import { ALLY_SPECS } from "./retro/party.mjs";
 import { chibiPixelSheet } from "./retro/ally-chibi.mjs";
 import { buildHeroChibi } from "./retro/hero-chibi.mjs";
 import { buildHeroExt } from "./retro/hero-ext.mjs";
-import { mountChibiSheet, mountChibiIcon } from "./retro/mount-chibi.mjs";
 import { heldSvg, badgeSvg, forgeSvg } from "./retro/weapons-chibi.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
 import { EXTRA_BOSSES, EXTRA_CAST } from "./retro/creatures-extra.mjs";
@@ -71,7 +70,7 @@ async function boxOf(file) { const { data, info } = await sharp(file).ensureAlph
 const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow-wolf-clean", "pet-ogre": "ogre", "pet-dragon": "dragon", "pet-boss": "storm-drake" };
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
-  if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 넷은 새로 그린 큰 몸(mounts.mjs) — 안장 자리 · 칸마다 움직임은 원본 값 그대로
+  if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountPixelSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 15종 = 도트(mount-pixel.mjs) — 안장 자리 · 칸마다 움직임(mountRide.ts)도 같은 스크립트가 쓴다
   // 2026-12-08 4판: 몬스터 · 대장 = 받은 도트(vendor-monsters.mjs). 펫 · 탈것은 그대로
   const vend = VENDOR[id] && !id.startsWith("pet-");
   if (vend || def) {
@@ -145,7 +144,7 @@ for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(skillV[path]
 // 2026-12-07 3판: 모험 카드 = 굵은 외곽선 2D(cards-chibi.mjs)
 for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true }); await cardPng(id).toFile(join(OUT, "cards/" + id + ".webp")); m.files["ui/content-cards/" + id + ".webp"] = "cards/" + id + ".webp"; }
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
-for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
+for (const id of MOUNTS) { await (await mountPixelIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
 for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
 // 2026-12-09 받은 도트 동료(ally-vendor.mjs) — 같은 8 × 4 칸 틀

@@ -54,6 +54,8 @@
 
 탈것 넷(멧돼지 → 당나귀 · 사슴 · 늑대 · 비룡 → 백마)을 이 묶음으로 바꿨다 — 몬스터 · 펫(Ultimate Monsters)과 같은 작가 결. 받은 곳 https://quaternius.com/packs/ultimateanimatedanimals.html → art-gen/out/quaternius/animals/glTF (저장소 밖). 렌더 `art-gen/blender/qt_mounts.py`(안장 = 앞 · 뒤 어깨 가운데 등 꼭대기 · Torso 뼈, 높이는 ride_seat.SADDLE_POINT + 종 LIFT).
 
+2026-12-09 부터 게임에 쓰지 않는다 — 탈것 15종은 기사 도트와 같은 점 크기로 직접 찍은 그림(`scripts/retro/mount-pixel.mjs`, 바깥 자산 없음)으로 바꿨다. 위 단락은 기록으로 남긴다.
+
 ## Sketchfab — 세트 장비 아이콘 (CC BY 4.0, 2026-12-01 받음)
 
 사용자 "장비들이 특색이 없고 비슷비슷" → "계열별로 특화" → "리소스 자체가 퀄이 높아져야해" → 받은 모델을 반실사 고해상도 그대로(A). 세트 20부위 × 등급 3단(60장)을 이 모델들의 조각으로 그렸다.

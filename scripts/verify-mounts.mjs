@@ -25,7 +25,7 @@ const clickText = (sel, text) => page.evaluate(({ sel, text }) => { const el = [
 ok("처음엔 전장에 탈것이 없다", !(await page.$(".hero-mount")));
 const openShop = async () => { await clickText(".titans-bottom-nav button", "상점"); await sleep(300); await clickText(".hub-sheet-switch button", "꾸미기"); await sleep(300); await clickText(".shop-sub-tabs button", "탈것"); await sleep(500); };
 await openShop();
-ok("상점 꾸미기 → 탈것에 4종", (await page.$$(".mount-product")).length === 4);
+ok("상점 꾸미기 → 탈것에 15종", (await page.$$(".mount-product")).length === 15);   // 2026-12-09 도트 15종(mount-pixel.mjs)
 const card = (id) => `.mount-product[data-mount="${id}"]`;
 ok("비싼 탈것은 보석이 모자라면 못 산다(보석 70)", await page.$eval(`${card("wolf")} .mount-buy`, (b) => b.disabled));
 if (OUT) await page.screenshot({ path: `${OUT}/mount-shop.png` });
