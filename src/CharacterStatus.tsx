@@ -21,6 +21,7 @@ import {
   type EvolutionPath,
 } from "./progression/model";
 import { updateCharacterProgress } from "./progression/storage";
+import { qaUnlockOpen } from "./progression/qaUnlock";
 import {
   computeIdleYield,
   idleCapHours,
@@ -331,7 +332,9 @@ export function CharacterStatus({
         <div className="legacy-heading"><div><small>CHARACTER</small><strong>플레이어블 캐릭터</strong></div><span>{1 + progress.ownedCharacters.length}종 보유</span></div>
         <div className="character-skin-row">
           {CHARACTER_SKINS.map((skin) => {
-            const owned = skin === "default" || progress.ownedCharacters.includes(skin);
+            // 테스트 모드(QA 빌드 · 전부 해금)는 안 산 캐릭터도 입어 볼 수 있다(2026-12-09, 사용자: "무기 변경 대신 캐릭터 인벤토리에서 변경").
+            // 소유는 주지 않는다 — 패시브(흑요석 · 새벽)는 ownedCharacters 로만 붙는다(progression/idle.ts)
+            const owned = skin === "default" || progress.ownedCharacters.includes(skin) || qaUnlockOpen();
             const active = progress.activeCharacter === skin;
             return (
               <button

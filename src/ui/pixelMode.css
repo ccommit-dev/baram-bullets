@@ -19,6 +19,9 @@ html.skin-pixelated canvas {
 html.skin-hide-hero-weapon .equipped-character .equipment-weapon-alt,
 html.skin-hide-hero-weapon .equipped-character .equipment-weapon-ghost,
 html.skin-hide-hero-weapon .equipped-character .weapon-sparkle { display: none !important; }
+/* 같은 팩의 탄 모습(scripts/retro/hero-ext.mjs seated)은 엉덩이 줄을 칸 바닥 16px 위에 두고 그 아래로 앞다리를 늘어뜨린다 — 칸을 16px(150 의 10.667%) 내려 엉덩이를 안장에 맞춘다.
+   탄 칸에만 있는 sheet-guard 로 탄 인형(사냥터 · 장비창 · 마이페이지)을 가린다 */
+html.skin-hide-hero-weapon .equipped-character:has(> .sheet-guard) > .equipment-base { translate: 0 10.667%; }
 /* 도트는 그림 자체가 계단 색이라 무기 단계 빛(upgradeGlow)의 흐린 그림자 대신 또렷한 테두리 한 줄 */
 html.art-pixel .equipped-character .equipment-weapon-alt:not(.weapon-skin):not(.weapon-cast)[data-wgrade]:not([data-wgrade="0"]) { filter: drop-shadow(1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(-1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(0 1px 0 var(--wg-px, #fff7c0)) drop-shadow(0 -1px 0 var(--wg-px, #fff7c0)); }
 html.art-pixel .equipped-character .equipment-weapon-alt[data-wgrade="2"] { --wg-px: #8fe3ff; }

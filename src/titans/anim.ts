@@ -1,5 +1,5 @@
 import { assetUrl } from "../asset";
-import { skinHeroKind } from "../skin/skinPack";
+import { skinHeroKind, skinTable } from "../skin/skinPack";
 import { HERO_ANIM, heroFrameMs, type HeroAnimMode } from "./spriteAnim";
 
 export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
@@ -9,7 +9,8 @@ export const ATTACK_SHEET = assetUrl("titans/character/base/hero-attack.png");
 export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox"] as const;
 export type CharacterSkinId = (typeof CHARACTER_SKINS)[number];
 
-export const CHARACTER_LABEL: Record<CharacterSkinId, string> = {
+// 팩 이름표(texts)로 바꿔 부른다 — 도트 팩은 캐릭터마다 다른 받은 주인공이라 이름도 그 그림대로(2026-12-09)
+export const CHARACTER_LABEL: Record<CharacterSkinId, string> = skinTable({
   default: "기본 모험가",
   obsidian: "흑요석 검사",
   dawn: "새벽의 무희",
@@ -18,7 +19,7 @@ export const CHARACTER_LABEL: Record<CharacterSkinId, string> = {
   frost: "서리 무희",
   // 3D 캐릭터(2026-11-25) — Sketchfab 모델(MartinDL "Cartoon Character", CC BY)을 비버 풍 처리해 렌더(art-gen/blender/lib/sf_rig.py · char@fox)
   fox: "여우 모험가",
-};
+});
 
 /** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 외형 전용 · 패시브 없음.
  * 남의 리그라 손 앵커가 따로(equipment/charAnchors.ts) · 탈것 위 시트 없음(타지 않는다 — 탈것 효과는 그대로) · 입는 파츠는 그리지 않는다 */

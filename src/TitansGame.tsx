@@ -144,7 +144,7 @@ import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } fro
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_IDS, activePetEffect, isShopPet, pendingHatches, petAttackMul, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
-import { skinJob } from "./skin/skinPack";
+import { skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
 import { NOTIFY_ID, cancelLocalNotification, scheduleLocalNotification, weeklyDeadlineAt, setNotifyPromptAllowed } from "./game/native";
 import { dateKey, emptyEventSave, loadEventSave, updateEventSave, type EventSave } from "./events/eventSave";
@@ -6905,7 +6905,9 @@ function HeroFrameChar({ store, ride, ...props }: { store: ReturnType<typeof cre
   // 안장 자리를 따라간다 — 값은 왼쪽 보는 원본의 칸 비율이라 뒤집고, 탈것 상자(200% 정사각, ui-polish.css) → 주인공 상자(가로 100% · 세로 200%)로 바꾼다
   const s = MOUNT_RIDE[ride.art]?.[ride.action]?.[mountFrameIndex(ride.action, frame)] ?? [0, 0, 0];
   const [sdx, sdy] = mountSeatShift(ride.art);   // 탈것마다 앉는 높이(2026-11-09)
-  return <div className="ride-rider" style={{ transform: `translate(${-s[0] * 200 + sdx}%, ${s[1] * 100 + sdy}%) rotate(${-s[2]}deg)` }}><EquippedCharacter {...props} frame={frame} /></div>;
+  // 도트 팩(2026-12-09, 사용자: "탈것 애니메이션 어색") — 도트 그림을 10° 넘게 돌리면 계단이 깨져 흔들려 보인다. 기울기는 1/3 만 따라간다(오르내림은 그대로)
+  const tilt = skinPixelated() ? 0.35 : 1;
+  return <div className="ride-rider" style={{ transform: `translate(${-s[0] * 200 + sdx}%, ${s[1] * 100 + sdy}%) rotate(${-s[2] * tilt}deg)` }}><EquippedCharacter {...props} frame={frame} /></div>;
 }
 /** 탈것 — 주인공과 같은 칸 번호로 달리고 · 덤비고 · 버틴다 (2026-11-05, 사용자: "탈것을 탈 때 탄 애니메이션도 같이 공격 방어 이동 자세") */
 function HeroMountLayer({ store, art, action, tier }: { store: ReturnType<typeof createFrameStore>; art: string; action: MountAction; tier?: string }) {
