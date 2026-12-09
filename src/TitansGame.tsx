@@ -81,7 +81,8 @@ import { SKILL_LABEL } from "./beat/rpg";
 import { IdleReturnModal } from "./IdleReturnModal";
 import { AreaGateModal } from "./AreaGateModal";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
-import { sfxBossEntrance, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { coinBurst, coinPulse } from "./ui/coinFly";
 import { rollCoinDrop } from "./titans/eventCoins";
 import { URGENT_OPEN_STAGE, activeUrgent, completeUrgent, countUrgentBoss, issueUrgent, urgentFace, urgentReward, urgentTimeSec, type UrgentKind } from "./titans/urgent";
 import { SPECIAL_FOE, SPECIAL_TITLE, specialFace, specialHp, specialTimeSec, type SpecialFight } from "./titans/specialFight";
@@ -2105,6 +2106,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           runeFxRef.current.goldMul *   // 황금 룬 (2026-11-17)
           (firstClearToday ? 2 : 1),
       );
+      // 돈 들어오는 연출 (2026-12-09, ui/coinFly.ts) — 몬스터 발밑에 동전이 흩어졌다가 지갑 금화로 들어간다. 저사양이면 반만
+      {
+        const art = fieldRef.current?.querySelector(".titans-monster .titan-monster-art")?.getBoundingClientRect();
+        const wallet = document.querySelector(".titans-wallet .titans-gold > :first-child");
+        if (art && goldGain > 0) {
+          const n = wasBoss ? 12 : 4;
+          coinBurst(art, { count: lowFxRef.current ? Math.ceil(n / 2) : n, big: wasBoss, target: wallet, onArrive: (i) => { coinPulse(wallet); sfxCoinIn(i); } });
+        }
+      }
       if (firstClearToday) {
         flash("오늘의 첫 보스 클리어 · 보상 2배!");
         void updateCharacterProgress(userHash, (current) => ({

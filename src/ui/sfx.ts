@@ -8,7 +8,7 @@
  */
 import type { Sound } from "plinkfx/core";
 import {
-  achievement, bossIntro, bowTwang, coinBag, crit, deny, enemyDie, enemyHit, explosionRetro, gem, hop, kaChing, levelComplete, lockOpen, locked,
+  achievement, bossIntro, bowTwang, coin, coinBag, crit, deny, enemyDie, enemyHit, explosionRetro, gem, hop, kaChing, levelComplete, lockOpen, locked,
   lootRare, lose, magicMissile, pickupItem, portal, powerDown, powerupRetro, shootRetro, sparkle, spellCast, stab, summon, swing, swordHit, tap,
   unlock, victory, xpOrb, checkpoint,
 } from "plinkfx/sounds";
@@ -47,7 +47,7 @@ function wake(audio: AudioContext): void {
 }
 
 /* ── plinkfx 재생(ui/plink.ts) ── 짧고 자주 나는 소리는 테이크 넷, 드문 소리는 하나 */
-const MANY = new Set<Sound>([enemyHit, shootRetro, swing, stab, bowTwang, magicMissile, tap, deny, hop, crit, enemyDie]);
+const MANY = new Set<Sound>([coin, enemyHit, shootRetro, swing, stab, bowTwang, magicMissile, tap, deny, hop, crit, enemyDie]);
 /** 소리 하나 — gain 은 옛 합성음 크기에 맞춘 배율 */
 function snd(sound: Sound, gain: number, o: PlinkOpt = {}): void {
   if (!loadSoundEnabled()) return;
@@ -64,6 +64,8 @@ const jitter = (amt = 0.06) => 1 - amt + Math.random() * amt * 2;
 
 /** 방치 보상 수령 — 동전 한 줌 */
 export function sfxIdleClaim(): void { snd(coinBag, 0.14); }
+/** 동전 하나가 지갑에 닿을 때(ui/coinFly.ts) — 성문 방어 동전(0.033)보다 작게, 여럿이 연달아 나도 시끄럽지 않게 · 음높이를 살짝 올려 가며 */
+export function sfxCoinIn(i = 0): void { snd(coin, 0.02, { rate: 1 + Math.min(6, i) * 0.04 + (Math.random() - 0.5) * 0.04 }); }
 /** 지역 개척 성공 — 새 길이 열린다 */
 export function sfxAreaUnlock(): void { snd(unlock, 0.18); }
 /** 지역 게이트에 막힘 — 잠긴 문 덜컥 */

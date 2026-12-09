@@ -1,0 +1,14 @@
+/* 돈 들어오는 연출 (ui/coinFly.ts) — body 위 고정 층, 누르기를 막지 않는다 */
+.coin-fly-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.coin-fly {
+  position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #fff6c4 0 18%, #ffd23f 30%, #e8a317 72%, #9a5b06 100%);
+  box-shadow: 0 0 0 1px rgba(90, 50, 0, 0.55), 0 0 6px rgba(255, 210, 63, 0.75);
+  will-change: transform, opacity;
+}
+.coin-fly.big { width: 14px; height: 14px; }
+/* 도트 팩 — 둥근 그러데이션 대신 네모 도트 금화(밝은 윗점 · 진한 테두리) */
+html.skin-pixelated .coin-fly, html.art-pixel .coin-fly {
+  border-radius: 2px; background: #ffd23f;
+  box-shadow: inset 2px 2px 0 #fff3b0, inset -2px -2px 0 #c97a0a, 0 0 0 2px #4a2a05;
+}
