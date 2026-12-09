@@ -11,6 +11,11 @@
 //     모두 Classic Hero 계열 도트(41 × 30 칸 · 1px 검은 외곽선)로. 벡터였던 Golden Knight 를 빼고
 //     황금 기사(dawn) = Esquire(umz) 를 금 갑옷으로 칠함 · 흑기사(obsidian) = Ninja(DezrasDragons) · 여우(fox) = Ranger(DezrasDragons).
 //     유료 캐릭터(흑요석 · 새벽)가 기본 기사 색만 바꾼 모습이 되지 않게 실루엣이 다른 원본을 쓴다.
+//   애니메이션 다듬기 — 2026-12-09 사용자: "캐릭터 애니메이션 어색한지 테스트후 수정해줘" → 칸마다 머리 자리 · 발을 재서(scratch sim)
+//     · 발 줄은 Classic Hero 격자 공통 25줄(FOOT_ROW) — 예전엔 대기 칸 맨 아래 알파를 발로 잡아 삿갓 무사가 칼집 끝 탓에 12px 떠 있었다
+//     · 대기 · 걷기 · 방어 칸은 머리를 대기 0칸 머리 자리에 맞춘다(headDx) — 뿔투구 방패수 걷기가 2px 옆으로 튀고 기사 칸 묶음이 칸마다 어긋났다
+//     · 삿갓 무사 걷기 = 열 1(예전엔 걷기 · 뛰기 · 칼 뽑기 칸이 섞여 몸이 3px씩 튀었다) · 여우 궁수 공격 = 들기 → 당기기 → 놓기(열 3 의 넷째 칸 활 찌르기는 뺌)
+//     · 사냥터 발 보정(footFix)은 팩에서 끈다 — ui/pixelMode.css (칼집 · 망토 · 뛰어오른 발을 발로 읽어 칸마다 최대 30px 옮겼다)
 //   node scripts/retro/hero-ext.mjs   → public/skinpacks/retro/hero/*.webp + manifest(hero 이름표 · hideHeroWeapon)
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,6 +25,8 @@ const V = "scripts/retro/vendor/heroes";
 const HW = 76, HA = 94, HH = 150, FOOT = 150, K = 4;
 /** 앉은 칸의 엉덩이 줄 — 칸 바닥에서 16px 위. 그 아래로 앞다리가 탈것 옆구리에 늘어진다. 게임은 탄 칸을 16px(10.667%) 내려 그린다(ui/pixelMode.css) */
 const SEAT = 134;
+/** Classic Hero 격자(41 × 30) 칸의 발 줄 — 모든 원본이 25줄째(0부터 24)를 딛는다. 칼집 · 망토 끝은 그 아래로 늘어질 수 있어 재지 않고 고정 */
+const FOOT_ROW = 25;
 const CX = { idle: 40, walk: 40, guard: 40, attack: 32 };   // 몸 가운데 x — 공격 칸은 칼끝이 칸 안에 더 들어오게 조금 뒤로
 const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 };
 
@@ -31,13 +38,13 @@ const HEROES = {
   knight: { file: "classic-knight.png", atlas: KNIGHT, body: 7, hip: (h) => h - 4, leg: 4, idle: [0, 1, 2, 3, 2, 1], walk: [6, 7, 8, 9, 10, 11], attack: [0, 23, 23, 24, 25, 25, 24, 0], guard: [27, 27, 27, 27] },
   // Classic Hero 계열 41 × 30 칸(1px 격자선) — [열, 줄]. 열 0 = 대기 4칸 · 열 1 = 걷기 6칸 · 열 2 · 3 = 공격(시트마다 다름)
   valkyrie: { file: "valkyrie.png", grid: true, body: 16, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [3, 0], [3, 1], [3, 1], [3, 0], [2, 5], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
-  samurai: { file: "samurai.png", grid: true, body: 17, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [2, 0], [3, 0], [1, 3], [2, 3], [3, 3]], attack: [[0, 0], [3, 4], [3, 4], [3, 5], [3, 6], [3, 6], [3, 7], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  samurai: { file: "samurai.png", grid: true, body: 17, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 4], [3, 4], [3, 5], [3, 6], [3, 6], [3, 7], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
   // 종자 기사 — 열 3 = 칼 세우기 → 찌르기
   esquire: { file: "Esquire.png", grid: true, body: 15, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 0], [3, 0], [3, 2], [3, 3], [3, 3], [3, 2], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
   // 닌자 — 열 2 = 뛰어 베기 · 내려 베기 · 휘두르기
   ninja: { file: "Ninja_1.png", grid: true, body: 16, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [2, 1], [2, 2], [2, 3], [2, 3], [3, 1], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
-  // 레인저 — 열 3 = 활 들기 → 당기기 → 쏘기
-  ranger: { file: "Archer_0.png", grid: true, body: 16, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 0], [3, 1], [3, 2], [3, 2], [3, 3], [3, 3], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  // 레인저 — 열 3 = 활 들기(0) → 당기기(1) → 놓기(2) · 넷째 칸(3)은 활로 찌르는 근접이라 쏘기에 안 넣는다. 놓는 칸이 공격 가운데(4칸째)
+  ranger: { file: "Archer_0.png", grid: true, body: 16, hip: () => 22, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [3, 0], [3, 1], [3, 1], [3, 2], [3, 2], [3, 0], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
 };
 /** 캐릭터(activeCharacter — 마이페이지 "플레이어블 캐릭터") → 받은 주인공 · 색. 이름은 texts.mjs WORLD 가 바꿔 부른다 */
 export const CHARS = {
@@ -60,13 +67,41 @@ export const CHARS = {
 const raw = async (img) => { const { data, info } = await sharp(img).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { data, w: info.width, h: info.height }; };
 const png = (r) => sharp(r.data, { raw: { width: r.w, height: r.h, channels: 4 } }).png().toBuffer();
 function crop(r, x, y, w, h) { const o = Buffer.alloc(w * h * 4); for (let j = 0; j < h; j += 1) r.data.copy(o, j * w * 4, ((y + j) * r.w + x) * 4, ((y + j) * r.w + x + w) * 4); return { data: o, w, h }; }
-const feetRow = (r) => { for (let y = r.h - 1; y >= 0; y -= 1) for (let x = 0; x < r.w; x += 1) if (r.data[(y * r.w + x) * 4 + 3] > 0) return y + 1; return r.h; };
 
 /** 원본 한 칸 → { 그림(1px), 몸 가운데 x, 발 y } */
 async function frameOf(hero, src, f) {
   if (hero.atlas) { const [x, y, w, h] = hero.atlas[f]; return { img: crop(src, x, y, w, h), ax: hero.body, fy: h }; }
   const [c, r] = f, cell = crop(src, 1 + c * 41, 1 + r * 30, 40, 29);
-  return { img: cell, ax: hero.body, fy: hero.feet };
+  return { img: cell, ax: hero.body, fy: FOOT_ROW };
+}
+
+/** 머리 본 — 대기 0칸에서 몸 가운데 −8 ~ +4 열(오른손 무기 빼고)의 맨 위 10줄. [x, y, r, g, b] */
+function headTemplate(hero, fr) {
+  const r = fr.img, x0 = Math.max(0, hero.body - 8), x1 = Math.min(r.w, hero.body + 5), a = (x, y) => r.data[(y * r.w + x) * 4 + 3];
+  let top = -1; for (let y = 0; y < r.h && top < 0; y += 1) for (let x = x0; x < x1; x += 1) if (a(x, y)) { top = y; break; }
+  const t = []; for (let y = top; y < Math.min(r.h, top + 10); y += 1) for (let x = x0; x < x1; x += 1) if (a(x, y)) { const i = (y * r.w + x) * 4; t.push([x, y, r.data[i], r.data[i + 1], r.data[i + 2]]); }
+  return t;
+}
+/** 발 줄 바로 위(24줄)에서 몸 가운데 ±9 열 알파의 왼끝 · 오른끝 가운데 — 뛰어올라 발이 없으면 null */
+function feetMid(hero, fr) {
+  const r = fr.img, y = FOOT_ROW - 1, xs = [];
+  for (let x = Math.max(0, hero.body - 9); x <= Math.min(r.w - 1, hero.body + 9); x += 1) if (r.data[(y * r.w + x) * 4 + 3]) xs.push(x);
+  return xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : null;
+}
+/** 칸 그림에서 머리 본이 가장 잘 겹치는 가로 어긋남(원본 px). 같은 색 +1 · 빈칸 −0.5 · 다른 색 −0.3, 같으면 덜 움직인 쪽 */
+function headDx(tpl, fr) {
+  const r = fr.img; let best = -Infinity, bx = 0, bd = 0;
+  for (let dy = -6; dy <= 6; dy += 1) for (let dx = -8; dx <= 8; dx += 1) {
+    let sc = 0;
+    for (const [x, y, R, G, B] of tpl) {
+      const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= r.w || Y >= r.h) { sc -= 0.5; continue; }
+      const i = (Y * r.w + X) * 4; if (!r.data[i + 3]) { sc -= 0.5; continue; }
+      sc += Math.abs(r.data[i] - R) + Math.abs(r.data[i + 1] - G) + Math.abs(r.data[i + 2] - B) < 30 ? 1 : -0.3;
+    }
+    const d = Math.abs(dx) + Math.abs(dy);
+    if (sc > best || (sc === best && d < bd)) { best = sc; bx = dx; bd = d; }
+  }
+  return bx;
 }
 
 /** 앉은 칸 — 엉덩이 줄 아래는 몸 가운데 앞쪽(앞다리 · 칼끝)만 남긴다. 뒷다리 · 방패 아래 · 늘어진 무기는 탈것 몸 뒤라 지운다.
@@ -98,8 +133,18 @@ async function cellOf(fr, mode, foot = FOOT) {
 async function framesFor(id, mode) {
   const hero = HEROES[id];
   const src = await raw(join(V, hero.file));
-  if (hero.grid && hero.feet === undefined) hero.feet = Math.max(...await Promise.all(hero.idle.map(async ([c, r]) => feetRow(crop(src, 1 + c * 41, 1 + r * 30, 40, 29)))));
-  return Promise.all(hero[mode].map((f) => frameOf(hero, src, f)));
+  const frames = await Promise.all(hero[mode].map((f) => frameOf(hero, src, f)));
+  // 대기 · 걷기 · 방어 칸은 머리를 대기 0칸 자리에. 공격 칸은 원본의 물러섬 · 내딛음(머리만 또는 발만 움직임)을 살리고,
+  // 머리와 발이 같은 쪽으로 같이 옮겨진 만큼(원본 칸 안 배치가 다른 것 — 여우 궁수 활 들기 2px · 황금 기사 방패 들기 1px)만 되돌린다
+  const i0 = await frameOf(hero, src, hero.idle[0]), tpl = headTemplate(hero, i0);
+  if (mode !== "attack") return frames.map((fr) => ({ ...fr, ax: fr.ax + headDx(tpl, fr) }));
+  if (!hero.grid) return frames;
+  const f0 = feetMid(hero, i0);
+  return frames.map((fr) => {
+    const h = headDx(tpl, fr), f = feetMid(hero, fr);
+    if (f === null || f0 === null || !h || Math.sign(h) !== Math.sign(f - f0)) return fr;
+    return { ...fr, ax: fr.ax + Math.sign(h) * Math.floor(Math.min(Math.abs(h), Math.abs(f - f0))) };
+  });
 }
 
 const sheets = new Map();

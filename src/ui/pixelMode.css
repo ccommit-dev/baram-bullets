@@ -22,6 +22,14 @@ html.skin-hide-hero-weapon .equipped-character .weapon-sparkle { display: none !
 /* 같은 팩의 탄 모습(scripts/retro/hero-ext.mjs seated)은 엉덩이 줄을 칸 바닥 16px 위에 두고 그 아래로 앞다리를 늘어뜨린다 — 칸을 16px(150 의 10.667%) 내려 엉덩이를 안장에 맞춘다.
    탄 칸에만 있는 sheet-guard 로 탄 인형(사냥터 · 장비창 · 마이페이지)을 가린다 */
 html.skin-hide-hero-weapon .equipped-character:has(> .sheet-guard) > .equipment-base { translate: 0 10.667%; }
+/* 같은 팩 주인공 시트는 칸마다 발(25줄) · 머리 자리를 맞춰 구웠다(hero-ext.mjs headDx) — 2026-12-09 사용자: "캐릭터 애니메이션 어색한지 테스트후 수정해줘".
+   사냥터 발 보정(EquippedCharacter footFix: 칸 맨 아래 5% 띠의 알파 가운데)은 칼집 끝 · 바닥에 끌리는 망토 · 뛰어오른 발을 발로 읽어
+   몸을 칸마다 옮겼다(삿갓 무사 대기 30px · 공격 최대 72px, 닌자 뛰어 베기 ±20px) → 팩에선 끈다.
+   대신 공격 층을 민다: 공격 칸 몸 가운데 32/94 가 층(상자 −12.5% · 폭 125%, sprite-anim.css)에서 22.84/76 에 오니 대기 칸 40/76 까지 17.16 = 층 폭 95 의 18.06%.
+   탄 공격 칸은 발 보정이 원래 없어 4px(원본 px) 뒤로 물러나 보였다 — 같은 값으로 민다(세로 10.667% 는 위 탄 규칙과 같게) */
+html.skin-hide-hero-weapon .equipped-character.foot-fix { translate: none; }
+html.skin-hide-hero-weapon .equipped-character.anim2 > .equipment-base.sheet-attack { translate: 18.06% 0; }
+html.skin-hide-hero-weapon .equipped-character.anim2:has(> .sheet-guard) > .equipment-base.sheet-attack { translate: 18.06% 10.667%; }
 /* 도트는 그림 자체가 계단 색이라 무기 단계 빛(upgradeGlow)의 흐린 그림자 대신 또렷한 테두리 한 줄 */
 html.art-pixel .equipped-character .equipment-weapon-alt:not(.weapon-skin):not(.weapon-cast)[data-wgrade]:not([data-wgrade="0"]) { filter: drop-shadow(1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(-1px 0 0 var(--wg-px, #fff7c0)) drop-shadow(0 1px 0 var(--wg-px, #fff7c0)) drop-shadow(0 -1px 0 var(--wg-px, #fff7c0)); }
 html.art-pixel .equipped-character .equipment-weapon-alt[data-wgrade="2"] { --wg-px: #8fe3ff; }
