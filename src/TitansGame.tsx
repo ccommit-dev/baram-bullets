@@ -7,7 +7,7 @@ import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul }
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
-import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, ridesVisually, sheetFor } from "./titans/anim";
+import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ridesVisually, sheetFor } from "./titans/anim";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk } from "./ui/characterPerk";
 import type { SafeInsets } from "./game/toss";
@@ -550,6 +550,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 주인공 무기 4종 (2026-10-27, titans/weapons.ts) — 검은 대장간 단계(예전 북 자리), 창 · 활 · 지팡이는 대장간 무기 강화(0~20 → 15 눈금)
   /** 고른 무기(저장) — 2026-10-28 (사용자: "아이템 탈부착은 다음 스테이지에 반영되게") 사냥터 모습 · 공격은 appliedLook(지금 스테이지에 들고 들어온 장비) */
   const wantedWeaponKind: WeaponKind = character.equippedWeaponKind ?? "sword";
+  // 고른 무기를 든 시트를 미리 받는다 — 다음 몬스터에서 바꿔 들 때 깜빡이지 않게 (2026-12-09)
+  useEffect(() => { preloadHeroLook(character.activeCharacter ?? "default", wantedWeaponKind); }, [character.activeCharacter, wantedWeaponKind]);
   const [appliedLook, setAppliedLook] = useState<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
   /** 고른 장비(아래에서 매 렌더 채운다) — spawn 이 다음 몬스터를 부를 때 꺼내 든다 */
   const lookWantedRef = useRef<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
@@ -5503,7 +5505,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           return (
             <article className="titans-card character-panel">
               <div className="character-stage">
-                <i className="character-stage-hero" style={{ backgroundImage: `url(${sheetFor(cur, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
+                <i className="character-stage-hero" style={{ backgroundImage: `url(${sheetFor(cur, "idle", weaponKind)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
                 <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>{characterPerk(cur) || "패시브 없음"}</span></div>
               </div>
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />

@@ -58,9 +58,12 @@ const lookFor = (character: string, stem: string): string => { const b = BASE_LO
 export const HERO_WEAPON_SHEETS = ["spear", "bow", "staff"] as const;
 export type HeroWeaponSheet = (typeof HERO_WEAPON_SHEETS)[number];
 export const hasWeaponSheet = (kind: string | undefined): kind is HeroWeaponSheet => (HERO_WEAPON_SHEETS as readonly string[]).includes(kind ?? "");
+/** 스킨 캐릭터의 대기 · 걷기 · 탄 시트 무기 이름표 — 팩이 그 캐릭터 무기별 그림을 줄 때만(2026-12-09 사용자: "캐릭터에 무기를 갈아꼇는데 변경안되는 현상".
+ *  도트 팩은 캐릭터마다 칼 · 창 · 활 · 지팡이 든 시트를 따로 굽는다 — scripts/retro/hero-weapons.mjs). 팩이 없으면 예전처럼 무기 없는 이름 */
+const skinWeapon = (stem: string, weaponKind: string | undefined, character: string): string => (weaponKind && skinHasHero(`${stem}-${weaponKind}-${character}`) ? `-${weaponKind}` : "");
 export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
   character = lookFor(character, mode === "attack" && hasWeaponSheet(weaponKind) ? `attack-${weaponKind}` : mode);
-  if (HERO_ANIM) return assetUrl(`titans/anim/hero/hero-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(mode, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
+  if (HERO_ANIM) return assetUrl(`titans/anim/hero/hero-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? skinWeapon(mode, weaponKind, character) : skinHeroKind(mode, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
   const m = mode === "walk" ? "idle" : mode;
   if (isSkin(character)) return assetUrl(`titans/character/skins/hero-${m}-${character}.png`);
   return m === "attack" ? ATTACK_SHEET : IDLE_SHEET;
@@ -68,7 +71,7 @@ export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: str
 /** 탈것 위 주인공 시트 — 앉은 자세. 스킨은 같은 팔레트 파생 */
 export function rideSheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
   character = lookFor(character, `ride-${mode}${mode === "attack" && hasWeaponSheet(weaponKind) ? `-${weaponKind}` : ""}`);
-  return assetUrl(`titans/anim/hero/hero-ride-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? "" : skinHeroKind(`ride-${mode}`, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
+  return assetUrl(`titans/anim/hero/hero-ride-${mode}${mode === "attack" ? (hasWeaponSheet(weaponKind) ? `-${weaponKind}` : "") : isSkin(character) ? skinWeapon(`ride-${mode}`, weaponKind, character) : skinHeroKind(`ride-${mode}`, weaponKind)}${isSkin(character) ? `-${character}` : ""}.webp`);
 }
 /** 주인공 초상(머리~가슴 정사각, scripts/make-hero-portrait.mjs) — 마이페이지 · 스킬 연계 · 순위 아이콘. 1:2 칸 시트를 정사각에 늘리면 납작했다 (2026-10-19) */
 export function heroPortrait(): string {
@@ -84,6 +87,20 @@ export const IDLE_FRAME_MS = 240;
 /** 공격 한 번 길이 — 2판은 8칸 480ms(anim-layout.json) */
 export const ATTACK_CLIP_MS = HERO_ANIM ? Math.round(heroFrameMs("attack") * 8) : 420;
 
+/** 고른 캐릭터 · 무기의 시트를 미리 받아 둔다 — 장비는 다음 몬스터에서 바뀌니(TitansGame appliedLook) 그때 빈 칸 없이 갈아 끼우게 (2026-12-09 무기 바꿔 들기) */
+const heldLook = new Map<string, HTMLImageElement>();
+export function preloadHeroLook(character: string, weaponKind: string | undefined): void {
+  if (!HERO_ANIM || typeof Image === "undefined") return;
+  const modes = ["idle", "walk", "attack"] as const;
+  for (const src of [...modes.map((m) => sheetFor(character, m, weaponKind)), ...(ridesVisually(character, true) ? modes.map((m) => rideSheetFor(character, m, weaponKind)) : [])]) {
+    if (heldLook.has(src)) continue;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    void img.decode?.().catch(() => {});
+    heldLook.set(src, img);
+  }
+}
 /** 미리 받은 주인공 시트 — 참조를 쥐고 있어야 풀어 둔 그림이 바로 버려지지 않는다 (2026-10-19) */
 const heldSheets: HTMLImageElement[] = [];
 export function preloadTitanSheets(): void {

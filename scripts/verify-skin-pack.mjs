@@ -44,6 +44,8 @@ const GAME_IDS = {
 };
 // 주인공 키는 파일 이름 그대로 또는 줄인 꼴(attack-bow-frost → attack-bow → attack) — 줄인 꼴도 받는다
 for (const r of ["", "ride-"]) for (const m of ["idle", "walk", "guard"]) for (const w of ["spear", "bow", "staff"]) GAME_IDS.hero.add(`${r}${m}-${w}`);   // 직업 시트(skinHeroKind)
+// 스킨 캐릭터도 무기마다 대기 · 걷기 · 탄 시트를 부른다(2026-12-09 무기 바꿔 들기 — src/titans/anim.ts skinWeapon). 아래 BASE_LOOK 줄이 새 6종으로 넓힌다
+for (const k of [...GAME_IDS.hero]) { const m = /^((?:ride-)?(?:idle|walk|guard))-([a-z]+)$/.exec(k); if (m && !["spear", "bow", "staff"].includes(m[2])) for (const w of ["spear", "bow", "staff"]) GAME_IDS.hero.add(`${m[1]}-${w}-${m[2]}`); }
 // 팩에만 그림이 있는 캐릭터(2026-12-09 새 6종) — 기본 그림 없이 팩을 끄면 기존 스킨을 빌려 입는다(src/titans/anim.ts BASE_LOOK). 빌려 입는 스킨의 이름표를 그 id 로도 허용
 { const src = readFileSync("src/titans/anim.ts", "utf8"), body = /const BASE_LOOK[^{]*\{([^}]*)\}/.exec(src)?.[1] ?? "";
   for (const [, id, look] of body.matchAll(/(\w+):\s*"(\w+)"/g)) for (const k of [...GAME_IDS.hero]) if (k.endsWith(`-${look}`)) GAME_IDS.hero.add(k.slice(0, -look.length) + id); }

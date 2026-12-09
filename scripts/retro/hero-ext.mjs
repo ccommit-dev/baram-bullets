@@ -16,10 +16,15 @@
 //     · 대기 · 걷기 · 방어 칸은 머리를 대기 0칸 머리 자리에 맞춘다(headDx) — 뿔투구 방패수 걷기가 2px 옆으로 튀고 기사 칸 묶음이 칸마다 어긋났다
 //     · 삿갓 무사 걷기 = 열 1(예전엔 걷기 · 뛰기 · 칼 뽑기 칸이 섞여 몸이 3px씩 튀었다) · 여우 궁수 공격 = 들기 → 당기기 → 놓기(열 3 의 넷째 칸 활 찌르기는 뺌)
 //     · 사냥터 발 보정(footFix)은 팩에서 끈다 — ui/pixelMode.css (칼집 · 망토 · 뛰어오른 발을 발로 읽어 칸마다 최대 30px 옮겼다)
+//   무기 바꿔 들기 — 2026-12-09 사용자: "캐릭터에 무기를 갈아꼇는데 변경안되는 현상 애니메이션 포함 수정 진행" → 위 "캐릭마다 무기는 동일"을 바꾼다.
+//     캐릭터마다 칼 · 창 · 활 · 지팡이 든 시트를 따로 굽는다(scripts/retro/hero-weapons.mjs). 제 무기 시트는 예전 그대로(바이트 같음),
+//     다른 무기는 원본 무기를 색으로 지우고 앞손에 받은 원본에서 오린 무기(지팡이는 그림)를 쥐인다. 공격은 대기 0칸 몸에 손 · 무기만 휘두른다(SWING).
+//     파일 = <동작>-<무기>[-캐릭터].webp, 이름표 = 무기 없는 이름이 검. 게임은 src/titans/anim.ts skinWeapon 이 무기 이름표를 고른다
 //   node scripts/retro/hero-ext.mjs   → public/skinpacks/retro/hero/*.webp + manifest(hero 이름표 · hideHeroWeapon)
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
+import { NATIVE, KINDS, FRONT, eraseWeapon, findGrip, liftHand, weaponArt, SWING, CARRY, compose, hiddenFrac, PAD } from "./hero-weapons.mjs";
 
 const V = "scripts/retro/vendor/heroes";
 const HW = 76, HA = 94, HH = 150, FOOT = 150, K = 4;
@@ -34,7 +39,7 @@ const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 };
 const KNIGHT = [[34, 5, 15, 19], [50, 5, 15, 19], [66, 5, 15, 19], [82, 6, 15, 18], [97, 5, 22, 17], [120, 8, 16, 16], [34, 27, 15, 19], [50, 25, 15, 20], [66, 25, 13, 21], [82, 27, 15, 19], [98, 24, 15, 21], [114, 26, 15, 20], [32, 47, 17, 22], [50, 49, 15, 20], [66, 51, 13, 19], [82, 48, 15, 21], [112, 51, 18, 18], [33, 76, 16, 17], [51, 75, 16, 16], [70, 75, 15, 14], [87, 76, 16, 16], [106, 75, 16, 16], [126, 75, 15, 14], [32, 97, 15, 19], [50, 98, 24, 18], [78, 98, 27, 18], [33, 119, 13, 19], [52, 119, 18, 19]];
 
 /** 받은 주인공 여섯. hip = 엉덩이 줄(원본 칸 위에서, 그 줄부터 아래가 다리)· leg = 다리 줄 수 */
-const HEROES = {
+export const HEROES = {
   knight: { file: "classic-knight.png", atlas: KNIGHT, body: 7, hip: (h) => h - 4, leg: 4, idle: [0, 1, 2, 3, 2, 1], walk: [6, 7, 8, 9, 10, 11], attack: [0, 23, 23, 24, 25, 25, 24, 0], guard: [27, 27, 27, 27] },
   // Classic Hero 계열 41 × 30 칸(1px 격자선) — [열, 줄]. 열 0 = 대기 4칸 · 열 1 = 걷기 6칸 · 열 2 · 3 = 공격(시트마다 다름)
   valkyrie: { file: "valkyrie.png", grid: true, body: 16, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [3, 0], [3, 1], [3, 1], [3, 0], [2, 5], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
@@ -107,7 +112,7 @@ function headDx(tpl, fr) {
 /** 앉은 칸 — 엉덩이 줄 아래는 몸 가운데 앞쪽(앞다리 · 칼끝)만 남긴다. 뒷다리 · 방패 아래 · 늘어진 무기는 탈것 몸 뒤라 지운다.
  *  앞다리는 무릎을 앞으로 내밀게 한 칸(황금 기사는 4px) 앞으로 민다 — 안장에 걸터앉아 옆구리로 늘어진 다리. 발 y = 엉덩이 줄 */
 function seated(hero, fr) {
-  const r = fr.img, hip = Math.min(r.h, hero.hip(fr.fy)), ax = Math.round(fr.ax), out = Buffer.alloc(r.w * r.h * 4);
+  const pt = fr.padT ?? 0, r = fr.img, hip = Math.min(r.h, hero.hip(fr.fy - pt) + pt), ax = Math.round(fr.ax), out = Buffer.alloc(r.w * r.h * 4);
   r.data.copy(out, 0, 0, hip * r.w * 4);
   const L = Math.min(hero.leg, r.h - hip), push = 1;
   for (let y = 0; y < L; y += 1) for (let x = ax; x < r.w; x += 1) {
@@ -147,9 +152,56 @@ async function framesFor(id, mode) {
   });
 }
 
+const srcs = new Map();
+async function srcOf(id) { if (!srcs.has(id)) srcs.set(id, await raw(join(V, HEROES[id].file))); return srcs.get(id); }
+let ARTS = null;
+/** 무기 그림 묶음(hero-weapons.mjs) — 받은 원본 칸에서 오린다 */
+async function arts() {
+  if (ARTS) return ARTS;
+  for (const id of Object.keys(HEROES)) await srcOf(id);
+  const frame = (id, f) => { const hero = HEROES[id], src = srcs.get(id); if (hero.atlas) { const [x, y, w, h] = hero.atlas[f]; return { img: crop(src, x, y, w, h), ax: hero.body, fy: h }; } const [c, r] = f; return { img: crop(src, 1 + c * 41, 1 + r * 30, 40, 29), ax: hero.body, fy: FOOT_ROW }; };
+  ARTS = weaponArt(frame);
+  return ARTS;
+}
+/** 제 무기가 아닌 무기를 든 칸 — { back, body, front, hand(네 층), ax, fy, padT }. 몸 맞춤(headDx)은 무기를 지운 몸으로 잰다 */
+async function weaponFrames(id, mode, kind) {
+  const hero = HEROES[id], src = await srcOf(id), art = (await arts())[kind], front = !!FRONT[kind];
+  const i0 = await frameOf(hero, src, hero.idle[0]), e0 = eraseWeapon(id, i0.img), b0 = { ...i0, img: e0.img }, tpl = headTemplate(hero, b0);
+  const g0 = findGrip(id, b0.img, i0.fy, e0.removed);
+  if (!g0) throw new Error(`${id}: 대기 0칸에서 앞손을 못 찾음`);
+  if (mode === "attack") {
+    // 대기 0칸 몸에서 앞손을 떼어 무기와 같이 옮긴다 — 몸은 그대로, 손 · 무기가 동작을 맡는다
+    const { body, hand } = liftHand(id, b0.img, g0);
+    return SWING[kind].map(([name, dx, dy, gl]) => {
+      const c = compose(body, art[name], { x: g0.x + dx, y: g0.y + dy }, hand.map(([x, y, ...rest]) => [x + dx, y + dy, ...rest]), gl, front);
+      return { ...c, ax: i0.ax + PAD.l, fy: i0.fy + PAD.t, padT: PAD.t };
+    });
+  }
+  const frames = await Promise.all(hero[mode].map((f) => frameOf(hero, src, f)));
+  return frames.map((fr) => {
+    const e = eraseWeapon(id, fr.img), b = { ...fr, img: e.img }, hdx = headDx(tpl, b), g = findGrip(id, b.img, fr.fy, e.removed);
+    // 손을 찾으면 손을 무기 위 층으로(몸 앞 무기도 손이 덮는다), 못 찾으면(돌아선 칸 · 손이 가려진 칸) 대기 0칸 손 자리를 머리 따라 옮긴다
+    const lifted = g ? liftHand(id, b.img, g) : null, a = art[CARRY[kind]], body = lifted ? lifted.body : b.img;
+    // 손이 몸 안쪽에 있는 칸(걷기 앞발 칸)은 몸 뒤 무기가 거의 다 가려진다 — 손과 무기를 같이 앞으로(최대 4칸) 내민다.
+    // 칸(76px = 원본 19칸) 오른쪽 끝을 넘으면 잘리니 그 안에서만. 그래도 가려지면 이 칸은 무기를 몸 앞(손 아래)에 든다
+    //   손을 못 찾은 칸(돌아선 칸)은 내밀지 않고 몸 앞 · 뒤만 고른다
+    const at = g ?? { x: g0.x + hdx, y: g0.y };
+    let dx = 0, over = front;
+    if (!front && !a.front) {
+      const cellR = fr.ax + hdx + (HW - CX[mode]) / K - 1, maxDx = Math.min(lifted ? 4 : 0, cellR - (at.x + a.w - 1 - a.gx));
+      while (dx < maxDx && hiddenFrac(body, a, { x: at.x + dx, y: at.y }) > 0.4) dx += 1;
+      if (maxDx < 0) dx = maxDx;
+      over = hiddenFrac(body, a, { x: at.x + dx, y: at.y }) > 0.4;
+    }
+    const c = compose(body, a, { x: at.x + dx, y: at.y }, lifted ? lifted.hand.map(([x, y, ...rest]) => [x + dx, y, ...rest]) : null, 0, over);
+    return { ...c, ax: fr.ax + hdx + PAD.l, fy: fr.fy + PAD.t, padT: PAD.t };
+  });
+}
+
 const sheets = new Map();
-/** 주인공 · 동작 시트(png 버퍼). ride 면 앉은 칸(걷기는 대기 칸으로) */
-async function sheet(id, mode, ride) {
+/** 주인공 · 동작 시트(png 버퍼). ride 면 앉은 칸(걷기는 대기 칸으로). kind 가 제 무기가 아니면 { back, body, front, hand } 네 장 */
+async function sheet(id, mode, ride, kind) {
+  if (kind && kind !== NATIVE[id]) return weaponSheet(id, mode, ride, kind);
   const key = id + "/" + mode + (ride ? "/ride" : "");
   if (sheets.has(key)) return sheets.get(key);
   const n = FRAMES[mode], cw = mode === "attack" ? HA : HW;
@@ -160,6 +212,24 @@ async function sheet(id, mode, ride) {
   const buf = await sharp({ create: { width: cw * n, height: HH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps).png().toBuffer();
   sheets.set(key, buf);
   return buf;
+}
+async function weaponSheet(id, mode, ride, kind) {
+  const key = id + "/" + mode + (ride ? "/ride" : "") + "/" + kind;
+  if (sheets.has(key)) return sheets.get(key);
+  const n = FRAMES[mode], cw = mode === "attack" ? HA : HW;
+  let frames = await weaponFrames(id, ride && mode === "walk" ? "idle" : mode, kind);
+  const layer = async (pick) => {
+    const comps = [];
+    for (let i = 0; i < n; i += 1) {
+      let fr = frames[i % frames.length]; fr = { img: fr[pick], ax: fr.ax, fy: fr.fy, padT: fr.padT };
+      if (ride) fr = seated(HEROES[id], fr);
+      const c = await cellOf(fr, mode, ride ? SEAT : FOOT); comps.push({ ...c, left: c.left + i * cw });
+    }
+    return sharp({ create: { width: cw * n, height: HH, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps).png().toBuffer();
+  };
+  const out = { back: await layer("back"), body: await layer("body"), front: await layer("front"), hand: await layer("hand") };
+  sheets.set(key, out);
+  return out;
 }
 /** 금 갑옷 — 채도 낮은 회색 칸(투구 · 갑옷)만 밝기 따라 금빛 4단으로. 깃털 · 방패 · 살색 · 외곽선 · 하얀 칼날은 그대로 */
 const GOLD = [[255, 244, 160], [250, 212, 70], [214, 160, 40], [150, 102, 26]];   // 노란 쪽 금 — 주황이면 살색 얼굴과 섞인다
@@ -215,13 +285,31 @@ export async function buildHeroExt(out, keys) {
   // 새 캐릭터 이름표 — hero-chibi SKINS 에 없더라도 기존 캐릭터(frost)와 같은 13개 이름표를 붙인다
   const tmpl = keys.filter((k) => k.endsWith("-frost")).map((k) => k.slice(0, -"-frost".length));
   keys = [...keys, ...Object.keys(CHARS).filter((c) => c !== "default" && !keys.some((k) => k.endsWith("-" + c))).flatMap((c) => tmpl.map((s) => `${s}-${c}`))];
+  // 무기 4종 이름표(2026-12-09) — 스킨 캐릭터의 대기 · 걷기 · 탄 칸에도 무기 꼬리를 붙인다(게임 titans/anim.ts sheetFor 가 찾는다)
+  const has = new Set(keys);
+  for (const k of [...keys]) {
+    const parts = k.split("-"); if (parts.some((p) => KINDS.includes(p)) || k === "portrait") continue;
+    const ride = parts[0] === "ride", head = parts.slice(0, ride ? 2 : 1).join("-"), tail = parts.slice(ride ? 2 : 1);
+    for (const w of KINDS.slice(1)) { const nk = [head, w, ...tail].join("-"); if (!has.has(nk)) { keys.push(nk); has.add(nk); } }
+  }
   const done = {}, written = new Set();
   for (const key of keys) {
     if (key === "portrait") { await (await portrait()).toFile(join(out, "hero/portrait.webp")); done.portrait = "hero/portrait.webp"; continue; }
     const parts = key.split("-"), ride = parts[0] === "ride", mode = ride ? parts[1] : parts[0];
     if (!(mode in FRAMES)) continue;
-    const char = parts.find((p) => p !== "default" && p in CHARS) ?? "default", file = `hero/${ride ? "ride-" : ""}${mode}${char === "default" ? "" : "-" + char}.webp`;
-    if (!written.has(file)) { (await tinted(await sheet(CHARS[char].hero, mode, ride), CHARS[char].tint)).webp({ lossless: true, effort: 4 }).toFile(join(out, file)); written.add(file); }
+    const char = parts.find((p) => p !== "default" && p in CHARS) ?? "default", heroId = CHARS[char].hero;
+    const kind = parts.find((p) => KINDS.includes(p)) ?? "sword", native = kind === NATIVE[heroId];
+    // 제 무기 시트는 예전 파일 이름 그대로(바이트 같음) — 다른 무기만 무기 꼬리 파일
+    const file = `hero/${ride ? "ride-" : ""}${mode}${native ? "" : "-" + kind}${char === "default" ? "" : "-" + char}.webp`;
+    if (!written.has(file)) {
+      const sh = await sheet(heroId, mode, ride, kind);
+      if (native) await (await tinted(sh, CHARS[char].tint)).webp({ lossless: true, effort: 4 }).toFile(join(out, file));
+      else {
+        const tint = async (b) => (await tinted(b, CHARS[char].tint)).png().toBuffer();
+        await sharp(sh.back).composite([{ input: await tint(sh.body) }, { input: sh.front }, { input: await tint(sh.hand) }]).webp({ lossless: true, effort: 4 }).toFile(join(out, file));
+      }
+      written.add(file);
+    }
     done[key] = file;
   }
   for (const [key, file] of Object.entries(done)) { const own = join(out, "hero", key + ".webp"); if (file !== "hero/" + key + ".webp" && !written.has("hero/" + key + ".webp") && existsSync(own)) unlinkSync(own); }
