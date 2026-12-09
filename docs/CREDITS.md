@@ -19,6 +19,9 @@
 | Viking Shieldmaiden Animated | DezrasDragons | CC0 | https://opengameart.org/content/viking-shieldmaiden-animated |
 | Samurai Animated | DezrasDragons | CC0 | https://opengameart.org/content/samurai-animated |
 | Golden Knight Character Sprite | Flixberry Entertainment | CC0 | https://opengameart.org/content/golden-knight-character-sprite |
+| 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
+
+유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정"): 56종 중 39종은 7Soul1 도트에서 한 칸씩(`scripts/retro/relics-pixel.mjs` RELIC_VENDOR), 나머지 유물 · 결정 트리 · 재화 칸은 우리 그림을 같은 40칸 도트로 줄였다. 시트 원본 `scripts/retro/vendor/7soul1/` (OpenGameArt 미리보기 시트 — 받던 날 사이트가 막혀 인터넷 아카이브 사본, 바이트 크기 같음).
 
 ## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)
 

@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ICON_FILES } from "./icons.mjs";
 import { RELICS } from "./relics.mjs";
+import { relicPixel } from "./relics-pixel.mjs";
 import { contentSpriteChibi, iconSvg, png, relicSvg, skillSvgs } from "./icons-chibi.mjs";
 
 const OUT = resolve("public/skinpacks/retro"), MAN = join(OUT, "manifest.json"), m = JSON.parse(readFileSync(MAN, "utf8"));
@@ -14,8 +15,8 @@ export async function writeIcons(m, OUT) {
   let n = 0;
   for (const [path, id] of Object.entries(ICON_FILES)) { await put(png(iconSvg(id)), path); n += 1; }
   for (const [path, svg] of Object.entries(skillSvgs())) { await put(png(svg), path); n += 1; }
-  for (const id of RELICS) { await put(png(relicSvg(id)), "titans/relics/" + id + ".png"); n += 1; }
+  for (const id of RELICS) { await put(await relicPixel(id), "titans/relics/" + id + ".png"); n += 1; }   // 2026-12-09 유물 = 도트(relics-pixel.mjs)
   await put(await contentSpriteChibi(), "ui/content-icons/content-sprite-v1.png"); n += 1;
   return n;
 }
-if (process.argv[1]?.endsWith("build-icons.mjs")) { const n = await writeIcons(m, OUT); writeFileSync(MAN, JSON.stringify(m)); console.log("build-icons:", n); }
+if (process.argv[1]?.endsWith("build-icons.mjs")) { const n = await writeIcons(m, OUT); writeFileSync(MAN, JSON.stringify(m, null, 1) + "\n"); console.log("build-icons:", n); }

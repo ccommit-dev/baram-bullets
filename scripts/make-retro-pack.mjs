@@ -33,6 +33,7 @@ import { VENDOR, vendorSheet } from "./retro/vendor-monsters.mjs";
 import { fxChibiHas, fxChibiStrip } from "./retro/fx-chibi.mjs";
 import { contentSpriteChibi, iconSvg, png as svgPng, relicSvg, skillSvgs } from "./retro/icons-chibi.mjs";
 import { RELICS } from "./retro/relics.mjs";
+import { relicPixel } from "./retro/relics-pixel.mjs";
 import { HIT_FX, hitFx } from "./retro/hitfx.mjs";
 import { CARD_IDS, cardPng } from "./retro/cards-chibi.mjs";
 import { KINDS as WEAPONS } from "./retro/weapons.mjs";
@@ -140,7 +141,7 @@ for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true });
 for (const id of MOUNTS) { await (await mountChibiIcon(id)).webp({ lossless: true }).toFile(join(OUT, "icons/" + id + ".webp")); m.files["titans/mounts/" + id.replace("mount-", "") + ".webp"] = "icons/" + id + ".webp"; }   // 장비창 · 상점 아이콘
 // 동료 = 굵은 외곽선 2D(scripts/retro/ally-chibi.mjs, 2026-12-07 "이런 류의 에셋들로 직접 그려서"). party.mjs 는 동료 표(SPECS)를 준다
 for (const id of ALLY_SPECS) { mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
-for (const id of RELICS) await pngSvg(svgPng(relicSvg(id)), "titans/relics/" + id + ".png");
+for (const id of RELICS) await pngSvg(await relicPixel(id), "titans/relics/" + id + ".png");   // 2026-12-09 유물 = 도트(relics-pixel.mjs: 7Soul1 받은 도트 + 우리 그림 40칸 도트화)
 // 2026-12-07 3판: 마을 주민 = 굵은 외곽선 2D(npc-chibi.mjs, 같은 디자인 · 4칸 · 칸 160)
 for (const id of NPCS) { mkdirSync(join(OUT, "npcs"), { recursive: true }); await (await npcChibiSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "npcs/" + id + ".webp")); m.npcs[id] = "npcs/" + id + ".webp"; }
 // 2026-12-07 3판: 무기 = 굵은 외곽선 2D(scripts/retro/weapons-chibi.mjs) — 손 무기 64 · 아이콘 48 · 대장간 검 16단계
