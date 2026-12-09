@@ -610,6 +610,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 환생 중 사냥터 저장 멈춤 (2026-10-28) — performRebirth 가 사냥터 저장을 1층으로 비우는 동안 돌던 사냥이 옛 층 · 골드로 덮어썼다(전체 검사 9층 · 1101). 다시 불러와 준비되면 푼다 */
   const saveFrozenRef = useRef(false);
   const rewardQueueRef = useRef<{ kicker: string; title: string; detail: string; tone: "discovery" | "ladder" | "gift" | "relic"; icon?: string }[]>([]);
+  /** 대장 3택이 떠 있나 (2026-12-09 자체평가 "팝업 셋이 겹친다") — 보상 팝업은 3택이 닫힌 뒤에 띄운다 */
+  const bossPickOpenRef = useRef(false);
   /** 불 유물 세트 화상 — 준 피해의 일부를 모았다가 0.6초마다 화상 숫자로 (titans/relics.ts) */
   const relicBurnPoolRef = useRef(0);
   const relicBurnAccRef = useRef(0);
@@ -1052,16 +1054,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
    *  성장 판을 열지 않아도 전장 오른쪽 아래 단추 하나로 오른다. 값은 통합 전투력(ui/powerFormat)으로 잰다 */
   const bestUpgrade = useMemo(() => {
     const gold = save.gold, wm = save.equipmentTraining.weaponMastery;
-    let best: { kind: "weapon" | "ally"; id?: TitanHeroId; name: string; cost: number; gain: number } | null = null;
+    type Pick = { kind: "weapon" | "ally"; id?: TitanHeroId; name: string; cost: number; gain: number; level: number; stat: string };
+    let best: Pick | null = null;
     const consider = (c: NonNullable<typeof best>) => { if (c.cost <= gold && c.gain > 0 && (!best || c.gain / c.cost > best.gain / best.cost)) best = c; };
-    consider({ kind: "weapon", name: "무기 숙련", cost: equipmentTrainingCost("weapon", wm), gain: unifiedPower(character, save.heroes, wm + 1) - powerNow });
+    consider({ kind: "weapon", name: "무기 숙련", cost: equipmentTrainingCost("weapon", wm), gain: unifiedPower(character, save.heroes, wm + 1) - powerNow, level: wm,
+      stat: `탭 피해 ${formatGold(tapDamage(wm + forgeBonus))} → ${formatGold(tapDamage(wm + 1 + forgeBonus))}` });
     for (const id of character.partyIds) {
       const lv = save.heroes[id] ?? 0, def = HEROES.find((h) => h.id === id);
       if (!def || lv <= 0) continue;
-      consider({ kind: "ally", id, name: def.name, cost: heroUpgradeCost(def, lv), gain: unifiedPower(character, { ...save.heroes, [id]: lv + 1 }, wm) - powerNow });
+      const k = starMultiplier(effectiveStars(character.allyStars[id], lv));
+      const [a, b] = formatPowerPair(heroDps(def, lv) * k, heroDps(def, lv + 1) * k);
+      consider({ kind: "ally", id, name: def.name, cost: heroUpgradeCost(def, lv), gain: unifiedPower(character, { ...save.heroes, [id]: lv + 1 }, wm) - powerNow, level: lv, stat: `공격 ${a} → ${b}` });
     }
-    return best as { kind: "weapon" | "ally"; id?: TitanHeroId; name: string; cost: number; gain: number } | null;
-  }, [save.gold, save.heroes, save.equipmentTraining.weaponMastery, character, powerNow]);
+    return best as Pick | null;
+  }, [save.gold, save.heroes, save.equipmentTraining.weaponMastery, character, powerNow, forgeBonus]);
   const doBestUpgrade = () => {
     const b = bestUpgrade;
     if (!b || saveRef.current.gold < b.cost) return;
@@ -1464,7 +1470,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 보상 팝업은 줄을 세운다 — 환영 선물 위로 첫 처치 발견이 바로 덮어 쓰던 것(2026-10-22). 밀리면 오래된 발견부터 버린다
   const pumpRewardPop = () => {
     // 10연 결과 윗줄 카드 3장을 가렸다 — 뽑기 연출이 닫힌 뒤에 차례로 띄운다
-    if (gachaOpenRef.current) { rewardBusyRef.current = true; setRewardPop(null); window.setTimeout(pumpRewardPop, 300); return; }
+    if (gachaOpenRef.current || bossPickOpenRef.current) { rewardBusyRef.current = true; setRewardPop(null); window.setTimeout(pumpRewardPop, 300); return; }
     const next = rewardQueueRef.current.shift();
     if (!next) { rewardBusyRef.current = false; setRewardPop(null); return; }
     rewardBusyRef.current = true;
@@ -4014,6 +4020,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
    * 대열이 스테이지 넘어갈 때처럼 뛰어나갔다가 왼쪽 끝에서 걸어 들어온다. 뛰어나가는 동안은 전투가 멈춰 대장 제한 시간도 안 흐른다 */
   /** 대장 도전 3택 (2026-12-07, 성장 검토 P1) — 꺼 둔 사냥 강화 카드를 대장 앞에서만 1장. 같은 층 재도전은 다시 고르지 않는다. 지역이 바뀌면 지금처럼 비운다 */
   const [bossPick, setBossPick] = useState<HuntPerkDef[] | null>(null);
+  bossPickOpenRef.current = !!bossPick;
+  /** 3택 남은 초 (2026-12-09 자체평가 — 3초는 읽기도 전에 넘어갔다) */
+  const [bossPickLeft, setBossPickLeft] = useState(0);
   /** 재화 한눈에 (2026-12-07, 성장 검토 P2 — 합치지 않고 보이게) — 지갑 줄을 누르면 19종 가까운 재화를 한 판에: 보유 · 얻는 곳 · 쓰는 곳 */
   const [walletSheet, setWalletSheet] = useState(false);
   /** 스킬 판 접기 (2026-12-07, 사용자: "스킬 단순화") — 지금 배울 수 없는 스킬(SP · 코어 · 카드 모자람)은 접어 두고 장착 · 보유 · 배울 수 있는 것만. 칸을 누르거나 '더 보기'면 다 */
@@ -4045,11 +4054,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossReady, boss, battlePhase, bossPick, specialFight, powerNow]);
-  // 3택은 3초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게
+  // 3택은 10초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게(2026-12-09: 3초 → 10초, 남은 초를 막대 · 숫자로)
   useEffect(() => {
     if (!bossPick) return;
-    const t = window.setTimeout(() => chooseBossPerk(bossPick[0]), 3000);
-    return () => window.clearTimeout(t);
+    const end = Date.now() + BOSS_PICK_SEC * 1000;
+    setBossPickLeft(BOSS_PICK_SEC);
+    const iv = window.setInterval(() => setBossPickLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 250);
+    const t = window.setTimeout(() => chooseBossPerk(bossPick[0]), BOSS_PICK_SEC * 1000);
+    return () => { window.clearTimeout(t); window.clearInterval(iv); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossPick]);
   const startBossRound = () => {
@@ -4528,7 +4540,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className="boss-pick" role="dialog" aria-label="대장 도전 강화 고르기">
           <div className="boss-pick-sheet">
             <b className="boss-pick-title">대장 앞 — 강화 하나를 고르고 도전</b>
-            <small className="boss-pick-sub">이 지역을 벗어나기 전까지 이어집니다 · 3초 안에 안 고르면 첫 장으로 자동</small>
+            <small className="boss-pick-sub">이 지역을 벗어나기 전까지 이어집니다 · <b data-boss-pick-left>{bossPickLeft}초</b> 안에 안 고르면 첫 장으로 자동</small>
+            <i className="boss-pick-timer" aria-hidden="true" style={{ animationDuration: `${BOSS_PICK_SEC}s` }} />
             <div className="boss-pick-cards">
               {bossPick.map((c) => (
                 <button key={c.id} type="button" className={`boss-pick-card rar-${c.rarity} ${c.combo ? "is-combo" : ""}`} data-perk={c.id} onClick={() => chooseBossPerk(c)}>
@@ -4575,7 +4588,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           );
         })()}
         <div className="titans-wallet" role="button" tabIndex={0} title="누르면 재화 한눈에" onClick={() => setWalletSheet(true)} onKeyDown={(e) => { if (e.key === "Enter") setWalletSheet(true); }}>
-          <span><CurrencyIcon kind="gold" /><strong><TweenNumber value={save.gold} /></strong></span>
+          <span className="titans-gold"><CurrencyIcon kind="gold" /><strong><TweenNumber value={save.gold} /></strong><GoldDelta value={save.gold} /></span>
           {/* 은화 (2026-11-16 정리) — 자동 사냥 줄 · 귀환 정산이 은화를 주는데 지갑엔 없었다. 성문 방어 지갑과 같은 순서: 은화 · 강화석 · 보석 */}
           <span className="titans-silver" title="은화"><CurrencyIcon kind="silver" /><strong data-wallet="silver">{formatGold(character.sharedCoins)}</strong></span>
           {/* 강화석(파란 수정) — 상점 강화석 상자·대장간이 쓰는데 머리에 없어 '하늘색 보석'이 안 보인다고 읽혔다 (2026-10-06) */}
@@ -4584,6 +4597,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             : <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
           {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
           <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 상점"} onClick={(e) => { e.stopPropagation(); setTab("premium"); }} onKeyDown={(e) => { if (e.key === "Enter") setTab("premium"); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>
+          {/* 테스트 빌드 재화 무제한(2026-12-03 사용자 결정) — 숫자가 가짜처럼 보인다는 평가(12-09), 테스트 값이라고 밝힌다. 출시 빌드엔 없다 */}
+          {QA_BUILD && qaMoneyEnabled() && <em className="wallet-qa-tag" data-wallet-qa>테스트 재화</em>}
         </div>
       </header>
 
@@ -4912,8 +4927,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {!boss && !specialFight && (
           <button type="button" className="hud-best-upgrade" data-best-upgrade disabled={!bestUpgrade} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); doBestUpgrade(); }}
             title={bestUpgrade ? `${bestUpgrade.name} +1 · ${formatGold(bestUpgrade.cost)} 골드` : "골드가 모이면 켜집니다"}>
-            <b>▲ 강화{bestUpgrade ? ` +${Math.max(0.1, (bestUpgrade.gain / Math.max(1, powerNow)) * 100).toFixed(1)}%` : ""}</b>
-            <small>{bestUpgrade ? `${bestUpgrade.name} · ${formatGold(bestUpgrade.cost)}G` : "골드 모으는 중"}</small>
+            {/* 2026-12-09 자체평가 — "+10.8%" 는 매번 기준이 바뀌어 늘었는지 줄었는지 몰랐다. 무엇이 몇 레벨로 · 실제 값 전 → 후 · 값 */}
+            <b>▲ {bestUpgrade ? `${bestUpgrade.name} Lv.${bestUpgrade.level + 1}` : "강화"}</b>
+            {bestUpgrade && <small className="bu-stat">{bestUpgrade.stat}</small>}
+            <small>{bestUpgrade ? `${formatGold(bestUpgrade.cost)} 골드` : "골드 모으는 중"}</small>
           </button>
         )}
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
@@ -6831,6 +6848,36 @@ export function monsterTemper(stage: number, boss: boolean): { pace: number; com
 }
 
 /** 지갑 숫자 — 굴러가는 애니메이션(프레임마다 상태 변경)이 화면 전체를 다시 그리지 않게 자기 칸에 가둔다 (2026-11-02) */
+/** 대장 3택 제한 시간(초) — 2026-12-09 3 → 10 */
+const BOSS_PICK_SEC = 10;
+
+/** 골드 +N / −N 이 지갑 옆에 잠깐 떠오른다 (2026-12-09 자체평가 "돈을 쓰고 모으는 맛이 없다"). 0.6초마다 묶어 한 번 — 처치마다 뜨면 어지럽다 */
+function GoldDelta({ value }: { value: number }) {
+  const prev = useRef(value), acc = useRef(0), timer = useRef(0), anchor = useRef<HTMLElement>(null);
+  const [pop, setPop] = useState<{ n: number; key: number; x: number; y: number } | null>(null);
+  useEffect(() => {
+    const d = value - prev.current;
+    prev.current = value;
+    // 테스트 재화 다시 채움(999T) · 불러오기 같은 큰 뜀은 세지 않는다
+    if (d === 0 || (QA_BUILD && value === QA_GOLD_AMOUNT) || Math.abs(d) > Math.max(1e6, Math.abs(value) * 0.5 + 1)) return;
+    acc.current += d;
+    if (timer.current) return;
+    timer.current = window.setTimeout(() => {
+      timer.current = 0;
+      const n = Math.round(acc.current);
+      acc.current = 0;
+      // 지갑 줄은 overflow hidden — 금화 칸 바로 아래에 body 로 띄운다(숫자를 가리지 않게)
+      const r = anchor.current?.parentElement?.getBoundingClientRect();
+      if (n !== 0 && r) setPop({ n, key: Date.now(), x: r.left + r.width / 2, y: r.bottom + 4 });
+    }, 600);
+  }, [value]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return <>
+    <i ref={anchor} hidden />
+    {pop && createPortal(<i key={pop.key} className={`gold-delta ${pop.n > 0 ? "up" : "down"}`} style={{ left: pop.x, top: pop.y }} data-gold-delta aria-hidden="true">{pop.n > 0 ? "+" : "−"}{formatGold(Math.abs(pop.n))}</i>, document.body)}
+  </>;
+}
+
 function TweenNumber({ value, plain }: { value: number; plain?: boolean }) {
   const shown = useTween(value);
   return <>{plain ? shown.toLocaleString() : formatGold(shown)}</>;

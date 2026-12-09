@@ -17,3 +17,15 @@
 @media (max-width: 360px) { .titans-layer .boss-pick-cards { grid-template-columns: 1fr; } .titans-layer .boss-pick-card { min-height: 0; } }
 /* 대장 자동 도전 (2026-12-07) — 버튼 아래 작은 줄: 자동 · 다시 도전 조건 */
 .titans-boss-challenge .auto-boss-note { display: block; font-size: 10.5px; font-weight: 700; opacity: .85; }
+/* 2026-12-09 자체평가 — 뒤 판(동료 목록)이 비쳐 어수선 · 글자 작음 · 3초 → 10초 막대 */
+.titans-layer .boss-pick { background: rgba(10, 6, 2, .8); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+.titans-layer .boss-pick-title { font-size: 17px; }
+.titans-layer .boss-pick-sub { font-size: 13px; line-height: 1.4; }
+.titans-layer .boss-pick-sub b { color: #9a3412; font-variant-numeric: tabular-nums; }
+.titans-layer .boss-pick-card em { font-size: 13px; }
+.titans-layer .boss-pick-card strong { font-size: 15px; }
+.titans-layer .boss-pick-card small { font-size: 13px; line-height: 1.4; color: #4a3019; }
+.titans-layer .boss-pick-skip { font-size: 13px; }
+.titans-layer .boss-pick-timer { display: block; height: 6px; border-radius: 3px; background: #e0c79a; overflow: hidden; position: relative; }
+.titans-layer .boss-pick-timer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #d97706, #f59e0b); transform-origin: left center; animation: boss-pick-timer linear both; animation-duration: inherit; }
+@keyframes boss-pick-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
