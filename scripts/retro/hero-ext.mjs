@@ -29,7 +29,7 @@ const HEROES = {
   // DezrasDragons 두 장은 41 × 30 칸(1px 검은 격자선) — [열, 줄]
   valkyrie: { file: "valkyrie.png", grid: true, body: 16, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]], attack: [[0, 0], [2, 0], [3, 0], [3, 1], [3, 1], [3, 0], [2, 5], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
   samurai: { file: "samurai.png", grid: true, body: 17, hip: () => 21, leg: 3, idle: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 2], [0, 1]], walk: [[1, 0], [2, 0], [3, 0], [1, 3], [2, 3], [3, 3]], attack: [[0, 0], [3, 4], [3, 4], [3, 5], [3, 6], [3, 6], [3, 7], [0, 0]], guard: [[0, 0], [0, 1], [0, 2], [0, 3]] },
-  gold: { gk: true, hip: (h) => h - 14, leg: 14 },
+  gold: { gk: true, hip: (h) => h - 4, leg: 4 },
 };
 /** 캐릭터(activeCharacter — 마이페이지 "플레이어블 캐릭터") → 받은 주인공 · 색. 이름은 texts.mjs WORLD 가 바꿔 부른다 */
 export const CHARS = {
@@ -58,7 +58,7 @@ async function frameOf(hero, src, f) {
 function seated(hero, fr) {
   const r = fr.img, hip = Math.min(r.h, hero.hip(fr.fy)), ax = Math.round(fr.ax), out = Buffer.alloc(r.w * r.h * 4);
   r.data.copy(out, 0, 0, hip * r.w * 4);
-  const L = Math.min(hero.leg, r.h - hip), push = hero.gk ? 4 : 1;
+  const L = Math.min(hero.leg, r.h - hip), push = 1;
   for (let y = 0; y < L; y += 1) for (let x = ax; x < r.w; x += 1) {
     const i = ((hip + y) * r.w + x) * 4; if (r.data[i + 3] === 0) continue;
     const dx = x + push; if (dx >= r.w) continue;
@@ -79,8 +79,9 @@ async function cellOf(fr, mode, foot = FOOT) {
   return { input: await png(part), left: left + sx, top: top + sy };
 }
 
-// Golden Knight — 굵은 외곽선 벡터 그림이라 도트(22px × 4)로 줄이면 칼 · 외곽선이 뭉개진다(12-08 시트 확인) — 시안 그대로 화면 키 84px 로 바로 줄인다(k 1)
-const GK_ART = 84;
+// Golden Knight — 굵은 외곽선 벡터 그림. 12-08 엔 화면 키 84px 로 바로 줄였는데(k 1) 2026-12-09 사용자: "4번만 혼자 픽셀이 다름 통일"
+//   → 다른 셋과 같은 도트 격자(원본 1점 = 4px)로: 21점 키로 줄이고 · 알파 0/255 · 10색 · 가장자리 안쪽 1점을 진한 외곽선으로. 화면 키는 그대로 84px
+const GK_ART = 21, GK_INK = [34, 22, 18];
 async function gkStrip(name) {
   const src = await raw(join(V, `golden-knight-${name}.png`)), n = 6, fw = src.w / n;
   return Array.from({ length: n }, (_, i) => crop(src, i * fw, 0, fw, src.h));
@@ -89,9 +90,15 @@ async function gkStrip(name) {
 function legCenter(r) { let s = 0, n = 0; for (let y = Math.floor(r.h * 0.7); y < r.h; y += 1) for (let x = 0; x < r.w; x += 1) { const a = r.data[(y * r.w + x) * 4 + 3]; if (a > 128) { s += x; n += 1; } } return n ? s / n : r.w / 2; }
 async function pixelize(hi, ax) {
   const k = GK_ART / hi.h, w = Math.max(1, Math.round(hi.w * k));
-  const small = await raw(await sharp(await png(hi)).resize(w, GK_ART, { kernel: "lanczos3" }).png().toBuffer());
-  for (let i = 3; i < small.data.length; i += 4) small.data[i] = small.data[i] >= 110 ? 255 : 0;
-  return { img: small, ax: ax * k, fy: GK_ART, k: 1 };
+  const a = await raw(await sharp(await png(hi)).resize(w, GK_ART, { kernel: "mitchell" }).modulate({ brightness: 1.12, saturation: 1.3 }).linear(1.25, -28).png().toBuffer());   // 줄이면 금빛이 올리브색으로 탁해진다 — 밝기 · 채도 · 대비를 올린 뒤 색을 줄인다
+  for (let i = 3; i < a.data.length; i += 4) a.data[i] = a.data[i] >= 120 ? 255 : 0;
+  const small = await raw(await sharp(await png(a)).png({ palette: true, colours: 10, dither: 0, effort: 10 }).toBuffer());
+  // 알파 경계(위 · 아래 · 옆이 빈 칸)인 안쪽 점 → 진한 외곽선(다른 주인공처럼 1점 테두리, 몸집은 그대로)
+  const op = (x, y) => x >= 0 && y >= 0 && x < small.w && y < small.h && small.data[(y * small.w + x) * 4 + 3] > 0;
+  const edge = [];
+  for (let y = 0; y < small.h; y += 1) for (let x = 0; x < small.w; x += 1) if (op(x, y) && (!op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1))) edge.push((y * small.w + x) * 4);
+  for (const i of edge) { const l = small.data[i] * 0.3 + small.data[i + 1] * 0.59 + small.data[i + 2] * 0.11; if (l > 70) small.data.set(GK_INK, i); }
+  return { img: small, ax: ax * k, fy: GK_ART };
 }
 /** 공격 — 칼 든 대기 첫 칸을 발 기준으로 뒤로 젖혔다 앞으로 기울이며 내딛는다(원본에 공격 동작이 없다) */
 async function gkAttack(base, ax) {

@@ -17,6 +17,8 @@ import { Dots } from "./retro/dots.mjs";
 import { JOBS, figure } from "./retro/figures.mjs";
 import { HH, HW, fineFigure } from "./retro/hero.mjs";
 import { gateChibi, groundChibiSvg, renderSvg, sceneryChibiSvg } from "./retro/bg-chibi.mjs";
+import { groundVendor, skyVendor } from "./retro/bg-vendor.mjs";
+import { contentSpriteVendor, iconVendor, skillVendorPngs } from "./retro/icons-vendor.mjs";
 import { ICON_FILES } from "./retro/icons.mjs";
 import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
@@ -50,7 +52,7 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai(DezrasDragons) · Golden Knight(Flixberry Entertainment), 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "산골 도트", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai(DezrasDragons) · Golden Knight(Flixberry Entertainment) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: Object.fromEntries(Object.entries(JOBS).map(([k, v]) => [k, v.name])), texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
@@ -104,7 +106,8 @@ for (const f of ids("titans/fx")) {
 // ── 바닥 · 배경 ──
 // 2026-12-08 3판: 하늘 · 바닥 = 동료와 같은 굵은 외곽선 2D(bg-chibi.mjs, 원래 구도 × 4)
 const saveBuf = async (buf, to) => { mkdirSync(dirname(join(OUT, to)), { recursive: true }); writeFileSync(join(OUT, to), buf); return to; };
-for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await saveBuf(await renderSvg(groundChibiSvg(id)), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await saveBuf(await renderSvg(sceneryChibiSvg(id)), "tiles/" + id + ".webp"); }
+// 2026-12-09 4판: 받은 도트 맵이 있는 지역은 그 맵(bg-vendor.mjs — 지평선 위 장면 + 바닥 길 띠 외곽선), 없으면 3판
+for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await saveBuf((await groundVendor(id)) ?? (await renderSvg(groundChibiSvg(id))), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await saveBuf((await skyVendor(id)) ?? (await renderSvg(sceneryChibiSvg(id))), "tiles/" + id + ".webp"); }
 
 // ── 낱장: 아이콘 · 장비 · 성문 방어 · 비트 배경 ── 확장자는 그대로 둔다(파일 이름으로 무기 단계를 고르는 코드가 있다)
 async function flat(path, to, w, h, colours, hard) {
@@ -133,8 +136,11 @@ for (const [n, id] of [[1, "meadow"], [5, "forest"], [3, "ruins"], [2, "volcano"
 const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await sharp(d.d, { raw: { width: d.w, height: d.h, channels: 4 } }).png().toFile(join(OUT, to)); m.files[path] = to; };
 // 2026-12-07 3판: 아이콘 = 굵은 외곽선 2D(icons-chibi.mjs, 같은 디자인) — 재화/메뉴 · 스킬 · 유물 · 콘텐츠 판
 const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };
-for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg(svgPng(iconSvg(id)), path);
-for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(svgPng(svg), path);
+// 2026-12-09 4판: 재화 · 메뉴 · 콘텐츠 판 = 7Soul1 496 도트(icons-vendor.mjs), 없으면 3판
+for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg((await iconVendor(id)) ?? svgPng(iconSvg(id)), path);
+// 2026-12-09 4판: 스킬 = Ninja Adventure 스킬 아이콘(icons-vendor.mjs), 없는 칸만 3판
+const skillV = skillVendorPngs();
+for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(skillV[path] ?? svgPng(svg), path);
 // 2026-12-07 3판: 모험 카드 = 굵은 외곽선 2D(cards-chibi.mjs)
 for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true }); await cardPng(id).toFile(join(OUT, "cards/" + id + ".webp")); m.files["ui/content-cards/" + id + ".webp"] = "cards/" + id + ".webp"; }
 // 동료 74(겉모습 포함) · 유물 · 주민 · 무기 여섯 등급(gN 은 이 팩에만 있는 경로 — titans/weapons.ts 가 있는지 묻고 쓴다) · 대장간 검 열여섯 단계
@@ -149,7 +155,7 @@ const gear = async (svg, path) => { const to = "gear/" + path.split("/").slice(-
 for (const k of WEAPONS) { const w = k === "sword" ? "weapon" : k; for (let g = 0; g < 6; g += 1) { await gear(heldSvg(k, g), "titans/gear/" + w + "-g" + g + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-g" + g + ".png"); } for (const [n, g] of [[1, 0], [2, 2], [3, 4]]) { await gear(heldSvg(k, g), "titans/gear/" + w + "-" + n + ".png"); await gear(badgeSvg(k, g), "titans/gear/icon/" + k + "-" + n + ".png"); } }
 const STEP = [0, 3, 6, 9, 12, 14, 16];
 for (let lv = 0; lv < 16; lv += 1) { const g = STEP.findIndex((t, i) => lv >= t && lv < STEP[i + 1]); await gear(forgeSvg(g, lv - STEP[g]), "forge/swords/s" + String(lv).padStart(2, "0") + ".png"); }
-await pngSvg(await contentSpriteChibi(), "ui/content-icons/content-sprite-v1.png");
+await pngSvg((await contentSpriteVendor()) ?? (await contentSpriteChibi()), "ui/content-icons/content-sprite-v1.png");
 for (const [k, v] of Object.entries(FRAMES)) { const to = join(OUT, "ui", k + ".png"); mkdirSync(dirname(to), { recursive: true }); await sharp(frame(v).d, { raw: { width: 12, height: 12, channels: 4 } }).png().toFile(to); }
 
 // 새 그림으로 덮여 아무도 안 쓰는 파일은 지운다(ui/ 테두리는 CSS 가 직접 쓴다)
