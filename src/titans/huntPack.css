@@ -1,0 +1,19 @@
+/* 몬스터 무리 (2026-12-10, 사용자: "몬스터도 꼭 한 마리만 나올 필요 없음") — TitansGame 의 .hunt-pack-mate.
+ * 앞 몬스터(.titans-monster)와 같은 깊이 띠 · 같은 걸음으로 오른쪽 밖에서 걸어 들어와 앞 몬스터 뒤(위 · 옆)에 선다. 그림만 — 맞는 건 앞 몬스터.
+ * .titans-monster 와 다른 이름인 이유: 동료 돌진 · 펫 · 검사 스크립트가 querySelector(".titans-monster") 로 앞 몬스터 하나를 찾는다 */
+.titans-field .hunt-pack-mate {
+  /* 자리 = 앞 몬스터 기준, 몬스터 크기 배수(전장 높이 %로 두면 세로로 긴 모바일 전장에서 풀밭까지 올라갔다) */
+  --pm-dx: .4; --pm-dy: .3; --pm-s: .8;
+  position: absolute; z-index: 3; pointer-events: none;
+  right: -40%; bottom: calc(22% + var(--lane-r, 0%) + var(--monster-size, 112px) * var(--pm-dy));
+  scale: calc(var(--pm-s) * min(1, 1 - var(--lane-rn, 0) / 60)); transform-origin: 50% 100%;
+}
+.titans-field .hunt-pack-mate.mate-1 { --pm-dx: -.1; --pm-dy: .6; --pm-s: .72; z-index: 2; }   /* 왼쪽 앞은 근접 동료가 달려드는 자리라 비우고 뒤(위)로 — 모바일 전장은 앞 몬스터가 오른쪽 끝이라 옆으로 벌릴 틈이 없다 */
+.titans-field .hunt-pack-mate.is-engaged { right: calc(var(--monster-meet-right, 8%) + var(--monster-size, 112px) * var(--pm-dx)); transition: right var(--encounter-duration, 1.25s) linear, opacity .4s ease .3s, translate .4s ease .3s; }
+.titans-field .hunt-pack-mate.is-approaching .titan-monster-art { animation: formation-walk .28s ease-in-out infinite alternate; }
+.titans-field .hunt-pack-mate::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 9%; z-index: -1; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(18, 8, 2, .55), rgba(18, 8, 2, .28) 50%, transparent 70%); }
+/* 쓰러짐 — 처치 칸을 잠깐 보이고 흐려지며 가라앉는다 */
+.titans-field .hunt-pack-mate.is-down { opacity: 0; translate: 0 8px; }
+/* 대열이 빠져나갈 때(스테이지 전환) · 대장전엔 없다 */
+.titans-field.boss .hunt-pack-mate { display: none; }
+@media (prefers-reduced-motion: reduce) { .titans-field .hunt-pack-mate .titan-monster-art { animation: none !important; } }

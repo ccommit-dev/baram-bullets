@@ -185,6 +185,7 @@ import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 —
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
 import "./ui/powerDelta.css";   // 2026-12-07 전투력 A → B 알림
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
+import "./titans/huntPack.css";   // 2026-12-10 몬스터 무리(함께 나온 몬스터)
 import "./ui/equipRider.css";   // 2026-12-07 장비창 인형 탄 모습
 import "./ui/huntCombo.css";   // 2026-12-07 사냥터 탭 연타
 import "./ui/simplify.css";   // 2026-12-07 단순화 층 — 모든 화면 CSS 맨 뒤
@@ -687,6 +688,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // monsterIn — 몬스터가 오른쪽에서 걸어 들어오는 것(대열과 같은 때)
   const [partyApproach, setPartyApproach] = useState(false);
   const [monsterIn, setMonsterIn] = useState(false);
+  /** 몬스터 무리 (2026-12-10, 사용자: "몬스터도 꼭 한 마리만 나올 필요 없음") — 앞 몬스터와 함께 나온 뒤쪽 몬스터들. seq 는 만남마다(spawn) 1씩 */
+  const [pack, setPack] = useState<{ seq: number; kinds: TitanMonsterKind[] }>({ seq: 0, kinds: [] });
   const spawnedOnceRef = useRef(false);
   // seq — 만남(몬스터 등장)마다 1씩. 동료가 걸어 들어갈 높이를 만남마다 새로 뽑는다 (SpriteArt allyStageJitter)
   // laneL · laneR — 만남 깊이(전장 높이 %, 왼쪽 −16~6 · 오른쪽 −7~9, lanePair). 왼쪽 무리(주인공 · 원거리 동료)와 오른쪽 무리(몬스터 · 근접 동료)가 따로 (2026-10-20, 사용자: "몬스터 y 고정" → "더 넓게 분산")
@@ -1156,6 +1159,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setMonsterIn(false);
     if (relocate) setFormationEngaged(false);
     const rolledKind = monsterKind(stage, asBoss, isChest, nextWave);
+    // 무리 — 일반 몬스터는 1~3마리가 함께 나온다(혼자 40% · 둘 40% · 셋 20%). 체력 · 보상 · 처치 수는 한 마리일 때 그대로이고 그 체력을 나눠 진다:
+    // 체력이 1/N 씩 줄 때마다 뒤에 선 몬스터가 하나씩 쓰러지고 마지막에 앞 몬스터. 대장 · 황금 · 특수 대결 · 1층은 혼자
+    const mates = asBoss || isChest || special || stage < 2 ? 0 : ((r) => (r < 0.4 ? 0 : r < 0.8 ? 1 : 2))(Math.random());
+    setPack((p) => ({ seq: p.seq + 1, kinds: Array.from({ length: mates }, (_, i) => monsterKind(stage, false, false, nextWave + 3 + i * 2)) }));
     const speedBase = rolledKind === "wolf" ? 820 : rolledKind === "slime" ? 1180 : rolledKind === "ogre" ? 1550 : rolledKind === "dragon" ? 1080 : asBoss ? 1500 : 1250;
     // 걷는 속도 (2026-10-20, 사용자: "걷는 속도도 항상 같지 않게") — 종별 기준에 만남마다 0.7~1.3배(예전 0.88~1.12 는 늘 같아 보였다)
     // 스테이지 등장 걷기를 느려 '보이게' (2026-11-19 사용자: "스테이지 걸어오는 속도를 조금 늦춰줘" · 2026-11-20 고침).
@@ -4116,14 +4123,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     startBossRound();
   };
   // 대장이 기다리면 저절로 도전한다 — 처음엔 2.5초 뒤(검사 · 손으로 누를 틈), 진 뒤엔 전투력 +10% 또는 60초. 특수 대결 중 · 3택이 떠 있으면 기다린다
+  // 시계는 대장 대기가 켜진 때부터 잰다 (2026-12-10, 사용자: "스킵을 안 하면 다음 스테이지나 보스 안 나온다") — 예전엔 battlePhase · powerNow 가 바뀔 때마다
+  // 타이머를 새로 걸었는데, 대기 중에도 일반 몬스터를 잡으면 monster-death 로 바뀌어 2.5초가 처음부터 다시 셌다. 강해서 2.5초 안에 잡으면 대장이 영영 안 왔다
+  const bossReadyAtRef = useRef(0);
+  useEffect(() => { if (bossReady) bossReadyAtRef.current = Date.now(); }, [bossReady]);
   useEffect(() => {
-    if (!bossReady || boss || battlePhase !== "combat" || bossPick || specialFight) return;
-    const f = autoBossFailRef.current;
-    const wait = !f ? 2500 : powerNow >= f.power * 1.1 ? 1200 : Math.max(800, f.at + 60_000 - Date.now());
-    const t = window.setTimeout(() => { if (battlePhaseRef.current === "combat") tryBossChallenge(); }, wait);
-    return () => window.clearTimeout(t);
+    if (!bossReady || boss || bossPick || specialFight) return;
+    const iv = window.setInterval(() => {
+      if (battlePhaseRef.current !== "combat") return;
+      const f = autoBossFailRef.current, now = Date.now(), since = now - bossReadyAtRef.current;
+      if (!f ? since < 2500 : powerNowRef.current >= f.power * 1.1 ? since < 1200 : now < f.at + 60_000) return;
+      window.clearInterval(iv);
+      tryBossChallenge();
+    }, 200);
+    return () => window.clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bossReady, boss, battlePhase, bossPick, specialFight, powerNow]);
+  }, [bossReady, boss, bossPick, specialFight]);
   // 3택은 10초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게(2026-12-09: 3초 → 10초, 남은 초를 막대 · 숫자로)
   useEffect(() => {
     if (!bossPick) return;
@@ -4904,6 +4919,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {monsterAction === "prepare" && <i className="monster-telegraph" aria-hidden="true" />}
           {monsterAction === "attack" && <i className="monster-attack-fx" aria-hidden="true" />}
         </div>
+        {/* 몬스터 무리 — 앞 몬스터(위 .titans-monster) 뒤에 선다. 맞는 건 앞 몬스터 하나(체력 막대 · 동료 돌진 · 스킬 모두 그쪽)이고, 체력이 1/N 씩 줄 때마다 뒤에서부터 쓰러진다 */}
+        {pack.kinds.map((mk, i) => {
+          // 앞 몬스터가 쓰러지면 남은 무리도 같이 — 처치 길은 hp 를 0 으로 내리지 않고 바로 monster-death 로 넘어간다(한 방에 잡으면 뒤 몬스터가 선 채 남았다)
+          const down = battlePhase === "monster-death" || battlePhase === "stage-clear" || battlePhase === "stage-exit" || hp <= maxHp * (1 - (i + 1) / (pack.kinds.length + 1));
+          return (
+            <div key={`${pack.seq}-${i}`} className={`hunt-pack-mate mate-${i} kind-${mk} ${monsterIn ? "is-engaged" : ""} ${monsterIn && !formationReady ? "is-approaching" : ""} ${down ? "is-down" : ""}`} aria-hidden="true">
+              <MonsterArt kind={mk} area={faceArea} boss={false} stage={faceStage} state={down ? "defeat" : "idle"} />
+            </div>
+          );
+        })}
 
         {(battlePhase === "stage-clear" || battlePhase === "stage-exit") && (
           <div className="titans-clear-banner">{specialBanner ?? "STAGE CLEAR"}</div>

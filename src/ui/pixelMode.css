@@ -66,3 +66,6 @@ html.skin-pixelated .titans-fx.titans-fx-burst, html.skin-pixelated .skill-shot.
 /* 상점 상품 아이콘(팩 36점 그림)이 46px 로 매끈하게 늘어나 흐렸다 — 도트 팩에선 가장 가까운 점으로 */
 html.skin-pixelated.skin-ui-dot #root img.product-icon, html.skin-pixelated.skin-ui-dot #root .product-icon img { image-rendering: pixelated; }   /* dotUi.css 의 작은 재화 아이콘 auto(줄이는 자리)보다 앞서게 #root */
 html.skin-pixelated .perk-overlay .perk-icon img { image-rendering: pixelated; }   /* 성문 방어 무기 업그레이드 카드 — 36점 아이콘이 56px 로 흐리게 늘어났다 */
+/* 주인공 = 동료 크기 (2026-12-10, 사용자: "캐릭터 조금 더 줄여 주고 동료 사이즈로") — 도트 팩 주인공 시트는 칸 76 · 한 점 4, 동료 시트는 칸 80 · 한 점 2라
+   같은 --hero-size 에서 주인공 점이 1.3배 컸다(375px 실측 한 점 4.0 대 3.07px). 동료 그림 상자(동료 크기 × 1.45)와 한 점이 같아지는 폭 = 동료 크기 × 0.69 */
+html.skin-pixelated .titans-layer:not(.is-management-page) > .titans-field { --hero-size: calc(var(--ally-size, 84px) * .69) !important; }
