@@ -33,7 +33,7 @@ export function GameGuide({ onClose }: { onClose: () => void }) {
     <div className="game-guide-modal" role="dialog" aria-modal="true" aria-label="게임 가이드">
       <div className="game-guide-card">
         <small className="game-guide-kicker">처음 오셨나요?</small>
-        <b className="game-guide-title">비버 키우기 진행법</b>
+        <b className="game-guide-title">동전 한 닢 영웅들 진행법</b>
         <ol className="game-guide-steps">
           {STEPS.map((s, i) => (
             <li key={s.title}>
