@@ -31,6 +31,13 @@
 | Troll [Animated] - Classic Hero Edit (동료 오우거 몸) | Umz | CC0 | https://opengameart.org/content/troll-animated-classic-hero-edit |
 | Rabbit - Surge [Animated] (동료 토끼 몸) | DezrasDragons | CC BY 3.0 | https://opengameart.org/content/rabbit-surge-animated |
 | Frog [Classic Hero] (동료 개구리 몸) | xxgicoxx | CC0 | https://opengameart.org/content/frog-classic-hero |
+| Aki [Animated] - Classic Hero Edit (마을 주민 떠돌이 대장장이) | Umz | CC0 | https://opengameart.org/content/aki-animated-classic-hero-edit |
+| Chef [Animated] - Classic Hero Edit (마을 주민 주막 요리사) | Umz | CC0 | https://opengameart.org/content/chef-animated-classic-hero-edit |
+| Green Cap Character (Classic Hero Edit) (마을 주민 심부름꾼 소년) | isaiah658 | CC0 | https://opengameart.org/content/green-cap-character-classic-hero-edit |
+| Mrs. Man (마을 주민 이야기꾼 소녀) | knekko | CC0 | https://opengameart.org/content/mrs-man |
+| Gentleman Spy [Animated] (마을 주민 유물 감정사) | DezrasDragons | CC0 | https://opengameart.org/content/gentleman-spy-animated |
+| Soldier [Animated] - Classic Hero Edit (마을 주민 성문 파수병) | Umz | CC0 | https://opengameart.org/content/soldier-animated-classic-hero-edit |
+| Gremlin [Animated] - Classic Hero Edit (원정 비밀 상인) | Umz | CC0 | https://opengameart.org/content/gremlin-animated-classic-hero-edit |
 | Mechanic [Animated] (동료 정비공 몸) | DezrasDragons | CC0 | https://opengameart.org/content/mechanic-animated |
 | Guy In Yellow [Animated] - Classic Hero Edit (동료 노란 옷 모험가 몸) | Umz | CC0 | https://opengameart.org/content/guy-in-yellow-animated-classic-hero-edit |
 | Plucky Girl Adventuror [Animated] (동료 모험가 소녀 몸) | Disthron | CC0 | https://opengameart.org/content/plucky-girl-adventuror-animated |

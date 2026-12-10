@@ -42,6 +42,13 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Red Demons [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/red-demons-animated-classic-hero-edit", use: "산골 도트 팩 동료 꼬마 악마 · 삼지창 도깨비 몸 — 감자 · 플린트 · 리바이어선 · 나나 · 페블, 같은 몸은 색으로 나눔 (CC0)" },
   { title: "Ninja [Animated] (black, 32x32)", author: "morgan3d", url: "https://opengameart.org/content/ninja-animated-0", use: "산골 도트 팩 동료 붉은 띠 닌자 몸 — 호크 · 게일, 같은 몸은 색으로 나눔 (CC0)" },
   { title: "Dwarf Man", author: "bleddyuffles", url: "https://opengameart.org/content/dwarf-man", use: "산골 도트 팩 동료 드워프 몸 — 앤빌 · 버치 · 모스(수염 · 옷 색 바꿈), 같은 몸은 색으로 나눔 (CC BY 3.0)" },
+  { title: "Aki [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/aki-animated-classic-hero-edit", use: "산골 도트 팩 마을 주민 — 떠돌이 대장장이 (CC0)" },
+  { title: "Chef [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/chef-animated-classic-hero-edit", use: "산골 도트 팩 마을 주민 — 주막 요리사 (CC0)" },
+  { title: "Green Cap Character (Classic Hero Edit)", author: "isaiah658", url: "https://opengameart.org/content/green-cap-character-classic-hero-edit", use: "산골 도트 팩 마을 주민 — 심부름꾼 소년 (CC0)" },
+  { title: "Mrs. Man", author: "knekko", url: "https://opengameart.org/content/mrs-man", use: "산골 도트 팩 마을 주민 — 이야기꾼 소녀 (CC0)" },
+  { title: "Gentleman Spy [Animated]", author: "DezrasDragons", url: "https://opengameart.org/content/gentleman-spy-animated", use: "산골 도트 팩 마을 주민 — 유물 감정사 (CC0)" },
+  { title: "Soldier [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/soldier-animated-classic-hero-edit", use: "산골 도트 팩 마을 주민 — 성문 파수병 (CC0)" },
+  { title: "Gremlin [Animated] - Classic Hero Edit", author: "Umz", url: "https://opengameart.org/content/gremlin-animated-classic-hero-edit", use: "산골 도트 팩 원정 비밀 상인 (CC0)" },
   // 산골 도트 팩 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정") — 39종은 받은 도트, 나머지는 우리 그림을 같은 40칸 도트로. scripts/retro/relics-pixel.mjs
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 37종 · 재화 · 메뉴 아이콘 (CC0)" },
   { title: "Resurrect 64 palette", author: "Kerrie Lake", url: "https://lospec.com/palette-list/resurrect-64", use: "산골 도트 팩 유물 · 아이콘 색 맞춤 팔레트(scripts/retro/icon-style.mjs) — 색 64개 목록만 씀" },

@@ -1,4 +1,4 @@
-# 받은 도트 — 몬스터(scripts/retro/vendor-monsters.mjs) · 주인공(scripts/retro/hero-ext.mjs) · 유물(scripts/retro/relics-pixel.mjs)
+# 받은 도트 — 몬스터(scripts/retro/vendor-monsters.mjs) · 주인공(scripts/retro/hero-ext.mjs) · 유물(scripts/retro/relics-pixel.mjs) · 마을 주민(scripts/retro/npc-vendor.mjs)
 
 | 폴더 | 묶음 | 작가 | 라이선스 |
 |---|---|---|---|
@@ -10,6 +10,7 @@
 | `allies/` | [Classic Pirate Captain](https://opengameart.org/content/classic-pirate-captain-animated) · [Mechanic](https://opengameart.org/content/mechanic-animated) | DezrasDragons | CC0 (동료) |
 | `allies/` | [Troll - Classic Hero Edit](https://opengameart.org/content/troll-animated-classic-hero-edit) · [Guy In Yellow - Classic Hero Edit](https://opengameart.org/content/guy-in-yellow-animated-classic-hero-edit) | Umz | CC0 (동료) |
 | `allies/` | [Frog [Classic Hero]](https://opengameart.org/content/frog-classic-hero) | xxgicoxx | CC0 (동료) |
+| `npcs/` | [Aki [Animated] - Classic Hero Edit](https://opengameart.org/content/aki-animated-classic-hero-edit) (Umz) · [Chef [Animated] - Classic Hero Edit](https://opengameart.org/content/chef-animated-classic-hero-edit) (Umz) · [Green Cap Character (Classic Hero Edit)](https://opengameart.org/content/green-cap-character-classic-hero-edit) (isaiah658) · [Mrs. Man](https://opengameart.org/content/mrs-man) (knekko) · [Gentleman Spy [Animated]](https://opengameart.org/content/gentleman-spy-animated) (DezrasDragons) · [Soldier [Animated] - Classic Hero Edit](https://opengameart.org/content/soldier-animated-classic-hero-edit) (Umz) · [Gremlin [Animated] - Classic Hero Edit](https://opengameart.org/content/gremlin-animated-classic-hero-edit) (Umz) | Umz · isaiah658 · knekko · DezrasDragons | CC0 (마을 주민 6 · 비밀 상인, 2026-12-10) |
 | `allies/rabbit-surge.png` | [Rabbit - Surge](https://opengameart.org/content/rabbit-surge-animated) | DezrasDragons | CC BY 3.0 (표기 필수, 동료) |
 | `allies/` | [Plucky Girl Adventuror](https://opengameart.org/content/plucky-girl-adventuror-animated) · [Cannon Guy](https://opengameart.org/content/musketeer-officer-caonnon-animated) · [Skeleton Guy](https://opengameart.org/content/skeleton-guy-animated) · [Burning Man](https://opengameart.org/content/burning-man-animated) | Disthron | CC0 (girl · cannon · skeleton · burning-man) |
 | `allies/` | [Red Demons - Classic Hero Edit](https://opengameart.org/content/red-demons-animated-classic-hero-edit) | Umz | CC0 (demon-red · demon-trident) |

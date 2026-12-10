@@ -9,13 +9,14 @@ import "./villageNpcs.css";
 
 export type NpcGo = "forge" | "shop" | "quest" | "skills" | "relic" | "dodge";
 type NpcId = "badger" | "otter" | "hog" | "crane" | "mole" | "frog";
+/** 2026-12-10 4판: 생김새 = 동료와 같은 Classic Hero 계열 받은 도트(scripts/retro/npc-vendor.mjs). id 는 팩 manifest 호환으로 3판 이름 그대로 */
 const NPC: Record<NpcId, { name: string; go: NpcGo; label: string; lines: string[] }> = {
-  badger: { name: "오소리 대장장이", go: "forge", label: "대장간 가기", lines: ["불이 딱 좋아! 무기 좀 보여 줘.", "다음 모습이 궁금하지 않아? 두드려 보자고."] },
-  otter: { name: "수달 뱃사공", go: "shop", label: "상점 가기", lines: ["강 건너에서 좋은 물건을 싣고 왔어.", "빈손으로 가긴 아쉽잖아?"] },
-  hog: { name: "고슴도치 약초꾼", go: "quest", label: "퀘스트 보기", lines: ["손이 모자라! 조금만 도와줄래?", "나뭇가지도 모이면 금이 된단다."] },
-  crane: { name: "두루미 이야기꾼", go: "skills", label: "스킬 보기", lines: ["옛 둑지기의 기술을 들려줄까?", "이야기 하나에 기술 하나, 어때."] },
-  mole: { name: "두더지 등지기", go: "relic", label: "유물 보기", lines: ["땅속에서 반짝이는 걸 봤어.", "등불 아래서 보면 더 예뻐."] },
-  frog: { name: "개구리 문지기", go: "dodge", label: "성문 방어 가기", lines: ["개굴! 성문이 시끄러워.", "같이 문을 지켜 주면 든든하겠어."] },
+  badger: { name: "떠돌이 대장장이", go: "forge", label: "대장간 가기", lines: ["불이 딱 좋아! 무기 좀 보여 줘.", "다음 모습이 궁금하지 않아? 두드려 보자고."] },
+  otter: { name: "주막 요리사", go: "shop", label: "상점 가기", lines: ["국밥 끓는 동안 물건 좀 보고 가.", "빈손으로 가긴 아쉽잖아?"] },
+  hog: { name: "심부름꾼 소년", go: "quest", label: "퀘스트 보기", lines: ["손이 모자라요! 조금만 도와줄래요?", "심부름도 모이면 금이 된대요."] },
+  crane: { name: "이야기꾼 소녀", go: "skills", label: "스킬 보기", lines: ["옛 둑지기의 기술을 들려줄까?", "이야기 하나에 기술 하나, 어때?"] },
+  mole: { name: "유물 감정사", go: "relic", label: "유물 보기", lines: ["흠, 땅속에서 나온 물건이군요.", "제대로 닦으면 값이 달라집니다."] },
+  frog: { name: "성문 파수병", go: "dodge", label: "성문 방어 가기", lines: ["성문 밖이 시끄럽다!", "같이 문을 지켜 주면 든든하겠어."] },
 };
 /** 지역마다 셋 — [주민, 배경 점 x(가운데 88), 발 y, 왼쪽을 보나] */
 const PLACES: Record<string, [NpcId, number, number, boolean][]> = {
