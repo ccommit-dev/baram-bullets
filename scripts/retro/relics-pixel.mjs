@@ -29,29 +29,37 @@ export const RELIC_VENDOR = {
 const up = (raw) => sharp(raw, { raw: { width: N, height: N, channels: 4 } }).resize(N * K, N * K, { kernel: "nearest" }).png();
 
 /** 투명 40칸에 그림(raw w × h)을 가운데 놓고 문법 맞추기 */
-async function place(buf, w, h, opt) {
+async function styled(buf, w, h, opt) {
   const raw = await sharp({ create: { width: N, height: N, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: buf, raw: { width: w, height: h, channels: 4 }, left: Math.floor((N - w) / 2), top: Math.floor((N - h) / 2) }]).raw().toBuffer();
-  return up(styleRaw(raw, N, N, opt));
+  return styleRaw(raw, N, N, opt);
 }
-/** 받은 시트에서 한 칸 → 알파 상자로 다듬어 긴 변 32점으로(최근접) */
+/** 문법을 거친 그림의 긴 변(그림자 빼고 — 그림자는 알파 110, 그림 · 외곽선은 255) */
+const artSide = (px) => { const b = alphaBox(px, N, N, 255); return b ? Math.max(b[2] - b[0], b[3] - b[1]) + 1 : 0; };
+/** 다듬은 원본(src, sw × sh) → 긴 변 L 점으로 뽑아 문법을 거친다. 알파 110 · 점 지우기로 흐린 가장자리 · 가는 끝이 빠져
+ *  1~3점 작아지면(뿔피리 · 결정 나무 · 세계수 씨앗 …) L 을 1점씩 키운다 — 받은 그림 · 우리 그림 모두 그림자 뺀 긴 변이 32점 */
+async function fit(src, sw, sh, kernel, minSpeck = 0) {
+  for (let L = ART; ; L += 1) {
+    const f = L / Math.max(sw, sh), w = Math.max(1, Math.round(sw * f)), h = Math.max(1, Math.round(sh * f));
+    const small = await sharp(src, { raw: { width: sw, height: sh, channels: 4 } }).resize(w, h, { kernel }).raw().toBuffer();
+    // 반짝이 점을 지운 뒤에 잰다(점이 상자를 넓혀 32점인 척하지 않게) — 점 문턱도 넓이만큼(L²) 같이 키운다
+    const px = await styled(small, w, h, { minSpeck: Math.round(minSpeck * (L / ART) ** 2) });
+    if (artSide(px) >= ART || L >= N - 2) return up(px);
+  }
+}
+/** 받은 시트에서 한 칸 → 알파 상자로 다듬어 최근접으로(lanczos 는 방패 같은 면에 분홍 · 파랑 점이 낀다) */
 async function vendorIcon([x, y, w, h]) {
   const raw = await sharp(SHEET).extract({ left: x, top: y, width: w, height: h }).ensureAlpha().raw().toBuffer();
   const b = alphaBox(raw, w, h, 110) ?? [0, 0, w - 1, h - 1];
   const tw = b[2] - b[0] + 1, th = b[3] - b[1] + 1;
-  const f = ART / Math.max(tw, th), rw = Math.max(1, Math.round(tw * f)), rh = Math.max(1, Math.round(th * f));
-  const cut = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).extract({ left: b[0], top: b[1], width: tw, height: th })
-    .resize(rw, rh, { kernel: "nearest" }).raw().toBuffer();
-  return place(cut, rw, rh);
+  const cut = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).extract({ left: b[0], top: b[1], width: tw, height: th }).raw().toBuffer();
+  return fit(cut, tw, th, "nearest");
 }
-/** 우리 그림 → 긴 변 32점으로 바로 줄여 그린다(40 으로 줄인 뒤 다시 줄이지 않는다) */
+/** 우리 그림 → 큰 SVG 렌더에서 바로 긴 변 32점으로(40 으로 줄인 뒤 다시 줄이지 않는다) */
 async function pixelize(id) {
   const big = await svgPng(relicSvg(id)).toBuffer();
-  const t = await sharp(big).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
-  const { width: bw, height: bh } = t.info, f = ART / Math.max(bw, bh);
-  const w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
-  const small = await sharp(t.data).resize(w, h, { kernel: "lanczos3" }).ensureAlpha().raw().toBuffer();
-  return place(small, w, h, { minSpeck: 16 });   // 둘레 반짝이 점은 지운다(빛은 화면 연출이 맡는다)
+  const t = await sharp(big).trim({ threshold: 1 }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return fit(t.data, t.info.width, t.info.height, "lanczos3", 16);   // 둘레 반짝이 점은 지운다(빛은 화면 연출이 맡는다)
 }
 /** 유물 한 장(sharp) — 받은 그림이 있으면 그것, 없으면 우리 그림 도트화 */
 export const relicPixel = (id) => (RELIC_VENDOR[id] ? vendorIcon(RELIC_VENDOR[id]) : pixelize(id));
