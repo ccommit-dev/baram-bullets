@@ -85,7 +85,8 @@ for (const id of folders) {
     for (const [gp, src] of Object.entries(m.files ?? {})) {
       if (!safeRel(gp) || !safeRel(src)) { errs.push(`files.${gp}`); continue; }
       if (!existsSync(join(dir, src))) missing.push(`files.${gp} → ${src}`);
-      if (!existsSync(join(PUB, gp)) && !/^titans\/gear\/(icon\/)?\w+-g[0-5]\.png$/.test(gp) /* 무기 등급 — 팩에만 있는 경로 */) unknown.push(`files.${gp}(게임에 없는 경로)`);
+      if (!existsSync(join(PUB, gp)) && !/^titans\/gear\/(icon\/)?\w+-g[0-5]\.png$/.test(gp) /* 무기 등급 — 팩에만 있는 경로 */
+        && !((gp.match(/^titans\/anim\/allies\/portrait\/([\w-]+)\.webp$/)?.[1] ?? "") in (m.allies ?? {})) /* 동료 초상(2026-12-10) — 팩에만 있는 경로, 같은 팩 allies 에 있는 id 만 */) unknown.push(`files.${gp}(게임에 없는 경로)`);
     }
   }
   ok(`팩 ${id}: manifest 형식`, errs.length === 0, errs.join(" · "));
