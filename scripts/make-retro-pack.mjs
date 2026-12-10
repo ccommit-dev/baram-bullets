@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { BOSSES, CAST, PET_CAST } from "./retro/creatures.mjs";
 import { Dots } from "./retro/dots.mjs";
+import { flatImage, isUiIcon, UI_ICON_COLOURS, UI_ICON_DOTS } from "./retro/flat.mjs";
 import { figure } from "./retro/figures.mjs";
 import { HH, HW, fineFigure } from "./retro/hero.mjs";
 import { gateChibi, groundChibiSvg, renderSvg, sceneryChibiSvg } from "./retro/bg-chibi.mjs";
@@ -116,25 +117,12 @@ const saveBuf = async (buf, to) => { mkdirSync(dirname(join(OUT, to)), { recursi
 for (const id of ["meadow", "forest", "ruins", "volcano", "abyss"]) { m.tiles["ground-" + id] = await saveBuf((await groundVendor(id)) ?? (await renderSvg(groundChibiSvg(id))), "tiles/ground-" + id + ".webp"); m.tiles[id] = m.tiles[id + "-sm"] = await saveBuf((await skyVendor(id)) ?? (await renderSvg(sceneryChibiSvg(id))), "tiles/" + id + ".webp"); }
 
 // ── 낱장: 아이콘 · 장비 · 성문 방어 · 비트 배경 ── 확장자는 그대로 둔다(파일 이름으로 무기 단계를 고르는 코드가 있다)
-async function flat(path, to, w, h, colours, hard) {
-  const dst = join(OUT, to); mkdirSync(dirname(dst), { recursive: true });
-  const line = hard && path.startsWith("titans/gear/");   // 무기 · 장비는 윤곽이 또렷하게 1점 외곽선(자리와 크기는 그대로)
-  const d = Buffer.from(await sharp(join(PUB, path)).ensureAlpha().resize(w, h, { fit: "fill", kernel: hard ? "lanczos3" : "cubic" }).raw().toBuffer());
-  if (hard) {
-    let sum = 0, n = 0; for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i + 3] >= 110 ? 255 : 0; if (d[i + 3]) { sum += Math.max(d[i], d[i + 1], d[i + 2]); n += 1; } }
-    const g = Math.max(1, Math.min(2.2, 128 / Math.max(1, sum / Math.max(1, n))));   // 사진 같은 어두운 장비는 작은 칸에서 검은 덩이가 된다 — 평균 밝기를 맞춘다
-    if (g > 1.05 && path.includes("/gear/")) for (let i = 0; i < d.length; i += 4) if (d[i + 3]) for (let k = 0; k < 3; k += 1) d[i + k] = Math.min(255, Math.round(d[i + k] * g + 8));
-  }
-  if (line) { const o = new Dots(w, h); o.d = d; o.outline(); }
-  const img = sharp(await sharp(d, { raw: { width: w, height: h, channels: 4 } }).png({ palette: true, colours, dither: 0, effort: 10 }).toBuffer());
-  await (path.endsWith(".png") ? img.png({ palette: true, colours, dither: 0, effort: 10 }) : img.webp({ lossless: true })).toFile(dst);
-  m.files[path] = to;
-}
+async function flat(path, to, w, h, colours, hard) { await flatImage(PUB, OUT, path, to, w, h, colours, hard); m.files[path] = to; }   // 본체는 retro/flat.mjs(부분 굽기와 같이 쓴다)
 const walk = (dir) => readdirSync(join(PUB, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(dir + "/" + e.name) : /\.(png|webp)$/.test(e.name) ? [dir + "/" + e.name] : []));
 for (const p of ["ui", "titans/gear", "titans/relics", "titans/titles", "titans/quests", "titans/quests-tile", "titans/mounts", "dodge", "forge"].flatMap(walk)) {
   const { width: W, height: H } = await sharp(join(PUB, p)).metadata(), big = Math.max(W, H);
-  const k = /^dodge\/bg\//.test(p) ? 1 / 4 : /^ui\/(bg|stage)\//.test(p) ? 1 / 5 : /^ui\/content-cards\//.test(p) ? 1 / 3 : /content-sprite/.test(p) ? 144 / 888 : /^titans\/gear\/(skins\/[\w-]+\/)?(weapon|spear|bow|staff)-\d/.test(p) ? 64 / big : Math.min(1, 36 / big);
-  await flat(p, "flat/" + p, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), /bg|stage|cards/.test(p) ? 40 : 24, !/^(ui|dodge)\/(bg|stage|content-cards)\//.test(p));
+  const k = /^dodge\/bg\//.test(p) ? 1 / 4 : /^ui\/(bg|stage)\//.test(p) ? 1 / 5 : /^ui\/content-cards\//.test(p) ? 1 / 3 : /content-sprite/.test(p) ? 144 / 888 : /^titans\/gear\/(skins\/[\w-]+\/)?(weapon|spear|bow|staff)-\d/.test(p) ? 64 / big : Math.min(1, (isUiIcon(p) ? UI_ICON_DOTS : 36) / big);
+  await flat(p, "flat/" + p, Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k)), /bg|stage|cards/.test(p) ? 40 : isUiIcon(p) ? UI_ICON_COLOURS : 24, !/^(ui|dodge)\/(bg|stage|content-cards)\//.test(p));
 }
 await flat("beat/bg/stage.webp", "flat/beat/stage.webp", 180, 123, 40, false);
 // 새로 그린 것은 줄인 그림을 덮는다 — 성문 다섯(장마다 쓰는 번호는 draw.ts STAGE_BACKGROUNDS), 재화 · 메뉴 아이콘

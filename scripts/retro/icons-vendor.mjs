@@ -47,7 +47,21 @@ async function soulIcon(id) {
   const [x, y, w, h] = ICON_VENDOR[id];
   const cut = await sharp(SOUL).extract({ left: x, top: y, width: w, height: h }).png().toBuffer();
   const raw = await sharp({ create: { width: CELL, height: CELL, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: cut, left: Math.floor((CELL - w) / 2), top: Math.floor((CELL - h) / 2) }]).raw().toBuffer();
-  return sharp(raw, { raw: { width: CELL, height: CELL, channels: 4 } }).resize(CELL * IZ, CELL * IZ, { kernel: "nearest" }).png();
+  // 2026-12-10 사용자 "아이콘 조금 더 고픽셀로": 32점 원본을 Scale2x 로 두 배 점(대각선이 매끈해진다) → × 2 최근접. 크기는 그대로 144
+  return sharp(scale2x(raw, CELL, CELL), { raw: { width: CELL * 2, height: CELL * 2, channels: 4 } }).resize(CELL * IZ, CELL * IZ, { kernel: "nearest" }).png();
+}
+/** Scale2x(EPX) — 도트 그림 전용 2배 확대. 같은 색 이웃이 이어지는 모서리만 채워 계단을 반 칸으로 줄인다 */
+export function scale2x(raw, w, h) {
+  const src = new Uint32Array(raw.buffer, raw.byteOffset, w * h), out = new Uint32Array(w * h * 4), W = w * 2;
+  const at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1), o = y * 2 * W + x * 2;
+    out[o] = C === A && C !== D && A !== B ? A : P;
+    out[o + 1] = A === B && A !== C && B !== D ? B : P;
+    out[o + W] = D === C && D !== B && C !== A ? C : P;
+    out[o + W + 1] = B === D && B !== A && D !== C ? D : P;
+  }
+  return Buffer.from(out.buffer);
 }
 /** 재화 · 메뉴 아이콘 한 장(sharp png) — 시트에 없으면 null */
 export const iconVendor = (id) => (existsSync(SOUL) && ICON_VENDOR[id] ? soulIcon(id) : null);
