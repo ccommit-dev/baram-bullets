@@ -72,6 +72,7 @@ import type { ShoulderId } from "./progression/model";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
 import { AllyArt, monsterFacesRight } from "./titans/SpriteArt";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
+import { LockIcon } from "./ui/LockIcon";
 
 type BeatUi = "menu" | "playing" | "clear" | "gameover";
 /**
@@ -1058,7 +1059,7 @@ export function BeatGame({
                           return (
                             <button key={d} type="button" className={`variant-chip ${on ? "on" : ""} ${locked ? "locked" : ""}`} disabled={locked} aria-pressed={on} title={locked ? "보통 A 이상이면 열립니다" : undefined}
                               onClick={(e) => { e.stopPropagation(); setVariants((v) => ({ ...v, [slot.track.id]: d })); }}>
-                              {locked ? "🔒 " : ""}{BEAT_DIFF_LABEL[d]}{g ? <em className={`grade grade-${g}`}>{g}</em> : null}
+                              {locked ? <><LockIcon />{" "}</> : ""}{BEAT_DIFF_LABEL[d]}{g ? <em className={`grade grade-${g}`}>{g}</em> : null}
                             </button>
                           );
                         })}

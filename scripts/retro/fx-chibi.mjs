@@ -53,11 +53,13 @@ const TIERC = { tr: ["#0c2a52", "#1f6cc0", "#3ab0f0", "#9ae4ff", "#ffffff"], tsr
 const PAL = (el) => EL[el] ?? (TIERC[el] ? TIERC[el].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]) : null);
 function specOf(id) { if (SPEC[id]) return SPEC[id]; const [k, el] = id.split("-"); return KIND[k] && PAL(el) ? [k, el] : null; }
 export const fxChibiHas = (id) => !!specOf(id);
+/** 한 칸 SVG(보기 상자 40 단위) — size 는 굽는 픽셀 크기. fx-pixel.mjs 가 작은 도트로 다시 굽는다 */
+export function fxChibiSvg(id, f, size = N * Z) { const [k, el] = specOf(id); return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${N} ${N}">${KIND[k](PAL(el), f)}</svg>`; }
 /** 띠 하나(6칸) — sharp png */
 export async function fxChibiStrip(id) {
-  const [k, el] = specOf(id), e = PAL(el), comps = [];
+  const comps = [];
   for (let f = 0; f < 6; f += 1) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${N * Z}" height="${N * Z}" viewBox="0 0 ${N} ${N}">${KIND[k](e, f)}</svg>`;
+    const svg = fxChibiSvg(id, f);
     comps.push({ input: await sharp(Buffer.from(svg)).png().toBuffer(), left: f * N * Z, top: 0 });
   }
   return sharp({ create: { width: N * Z * 6, height: N * Z, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps);

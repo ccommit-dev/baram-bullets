@@ -106,7 +106,7 @@ export function OnlineDock({ online }: { online: Online }) {
             <ol ref={logRef} className="dbo-chat">
               {s.log.map((l, i) => l.kind === "chat"
                 ? <li key={i}><time>{hhmm(l.item.at)}</time><b>{l.item.name}</b><span>{l.item.text}</span></li>
-                : <li key={i} className="dbo-feed"><time>{hhmm(l.item.at)}</time><span>📣 {l.item.text}</span></li>)}
+                : <li key={i} className="dbo-feed"><time>{hhmm(l.item.at)}</time><span>◆ {l.item.text}</span></li>)}
               {!s.log.length && <li className="dbo-empty">첫 인사를 남겨 보세요</li>}
             </ol>
             <form className="dbo-chat-form" onSubmit={submit}>

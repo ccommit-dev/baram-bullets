@@ -38,6 +38,8 @@ function frameSvg(kind, f) {
   const g = f === 1 ? `<g transform="translate(0,36) scale(1,1.03) translate(0,-36)">${out.join("")}</g>` : out.join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${40 * Z}" height="${40 * Z}" viewBox="0 0 40 40">${g}</svg>`;
 }
+/** 한 칸 SVG — npc-pixel(chibi-dots.mjs)이 40칸 도트로 다시 굽는다. 넷째 칸은 첫째 칸 */
+export const npcChibiSvg = (kind, f) => frameSvg(kind, f === 3 ? 0 : f);
 /** npcSheet 과 같은 4칸 시트(칸 160 × 160) */
 export async function npcChibiSheet(kind) {
   const C = 40 * Z, comps = [];

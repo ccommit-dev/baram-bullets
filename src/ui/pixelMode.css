@@ -50,3 +50,19 @@ html.skin-hide-hero-weapon .titans-layer:not(.is-management-page) > .titans-fiel
 /* 마이페이지 · 장비창 탄 모습도 같은 팩에선 1배 · 엉덩이 축 · 같은 점 보정(사냥터와 같은 칸 배치라 같은 값) */
 html.skin-hide-hero-weapon .character-equipment-facing.is-riding .equipped-character { scale: 1; transform-origin: 47.95% 100%; translate: calc(-.9% + var(--seat-dx, 0%) + .101 * 100% / 19) calc(-16.9% + var(--seat-dy, 0%) - .41 * 100% / 37.5); }
 html.skin-hide-hero-weapon .equip-hero .equip-rider.is-riding .equipped-character { scale: 1; transform-origin: 47.95% 100%; translate: calc(-50% - .9% + var(--seat-dx, 0%) + .101 * 100% / 19) calc(-16.9% + var(--seat-dy, 0%) - .41 * 100% / 37.5); }
+/* 2026-12-10 (사용자: "아트풍 균일하지 않은건 없는지 전반적으로 수정 검토") — CSS 로 그리던 타격 · 탄 · 서명 기술 이펙트도 도트 팩에선
+   빛 번짐(drop-shadow · 안쪽 그림자)과 부드러운 그러데이션 대신 경계가 또렷한 납작한 색 띠로. 이미지 이펙트(fx-pixel.mjs)와 같은 결 */
+html.skin-pixelated .titans-fx[class*="titans-fx-sig-"], html.skin-pixelated .titans-fx-thrust::before, html.skin-pixelated .skill-shot.shot-proj.el-arrow > i::before { filter: none; box-shadow: none; }
+html.skin-pixelated .skill-shot.shot-proj.el-arcane > i::before { filter: hue-rotate(215deg) saturate(1.7) brightness(1.1); }
+html.skin-pixelated .titans-fx.titans-fx-sig-bolt { background: radial-gradient(circle, #fff 0 22%, hsl(var(--fx-hue) 95% 68%) 22% 44%, #2a1b22 44% 50%, transparent 50%); }
+html.skin-pixelated .titans-fx.titans-fx-sig-arrow { background: linear-gradient(90deg, transparent 0 18%, hsl(var(--fx-hue) 90% 70%) 18% 74%, #fff 74% 92%, transparent 92%); }
+html.skin-pixelated .titans-fx-sig-quake { background: none; }
+html.skin-pixelated .titans-fx-thrust::before { background: linear-gradient(90deg, transparent 0 14%, #9adcf8 14% 58%, #fff 58%); }
+html.skin-pixelated .titans-fx-thrust::after { background: radial-gradient(circle, #fff 0 30%, #7dd3fc 30% 50%, transparent 50%); }
+html.skin-pixelated .ally-attack-fx.ranged { border-radius: 0; background: linear-gradient(90deg, #f8fafc 0 10%, #67e8f9 10% 52%, transparent 52%); }
+html.skin-pixelated .skill-shot.shot-shot:not(.el-fire, .el-wind, .el-earth, .el-blade, .el-light) > i { background: radial-gradient(circle at 40% 40%, #fff 0 18%, var(--c) 18% 44%, var(--c2) 44% 60%, transparent 60%); }
+html.skin-pixelated .skill-shot.shot-shot:not(.el-fire, .el-wind, .el-earth, .el-blade, .el-light) > i::after { border-radius: 0; background: linear-gradient(90deg, transparent 0 34%, var(--c) 34%); }
+html.skin-pixelated .titans-fx.titans-fx-burst, html.skin-pixelated .skill-shot.shot-impact > .fx-burst { -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, .06) 0 34%, #000 34%); mask-image: radial-gradient(circle, rgba(0, 0, 0, .06) 0 34%, #000 34%); }   /* 가운데를 비우는 가면은 두고 경계만 또렷하게 */
+/* 상점 상품 아이콘(팩 36점 그림)이 46px 로 매끈하게 늘어나 흐렸다 — 도트 팩에선 가장 가까운 점으로 */
+html.skin-pixelated.skin-ui-dot #root img.product-icon, html.skin-pixelated.skin-ui-dot #root .product-icon img { image-rendering: pixelated; }   /* dotUi.css 의 작은 재화 아이콘 auto(줄이는 자리)보다 앞서게 #root */
+html.skin-pixelated .perk-overlay .perk-icon img { image-rendering: pixelated; }   /* 성문 방어 무기 업그레이드 카드 — 36점 아이콘이 56px 로 흐리게 늘어났다 */
