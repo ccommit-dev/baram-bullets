@@ -139,6 +139,8 @@ import { createSoundController, loadSoundEnabled } from "./game/sound";
 import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, areaOpenedByClear, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
 import { RouteMap, branchRewardLabel } from "./game/RouteMap";
 import { addRelicSpare, grantRelicShards, relicMerged } from "./titans/relics";
+import { SecretMerchantCard } from "./game/SecretMerchantCard";
+import { buySecretOffer, rollSecretMerchant, type SecretOfferId } from "./game/secretMerchant";
 import { RewardIcon, type RewardIconKind } from "./ui/RewardIcon";
 import { track as trackEvent } from "./analytics/events";
 import { bossPatternFor } from "./game/bossPatterns";
@@ -504,6 +506,8 @@ function App() {
   const towerTicketPendingRef = useRef(false);
   /** 갈림길 클리어 안내 — 견갑 드롭 문구가 덮어쓰지 않게 따로 둔다 */
   const [branchNote, setBranchNote] = useState("");
+  /** 비밀 상인 (game/secretMerchant.ts, 2026-12-10) — 비밀 대장 결과 화면에만 낮은 확률로. 다음 판을 시작하면 떠난다 */
+  const [secretMerchant, setSecretMerchant] = useState<{ bought: SecretOfferId[]; note: string; busy: boolean } | null>(null);
   const [pioneeredAreaIndex, setPioneeredAreaIndex] = useState<number | null>(null);
   // 부팅 때 저장을 읽고 정한다 — 30일을 다 받았거나(attendanceDone) 오늘 이미 받았으면 자동으로 열지 않는다 (2026-10-02)
   const [attendanceOpen, setAttendanceOpen] = useState(false);
@@ -1256,6 +1260,10 @@ function App() {
               });
               const treasureNote = treasureBonus > 0 ? ` · 보물 보너스 +${formatGold(treasureBonus)}골드 (오늘 남은 ${treasureLeft}/${TREASURE_DAILY})` : treasureLeft === 0 ? " · 오늘 보물 보너스는 다 받았어요" : "";
               setBranchNote((first ? `갈림길 첫 클리어 · ${branchRewardLabel(r)}` : `갈림길 ${branch.name} · 별 ${starsGained}`) + treasureNote);
+              // 비밀 상인 — DEV 에서 localStorage "dodgebullets:qa-secret-merchant"=1 이면 늘 나온다(검사용)
+              let forceMerchant = false;
+              try { forceMerchant = import.meta.env.DEV && localStorage.getItem("dodgebullets:qa-secret-merchant") === "1"; } catch { /* 저장소 막힘 */ }
+              if (rollSecretMerchant(branch.kind, forceMerchant ? () => 0 : Math.random)) setSecretMerchant({ bought: [], note: "", busy: false });
             }
             // 별점 기록 — 스테이지별 최고 기록만 남긴다. 12개 마일스톤은 1회 보상.
             if (starsGained > 0 && !branch) {
@@ -1401,6 +1409,7 @@ function App() {
   const handleStart = async (fromStage = 0) => {
     if (!bootReady) return;
     setBranchNote("");
+    setSecretMerchant(null);
     await unlockAudio();
     dodgeRunIdRef.current = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     trackEvent("arrow_expedition_start", { stage: fromStage + 1, player_power: progress.equippedWeaponLevel });
@@ -1754,6 +1763,16 @@ function App() {
     }
     // 한 판 = 한 스테이지 — 다음 스테이지는 새 판으로 (카드·런 레벨은 새로) (2026-10-02)
     void handleStart(Math.min(STAGES.length - 1, stageIndex + 1));
+  };
+
+  /** 비밀 상인에게 산다 — 단추는 바로 잠그고(busy) 저장 뒤 결과를 적는다 */
+  const buySecret = async (id: SecretOfferId) => {
+    if (!secretMerchant || secretMerchant.busy || secretMerchant.bought.includes(id)) return;
+    setSecretMerchant((m) => m && { ...m, busy: true });
+    let got = "";
+    const next = await updateCharacterProgress(userHashRef.current, (current) => { const r = buySecretOffer(current, id); got = r.got; return r.next; });
+    setProgress(next);
+    setSecretMerchant((m) => m && { ...m, busy: false, bought: got ? [...m.bought, id] : m.bought, note: got ? `샀다 · ${got}` : "값이 모자라요" });
   };
 
   const handleRestart = () => {
@@ -2730,6 +2749,7 @@ function App() {
             })()}
             {shoulderDrop && <p className="shop-toast">{shoulderDrop}</p>}
             {branchNote && <p className="shop-toast branch-note">{branchNote}</p>}
+            {secretMerchant && <SecretMerchantCard progress={progress} bought={secretMerchant.bought} note={secretMerchant.note} busy={secretMerchant.busy} onBuy={(id) => void buySecret(id)} />}
             {allClear && !extracted && <p className="shop-toast tower-next-note">본선 {STAGES.length}스테이지 완료 · 이제 끝없는 성벽이 이어져요 (최고 {progress.towerBestFloor}층)</p>}
             <button type="button" className="cta" onClick={handleNextStage}>
               {isBranchIndex(stageIndex) ? (nextBranchIndex !== null ? `갈림길 계속 · ${getStage(nextBranchIndex).name}` : "성문 지도로") : allClear && !extracted ? "끝없는 성벽 오르기" : extracted ? "출전 준비" : "다음 스테이지"}

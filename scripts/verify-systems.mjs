@@ -42,6 +42,7 @@ writeFileSync(entry, [
   `export * as hub from "${root}/src/titans/hubCards";`,
   `export * as power from "${root}/src/ui/powerFormat";`,
   `export * as kit from "${root}/src/titans/characterKit";`,
+  `export * as secretShop from "${root}/src/game/secretMerchant";`,
   `export * as rec from "${root}/src/progression/recommend";`,
   `export * as riftSeal from "${root}/src/events/riftSealRules";`,
   `export * as sweep from "${root}/src/game/sweep";`,
@@ -68,7 +69,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { kit, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -231,6 +232,24 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
     const p = product.STORE_PRODUCTS.find((x) => x.id === pid);
     ok(`상품 ${pid}: 패시브 · 고유 스킬 글자가 표와 같다`, !!p && p.contents.includes(`패시브: ${kit.passiveLabel(K[cid].passive)}`) && p.contents.includes(`고유 스킬: ${K[cid].skill.name}`) && !/외형 전용/.test(p.description), p ? p.contents.join(" · ") : "없음");
   }
+}
+
+// ── 비밀 상인 (2026-12-10, 사용자: "비밀 stage에서만 나오는 비밀 상점 npc도 낮은 확률로") — game/secretMerchant ──
+{
+  const S = secretShop, kinds = [...new Set(stages.BRANCHES.map((b) => b.kind))];
+  ok("비밀 상인: 비밀 대장 칸에서만 굴린다(보물 · 정예 · 본선 = 0)", kinds.includes("secret") && kinds.filter((k) => k !== "secret").every((k) => !S.rollSecretMerchant(k, () => 0)) && !S.rollSecretMerchant(undefined, () => 0) && S.rollSecretMerchant("secret", () => 0));
+  let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let hit = 0; for (let i = 0; i < 20000; i += 1) if (S.rollSecretMerchant("secret", rng)) hit += 1;
+  ok("비밀 상인: 낮은 확률(10~20%) · 굴린 비율이 표와 같다", S.SECRET_MERCHANT_CHANCE >= 0.1 && S.SECRET_MERCHANT_CHANCE <= 0.2 && Math.abs(hit / 20000 - S.SECRET_MERCHANT_CHANCE) < 0.01, `${(hit / 200).toFixed(1)}%`);
+  ok("비밀 상인: 물건 셋 · 값은 이미 있는 재화(보석 · 성문 인장)만 · 양의 정수", S.SECRET_OFFERS.length === 3 && S.SECRET_OFFERS.every((o) => Object.entries(o.cost).every(([k, v]) => (k === "gems" || k === "seals") && Number.isInteger(v) && v > 0)));
+  const rich = { ...prog.emptyCharacterProgress(), redGems: 100, expeditionSeals: 100 }, spareN = (p) => Object.values(p.relicSpare).reduce((n, v) => n + v, 0);
+  const cost = (id) => S.SECRET_OFFERS.find((o) => o.id === id).cost;
+  const r = S.buySecretOffer(rich, "relic", rng), m = S.buySecretOffer(rich, "material"), sh = S.buySecretOffer(rich, "shoulder");
+  const was = (id) => Number(S.SECRET_OFFERS.find((o) => o.id === id).was.replace(/[^0-9]/g, ""));
+  ok("비밀 상인: 유물 조각 3 — 보석이 빠지고 남은 조각 +3(상점 보석 뽑기 3번 · 강화석 상자 값보다 싸다)", cost("relic").gems < was("relic") && cost("material").gems < was("material") && r.next.redGems === 100 - cost("relic").gems && spareN(r.next) - spareN(rich) === 3 && r.got.split(" · ").length === 3, r.got);
+  ok("비밀 상인: 강화석 · 견갑 조각 — 값만큼 빠지고 그만큼 늘어난다", m.next.redGems === 100 - cost("material").gems && m.next.enhancementMaterials - rich.enhancementMaterials === Math.round(gem.GEM_PACK.materialPackAmount * 1.5) && sh.next.expeditionSeals === 100 - cost("shoulder").seals && sh.next.shoulderShards - rich.shoulderShards === 30 && sh.next.redGems === 100);
+  const poor = prog.emptyCharacterProgress();
+  ok("비밀 상인: 값이 모자라면 아무것도 안 바뀐다", S.SECRET_OFFERS.every((o) => { const x = S.buySecretOffer({ ...poor, redGems: 0, expeditionSeals: 0 }, o.id); return x.got === "" && x.next.redGems === 0 && spareN(x.next) === spareN(poor); }));
 }
 
 // ── 4. 과금 정합 ──
