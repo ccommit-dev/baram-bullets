@@ -2,8 +2,8 @@
 //   받은 도트: 7Soul1 "496 pixel art icons for medieval/fantasy RPG" (CC0) — vendor/7soul1/spritesheet_7.png
 //   묶음에 맞는 그림이 없거나 우리 그림이 더 맞는 유물(왕관 · 피리 · 등불 · 반지 · 종 · 행운 동전 …)과 결정 트리 · 재화 칸은 우리 그림(icons-chibi)을 같은 40칸 도트로 줄인다.
 //   결과는 160 × 160 (40칸 × 4, 최근접) — 원래 아이콘과 같은 크기 · 같은 manifest 키.
-//   2026-12-10 한 결로(사용자 "모두진행"): 그림은 32점(40칸의 80%) — 받은 도트는 정수 배가 아니면 다시 뽑지 않아 제 크기(27~34점)로 가운데,
-//   우리 그림은 처음부터 32점에 맞춰 그린다. 둘 다 icon-style.mjs(공용 팔레트 · 외곽선 1점 · 오른쪽 아래 그림자)를 거친다.
+//   2026-12-10 한 결로(사용자 "모두진행"): 모든 유물 그림은 긴 변 32점(40칸의 80%) 한 해상도 → 같은 4배. 받은 도트(27~34점)는 최근접으로 32점에 맞춘다
+//   (lanczos 는 방패 같은 면에 분홍 · 파랑 점이 끼어 버림), 우리 그림은 처음부터 32점에 맞춰 그린다. 둘 다 icon-style.mjs(공용 팔레트 · 외곽선 1점 · 오른쪽 아래 그림자)를 거친다.
 //   받은 그림이 재화 아이콘(icons-vendor ICON_VENDOR)과 같은 칸이면 안 된다 — 같은 그림이 유물이자 재화로 보인다.
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
@@ -34,13 +34,15 @@ async function place(buf, w, h, opt) {
     .composite([{ input: buf, raw: { width: w, height: h, channels: 4 }, left: Math.floor((N - w) / 2), top: Math.floor((N - h) / 2) }]).raw().toBuffer();
   return up(styleRaw(raw, N, N, opt));
 }
-/** 받은 시트에서 한 칸 → 알파 상자로 다듬어 제 크기 그대로(32점을 넘으면 정수 배로만 줄인다 — 넘는 그림은 34점까지라 그대로) */
+/** 받은 시트에서 한 칸 → 알파 상자로 다듬어 긴 변 32점으로(최근접) */
 async function vendorIcon([x, y, w, h]) {
   const raw = await sharp(SHEET).extract({ left: x, top: y, width: w, height: h }).ensureAlpha().raw().toBuffer();
   const b = alphaBox(raw, w, h, 110) ?? [0, 0, w - 1, h - 1];
   const tw = b[2] - b[0] + 1, th = b[3] - b[1] + 1;
-  const cut = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).extract({ left: b[0], top: b[1], width: tw, height: th }).raw().toBuffer();
-  return place(cut, tw, th);
+  const f = ART / Math.max(tw, th), rw = Math.max(1, Math.round(tw * f)), rh = Math.max(1, Math.round(th * f));
+  const cut = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).extract({ left: b[0], top: b[1], width: tw, height: th })
+    .resize(rw, rh, { kernel: "nearest" }).raw().toBuffer();
+  return place(cut, rw, rh);
 }
 /** 우리 그림 → 긴 변 32점으로 바로 줄여 그린다(40 으로 줄인 뒤 다시 줄이지 않는다) */
 async function pixelize(id) {
