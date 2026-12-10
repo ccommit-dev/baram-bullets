@@ -33,6 +33,13 @@
 | Frog [Classic Hero] (동료 개구리 몸) | xxgicoxx | CC0 | https://opengameart.org/content/frog-classic-hero |
 | Mechanic [Animated] (동료 정비공 몸) | DezrasDragons | CC0 | https://opengameart.org/content/mechanic-animated |
 | Guy In Yellow [Animated] - Classic Hero Edit (동료 노란 옷 모험가 몸) | Umz | CC0 | https://opengameart.org/content/guy-in-yellow-animated-classic-hero-edit |
+| Plucky Girl Adventuror [Animated] (동료 모험가 소녀 몸) | Disthron | CC0 | https://opengameart.org/content/plucky-girl-adventuror-animated |
+| Musketeer Officer & Caonnon [Animated] (Cannon Guy) (동료 대포수 몸) | Disthron | CC0 | https://opengameart.org/content/musketeer-officer-caonnon-animated |
+| Skeleton Guy [Animated] (동료 해골 검사 몸) | Disthron | CC0 | https://opengameart.org/content/skeleton-guy-animated |
+| Burning Man [Animated] (동료 불타는 자 몸) | Disthron | CC0 | https://opengameart.org/content/burning-man-animated |
+| Red Demons [Animated] - Classic Hero Edit (동료 꼬마 악마 · 삼지창 도깨비 몸) | Umz | CC0 | https://opengameart.org/content/red-demons-animated-classic-hero-edit |
+| Ninja [Animated] (black, 32x32) (동료 붉은 띠 닌자 몸) | morgan3d | CC0 | https://opengameart.org/content/ninja-animated-0 |
+| Dwarf Man (동료 드워프 몸) | bleddyuffles | CC BY 3.0 | https://opengameart.org/content/dwarf-man |
 | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
 | Superpowers Asset Packs (RPG battle backgrounds 11 · 1-night — 초원 · 화산) | Pixel-boy (Sparklin Labs) | CC0 | https://github.com/sparklinlabs/superpowers-asset-packs |
 | Forest Pass (숲) | Blackwolfdave | CC0 | https://opengameart.org/content/forest-pass |

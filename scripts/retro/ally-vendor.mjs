@@ -7,6 +7,7 @@
 //   손그림 동료 76명(ally-chibi)을 주인공과 같은 Classic Hero 계열 받은 도트 12종(vendor/allies, README 참고)으로 바꾼다.
 //   12종으로 76명을 채우므로 역할 · 공격 방식이 맞는 몸을 고르고(지팡이 → 강령술사, 활 · 총 → 머스킷 병사, 방패 → 갑옷 단검수, 도끼 → 오우거 …),
 //   같은 몸끼리는 옷(또는 털 · 머리) 색으로 나눈다(ALLY_LOOK). 외곽선 · 살색 · 쇳빛은 그대로 — 바꾸는 건 몸마다 정한 색(coat)뿐.
+//   2026-12-10 동료 14판 "3,4 제외하고 동료 추가" → 몸 8종 더(모험가 소녀 · 대포수 · 해골 검사 · 불타는 자 · 꼬마 악마 · 삼지창 도깨비 · 붉은 띠 닌자 · 드워프). 동료 수는 그대로, 한 몸에 몰렸던 동료를 나눴다.
 //   원본 칸은 두 가지: 격자(41 × 30, 칸 자리가 곧 몸 자리) · 묶음(Disthron "Ye Oldy" 시트, 칸이 고르지 않아 그림 상자 [x, y, w, h] — 발 줄 = 상자 바닥,
 //   몸 가운데 = 대기 첫 칸의 발 점들과 가장 잘 겹치게 옮긴 자리). 원래 자리 시트(origSheet)는 원래 그림이 없는 동료(힐다)만 만든다.
 import sharp from "sharp";
@@ -79,23 +80,63 @@ const BODIES = {
   // 정비공 — 렌치 휘두르기(열 2 줄 1 = 휘두른 빛) · 머리색을 바꾼다
   mechanic: { file: "mechanic.png", grid: true, body: 15, idle: GI, walk: GW, attack: [[0, 0], [2, 0], [2, 1], [2, 1], [2, 3], [3, 1], [3, 1], [0, 0]], hit: gHit(5, 2), coat: [[250, 228, 74], [200, 181, 59]] },
   // 노란 옷 모험가 — 주먹(열 3) · 윗옷 색을 바꾼다
+  // ── 2026-12-10 동료 14판에서 더한 몸 8종(사용자: "3,4 제외하고 동료 추가") — 색만 다르던 동료를 나눠 옮겼다
+  // 모험가 소녀 — 맨손 · 파란 옷(줄 4 = 손 내밀기)
+  girl: (() => {
+    const i = [[30, 21, 12, 16], [51, 20, 12, 17], [72, 20, 12, 17], [91, 21, 12, 16]], a = [[28, 97, 12, 16], [49, 97, 14, 16], [70, 97, 14, 16]];
+    return { file: "girl.png", key: [245, 81, 255], idle: bIdle(i), walk: [[30, 40, 12, 16], [51, 39, 13, 16], [72, 40, 12, 16], [91, 40, 12, 16], [112, 39, 13, 16], [132, 40, 13, 16]], attack: [i[0], a[0], a[1], a[2], a[2], a[1], a[0], i[0]], hit: bHit([111, 20, 13, 15], i[0]), coat: [[62, 154, 218], [70, 101, 200], [73, 94, 197]] };
+  })(),
+  // 대포수 — 총사 대장과 같은 묶음의 병사, 칼 찌르기(줄 6) · 대포 그림은 안 쓴다
+  cannon: (() => {
+    const i = [[9, 5, 14, 20], [30, 4, 14, 21], [51, 5, 14, 20], [70, 5, 14, 20]], a = [[5, 112, 15, 20], [25, 114, 23, 18], [57, 114, 26, 18], [92, 114, 18, 18], [113, 114, 18, 18]];
+    return { file: "cannon.png", key: [245, 81, 255], idle: bIdle(i), walk: [[8, 33, 15, 20], [29, 32, 14, 20], [50, 32, 14, 21], [69, 33, 15, 20], [90, 32, 15, 20], [110, 33, 15, 20]], attack: [i[0], a[0], a[1], a[2], a[2], a[3], a[4], i[0]], hit: bHit([90, 4, 14, 19], i[0]), coat: [[178, 104, 72], [146, 97, 13], [132, 107, 13]] };
+  })(),
+  // 해골 검사 — 대기 3칸 · 걷기 5칸 · 칼 찌르기(줄 6). 뼈가 흰색이라 색은 뼈에 옅게 입힌다(look.sa)
+  skeleton: (() => {
+    const i = [[10, 6, 13, 18], [52, 5, 13, 19], [71, 6, 13, 18]], w = [[10, 27, 13, 19], [53, 28, 10, 18], [71, 27, 13, 19], [92, 24, 13, 21], [112, 26, 13, 20]], a = [[8, 90, 13, 19], [28, 92, 23, 17], [56, 94, 26, 15]];
+    return { file: "skeleton.png", key: [245, 81, 255], idle: [i[0], i[1], i[2], i[1], i[0], i[1]], walk: [w[0], w[1], w[2], w[3], w[4], w[0]], attack: [i[0], a[0], a[0], a[1], a[2], a[2], a[1], i[0]], hit: [[...i[0], -2], [...i[0], -3], [...i[1], -2], [...i[1], -1]], coat: [[255, 255, 255], [250, 250, 250], [166, 166, 166]] };
+  })(),
+  // 불타는 자 — 불꽃 몸, 주먹(줄 2 앞 두 칸) · 불꽃 색을 바꾼다. 줄 0 의 뒤 두 칸은 불이 꺼져 가는 칸이라 대기에 안 넣는다
+  fire: (() => {
+    const i = [[6, 11, 14, 22], [22, 12, 15, 21], [40, 12, 13, 21], [55, 13, 15, 20], [73, 13, 15, 20], [90, 12, 13, 21]], a = [[3, 86, 16, 22], [21, 87, 16, 21]];
+    return { file: "burning-man.png", idle: bIdle(i), walk: [[4, 47, 13, 23], [21, 48, 14, 22], [40, 47, 13, 23], [57, 48, 14, 22], [75, 49, 17, 21], [95, 48, 13, 22]], attack: [i[0], a[0], a[0], a[1], a[1], a[1], a[0], i[0]], hit: [[...i[0], -2], [...i[0], -3], [...i[1], -2], [...i[1], -1]], coat: [[235, 137, 49], [247, 226, 107]] };
+  })(),
+  // 꼬마 악마 — 주먹(열 3)
+  imp: { file: "demon-red.png", grid: true, body: 16, idle: GI, walk: GW, attack: [[0, 0], [3, 0], [3, 1], [3, 2], [3, 3], [3, 3], [3, 0], [0, 0]], hit: gHit(0, 1), coat: [[197, 0, 0], [93, 17, 17], [92, 17, 17]] },
+  // 삼지창 도깨비 — 삼지창 찌르기(열 3)
+  trident: { file: "demon-trident.png", grid: true, body: 16, idle: GI, walk: GW, attack: [[0, 0], [3, 0], [3, 1], [3, 2], [3, 2], [3, 3], [3, 0], [0, 0]], hit: gHit(0, 1), coat: [[197, 0, 0], [93, 17, 17], [92, 17, 17]] },
+  // 붉은 띠 닌자 — 32 × 32 칸(격자선 없음, 줄 = 동작). 줄 0 대기 · 줄 1 걷기 · 줄 9 활 · 다친 얼굴 = 줄 0 열 5 · 머리띠 색을 바꾼다
+  ninja: { file: "ninja-red.png", grid: true, cell: { w: 32, h: 32 }, body: 16, idle: [[0, 0], [1, 0], [2, 0], [3, 0], [2, 0], [1, 0]], walk: [[0, 1], [1, 1], [2, 1], [3, 1], [0, 1], [1, 1]], attack: [[0, 9], [1, 9], [2, 9], [3, 9], [4, 9], [5, 9], [1, 9], [0, 9]], hit: [[5, 0, -2], [5, 0, -3], [0, 0, -2], [0, 0, -1]], coat: [[205, 0, 0]] },
+  // 드워프 — 대기 4칸뿐(CC BY 3.0). 걷기 · 공격은 대기 칸을 앞뒤로 밀어 만든다 · 수염 · 머리(갈색)를 바꾼다
+  dwarf: (() => {
+    const f = [[0, 0, 19, 21], [20, 0, 22, 21], [43, 0, 20, 21], [64, 1, 19, 20]], d = (b, dx) => [...b, dx];
+    return { file: "dwarf.png", idle: [f[0], f[1], f[2], f[3], f[2], f[1]], walk: [f[0], f[1], f[2], f[3], f[2], f[1]], attack: [f[0], d(f[3], -2), d(f[3], -3), d(f[1], 4), d(f[2], 6), d(f[2], 5), d(f[1], 2), f[0]], hit: [d(f[0], -2), d(f[0], -3), d(f[1], -2), d(f[1], -1)], band: [15, 32, 0.9] };
+  })(),
   yellow: { file: "guy-in-yellow.png", grid: true, body: 15, idle: GI, walk: GW, attack: [[0, 0], [3, 0], [3, 1], [3, 1], [3, 2], [3, 2], [3, 0], [0, 0]], hit: gHit(5, 2), coat: [[255, 241, 90], [218, 206, 78], [255, 215, 0]] },
 };
 
 /** 동료 → 몸 · 색. h = 바꿀 색상(°), s · v = 채도 · 밝기 배율. 같은 몸끼리 색이 겹치지 않게 골랐다(겉모습 스킨은 본 동료와 같은 몸, 다른 색) */
 const ALLY_LOOK = {
-  necro: { sera: { h: 225 }, dodo: { h: 195, s: 0.7, v: 1.1 }, sisi: { h: 8 }, cinder: { h: 28, s: 0.6, v: 0.75 }, tide: { h: 165 }, abyss: { h: 276, v: 0.55 }, ember: { h: 42 }, "ember-ruby": { h: 335 } },
-  mechanic: { volt: { h: 52 }, pipi: { h: 300 }, ash: { h: 0, s: 0, v: 0.8 }, gugu: { h: 25, v: 0.6 }, anvil: { h: 5 }, momo: { h: 110 } },
-  captain: { luna: { h: 45 }, "luna-eclipse": { h: 262, v: 0.65 }, solar: { h: 25 }, frost: { h: 185, s: 0.35, v: 1.2 }, rex: { h: 0 }, orion: { h: 204 }, "orion-nova": { h: 0, s: 0.1, v: 1.2 }, tempest: { h: 150 } },
-  pirate: { nox: { h: 270 }, "nox-abyss": { h: 230, v: 0.6 }, pyro: { h: 22 }, coral: { h: 350, s: 0.55, v: 1.1 }, nana: { h: 200 }, leviathan: { h: 160, v: 0.8 } },
-  knife: { mia: { h: 30 }, toto: { h: 90 }, cat: { h: 250 }, kiki: { h: 205 }, squirrel: { h: 8, v: 0.85 } },
-  armored: { garen: { h: 0 }, "garen-magma": { h: 15, v: 0.5 }, haha: { h: 215 }, rara: { h: 130 }, moss: { h: 75 }, onyx: { h: 262, v: 0.6 }, duck: { h: 48 }, coco: { h: 30 } },
-  musket: { leon: { h: 350 }, "leon-frost": { h: 195, s: 0.4, v: 1.2 }, lulu: { h: 120 }, reed: { h: 160 }, gale: { h: 220 }, hawk: { h: 0, s: 0, v: 0.85 }, rocky: { h: 15, v: 0.75 }, autumn: { h: 30, v: 1.25 } },
-  spike: { ari: { h: 350 }, "ari-blaze": { h: 15 }, "season-1": { h: 270 }, "season-2": { h: 55, s: 0.6, v: 1.25 }, storm: { h: 220 }, pebble: { h: 30, s: 0.15, v: 0.85 }, phoenix: { h: 35 } },
-  ogre: { bobo: { h: 117 }, flint: { h: 25 }, blaze: { h: 5 }, inferno: { h: 330, v: 0.7 }, titan: { h: 40, s: 0.5 }, birch: { h: 80 }, bronn: { h: 15, v: 0.55 }, "bronn-iron": { h: 210, s: 0.25, v: 0.85 } },
-  rabbit: { bunny: { h: 0, s: 0, v: 1.2 }, dot: { h: 210, s: 0.3, v: 1.1 }, bao: { h: 0, s: 0, v: 0.35 }, kong: { h: 21 } },
+  necro: { sera: { h: 225 }, dodo: { h: 195, s: 0.7, v: 1.1 }, sisi: { h: 8 }, tide: { h: 165 }, abyss: { h: 276, v: 0.55 }, ember: { h: 42 }, "ember-ruby": { h: 335 } },
+  mechanic: { volt: { h: 52 }, pipi: { h: 300 }, ash: { h: 0, s: 0, v: 0.8 }, gugu: { h: 25, v: 0.6 } },
+  captain: { luna: { h: 45 }, "luna-eclipse": { h: 262, v: 0.65 }, solar: { h: 25 }, rex: { h: 0 }, orion: { h: 204 }, "orion-nova": { h: 0, s: 0.1, v: 1.2 } },
+  pirate: { nox: { h: 270 }, "nox-abyss": { h: 230, v: 0.6 }, coral: { h: 350, s: 0.55, v: 1.1 } },
+  knife: { mia: { h: 30 }, toto: { h: 90 }, kiki: { h: 205 }, squirrel: { h: 8, v: 0.85 } },
+  armored: { garen: { h: 0 }, "garen-magma": { h: 15, v: 0.5 }, haha: { h: 215 }, rara: { h: 130 }, duck: { h: 48 }, coco: { h: 30 } },
+  musket: { leon: { h: 350 }, "leon-frost": { h: 195, s: 0.4, v: 1.2 }, lulu: { h: 120 }, reed: { h: 160 } },
+  spike: { ari: { h: 350 }, "ari-blaze": { h: 15 }, "season-1": { h: 270 }, "season-2": { h: 55, s: 0.6, v: 1.25 }, storm: { h: 220 }, phoenix: { h: 35 } },
+  ogre: { bobo: { h: 117 }, blaze: { h: 5 }, titan: { h: 40, s: 0.5 }, bronn: { h: 15, v: 0.55 }, "bronn-iron": { h: 210, s: 0.25, v: 0.85 } },
+  rabbit: { bunny: { h: 0, s: 0, v: 1.2 }, dot: { h: 210, s: 0.3, v: 1.1 }, bao: { h: 0, s: 0, v: 0.35 } },
   frog: { marina: { h: 200 }, brook: { h: 165 }, willow: { h: 117 } },
-  yellow: { celes: { h: 260 }, sage: { h: 100 }, gaia: { h: 30 }, aurora: { h: 170 }, ruby: { h: 355 } },
+  yellow: { celes: { h: 260 }, sage: { h: 100 }, gaia: { h: 30 } },
+  girl: { momo: { h: 120 }, aurora: { h: 175 }, ruby: { h: 350 } },
+  cannon: { rocky: { h: 18 }, tempest: { h: 200 }, autumn: { h: 0, v: 1.1 } },
+  skeleton: { frost: { h: 200, sa: 0.3 }, kong: { h: 35, sa: 0.35 }, onyx: { h: 0, s: 0, v: 0.55 } },
+  fire: { pyro: { h: 28 }, inferno: { h: 320 }, cinder: { h: 200 } },
+  imp: { cat: { h: 270 }, flint: { h: 25 } },
+  trident: { leviathan: { h: 175 }, nana: { h: 215 }, pebble: { h: 30, s: 0.3, v: 1.1 } },
+  ninja: { hawk: { h: 45 }, gale: { h: 150 } },
+  dwarf: { anvil: { h: 210, s: 0.3, v: 1.15 }, birch: { h: 24 }, moss: { h: 5, v: 1.2 } },
 };
 
 /** 동료 id → { 몸, 색 } (힐다 포함) — make-retro-pack · build-allies 가 이 목록을 돈다 */
@@ -110,7 +151,7 @@ const raw = async (img, key) => {
   return { data, w: info.width, h: info.height };
 };
 function crop(r, x, y, w, h) { const o = Buffer.alloc(w * h * 4); for (let j = 0; j < h; j += 1) r.data.copy(o, j * w * 4, ((y + j) * r.w + x) * 4, ((y + j) * r.w + x + w) * 4); return { data: o, w, h }; }
-const cellAt = (src, c, r) => crop(src, 1 + c * 41, 1 + r * 30, 40, 29);
+const cellAt = (src, c, r, cell) => cell ? crop(src, c * cell.w, r * cell.h, cell.w, cell.h) : crop(src, 1 + c * 41, 1 + r * 30, 40, 29);
 const feetRow = (r) => { for (let y = r.h - 1; y >= 0; y -= 1) for (let x = 0; x < r.w; x += 1) if (r.data[(y * r.w + x) * 4 + 3] > 0) return y + 1; return r.h; };
 /** 발 점(바닥 6줄)의 열 마스크 */
 const feetMask = (r) => { const m = new Uint8Array(r.w); for (let y = Math.max(0, r.h - 6); y < r.h; y += 1) for (let x = 0; x < r.w; x += 1) if (r.data[(y * r.w + x) * 4 + 3] > 0) m[x] += 1; return m; };
@@ -147,20 +188,20 @@ const RECOLOR = {
 };
 /** 몸의 바꿀 색(coat 정확한 색 · band 색상 구간)을 동료 색으로 — 기준 색상과의 차이는 남긴다 */
 function lookFn(A) {
-  const { h: H, s: S = 1, v: Vm = 1 } = A.look;
+  const { h: H, s: S = 1, v: Vm = 1, sa } = A.look;   // sa = 채도를 이 값으로(흰 뼈처럼 채도 0 인 색에 옅게 입힐 때)
   const coat = new Set((A.coat ?? []).map((c) => c.join(",")));
   const base = A.coat ? hsv(A.coat[0])[0] : (A.band[0] + A.band[1]) / 2;
   return (c) => {
     const [h, s, v] = hsv(c);
     if (A.coat ? !coat.has(c.join(",")) : !(h >= A.band[0] && h <= A.band[1] && s >= A.band[2])) return c;
     let dh = h - base; if (dh > 180) dh -= 360; if (dh < -180) dh += 360;
-    return rgb(H + dh, clamp(s * S), clamp(v * Vm));
+    return rgb(H + dh, sa ?? clamp(s * S), clamp(v * Vm));
   };
 }
 
 /** 원본 칸 하나 → { 그림, 몸 가운데 x, 발 줄 } */
 function frameOf(A, src, f, ref) {
-  if (A.grid) { const [c, r, dx = 0] = f; return { img: cellAt(src, c, r), ax: A.body, dx }; }
+  if (A.grid) { const [c, r, dx = 0] = f; return { img: cellAt(src, c, r, A.cell), ax: A.body, dx }; }
   if (A.strip) { const [i, dx = 0] = f, { fw, fh, oy } = A.strip; return { img: crop(src, i * fw, oy, fw, fh), ax: A.body, dx }; }
   const [x, y, w, h, dx = 0] = f, img = crop(src, x, y, w, h);
   return { img, ax: ref ? anchorX(ref.img, ref.ax, img) : null, dx, box: true };
