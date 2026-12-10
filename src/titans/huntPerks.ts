@@ -5,6 +5,7 @@
  * 고른 효과는 **지역 안에서만** 쌓이고(huntMods), 새 지역에 들어가거나 환생하면 비워진다 — 지역 하나가 한 "런"이다.
  * 성문 방어의 perks.ts 와 같은 문법(등급·콤보·needs)이라 플레이어가 한 번 배우면 두 콘텐츠에서 같은 카드를 읽는다.
  */
+import { skinTable } from "../skin/skinPack";
 import type { TitanSkillId } from "./model";
 
 export type HuntPerkRarity = "common" | "rare" | "epic";
@@ -89,7 +90,7 @@ const BURN: TitanSkillId[] = ["emberCut", "dragonBreath"];
 const FREEZE: TitanSkillId[] = ["frostEdge", "tidalBurst"];
 const CRIT: TitanSkillId[] = ["crit", "waterStep", "focus"];
 
-export const HUNT_PERKS: HuntPerkDef[] = [
+export const HUNT_PERKS: HuntPerkDef[] = skinTable<HuntPerkDef[]>([
   // ── 일반 — 숫자가 오른다. 몇 번이고 고를 수 있다
   { id: "tapUp", rarity: "common", label: "단단한 북채", desc: "탭·스킬 피해 +12%", available: () => true, apply: (m) => { m.tapMul *= 1.12; } },
   { id: "allyUp", rarity: "common", label: "합주 훈련", desc: "동료 피해 +10%", available: () => true, apply: (m) => { m.allyMul *= 1.1; } },
@@ -106,7 +107,7 @@ export const HUNT_PERKS: HuntPerkDef[] = [
   { id: "weakHunt", rarity: "epic", combo: true, label: "약점 사냥", desc: "약점을 맞힐 때마다 보스 제한시간 +1초", available: (m) => !m.weakHunt, apply: (m) => { m.weakHunt = true; } },
   { id: "thermalShock", rarity: "epic", combo: true, needs: [...BURN, ...FREEZE], label: "열충격 강화", desc: "열충격(화상 + 빙결) 폭발이 탭 피해 ×6 → ×9", available: (m, c) => hasAny(c, BURN) && hasAny(c, FREEZE) && !m.thermalShock, apply: (m) => { m.thermalShock = true; } },
   { id: "chainLightning", rarity: "epic", combo: true, needs: CRIT, label: "연쇄 번개", desc: "치명 스킬 명중 뒤 30% 추가 타가 한 번 더", available: (m, c) => hasAny(c, CRIT) && !m.chainLightning, apply: (m) => { m.chainLightning = true; } },
-];
+]);
 
 export const HUNT_PERK_BY_ID: Record<HuntPerkId, HuntPerkDef> = Object.fromEntries(HUNT_PERKS.map((p) => [p.id, p])) as Record<HuntPerkId, HuntPerkDef>;
 

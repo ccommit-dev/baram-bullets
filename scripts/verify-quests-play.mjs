@@ -22,7 +22,7 @@ const openQuest = async () => { await page.evaluate(() => [...document.querySele
 await seed({ gold: 0, stage: 1, bestStage: 1, totalKills: 0, heroes: { mia: 1, leon: 1 }, lastActiveAt: now });
 await openQuest();
 const r0 = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".quest-row")].map((r) => ({ cls: r.className, text: r.textContent })), head: document.querySelector(".quest-head")?.textContent }));
-ok("퀘스트 탭: 30줄(2026-10-28) · 첫 줄 '1. 나뭇가지 줍기' Lv.1 · 나머지 잠김", r0.rows.length === 30 && /1. 나뭇가지 줍기/.test(r0.rows[0].text) && /Lv.1/.test(r0.rows[0].text) && r0.rows.slice(1).every((r) => /is-locked/.test(r.cls)), r0.rows[0]?.text);
+ok("퀘스트 탭: 30줄(2026-10-28) · 첫 줄 '1. 떨어진 동전 줍기' Lv.1 · 나머지 잠김", r0.rows.length === 30 && /1. 떨어진 동전 줍기/.test(r0.rows[0].text) && /Lv.1/.test(r0.rows[0].text) && r0.rows.slice(1).every((r) => /is-locked/.test(r.cls)), r0.rows[0]?.text);
 ok("층 잠금 없음 — 둘째 줄 단추는 '열기 · 값'(1층에서도)", /열기/.test(r0.rows[1].text) && !/도달 시 열림/.test(r0.rows[1].text), r0.rows[1].text);
 const w1 = await page.evaluate(() => document.querySelector(".quest-row .quest-bar > i")?.style.width);
 await sleep(900);

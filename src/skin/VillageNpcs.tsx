@@ -11,12 +11,13 @@ export type NpcGo = "forge" | "shop" | "quest" | "skills" | "relic" | "dodge";
 type NpcId = "badger" | "otter" | "hog" | "crane" | "mole" | "frog";
 /** 2026-12-10 4판: 생김새 = 동료와 같은 Classic Hero 계열 받은 도트(scripts/retro/npc-vendor.mjs). id 는 팩 manifest 호환으로 3판 이름 그대로 */
 const NPC: Record<NpcId, { name: string; go: NpcGo; label: string; lines: string[] }> = {
-  badger: { name: "떠돌이 대장장이", go: "forge", label: "대장간 가기", lines: ["불이 딱 좋아! 무기 좀 보여 줘.", "다음 모습이 궁금하지 않아? 두드려 보자고."] },
-  otter: { name: "주막 요리사", go: "shop", label: "상점 가기", lines: ["국밥 끓는 동안 물건 좀 보고 가.", "빈손으로 가긴 아쉽잖아?"] },
-  hog: { name: "심부름꾼 소년", go: "quest", label: "퀘스트 보기", lines: ["손이 모자라요! 조금만 도와줄래요?", "심부름도 모이면 금이 된대요."] },
-  crane: { name: "이야기꾼 소녀", go: "skills", label: "스킬 보기", lines: ["옛 둑지기의 기술을 들려줄까?", "이야기 하나에 기술 하나, 어때?"] },
-  mole: { name: "유물 감정사", go: "relic", label: "유물 보기", lines: ["흠, 땅속에서 나온 물건이군요.", "제대로 닦으면 값이 달라집니다."] },
-  frog: { name: "성문 파수병", go: "dodge", label: "성문 방어 가기", lines: ["성문 밖이 시끄럽다!", "같이 문을 지켜 주면 든든하겠어."] },
+  // 2026-12-10 동전 마을 오락실 컨셉 — 이름 · 대사만 오락실 마을 주민으로(그림 · 자리 · 가는 곳 그대로)
+  badger: { name: "기계 수리공", go: "forge", label: "대장간 가기", lines: ["납땜 불이 딱 좋아! 무기 좀 보여 줘.", "한 번 더 두드리면 다음 단계야."] },
+  otter: { name: "매점 요리사", go: "shop", label: "상점 가기", lines: ["떡볶이 데우는 동안 물건 좀 보고 가.", "동전 남았지? 빈손으로 가긴 아쉽잖아."] },
+  hog: { name: "동전 교환소 소년", go: "quest", label: "퀘스트 보기", lines: ["동전 바꿔 줄게요! 대신 심부름 하나만요.", "심부름도 모이면 보너스래요."] },
+  crane: { name: "공략집 소녀", go: "skills", label: "스킬 보기", lines: ["이 기계 숨은 기술 알려 줄까?", "공략 하나에 기술 하나, 어때?"] },
+  mole: { name: "경품 감정사", go: "relic", label: "유물 보기", lines: ["흠, 기계 속에서 나온 경품이군요.", "제대로 닦으면 값이 달라집니다."] },
+  frog: { name: "슈팅 기계 지기", go: "dodge", label: "성문 방어 가기", lines: ["슈팅 기계에서 버그가 쏟아진다!", "같이 성문을 지켜 주면 든든하겠어."] },
 };
 /** 지역마다 셋 — [주민, 배경 점 x(가운데 88), 발 y, 왼쪽을 보나] */
 const PLACES: Record<string, [NpcId, number, number, boolean][]> = {

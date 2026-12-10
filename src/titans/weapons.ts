@@ -9,14 +9,14 @@
  * - 기술: 무기마다 N 번째 탭에 이름 있는 한 방(번개와 따로 센다).
  * - 스킬 세트: 무기를 바꾸면 그 무기에 장착해 둔 스킬 세트로 바뀐다(TitansSave.skillInventory.loadouts).
  */
-import { skinHasFile } from "../skin/skinPack";
+import { skinHasFile, skinTable } from "../skin/skinPack";
 
 export type WeaponKind = "sword" | "spear" | "bow" | "staff";
 export const WEAPON_KINDS: readonly WeaponKind[] = ["sword", "spear", "bow", "staff"];
 
 export const WEAPON_LABEL: Record<WeaponKind, string> = { sword: "검", spear: "창", bow: "활", staff: "지팡이" };
 /** 대장간 · 강화 화면 이름 */
-export const WEAPON_FORGE_NAME: Record<WeaponKind, string> = { sword: "비버 대검", spear: "강철 장창", bow: "참나무 장궁", staff: "수정 지팡이" };
+export const WEAPON_FORGE_NAME: Record<WeaponKind, string> = skinTable<Record<WeaponKind, string>>({ sword: "비버 대검", spear: "강철 장창", bow: "참나무 장궁", staff: "수정 지팡이" });
 
 export type WeaponEffects = {
   tapMul: number; critAdd: number; bossMul: number; autoSpeedMul: number; skillCdMul: number; skillDmgMul: number;

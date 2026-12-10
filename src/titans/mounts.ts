@@ -1,3 +1,4 @@
+import { skinTable } from "../skin/skinPack";
 import { MOUNT_SEAT } from "./mountRide";
 
 /**
@@ -11,7 +12,7 @@ export const MOUNT_MAX_LEVEL = 10;
 /** base · perLevel = 사냥 골드, idleBase · idlePerLevel = 방치 보상 배율(전설 이상), upCost = Lv 당 강화석 (2026-11-09, 사용자 목록 B3 · B4 —
  *  "값은 6.7배인데 효과는 2.5배 · 사냥 골드뿐" · "등급과 상관없이 강화비가 같다") */
 export type MountDef = { id: MountId; name: string; art: string; gemPrice: number; base: number; perLevel: number; idleBase: number; idlePerLevel: number; upCost: number };
-export const MOUNT_DEFS: Record<MountId, MountDef> = {
+export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, MountDef>>({
   boar: { id: "boar", name: "도토리 멧돼지", art: "mount-boar", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
   horse: { id: "horse", name: "밤색 말", art: "mount-horse", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
   capy: { id: "capy", name: "느긋한 카피바라", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
@@ -27,7 +28,7 @@ export const MOUNT_DEFS: Record<MountId, MountDef> = {
   raptor: { id: "raptor", name: "초록 랩터", art: "mount-raptor", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
   drake: { id: "drake", name: "천상의 백마", art: "mount-drake", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
   unicorn: { id: "unicorn", name: "유니콘", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
-};
+});
 /** 상점 순서 — 값이 싼 것부터 */
 export const MOUNT_IDS: MountId[] = ["boar", "horse", "capy", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "wolf", "lion", "raptor", "drake", "unicorn"];
 /** 앉는 자리 차이 (2026-11-09, 사용자 목록 R3 "다리 긴 사슴 · 짧은 멧돼지에 같은 높이로 앉는다") — 탈것 시트의 안장 자리(MOUNT_SEAT, 조립이 적는다)가
@@ -38,7 +39,7 @@ export function mountSeatShift(art: string): [number, number] {
   return s ? [(s[0] - SEAT_BASE[0]) * 200, (s[1] - SEAT_BASE[1]) * 100] : [0, 0];
 }
 /** 종 특징 (2026-11-09, 사용자: "탈것이 볼품없다 — 특징과 과금 느낌") — 상점 카드 칩. 그림(art-gen/blender/lib/mount.py)의 꾸밈과 같은 말 */
-export const MOUNT_TRAITS: Record<MountId, readonly string[]> = {
+export const MOUNT_TRAITS: Record<MountId, readonly string[]> = skinTable<Record<MountId, readonly string[]>>({
   boar: ["엄니 돌진", "도토리 안장"],
   horse: ["갈기 바람", "붉은 안장"],
   capy: ["느긋한 걸음", "물놀이"],
@@ -54,7 +55,7 @@ export const MOUNT_TRAITS: Record<MountId, readonly string[]> = {
   raptor: ["등 가시", "꼬리 균형"],
   drake: ["흰 날개", "금빛 갈기"],
   unicorn: ["금빛 뿔", "분홍 갈기"],
-};
+});
 export const isMountId = (v: unknown): v is MountId => typeof v === "string" && (MOUNT_IDS as string[]).includes(v);
 
 /** 사냥 골드 증가(0.02 = +2%) — 레벨 0 = 미보유 */

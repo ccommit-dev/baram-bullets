@@ -47,7 +47,7 @@ const skill = await page.evaluate(() => {
   };
 });
 ok("접힌 스킬 카드는 버튼이 꼭 하나", skill.n >= 10 && skill.btns.every((b) => b === 1), skill.btns.join(""));
-ok("낀 스킬 버튼은 강화(카드가 있으면 카드부터 — 2026-11-19 단추 하나), 안 낀 스킬은 장착", /^강화.*→ Lv/.test(skill.label["passive:단단한 앞니"] ?? "") && /^장착$/.test(skill.label["linkB:번개 결속"] ?? ""), JSON.stringify(skill.label).slice(0, 220));
+ok("낀 스킬 버튼은 강화(카드가 있으면 카드부터 — 2026-11-19 단추 하나), 안 낀 스킬은 장착", /^강화.*→ Lv/.test(skill.label["passive:단련된 손가락"] ?? "") && /^장착$/.test(skill.label["linkB:번개 결속"] ?? ""), JSON.stringify(skill.label).slice(0, 220));
 ok("카드가 있으면 접혀 있어도 꼬리표로 보인다 · 점선 테두리 없음", skill.badge && !skill.dashed);
 ok("시전 칸 다섯이 한 줄 · 넘치지 않음", (await rowsOf(".hero-skill-combo .combo-step")) === 1 && await page.evaluate(() => { const c = document.querySelector(".hero-skill-combo"); return c.scrollWidth <= c.clientWidth + 1; }));
 await page.evaluate(() => { const c = [...document.querySelectorAll(".skill-learn-card")].find((x) => x.querySelector(".skill-icon-steel")); c?.click(); }); await sleep(300);

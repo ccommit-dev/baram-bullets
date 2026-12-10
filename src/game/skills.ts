@@ -1,3 +1,4 @@
+import { skinTable } from "../skin/skinPack";
 import type { PlayerStats } from "./types";
 import type { Tier } from "../titans/allyRoster";
 import { STAGES, getStage } from "./stages";
@@ -40,13 +41,13 @@ export type RangedWeaponDef = {
 /** 스킬 계열 — 무기 상성에 쓴다 */
 export type SkillFamily = "physical" | "magic" | "none";
 
-export const RANGED_WEAPONS: RangedWeaponDef[] = [
+export const RANGED_WEAPONS: RangedWeaponDef[] = skinTable<RangedWeaponDef[]>([
   // 맨손은 없다 — 활만 쓰는 콘텐츠다. 저장의 "none" 은 장궁으로 되돌린다 (progression/model.ts, 2026-10-01)
   { id: "sword", name: "비버 대검", desc: "검기 — 조금 짧은 거리 큰 검기(×1.2) · 물리 화살 재사용 −12%", affinity: "physical", unlockStage: 0 },
   { id: "spear", name: "강철 장창", desc: "찌르기 — 빠르고 긴 찌르기(×1.2) · 물리 화살 재사용 −12%", affinity: "physical", unlockStage: 0 },
   { id: "bow", name: "장궁", desc: "기본 사격(×1.1) + 일제 사격 · 물리 화살(물·흙) 재사용 −12%", affinity: "physical", unlockStage: 0 },
   { id: "staff", name: "수정 지팡이", desc: "마력탄(×1.1) + 일제 사격 · 마법 화살(불·얼음·번개) 재사용 −12%", affinity: "magic", unlockStage: 2 },
-];
+]);
 
 export const WEAPON_BY_ID: Record<string, RangedWeaponDef> =
   Object.fromEntries(RANGED_WEAPONS.map((w) => [w.id, w]));

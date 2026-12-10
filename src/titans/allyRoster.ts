@@ -9,6 +9,7 @@
  * 그림: art-gen/blender/roster_ext.py (같은 id) → render_anim2 → assemble-anim2.
  */
 
+import { skinTable } from "../skin/skinPack";
 export const NEW_ALLY_IDS = [
   "toto", "bobo", "kiki", "dodo", "momo", "pipi", "gugu", "nana", "rara", "sisi", "lulu", "haha",
   "brook", "flint", "moss", "reed", "cinder", "pebble", "willow", "gale", "coral", "ash", "birch",
@@ -41,7 +42,7 @@ export type NewAllyDef = {
   shop?: boolean;
 };
 
-export const NEW_ALLIES: readonly NewAllyDef[] = [
+export const NEW_ALLIES: readonly NewAllyDef[] = skinTable<readonly NewAllyDef[]>([
   // ── N 일반 ──
   { id: "toto", name: "견습 토토", tier: "N", role: "melee", element: "wind", stage: 1, hue: 90, attackType: "단검 찌르기", attackInterval: 0.75, feature: "가벼운 단검 찌르기", move: "기습 찌르기", desc: "틈을 노린 한 번 찌르기" },
   { id: "kiki", name: "새총 키키", tier: "N", role: "ranged", element: "wind", stage: 2, hue: 205, attackType: "새총 사격", attackInterval: 1.0, feature: "멀리서 돌멩이 사격", move: "연발 새총", desc: "돌멩이 두 개를 한꺼번에" },
@@ -107,7 +108,7 @@ export const NEW_ALLIES: readonly NewAllyDef[] = [
   { id: "ruby", name: "붉은 사제 루비", tier: "SR", role: "healer", element: "fire", stage: 20, hue: 8, attackType: "성광 지팡이", attackInterval: 1.3, feature: "성광으로 파티 기술을 서두른다", move: "성광 축복", desc: "붉은 머리 사제가 빛을 내려 파티를 북돋운다", fx: "halo" },
   { id: "hilda", name: "뿔투구 방패수 힐다", tier: "SR", role: "tank", element: "water", stage: 23, hue: 352, attackType: "창 · 둥근 방패", attackInterval: 1.4, feature: "둥근 방패로 버티며 창으로 찌른다", move: "방패벽 돌격", desc: "뿔투구 방패수가 방패를 앞세워 밀고 들어가 창을 내지른다", fx: "slash" },
   { id: "onyx", name: "흑기사 오닉스", tier: "SR", role: "tank", element: "earth", stage: 31, hue: 260, attackType: "검 · 탑 방패", attackInterval: 1.5, feature: "검은 탑 방패로 받아친다", move: "흑철 방벽", desc: "검은 갑옷 기사가 큰 방패로 버티다 베어 낸다", fx: "slash" },
-];
+]);
 
 /** 등급 배율 — 같은 층 기준 힘 · 값 (기존 동료 곡선이 SR 쯤) */
 export const TIER_POWER: Record<Tier, number> = { N: 0.7, R: 0.85, SR: 1, SSR: 1.15, UR: 1.35, LR: 1.6 };

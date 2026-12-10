@@ -10,12 +10,13 @@
  * 사냥터 저장(TitansSave.quests)에 있어 환생하면 첫 줄 Lv.1 로 돌아간다. 꺼져 있을 때는 돌지 않는다(방치 보상이 따로 있다).
  */
 
+import { skinTable } from "../skin/skinPack";
 export type QuestDef = { id: string; name: string; sec: number; pay: number; unlock: number; growth: number };
 
 // 2026-10-28 (사용자: "퀘스트탭에 8개가 아니라 30개로") — 30줄. 줄 i 는 ~층 s_i(1 → 46)에 어울리고, 여는 값 = 그 층 사냥 골드 15분치(앞 줄 ×1.3 이상),
 // Lv.1 초당 보상 = 그 층 사냥 골드 × 0.025(앞 줄 ×1.15 이상), 주기는 3초 → 460초로 계속 길어진다. 옛 8줄은 여는 값이 가까운 자리로 옮겼다(OLD_QUEST_ORDER).
 // 퀘스트만 굴리면 1시간 91% · 하루 4% · 3일 10% · 7일 40%(그 무렵 층 사냥 골드 대비, 옛 8줄 7일 42%) · 모두 Lv25 ≈ 830만/초(45 ~ 55층 사이)
-export const QUESTS: readonly QuestDef[] = [
+export const QUESTS: readonly QuestDef[] = skinTable<readonly QuestDef[]>([
   { id: "twigs", name: "나뭇가지 줍기", sec: 3, pay: 1, unlock: 10, growth: 1.25 },   // ~1층
   { id: "acorns", name: "나무 열매 모으기", sec: 5, pay: 2, unlock: 7_900, growth: 1.2 },   // ~2.6층
   { id: "reed-weave", name: "갈대 엮기", sec: 8, pay: 4, unlock: 11_000, growth: 1.2 },   // ~4.1층
@@ -46,7 +47,7 @@ export const QUESTS: readonly QuestDef[] = [
   { id: "crystal-mine", name: "수정 광산 캐기", sec: 390, pay: 4_800_000, unlock: 440_000_000, growth: 1.2 },   // ~42.9층
   { id: "star-reservoir", name: "별빛 저수지", sec: 420, pay: 7_700_000, unlock: 660_000_000, growth: 1.2 },   // ~44.4층
   { id: "beaver-kingdom", name: "비버 왕국 세우기", sec: 460, pay: 13_000_000, unlock: 990_000_000, growth: 1.2 },   // ~46층
-];
+]);
 
 export const QUEST_MAX_LEVEL = 25;
 export const QUEST_MILESTONES = [10, 25] as const;

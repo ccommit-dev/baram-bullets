@@ -286,7 +286,7 @@ ALL_HEROES.push(...NEW_ALLIES.map((d): TitanHeroDef => ({
 /** 로스터 — 은퇴 동료를 뺀 것 */
 export const HEROES: TitanHeroDef[] = ALL_HEROES.filter((h) => !RETIRED_ALLY_IDS.includes(h.id));
 
-export const ALL_SKILLS: TitanSkillDef[] = [
+export const ALL_SKILLS: TitanSkillDef[] = skinTable<TitanSkillDef[]>([
   // 설명은 titans/skills.ts SKILL_EFFECTS의 실제 효과와 1:1로 맞춘다 — 숫자는 카드가 skillEffectLabel로 보여준다.
   // 2026-10-07 비버 키우기: 이름만 북·도토리·댐 테마로 (id · 효과 · 수치 불변 — 저장 호환)
   // 2026-10-28 (사용자: "스킬에 북 내용 모두 바뀐 장비 버전으로") — 무기가 북에서 검 · 창 · 활 · 지팡이로 바뀌어 북 · 박자 · 합주 이름을 걷었다(id 그대로)
@@ -315,7 +315,7 @@ export const ALL_SKILLS: TitanSkillDef[] = [
   { id: "focus", name: "무기 집중", desc: "치명 확률 상시 증가", slot: "passive", element: "blade", learnSpCost: 7, learnCoreCost: 2, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
   { id: "guardianSoul", name: "댐지기의 혼", desc: "보스 제한시간 상시 연장", slot: "passive", element: "earth", learnSpCost: 8, learnCoreCost: 2, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
   { id: "elementalMastery", name: "숲의 공명", desc: "동료 피해 상시 증가", slot: "passive", element: "light", learnSpCost: 10, learnCoreCost: 3, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
-];
+]);
 
 /** 스킬 목록 — 은퇴 스킬을 뺀 것 */
 export const SKILLS: TitanSkillDef[] = ALL_SKILLS.filter((s) => !RETIRED_SKILL_IDS.includes(s.id));

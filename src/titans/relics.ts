@@ -1,3 +1,4 @@
+import { skinTable } from "../skin/skinPack";
 import { killGold } from "./model";
 import type { Tier } from "./allyRoster";
 /**
@@ -48,7 +49,7 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const def = (id: RelicId, family: RelicFamily, tier: Tier, name: string, stat: RelicStat, perStar?: number): RelicDef =>
   ({ id, family, tier, name, stat, perStar: perStar ?? r3(STAT_BASE[stat] * RELIC_TIER_POWER[tier]), blurb: BLURB[stat] });
 
-export const RELICS: readonly RelicDef[] = [
+export const RELICS: readonly RelicDef[] = skinTable<readonly RelicDef[]>([
   // 불 — 탭 · 동료 · 대장
   def("ember-spark", "fire", "N", "불씨 부싯돌", "tapMul"),
   def("ember-ring", "fire", "R", "불씨 반지", "tapMul", 0.04),
@@ -113,7 +114,7 @@ export const RELICS: readonly RelicDef[] = [
   def("tide-compass", "water", "SSR", "해류 나침반", "bossTimeSec"),
   def("mermaid-harp", "water", "UR", "인어 하프", "allyMul"),
   def("sea-tear", "water", "LR", "바다의 눈물", "idleMul"),
-];
+]);
 
 /** 효과 종류별 유물 합계 상한(★ 효과만 · 세트는 따로) — 2026-10-28 */
 export const RELIC_STAT_CAP: Record<RelicStat, number> = { tapMul: 0.6, allyMul: 0.6, bossMul: 0.6, goldMul: 1, idleMul: 0.4, crystalMul: 0.5, bossTimeSec: 10 };

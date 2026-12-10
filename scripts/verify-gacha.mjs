@@ -169,16 +169,16 @@ ok("카드에 효과 수치(탭 ×N · 쿨)", r.effects.every((e) => /탭 ×\d+/
 ok("프리셋 줄 없음 · 자동 장착 단추 하나(2026-11-19)", r.presets === 0 && r.auto, JSON.stringify({ presets: r.presets, auto: r.auto }));
 r = await page.evaluate(() => [...document.querySelectorAll(".skill-learn-card[data-slot=passive] .skill-effect")].map((e) => e.textContent));
 ok("패시브 3종 효과 수치 표기", r.length === 3 && r.some((e) => /탭 피해 \+/.test(e)) && r.some((e) => /보스 제한시간 \+/.test(e)), r.join(" | "));
-// 패시브 학습(단단한 앞니) → 학습 후 장착 상태
+// 패시브 학습(단련된 손가락) → 학습 후 장착 상태
 // 컷인은 0.82초만 뜬다 — 저장 폴링 뒤에 보면 느린 판에서 이미 꺼져 있었다(2026-11-19, 묶음 · 부하 판 5번 중 3번). 클릭 전에 지켜보기를 걸어 '떴는지 · 클릭 뒤 몇 ms' 를 잰다
 const watchCutin = (sel) => page.evaluate((sel) => { window.__cutinMo?.disconnect(); const w = (window.__cutin = { t0: performance.now(), at: null }); const hit = () => { if (w.at == null && document.querySelector(sel)) w.at = Math.round(performance.now() - w.t0); }; window.__cutinMo = new MutationObserver(hit); window.__cutinMo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] }); }, sel);
 const cutinMs = () => page.evaluate(() => window.__cutin?.at ?? null);
 await watchCutin(".skill-cutin.cutin-passive");   // 패시브는 자동 시전이 없어 이 컷인은 학습 장착 연출뿐
-await page.evaluate(() => { const card = [...document.querySelectorAll(".skill-learn-card")].find((c) => /단단한 앞니/.test(c.textContent)); card?.querySelector(".skill-card-actions button")?.click(); });
+await page.evaluate(() => { const card = [...document.querySelectorAll(".skill-learn-card")].find((c) => /단련된 손가락/.test(c.textContent)); card?.querySelector(".skill-card-actions button")?.click(); });
 // 고정 0.5초 대신 저장에 학습 · 장착이 남을 때까지(최대 4초) — 전체 검사 부하에서 한 번 빠졌다(2026-10-28)
 // 장착 순간 연출 (2026-10-28, "실제 장착시 바로 스킬 이펙트 화려하게") — 배우면 그 칸에 바로 끼워지고 카드 · 시전 칸이 빛나며 전장에 시전 컷인.
 // 해제 → 다시 끼우기로는 못 잰다: 실제 경제(test-phase 0)에선 연계 A 칸이 비트 숙련 0 이라 잠겨 다시 끼울 수 없다
-const equipFxNow = () => page.evaluate(() => ({ pop: !!document.querySelector(".skill-learn-card.equip-pop .skill-icon-steel, .skill-learn-card.equip-pop"), slotPop: !!document.querySelector(".hero-skill-combo .combo-step.equip-pop"), cutin: !!document.querySelector(".skill-cutin"), btn: [...document.querySelectorAll(".skill-learn-card")].find((c) => /단단한 앞니/.test(c.textContent))?.querySelector(".skill-equip-btn")?.textContent ?? "" }));
+const equipFxNow = () => page.evaluate(() => ({ pop: !!document.querySelector(".skill-learn-card.equip-pop .skill-icon-steel, .skill-learn-card.equip-pop"), slotPop: !!document.querySelector(".hero-skill-combo .combo-step.equip-pop"), cutin: !!document.querySelector(".skill-cutin"), btn: [...document.querySelectorAll(".skill-learn-card")].find((c) => /단련된 손가락/.test(c.textContent))?.querySelector(".skill-equip-btn")?.textContent ?? "" }));
 let fx = null;
 for (let i = 0; i < 40; i += 1) { const tt = await titans(); if (tt.skillInventory.learned.includes("steel") && tt.skillInventory.equipped.passive === "steel") { fx = await equipFxNow(); fx.cutinMs = await cutinMs(); fx.cutin = fx.cutinMs != null && fx.cutinMs < 1500; break; } await sleep(100); }
 t = await titans();
