@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">비버 키우기</string>
-    <string name="title_activity_main">비버 키우기</string>
+    <string name="app_name">픽셀기사 키우기</string>
+    <string name="title_activity_main">픽셀기사 키우기</string>
     <string name="package_name">com.ccommit.barambullets</string>
     <string name="custom_url_scheme">com.ccommit.barambullets</string>
 </resources>
