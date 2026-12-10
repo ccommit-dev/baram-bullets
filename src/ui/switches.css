@@ -12,8 +12,8 @@
 .titans-bottom-nav .settings-wrap .settings-menu .set-value.is-off { background: #cfc6b8; color: #5d5348 !important; }
 
 /* 2) 스위치 */
-.set-switch { display: inline-flex; align-items: center; gap: 5px; min-width: 62px; height: 26px; padding: 0 8px 0 3px; box-sizing: border-box; border: 2px solid #2a1a14; border-radius: 999px; font-size: 13px !important; font-weight: 900; line-height: 1; vertical-align: middle; white-space: nowrap; }
-.set-switch > i { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #2a1a14; }
+.set-switch { display: inline-flex; align-items: center; gap: 5px; min-width: 62px; height: 26px; padding: 0 8px 0 3px; box-sizing: border-box; border: 2px solid #1d1426; border-radius: 999px; font-size: 13px !important; font-weight: 900; line-height: 1; vertical-align: middle; white-space: nowrap; }
+.set-switch > i { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #1d1426; }
 #root .set-switch.is-on { flex-direction: row-reverse; padding: 0 3px 0 8px; background: #1f8a48 !important; color: #fff !important; }
 #root .set-switch.is-off { background: #8d8580 !important; color: #fff !important; }
 #root .set-switch.is-off > i { background: #d9d2c8; }
@@ -36,16 +36,16 @@
 /* 5) 무기 설명 — 능력치는 칩, 기술은 따로 한 줄 */
 .weapon-kind-stat .stat-chip { display: inline-block; margin: 2px 5px 2px 0; padding: 1px 7px; border: 1px solid rgba(255, 232, 170, .55); background: rgba(0, 0, 0, .28); color: #fff3c8; font-style: normal; font-weight: 800; }
 .weapon-kind-stat .tech-line { display: block; margin-top: 3px; }
-.weapon-kind-stat .tech-line em { padding: 0 6px; margin-right: 2px; background: #ffcf4c; color: #2a1a14; font-style: normal; font-weight: 900; }
+.weapon-kind-stat .tech-line em { padding: 0 6px; margin-right: 2px; background: #ffcf4c; color: #1d1426; font-style: normal; font-weight: 900; }
 
 /* 6) 성장 서랍 탭 — 닫기(▾)가 다음 줄로 밀려 하단 바에 잘렸다 */
 .titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) 36px !important; }
 .titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs > .growth-drawer-close { padding: 0 !important; min-width: 0; }
 
 /* 7) 도트 UI — 9칸 테두리가 고른 색을 지우던 단추들. 고른 것 = 놋쇠 판 + 진한 글자, 안 고른 것 = 잿빛 판 */
-html.skin-ui-dot #root :is(.bulk-toggle button, .battle-qol .qol-btn, .equip-sort, .equip-merge-toggle, .auto-train-toggle, .battle-toggle):is(.on, [aria-pressed="true"]) { --dot-frame: var(--dot-gold) !important; color: #2a1a14 !important; text-shadow: none !important; }
+html.skin-ui-dot #root :is(.bulk-toggle button, .battle-qol .qol-btn, .equip-sort, .equip-merge-toggle, .auto-train-toggle, .battle-toggle):is(.on, [aria-pressed="true"]) { --dot-frame: var(--dot-gold) !important; color: #1d1426 !important; text-shadow: none !important; }
 html.skin-ui-dot #root :is(.bulk-toggle button, .battle-qol .qol-btn):not(.on) { --dot-frame: var(--dot-gray) !important; color: #fffdf0 !important; text-shadow: 0 1px 0 #1d1426 !important; }
-html.skin-ui-dot #root .auto-train-toggle.on :is(b, small) { color: #2a1a14 !important; }
+html.skin-ui-dot #root .auto-train-toggle.on :is(b, small) { color: #1d1426 !important; }
 html.skin-ui-dot #root .set-switch, html.skin-ui-dot #root .set-switch > i, html.skin-ui-dot #root .set-value { border-radius: 0 !important; }
 .auto-train-toggle:not(.on) > b::after { content: " · 꺼짐"; color: #8a3a22; }
 /* 가로 화면은 탭 줄이 서랍 아래쪽을 덮는다 */

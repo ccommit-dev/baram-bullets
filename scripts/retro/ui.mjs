@@ -12,13 +12,14 @@ export function frame({ edge, hi, mid, lo, fill, studs = null }) {
   if (studs) for (const [x, y] of [[2, 2], [9, 2], [2, 9], [9, 9]]) d.px(x, y, hex(studs));
   return d;
 }
+// 2026-12-10 동전 마을 오락실 — 밝은 판(진한 글자) · 어두운 판(밝은 글자) 역할은 그대로, 색만 오락기로. 나무판 = 남색 기계 몸통, 한지 = 밝은 화면 판, 전장 틀 = 분홍 오락기 테
 export const FRAMES = {
-  panel: { edge: "#1d1426", hi: "#fff6d6", mid: "#dcb983", lo: "#a9794c", fill: "#f6e6c2", studs: "#8a5a38" },
-  wood: { edge: "#1d1426", hi: "#c08c58", mid: "#8a5a38", lo: "#4a2f24", fill: "#6b4530", studs: "#e8bd72" },
-  gold: { edge: "#1d1426", hi: "#fff3b5", mid: "#ffcf5c", lo: "#b8752c", fill: "#f7bb45" },
-  blue: { edge: "#1d1426", hi: "#a9d3e6", mid: "#4f86ab", lo: "#25426b", fill: "#3d6f97" },
-  green: { edge: "#1d1426", hi: "#c8e39a", mid: "#6fa352", lo: "#2f5f38", fill: "#4f8a45" },
-  gray: { edge: "#1d1426", hi: "#cfcbc4", mid: "#97918f", lo: "#5c575f", fill: "#7d7779" },
-  field: { edge: "#1d1426", hi: "#c08c58", mid: "#6b4530", lo: "#4a2f24", fill: null, studs: "#e8bd72" },
+  panel: { edge: "#1d1426", hi: "#ffffff", mid: "#c3c8ff", lo: "#8487d8", fill: "#eef0ff", studs: "#ff5fa2" },
+  wood: { edge: "#0d0b1f", hi: "#7d6bd6", mid: "#3a2f86", lo: "#1a1540", fill: "#251f55", studs: "#41e0ff" },
+  gold: { edge: "#1d1426", hi: "#fff6b0", mid: "#ffd23f", lo: "#c27a12", fill: "#ffc22e" },
+  blue: { edge: "#0d0b1f", hi: "#b8f6ff", mid: "#2fa8d8", lo: "#124a70", fill: "#1a72a0" },
+  green: { edge: "#0d0b1f", hi: "#c9ffb0", mid: "#3eb86a", lo: "#145c32", fill: "#278a4c" },
+  gray: { edge: "#1d1426", hi: "#cfcbe0", mid: "#9791a8", lo: "#5c5770", fill: "#7d778f" },
+  field: { edge: "#0d0b1f", hi: "#ff8cc0", mid: "#ff5fa2", lo: "#a02a68", fill: null, studs: "#41e0ff" },
 };
 export { INK };

@@ -48,7 +48,7 @@ html.skin-ui-dot #root :is(.ally-card-actions button, .party-tools button, .prem
 html.skin-ui-dot #root :is(.titans-tabs button:disabled, .titans-tabs button.locked, .chapter-tab.locked, .quest-row.is-locked .quest-buy, .ally-pages button:disabled) { --dot-frame: var(--dot-gray); }
 /* 글자색 — 바탕이 바뀐 단추만 */
 html.skin-ui-dot #root :is(.quest-bonus, .equip-merge-toggle, .equip-sort, .ally-card-actions button, .party-tools button, .premium-product-card button, .relic-empty-go), html.skin-ui-dot #root :is(.quest-bonus, .ally-card-actions button, .premium-product-card button) * { color: #fffdf0 !important; text-shadow: 0 1px 0 #1d1426 !important; }
-html.skin-ui-dot #root :is(.skill-dock-auto, .equip-forge-link, .quest-buy, .battle-toggle.speed-toggle), html.skin-ui-dot #root :is(.skill-dock-auto, .quest-buy) * { color: #2a1a14 !important; text-shadow: none !important; }
+html.skin-ui-dot #root :is(.skill-dock-auto, .equip-forge-link, .quest-buy, .battle-toggle.speed-toggle), html.skin-ui-dot #root :is(.skill-dock-auto, .quest-buy) * { color: #1d1426 !important; text-shadow: none !important; }
 html.skin-ui-dot #root .battle-toggle.speed-toggle { --dot-frame: var(--dot-gold); }
 html.skin-ui-dot #root .titans-field .inbox-btn > b { color: #fffdf0 !important; background: #a8231b !important; }
 html.skin-ui-dot #root .hud-score, html.skin-ui-dot #root .hud-score * { color: #fff3d2 !important; }
@@ -84,10 +84,10 @@ html.skin-ui-dot #root :is(
   border-style: solid; border-image: var(--dot-frame, var(--dot-panel)) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; backdrop-filter: none !important;
 }
 html.skin-ui-dot #root .forge-button { --dot-frame: var(--dot-green); color: #fffdf0 !important; }
-html.skin-ui-dot #root :is(.filter-chips button.on, .codex-own button.on, .filter-chips button[aria-pressed="true"], .codex-own button[aria-pressed="true"]) { --dot-frame: var(--dot-gold); color: #2a1a14 !important; }
+html.skin-ui-dot #root :is(.filter-chips button.on, .codex-own button.on, .filter-chips button[aria-pressed="true"], .codex-own button[aria-pressed="true"]) { --dot-frame: var(--dot-gold); color: #1d1426 !important; }
 html.skin-ui-dot #root :is(.mypage-tabs button.on, .codex-tabs button.on, .event-tabs button.on, .forge-tabs button.on, .forge-tabs button.active, .mypage-tabs button[aria-selected="true"], .codex-tabs button[aria-selected="true"], .forge-tabs button[aria-selected="true"], .forge-weapon-kinds button[aria-pressed="true"], .forge-weapon-kinds button.on, .character-skin-row > button.on, .schedule-card.selected) { --dot-frame: var(--dot-gold); }
 /* 흰 판은 한지 색으로 — 한지 · 나무 화면 안에서 하얗게 뜨지 않게 */
-html.skin-ui-dot #root :is(.forge-panel dl, .forge-panel [class*="cost"], .forge-stats, .forge-stats > *, .forge-info, .game-guide-card li, .game-guide-card article) { background-color: #fbefd2 !important; border-color: #6b4530 !important; box-shadow: none !important; }
+html.skin-ui-dot #root :is(.forge-panel dl, .forge-panel [class*="cost"], .forge-stats, .forge-stats > *, .forge-info, .game-guide-card li, .game-guide-card article) { background-color: #eef0ff !important; border-color: #3a2f86 !important; box-shadow: none !important; }
 
 /* 7) 알림 · 동료 카드 · 비트 전투판 · 파견 */
 html.skin-ui-dot :is(.reward-pop, .toast, .growth-message, .titans-toast), html.skin-ui-dot #root :is(.reward-pop > *:only-child, .beat-command-party, .beat-fever-trigger, .tech-gauge, .titans-boss-timer, .dispatch-slot, .dispatch-empty, .expedition-slot) {
@@ -96,7 +96,7 @@ html.skin-ui-dot :is(.reward-pop, .toast, .growth-message, .titans-toast), html.
 html.skin-ui-dot #root :is(.beat-command-party, .tech-gauge, .titans-boss-timer, .beat-fever-trigger) { --dot-frame: var(--dot-wood); border-width: 0 !important; }
 html.skin-ui-dot #root .titans-field :is(.titans-boss-timer, .tech-gauge, .tech-gauge *) { border-radius: 0 !important; }
 /* 동료 카드 — 등급 테두리 색은 뜻이라 지키고, 판은 나무 · 안쪽 그림자는 두 단으로 */
-html.skin-ui-dot #root .ally-card { background: #4a2f24 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .3) !important; }
+html.skin-ui-dot #root .ally-card { background: #251f55 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .3) !important; }
 html.skin-ui-dot #root .ally-card .titan-ally-art { box-shadow: none !important; }
 /* 손가락 단추 · 구매 단추 — 흐린 그림자 대신 두 단 */
 html.skin-ui-dot #root :is(.auto-train-toggle i, .season-nav, .hub-card, .nav-popup-grid button, .titans-card button, .exit-card button, .game-guide-card button) { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -3px 0 rgba(0, 0, 0, .25) !important; }
@@ -108,8 +108,8 @@ html.skin-ui-dot #root .titans-party-hp, html.skin-ui-dot #root .titans-party-hp
 html.skin-ui-dot #root :is(.inbox-sheet, .advice-sheet, .idle-card article, .relic-draw-modal > section, .relic-draw-modal > article, .relic-draw-modal > div) {
   border-style: solid; border-image: var(--dot-panel) 3 fill / 6px / 0 stretch !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; image-rendering: pixelated;
 }
-html.skin-ui-dot #root .perk-choice { background: #4a2f24 !important; border-color: #c08c58 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .3) !important; }
-html.skin-ui-dot #root .perk-choice > :is(strong, b, h3, .perk-name, .perk-title) { background-color: #2f1d17 !important; }
+html.skin-ui-dot #root .perk-choice { background: #251f55 !important; border-color: #ff8cc0 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), inset 0 -3px 0 rgba(0, 0, 0, .3) !important; }
+html.skin-ui-dot #root .perk-choice > :is(strong, b, h3, .perk-name, .perk-title) { background-color: #17123a !important; }
 html.skin-ui-dot #root .header-rebirth-go, html.skin-ui-dot #root .header-rebirth-go * { color: #fffdf0 !important; text-shadow: 0 1px 0 #1d1426 !important; }
 /* 못 누르는 단추는 잿빛 — 누를 수 있는 초록 · 놋쇠와 헷갈리지 않게 */
 html.skin-ui-dot #root :is(.premium-product-card, .titans-card, .ally-card-actions, .party-tools, .forge-panel) button:disabled, html.skin-ui-dot #root .forge-button:disabled, html.skin-ui-dot #root .quest-bonus:disabled { --dot-frame: var(--dot-gray) !important; color: #efe9df !important; }
@@ -122,10 +122,10 @@ html.skin-ui-dot #root :is(.currency-icon, .titans-wallet img, .wallet-item img,
 /* 9) 무기 — 강화 · 합성이 기다려지게: 여섯 모습 줄, 성공 빛살, 합성 결과 */
 .weapon-evolution { margin: 8px 0; padding: 10px 10px 9px; color: #fff3d2; border: 3px solid #1d1426; border-image: url("/skinpacks/retro/ui/wood.png") 3 fill / 6px / 0 stretch; image-rendering: pixelated; }
 .weapon-evolution ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
-.weapon-evolution li { position: relative; display: grid; justify-items: center; padding: 3px 0 2px; background: #3a241b; border: 2px solid #1d1426; }
+.weapon-evolution li { position: relative; display: grid; justify-items: center; padding: 3px 0 2px; background: #1f1a48; border: 2px solid #1d1426; }
 .weapon-evolution img { width: 100%; max-width: 52px; aspect-ratio: 1; image-rendering: pixelated; }
 .weapon-evolution small { font-size: 12px; font-weight: 900; }
-.weapon-evolution .now { background: #7a5124; border-color: #ffcf4c; }
+.weapon-evolution .now { background: #5b2b7d; border-color: #ffcf4c; }
 .weapon-evolution .past { opacity: .75; }
 .weapon-evolution .next img { filter: brightness(0) drop-shadow(0 0 3px #ffe9a8) drop-shadow(0 0 3px #ffcf4c); animation: evo-next 1.6s steps(6) infinite alternate; }
 .weapon-evolution .far img { filter: brightness(0) opacity(.45); }
@@ -159,3 +159,6 @@ html.skin-ui-dot #root .hub-cards .hub-card { image-rendering: pixelated; }
 html.skin-ui-dot #root .weapon-reveal { position: fixed; inset: auto; left: 50%; top: 50%; width: min(84vw, 330px); height: 310px; margin: -155px 0 0 calc(min(84vw, 330px) / -2); z-index: 400; }
 html.skin-ui-dot #root .weapon-reveal > img { width: 168px; height: 168px; max-width: none; }
 html.skin-ui-dot #root .weapon-reveal > b { font-size: 26px; }
+/* 10) 동전 마을 오락실 (2026-12-10) — 크림 바탕이 남아 있던 칸을 밝은 화면색으로. 진한 글자는 그대로 읽힌다 */
+html.skin-ui-dot #root :is(.hub-card-body, .party-panel-head, .titans-back) { background-color: rgba(238, 240, 255, .95) !important; }
+html.skin-ui-dot #root i.skin-thumb { background-color: #dfe3ff !important; }
