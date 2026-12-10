@@ -41,6 +41,26 @@ const ICON = {
     R(4, 7, 10, 6, OL); R(3, 9, 12, 4, OL); R(5, 8, 8, 4, "#ff3b5c"); R(4, 10, 10, 2, "#ff3b5c"); R(5, 8, 3, 1, "#ffb3c1"); R(5, 9, 1, 1, "#ffffff"); R(10, 11, 3, 1, "#b0173a");
     R(2, 3, 1, 3, "#ffd23f"); R(8, 1, 2, 3, "#ffd23f"); R(15, 3, 1, 3, "#ffd23f");   // 눌린 빛
   },
+  // 성문 방어 경로 지도의 갈림길 칸(2026-12-10): 참고 게임 지도 칸처럼 글자 옆에 종류 그림 하나. 그림은 직접 그림
+  'route-treasure': (R) => {   // 보물 상자: 주황 나무 · 금 띠 · 자물쇠 · 하늘 반짝
+    R(2, 4, 14, 12, OL); R(3, 5, 12, 4, "#d9782e"); R(3, 5, 12, 1, "#ffb070"); R(3, 10, 12, 5, "#b4561f");
+    R(5, 5, 2, 10, "#ffd23f"); R(11, 5, 2, 10, "#ffd23f"); R(5, 5, 1, 4, "#fff0a0");
+    R(7, 8, 4, 5, OL); R(8, 9, 2, 2, "#ffd23f"); R(8, 9, 1, 1, "#ffffff");
+    R(15, 0, 1, 3, "#41e0ff"); R(14, 1, 3, 1, "#41e0ff"); R(15, 1, 1, 1, "#ffffff");
+  },
+  'route-elite': (R) => {      // 정예: 뿔 투구 · 빨간 눈
+    R(2, 1, 2, 2, OL); R(3, 3, 2, 3, OL); R(14, 1, 2, 2, OL); R(13, 3, 2, 3, OL);
+    R(3, 2, 1, 1, "#fff0c4"); R(4, 4, 1, 2, "#fff0c4"); R(14, 2, 1, 1, "#fff0c4"); R(13, 4, 1, 2, "#fff0c4");
+    R(4, 5, 10, 11, OL); R(3, 7, 12, 6, OL); R(5, 6, 8, 9, "#8a4ad8"); R(4, 8, 10, 4, "#8a4ad8"); R(5, 6, 8, 1, "#c9a0ff"); R(4, 8, 1, 3, "#c9a0ff");
+    R(6, 9, 2, 2, OL); R(10, 9, 2, 2, OL); R(6, 9, 1, 1, "#ff3b5c"); R(10, 9, 1, 1, "#ff3b5c");
+    R(8, 8, 2, 6, "#5a2a9a"); R(7, 13, 4, 2, OL); R(8, 13, 2, 1, "#ffd23f");
+  },
+  'route-secret': (R) => {     // 비밀: 남색 문 · 하늘 테 · 금 열쇠 구멍
+    R(4, 2, 10, 15, OL); R(3, 4, 12, 11, OL); R(5, 3, 8, 13, "#241f55"); R(4, 5, 10, 9, "#241f55");
+    R(5, 3, 8, 1, "#41e0ff"); R(4, 5, 1, 9, "#41e0ff"); R(13, 5, 1, 9, "#2a8ab0"); R(5, 15, 8, 1, "#2a8ab0");
+    R(8, 6, 2, 1, "#ffd23f"); R(7, 7, 4, 2, "#ffd23f"); R(8, 9, 2, 4, "#ffd23f"); R(8, 7, 1, 1, "#ffffff");
+    R(1, 1, 1, 1, "#ff5fa2"); R(16, 15, 1, 1, "#ff5fa2"); R(16, 2, 1, 1, "#41e0ff");
+  },
 };
 export function arcadeIconPng(k) {
   const r = [], R = (x, y, w, h, f) => r.push(`<rect x="${x * Z}" y="${y * Z}" width="${w * Z}" height="${h * Z}" fill="${f}"/>`);
@@ -64,6 +84,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   await sharp(await arcadeIconPng("ally")).toFile(D + "content-icons-nav-ally.png");
   await sharp(await arcadeIconPng("shop")).toFile(D + "content-icons-nav-shop.png");
   await sharp(await arcadeIconPng("pointer")).toFile(D + "ui-pointer-arcade.png");
+  for (const k of ["route-treasure", "route-elite", "route-secret"]) await sharp(await arcadeIconPng(k)).toFile(D + k + ".png");   // dotUi.css 가 경로 지도 칸에 직접 건다
   // manifest 에 안내 단추 그림 자리를 잇는다(저장소 manifest 는 CRLF · 한 칸 들여쓰기)
   const MAN = "public/skinpacks/retro/manifest.json", m = JSON.parse(readFileSync(MAN, "utf8"));
   m.files["ui/content-icons/ui-pointer.png"] = "icons/ui-pointer-arcade.png";

@@ -162,3 +162,9 @@ html.skin-ui-dot #root .weapon-reveal > b { font-size: 26px; }
 /* 10) 동전 마을 오락실 (2026-12-10) — 크림 바탕이 남아 있던 칸을 밝은 화면색으로. 진한 글자는 그대로 읽힌다 */
 html.skin-ui-dot #root :is(.hub-card-body, .party-panel-head, .titans-back) { background-color: rgba(238, 240, 255, .95) !important; }
 html.skin-ui-dot #root i.skin-thumb { background-color: #dfe3ff !important; }
+/* 11) 경로 지도 갈림길 칸 그림 (2026-12-10) — 글자만 있던 보물 · 정예 · 비밀 칸 왼쪽에 종류 그림 하나(scripts/retro/icons-arcade.mjs route-*) */
+html.skin-ui-dot #root :is(.route-treasure, .route-elite, .route-secret) { padding-left: 24px !important; padding-right: 3px !important; }
+html.skin-ui-dot #root :is(.route-treasure, .route-elite, .route-secret)::before { content: ""; position: absolute; left: 4px; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: url("/skinpacks/retro/icons/route-treasure.png") 0 0 / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
+html.skin-ui-dot #root .route-elite::before { background-image: url("/skinpacks/retro/icons/route-elite.png"); }
+html.skin-ui-dot #root .route-secret::before { background-image: url("/skinpacks/retro/icons/route-secret.png"); }
+html.skin-ui-dot #root .route-node.locked::before { filter: grayscale(1) brightness(.8); opacity: .7; }

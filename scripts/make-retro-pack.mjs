@@ -35,6 +35,7 @@ import { buildHeroExt } from "./retro/hero-ext.mjs";
 import { creatureChibi } from "./retro/creature-chibi.mjs";
 import { EXTRA_BOSSES, EXTRA_CAST } from "./retro/creatures-extra.mjs";
 import { VENDOR, vendorSheet } from "./retro/vendor-monsters.mjs";
+import { fxGlowHas, fxGlowStrip } from "./retro/fx-glow.mjs";   // 2026-12-10 5판: 타격 · 터짐 · 베기 = 빛 문법(흰 심 + 색 띠 + 납작 고리)
 import { fxPixelHas, fxPixelStrip } from "./retro/fx-pixel.mjs";   // 2026-12-10 4판: 이펙트 = 주인공과 같은 점 크기 도트(fx-chibi 디자인을 다시 굽는다)
 import { badgeDot, cardDot, forgeDot, heldDot, npcDotSheet } from "./retro/chibi-dots.mjs";
 import { artJobs } from "./retro/art-dots.mjs";   // 2026-12-10: 팩 밖 원화(곡 표지 · 음표 꾸미기 · 그림자 초상)도 도트   // 2026-12-10: 주민 · 무기 · 대장간 검 · 모험 카드도 도트
@@ -102,6 +103,7 @@ for (const [id, [, fn]] of Object.entries({ ...CAST, ...BOSSES, ...EXTRA_CAST, .
 // ── 이펙트 ── 칸 40² × 6. 타격감에 쓰는 것은 새로 그리고, 나머지(날아가는 탄 · 등급 빛)는 빛이라 알파만 4단으로 줄인다
 for (const f of ids("titans/fx")) {
   // 2026-12-07 3판: 타격 · 치명 · 베기 · 터짐 = 굵은 외곽선 2D(fx-chibi.mjs, 6칸 · 칸 160)
+  if (fxGlowHas(f)) { mkdirSync(join(OUT, "fx"), { recursive: true }); await (await fxGlowStrip(f)).webp({ lossless: true }).toFile(join(OUT, "fx/" + f + ".webp")); m.effects[f] = "fx/" + f + ".webp"; continue; }
   if (fxPixelHas(f)) { mkdirSync(join(OUT, "fx"), { recursive: true }); await (await fxPixelStrip(f)).webp({ lossless: true }).toFile(join(OUT, "fx/" + f + ".webp")); m.effects[f] = "fx/" + f + ".webp"; continue; }
   if (HIT_FX[f]) { m.effects[f] = await save(hitFx(f), "fx/" + f + ".webp"); continue; }   // 타격 · 치명 · 베기 · 터짐은 새로 그린 도트(hitfx.mjs)
   const src = join(PUB, "titans/fx/" + f + ".webp"), w = 240, h = 40, d = new Dots(w, h);
