@@ -7,16 +7,19 @@ import { ICON_FILES } from "./icons.mjs";
 import { RELICS } from "./relics.mjs";
 import { relicPixel } from "./relics-pixel.mjs";
 import { contentSpriteChibi, iconSvg, png, relicSvg, skillSvgs } from "./icons-chibi.mjs";
+import { contentSpriteVendor, iconVendor, skillVendorPngs } from "./icons-vendor.mjs";
 
 const OUT = resolve("public/skinpacks/retro"), MAN = join(OUT, "manifest.json"), m = JSON.parse(readFileSync(MAN, "utf8"));
 mkdirSync(join(OUT, "icons"), { recursive: true });
 export async function writeIcons(m, OUT) {
   const put = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); await img.toFile(join(OUT, to)); m.files[path] = to; };
   let n = 0;
-  for (const [path, id] of Object.entries(ICON_FILES)) { await put(png(iconSvg(id)), path); n += 1; }
-  for (const [path, svg] of Object.entries(skillSvgs())) { await put(png(svg), path); n += 1; }
+  // 2026-12-10 make-retro-pack 4판과 같은 길 — 받은 도트(icons-vendor)가 먼저, 없는 칸만 3판 그림. 예전엔 3판만 써서 이 스크립트를 돌리면 받은 도트가 되돌아갔다
+  for (const [path, id] of Object.entries(ICON_FILES)) { await put((await iconVendor(id)) ?? png(iconSvg(id)), path); n += 1; }
+  const skillV = skillVendorPngs();
+  for (const [path, svg] of Object.entries(skillSvgs())) { await put(skillV[path] ?? png(svg), path); n += 1; }
   for (const id of RELICS) { await put(await relicPixel(id), "titans/relics/" + id + ".png"); n += 1; }   // 2026-12-09 유물 = 도트(relics-pixel.mjs)
-  await put(await contentSpriteChibi(), "ui/content-icons/content-sprite-v1.png"); n += 1;
+  await put((await contentSpriteVendor()) ?? (await contentSpriteChibi()), "ui/content-icons/content-sprite-v1.png"); n += 1;
   return n;
 }
-if (process.argv[1]?.endsWith("build-icons.mjs")) { const n = await writeIcons(m, OUT); writeFileSync(MAN, JSON.stringify(m, null, 1) + "\n"); console.log("build-icons:", n); }
+if (process.argv[1]?.endsWith("build-icons.mjs")) { const n = await writeIcons(m, OUT); writeFileSync(MAN, (JSON.stringify(m, null, 1) + "\n").replace(/\n/g, "\r\n")); console.log("build-icons:", n); }

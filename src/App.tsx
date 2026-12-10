@@ -48,6 +48,7 @@ import "./ui/iconUnify.css";   // 2026-11-23 그림결 통일 — 빛 판 · 이
 import "./ui/huntTidy.css";   // 2026-11-23 사냥터 읽기 — 피해 숫자 16px · 남색 외곽 · 치명 버프 빛 은은하게 (맨 뒤)
 import "./ui/dodgeForgeBlue.css";   // 2026-11-23 성문 방어 출발 화면 · 대장간 = 파란 그림결 — 남색 판 · 흰 칸 남색 테 · 칸 얼굴 (맨 뒤)
 import "./ui/medalTiles.css";   // 2026-11-30 스킬 · 퀘스트 칸 = 남색 메달(빛 판 네모 바탕 걷어냄) (맨 뒤)
+import "./ui/tierTiles.css";   // 2026-12-10 등급 틀 — 동료 깃발 칸 · 유물 팔각 받침 · 등급 별, 도트 UI 에서만 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

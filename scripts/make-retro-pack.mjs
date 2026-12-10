@@ -20,6 +20,7 @@ import { gateChibi, groundChibiSvg, renderSvg, sceneryChibiSvg } from "./retro/b
 import { gateVendor, groundVendor, skyVendor } from "./retro/bg-vendor.mjs";
 import { contentSpriteVendor, iconVendor, skillVendorPngs } from "./retro/icons-vendor.mjs";
 import { VENDOR_ALLIES, vendorAllySheet } from "./retro/ally-vendor.mjs";
+import { writeAllyPortraits } from "./retro/ally-portrait.mjs";
 import { ICON_FILES } from "./retro/icons.mjs";
 import { NPCS } from "./retro/npcs.mjs";
 import { npcChibiSheet } from "./retro/npc-chibi.mjs";
@@ -150,6 +151,7 @@ for (const id of MOUNTS) { await (await mountPixelIcon(id)).webp({ lossless: tru
 for (const id of ALLY_SPECS) { if (VENDOR_ALLIES[id]) continue; mkdirSync(join(OUT, "allies"), { recursive: true }); await (await chibiPixelSheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
 // 2026-12-09 받은 도트 동료(ally-vendor.mjs) — 같은 8 × 4 칸 틀. 저녁부터 동료 전원(손그림 줄은 목록에 없는 동료만 남는다)
 for (const id of Object.keys(VENDOR_ALLIES)) { await (await vendorAllySheet(id)).webp({ lossless: true, effort: 5 }).toFile(join(OUT, "allies/" + id + ".webp")); m.allies[id] = "allies/" + id + ".webp"; }
+await writeAllyPortraits(m, OUT);   // 2026-12-10 동료 초상(목록 · 도감 칸) — 위에서 구운 시트 대기 첫 칸의 머리 · 윗몸
 for (const id of RELICS) await pngSvg(await relicPixel(id), "titans/relics/" + id + ".png");   // 2026-12-09 유물 = 도트(relics-pixel.mjs: 7Soul1 받은 도트 + 우리 그림 40칸 도트화)
 // 2026-12-07 3판: 마을 주민 = 굵은 외곽선 2D(npc-chibi.mjs, 같은 디자인 · 4칸 · 칸 160)
 for (const id of NPCS) { mkdirSync(join(OUT, "npcs"), { recursive: true }); await (await npcDotSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "npcs/" + id + ".webp")); m.npcs[id] = "npcs/" + id + ".webp"; }

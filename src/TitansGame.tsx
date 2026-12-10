@@ -51,6 +51,7 @@ import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
 import { GachaFx } from "./ui/GachaFx";
 import { BOSS_ATTACK_GAP_MS, MOB_ATTACK_GAP_MS, bossHitFraction, bossPace, partyMaxHpLabel } from "./titans/bossPressure";
 import { AllyArt, MonsterArt, PetArt, allyIdleCell, formationCells, monsterAssetFor, monsterVisibleMargin } from "./titans/SpriteArt";
+import { AllyIcon, TierStars } from "./titans/AllyIcon";
 import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
@@ -5625,7 +5626,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             );
             return (
               <article key={h.id} data-ally={h.id} className={`titans-card ally-card rarity-${rarity.toLowerCase()} ${inParty ? "in-party" : ""} ${expedition ? "on-expedition" : ""} ${lv === 0 ? "not-owned" : ""} ${openCard === `ally:${h.id}` ? "is-open" : ""}`} onClick={toggleCard(`ally:${h.id}`)}>
-                <AllyArt id={h.id} skin={character.equippedAllySkins[h.id]} />
+                {/* 2026-12-10 접힌 카드 = 초상 칸(AllyIcon, 팩이 대 주면) · 펼친 카드 = 큰 무대라 전신 */}
+                {openCard === `ally:${h.id}` ? <AllyArt id={h.id} skin={character.equippedAllySkins[h.id]} /> : <AllyIcon id={h.id} skin={character.equippedAllySkins[h.id]} />}
+                <TierStars tier={rarity} />
                 {/* 카드 격자 배지 (2026-11-18 /goal "이런 느낌의 ui") — 판 위 왼쪽 위 Lv · 오른쪽 위 속성 · 없는 동료는 잠금. 글자는 card-grid.css 가 놓는다 */}
                 <span className="ally-card-badges" aria-hidden="true">
                   {lv > 0 && <b className="ally-lv-badge">Lv.{lv}</b>}

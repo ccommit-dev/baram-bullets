@@ -9,7 +9,7 @@ import { ALLY_RARITY, ROLE_LABEL, ALLY_ROLE, STAR_CAP, type AllyRarity } from ".
 import { HEROES } from "./model";
 import { RELICS, RELIC_MAX_STAR, relicStars, relicStatText, type RelicState } from "./relics";
 import { RelicIcon } from "./RelicIcon";
-import { AllyArt } from "./SpriteArt";
+import { AllyIcon, TierStars } from "./AllyIcon";
 import type { Tier } from "./allyRoster";
 import { TIERS, TIER_LABEL } from "./summonLevel";
 
@@ -63,7 +63,7 @@ export function AllyCodex({ heroes, filter, stars }: { heroes: Record<string, nu
                   const st = owned ? Math.max(1, stars?.[h.id] ?? 1) : 0;
                   return (
                     <div key={h.id} className={`codex-card rarity-${ALLY_RARITY[h.id].toLowerCase()} ${owned ? "owned" : "unowned"}`} data-ally={h.id}>
-                      <span className="codex-card-art"><AllyArt id={h.id} />{owned && <b className="codex-lv">Lv.{lv}</b>}</span>
+                      <span className="codex-card-art"><AllyIcon id={h.id} /><TierStars tier={ALLY_RARITY[h.id]} />{owned && <b className="codex-lv">Lv.{lv}</b>}</span>
                       <b>{h.name}</b>
                       <small className="codex-card-role">{ROLE_LABEL[ALLY_ROLE[h.id]]}</small>
                       <Bar value={st} max={cap} label={`★${st}/${cap}`} />
@@ -104,7 +104,7 @@ export function RelicCodex({ relics, filter }: { relics: RelicState; filter: Own
                   const stars = relicStars(relics, r.id);
                   return (
                     <div key={r.id} className={`codex-card rarity-${r.tier.toLowerCase()} ${stars >= 1 ? "owned" : "unowned"}`} data-relic={r.id} title={relicStatText(r, Math.max(1, stars))}>
-                      <span className="codex-card-art"><RelicIcon id={r.id} lazy /></span>
+                      <span className="codex-card-art"><RelicIcon id={r.id} lazy /><TierStars tier={r.tier} /></span>
                       <b>{r.name}</b>
                       <Bar value={stars} max={RELIC_MAX_STAR} label={`★${stars}/${RELIC_MAX_STAR}`} />
                     </div>

@@ -2,18 +2,22 @@
 //   받은 도트: 7Soul1 "496 pixel art icons for medieval/fantasy RPG" (CC0) — vendor/7soul1/spritesheet_7.png
 //   묶음에 맞는 그림이 없거나 우리 그림이 더 맞는 유물(왕관 · 피리 · 등불 · 반지 · 종 · 행운 동전 …)과 결정 트리 · 재화 칸은 우리 그림(icons-chibi)을 같은 40칸 도트로 줄인다.
 //   결과는 160 × 160 (40칸 × 4, 최근접) — 원래 아이콘과 같은 크기 · 같은 manifest 키.
+//   2026-12-10 한 결로(사용자 "모두진행"): 그림은 32점(40칸의 80%) — 받은 도트는 정수 배가 아니면 다시 뽑지 않아 제 크기(27~34점)로 가운데,
+//   우리 그림은 처음부터 32점에 맞춰 그린다. 둘 다 icon-style.mjs(공용 팔레트 · 외곽선 1점 · 오른쪽 아래 그림자)를 거친다.
+//   받은 그림이 재화 아이콘(icons-vendor ICON_VENDOR)과 같은 칸이면 안 된다 — 같은 그림이 유물이자 재화로 보인다.
 import sharp from "sharp";
 import { fileURLToPath } from "node:url";
 import { png as svgPng, relicSvg } from "./icons-chibi.mjs";
+import { alphaBox, styleRaw } from "./icon-style.mjs";
 
 const SHEET = fileURLToPath(new URL("./vendor/7soul1/spritesheet_7.png", import.meta.url));
-const N = 40, K = 4;
+const N = 40, K = 4, ART = 32;   // 칸 40 · 그림 긴 변 32(80%) · 4배
 /** 유물 id → 시트 안 상자 [x, y, w, h] (덩어리 상자로 잰 값, 2026-12-09) */
 export const RELIC_VENDOR = {
   "ember-spark": [34, 873, 32, 32], "cinder-chunk": [160, 1033, 29, 29], "flame-dagger": [71, 469, 27, 33],
   "flame-feather": [2, 1256, 31, 33], "lava-heart": [2, 1361, 31, 33], "phoenix-plume": [70, 1447, 29, 33], "sun-core": [110, 146, 34, 34],
   "frost-pebble": [74, 182, 34, 34], icicle: [197, 1234, 26, 28], "snow-crystal": [221, 456, 32, 28], "glacier-shield": [74, 254, 34, 34],
-  "copper-coin": [160, 971, 29, 29], "silver-button": [102, 1121, 27, 31], "gold-map": [192, 553, 31, 31],
+  "gold-map": [2, 362, 33, 34],   // 2026-12-10 황금 지도는 나침반 아이콘과 겹쳐 다른 칸으로, 구리 동전 · 은 단추는 재화(금화 · 은화 · 장비)와 겹쳐 우리 그림
   "golden-acorn": [131, 1117, 30, 31], "treasure-chest": [224, 928, 30, 23], "king-scepter": [2, 541, 32, 34],
   "wind-leaf": [2, 1291, 31, 33], "feather-fan": [215, 287, 29, 32], "cloud-wing": [35, 1241, 30, 33], "tempest-eye": [69, 1311, 30, 33],
   "river-stone": [227, 1069, 27, 26], "oak-shield": [134, 1545, 30, 30], "mountain-heart": [141, 785, 30, 22], "ancient-root": [71, 675, 31, 32], "world-seed": [146, 809, 25, 31],
@@ -24,20 +28,28 @@ export const RELIC_VENDOR = {
 };
 const up = (raw) => sharp(raw, { raw: { width: N, height: N, channels: 4 } }).resize(N * K, N * K, { kernel: "nearest" }).png();
 
-/** 받은 시트에서 한 칸 → 40칸 가운데(바닥 쪽 정렬 없이 가운데) */
-async function vendorIcon([x, y, w, h]) {
-  const cut = await sharp(SHEET).extract({ left: x, top: y, width: w, height: h }).png().toBuffer();
+/** 투명 40칸에 그림(raw w × h)을 가운데 놓고 문법 맞추기 */
+async function place(buf, w, h, opt) {
   const raw = await sharp({ create: { width: N, height: N, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input: cut, left: Math.floor((N - w) / 2), top: Math.floor((N - h) / 2) }]).raw().toBuffer();
-  return up(raw);
+    .composite([{ input: buf, raw: { width: w, height: h, channels: 4 }, left: Math.floor((N - w) / 2), top: Math.floor((N - h) / 2) }]).raw().toBuffer();
+  return up(styleRaw(raw, N, N, opt));
 }
-/** 우리 그림을 40칸 도트로 — 줄인 뒤 알파를 끊고 24색으로 */
+/** 받은 시트에서 한 칸 → 알파 상자로 다듬어 제 크기 그대로(32점을 넘으면 정수 배로만 줄인다 — 넘는 그림은 34점까지라 그대로) */
+async function vendorIcon([x, y, w, h]) {
+  const raw = await sharp(SHEET).extract({ left: x, top: y, width: w, height: h }).ensureAlpha().raw().toBuffer();
+  const b = alphaBox(raw, w, h, 110) ?? [0, 0, w - 1, h - 1];
+  const tw = b[2] - b[0] + 1, th = b[3] - b[1] + 1;
+  const cut = await sharp(raw, { raw: { width: w, height: h, channels: 4 } }).extract({ left: b[0], top: b[1], width: tw, height: th }).raw().toBuffer();
+  return place(cut, tw, th);
+}
+/** 우리 그림 → 긴 변 32점으로 바로 줄여 그린다(40 으로 줄인 뒤 다시 줄이지 않는다) */
 async function pixelize(id) {
   const big = await svgPng(relicSvg(id)).toBuffer();
-  const small = await sharp(big).resize(N, N, { fit: "contain", kernel: "lanczos3", background: { r: 0, g: 0, b: 0, alpha: 0 } }).ensureAlpha().raw().toBuffer();
-  for (let i = 0; i < small.length; i += 4) small[i + 3] = small[i + 3] >= 110 ? 255 : 0;
-  const q = await sharp(small, { raw: { width: N, height: N, channels: 4 } }).png({ palette: true, colours: 24, dither: 0, effort: 10 }).toBuffer();
-  return up(await sharp(q).ensureAlpha().raw().toBuffer());
+  const t = await sharp(big).trim({ threshold: 1 }).toBuffer({ resolveWithObject: true });
+  const { width: bw, height: bh } = t.info, f = ART / Math.max(bw, bh);
+  const w = Math.max(1, Math.round(bw * f)), h = Math.max(1, Math.round(bh * f));
+  const small = await sharp(t.data).resize(w, h, { kernel: "lanczos3" }).ensureAlpha().raw().toBuffer();
+  return place(small, w, h, { minSpeck: 16 });   // 둘레 반짝이 점은 지운다(빛은 화면 연출이 맡는다)
 }
 /** 유물 한 장(sharp) — 받은 그림이 있으면 그것, 없으면 우리 그림 도트화 */
 export const relicPixel = (id) => (RELIC_VENDOR[id] ? vendorIcon(RELIC_VENDOR[id]) : pixelize(id));

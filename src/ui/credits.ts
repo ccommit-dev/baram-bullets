@@ -43,7 +43,8 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Ninja [Animated] (black, 32x32)", author: "morgan3d", url: "https://opengameart.org/content/ninja-animated-0", use: "산골 도트 팩 동료 붉은 띠 닌자 몸 — 호크 · 게일, 같은 몸은 색으로 나눔 (CC0)" },
   { title: "Dwarf Man", author: "bleddyuffles", url: "https://opengameart.org/content/dwarf-man", use: "산골 도트 팩 동료 드워프 몸 — 앤빌 · 버치 · 모스(수염 · 옷 색 바꿈), 같은 몸은 색으로 나눔 (CC BY 3.0)" },
   // 산골 도트 팩 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정") — 39종은 받은 도트, 나머지는 우리 그림을 같은 40칸 도트로. scripts/retro/relics-pixel.mjs
-  { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 39종 · 재화 · 메뉴 아이콘 (CC0)" },
+  { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "산골 도트 팩 유물 아이콘 37종 · 재화 · 메뉴 아이콘 (CC0)" },
+  { title: "Resurrect 64 palette", author: "Kerrie Lake", url: "https://lospec.com/palette-list/resurrect-64", use: "산골 도트 팩 유물 · 아이콘 색 맞춤 팔레트(scripts/retro/icon-style.mjs) — 색 64개 목록만 씀" },
   // 산골 도트 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs
   { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "산골 도트 팩 초원 · 화산 사냥터 · 성문 방어 배경(화산 = 밤 장면을 용암빛으로) (CC0)" },
   { title: "Forest Pass", author: "Blackwolfdave", url: "https://opengameart.org/content/forest-pass", use: "산골 도트 팩 숲 사냥터 · 성문 방어 배경 (CC0)" },

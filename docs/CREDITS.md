@@ -41,11 +41,14 @@
 | Ninja [Animated] (black, 32x32) (동료 붉은 띠 닌자 몸) | morgan3d | CC0 | https://opengameart.org/content/ninja-animated-0 |
 | Dwarf Man (동료 드워프 몸) | bleddyuffles | CC BY 3.0 | https://opengameart.org/content/dwarf-man |
 | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
+| Resurrect 64 palette (유물 · 아이콘 색 맞춤, 색 목록만) | Kerrie Lake | 공개 팔레트 | https://lospec.com/palette-list/resurrect-64 |
 | Superpowers Asset Packs (RPG battle backgrounds 11 · 1-night — 초원 · 화산) | Pixel-boy (Sparklin Labs) | CC0 | https://github.com/sparklinlabs/superpowers-asset-packs |
 | Forest Pass (숲) | Blackwolfdave | CC0 | https://opengameart.org/content/forest-pass |
 | Phantasy Dungeon Entrance (폐허) | ansimuz | CC0 | https://opengameart.org/content/phantasy-dungeon-entrance |
 | Gothicvania Town (심연 — 하늘 · 마을 층) | ansimuz | CC0 | https://opengameart.org/content/gothicvania-town |
 | plinkfx (효과음) | Maxi (maximilianfeix) | 소리 CC0 · 코드 MIT | https://github.com/maximilianfeix/plinkfx |
+
+유물 아이콘 결 맞춤(2026-12-10, 사용자 "모두진행"): 모든 유물을 40칸(그림 긴 변 32점 = 80%)에 놓고 같은 후처리 — Resurrect 64 + 잉크 1색으로 색 줄이기, 진갈색(25,14,14) 1px 바깥 외곽선, 오른쪽 아래 1px 그림자(`scripts/retro/icon-style.mjs`). 받은 7Soul1 칸은 제 크기 그대로(정수 배가 아니면 점이 깨진다), 우리 그림만 32점으로 줄인다. 구리 동전 · 은 단추는 팔레트에서 회색으로 바래 우리 그림으로, 받은 칸은 37종. 동료 목록 · 도감 칸은 대기 첫 칸에서 머리 · 윗몸을 자른 초상(`scripts/retro/ally-portrait.mjs`, 16점 정사각).
 
 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정"): 56종 중 39종은 7Soul1 도트에서 한 칸씩(`scripts/retro/relics-pixel.mjs` RELIC_VENDOR), 나머지 유물 · 결정 트리 · 재화 칸은 우리 그림을 같은 40칸 도트로 줄였다. 시트 원본 `scripts/retro/vendor/7soul1/` (OpenGameArt 미리보기 시트 — 받던 날 사이트가 막혀 인터넷 아카이브 사본, 바이트 크기 같음).
 

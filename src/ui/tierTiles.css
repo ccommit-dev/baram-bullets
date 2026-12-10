@@ -1,0 +1,71 @@
+/* 등급 틀 — 동료 깃발 칸 · 유물 팔각 받침 (2026-12-10 사용자 "모두진행": 동료 · 유물 리소스를 한 결로 — 등급은 그림 밖 틀이 말한다).
+ * 원칙만 참고(같은 틀 · 같은 구도 · 등급은 바탕색 · 테두리 · 별), 모양은 우리 것: 동료 = 윗모서리 한 점 깎은 깃발(아래 뾰족),
+ * 유물 = 팔각 받침. 칸 = 잉크(동료 시트 외곽선과 같은 (25,14,14)) 바탕 + 3px 들인 등급색 판(::before). 모양은 clip-path 하나.
+ * 등급 별(AllyIcon TierStars): 일반 1 … 초월 6, 칸 왼쪽 위. 도트 UI(html.skin-ui-dot, 스킨 팩 uiTheme "dot")에서만 — 팩을 끄면 예전 판 그대로.
+ * 그림은 점이 고르게: 동료 초상 16점 × 4 = 64px(칸 아래 · 왼쪽에 붙인다), 유물 40칸 × 2 = 80px(그림 32점 = 64px).
+ * 맨 뒤(App.tsx 마지막 CSS) — 앞 층(card-grid · codexCompact · allyStage · tiers)이 !important 라 여기도 !important. */
+
+.tt-stars { display: none; }
+
+html.skin-ui-dot {
+  --tt-ink: #190e0e;
+  --tt-ally: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% 80%, 50% 100%, 0 80%, 0 6px);
+  --tt-relic: polygon(20% 0, 80% 0, 100% 20%, 100% 80%, 80% 100%, 20% 100%, 0 80%, 0 20%);
+}
+
+/* ── 칸 몸 — 잉크 바탕 · 모양 ── */
+html.skin-ui-dot :is(.codex-sections .codex-card .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .titan-ally-art, .relic-row .quest-icon.relic-outline) {
+  position: relative !important; isolation: isolate; overflow: hidden !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: 0 !important;
+  background: var(--tt-ink) !important; clip-path: var(--tt-shape) !important;
+}
+html.skin-ui-dot :is(.codex-sections .codex-card[data-ally] .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .titan-ally-art) { --tt-shape: var(--tt-ally); }
+html.skin-ui-dot :is(.codex-sections .codex-card[data-relic] .codex-card-art, .relic-row .quest-icon.relic-outline) { --tt-shape: var(--tt-relic); }
+
+/* ── 등급색 판 — 위 밝게 → 아래 짙게, 맨 위 한 줄 빛 ── (tiers.css 맥박 후광 ::before · 반짝 별 ::after 를 이 판이 대신한다)
+   판 색은 --tt-face 하나 — 아래 :where 줄들이 뒤로 갈수록 이긴다(특이도 0 이라 순서만 본다: 동료 → 유물 → 초월 → 없는 것) */
+html.skin-ui-dot :is(.codex-sections .codex-card .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .titan-ally-art, .relic-row .quest-icon.relic-outline)::before {
+  content: "" !important; display: block !important; position: absolute !important; inset: 3px !important; z-index: -1 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; opacity: 1 !important; transform: none !important; animation: none !important;
+  -webkit-mask: none !important; mask: none !important; clip-path: var(--tt-shape) !important; background: var(--tt-face) !important;
+}
+html.skin-ui-dot :is(.codex-sections .codex-card .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .titan-ally-art, .relic-row .quest-icon.relic-outline)::after { display: none !important; }
+html.skin-ui-dot :where(.codex-sections .codex-card .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .titan-ally-art, .relic-row .quest-icon.relic-outline) {
+  --tt-face: linear-gradient(180deg, rgba(255, 255, 255, .55) 0 3px, transparent 3px), linear-gradient(180deg, var(--t2, #e9dcc3) 0%, var(--t, #c9a46a) 62%, var(--t-deep, #7a5a3a) 100%);
+}
+html.skin-ui-dot :where(.codex-sections .codex-card[data-relic] .codex-card-art, .relic-row .quest-icon.relic-outline) {
+  --tt-face: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--t2, #e9dcc3) 70%, #fff) 0 18%, transparent 19%), radial-gradient(circle at 50% 46%, var(--t2, #e9dcc3) 0%, var(--t, #c9a46a) 52%, var(--t-deep, #7a5a3a) 100%);
+}
+/* 초월 — 무지개 판 */
+html.skin-ui-dot :where(.codex-sections .codex-card.rarity-lr .codex-card-art, .hub-sheet .titans-shop .ally-roster-grid .ally-card.rarity-lr > .titan-ally-art, .relic-row.rarity-lr .quest-icon.relic-outline) {
+  --tt-face: linear-gradient(180deg, rgba(255, 255, 255, .55) 0 3px, transparent 3px), linear-gradient(160deg, #5eead4, #a78bfa 45%, #f0abfc 75%, #fde68a);
+}
+/* 없는 것 — 잿빛 판(가진 것만 빛난다) */
+html.skin-ui-dot :where(.codex-sections .codex-card.unowned .codex-card-art) { --tt-face: linear-gradient(180deg, #d9cfbe, #a99c88); }
+html.skin-ui-dot :where(.hub-sheet .titans-shop .ally-roster-grid .ally-card.not-owned > .titan-ally-art) { --tt-face: linear-gradient(180deg, #4a5a88, #2c3760); }
+
+/* ── 동료 초상 — 칸 아래 · 왼쪽에 붙인다(4배 = 64px, 동료 칸 높이 70px 안에 머리까지 든다) ── */
+html.skin-ui-dot :is(.codex-card-art, .ally-card) .ally-portrait-art { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; transform: none !important; animation: none !important; }
+html.skin-ui-dot :is(.codex-card-art, .ally-card) .ally-portrait-art > .ally-portrait {
+  position: absolute; left: 0; bottom: 0; width: 64px !important; height: 64px !important; max-width: none !important; max-height: none !important;
+  object-fit: fill !important; image-rendering: pixelated; filter: none;
+}
+html.skin-ui-dot .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .ally-portrait-art { position: relative !important; inset: auto !important; }
+html.skin-ui-dot .hub-sheet .titans-shop .ally-roster-grid .ally-card:not(.is-open) > .ally-portrait-art > .ally-portrait { left: 50%; margin-left: -35px; }
+/* 없는 동료 — 그림자 */
+html.skin-ui-dot .hub-sheet .titans-shop .ally-roster-grid .ally-card.not-owned:not(.is-open) .ally-portrait { filter: brightness(0) opacity(.32) !important; }
+
+/* ── 유물 — 2배(80px), 겹친 채도 · 외곽선 필터는 걷는다(그림에 이미 같은 외곽선 · 그림자가 구워져 있다) ── */
+html.skin-ui-dot .relic-gem > img { filter: none !important; image-rendering: pixelated; }
+html.skin-ui-dot .codex-sections .codex-card:not(.unowned) .codex-card-art :is(img, .ally-body) { filter: none !important; }
+html.skin-ui-dot .codex-sections .codex-card .relic-gem > img { width: 80px !important; height: 80px !important; max-width: none !important; }
+html.skin-ui-dot .codex-sections .codex-card .relic-gem { position: absolute !important; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+/* ── 등급 별 — 왼쪽 위 작은 금별(잉크 테) ── */
+html.skin-ui-dot :is(.codex-card-art, .ally-card) > .tt-stars {
+  display: block; position: absolute; left: 4px; top: 3px; z-index: 4; pointer-events: none; font-style: normal;
+  font-size: 9px; line-height: 9px; letter-spacing: -1px; color: #f9c22b;
+  text-shadow: -1px 0 var(--tt-ink), 1px 0 var(--tt-ink), 0 -1px var(--tt-ink), 0 1px var(--tt-ink);
+}
+html.skin-ui-dot .ally-card > .tt-stars { left: auto; right: 5px; top: 49px; }   /* 왼쪽 위는 출전 칩 · 오른쪽 위는 속성 · 왼쪽 아래는 Lv — 비는 오른쪽 아래(뾰족한 끝 위) */
+html.skin-ui-dot .ally-card.is-open > .tt-stars { display: none; }
