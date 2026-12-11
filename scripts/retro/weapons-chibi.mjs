@@ -31,8 +31,8 @@ function shape(kind, g) {
   // staff
   return line(32, 24, 32, 60, t.trim, 4) + (g >= 2 ? p(`M22,14 Q20,24 30,24 M42,14 Q44,24 34,24`, "none", 2.4) : "") + `<circle cx="32" cy="14" r="${7 + Math.min(g, 3) * 0.6}" fill="${t.gem ?? "#8cdcf4"}" stroke="${OL}" stroke-width="2.4"/><circle cx="29.5" cy="11.5" r="2.4" fill="white" opacity=".9"/>` + p(`M26,22 L38,22 L37,26 L27,26 Z`, t.metal, 1.8);
 }
-const glowRing = (t, n) => (t.glow ? `<filter id="gl"><feGaussianBlur stdDeviation="2.2"/></filter><g filter="url(#gl)" opacity="${0.55 + n * 0.15}"><circle cx="32" cy="32" r="22" fill="${t.glow}"/></g>` : "");
-const sparkles = (t, n) => (n >= 2 ? [[12, 14, 3.2], [52, 22, 2.4], [16, 46, 2.2]] : n >= 1 ? [[52, 22, 2.6]] : []).map(([x, y, r]) => `<path d="M${x},${y - r * 1.8} L${x + r * 0.5},${y - r * 0.5} L${x + r * 1.8},${y} L${x + r * 0.5},${y + r * 0.5} L${x},${y + r * 1.8} L${x - r * 0.5},${y + r * 0.5} L${x - r * 1.8},${y} L${x - r * 0.5},${y - r * 0.5} Z" fill="${t.glow ?? "#fff3b0"}" stroke="${OL}" stroke-width="1"/>`).join("");
+export const glowRing = (t, n) => (t.glow ? `<filter id="gl"><feGaussianBlur stdDeviation="2.2"/></filter><g filter="url(#gl)" opacity="${0.55 + n * 0.15}"><circle cx="32" cy="32" r="22" fill="${t.glow}"/></g>` : "");
+export const sparkles = (t, n) => (n >= 2 ? [[12, 14, 3.2], [52, 22, 2.4], [16, 46, 2.2]] : n >= 1 ? [[52, 22, 2.6]] : []).map(([x, y, r]) => `<path d="M${x},${y - r * 1.8} L${x + r * 0.5},${y - r * 0.5} L${x + r * 1.8},${y} L${x + r * 0.5},${y + r * 0.5} L${x},${y + r * 1.8} L${x - r * 0.5},${y + r * 0.5} L${x - r * 1.8},${y} L${x - r * 0.5},${y - r * 0.5} Z" fill="${t.glow ?? "#fff3b0"}" stroke="${OL}" stroke-width="1"/>`).join("");
 
 export const heldSvg = (kind, g) => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">${shape(kind, g)}</svg>`;
 export const badgeSvg = (kind, g) => `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 64 64">${glowRing(TIER[g], 0)}<g transform="rotate(45 32 32) translate(0 1) scale(.92) translate(2.8 2.8)">${shape(kind, g)}</g>${sparkles(TIER[g], g >= 4 ? 1 : 0)}</svg>`;
