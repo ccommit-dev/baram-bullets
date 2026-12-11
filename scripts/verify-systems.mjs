@@ -1536,10 +1536,8 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const heroes = Object.fromEntries(model.HEROES.map((h) => [h.id, 0])); heroes.mia = 40; heroes.leon = 40; heroes.sera = 60;
   const P = (p, h = heroes, m = 60) => power.unifiedPower(p, h, m);
   const b0 = P(base);
-  ok("전투력: 동료 성급 · 대장간 · 결정 트리 · 승급전 · 견갑 · 숙련 · 동료 레벨이 모두 올린다", P({ ...base, allyStars: { mia: 3 } }) > b0 && P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, crystalTree: { ...base.crystalTree, atk: 2 } }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P({ ...base, armorLevel: 5 }) > b0 && P(base, heroes, 70) > b0 && P(base, { ...heroes, mia: 50 }) > b0);
+  ok("전투력: 동료 성급 · 대장간 · 승급전 · 견갑 · 숙련 · 동료 레벨이 모두 올린다", P({ ...base, allyStars: { mia: 3 } }) > b0 && P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P({ ...base, armorLevel: 5 }) > b0 && P(base, heroes, 70) > b0 && P(base, { ...heroes, mia: 50 }) > b0);
   ok("전투력: 편성 안 한 동료(벤치) 레벨은 세지 않는다", P(base, { ...heroes, sera: 90 }) === b0);
-  const fix = rec.cheapestWallFix({ ratio: 0.2, stage: 25 }, { ...base, inheritanceCrystals: 30 }, { gold: 0, heroes, equipmentTraining: { weaponMastery: 60 } });
-  ok("벽 추천: 동료 · 성급이 막혀도 남은 결정이 있으면 결정 트리를 권한다", /결정/.test(fix.text) && fix.action.kind === "content", fix.text);
 }
 // ── 열충격 조합 (2026-12-07, 성장 검토 P1) — 얼음 물방울은 연계 A 칸, 옛 저장의 시동기 칸은 옮긴다 ──
 {

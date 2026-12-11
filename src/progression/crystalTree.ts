@@ -74,9 +74,13 @@ export function freeCrystals(progress: Pick<CharacterProgress, "inheritanceCryst
   return Math.max(0, progress.inheritanceCrystals - treeSpent(progress.crystalTree) - (progress.evolutionChoices ?? 0) * KEY_CRYSTALS);
 }
 
-/** 저장 정리. raw 가 없으면(트리 이전 저장) 결정 전부를 방치 효율 줄에 넣어 예전 배율을 그대로 옮긴다 */
+/** 저장 정리 — 2026-12-11 결정 강화 콘텐츠 삭제(사용자: "도감에 있는 결정강화 부분은 콘텐츠 삭제"): 트리는 늘 비어 있다.
+ *  줄 효과(공격 · 골드 · 방치 · 시작 층 · 환생 결정 · 대장 · 유물 탐지)는 모두 0, 줄과 열쇠에 쓴 결정은 freeCrystals 로 전부 돌아와 진화 계통에 쓴다.
+ *  아래 옛 규칙은 되살릴 때를 위해 남겨 둔다(CRYSTAL_TREE_ON). */
+const CRYSTAL_TREE_ON = false;
 export function normalizeCrystalTree(raw: unknown, inheritanceCrystals: number): CrystalTree {
   const tree = emptyCrystalTree();
+  if (!CRYSTAL_TREE_ON) return tree;
   if (!raw || typeof raw !== "object") {
     tree.idle = Math.min(lineDef("idle").max, Math.floor(Math.max(0, inheritanceCrystals) / 2));
     return tree;

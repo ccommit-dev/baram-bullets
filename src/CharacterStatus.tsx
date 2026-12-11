@@ -31,8 +31,7 @@ import { CharacterPicker } from "./ui/CharacterPicker";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthNeedAreas , rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
 import { sfxRebirth } from "./ui/sfx";
 import { LockIcon } from "./ui/LockIcon";
-import { KEY_CRYSTALS, freeCrystals, treeIdleMult } from "./progression/crystalTree";
-import { CrystalTreePanel } from "./ui/LegacyPanels";
+import { KEY_CRYSTALS, freeCrystals } from "./progression/crystalTree";
 import { AllyCodex, OWN_FILTERS, RelicCodex, type OwnFilter } from "./titans/CodexPanels";
 import { BADGES, earnedBadgeIds } from "./progression/badges";
 import {
@@ -230,7 +229,7 @@ export function CharacterStatus({
     sfxRebirth();
     const { next, crystals, startGold, startStage } = await performRebirth(userHash, progress);   // progression/rebirth.ts — 사냥터 자동 환생과 같은 길
     onProgressChange(next);
-    setGrowthMessage(`계승 완료 · 결정 +${crystals} (결정 강화에 쓰세요) · ${startStage}층부터 · 24시간 방치 2배 · 출발 골드 ${formatWallet(startGold)}`);
+    setGrowthMessage(`계승 완료 · 결정 +${crystals} (진화 계통에 쓰세요) · ${startStage}층부터 · 24시간 방치 2배 · 출발 골드 ${formatWallet(startGold)}`);
   };
 
   return (
@@ -509,7 +508,7 @@ export function CharacterStatus({
             );
           })}
         </div>
-        <div className="legacy-heading"><div><small>REBIRTH</small><strong>계승</strong></div><span>결정 {freeCrystals(progress)} / {progress.inheritanceCrystals} · 방치 +{treeIdleMult(progress.crystalTree).toFixed(2)}</span></div>
+        <div className="legacy-heading"><div><small>REBIRTH</small><strong>계승</strong></div><span>결정 {freeCrystals(progress)} / {progress.inheritanceCrystals}</span></div>
         <div className="mp-rebirth">
           {/* 벽 조건을 풀어 쓴다 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") */}
           <div className={`rebirth-wall-guide ${wall.ready ? "ready" : ""}`}>
@@ -536,7 +535,6 @@ export function CharacterStatus({
             <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳을 채우면 사냥터에서 바로 환생 · {gains.startStage}층부터</small></span>
           </button>
         </div>
-        <CrystalTreePanel userHash={userHash} progress={progress} onProgressChange={onProgressChange} onMessage={setGrowthMessage} />
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
         <div className={`evolution-tree mp-evo ${progress.rebirthCount < 1 ? "is-locked" : ""}`}>
           <button type="button" className={progress.evolutionPath === "swordmaster" ? "selected" : ""} onClick={() => void chooseEvolution("swordmaster")}><b>검성</b><small>치명타 · 방치 배율 +0.15</small></button>

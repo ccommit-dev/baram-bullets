@@ -12,7 +12,6 @@ import { ALLY_IDS, effectiveStars, shardCostToNext } from "../titans/allies";
 import { HEROES, equipmentTrainingCost, heroUpgradeCost, heroDps, tapDamage, type TitanHeroId, type TitanSkillId, type TitanSkillSlot, type TitansSave } from "../titans/model";
 import { starMultiplier } from "../titans/allies";
 import { RELICS, relicUpgradable } from "../titans/relics";
-import { freeCrystals } from "./crystalTree";
 import { canMergeGear } from "../equipment/gearSets";
 import { canChallengeRank, nextHeroRank } from "../titans/promotion";
 import { ladderOpen, type LadderId } from "./ladder";
@@ -97,8 +96,6 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
   // 동료 말고도 지금 바로 올릴 수 있는 곳 (2026-12-07, 성장 검토 P0 "추천이 동료 · 성급 · 대장간만 본다") — 재료가 이미 있는 순서로
   const relicUp = opened("relic", progress, titans) ? RELICS.find((d) => relicUpgradable(progress.relics, progress.relicSpare, d.id)) : undefined;
   if (relicUp) return { text: `유물 「${relicUp.name}」 ★올리기 가능 — 남은 조각으로`, action: { kind: "tab", tab: "relic" } };
-  const crystals = freeCrystals(progress);
-  if (crystals > 0) return { text: `결정 ${crystals}개가 남았어요 — 결정 트리 공격 +5%/칸`, action: { kind: "content", content: "profile" } };
   const mergeable = progress.ownedGear.find((id) => canMergeGear(id, progress.ownedGear, progress.gearTiers, progress.gearCopies));
   if (mergeable) return { text: "장비 합성 가능 — 같은 파츠 셋이면 한 등급 위", action: { kind: "tab", tab: "sword" } };
   if (canChallengeRank(progress.heroRank ?? 0, progress.titanBestStage)) {
