@@ -3,6 +3,7 @@
 //   · 무기 아이콘: 지금 등급 빛 고리(weapons-chibi glowRing · sparkles, dotify)를 깔고 그 위에 새 그림 → ×2 = 64. 손에 드는 무기(세로)는 그대로 둔다.
 //   · 세트 파츠: 받은 그림은 한 등급뿐이라 -2(SR · SSR) · -3(UR · LR) 은 같은 그림 밑에 자수정 · 황금 빛 고리를 깐다. 36 × 36.
 //   · 주민: npc-vendor 와 같은 틀(4칸 × 칸 160, 발 줄 148 · 가운데 x 84), 그림은 ×3 최근접. id 는 옛 이름 그대로.
+//   · 성문 방어 스킬: 24점 색 타일 한 장 → ×7 = 168, skills-<id> · skills-tile-<id> 둘 다(지금도 같은 그림). 사냥터 스킬(titans)은 icons-nb.mjs 가 맡아 건드리지 않는다.
 //   다시 굽기:  node scripts/retro/nb-gear-npc.mjs   (manifest 가 가리키는 팩 파일만 덮는다)
 import sharp from "sharp";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { TIER, glowRing, sparkles } from "./weapons-chibi.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url)), NB = join(HERE, "vendor", "nanobanana");
 const OUT = join(HERE, "../../public/skinpacks/retro"), m = JSON.parse(readFileSync(join(OUT, "manifest.json"), "utf8"));
 const KINDS = ["sword", "spear", "bow", "staff"], SLOTS = ["helmet", "armor", "shoulder", "gloves", "boots"];
+const SKILLS = ["basic-bow", "basic-spear", "basic-staff", "basic-sword", "basic", "bolt", "earth", "fire", "holy", "ice", "meteor", "poison", "shadow", "ultimate", "water", "wind"];
 const NPC = ["badger", "otter", "hog", "crane", "mole", "frog", "merchant"];
 const clear = { r: 0, g: 0, b: 0, alpha: 0 };
 const big = (file, k) => sharp(file).metadata().then((md) => sharp(file).resize(md.width * k, md.height * k, { kernel: "nearest" }).png().toBuffer());
@@ -46,4 +48,5 @@ for (const id of NPC) {
   const comp = await Promise.all(frames.map(async ({ data }, i) => ({ input: await sharp(data, { raw: { width: w, height: h, channels: 4 } }).resize(w * K, h * K, { kernel: "nearest" }).png().toBuffer(), left: i * CELL + left, top })));
   await put(await sharp({ create: { width: CELL * 4, height: CELL, channels: 4, background: clear } }).composite(comp).png().toBuffer(), m.npcs[id], true);
 }
+for (const id of SKILLS) { const img = await big(join(NB, "skills", `${id}.png`), 7); await put(img, `icons/skills-${id}.png`); await put(img, `icons/skills-tile-${id}.png`); }
 console.log(`nb-gear-npc: ${n} files`);

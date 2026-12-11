@@ -24,6 +24,6 @@
 | `maps/` | [Superpowers Asset Packs](https://github.com/sparklinlabs/superpowers-asset-packs) rpg-battle-system/backgrounds/11 · 1-night | Pixel-boy (Sparklin Labs) | CC0 (초원 · 화산 사냥터 배경, bg-vendor.mjs · LICENSE-superpowers.txt) |
 | `maps/` | [Forest Pass](https://opengameart.org/content/forest-pass) P1(합친 미리보기) · [Phantasy Dungeon Entrance](https://opengameart.org/content/phantasy-dungeon-entrance) 미리보기(3배 → 1배) · [Gothicvania Town](https://opengameart.org/content/gothicvania-town) background + middleground | Blackwolfdave · ansimuz | CC0 (숲 · 폐허 · 심연 사냥터와 성문 방어 배경) |
 | `nanobanana/relics/` | 직접 생성 — 나노바나나 2(Google Gemini 이미지 모델)에 지금 유물 그림을 참조로 붙여 그리고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) 방식으로 도트화(마젠타 바탕 → 덩어리 → 칸 대표색 → Resurrect 64 → icon-style) | 이 저장소 | 외부 묶음 아님 (유물 28종, relics-pixel.mjs, 2026-12-11) |
-| `nanobanana/weapons/` · `parts/` · `npcs/` | 직접 생성 — 나노바나나 2(Google Gemini 이미지 모델)에 지금 그림을 참조로 붙여 그리고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) 방식으로 도트화. 주민은 정면 한 장을 sprite-gen breathe 로 숨쉬기 네 칸으로 | 이 저장소 | 외부 묶음 아님 (무기 아이콘 24 · 세트 파츠 20 · 주민 7, nb-gear-npc.mjs, 2026-12-11) |
+| `nanobanana/weapons/` · `parts/` · `npcs/` · `skills/` | 직접 생성 — 나노바나나 2(Google Gemini 이미지 모델)에 지금 그림을 참조로 붙여 그리고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) 방식으로 도트화. 주민은 정면 한 장을 sprite-gen breathe 로 숨쉬기 네 칸으로 | 이 저장소 | 외부 묶음 아님 (무기 아이콘 24 · 세트 파츠 20 · 주민 7 · 성문 방어 스킬 16, nb-gear-npc.mjs, 2026-12-11) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.
