@@ -409,6 +409,9 @@ const FREE_STORE_ENABLED =
 /** 룬 표지 글자 — 불꽃 · 바람 · 대지 · 황금 */
 const RUNE_GLYPH: Record<RuneId, string> = { flame: "불", gale: "풍", earth: "땅", gold: "금" };
 
+/** 대장 앞 강화 3택 (2026-12-07 추가 · 2026-12-11 사용자 요청으로 끔) */
+const BOSS_PICK_ON = false;
+
 export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenCodex, onOpenEvents, settingsNode, initialTab }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
@@ -4083,7 +4086,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [skillShowAll, setSkillShowAll] = useState(false);
   const tryBossChallenge = () => {
     const s = saveRef.current;
-    if (s.huntMods.lastPickStage === s.stage) { startBossRound(); return; }
+    // 대장 앞 강화 카드 끔 (2026-12-11, 사용자 피드백 4 "대장 앞 강화 카드 선택 콘텐츠 삭제") — 바로 도전. 이미 고른 강화(huntMods)는 저장에 남아 그대로 적용된다
+    if (!BOSS_PICK_ON || s.huntMods.lastPickStage === s.stage) { startBossRound(); return; }
     const areaIndex = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === huntingArea(s.stage).id));
     const cards = pickHuntPerks(s.huntMods, { learned: s.skillInventory.learned, equipped: Object.values(s.skillInventory.equipped).filter(Boolean) as TitanSkillId[] }, Math.random, areaIndex);
     if (cards.length === 0) { startBossRound(); return; }
