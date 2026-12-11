@@ -1,3 +1,4 @@
+import { skinTable } from "../skin/skinPack";
 export type ProductKind = "consumable" | "bundle" | "entitlement";
 
 /** 진행도 트리거 패키지 (H) — 조건을 만족한 뒤에만 1회 노출·구매 */
@@ -35,7 +36,8 @@ export const FIRST_DOUBLE_IDS = ["gems-80", "gems-450", "gems-1200"] as const;
  *   외형        캐릭터 2 · 코스튬 2 — 성능 차이는 거의 없다 (한정 아이템은 외형만, 가이드 5.4)
  * 뺀 것: 중급·고급 모험가 세트(보석팩과 겹침) · 개척 축하 세트(오늘의 보급과 겹침) · 성문 수비 보급(보석+인장 조합이라 가치가 안 보였다)
  */
-export const STORE_PRODUCTS: StoreProduct[] = [
+// 팩 이름표(skinTable, 2026-12-11) — 캐릭터 · 코스튬 상품이 팩의 외형 이름(흑영 닌자 · 황금 기사 …)으로 보이게. 스토어 등록 글(export-store-products)은 팩 없이 읽어 그대로
+export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "gems-80", kind: "consumable", name: "붉은 보석 8", description: "성장 선택권과 외형 구매에 사용", displayPrice: "₩1,500", contents: ["붉은 보석 ×8"], visible: true },
   { id: "gems-450", kind: "consumable", name: "붉은 보석 45", description: "보너스 5개 포함", displayPrice: "₩7,500", badge: "인기", contents: ["붉은 보석 ×45"], visible: true },
   { id: "gems-1200", kind: "consumable", name: "붉은 보석 120", description: "보너스 20개 포함", displayPrice: "₩15,000", contents: ["붉은 보석 ×120"], visible: true },
@@ -63,7 +65,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   { id: "gate-fund", kind: "entitlement", name: "성문 원정 기금", description: "한 번 사면 성문 방어를 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
   // G 시즌 패스 유료 트랙 — 이벤트 센터 시즌 탭에서 판매 (패키지 탭에는 숨김)
   { id: "season-pass", kind: "entitlement", name: "시즌 패스", description: "4주 시즌 유료 트랙 — 보석 60 · 조각 선택권 3 · 시즌 스킨 · 무기 이펙트", displayPrice: "₩7,900", badge: "시즌", contents: ["유료 트랙 30단"], visible: false },
-];
+]);
 
 /** 원정 후원 계약(월정액) 효과 — 실결제 연동 시 patronUntil을 30일 뒤로 세팅한다 */
 export const PATRON = {
