@@ -1,0 +1,815 @@
+{
+ "format": 1,
+ "fx": {
+  "explosion": {
+   "file": "topdown/fx/explosion.png",
+   "cw": 40,
+   "ch": 40,
+   "n": 9
+  },
+  "flam": {
+   "file": "topdown/fx/flam.png",
+   "cw": 25,
+   "ch": 30,
+   "n": 8
+  },
+  "ice": {
+   "file": "topdown/fx/ice.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 10
+  },
+  "plant": {
+   "file": "topdown/fx/plant.png",
+   "cw": 30,
+   "ch": 28,
+   "n": 8
+  },
+  "rock": {
+   "file": "topdown/fx/rock.png",
+   "cw": 30,
+   "ch": 30,
+   "n": 14
+  },
+  "rockspike": {
+   "file": "topdown/fx/rockspike.png",
+   "cw": 54,
+   "ch": 48,
+   "n": 10
+  },
+  "thunder": {
+   "file": "topdown/fx/thunder.png",
+   "cw": 20,
+   "ch": 28,
+   "n": 8
+  },
+  "water": {
+   "file": "topdown/fx/water.png",
+   "cw": 40,
+   "ch": 33,
+   "n": 11
+  },
+  "pillar": {
+   "file": "topdown/fx/pillar.png",
+   "cw": 30,
+   "ch": 41,
+   "n": 9
+  },
+  "aura": {
+   "file": "topdown/fx/aura.png",
+   "cw": 25,
+   "ch": 24,
+   "n": 5
+  },
+  "circle": {
+   "file": "topdown/fx/circle.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 6
+  },
+  "ring": {
+   "file": "topdown/fx/ring.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "shield": {
+   "file": "topdown/fx/shield.png",
+   "cw": 24,
+   "ch": 26,
+   "n": 6
+  },
+  "spark": {
+   "file": "topdown/fx/spark.png",
+   "cw": 27,
+   "ch": 35,
+   "n": 10
+  },
+  "spirit": {
+   "file": "topdown/fx/spirit.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 5
+  },
+  "boost": {
+   "file": "topdown/fx/boost.png",
+   "cw": 53,
+   "ch": 35,
+   "n": 8
+  },
+  "smoke": {
+   "file": "topdown/fx/smoke.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 6
+  },
+  "dust": {
+   "file": "topdown/fx/dust.png",
+   "cw": 30,
+   "ch": 14,
+   "n": 8
+  },
+  "claw": {
+   "file": "topdown/fx/claw.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "arc": {
+   "file": "topdown/fx/arc.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-blade": {
+   "file": "topdown/fx/arc-blade.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-fire": {
+   "file": "topdown/fx/arc-fire.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-earth": {
+   "file": "topdown/fx/arc-earth.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-light": {
+   "file": "topdown/fx/arc-light.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-crimson": {
+   "file": "topdown/fx/arc-crimson.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-void": {
+   "file": "topdown/fx/arc-void.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-ice": {
+   "file": "topdown/fx/arc-ice.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "arc-leaf": {
+   "file": "topdown/fx/arc-leaf.png",
+   "cw": 38,
+   "ch": 34,
+   "n": 6
+  },
+  "circ": {
+   "file": "topdown/fx/circ.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-blade": {
+   "file": "topdown/fx/circ-blade.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-fire": {
+   "file": "topdown/fx/circ-fire.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-earth": {
+   "file": "topdown/fx/circ-earth.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-light": {
+   "file": "topdown/fx/circ-light.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-crimson": {
+   "file": "topdown/fx/circ-crimson.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-void": {
+   "file": "topdown/fx/circ-void.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-ice": {
+   "file": "topdown/fx/circ-ice.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "circ-leaf": {
+   "file": "topdown/fx/circ-leaf.png",
+   "cw": 54,
+   "ch": 55,
+   "n": 7
+  },
+  "big": {
+   "file": "topdown/fx/big.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-blade": {
+   "file": "topdown/fx/big-blade.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-fire": {
+   "file": "topdown/fx/big-fire.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-earth": {
+   "file": "topdown/fx/big-earth.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-light": {
+   "file": "topdown/fx/big-light.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-crimson": {
+   "file": "topdown/fx/big-crimson.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-void": {
+   "file": "topdown/fx/big-void.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-ice": {
+   "file": "topdown/fx/big-ice.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "big-leaf": {
+   "file": "topdown/fx/big-leaf.png",
+   "cw": 66,
+   "ch": 50,
+   "n": 6
+  },
+  "thin": {
+   "file": "topdown/fx/thin.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-blade": {
+   "file": "topdown/fx/thin-blade.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-fire": {
+   "file": "topdown/fx/thin-fire.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-earth": {
+   "file": "topdown/fx/thin-earth.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-light": {
+   "file": "topdown/fx/thin-light.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-crimson": {
+   "file": "topdown/fx/thin-crimson.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-void": {
+   "file": "topdown/fx/thin-void.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-ice": {
+   "file": "topdown/fx/thin-ice.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "thin-leaf": {
+   "file": "topdown/fx/thin-leaf.png",
+   "cw": 57,
+   "ch": 42,
+   "n": 4
+  },
+  "curve": {
+   "file": "topdown/fx/curve.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-blade": {
+   "file": "topdown/fx/curve-blade.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-fire": {
+   "file": "topdown/fx/curve-fire.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-earth": {
+   "file": "topdown/fx/curve-earth.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-light": {
+   "file": "topdown/fx/curve-light.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-crimson": {
+   "file": "topdown/fx/curve-crimson.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-void": {
+   "file": "topdown/fx/curve-void.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-ice": {
+   "file": "topdown/fx/curve-ice.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "curve-leaf": {
+   "file": "topdown/fx/curve-leaf.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut": {
+   "file": "topdown/fx/cut.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-blade": {
+   "file": "topdown/fx/cut-blade.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-fire": {
+   "file": "topdown/fx/cut-fire.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-earth": {
+   "file": "topdown/fx/cut-earth.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-light": {
+   "file": "topdown/fx/cut-light.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-crimson": {
+   "file": "topdown/fx/cut-crimson.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-void": {
+   "file": "topdown/fx/cut-void.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-ice": {
+   "file": "topdown/fx/cut-ice.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cut-leaf": {
+   "file": "topdown/fx/cut-leaf.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx": {
+   "file": "topdown/fx/cutx.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-blade": {
+   "file": "topdown/fx/cutx-blade.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-fire": {
+   "file": "topdown/fx/cutx-fire.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-earth": {
+   "file": "topdown/fx/cutx-earth.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-light": {
+   "file": "topdown/fx/cutx-light.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-crimson": {
+   "file": "topdown/fx/cutx-crimson.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-void": {
+   "file": "topdown/fx/cutx-void.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-ice": {
+   "file": "topdown/fx/cutx-ice.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "cutx-leaf": {
+   "file": "topdown/fx/cutx-leaf.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl": {
+   "file": "topdown/fx/whirl.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-blade": {
+   "file": "topdown/fx/whirl-blade.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-fire": {
+   "file": "topdown/fx/whirl-fire.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-earth": {
+   "file": "topdown/fx/whirl-earth.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-light": {
+   "file": "topdown/fx/whirl-light.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-crimson": {
+   "file": "topdown/fx/whirl-crimson.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-void": {
+   "file": "topdown/fx/whirl-void.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-ice": {
+   "file": "topdown/fx/whirl-ice.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "whirl-leaf": {
+   "file": "topdown/fx/whirl-leaf.png",
+   "cw": 32,
+   "ch": 32,
+   "n": 4
+  },
+  "arrow": {
+   "file": "topdown/fx/arrow.png",
+   "cw": 13,
+   "ch": 5,
+   "n": 1
+  },
+  "orb": {
+   "file": "topdown/fx/orb.png",
+   "cw": 16,
+   "ch": 16,
+   "n": 4
+  },
+  "fireball": {
+   "file": "topdown/fx/fireball.png",
+   "cw": 16,
+   "ch": 16,
+   "n": 4
+  },
+  "bigorb": {
+   "file": "topdown/fx/bigorb.png",
+   "cw": 24,
+   "ch": 24,
+   "n": 4
+  },
+  "kunai": {
+   "file": "topdown/fx/kunai.png",
+   "cw": 14,
+   "ch": 5,
+   "n": 1
+  }
+ },
+ "weapons": {
+  "sword": {
+   "file": "topdown/gear/w-sword.png",
+   "w": 8,
+   "h": 13
+  },
+  "sword2": {
+   "file": "topdown/gear/w-sword2.png",
+   "w": 9,
+   "h": 14
+  },
+  "spear": {
+   "file": "topdown/gear/w-spear.png",
+   "w": 8,
+   "h": 18
+  },
+  "bow": {
+   "file": "topdown/gear/w-bow.png",
+   "w": 17,
+   "h": 9
+  },
+  "bow2": {
+   "file": "topdown/gear/w-bow2.png",
+   "w": 17,
+   "h": 9
+  },
+  "staff": {
+   "file": "topdown/gear/w-staff.png",
+   "w": 7,
+   "h": 12
+  }
+ },
+ "props": {
+  "tree-round": {
+   "file": "topdown/props/tree-round.png",
+   "w": 32,
+   "h": 29
+  },
+  "tree-pine": {
+   "file": "topdown/props/tree-pine.png",
+   "w": 32,
+   "h": 30
+  },
+  "tree-dead": {
+   "file": "topdown/props/tree-dead.png",
+   "w": 32,
+   "h": 31
+  },
+  "tree-bonsai": {
+   "file": "topdown/props/tree-bonsai.png",
+   "w": 31,
+   "h": 31
+  },
+  "tree-pink": {
+   "file": "topdown/props/tree-pink.png",
+   "w": 32,
+   "h": 29
+  },
+  "tree-green": {
+   "file": "topdown/props/tree-green.png",
+   "w": 32,
+   "h": 31
+  },
+  "tree-lime": {
+   "file": "topdown/props/tree-lime.png",
+   "w": 32,
+   "h": 31
+  },
+  "grove-pine": {
+   "file": "topdown/props/grove-pine.png",
+   "w": 64,
+   "h": 47
+  },
+  "grove-green": {
+   "file": "topdown/props/grove-green.png",
+   "w": 64,
+   "h": 47
+  },
+  "grove-pink": {
+   "file": "topdown/props/grove-pink.png",
+   "w": 64,
+   "h": 47
+  },
+  "grove-lime": {
+   "file": "topdown/props/grove-lime.png",
+   "w": 64,
+   "h": 48
+  },
+  "grove-dead": {
+   "file": "topdown/props/grove-dead.png",
+   "w": 64,
+   "h": 47
+  },
+  "rocks-brown": {
+   "file": "topdown/props/rocks-brown.png",
+   "w": 61,
+   "h": 44
+  },
+  "rocks-gray": {
+   "file": "topdown/props/rocks-gray.png",
+   "w": 61,
+   "h": 44
+  },
+  "stump": {
+   "file": "topdown/props/stump.png",
+   "w": 30,
+   "h": 23
+  },
+  "stump-big": {
+   "file": "topdown/props/stump-big.png",
+   "w": 30,
+   "h": 23
+  },
+  "tree-small": {
+   "file": "topdown/props/tree-small.png",
+   "w": 32,
+   "h": 32
+  },
+  "rock-brown": {
+   "file": "topdown/props/rock-brown.png",
+   "w": 29,
+   "h": 27
+  },
+  "rock-gray": {
+   "file": "topdown/props/rock-gray.png",
+   "w": 29,
+   "h": 27
+  },
+  "boulder-brown": {
+   "file": "topdown/props/boulder-brown.png",
+   "w": 64,
+   "h": 46
+  },
+  "boulder-gray": {
+   "file": "topdown/props/boulder-gray.png",
+   "w": 64,
+   "h": 46
+  },
+  "cliff-brown": {
+   "file": "topdown/props/cliff-brown.png",
+   "w": 32,
+   "h": 48
+  },
+  "cliff-gray": {
+   "file": "topdown/props/cliff-gray.png",
+   "w": 32,
+   "h": 48
+  },
+  "crystal-teal": {
+   "file": "topdown/props/crystal-teal.png",
+   "w": 28,
+   "h": 25
+  },
+  "crystal-rust": {
+   "file": "topdown/props/crystal-rust.png",
+   "w": 28,
+   "h": 25
+  },
+  "crystal-blue": {
+   "file": "topdown/props/crystal-blue.png",
+   "w": 28,
+   "h": 25
+  },
+  "bush": {
+   "file": "topdown/props/bush.png",
+   "w": 15,
+   "h": 13
+  },
+  "bush2": {
+   "file": "topdown/props/bush2.png",
+   "w": 16,
+   "h": 14
+  },
+  "grass": {
+   "file": "topdown/props/grass.png",
+   "w": 16,
+   "h": 13
+  },
+  "grass2": {
+   "file": "topdown/props/grass2.png",
+   "w": 15,
+   "h": 15
+  },
+  "fern": {
+   "file": "topdown/props/fern.png",
+   "w": 15,
+   "h": 15
+  },
+  "flower-sun": {
+   "file": "topdown/props/flower-sun.png",
+   "w": 15,
+   "h": 15
+  },
+  "flower-sun2": {
+   "file": "topdown/props/flower-sun2.png",
+   "w": 15,
+   "h": 16
+  },
+  "flower-red": {
+   "file": "topdown/props/flower-red.png",
+   "w": 14,
+   "h": 14
+  },
+  "flower-white": {
+   "file": "topdown/props/flower-white.png",
+   "w": 16,
+   "h": 14
+  },
+  "pond": {
+   "file": "topdown/props/pond.png",
+   "w": 32,
+   "h": 30
+  },
+  "pond-snow": {
+   "file": "topdown/props/pond-snow.png",
+   "w": 32,
+   "h": 30
+  },
+  "oak-pink": {
+   "file": "topdown/props/oak-pink.png",
+   "w": 48,
+   "h": 48
+  },
+  "oak-green": {
+   "file": "topdown/props/oak-green.png",
+   "w": 48,
+   "h": 48
+  },
+  "oak-orange": {
+   "file": "topdown/props/oak-orange.png",
+   "w": 48,
+   "h": 48
+  }
+ }
+}
