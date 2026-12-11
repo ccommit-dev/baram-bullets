@@ -1,0 +1,26 @@
+/* 위에서 보는 사냥터 (2026-12-11, titans/topdown/TopdownField) — 옆 보기 배우 · 배경 · DOM 이펙트는 자리를 지킨 채 숨긴다.
+   display:none 이 아니라 visibility — 자리를 재는 코드(fxSpot · 대열 칸)가 그대로 돌게. 정보(명패 · 약점 · 상태)는 캔버스 위 앵커로 옮겨 그린다 */
+.titans-field.view-top { touch-action: none; -webkit-user-select: none; user-select: none; }
+.titans-field.view-top :is(.titans-background, .titans-ground, .titans-hero, .titans-allies, .titans-monster, .hunt-pack-mate, .titans-fx, .skill-shot, .titans-float, .skill-cutin),
+.titans-field.view-top :is(.titans-hero, .titans-allies, .titans-monster, .hunt-pack-mate) * { visibility: hidden !important; }
+
+.td-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; image-rendering: pixelated; }
+.td-anchor { position: absolute; left: 0; top: 0; width: 54px; height: 54px; z-index: 6; pointer-events: none; will-change: transform; }
+.td-target-anchor { opacity: 0; }
+/* 맞는 몬스터 이름 — 옆 보기 .titans-monster strong 대신 */
+.td-target-anchor .td-name { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; padding: 1px 6px; border-radius: 6px; background: rgba(20, 12, 30, .72); color: #fff3c4; font-size: 11px; font-weight: 800; line-height: 1.3; }
+.td-target-anchor .boss-weak { top: auto; bottom: calc(100% + 20px); }
+
+/* 주인공 명패 — 옆 보기 사냥 화면 크기(ui/huntFocus.css)와 같게 */
+.td-hero-anchor .hero-marker b { font-size: 11px; transform: none; padding: 2px 7px; border: 1.5px solid #ffd54a; }
+/* 마을 주민 — 싸움터 북쪽 가장자리에 작게(놀이 칸 위 30% 띠의 바닥에 선다, TopdownField 놀이 칸 y0 와 같은 값) */
+.titans-field.view-top .village-npcs { height: 30%; }
+
+/* 자동 / 수동 · 집중 — 위 HUD 띠 왼쪽(편지함 아래). 아래는 스킬 칸 · AUTO 단추가 덮는다 */
+.td-mode { position: absolute; left: 10px; top: 80px; z-index: 7; display: grid; grid-template-columns: auto 52px; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 8px; border-radius: 10px; background: rgba(16, 10, 28, .66); border: 1px solid rgba(255, 255, 255, .18); pointer-events: none; }
+.td-mode b { grid-row: 1 / 3; min-width: 38px; font-size: 12px; font-weight: 900; color: #7fdcff; white-space: nowrap; }
+.td-mode[data-mode="manual"] b { color: #ffd34d; }
+.td-mode .td-focus { position: relative; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.td-mode .td-focus i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #ffb347, #ffe27a); }
+.td-mode small::before { content: "집중 "; opacity: .8; }
+.td-mode small { font-size: 11px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }

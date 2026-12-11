@@ -14,7 +14,7 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   // 동료 머리 · 귀 · 꼬리 = 리트리버(2026-12-01, 사용자: "동료 리트리버 리소스 다운로드 수정") — 털색 · 흰자 눈 · 주둥이 · 혀는 우리가 바꿔 그렸다. 같은 날 "동료를 조금더 다양하게" → 귀 · 주둥이 · 꼬리 · 무늬를 바꿔 견종 6 · 동물 7 갈래. 렌더 art-gen/blender/lib/retriever_head.py
   { title: "Dog Cartoon", author: "Miguexx24", url: "https://sketchfab.com/3d-models/dog-cartoon-2140e86988ea47d9b2958eef50de4e81", use: "동료 머리 바탕 — 리트리버 · 시바 · 허스키 · 코기 · 비글 · 달마시안과 고양이 · 여우 · 곰 · 판다 · 너구리 · 사자 · 호랑이 갈래로 고쳐 씀" },
   // 동전 마을 오락실 팩(public/skinpacks/retro) 몬스터 · 대장 4판(2026-12-08, 사용자: "쓸만한 몬스터 4개 골랐어 리소스 수정" → 2판 고른 12종 + 색 돌림) — 받은 도트를 게임 시트(대기 · 예비 · 공격 · 피격)로 다시 엮고 왼쪽을 보게 뒤집었다. 원본 scripts/retro/vendor/
-  { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "동전 마을 오락실 팩 몬스터 · 대장 대부분 · 스킬 아이콘 (CC0)" },
+  { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "동전 마을 오락실 팩 몬스터 · 대장 대부분 · 스킬 아이콘 · 위에서 보는 사냥터의 주인공 · 동료(상하좌우 걷기) (CC0)" },
   { title: "16x16 DungeonTileset II", author: "0x72", url: "https://0x72.itch.io/dungeontileset-ii", use: "동전 마을 오락실 팩 오우거 · 돌 거인 (CC0)" },
   { title: "Monsters: Slime, Skeleton and Goblin", author: "CookieEfedu", url: "https://opengameart.org/content/monsters-slime-skeleton-and-goblin", use: "동전 마을 오락실 팩 슬라임 (CC BY 4.0)" },
   { title: "Classic Knight Animated", author: "Disthron", url: "https://opengameart.org/content/classic-knight-animated", use: "동전 마을 오락실 팩 주인공 — 은빛 기사 (CC0)" },

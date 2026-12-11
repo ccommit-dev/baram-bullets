@@ -59,6 +59,8 @@
 
 유물 아이콘(2026-12-09, 사용자: "유물도 픽셀내용으로 수정"): 56종 중 39종은 7Soul1 도트에서 한 칸씩(`scripts/retro/relics-pixel.mjs` RELIC_VENDOR), 나머지 유물 · 결정 트리 · 재화 칸은 우리 그림을 같은 40칸 도트로 줄였다. 시트 원본 `scripts/retro/vendor/7soul1/` (OpenGameArt 미리보기 시트 — 받던 날 사이트가 막혀 인터넷 아카이브 사본, 바이트 크기 같음).
 
+위에서 보는 사냥터(2026-12-11, 사용자: "사냥터 기준으로 반영 시작"): 주인공 12 · 동료 몸 20종 = Ninja Adventure "Actor/Character" 33명의 4방향 걷기 · 공격 띠(`scripts/retro/topdown-sprites.mjs` HERO · BODY), 몬스터는 위 팩 그림 그대로. 칸마다 진갈색 1점 외곽선을 더해 `public/skinpacks/retro/topdown/` 에 굽는다.
+
 아이콘 · 배경 4판(2026-12-09, 사용자: 아이콘 시안 2 · 5, 맵 시안 6 · 8 · 9 · 11): 스킬 아이콘 = Ninja Adventure "Ui/Skill Icon"(`scripts/retro/icons-vendor.mjs` SKILL_ICON_HUNT · SKILL_ICON_GATE), 재화 · 메뉴 · 콘텐츠 판 = 7Soul1 한 칸씩(ICON_VENDOR), 사냥터 하늘 · 바닥 = 받은 맵을 지평선에서 잘라 위는 장면 · 아래는 바닥 + 캐릭터가 서는 길 띠 외곽선(`scripts/retro/bg-vendor.mjs` MAPS). 지금은 초원(Superpowers 11)만, 나머지 지역은 맵을 받는 대로.
 
 ## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)

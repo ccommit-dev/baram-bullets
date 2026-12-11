@@ -132,7 +132,7 @@ const recolorAll = (A, v) => Object.fromEntries(Object.entries(A).map(([k, list]
 
 /** 한 id 의 동작 묶음 — 모두 왼쪽을 보게, 색은 hue · sat · val 대로 { idle, move, atk, hit } */
 async function frames(id) { return recolorAll(await rawFrames(id), VENDOR[id]); }
-async function rawFrames(id) {
+export async function rawFrames(id) {
   const v = VENDOR[id], P = (p) => join(V, p);
   if (v.t === "n4") {
     const col = 2, fr = []; for (let r = 0; r < 4; r += 1) fr.push(await raw(P(v.f), { left: col * 16, top: r * 16, width: 16, height: 16 }));

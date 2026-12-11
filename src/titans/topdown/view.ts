@@ -1,0 +1,36 @@
+// 사냥터 보기 — 위에서(탑뷰 난전) / 옆에서(예전 대열) (2026-12-11)
+//   위에서 보기는 도트 스킨 팩(retro)의 탑뷰 시트(public/skinpacks/retro/topdown, scripts/retro/topdown-sprites.mjs)가 있을 때만.
+//   기본은 위에서. 자동 브라우저(navigator.webdriver — puppeteer · playwright 검사)는 옆에서가 기본이라 예전 대열 검사가 그대로 돈다.
+//   localStorage "hunt-view" 가 있으면 그 값이 이긴다(설정 단추 · 탑뷰 검사 scripts/verify-hunt-topdown.mjs).
+import { useEffect, useState } from "react";
+import { activeSkinPack } from "../../skin/skinPack";
+
+const KEY = "hunt-view";
+const EVENT = "hunt-view-change";
+export type HuntView = "top" | "side";
+
+export function topdownAvailable(): boolean { return activeSkinPack()?.id === "retro"; }
+
+function pref(): HuntView | null {
+  try { const v = localStorage.getItem(KEY); return v === "top" || v === "side" ? v : null; } catch { return null; }
+}
+
+export function huntView(): HuntView {
+  if (!topdownAvailable()) return "side";
+  return pref() ?? (typeof navigator !== "undefined" && navigator.webdriver ? "side" : "top");
+}
+
+export function setHuntView(v: HuntView): void {
+  try { localStorage.setItem(KEY, v); } catch { /* 저장 못 하면 이번 실행만 */ }
+  window.dispatchEvent(new Event(EVENT));
+}
+
+export function useHuntView(): HuntView {
+  const [v, setV] = useState<HuntView>(huntView);
+  useEffect(() => {
+    const on = () => setV(huntView());
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+  return v;
+}

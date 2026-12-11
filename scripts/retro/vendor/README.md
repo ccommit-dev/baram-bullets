@@ -18,6 +18,7 @@
 | `allies/dwarf.png` | [Dwarf Man](https://opengameart.org/content/dwarf-man) | bleddyuffles | CC BY 3.0 (표기 필수) |
 | `7soul1/` | [496 pixel art icons for medieval/fantasy RPG](https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg) | Henrique Lazarini (7Soul1) | CC0 (유물 아이콘 39종 · 재화 · 메뉴 아이콘) |
 | `ninja/SkillIcon/` | Ninja Adventure "Ui/Skill Icon" 35장 | pixel-boy · AAA | CC0 (스킬 아이콘, icons-vendor.mjs) |
+| `ninja/Character/` | Ninja Adventure "Actor/Character" 33명의 Walk · Attack 띠(SeparateAnim) | pixel-boy · AAA | CC0 (위에서 보는 사냥터 주인공 · 동료, topdown-sprites.mjs) |
 | `maps/` | [Superpowers Asset Packs](https://github.com/sparklinlabs/superpowers-asset-packs) rpg-battle-system/backgrounds/11 · 1-night | Pixel-boy (Sparklin Labs) | CC0 (초원 · 화산 사냥터 배경, bg-vendor.mjs · LICENSE-superpowers.txt) |
 | `maps/` | [Forest Pass](https://opengameart.org/content/forest-pass) P1(합친 미리보기) · [Phantasy Dungeon Entrance](https://opengameart.org/content/phantasy-dungeon-entrance) 미리보기(3배 → 1배) · [Gothicvania Town](https://opengameart.org/content/gothicvania-town) background + middleground | Blackwolfdave · ansimuz | CC0 (숲 · 폐허 · 심연 사냥터와 성문 방어 배경) |
 

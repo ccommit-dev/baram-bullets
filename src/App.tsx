@@ -54,6 +54,7 @@ import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
 import { activeSkinPack, cycleSkinPack, skinPixelated } from "./skin/skinPack";
+import { huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
@@ -1941,6 +1942,20 @@ function App() {
                   <span>그림체</span>
                   <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
                 </button>
+                {/* 사냥터 보기 (2026-12-11) — 위에서(스틱으로 움직이는 탑뷰 난전 · 기본) / 옆에서(예전 대열). 도트 팩에만 탑뷰 그림이 있다(titans/topdown) */}
+                {topdownAvailable() && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="settings-hunt-view"
+                    aria-pressed={huntView() === "top"}
+                    onClick={() => { const next = huntView() === "top" ? "side" : "top"; setHuntView(next); showToast(next === "top" ? "사냥터를 위에서 봐요" : "사냥터를 옆에서 봐요", 1200); }}
+                    title="위에서: 닿은 자리에 생기는 스틱으로 움직이며 싸운다 / 옆에서: 예전 대열 그대로"
+                  >
+                    <span>사냥터 보기</span>
+                    <b className="set-value">{huntView() === "top" ? "위에서" : "옆에서"}</b><small>위에서 보면 스틱으로 직접 움직여요</small>
+                  </button>
+                )}
                 {/* 스킨 팩 — 끔 → 팩 → 다음 팩 … → 끔. 켜면 기본 그림 대신 public/skinpacks/<id>/ 그림(skin/skinPack · docs/SKIN_PACK.md). 바꾸면 다시 불러온다 */}
                 <button
                   type="button"

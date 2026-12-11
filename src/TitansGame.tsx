@@ -44,6 +44,9 @@ import {
 } from "./titans/model";
 import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
 import { HUNTING_AREAS } from "./titans/model";
+import { TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
+import { useHuntView } from "./titans/topdown/view";
+import { monsterArtName } from "./titans/topdown/sprites";
 import "./ui/bossPick.css";   // 2026-12-07 대장 도전 3택
 import "./ui/walletSheet.css";   // 2026-12-07 재화 한눈에
 import { WEAK_LABEL, WEAK_MUL, WEAK_WINDOW_MS, allyHitsWeak, partyWeakMatches, rollBossWeak, skillHitsWeak, type BossWeak } from "./titans/bossWeak";
@@ -532,6 +535,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const petRestRef = useRef(0);
   const petAccRef = useRef(0);
   const [allyPulse, setAllyPulse] = useState<Record<string, number>>({});
+  // 위에서 보는 사냥터(2026-12-11, titans/topdown) — 켜져 있으면 캔버스가 같은 전투를 그린다(꺼져 있으면 ref 는 null)
+  const topdownRef = useRef<TopdownHandle>(null);
+  const topView = useHuntView() === "top";
   // 몬스터 한 번 덤빔 = 동료 한 명 피격 (2026-10-19) — 예전엔 한 카운터를 전원이 받아 덤빌 때마다 파티가 같이 움찔하고 공격이 끊겼다
   const [allyHit, setAllyHit] = useState<Record<string, number>>({});
   /** 원정대 체력 (titans/bossPressure, 2026-10-27) — 대장전마다 1 에서 시작, 대장의 공격이 깎는다. 0 이면 대장 도전 실패 */
@@ -1918,6 +1924,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     animResetRef.current = true;
     setAnimMode("attack");
     setFrameIdx(0);
+    topdownRef.current?.heroAttack();
   };
 
   const applyDamageRef = useRef<((raw: number, crit: boolean, opts?: { source?: FloatSource; label?: string; skill?: TitanSkillId; chain?: boolean }) => void) | null>(null);
@@ -1947,6 +1954,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         mul *= af.bossMul * permRef.current.bossMul * WEAPON_EFFECTS[weaponKindRef.current].bossMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).bossMul * limitedGearBossMul(characterRef.current.equippedGear?.gloves, characterRef.current.partyIds);   // × 결정 트리 대장 사냥꾼 · 유물 (2026-10-26) · 창 (2026-10-27) · 한정 전용 장갑(그 동료 출전 중, 2026-11-16)
       }
       if (opts?.skill) mul *= WEAPON_EFFECTS[weaponKindRef.current].skillDmgMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).skillDmgMul;   // 지팡이 — 스킬 피해 (2026-10-27)
+      // 수동 집중(위에서 보기 · 스틱으로 움직인 시간, 최대 FOCUS_MAX) — 지금 손으로 싸우는 피해에만. 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
+      if (topdownRef.current) mul *= topdownRef.current.focusMul();
       const dealt = Math.floor(raw * mul);
       if (import.meta.env.DEV) {
         // 탭 · 자동(주인공 자동 공격) · 기술(무기 기술) · 동료 · 스킬(스킬 · 화상 · 번개)
@@ -2001,6 +2010,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       };
       const fxDelay = opts?.delayMs || opts?.fxDelayMs;
+      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally" }, fxDelay);
       // 늦춘 맞는 그림은 쏠 때의 몬스터가 아직 있을 때만 — 날아가는 사이 다음 몬스터로 바뀌면 빈 자리에 번쩍였다(2026-10-28 verify-walk-y 이펙트 자리)
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
@@ -4585,6 +4595,57 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   })();
 
   const rideAction: MountAction = rideMoving ? "walk" : rideGuard ? "guard" : animMode === "attack" ? "attack" : "idle";
+  // 주인공 · 맞는 몬스터 위 정보 — 옆 보기는 배우 상자 안에, 위에서 보기는 캔버스 앵커(TopdownField heroInfo · targetInfo)에 그린다
+  const heroMarker = (
+    <>
+    <span className={`hero-marker ${TITLES[character.activeTitle ?? ""] || character.heroRank > 0 ? "has-title" : ""}`} aria-hidden="true" style={TITLES[character.activeTitle ?? ""] ? { "--title-color": TITLES[character.activeTitle ?? ""].color } as CSSProperties : character.heroRank > 0 ? { "--title-color": heroRankDef(character.heroRank).markColor } as CSSProperties : undefined} data-rank={character.heroRank}><b>{TITLES[character.activeTitle ?? ""] ? <img className="title-emblem" src={titleEmblem(character.activeTitle ?? "")} alt="" /> : character.heroRank > 0 ? "★ " : ""}{TITLES[character.activeTitle ?? ""]?.name ?? (character.heroRank > 0 ? heroRankDef(character.heroRank).title : character.activeCharacter && character.activeCharacter !== "default" ? CHARACTER_LABEL[character.activeCharacter as CharacterSkinId] ?? "모험가" : skinJob(weaponKind) ?? "모험가")}</b><i>▼</i></span>
+    </>
+  );
+  const heroCastTray = (
+    <>
+    {/* 시전 이름표 — 영웅을 따라다닌다 (예전엔 화면 가운데 컷인) */}
+    {skillVisual && (() => {
+      const sd = SKILLS.find((s) => s.id === skillVisual);
+      return sd ? (
+        <span key={`tag-${skillVisual}-${cds[skillVisual]}`} className={`hero-cast-tag el-${sd.element}`} data-skill={skillVisual}>
+          <SkillIcon id={skillVisual} size={22} /><b>{sd.name}</b>
+        </span>
+      ) : null;
+    })()}
+    {/* 걸려 있는 강화 — 아이콘 + 남은 초 (어느 스킬이 모험가에게 걸려 있는지) */}
+    {(() => {
+      const rows = (Object.keys(buffSource) as BuffKind[]).map((k) => {
+        const until = k === "crit" ? buffs.critUntil : k === "clone" ? buffs.cloneUntil : k === "war" ? buffs.warcryUntil : k === "haste" ? buffs.hasteUntil : k === "freeze" ? buffs.freezeUntil : buffs.burnUntil;
+        return { k, skill: buffSource[k]!, left: Math.ceil((until - now) / 1000) };
+      }).filter((r) => r.left > 0);
+      return rows.length ? (
+        <span className="hero-buff-tray" aria-label="걸려 있는 스킬">
+          {rows.map((r) => <span key={r.k} className={`hero-buff k-${r.k}`}><SkillIcon id={r.skill} size={18} /><small>{r.left}</small></span>)}
+        </span>
+      ) : null;
+    })()}
+    </>
+  );
+  const monsterStatus = (
+    <>
+    {/* 상태 이펙트 (계획안 C): 화상 불꽃 · 빙결 결정 — HUD 칩 없이도 전장에서 읽힌다 */}
+    <span className="status-layer" aria-hidden="true">
+      {now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <i className="st-burn"><b /><b /><b /></i>}
+      {now < buffs.freezeUntil && <i className="st-freeze"><b /><b /><b /><b /></i>}
+    </span>
+    </>
+  );
+  const bossWeakBadge = (
+    <>
+    {/* 보스 약점 배지 (2026-10-08) — 속성·남은 시간 링. 같은 속성 스킬·동료가 ×1.6 */}
+    {boss && bossWeak && (
+      <i key={bossWeak.seq} className={`boss-weak weak-${bossWeak.element}`} style={{ "--weak-ms": `${bossWeak.windowMs}ms` } as CSSProperties} aria-label={`약점 ${WEAK_LABEL[bossWeak.element]}`}>
+        <b>약점</b><span>{WEAK_LABEL[bossWeak.element]}</span>
+      </i>
+    )}
+    </>
+  );
+
   return (
     <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""}`} style={pad}>
       {walletSheet && (() => {
@@ -4689,7 +4750,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       <section
         ref={fieldRef}
-        className={`titans-field phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
+        className={`titans-field ${topView ? "view-top" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
         data-weapon-fx={equippedFxDef ? character.equippedWeaponFx : undefined}
         data-theme={equippedThemeDef ? character.equippedTheme : undefined}
         data-area={area.id}
@@ -4749,6 +4810,27 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
+        {topView && (
+          <TopdownField
+            ref={topdownRef}
+            fieldRef={fieldRef}
+            heroKey={character.activeCharacter || "default"}
+            allies={allies.map((h) => ({ id: h.id, key: character.equippedAllySkins[h.id] || h.id, role: ALLY_ROLE[h.id], el: ALLY_ELEMENT[h.id] }))}
+            encounterKey={`${pack.seq}:${boss ? 1 : 0}`}
+            monsterKeys={[monsterArtName(kind, faceArea, boss, chesterson, faceStage), ...pack.kinds.map((mk) => monsterArtName(mk, faceArea, false, false, faceStage))]}
+            boss={boss}
+            combat={battlePhase === "combat"}
+            hpFrac={hp / Math.max(1, maxHp)}
+            allyPulse={allyPulse}
+            partyHit={partyDmg}
+            warn={monsterAction}
+            ground={area.ground}
+            accent={area.accent}
+            lowFx={lowFxRef.current}
+            heroInfo={<>{heroMarker}{heroCastTray}</>}
+            targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}</>}
+          />
+        )}
         <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />
         {/* 2026-10-07 사용자: "스테이지 줄·자동 사냥 문구를 작게 해 맵 HP바 아래로, 맵은 더 크게" — 위에 있던 스테이지 줄·방치 카드를 전장 안 한 줄로 */}
         <div className="titans-stagebar in-field">
@@ -4801,29 +4883,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className={`titans-hero ${heroRides ? "has-mount" : ""} ${formationEngaged ? "is-engaged" : ""} ${partyApproach ? "is-approaching" : ""} ${animMode} ${skillVisual ? `skill-${skillVisual}` : ""} ${now < buffs.hasteUntil ? "hero-haste" : ""} ${now < buffs.critUntil ? "hero-crit-aura" : ""} ${now < buffs.cloneUntil ? "hero-clone" : ""}`} style={{ "--hero-fig-top": `${HERO_FIG.y0}%` } as CSSProperties}>
           {/* 주인공 표시 — 동료와 같은 크기가 되면서 누가 나인지 읽히지 않았다: 머리 위 명패 + 발밑 링.
               칭호가 있으면 명패가 칭호 색으로 커진다 — 이름표 · 명패에 같은 칭호가 두 번 나오던 것을 하나로 (2026-11-03, 사용자: "칭호 중복 2개 중 1개 제거") */}
-          <span className={`hero-marker ${TITLES[character.activeTitle ?? ""] || character.heroRank > 0 ? "has-title" : ""}`} aria-hidden="true" style={TITLES[character.activeTitle ?? ""] ? { "--title-color": TITLES[character.activeTitle ?? ""].color } as CSSProperties : character.heroRank > 0 ? { "--title-color": heroRankDef(character.heroRank).markColor } as CSSProperties : undefined} data-rank={character.heroRank}><b>{TITLES[character.activeTitle ?? ""] ? <img className="title-emblem" src={titleEmblem(character.activeTitle ?? "")} alt="" /> : character.heroRank > 0 ? "★ " : ""}{TITLES[character.activeTitle ?? ""]?.name ?? (character.heroRank > 0 ? heroRankDef(character.heroRank).title : character.activeCharacter && character.activeCharacter !== "default" ? CHARACTER_LABEL[character.activeCharacter as CharacterSkinId] ?? "모험가" : skinJob(weaponKind) ?? "모험가")}</b><i>▼</i></span>
+          {!topView && heroMarker}
           <span className="hero-ring" aria-hidden="true" />
-          {/* 시전 이름표 — 영웅을 따라다닌다 (예전엔 화면 가운데 컷인) */}
-          {skillVisual && (() => {
-            const sd = SKILLS.find((s) => s.id === skillVisual);
-            return sd ? (
-              <span key={`tag-${skillVisual}-${cds[skillVisual]}`} className={`hero-cast-tag el-${sd.element}`} data-skill={skillVisual}>
-                <SkillIcon id={skillVisual} size={22} /><b>{sd.name}</b>
-              </span>
-            ) : null;
-          })()}
-          {/* 걸려 있는 강화 — 아이콘 + 남은 초 (어느 스킬이 모험가에게 걸려 있는지) */}
-          {(() => {
-            const rows = (Object.keys(buffSource) as BuffKind[]).map((k) => {
-              const until = k === "crit" ? buffs.critUntil : k === "clone" ? buffs.cloneUntil : k === "war" ? buffs.warcryUntil : k === "haste" ? buffs.hasteUntil : k === "freeze" ? buffs.freezeUntil : buffs.burnUntil;
-              return { k, skill: buffSource[k]!, left: Math.ceil((until - now) / 1000) };
-            }).filter((r) => r.left > 0);
-            return rows.length ? (
-              <span className="hero-buff-tray" aria-label="걸려 있는 스킬">
-                {rows.map((r) => <span key={r.k} className={`hero-buff k-${r.k}`}><SkillIcon id={r.skill} size={18} /><small>{r.left}</small></span>)}
-              </span>
-            ) : null;
-          })()}
+          {!topView && heroCastTray}
           <div className={`titans-hero-facing facing-${animMode}`}>
             {/* 탈것 (2026-11-03) — 주인공 아래에. 주인공만 위로 올린다(동료 대열은 그대로) */}
             {heroRides && isMountId(character.activeMount) && <HeroMountLayer store={frameStore} art={MOUNT_DEFS[character.activeMount].art} action={rideAction} tier={cosmeticTier(MOUNT_DEFS[character.activeMount].gemPrice)} />}
@@ -4896,11 +4958,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           />
           </div>
           </div>
-          {/* 상태 이펙트 (계획안 C): 화상 불꽃 · 빙결 결정 — HUD 칩 없이도 전장에서 읽힌다 */}
-          <span className="status-layer" aria-hidden="true">
-            {now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <i className="st-burn"><b /><b /><b /></i>}
-            {now < buffs.freezeUntil && <i className="st-freeze"><b /><b /><b /><b /></i>}
-          </span>
+          {!topView && monsterStatus}
           {bossBreak === 2 && <i className="boss-crack" aria-hidden="true" />}
           {bossBreak === 3 && (
             <span className="boss-gold-burst" aria-hidden="true">
@@ -4910,12 +4968,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </span>
           )}
           <strong>{label}</strong>
-          {/* 보스 약점 배지 (2026-10-08) — 속성·남은 시간 링. 같은 속성 스킬·동료가 ×1.6 */}
-          {boss && bossWeak && (
-            <i key={bossWeak.seq} className={`boss-weak weak-${bossWeak.element}`} style={{ "--weak-ms": `${bossWeak.windowMs}ms` } as CSSProperties} aria-label={`약점 ${WEAK_LABEL[bossWeak.element]}`}>
-              <b>약점</b><span>{WEAK_LABEL[bossWeak.element]}</span>
-            </i>
-          )}
+          {!topView && bossWeakBadge}
           {monsterAction === "prepare" && <i className="monster-telegraph" aria-hidden="true" />}
           {monsterAction === "attack" && <i className="monster-attack-fx" aria-hidden="true" />}
         </div>
