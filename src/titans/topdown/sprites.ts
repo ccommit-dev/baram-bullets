@@ -14,7 +14,7 @@ export function loadTopdownIndex(): Promise<TdIndex | null> {
 
 /** 2판 재료 — 도트 이펙트 띠 · 손 무기 · 지형지물(scripts/retro/topdown-world.mjs 가 굽는 world.json) */
 export type WorldFx = { file: string; cw: number; ch: number; n: number };
-export type WorldIndex = { fx: Record<string, WorldFx>; weapons: Record<string, { file: string; w: number; h: number }>; props: Record<string, { file: string; w: number; h: number }> };
+export type WorldIndex = { fx: Record<string, WorldFx>; weapons: Record<string, { file: string; w: number; h: number }>; props: Record<string, { file: string; w: number; h: number }>; bg?: Record<string, { file: string; w: number; h: number }> };
 let world: Promise<WorldIndex | null> | null = null;
 export function loadWorldIndex(): Promise<WorldIndex | null> {
   if (!world) world = fetch(skinPackDir("retro") + "topdown/world.json").then((r) => (r.ok ? r.json() as Promise<WorldIndex> : null)).catch(() => null);

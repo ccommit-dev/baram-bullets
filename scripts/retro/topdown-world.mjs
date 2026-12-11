@@ -2,7 +2,7 @@
 //   손 무기 · 스킬 이펙트 · 투사체 · 지형지물 = Ninja Adventure(pixel-boy · AAA, CC0)의 Items/WeaponCharacter · FX · Backgrounds/Tilesets/TilesetNature.
 //   쓰는 파일만 vendor/ninja 에 옮겨 두고(원본 묶음 전체는 저장소에 넣지 않는다) 여기서 굽는다.
 //   베기 띠는 원본이 하늘색 한 벌이라 속성 색 띠(불 · 땅 · 빛 · 무기 · 핏빛 · 공허 · 얼음)를 밝기 대응으로 더 굽는다.
-//   node scripts/retro/topdown-world.mjs                  → public/skinpacks/retro/topdown/{fx,gear,props}/* + world.json
+//   node scripts/retro/topdown-world.mjs                  → public/skinpacks/retro/topdown/{fx,gear,props,bg}/* + world.json
 //   node scripts/retro/topdown-world.mjs --import <팩 폴더> → 쓰는 원본을 vendor/ninja 로 먼저 옮긴다(한 번만)
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -160,7 +160,19 @@ async function main() {
     await png({ d, w: cw, h: chh }, join(OUT, `props/${id}.png`));
     index.props[id] = { file: `topdown/props/${id}.png`, w: cw, h: chh };
   }
+  // 지역 배경 원화(2026-12-11) — 나노바나나로 그린 세로 지도 한 장(vendor/nanobanana/bg-<지역>.webp)을 바닥 점(DOT 3) 격자로 줄인다.
+  //   폭 BG_DOTS 점 ≈ 화면 폭 390 × √10 / 3 — 지도 한 장이 넓힌 사냥터 하나를 덮는다. 64색 팔레트로 도트 결을 맞춘다
+  const BG_DOTS = 412, NB = join(HERE, "vendor/nanobanana");
+  index.bg = {};
+  mkdirSync(join(OUT, "bg"), { recursive: true });
+  for (const area of ["meadow", "forest", "ruins", "volcano", "abyss"]) {
+    const src = join(NB, `bg-${area}.webp`);
+    if (!existsSync(src)) continue;
+    const meta = await sharp(src).metadata(), h = Math.round((BG_DOTS * meta.height) / meta.width);
+    await sharp(src).resize(BG_DOTS, h, { kernel: "lanczos3" }).png({ palette: true, colors: 64, dither: 0, compressionLevel: 9 }).toFile(join(OUT, `bg/${area}.png`));
+    index.bg[area] = { file: `topdown/bg/${area}.png`, w: BG_DOTS, h };
+  }
   writeFileSync(join(OUT, "world.json"), JSON.stringify(index, null, 1) + "\n");
-  console.log(`이펙트 ${Object.keys(index.fx).length} · 무기 ${Object.keys(index.weapons).length} · 지형지물 ${Object.keys(index.props).length} → ${OUT}`);
+  console.log(`이펙트 ${Object.keys(index.fx).length} · 무기 ${Object.keys(index.weapons).length} · 지형지물 ${Object.keys(index.props).length} · 배경 ${Object.keys(index.bg).length} → ${OUT}`);
 }
 await main();

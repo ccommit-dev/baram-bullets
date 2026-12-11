@@ -9,6 +9,7 @@ import { relicPixel } from "./relics-pixel.mjs";
 import { contentSpriteChibi, iconSvg, png, relicSvg, skillSvgs } from "./icons-chibi.mjs";
 import { contentSpriteVendor, iconVendor, skillVendorPngs } from "./icons-vendor.mjs";
 import { arcadeIconPng, contentSpriteArcade } from "./icons-arcade.mjs";
+import { nbIcon, skillNbPngs } from "./icons-nb.mjs";
 import sharp from "sharp";
 
 const OUT = resolve("public/skinpacks/retro"), MAN = join(OUT, "manifest.json"), m = JSON.parse(readFileSync(MAN, "utf8"));
@@ -17,8 +18,8 @@ export async function writeIcons(m, OUT) {
   const put = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); await img.toFile(join(OUT, to)); m.files[path] = to; };
   let n = 0;
   // 2026-12-10 make-retro-pack 4판과 같은 길 — 받은 도트(icons-vendor)가 먼저, 없는 칸만 3판 그림. 예전엔 3판만 써서 이 스크립트를 돌리면 받은 도트가 되돌아갔다
-  for (const [path, id] of Object.entries(ICON_FILES)) { await put((await iconVendor(id)) ?? png(iconSvg(id)), path); n += 1; }
-  const skillV = skillVendorPngs();
+  for (const [path, id] of Object.entries(ICON_FILES)) { await put((await nbIcon(id)) ?? (await iconVendor(id)) ?? png(iconSvg(id)), path); n += 1; }
+  const skillV = { ...skillVendorPngs(), ...(await skillNbPngs()) };   // 2026-12-11 5판: 사냥터 스킬 · 재화 = 나노바나나(icons-nb.mjs)
   for (const [path, svg] of Object.entries(skillSvgs())) { await put(skillV[path] ?? png(svg), path); n += 1; }
   for (const id of RELICS) { await put(await relicPixel(id), "titans/relics/" + id + ".png"); n += 1; }   // 2026-12-09 유물 = 도트(relics-pixel.mjs)
   await put((await contentSpriteVendor()) ? await contentSpriteArcade() : await contentSpriteChibi(), "ui/content-icons/content-sprite-v1.png"); n += 1;   // 2026-12-10 앞 셋 = 오락실 그림

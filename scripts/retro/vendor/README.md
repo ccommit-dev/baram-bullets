@@ -3,6 +3,7 @@
 | 폴더 | 묶음 | 작가 | 라이선스 |
 |---|---|---|---|
 | `ninja/` | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) | pixel-boy · AAA | CC0 |
+| `nanobanana/` | 직접 생성 — 나노바나나(Google Gemini 이미지 모델)로 그린 스킬 아이콘 20 · 재화 아이콘 시트 · 지역 배경 지도 5장 (2026-12-11) | 이 저장소(프롬프트 · 변환은 우리) | 받은 그림 아님. 아이콘은 `scripts/retro/icons-nb.mjs` 가 도트로 줄이고, 배경은 `scripts/retro/topdown-world.mjs` 가 바닥 점 격자로 줄인다. 생성 서비스 약관(https://policies.google.com/terms/generative-ai)을 따른다 |
 | `0x72/` | [16x16 DungeonTileset II](https://0x72.itch.io/dungeontileset-ii) | 0x72 | CC0 |
 | `oga/` | [Monsters: Slime, Skeleton and Goblin](https://opengameart.org/content/monsters-slime-skeleton-and-goblin) | CookieEfedu | CC BY 4.0 (표기 필수) |
 | `heroes/` | [Classic Knight](https://opengameart.org/content/classic-knight-animated) · [Viking Shieldmaiden](https://opengameart.org/content/viking-shieldmaiden-animated) · [Samurai](https://opengameart.org/content/samurai-animated) · [Ninja](https://opengameart.org/content/ninja-animated) · [Ranger](https://opengameart.org/content/ranger-animated) · [Esquire](https://opengameart.org/content/esquire-animated-classic-hero-edit) | Disthron · DezrasDragons · Umz | CC0 (모두 Classic Hero 계열 도트. 2026-12-09 벡터였던 Golden Knight 는 그림결이 달라 뺌) |

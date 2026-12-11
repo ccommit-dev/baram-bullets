@@ -11,6 +11,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, typ
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
+import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
 import { fxImage, loadChars3Index, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
@@ -216,8 +217,15 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   // 바닥(맵 전체를 한 장으로) + 맵 테두리
   const fw = Math.ceil((R.x1 - R.x0) / DOT), fh = Math.ceil((R.y1 - R.y0 + 220) / DOT);
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
-  if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
-  g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
+  const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
+  if (bgE && bgIm) {
+    const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
+    g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  } else {
+    if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
+    g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  }
   g.fillStyle = "rgba(10,6,20,.55)";
   g.fillRect(R.x0 - 400, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x1, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x0, R.y1, R.x1 - R.x0, 400);
   g.strokeStyle = OL; g.lineWidth = 4; g.strokeRect(R.x0 - 2, R.y0 - 222, R.x1 - R.x0 + 4, R.y1 - R.y0 + 224);
@@ -455,7 +463,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   useImperativeHandle(ref, () => ({
     heroAttack: () => heroAttack(simRef.current),
     hit: (h, delayMs) => { if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold); },
-    cast: (skill, el) => castSkill(simRef.current, skill, el),
+    cast: (skill, el) => { castSkill(simRef.current, skill, el); sfxSkillCast(skill, el); },
     focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
   }), []);
 
@@ -481,7 +489,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     for (const [id, n] of Object.entries(props.allyPulse)) if ((prev[id] ?? 0) < n && prev[id] !== undefined) fired = true;
     lastPulse.current = { ...props.allyPulse };
     const S = simRef.current;
-    if (fired && S.t - lastStrike.current > 0.12) { lastStrike.current = S.t; gearStrike(S, propsRef.current.gear ?? {}); }
+    if (fired && S.t - lastStrike.current > 0.12) { lastStrike.current = S.t; const slot = gearStrike(S, propsRef.current.gear ?? {}); if (slot) sfxGearStrike(slot); }
   }, [props.allyPulse]);
   useEffect(() => { if (props.partyHit) heroHurt(simRef.current, props.partyHit.text); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -544,8 +552,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       step(S, dt);
-      const area = P.area ?? "meadow", sk = `${area}:${S.rect.x1}x${S.rect.y1}`;
-      if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: scatterProps(area, S.rect) };
+      const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
+      // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
+      if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다

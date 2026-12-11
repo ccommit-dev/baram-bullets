@@ -11,6 +11,8 @@ import {
   achievement, bossIntro, bowTwang, coin, coinBag, crit, deny, enemyDie, enemyHit, explosionRetro, gem, hop, kaChing, levelComplete, lockOpen, locked,
   lootRare, lose, magicMissile, pickupItem, portal, powerDown, powerupRetro, shootRetro, sparkle, spellCast, stab, summon, swing, swordHit, tap,
   unlock, victory, xpOrb, checkpoint,
+  swordDraw, ignite, fireball, explosionSmall, ice, glassBreak, whoosh, swipe, chargeUp, thunderCrack, stomp, rockCrumble, curse, implosion,
+  fallWhistle, explosionBig, zap, staticBurst, landHeavy, shockwave, slap, dash, toss,
 } from "plinkfx/sounds";
 import { loadSoundEnabled, loadVolume } from "../game/sound";
 import { plinkPlay, plinkWarm, type PlinkOpt } from "./plink";
@@ -99,6 +101,49 @@ export function sfxWeapon(kind: "sword" | "spear" | "bow" | "staff"): void {
   else if (kind === "bow") snd(bowTwang, 0.068, { rate: jitter(0.04) });
   else snd(magicMissile, 0.037, { rate: jitter(0.04) });
 }
+/* ── 위에서 보는 사냥터(2026-12-11 나노바나나 시안 판 사운드) — 스킬은 갈래마다 두세 소리를 겹치고, 장비 파츠 타격에도 소리를 준다.
+   크기(G)는 50ms 창 RMS 로 맞췄다: 스킬 주음 = 치명타(crit 0.165)의 0.8, 파츠 = 무기 한 방(swing 0.039)의 0.8 */
+type Layer = [Sound, number, PlinkOpt?];
+const SKILL_SND: Record<string, Layer[]> = {
+  blade: [[swordDraw, 0.22], [swordHit, 0.15, { at: 0.12 }]],
+  fire: [[ignite, 0.18], [fireball, 0.25, { at: 0.08 }], [explosionSmall, 0.07, { at: 0.3 }]],
+  ice: [[ice, 0.27], [glassBreak, 0.16, { at: 0.15, rate: 1.1 }]],
+  wind: [[whoosh, 0.21, { rate: 1.1 }], [swipe, 0.21, { at: 0.1, rate: 1.2 }], [swipe, 0.16, { at: 0.2, rate: 1.35 }]],
+  light: [[chargeUp, 0.2, { rate: 1.3, cut: 0.4 }], [thunderCrack, 0.2, { at: 0.18 }]],
+  earth: [[stomp, 0.125], [rockCrumble, 0.2, { at: 0.1 }]],
+  void: [[curse, 0.26], [implosion, 0.09, { at: 0.15 }]],
+  meteor: [[fallWhistle, 0.18, { rate: 1.2, cut: 0.6 }], [explosionBig, 0.144, { at: 0.35 }]],
+};
+const SKILL_GROUP: Record<string, string> = {
+  strike: "blade", pierce: "blade", bloodMoon: "blade", steel: "blade", focus: "blade",
+  emberCut: "fire", clone: "fire", dragonBreath: "fire",
+  frostEdge: "ice", tidalBurst: "ice", guardianSoul: "ice",
+  crit: "wind", galeChain: "wind", waterStep: "wind",
+  thunderLink: "light", warcry: "light",
+  stoneGuard: "earth", elementalMastery: "earth",
+  voidFinish: "void", meteor: "meteor",
+};
+const EL_GROUP: Record<string, string> = { blade: "blade", fire: "fire", water: "ice", wind: "wind", light: "light", earth: "earth" };
+/** 스킬 시전(위에서 보기) — 스킬 id 로 갈래를 고르고 없으면 속성으로 */
+export function sfxSkillCast(skill: string, el: string): void {
+  for (const [s, g, o] of SKILL_SND[SKILL_GROUP[skill] ?? EL_GROUP[el] ?? "blade"]) snd(s, g, o);
+}
+const GEAR_SND: Record<string, Layer[]> = {
+  helmet: [[zap, 0.025], [staticBurst, 0.028, { at: 0.05, rate: 1.2 }]],
+  armor: [[landHeavy, 0.019], [shockwave, 0.012, { at: 0.05, cut: 0.6 }]],
+  gloves: [[slap, 0.033, { rate: 1.1 }], [swipe, 0.03, { at: 0.04, rate: 1.3 }]],
+  boots: [[dash, 0.026], [whoosh, 0.017, { at: 0.03, rate: 1.3 }]],
+  shoulder: [[toss, 0.029, { rate: 1.2 }], [stab, 0.018, { at: 0.1, rate: 1.3 }], [stab, 0.015, { at: 0.16, rate: 1.45 }]],
+};
+let gearSndAt = 0;
+/** 장비 파츠 타격(위에서 보기) — 0.12초마다 오는 신호라 0.3초에 한 번만 */
+export function sfxGearStrike(slot: string): void {
+  const now = performance.now();
+  if (now - gearSndAt < 300 || !GEAR_SND[slot]) return;
+  gearSndAt = now;
+  for (const [s, g, o] of GEAR_SND[slot]) snd(s, g, { rate: jitter(0.04), ...o });
+}
+
 /** 몬스터 쓰러짐 — 대장은 8비트 폭발 */
 export function sfxMonsterDown(boss = false): void { if (boss) snd(explosionRetro, 0.25); else snd(enemyDie, 0.15, { rate: jitter(0.05) }); }
 /** 펫 덤빔 — 깡총 */

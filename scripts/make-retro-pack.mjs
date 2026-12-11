@@ -49,6 +49,7 @@ import { KINDS as WEAPONS } from "./retro/weapons.mjs";
 import { texts, JOB_NAMES } from "./retro/texts.mjs";
 import { cabinetCard } from "./retro/build-cards.mjs";
 import { arcadeIconPng, contentSpriteArcade } from "./retro/icons-arcade.mjs";
+import { nbIcon, skillNbPngs } from "./retro/icons-nb.mjs";
 import { FRAMES, frame } from "./retro/ui.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), ".."), PUB = join(ROOT, "public"), ID = "retro", OUT = join(PUB, "skinpacks", ID);
@@ -61,7 +62,7 @@ const setOf = (name) => JSON.parse(read("src/titans/animLayout.ts").match(new Re
 const save = async (d, to) => { await d.save(join(OUT, to)); return to; };
 
 rmSync(OUT, { recursive: true, force: true });
-const m = { format: 1, id: ID, name: "동전 마을 오락실", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 동료 도트: Ye Oldy 강령술사 · 총사 대장 · 단검 · 갑옷 단검 · 머스킷 · 가시(Disthron) · 해적 선장 · 정비공(DezrasDragons) · 오우거 · 노란 옷(Umz) · 개구리(xxgicoxx) · 모험가 소녀 · 대포수 · 해골 · 불타는 자(Disthron) · 붉은 악마(Umz) · 닌자(morgan3d), CC0 · Rabbit Surge(DezrasDragons) · Dwarf Man(bleddyuffles), CC BY 3.0 · 주민 도트: Aki · Chef · Soldier · Gremlin(Umz) · Green Cap(isaiah658) · Mrs. Man(knekko) · Gentleman Spy(DezrasDragons) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 배경: Superpowers 11(Sparklin Labs), CC BY 라고 적은 둘 말고는 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: JOB_NAMES, texts: texts(read("src/titans/bestiary.ts")) };
+const m = { format: 1, id: ID, name: "동전 마을 오락실", author: "이 저장소 — scripts/make-retro-pack.mjs · 몬스터 도트: Ninja Adventure(pixel-boy, CC0) · DungeonTileset II(0x72, CC0) · Monsters Pack(CookieEfedu, CC BY 4.0) · 주인공 도트: Classic Knight(Disthron) · Viking Shieldmaiden · Samurai · Ninja · Ranger(DezrasDragons) · Esquire(umz) · 동료 도트: Ye Oldy 강령술사 · 총사 대장 · 단검 · 갑옷 단검 · 머스킷 · 가시(Disthron) · 해적 선장 · 정비공(DezrasDragons) · 오우거 · 노란 옷(Umz) · 개구리(xxgicoxx) · 모험가 소녀 · 대포수 · 해골 · 불타는 자(Disthron) · 붉은 악마(Umz) · 닌자(morgan3d), CC0 · Rabbit Surge(DezrasDragons) · Dwarf Man(bleddyuffles), CC BY 3.0 · 주민 도트: Aki · Chef · Soldier · Gremlin(Umz) · Green Cap(isaiah658) · Mrs. Man(knekko) · Gentleman Spy(DezrasDragons) · 아이콘: Ninja Adventure 스킬 · 7Soul1 496 · 사냥터 스킬 · 재화 아이콘과 위에서 보는 사냥터 배경: 나노바나나(Google Gemini)로 직접 생성 · 배경: Superpowers 11(Sparklin Labs), CC BY 라고 적은 둘 말고는 모두 CC0", pixelated: true, hideHeroGear: true, hideHeroWeapon: true, uiTheme: "dot", layouts: {}, hero: {}, allies: {}, monsters: {}, bosses: {}, effects: {}, tiles: {}, files: {}, npcs: {}, jobs: JOB_NAMES, texts: texts(read("src/titans/bestiary.ts")) };
 
 // ── 주인공 ── 칸 76 × 150(공격 94 × 150) — 2026-12-03 에 두 배로(사용자: "캐릭터 픽셀 조금더 고퀄로 선명하게")
 // 2026-12-07 3판: 주인공 = 동료와 같은 굵은 외곽선 2D 비버(scripts/retro/hero-chibi.mjs). 이름표 · 칸 수는 원래 주인공 시트 그대로, 기본 몸에 맞춘 장비 겹 그림은 숨긴다
@@ -136,9 +137,9 @@ const png = async (d, path) => { const to = "icons/" + path.split("/").slice(-2)
 // 2026-12-07 3판: 아이콘 = 굵은 외곽선 2D(icons-chibi.mjs, 같은 디자인) — 재화/메뉴 · 스킬 · 유물 · 콘텐츠 판
 const pngSvg = async (img, path) => { const to = "icons/" + path.split("/").slice(-2).join("-"); mkdirSync(join(OUT, "icons"), { recursive: true }); await img.toFile(join(OUT, to)); m.files[path] = to; };
 // 2026-12-09 4판: 재화 · 메뉴 · 콘텐츠 판 = 7Soul1 496 도트(icons-vendor.mjs), 없으면 3판
-for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg((await iconVendor(id)) ?? svgPng(iconSvg(id)), path);
+for (const [path, id] of Object.entries(ICON_FILES)) await pngSvg((await nbIcon(id)) ?? (await iconVendor(id)) ?? svgPng(iconSvg(id)), path);
 // 2026-12-09 4판: 스킬 = Ninja Adventure 스킬 아이콘(icons-vendor.mjs), 없는 칸만 3판
-const skillV = skillVendorPngs();
+const skillV = { ...skillVendorPngs(), ...(await skillNbPngs()) };   // 2026-12-11 5판: 사냥터 스킬 · 재화 = 나노바나나(retro/icons-nb.mjs)
 for (const [path, svg] of Object.entries(skillSvgs())) await pngSvg(skillV[path] ?? svgPng(svg), path);
 // 2026-12-07 3판: 모험 카드 = 굵은 외곽선 2D(cards-chibi.mjs)
 for (const id of CARD_IDS) { mkdirSync(join(OUT, "cards"), { recursive: true }); await (await cabinetCard(id)).webp({ lossless: true }).toFile(join(OUT, "cards/" + id + ".webp")); m.files["ui/content-cards/" + id + ".webp"] = "cards/" + id + ".webp"; }

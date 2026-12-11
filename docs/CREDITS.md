@@ -2,6 +2,18 @@
 
 게임 안에서는 설정 → 더 보기 → **외부 그림 크레딧**에서 볼 수 있다(`src/ui/credits.ts` — 이 문서와 같이 고친다).
 
+## 나노바나나 — 직접 생성한 그림 (2026-12-11)
+
+받은 그림이 아니라 이 저장소가 Google Gemini 이미지 모델(나노바나나)로 그린 것이다. 원본 시트는 `scripts/retro/vendor/nanobanana/`.
+
+| 쓰는 곳 | 원본 | 변환 |
+|---|---|---|
+| 사냥터 스킬 아이콘 20 (`icons/titans-*.png`) | `skills.webp` · `skills2.webp` | `scripts/retro/icons-nb.mjs` — 42점 · 팔레트 · 외곽선(icon-style) |
+| 재화 아이콘 5 (금화 · 은화 · 보석 · 강화석 · 원정 인장) | `currency.webp` | 같은 모듈 — 32점 |
+| 위에서 보는 사냥터 지역 배경 5 (`topdown/bg/*.png`) | `bg-<지역>.webp` | `scripts/retro/topdown-world.mjs` — 폭 412점 · 64색 |
+
+효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
+
 ## 산골 도트 팩 몬스터 · 대장 (2026-12-08 받음)
 
 `public/skinpacks/retro` 의 몬스터 · 대장 시트. 받은 도트를 게임 시트(대기 · 예비 · 공격 · 피격)로 다시 엮고, 적이 왼쪽을 보게 뒤집고, 정수배로 키웠다. 원본은 `scripts/retro/vendor/` (라이선스 같이).
