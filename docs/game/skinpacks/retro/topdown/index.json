@@ -1,0 +1,861 @@
+{
+ "format": 1,
+ "heroes": {
+  "default": {
+   "file": "topdown/h-default.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "obsidian": {
+   "file": "topdown/h-obsidian.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "dawn": {
+   "file": "topdown/h-dawn.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ember": {
+   "file": "topdown/h-ember.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "frost": {
+   "file": "topdown/h-frost.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "fox": {
+   "file": "topdown/h-fox.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "crimson": {
+   "file": "topdown/h-crimson.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "storm": {
+   "file": "topdown/h-storm.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "shadow": {
+   "file": "topdown/h-shadow.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "azure": {
+   "file": "topdown/h-azure.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "rose": {
+   "file": "topdown/h-rose.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "jade": {
+   "file": "topdown/h-jade.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  }
+ },
+ "allies": {
+  "hilda": {
+   "file": "topdown/a-hilda.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "sera": {
+   "file": "topdown/a-sera.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "dodo": {
+   "file": "topdown/a-dodo.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "sisi": {
+   "file": "topdown/a-sisi.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "tide": {
+   "file": "topdown/a-tide.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "abyss": {
+   "file": "topdown/a-abyss.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ember": {
+   "file": "topdown/a-ember.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ember-ruby": {
+   "file": "topdown/a-ember-ruby.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "volt": {
+   "file": "topdown/a-volt.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "pipi": {
+   "file": "topdown/a-pipi.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ash": {
+   "file": "topdown/a-ash.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "gugu": {
+   "file": "topdown/a-gugu.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "luna": {
+   "file": "topdown/a-luna.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "luna-eclipse": {
+   "file": "topdown/a-luna-eclipse.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "solar": {
+   "file": "topdown/a-solar.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "rex": {
+   "file": "topdown/a-rex.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "orion": {
+   "file": "topdown/a-orion.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "orion-nova": {
+   "file": "topdown/a-orion-nova.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "nox": {
+   "file": "topdown/a-nox.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "nox-abyss": {
+   "file": "topdown/a-nox-abyss.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "coral": {
+   "file": "topdown/a-coral.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "mia": {
+   "file": "topdown/a-mia.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "toto": {
+   "file": "topdown/a-toto.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "kiki": {
+   "file": "topdown/a-kiki.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "squirrel": {
+   "file": "topdown/a-squirrel.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "garen": {
+   "file": "topdown/a-garen.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "garen-magma": {
+   "file": "topdown/a-garen-magma.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "haha": {
+   "file": "topdown/a-haha.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "rara": {
+   "file": "topdown/a-rara.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "duck": {
+   "file": "topdown/a-duck.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "coco": {
+   "file": "topdown/a-coco.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "leon": {
+   "file": "topdown/a-leon.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "leon-frost": {
+   "file": "topdown/a-leon-frost.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "lulu": {
+   "file": "topdown/a-lulu.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "reed": {
+   "file": "topdown/a-reed.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ari": {
+   "file": "topdown/a-ari.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ari-blaze": {
+   "file": "topdown/a-ari-blaze.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "season-1": {
+   "file": "topdown/a-season-1.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "season-2": {
+   "file": "topdown/a-season-2.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "storm": {
+   "file": "topdown/a-storm.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "phoenix": {
+   "file": "topdown/a-phoenix.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "bobo": {
+   "file": "topdown/a-bobo.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "blaze": {
+   "file": "topdown/a-blaze.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "titan": {
+   "file": "topdown/a-titan.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "bronn": {
+   "file": "topdown/a-bronn.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "bronn-iron": {
+   "file": "topdown/a-bronn-iron.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "bunny": {
+   "file": "topdown/a-bunny.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "dot": {
+   "file": "topdown/a-dot.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "bao": {
+   "file": "topdown/a-bao.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "marina": {
+   "file": "topdown/a-marina.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "brook": {
+   "file": "topdown/a-brook.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "willow": {
+   "file": "topdown/a-willow.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "celes": {
+   "file": "topdown/a-celes.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "sage": {
+   "file": "topdown/a-sage.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "gaia": {
+   "file": "topdown/a-gaia.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "momo": {
+   "file": "topdown/a-momo.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "aurora": {
+   "file": "topdown/a-aurora.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "ruby": {
+   "file": "topdown/a-ruby.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "rocky": {
+   "file": "topdown/a-rocky.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "tempest": {
+   "file": "topdown/a-tempest.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "autumn": {
+   "file": "topdown/a-autumn.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "frost": {
+   "file": "topdown/a-frost.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "kong": {
+   "file": "topdown/a-kong.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "onyx": {
+   "file": "topdown/a-onyx.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "pyro": {
+   "file": "topdown/a-pyro.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "inferno": {
+   "file": "topdown/a-inferno.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "cinder": {
+   "file": "topdown/a-cinder.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "cat": {
+   "file": "topdown/a-cat.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "flint": {
+   "file": "topdown/a-flint.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "leviathan": {
+   "file": "topdown/a-leviathan.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "nana": {
+   "file": "topdown/a-nana.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "pebble": {
+   "file": "topdown/a-pebble.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "hawk": {
+   "file": "topdown/a-hawk.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "gale": {
+   "file": "topdown/a-gale.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "anvil": {
+   "file": "topdown/a-anvil.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "birch": {
+   "file": "topdown/a-birch.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  },
+  "moss": {
+   "file": "topdown/a-moss.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "char"
+  }
+ },
+ "monsters": {
+  "slime": {
+   "file": "topdown/m-slime.png",
+   "cw": 20,
+   "ch": 20,
+   "mode": "side",
+   "n": 4
+  },
+  "sf-mushy": {
+   "file": "topdown/m-sf-mushy.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-cyclops": {
+   "file": "topdown/m-sf-cyclops.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "goblin": {
+   "file": "topdown/m-goblin.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "goblin-shaman": {
+   "file": "topdown/m-goblin-shaman.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-eyeplant": {
+   "file": "topdown/m-sf-eyeplant.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-plant": {
+   "file": "topdown/m-sf-plant.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "frost-wolf": {
+   "file": "topdown/m-frost-wolf.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "shadow-wolf-clean": {
+   "file": "topdown/m-shadow-wolf-clean.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-bat": {
+   "file": "topdown/m-sf-bat.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "skeleton-goblin": {
+   "file": "topdown/m-skeleton-goblin.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-tentacle": {
+   "file": "topdown/m-sf-tentacle.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "stone-troll": {
+   "file": "topdown/m-stone-troll.png",
+   "cw": 34,
+   "ch": 38,
+   "mode": "side",
+   "n": 4
+  },
+  "ogre": {
+   "file": "topdown/m-ogre.png",
+   "cw": 34,
+   "ch": 38,
+   "mode": "side",
+   "n": 4
+  },
+  "magma-imp": {
+   "file": "topdown/m-magma-imp.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "lava-drake": {
+   "file": "topdown/m-lava-drake.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "hellhound": {
+   "file": "topdown/m-hellhound.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-dragon-red": {
+   "file": "topdown/m-sf-dragon-red.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "storm-drake": {
+   "file": "topdown/m-storm-drake.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "dragon": {
+   "file": "topdown/m-dragon.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "void-imp": {
+   "file": "topdown/m-void-imp.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-ghost": {
+   "file": "topdown/m-sf-ghost.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "armored-ogre": {
+   "file": "topdown/m-armored-ogre.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "golden-lion-clean": {
+   "file": "topdown/m-golden-lion-clean.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-dragon-blue": {
+   "file": "topdown/m-sf-dragon-blue.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-iceelemental": {
+   "file": "topdown/m-sf-iceelemental.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-icegolem": {
+   "file": "topdown/m-sf-icegolem.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-insect": {
+   "file": "topdown/m-sf-insect.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-lavagolem": {
+   "file": "topdown/m-sf-lavagolem.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-magicgolem": {
+   "file": "topdown/m-sf-magicgolem.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-magmahound": {
+   "file": "topdown/m-sf-magmahound.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-mushking": {
+   "file": "topdown/m-sf-mushking.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-sandgolem": {
+   "file": "topdown/m-sf-sandgolem.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-treefellow": {
+   "file": "topdown/m-sf-treefellow.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "sf-werewolf": {
+   "file": "topdown/m-sf-werewolf.png",
+   "cw": 18,
+   "ch": 18,
+   "mode": "4dir"
+  },
+  "moss-golem-clean": {
+   "file": "topdown/m-moss-golem-clean.png",
+   "cw": 64,
+   "ch": 54,
+   "mode": "front",
+   "n": 4
+  },
+  "thorn-boar-king": {
+   "file": "topdown/m-thorn-boar-king.png",
+   "cw": 42,
+   "ch": 42,
+   "mode": "front",
+   "n": 4
+  },
+  "goblin-warlord": {
+   "file": "topdown/m-goblin-warlord.png",
+   "cw": 52,
+   "ch": 52,
+   "mode": "front",
+   "n": 4
+  },
+  "moon-wolf-king-clean": {
+   "file": "topdown/m-moon-wolf-king-clean.png",
+   "cw": 84,
+   "ch": 84,
+   "mode": "front",
+   "n": 4
+  },
+  "ancient-treant": {
+   "file": "topdown/m-ancient-treant.png",
+   "cw": 64,
+   "ch": 64,
+   "mode": "front",
+   "n": 4
+  },
+  "spider-queen": {
+   "file": "topdown/m-spider-queen.png",
+   "cw": 78,
+   "ch": 81,
+   "mode": "front",
+   "n": 4
+  },
+  "wolf-king-clean": {
+   "file": "topdown/m-wolf-king-clean.png",
+   "cw": 62,
+   "ch": 62,
+   "mode": "front",
+   "n": 4
+  },
+  "ruin-sentinel": {
+   "file": "topdown/m-ruin-sentinel.png",
+   "cw": 98,
+   "ch": 50,
+   "mode": "front",
+   "n": 4
+  },
+  "minotaur": {
+   "file": "topdown/m-minotaur.png",
+   "cw": 42,
+   "ch": 42,
+   "mode": "front",
+   "n": 4
+  },
+  "flame-wyvern-clean": {
+   "file": "topdown/m-flame-wyvern-clean.png",
+   "cw": 52,
+   "ch": 52,
+   "mode": "front",
+   "n": 4
+  },
+  "magma-golem": {
+   "file": "topdown/m-magma-golem.png",
+   "cw": 52,
+   "ch": 52,
+   "mode": "front",
+   "n": 4
+  },
+  "fire-demon": {
+   "file": "topdown/m-fire-demon.png",
+   "cw": 84,
+   "ch": 84,
+   "mode": "front",
+   "n": 4
+  },
+  "abyss-titan": {
+   "file": "topdown/m-abyss-titan.png",
+   "cw": 64,
+   "ch": 54,
+   "mode": "front",
+   "n": 4
+  },
+  "void-lich": {
+   "file": "topdown/m-void-lich.png",
+   "cw": 52,
+   "ch": 52,
+   "mode": "front",
+   "n": 4
+  },
+  "bone-dragon": {
+   "file": "topdown/m-bone-dragon.png",
+   "cw": 78,
+   "ch": 81,
+   "mode": "front",
+   "n": 4
+  }
+ }
+}
