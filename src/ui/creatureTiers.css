@@ -1,0 +1,54 @@
+/* 탈것 · 펫 등급 특색 (2026-12-11, 사용자 피드백 8 "펫 · 탈것 특징별 등급 및 특색 · 애니메이션")
+   등급이 오를수록 한 겹씩 더한다: SR 반짝 한 점 → SSR 발밑 빛 + 떠오르는 도트 → UR 금빛 외곽 → LR 무지개 외곽(도트처럼 steps 로 색이 바뀐다).
+   mount-show.css 의 종별 입자(사슴 · 호랑이 · 백마)는 그대로 이긴다 — 여기 기본값은 :where() 로 특이도를 낮췄다. 새 11종은 이 기본값을 받는다 */
+
+/* ① 사냥터 탈것 — 등급 기본 입자 */
+.titans-hero .hero-mount:where([data-tier="SSR"]) { --mf-glow: rgba(196, 132, 252, .7);
+  --mf-dots: radial-gradient(3px 3px at 18% 72%, #e9d5ff 60%, transparent 70%), radial-gradient(3px 3px at 58% 52%, #c084fc 60%, transparent 70%), radial-gradient(2px 2px at 84% 78%, #ffffff 60%, transparent 70%);
+  --mf-dots-a: mount-motes 2.4s steps(8) infinite; }
+.titans-hero .hero-mount:where([data-tier="UR"]) { --mf-glow: rgba(253, 224, 71, .8);
+  --mf-dots: radial-gradient(3px 3px at 14% 70%, #fff3a8 60%, transparent 70%), radial-gradient(3px 3px at 48% 48%, #facc15 60%, transparent 70%), radial-gradient(2px 2px at 80% 76%, #ffffff 60%, transparent 70%), radial-gradient(3px 3px at 90% 50%, #fde047 60%, transparent 70%);
+  --mf-dots-a: mount-motes 2s steps(8) infinite; }
+.titans-hero .hero-mount:where([data-tier="LR"]) { --mf-glow: rgba(240, 171, 252, .8);
+  --mf-dots: radial-gradient(3px 3px at 12% 72%, #5eead4 60%, transparent 70%), radial-gradient(3px 3px at 40% 50%, #a5b4fc 60%, transparent 70%), radial-gradient(3px 3px at 66% 76%, #f0abfc 60%, transparent 70%), radial-gradient(3px 3px at 88% 54%, #fde68a 60%, transparent 70%);
+  --mf-dots-a: mount-motes 1.8s steps(8) infinite; }
+/* UR · LR — 몸 외곽 1px 빛(도트 테두리). LR 은 색이 네 번 바뀐다 */
+.titans-hero .hero-mount[data-tier="UR"] > i { filter: drop-shadow(1px 0 0 #facc15) drop-shadow(-1px 0 0 #facc15) drop-shadow(0 -1px 0 #fde047); }
+.titans-hero .hero-mount[data-tier="LR"] > i { animation: creature-lr-edge 2s steps(1) infinite; }
+@keyframes creature-lr-edge {
+  0% { filter: drop-shadow(1px 0 0 #5eead4) drop-shadow(-1px 0 0 #5eead4) drop-shadow(0 -1px 0 #5eead4); }
+  25% { filter: drop-shadow(1px 0 0 #a5b4fc) drop-shadow(-1px 0 0 #a5b4fc) drop-shadow(0 -1px 0 #a5b4fc); }
+  50% { filter: drop-shadow(1px 0 0 #f0abfc) drop-shadow(-1px 0 0 #f0abfc) drop-shadow(0 -1px 0 #f0abfc); }
+  75% { filter: drop-shadow(1px 0 0 #fde68a) drop-shadow(-1px 0 0 #fde68a) drop-shadow(0 -1px 0 #fde68a); }
+}
+
+/* ② 사냥터 펫 — SR 은 머리 위 반짝 한 점, SSR 은 발밑 빛 + 반짝 둘 */
+.titans-hero .hero-pet[data-tier="SR"]::after, .titans-hero .hero-pet[data-tier="SSR"]::after {
+  content: ""; position: absolute; left: 20%; top: 4%; width: 60%; height: 40%; pointer-events: none; z-index: 2;
+  background: radial-gradient(2px 2px at 30% 40%, #ffffff 60%, transparent 70%), radial-gradient(2px 2px at 76% 20%, #bfe3ff 60%, transparent 70%);
+  animation: creature-twinkle 1.2s steps(2) infinite; }
+.titans-hero .hero-pet[data-tier="SSR"]::after { background: radial-gradient(3px 3px at 26% 44%, #f5d0fe 60%, transparent 70%), radial-gradient(2px 2px at 70% 16%, #ffffff 60%, transparent 70%), radial-gradient(2px 2px at 88% 60%, #c084fc 60%, transparent 70%); }
+.titans-hero .hero-pet[data-tier="SSR"]::before {
+  content: ""; position: absolute; left: 14%; width: 72%; bottom: 0; height: 14%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(196, 132, 252, .6), transparent); animation: mount-glow 1.8s ease-in-out infinite alternate; }
+@keyframes creature-twinkle { 50% { opacity: .2; } }
+
+/* ③ 상점 펫 칸 — 같은 반짝을 진열 칸에도 */
+.style-tile.pet-product[data-tier] > .pet-thumb { position: relative; }
+.style-tile.pet-product:is([data-tier="SR"], [data-tier="SSR"]) > .pet-thumb::after {
+  content: ""; position: absolute; inset: 6% 10% 50% 10%; pointer-events: none; z-index: 2;
+  background: radial-gradient(3px 3px at 22% 50%, #ffffff 60%, transparent 70%), radial-gradient(2px 2px at 80% 30%, #bfe3ff 60%, transparent 70%);
+  animation: creature-twinkle 1.2s steps(2) infinite; }
+.style-tile.pet-product[data-tier="SSR"] > .pet-thumb::after { background: radial-gradient(3px 3px at 20% 52%, #f5d0fe 60%, transparent 70%), radial-gradient(3px 3px at 72% 24%, #ffffff 60%, transparent 70%), radial-gradient(2px 2px at 90% 64%, #c084fc 60%, transparent 70%); }
+.titans-shop .pet-product .pet-traits { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.titans-shop .pet-product .pet-traits em { font: 800 12px/1.4 "Jua", sans-serif; font-style: normal; color: var(--t-deep, #5a3a1e); }
+.titans-shop .pet-product .pet-traits em::before { content: "✦ "; color: var(--t, #c79a52); }
+
+/* ④ 상점 탈것 칸 — UR 금빛 · LR 무지개 외곽을 진열 칸 그림에도 */
+.mount-product[data-tier="UR"] > .mount-thumb > i { filter: drop-shadow(1px 0 0 #facc15) drop-shadow(-1px 0 0 #facc15) drop-shadow(0 -1px 0 #fde047); }
+.mount-product[data-tier="LR"] > .mount-thumb > i { filter: drop-shadow(1px 0 0 #5eead4) drop-shadow(-1px 0 0 #f0abfc) drop-shadow(0 -1px 0 #fde68a); }   /* 진열 칸은 걷기 칸 애니메이션이 인라인이라 색 바꾸기 대신 세 색 고정 */
+
+@media (prefers-reduced-motion: reduce) {
+  .titans-hero .hero-pet::before, .titans-hero .hero-pet::after, .style-tile.pet-product > .pet-thumb::after,
+  .titans-hero .hero-mount[data-tier="LR"] > i { animation: none !important; }
+}

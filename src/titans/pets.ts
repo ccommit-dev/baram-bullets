@@ -63,6 +63,11 @@ export function petAttackMul(level: number): number {
   return level <= 0 ? 0 : 0.8 + 0.08 * (Math.min(PET_MAX_LEVEL, level) - 1);
 }
 /** 상점 바로 부화 값(붉은 보석, 2026-10-28) — 도감 1,000 처치 대신. 효과가 큰 펫일수록 비싸다. 이미 부화했으면 팔지 않는다 */
+/** 종 특징 (2026-12-11, 사용자 피드백 8 "펫 · 탈것 특징별 등급 및 특색") — 상점 카드 칩. 탈것의 MOUNT_TRAITS 와 같은 자리 · 둘째 칩은 효과 축 */
+export const PET_TRAITS: Record<PetId, readonly string[]> = skinTable<Record<PetId, readonly string[]>>({
+  slime: ["말랑 점프", "골드 냄새"], goblin: ["풀잎 몸", "조각 줍기"], wolf: ["그림자 발톱", "대장 붙잡기"], ogre: ["큰 주먹", "강화석 캐기"], dragon: ["작은 날개", "긴 낮잠"], boss: ["폭풍 꼬리", "방치 배율"],
+  cat: ["살금 걸음", "골드 냄새"], frog: ["혀 낚시", "조각 줍기"], fox: ["삐약 경보", "대장 붙잡기"], penguin: ["통통 배", "강화석 캐기"],
+});
 export const PET_GEM_PRICE: Record<PetId, number> = { slime: 30, goblin: 30, wolf: 42, ogre: 42, dragon: 60, boss: 80, cat: 30, frog: 30, fox: 42, penguin: 42 };   // 보석 ÷10 (2026-11-18)
 
 /** 펫 효과값 — 레벨 0 = 미부화 (효과 없음) */

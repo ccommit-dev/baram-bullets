@@ -3,7 +3,7 @@
  * 길 종류는 titans/anim.ts CHARACTER_ACQUIRE. 모두 보석 · 진행으로 준다 — 실결제 상품이 아니라 환불 회수(payments revokePurchase) 대상이 아니다.
  * 뽑기는 동료 소환과 따로다(동료 확률 · 밸런스는 그대로).
  */
-import { CHARACTER_ACQUIRE, CHARACTER_SKINS, type CharacterSkinId } from "./anim";
+import { type CharacterSkinId } from "./anim";
 import type { CharacterProgress } from "../progression/model";
 
 /** 콘텐츠 해금 — 지금 값 · 목표 값 · 짧은 말 */
@@ -26,10 +26,16 @@ export const ownsCharacter = (skin: CharacterSkinId, p: CharacterProgress): bool
 /** 캐릭터 뽑기 — 한 번 보석 30, 이미 가진 캐릭터가 나오면 보석 10 돌려받음 */
 export const CHARACTER_GACHA_COST = 30;
 export const CHARACTER_GACHA_REFUND = 10;
-export const GACHA_POOL: { id: CharacterSkinId; weight: number }[] = CHARACTER_SKINS.flatMap((id) => {
-  const a = CHARACTER_ACQUIRE[id];
-  return a.kind === "gacha" ? [{ id, weight: a.weight }] : [];
-});
+/** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 무게 합 100 이라 무게가 곧 % 다.
+ *  보석 캐릭터(여우 · 진홍) · 해금 캐릭터(폭풍 · 비취)도 낮은 확률로 나온다 — 원래 길(보석 · 해금)은 그대로. 실결제 넷은 넣지 않는다 */
+export type GachaTier = "R" | "SR" | "SSR" | "UR";
+export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier }[] = [
+  { id: "shadow", weight: 30, tier: "R" }, { id: "azure", weight: 25, tier: "R" },
+  { id: "rose", weight: 18, tier: "SR" }, { id: "crimson", weight: 12, tier: "SR" },
+  { id: "fox", weight: 8, tier: "SSR" }, { id: "storm", weight: 5, tier: "SSR" },
+  { id: "jade", weight: 2, tier: "UR" },
+];
+export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? null;
 const GACHA_TOTAL = GACHA_POOL.reduce((s, g) => s + g.weight, 0);
 /** 확률 표 — 화면에 그대로 보여 준다 */
 export const gachaRate = (id: CharacterSkinId): number => Math.round((GACHA_POOL.find((g) => g.id === id)?.weight ?? 0) / GACHA_TOTAL * 100);

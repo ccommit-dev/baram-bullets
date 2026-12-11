@@ -10,7 +10,7 @@ import type { CharacterProgress } from "../progression/model";
 import { updateCharacterProgress } from "../progression/storage";
 import { characterPerk, characterUnique } from "./characterPerk";
 import { qaUnlockOpen } from "../progression/qaUnlock";
-import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, GACHA_POOL, applyGacha, gachaRate, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
+import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, GACHA_POOL, applyGacha, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import "./characterTab.css";
 
 type Props = {
@@ -28,6 +28,13 @@ type Props = {
 function Thumb({ skin }: { skin: CharacterSkinId }) {
   const style: CSSProperties = { backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%` };
   return <i className="skin-thumb" aria-hidden="true"><i className="skin-thumb-cell" style={style} /></i>;
+}
+
+/** 뽑기 판 캐릭터 — 아이콘 상자 없이 온몸 도트가 대기 동작으로 숨 쉰다(2026-12-11, 사용자 피드백 5 "캐릭터 아이콘은 없애고 · 애니메이션") */
+function Figure({ skin }: { skin: CharacterSkinId }) {
+  const n = heroFrames("idle");
+  const style = { backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${n * 100}% 100%`, "--cg-n": String(n) } as CSSProperties;
+  return <i className="cg-figure" aria-hidden="true"><i style={style} /></i>;
 }
 
 /** 안 가진 캐릭터를 눌렀을 때 알림에 붙는 패시브 · 고유 스킬 (2026-12-09) — 사기 전에 무엇이 붙는지 보인다 */
@@ -114,20 +121,30 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
       })
       .finally(() => setBusy(false));
   };
+  const lastTier = last ? gachaTier(last.id) : null;
   return (
     <div className="character-gacha">
       <div className="character-gacha-head">
         <div><small>CHARACTER DRAW</small><b>캐릭터 뽑기</b></div>
         <button type="button" className="character-gacha-go" disabled={busy} onClick={pull}>뽑기 · 보석 {CHARACTER_GACHA_COST}</button>
       </div>
+      {last && (
+        <div key={last.n} className="cg-reveal" data-tier={lastTier ?? undefined}>
+          <Figure skin={last.id} />
+          <div><small>{last.dup ? `이미 보유 · 보석 ${CHARACTER_GACHA_REFUND} 돌려받음` : "새 캐릭터!"}</small><b><em className="cg-tier">{lastTier}</em>{CHARACTER_LABEL[last.id]}</b><span>{characterPerk(last.id)} · {characterUnique(last.id).name}</span></div>
+        </div>
+      )}
       <div className="character-gacha-pool">
-        {GACHA_POOL.map(({ id }) => (
-          <span key={id} className={`${ownsCharacter(id, progress) ? "owned" : ""} ${last?.id === id ? "hit" : ""}`} data-pull={last?.id === id ? last.n : undefined}>
-            <Thumb skin={id} /><em>{CHARACTER_LABEL[id]}</em><small>{gachaRate(id)}%{ownsCharacter(id, progress) ? " · 보유" : ""}</small>
+        {GACHA_POOL.map(({ id, tier }) => (
+          <span key={id} data-tier={tier} className={`${ownsCharacter(id, progress) ? "owned" : ""} ${last?.id === id ? "hit" : ""}`} data-pull={last?.id === id ? last.n : undefined}>
+            <em className="cg-tier">{tier}</em>
+            <Figure skin={id} /><em>{CHARACTER_LABEL[id]}</em>
+            <small className="cg-kit">{characterUnique(id).name}</small>
+            <small>{gachaRate(id)}%{ownsCharacter(id, progress) ? " · 보유" : ""}</small>
           </span>
         ))}
       </div>
-      <p className="character-gacha-note">이미 가진 캐릭터가 나오면 보석 {CHARACTER_GACHA_REFUND}개를 돌려받습니다.</p>
+      <p className="character-gacha-note">확률은 위 % 그대로입니다. 이미 가진 캐릭터가 나오면 보석 {CHARACTER_GACHA_REFUND}개를 돌려받습니다.</p>
     </div>
   );
 }
