@@ -422,6 +422,8 @@ export type GameWorld = {
    */
   barrierHp: number;
   barrierMaxHp: number;
+  /** 같은 층 연속 실패 보정 — 방어막 최대치에 곱하는 덤(0 = 없음). game/barrierLife gateAssistFor */
+  barrierAssist?: number;
   /** 2택 사건(dayEvents): 악마 계약 — 방어막이 받는 피해 배수. 1 = 기본 */
   barrierTakenMul: number;
   /** 2택 사건: 상인 통과 — 결과 코인 배수. 1 = 기본 */

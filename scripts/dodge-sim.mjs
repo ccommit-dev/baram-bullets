@@ -170,7 +170,9 @@ export function simulateStage(stageIndex, seed, opts = {}) {
   if (opts.skills) prof = { ...prof, skills: { ...opts.skills }, loadout: opts.loadout ?? Object.keys(opts.skills).filter((k) => k !== "ultimate"), weapon: opts.weapon ?? "bow", forge: { bow: opts.basic ?? 0, staff: 0 }, chipLevels: {}, equipped: [null, null, null] };
   loadProfile(w, prof);
   if (opts.supportAlly) w.supportAlly = SA.makeSupportAlly({ id: "sim", name: "sim", sheetId: "mia", element: opts.supportAlly.element ?? "fire", rarity: opts.supportAlly.rarity ?? "SR", stars: opts.supportAlly.stars ?? 2 });
+  w.barrierAssist = Number(process.env.GATE_ASSIST ?? 0);   // 같은 층 3연패 보정(game/barrierLife) 견주기 — GATE_ASSIST=0.25 GATE_DMG=0.15
   W.resetRun(w, stageIndex);
+  w.runMods.damageMul *= 1 + Number(process.env.GATE_DMG ?? 0);
   if (opts.mods) w.runMods = { ...w.runMods, ...opts.mods, evolutions: { ...w.runMods.evolutions, ...(opts.mods.evolutions ?? {}) } };
   const inp = I.createInputState();
   // 실제 dt 1/60 — 주인공 무기·화살은 실제 시간이라 큰 걸음이면 화살이 몬스터를 건너뛴다. 월드는 1/180 씩

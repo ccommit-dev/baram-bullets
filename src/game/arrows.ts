@@ -148,7 +148,7 @@ export function barrierDamageOf(a: Pick<Arrow, "kind">): number {
  */
 export function barrierMaxFor(world: GameWorld): number {
   const lives = Math.max(0, world.player.maxHp - 3);
-  return Math.round(TUNING.barrierHp * (1 + TUNING.barrierPerLife * lives));
+  return Math.round(TUNING.barrierHp * (1 + TUNING.barrierPerLife * lives) * (1 + Math.max(0, world.barrierAssist ?? 0)));
 }
 /** 런 중에 생명이 늘면(수호 부적 · 성장 카드) 최대치와 현재치를 같이 올린다 */
 export function syncBarrierLives(world: GameWorld): void {

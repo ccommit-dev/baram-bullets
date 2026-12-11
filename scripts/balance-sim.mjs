@@ -306,9 +306,11 @@ function simulate(kind) {
       const tier = forge.tierAt(forgeLevelRef.level);
       if (forgeLevelRef.level >= 15 || !walletHas(tier.cost)) break;
       walletPay(tier.cost);
-      const chance = forge.effectiveChance(tier) + (p.enhancementMaterials > 0 ? 0.08 : 0);
+      const chance = forge.effectiveChance(tier) + (p.enhancementMaterials > 0 ? 0.08 : 0) + forge.forgePityBonus(forgeLevelRef.level, forgeLevelRef.highFails ?? 0);
       if (p.enhancementMaterials > 0) p.enhancementMaterials -= 1;
-      if (rng() < Math.min(1, chance)) {
+      const won = rng() < Math.min(1, chance);
+      forgeLevelRef.highFails = forge.nextHighFails(forgeLevelRef.level, forgeLevelRef.highFails ?? 0, won);
+      if (won) {
         forgeLevelRef.level = Math.min(15, forgeLevelRef.level + 1);
         p.bestForgeLevel = Math.max(p.bestForgeLevel, forgeLevelRef.level);
       } else {

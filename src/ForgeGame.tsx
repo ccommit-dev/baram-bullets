@@ -8,6 +8,8 @@ import {
   FORGE_STARTER_COINS,
   defaultForgeSave,
   effectiveChance,
+  forgePityBonus,
+  nextHighFails,
   effectiveSell,
   enhanceRisk,
   rollEnhance,
@@ -173,7 +175,8 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
     flashToast(`${WEAPON_LABEL[k]} 장착 — ${NAMES.hunt} · ${NAMES.dodge} 공용 · ${weaponStatText(k)}`);
   };
   const chance = effectiveChance(tier);
-  const boostedChance = Math.min(1, chance + (materials > 0 ? 0.08 : 0));
+  const pityBonus = forgePityBonus(save.level, save.highFails ?? 0);
+  const boostedChance = Math.min(1, chance + (materials > 0 ? 0.08 : 0) + pityBonus);
   const sell = effectiveSell(tier);
   const ticketNeed = protectionCost(save.level);
   const maxed = save.level >= 15;
@@ -292,6 +295,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
     setSave((prev) => ({
       ...prev,
       totalAttempts: prev.totalAttempts + 1,
+      highFails: nextHighFails(prev.level, prev.highFails ?? 0, success),
     }));
     timerRef.current = window.setTimeout(() => {
       if (success) {
@@ -721,7 +725,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                   <div>
                     <span>성공 확률</span>
                     <strong>{maxed ? "—" : `${Math.round(boostedChance * 1000) / 10}%`}</strong>
-                    {!maxed && <small>{materials > 0 ? "강화석 1개 자동 사용 · +8%p" : "방치 정산 강화석으로 +8%p"}</small>}
+                    {!maxed && <small>{materials > 0 ? "강화석 1개 자동 사용 · +8%p" : "방치 정산 강화석으로 +8%p"}{pityBonus > 0 ? ` · 실패 보정 +${Math.round(pityBonus * 100)}%p` : ""}</small>}
                   </div>
                   <div>
                     <span>판매 가격</span>

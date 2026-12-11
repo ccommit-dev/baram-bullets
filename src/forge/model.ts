@@ -26,6 +26,8 @@ export type ForgeSave = {
   armorLevel: number;
   bestArmorLevel: number;
   armorAttempts: number;
+  /** +9 이상에서 연달아 실패한 수 — 다음 성공 확률에 FORGE_PITY_STEP 씩 붙고, +9 이상 성공 때 0 (2026-12-11 레벨 디자인 점검 2번) */
+  highFails?: number;
 };
 
 export const FORGE_TIERS: SwordTier[] = [
@@ -94,6 +96,7 @@ export function normalizeForgeSave(value: Partial<ForgeSave> | null): ForgeSave 
     bestLevel: integer(value.bestLevel, base.bestLevel, FORGE_TIERS.length - 1),
     totalAttempts: integer(value.totalAttempts, base.totalAttempts),
     pendingFailure: value.pendingFailure === true,
+    highFails: integer(value.highFails, 0, 999),
   };
 }
 
@@ -107,6 +110,23 @@ export function tierAt(level: number): SwordTier {
  */
 export function effectiveChance(tier: SwordTier): number {
   return Math.max(0.01, Math.min(1, tier.chance));
+}
+
+/**
+ * 대장간 실패 보정 (2026-12-11, docs/LEVEL_DESIGN_TEST_2026-12-03 "고친다면" 2번) — +9 이상(별빛 마법검부터)은 확률이 22% 아래라
+ * 한 달에도 +12 · +14 새 모습을 못 봤다. 거기서 실패할 때마다 다음 성공 확률에 한 칸씩 더한다(상한 FORGE_PITY_CAP). +9 이상에서 성공하면 0.
+ * 파괴 · 방지권 규칙은 그대로다. 사냥터 속도는 scripts/verify-pace-lock.mjs 로 잰다(balance-sim 이 같은 함수를 쓴다).
+ */
+export const FORGE_PITY_FROM = 9;
+export const FORGE_PITY_STEP = 0.03;
+export const FORGE_PITY_CAP = 0.3;
+export function forgePityBonus(level: number, highFails: number): number {
+  return level >= FORGE_PITY_FROM ? Math.min(FORGE_PITY_CAP, Math.max(0, highFails) * FORGE_PITY_STEP) : 0;
+}
+/** 한 번 굴린 뒤 실패 수 — +9 이상에서만 세고, 그 자리 성공이면 0 */
+export function nextHighFails(level: number, highFails: number, success: boolean): number {
+  if (level < FORGE_PITY_FROM) return Math.max(0, highFails);
+  return success ? 0 : Math.max(0, highFails) + 1;
 }
 
 export function effectiveSell(tier: SwordTier): number {

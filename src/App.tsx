@@ -101,7 +101,7 @@ import { IdleQaPanel } from "./dev/IdleQaPanel";
 import { bindAndroidBackButton, exitAppNative, isNativePlatform, requestReviewOnce } from "./game/native";
 import { detectPaymentEnvironment, setPaymentEnvironment } from "./payments/environment";
 import { reconcileStore } from "./payments/reconcile";
-import { barrierRatio, starsForClear } from "./game/barrierLife";
+import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, starsForClear } from "./game/barrierLife";
 import { TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
 import { SaveBackupModal } from "./SaveBackupModal";
@@ -1108,6 +1108,7 @@ function App() {
             void saveHighScore(userHashRef.current, finalScore).then(setHighScore);
             stateRef.current = "gameover";
             setGameState("gameover");
+            recordGateResult(world.stageIndex, false);
             // 일일 임무는 결과와 무관하게 이 스테이지에서 한 만큼 센다 (클리어 보상과 다른 id)
             void grantCharacterReward(userHashRef.current, `dodge:${dodgeRunIdRef.current}:fail:${world.stageIndex}`, {
               dailyProgress: { skillKills: world.skillKills, epicPicks: world.epicPicks, clears: 0 },
@@ -1122,6 +1123,7 @@ function App() {
         }
 
         if (event.type === "clear" && stateRef.current === "playing") {
+          recordGateResult(world.stageIndex, true);
           sound.stopBgm();
           sound.playClear();
           haptic("success");
@@ -1401,6 +1403,7 @@ function App() {
     applyInsetsToWorld(world, insetsRef.current);
     // progressRef — 이 함수는 게임 루프의 오래된 클로저에서도 불린다
     loadLoadout(world, shopLevelsRef.current, progressRef.current);
+    world.barrierAssist = gateAssistFor(index);
     beginStage(world, index);
     preloadStageSprites(index);
     const stage = getStage(index);
@@ -1428,7 +1431,9 @@ function App() {
     if (world) {
       applyInsetsToWorld(world, insetsRef.current);
       loadLoadout(world, shopLevelsRef.current, progress);
+      world.barrierAssist = gateAssistFor(fromStage);
       resetRun(world, fromStage);
+      if (world.barrierAssist > 0) world.runMods.damageMul *= 1 + GATE_ASSIST_DAMAGE;   // 같은 층 3연패 보정 — 런 카드처럼 이번 런에만
       // 보급 소모 — 산 것을 이번 런에 쓴다. 안 쓰고 남겨 두면 인장만 잠긴다
       const stock = progress.expeditionSupplies;
       const used: SupplyId[] = [];
@@ -2794,6 +2799,7 @@ function App() {
               {stageTag(stageIndex)} · 최고 {highScore} · 은화 {coins}
             </p>
             {deathTip && <p className="death-tip"><b>다음엔 이렇게</b> {deathTip}</p>}
+            {gateAssistFor(stageIndex) > 0 && <p className="death-tip"><b>도움</b> 같은 층에서 3번 실패해 다음 판은 방어막 +{Math.round(gateAssistFor(stageIndex) * 100)}% · 피해 +{Math.round(GATE_ASSIST_DAMAGE * 100)}%</p>}
             {(() => {
               const offer = activeMomentOffers(progress).find((o) => o.productId === "gate-supply");
               const product = STORE_PRODUCTS.find((p) => p.id === "gate-supply");
