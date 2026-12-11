@@ -36,6 +36,7 @@ globalThis.window ??= { setTimeout, clearTimeout, addEventListener() {}, removeE
 globalThis.document ??= { createElement: () => ({ getContext: () => null, style: {} }) };
 globalThis.Image ??= class { set src(_v) {} };
 const { world: W, shop, input: I, stages, perks: P, skills: SK, chips: CH, arrows: AR, shots: SS, supportAlly: SA } = await import(pathToFileURL(out).href);
+AR.TUNING.gameSpeed = 1;   // 게임 속도 2/3(2026-12-11)은 무기 · 월드를 같이 늦춰 균형 불변 — 시뮬은 예전 단위로 잰다
 rmSync(dir, { recursive: true, force: true });
 
 /** 결정적 난수 (mulberry32) — Math.random 을 시드별로 바꿔 끼운다 */

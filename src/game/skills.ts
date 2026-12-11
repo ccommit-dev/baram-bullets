@@ -49,6 +49,19 @@ export const RANGED_WEAPONS: RangedWeaponDef[] = skinTable<RangedWeaponDef[]>([
   { id: "staff", name: "수정 지팡이", desc: "마력탄(×1.1) + 일제 사격 · 마법 화살(불·얼음·번개) 재사용 −12%", affinity: "magic", unlockStage: 2 },
 ]);
 
+/** 성문 방어에서 고를 수 있는 무기 (2026-12-11, 사용자: "성문 지키기는 활과 지팡이로만 설정할수 있게") — 성벽 위에서 쏘는 콘텐츠라 검 · 창은 뺀다 */
+export const GATE_WEAPONS: readonly ("bow" | "staff")[] = ["bow", "staff"];
+const isGateWeapon = (k: unknown): k is "bow" | "staff" => k === "bow" || k === "staff";
+/**
+ * 성문 방어 무기 — 사냥터 장착 무기가 활 · 지팡이면 그것(예전처럼 공용), 검 · 창이면 성문 방어 칸(expeditionWeapon)의 활 · 지팡이, 없으면 활.
+ * 사냥터 무기(equippedWeaponKind)는 바꾸지 않는다 — 읽을 때만 고른다
+ */
+export function gateWeaponKind(p: { equippedWeaponKind?: unknown; expeditionWeapon?: unknown }): "bow" | "staff" {
+  if (isGateWeapon(p.equippedWeaponKind)) return p.equippedWeaponKind;
+  if (isGateWeapon(p.expeditionWeapon)) return p.expeditionWeapon;
+  return "bow";
+}
+
 export const WEAPON_BY_ID: Record<string, RangedWeaponDef> =
   Object.fromEntries(RANGED_WEAPONS.map((w) => [w.id, w]));
 

@@ -1125,7 +1125,7 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
     })());
     // 무기는 늘 들고 있다 — 장착 중인 무기를 다시 눌러도 맨손이 되지 않는다 (핸들러 소스)
     const app = readFileSync(join(root, "src/App.tsx"), "utf8");
-    ok("장착 중인 무기를 다시 눌러도 맨손이 되지 않는다", !app.includes("p.expeditionWeapon === id ? \"none\" : id") && app.includes("if (id === \"none\") return p;"));
+    ok("장착 중인 무기를 다시 눌러도 맨손이 되지 않는다", !app.includes("p.expeditionWeapon === id ? \"none\" : id") && app.includes("if (id !== \"bow\" && id !== \"staff\") return p;"));   // 2026-12-11 성문 방어는 활 · 지팡이만 — 맨손 · 검 · 창은 거른다
     // 일제 사격 연출 — 검 호(arc) 대신 화살 부채꼴. 판정 폭(SWING_ARC)을 그대로 쓴다
     const draw = readFileSync(join(root, "src/game/draw.ts"), "utf8");
     // 2026-10-20 사용자: "댐 방어전에 스킬 아이콘이 떠 있는 게 어색해 — 삭제" — 머리 위 무기 정령 아이콘은 그리지 않는다
@@ -1376,7 +1376,7 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
 
 
   ok("loadLoadout 이 스킬 레벨과 장착 무기를 함께 싣는다",
-    /world\.skillLevels = \{ \.\.\.p\.expeditionSkills \}/.test(appSrc) && /world\.rangedWeapon = [^;\n]*wk;/.test(appSrc) && /const wk = p\.equippedWeaponKind;/.test(appSrc));   // 2026-10-27 무기 4종 — 댐 방어전 무기 = 사냥터 장착 무기   // 2026-10-16: 테스트 모드에서 낀 잠긴 무기는 읽을 때 활로
+    /world\.skillLevels = \{ \.\.\.p\.expeditionSkills \}/.test(appSrc) && /world\.rangedWeapon = [^;\n]*wk;/.test(appSrc) && /const wk = gateWeaponKind\(p\);/.test(appSrc));   // 2026-12-11 성문 방어 무기 = gateWeaponKind(활 · 지팡이)   // 2026-10-27 무기 4종 — 댐 방어전 무기 = 사냥터 장착 무기   // 2026-10-16: 테스트 모드에서 낀 잠긴 무기는 읽을 때 활로
 }
 
 // ── 2026-10-06: 구매 추천 · 비트 커스텀 · 갈림길 저장 ──

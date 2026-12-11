@@ -373,7 +373,8 @@ export function updateWorld(
   // 월드 시간 — 몬스터·대장·마력탄·스테이지 시계는 실제의 TUNING.pace(1/3) 로 흐른다 (2026-10-02, "진행 속도 3배 느리게").
   // 주인공 쪽(이동 · 활 · 스킬 무기 · 날아가는 화살)은 실제 시간 — 아웃로 디펜스처럼 몬스터는 천천히 걸어오고 무기는 쉴 새 없이 쏜다.
   // 무기가 같은 시간에 세 배 쏘는 만큼 몬스터 체력·대장 처치 수가 세 배다(TUNING.monsterHpMul · bossCutMul)
-  const wdt = dtSec * TUNING.pace;
+  const gdt = dtSec * TUNING.gameSpeed;   // 무기 시간 — 2026-12-11 게임 속도 2/3 (TUNING.gameSpeed)
+  const wdt = gdt * TUNING.pace;
 
   world.elapsedMs += wdt * 1000;
   world.stageElapsedMs += wdt * 1000;
@@ -451,7 +452,7 @@ export function updateWorld(
   }
 
   // 원거리 스킬 자동 발사 — 화살 갱신 **앞**에서 돌려 이번 프레임에 요격된 화살이 바로 사라지게
-  updateSkillShots(world, dtSec);
+  updateSkillShots(world, gdt);
   const arrowDamage = updateArrows(world, wdt);
 
   for (const fx of world.slashHitFx) {

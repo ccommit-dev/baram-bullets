@@ -14,6 +14,7 @@ import {
 import {
   EXPEDITION_SKILLS,
   RANGED_WEAPONS,
+  GATE_WEAPONS,
   SKILL_LINK_WEAPON, SKILL_TIER, linkedSkillsOf, skillLinked,
   WEAPON_BY_ID,
   SKILL_BY_ID,
@@ -326,9 +327,9 @@ export function SkillPanel({
       {tab === "upgrade" && (<>
       {/* 무기 탈착 — 캐릭터는 그대로, 활/지팡이만 바꿔 끼운다 (사용자 지시 2026-09-28) */}
       <div className="exp-weapon-row">
-        <b>무기 · 사냥터와 공용</b>
+        <b>무기 · 활 · 지팡이</b>
         <div>
-          {RANGED_WEAPONS.map((w) => {
+          {RANGED_WEAPONS.filter((w) => (GATE_WEAPONS as readonly string[]).includes(w.id)).map((w) => {
             const unlocked = weaponUnlocked(w, dodgeBestStage);
             const on = weapon === w.id;
             return (

@@ -102,8 +102,8 @@ const skillUi = await page.evaluate(() => {
   };
 });
 // 2026-10-02: 스킬 무기 10종 + 화살비 = 카드 11장
-ok("스킬 화면: 무기 4종(검 · 창 · 활 · 지팡이) + 스킬 무기 10종·화살비, 저장된 지팡이가 장착 상태", menu
-  && skillUi.weapons === 4 && skillUi.skills === 11 && skillUi.on[3] === true && skillUi.on[0] === false,
+ok("스킬 화면: 무기 2종(활 · 지팡이 — 2026-12-11 성문 방어는 둘만) + 스킬 무기 10종·화살비, 저장된 지팡이가 장착 상태", menu
+  && skillUi.weapons === 2 && skillUi.skills === 11 && skillUi.on[1] === true && skillUi.on[0] === false,
   JSON.stringify(skillUi.on));
 // 메뉴 머리 — 상단 버튼(사운드·사냥터로)이 제목 위에 겹치지 않고, 인장 잔액이 보인다 (2026-09-29 캡처)
 {
@@ -285,7 +285,7 @@ ok("전투 HUD 글자에 전체 지갑 코인을 띄우지 않는다", !!hud.hin
 
 // 2) 적재 — 스킬 레벨·무기가 실려서 실제로 쏘는가
 let fired = null;
-for (let i = 0; i < 8 && !fired; i += 1) {
+for (let i = 0; i < 12 && !fired; i += 1) {   // 게임 속도 2/3(2026-12-11) — 8 → 12번(무기 시간 약 8.8초)
   await sleep(1100);
   fired = await page.evaluate(() => {
     const w = window.__dodgeWorld;
@@ -307,7 +307,7 @@ ok("끼운 칩이 전투 월드에 실린다 (안 끼운 칩은 중립)",
 ok("진행도의 스킬 레벨과 장착 무기가 전투 월드에 실린다",
   !!loaded && loaded.weapon === "staff" && loaded.lv.fire === 6 && loaded.lv.water === 4,
   JSON.stringify(loaded));
-ok("장착 스킬이 전투 중 실제로 발사된다", !!fired, fired ? fired.shots.join(",") : "8초 동안 탄 없음");
+ok("장착 스킬이 전투 중 실제로 발사된다", !!fired, fired ? fired.shots.join(",") : "13초 동안 탄 없음");
 // 2.5) 출격 직후 — 장착한 스킬 무기 넷이 처음부터 켜져 있다 (2026-10-02, 예전: 런 중 습득 전이라 기본 사격만)
 const dock0 = await page.evaluate(() => ({ slots: document.querySelectorAll(".skill-slot").length, acquired: Object.keys(window.__dodgeWorld?.runSkills ?? {}).filter((k) => window.__dodgeWorld.runSkills[k]).sort(), loadout: window.__dodgeWorld?.loadout ?? [] }));
 ok("출격 직후 독 = 기본 사격 + 장착 무기 넷 · 장착 무기는 런 시작부터 켜져 있다", dock0.slots === 5 && dock0.acquired.length === 4 && dock0.loadout.length === 4, JSON.stringify(dock0));
@@ -395,7 +395,7 @@ const a0 = await page.evaluate(() => window.__dodgeWorld?.stageElapsedMs);
 await sleep(1000);
 const a1 = await page.evaluate(() => window.__dodgeWorld?.stageElapsedMs);
 // 월드 시계는 실제의 1/3 로 흐른다(진행 속도 3배 느리게, 2026-10-02) — ×2 면 실제 1초에 월드 2/3초
-const pace = await page.evaluate(() => 1 / 3);
+const pace = await page.evaluate(() => (1 / 3) * (2 / 3));   // 진행 1/3 × 게임 속도 2/3 (2026-12-11)
 const rate = (a1 - a0) / 1000 / pace;
 ok("배속 ×2 면 게임 시간이 2배 가까이 흐른다 (월드 1/3 페이스 기준)", rate > 1.6 && rate < 2.4, rate.toFixed(2) + "배");
 

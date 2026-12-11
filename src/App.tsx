@@ -152,7 +152,7 @@ import {
   type DailyId, type SupplyId,
 } from "./game/expeditionOps";
 import { applySkillLevels, collectionCooldownMul, LOADOUT_MAX, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
-import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
+import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, gateWeaponKind, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
 import { SkillPanel } from "./game/SkillPanel";
 import { consumeAdReward, rewardedAvailability, showRewarded } from "./ads/rewarded";
 import { LockIcon } from "./ui/LockIcon";
@@ -296,15 +296,14 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   const hi = (a: number, b: number) => Math.max(a, b) as 0 | 1 | 2 | 3;
   world.player.gear = { helmet: hi(helmetTierOf(p.armorLevel ?? 0), gearTierOfEnhance(ge.helmet)), armor: hi(chestTierOf(p.equippedShoulder), gearTierOfEnhance(ge.armor)), weapon: weaponTierOf(p.equippedWeaponLevel), shield: shieldTierOf(p.dodgeBestStage), gloves: gearTierOfEnhance(ge.gloves), boots: hi(bootsTierOf(p.towerBestFloor), gearTierOfEnhance(ge.boots)) };
   // 무기 4종 (2026-10-27) — 댐 방어전 무기 = 사냥터 장착 무기. 기본 사격 단계 = 그 무기의 단계(검은 대장간 0~15 → 0~20), 물리 스킬 배수도 장착 물리 무기의 단계
-  const wk = p.equippedWeaponKind;
-  const swordLv20 = Math.round((Math.min(15, p.equippedWeaponLevel) * 20) / 15);
-  const physLv = wk === "sword" ? swordLv20 : wk === "spear" ? p.expeditionWeaponForge.spear : p.expeditionWeaponForge.bow;
-  world.weaponForge = { ...p.expeditionWeaponForge, bow: physLv };
-  world.basicLevel = wk === "sword" ? swordLv20 : p.expeditionWeaponForge[wk];
+  // 2026-12-11 성문 방어는 활 · 지팡이만(gateWeaponKind) — 사냥터 무기가 검 · 창이면 성문 방어 칸의 활 · 지팡이를 쓴다
+  const wk = gateWeaponKind(p);
+  world.weaponForge = { ...p.expeditionWeaponForge };
+  world.basicLevel = p.expeditionWeaponForge[wk];
   world.loadout = p.expeditionLoadout.filter((id) => (p.expeditionSkills[id] ?? 0) > 0);
   // 테스트 모드에서 낀 잠긴 무기는 테스트 모드를 끄면 활로 쏜다 — 읽을 때만 바꾸고 저장은 그대로 (2026-10-16)
   const wdef = WEAPON_BY_ID[wk];
-  world.rangedWeapon = wdef && !weaponUnlocked(wdef, p.dodgeBestStage) ? "sword" : wk;
+  world.rangedWeapon = wdef && !weaponUnlocked(wdef, p.dodgeBestStage) ? "bow" : wk;
   world.wornGear = p.equippedGear;
   // 손에 든 무기 그림(2026-11-23, 사용자: "댐방어전 애니메이션 어색") — 캔버스 선 그림 대신 사냥터와 같은 장비 그림 · 단계 · 외형
   { const kind = world.rangedWeapon, wl = weaponHuntLevel(kind, p.equippedWeaponLevel, p.expeditionWeaponForge);
@@ -1031,7 +1030,7 @@ function App() {
           }
           const stage = getStage(world.stageIndex);
           const remain = Math.max(0, stage.durationMs - world.stageElapsedMs);
-          const remainSecNow = Math.ceil(remain / 1000 / TUNING.pace);   // 실제 초 — 월드 시간은 1/3 로 흐른다
+          const remainSecNow = Math.ceil(remain / 1000 / TUNING.pace / TUNING.gameSpeed);   // 실제 초 — 월드 시간은 1/3 로 흐른다
           if (remainSecNow !== hudRemainSecRef.current) {
             hudRemainSecRef.current = remainSecNow;
             setStageRemainMs(remain);
@@ -1592,9 +1591,9 @@ function App() {
       const next = await updateCharacterProgress(userHashRef.current, (p) => {
         const def = id === "none" ? null : WEAPON_BY_ID[id];
         if (def && !weaponUnlocked(def, p.dodgeBestStage)) return p;   // 잠긴 무기는 못 낀다
-        if (id === "none") return p;                                       // 맨손은 없다 — 활만 쓰는 콘텐츠다 (2026-10-01)
-        // 2026-10-27 — 사냥터 · 댐 방어전 공용 장착 무기(equippedWeaponKind)를 바꾼다
-        return { ...p, expeditionWeapon: id, equippedWeaponKind: id };
+        if (id !== "bow" && id !== "staff") return p;                     // 2026-12-11 성문 방어는 활 · 지팡이만
+        // 사냥터 무기가 활 · 지팡이면 예전처럼 같이 바꾸고(공용), 검 · 창이면 사냥터 무기는 두고 성문 방어 칸만 바꾼다
+        return p.equippedWeaponKind === "bow" || p.equippedWeaponKind === "staff" ? { ...p, expeditionWeapon: id, equippedWeaponKind: id } : { ...p, expeditionWeapon: id };
       });
       setProgress(next);
       const merged = mergeShopLevels(shopLevelsRef.current, derivedShopLevels(next));
@@ -2442,13 +2441,13 @@ function App() {
                 chipSlots={chipSlotsOpen(progress.dodgeBestStage)}
                 onUpgradeChip={handleUpgradeChip}
                 onEquipChip={handleEquipChip}
-                weapon={progress.equippedWeaponKind}
+                weapon={gateWeaponKind(progress)}
                 onEquipWeapon={handleEquipWeapon}
                 supportParty={progress.partyIds.map((id) => supportAllyDef(id, progress))}
                 supportAlly={progress.supportAlly}
                 onPickSupportAlly={handlePickSupportAlly}
                 onUpgrade={handleUpgradeSkill}
-                basicLevel={progress.equippedWeaponKind === "sword" ? Math.round((Math.min(15, progress.equippedWeaponLevel) * 20) / 15) : progress.expeditionWeaponForge[progress.equippedWeaponKind]}
+                basicLevel={progress.expeditionWeaponForge[gateWeaponKind(progress)]}
                 accountLevel={progress.level}
                 loadout={progress.expeditionLoadout}
                 onToggleLoadout={handleToggleLoadout}
@@ -2559,7 +2558,7 @@ function App() {
               {skillHud.map((s) => (
                 // 2026-11-09 (사용자: "댐 방어전 스킬 ui 조금 더 고급지고 스킬에 연관된 거로") — 스킬 무기 그림 메달 · 등급 테두리(data-tier) · 짝 무기면 '연계'
                 <span key={s.id} className={`skill-slot ${s.ready >= 1 ? "on" : ""} ${s.ready < 0.12 ? "fired" : ""} ${s.linked ? "is-linked" : ""}`} data-tier={s.id === "basic" ? "basic" : SKILL_TIER[s.id]} data-el={s.id === "basic" ? "basic" : SKILL_BY_ID[s.id].element} title={s.id === "basic" ? "기본 사격" : `${SKILL_BY_ID[s.id].weapon}${s.linked ? " · 무기 연계(재사용 −3.5%)" : ""}`}>
-                  <img src={assetUrl(s.id === "basic" ? `dodge/skills/basic-${progress.equippedWeaponKind}.png` : `dodge/skills/${SKILL_BY_ID[s.id].icon}.png`)} alt="" aria-hidden="true" />
+                  <img src={assetUrl(s.id === "basic" ? `dodge/skills/basic-${gateWeaponKind(progress)}.png` : `dodge/skills/${SKILL_BY_ID[s.id].icon}.png`)} alt="" aria-hidden="true" />
                   {/* 아직 안 찬 만큼 위에서 덮는다 — 자동 발사라도 언제 나가는지는 보여야 한다 */}
                   <i style={{ height: `${Math.round((1 - Math.min(1, s.ready)) * 100)}%` }} />
                   {s.id !== "basic" && <b>{s.lv}</b>}
@@ -2585,7 +2584,7 @@ function App() {
               disabled={expeditionElapsed < 15_000}
               onClick={handleExtract}
             >
-              {expeditionElapsed < 15_000 ? `${Math.ceil((15_000 - expeditionElapsed) / 1000 / TUNING.pace)}s` : "귀환"}
+              {expeditionElapsed < 15_000 ? `${Math.ceil((15_000 - expeditionElapsed) / 1000 / TUNING.pace / TUNING.gameSpeed)}s` : "귀환"}
             </button>
           </div>
         </>
@@ -2653,7 +2652,7 @@ function App() {
                 <b className="perk-name">{perk.label}</b>
                   <span className="perk-icon">
                     {PERK_SKILL_ICON[perk.id as PerkId]
-                      ? <img src={assetUrl(PERK_SKILL_ICON[perk.id as PerkId] === "basic" ? `dodge/weapons/icon-${progress.equippedWeaponKind}.png` : `dodge/skills-tile/${PERK_SKILL_ICON[perk.id as PerkId]}.png`)} alt="" width={56} height={56} />
+                      ? <img src={assetUrl(PERK_SKILL_ICON[perk.id as PerkId] === "basic" ? `dodge/weapons/icon-${gateWeaponKind(progress)}.png` : `dodge/skills-tile/${PERK_SKILL_ICON[perk.id as PerkId]}.png`)} alt="" width={56} height={56} />
                       : PERK_ICON[perk.id as PerkId] === "exp"
                         ? <img src={assetUrl("ui/idle/exp-orb.png")} alt="" width={56} height={56} />
                         : PERK_ICON[perk.id as PerkId]

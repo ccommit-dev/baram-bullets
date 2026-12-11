@@ -58,6 +58,20 @@ ok("정규화: 잘못된 등급 값 제거", Object.keys(rpg.normalizeBeatRpg({ 
 // ── 성문 방어: 아웃로 디펜스 규칙 (2026-10-01) — 점프·대시·일제 사격 없음 · 화살은 위에서 아래로만 · 발판 없음 · 보스는 위에서 떠다니며 사격으로 격추 ──
 /** 월드 한 걸음(1/60)이 되는 실제 dt — 진행 속도(TUNING.pace = 1/3) 이후 몬스터·방어막 테스트의 시간 단위 (2026-10-02) */
 const WSTEP = (1 / 60) / arrows.TUNING.pace;
+// 게임 속도 2/3 (2026-12-11) — 무기 · 월드를 같이 늦춘다. 먼저 늦춰지는 것만 재고, 아래 균형 단언은 예전 단위(1)로 잰다
+{
+  const GS = arrows.TUNING.gameSpeed;
+  const w = world.createWorld(320, 560, 1);
+  const t0 = w.stageElapsedMs;
+  for (let i = 0; i < 60; i += 1) world.updateWorld(w, 1 / 60, true, input.createInputState());
+  const adv = w.stageElapsedMs - t0, want = 1000 * arrows.TUNING.pace * GS;
+  ok(`성문 방어 게임 속도 ${GS.toFixed(3)}: 실제 1초에 스테이지 시계 ${adv.toFixed(1)}ms (예전 ${(1000 * arrows.TUNING.pace).toFixed(1)}ms)`, Math.abs(GS - 2 / 3) < 1e-9 && Math.abs(adv - want) < 1e-6);
+}
+arrows.TUNING.gameSpeed = 1;
+{
+  const g = skills.gateWeaponKind;
+  ok("성문 방어 무기는 활 · 지팡이만: 사냥터 검/창 → 성문 방어 칸(없으면 활) · 사냥터 활/지팡이는 그대로", g({ equippedWeaponKind: "sword", expeditionWeapon: "staff" }) === "staff" && g({ equippedWeaponKind: "spear", expeditionWeapon: "spear" }) === "bow" && g({ equippedWeaponKind: "staff", expeditionWeapon: "bow" }) === "staff" && g({}) === "bow" && skills.GATE_WEAPONS.join() === "bow,staff");
+}
 const mk = () => { const w = world.createWorld(390, 700, 1); world.applyStats(w, shop.statsFromLevels(shop.emptyShopLevels())); world.resetRun(w, 0); return w; };
 // 적이 들어오는 줄(2026-11-23, arrows.enemyEntryTop) — 시뮬 화면은 예전처럼 맨 위(밸런스 그대로), 키 큰 화면만 HUD 띠 아래로. 낙하 거리는 시뮬보다 짧아지지 않는다
 {
