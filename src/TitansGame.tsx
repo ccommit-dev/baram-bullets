@@ -4831,7 +4831,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}</>}
           />
         )}
-        <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />
+        {/* 위에서 보는 사냥터엔 주민을 두지 않는다 (2026-12-11, 사용자: "바뀐 던전에 npc는 빼주라") */}
+        {!topView && <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />}
         {/* 2026-10-07 사용자: "스테이지 줄·자동 사냥 문구를 작게 해 맵 HP바 아래로, 맵은 더 크게" — 위에 있던 스테이지 줄·방치 카드를 전장 안 한 줄로 */}
         <div className="titans-stagebar in-field">
           <div>

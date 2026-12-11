@@ -13,8 +13,6 @@
 
 /* 주인공 명패 — 옆 보기 사냥 화면 크기(ui/huntFocus.css)와 같게 */
 .td-hero-anchor .hero-marker b { font-size: 11px; transform: none; padding: 2px 7px; border: 1.5px solid #ffd54a; }
-/* 마을 주민 — 싸움터 북쪽 가장자리에 작게(놀이 칸 위 30% 띠의 바닥에 선다, TopdownField 놀이 칸 y0 와 같은 값) */
-.titans-field.view-top .village-npcs { height: 30%; }
 
 /* 자동 / 수동 · 집중 — 위 HUD 띠 왼쪽(편지함 아래). 아래는 스킬 칸 · AUTO 단추가 덮는다 */
 .td-mode { position: absolute; left: 10px; top: 80px; z-index: 7; display: grid; grid-template-columns: auto 52px; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 8px; border-radius: 10px; background: rgba(16, 10, 28, .66); border: 1px solid rgba(255, 255, 255, .18); pointer-events: none; }

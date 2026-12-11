@@ -300,7 +300,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   }, [props.allyPulse]);
   useEffect(() => { if (props.partyHit) allyHurt(simRef.current, props.partyHit.id, props.partyHit.text); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대 · 주민) 아래부터 스킬 칸 위까지
+  // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
   useEffect(() => {
     const cv = canvasRef.current!;
     const ro = new ResizeObserver(() => {

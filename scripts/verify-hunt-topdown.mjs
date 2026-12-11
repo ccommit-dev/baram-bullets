@@ -46,7 +46,7 @@ const canvasBox = () => page.evaluate(() => { const r = document.querySelector("
 // ── ① 기본은 옆 보기(자동 브라우저) ──
 await seed(null);
 await sleep(1500);
-const side = await page.evaluate(() => ({ top: !!document.querySelector(".titans-field.view-top"), canvas: !!document.querySelector(".td-canvas"), hero: getComputedStyle(document.querySelector(".titans-hero")).visibility }));
+const side = await page.evaluate(() => ({ npcs: document.querySelectorAll(".village-npc").length, top: !!document.querySelector(".titans-field.view-top"), canvas: !!document.querySelector(".td-canvas"), hero: getComputedStyle(document.querySelector(".titans-hero")).visibility }));
 ok("자동 브라우저 기본은 옆 보기(예전 사냥터 검사 그대로)", !side.top && !side.canvas && side.hero === "visible", JSON.stringify(side));
 
 // ── 켜기 ──
@@ -62,11 +62,12 @@ const view = await page.evaluate(() => {
     hero: v(".titans-hero"), heroChar: v(".titans-hero .equipped-character"), ally: v(".titans-allies .titan-ally-art"), monster: v(".titans-monster"), bg: v(".titans-background"),
     heroBox: (document.querySelector(".titans-hero")?.getBoundingClientRect().width ?? 0) > 0,
     plate: document.querySelector(".td-hero-anchor .hero-marker b")?.textContent ?? "", plateVis: v(".td-hero-anchor .hero-marker"),
-    name: document.querySelector(".td-target-anchor .td-name")?.textContent ?? "", touch: getComputedStyle(document.querySelector(".titans-field")).touchAction };
+    name: document.querySelector(".td-target-anchor .td-name")?.textContent ?? "", npcs: document.querySelectorAll(".village-npc").length, touch: getComputedStyle(document.querySelector(".titans-field")).touchAction };
 });
 ok("켜면 전장에 캔버스가 그려진다(외곽선 도트 · 여러 색)", view.top && view.cw > 300 && view.ol > 40 && view.cols > 40, `${view.cw}×${view.ch} · 외곽선 ${view.ol} · 색 ${view.cols}`);
 ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && view.ally === "hidden" && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
 ok("주인공 명패 · 맞는 몬스터 이름은 캔버스 위 앵커로", view.plate.length > 0 && view.plateVis === "visible" && view.name.length > 0, `${view.plate} · ${view.name}`);
+ok("위에서 보는 사냥터엔 마을 주민이 없다(사용자: 바뀐 던전에 npc는 빼주라)", view.npcs === 0, String(view.npcs));
 ok("전장은 손가락 끌기를 스크롤로 뺏기지 않는다(touch-action none)", view.touch === "none", view.touch);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-auto.png` });
 
