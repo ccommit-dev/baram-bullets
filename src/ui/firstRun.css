@@ -1,0 +1,31 @@
+/* 첫 화면 · 홈 버튼 안내 (2026-12-11 — ui/TitleScreen.tsx · ui/HomeCoach.tsx) */
+.title-screen {
+  position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 24px; cursor: pointer; text-align: center; color: #fff;
+  background: linear-gradient(180deg, #1b1440 0%, #2b2266 52%, #3d6b3a 52%, #2d4f2b 100%);
+  image-rendering: pixelated;
+}
+.title-stars { position: absolute; inset: 0 0 48% 0; pointer-events: none; opacity: .85;
+  background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#ffe9a8 1px, transparent 1.5px);
+  background-size: 37px 41px, 53px 47px; background-position: 7px 11px, 23px 29px; animation: title-twinkle 2.4s steps(2) infinite; }
+@keyframes title-twinkle { 50% { opacity: .45; } }
+.title-logo { position: relative; display: grid; gap: 6px; }
+.title-logo b { font-size: 38px; line-height: 1.1; letter-spacing: 1px; color: #ffd84a;
+  text-shadow: 3px 0 #25131a, -3px 0 #25131a, 0 3px #25131a, 0 -3px #25131a, 3px 3px #25131a, 5px 5px 0 #7a3b1a; }
+.title-logo small { justify-self: center; padding: 3px 12px; font-size: 15px; font-weight: 800; color: #25131a; background: #fff3c4; box-shadow: 0 0 0 3px #25131a; }
+.title-heroes { position: relative; display: flex; gap: 8px; align-items: flex-end; }
+.title-heroes img { width: 66px; height: 66px; image-rendering: pixelated; animation: title-bob 1.2s steps(2) infinite; }
+@keyframes title-bob { 50% { transform: translateY(-3px); } }
+.title-start { position: relative; padding: 12px 26px; font-size: 18px; font-weight: 800; color: #fff; background: #2f8f3a; border: 0; box-shadow: 0 0 0 3px #25131a, inset 0 -4px #1d5e25;
+  animation: title-blink 1s steps(2) infinite; }
+@keyframes title-blink { 50% { opacity: .55; } }
+.title-note { position: relative; font-size: 12px; color: #e8f2d8; }
+
+.home-coach { position: fixed; inset: 0; z-index: 145; cursor: pointer; }
+.home-coach-hole { position: fixed; box-shadow: 0 0 0 9999px rgba(10, 6, 20, .72); outline: 3px solid #ffd84a; pointer-events: none; transition: left .18s, top .18s, width .18s, height .18s; }
+.home-coach-tip { position: fixed; width: 260px; display: grid; gap: 3px; padding: 10px 12px; color: #25131a; background: #fff8dc; box-shadow: 0 0 0 3px #25131a, 4px 4px 0 3px rgba(0, 0, 0, .35); text-align: left; }
+.home-coach-tip small { font-size: 11px; color: #8a6a3a; font-weight: 700; }
+.home-coach-tip b { font-size: 16px; }
+.home-coach-tip span { font-size: 13px; line-height: 1.35; }
+.home-coach-tip em { justify-self: end; font-size: 11px; font-style: normal; color: #2f8f3a; font-weight: 800; }
+.home-coach-skip { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #25131a; background: #fff8dc; border: 0; box-shadow: 0 0 0 2px #25131a; }

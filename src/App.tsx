@@ -59,6 +59,8 @@ import { huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
+import { TitleScreen } from "./ui/TitleScreen";
+import { HomeCoach } from "./ui/HomeCoach";
 import { LazyBoundary } from "./ui/LazyBoundary";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
@@ -513,6 +515,10 @@ function App() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   /** 첫 접속 게임 가이드 (ui/GameGuide, 2026-10-26) — 처음 온 사람에게만 · 한 번 닫으면 끝 · 설정 메뉴에서 다시 연다 */
   const [guideOpen, setGuideOpen] = useState(false);
+  /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로 */
+  const [titleOpen, setTitleOpen] = useState<null | "new" | "again">(null);
+  /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
+  const [coachOpen, setCoachOpen] = useState(false);
   const guideCheckedRef = useRef(false);
   const [attendanceDone, setAttendanceDone] = useState(false);
   // 설정 메뉴로 연 출석 — 테스트 모드에선 신규(step<4)도 메뉴로 열 수 있다. 부팅 자동 열림은 그대로 step 4 부터 (2026-10-16)
@@ -642,9 +648,9 @@ function App() {
   useEffect(() => {
     if (!bootReady || guideCheckedRef.current) return;
     guideCheckedRef.current = true;
-    if (guideSeen()) return;
-    if (isNewPlayer(progress)) setGuideOpen(true);
-    else markGuideSeen();
+    if (guideSeen()) { if (isNativePlatform()) setTitleOpen("again"); return; }
+    if (isNewPlayer(progress)) setTitleOpen("new");   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
+    else { markGuideSeen(); if (isNativePlatform()) setTitleOpen("again"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootReady]);
 
@@ -2837,7 +2843,9 @@ function App() {
         </div>
       )}
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
-      {bootReady && guideOpen && <GameGuide onClose={() => setGuideOpen(false)} />}
+      {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
+      {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
