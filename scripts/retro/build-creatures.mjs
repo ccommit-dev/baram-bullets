@@ -8,6 +8,7 @@ import { BOSSES, CAST, PET_CAST } from "./creatures.mjs";
 import { creatureChibi } from "./creature-chibi.mjs";
 import { EXTRA_BOSSES, EXTRA_CAST } from "./creatures-extra.mjs";
 import { Dots } from "./dots.mjs";
+import { PET_SOURCE } from "./pets-pixel.mjs";
 import { MOUNT_PIXEL as MOUNTS } from "./mount-pixel.mjs";   // 탈것 15종은 mount-pixel.mjs 가 굽는다
 
 const PUB = resolve("public"), OUT = join(PUB, "skinpacks", "retro"), MAN = join(OUT, "manifest.json");
@@ -20,7 +21,7 @@ const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow
 let nMon = 0, nBoss = 0, nOne = 0;
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
-  if (MOUNTS.includes(id) || !def) continue;
+  if (MOUNTS.includes(id) || !def || PET_SOURCE[id]) continue;   // 부화 펫은 pets-pixel.mjs(받은 도트, 2026-12-11)
   const n = 96, bx = await boxOf(src), d = await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = await creatureChibi(def[1], n, bx, flips.has(id), 1);
   m.monsters[id] = await save(d, to); nMon += 1;
   if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }

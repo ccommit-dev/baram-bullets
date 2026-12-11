@@ -27,6 +27,7 @@ import { NPCS } from "./retro/npcs.mjs";
 import { VENDOR_NPCS, npcVendorSheet } from "./retro/npc-vendor.mjs";
 /** 주민 시트 — 2026-12-10 4판: 받은 도트(npc-vendor.mjs), 없으면 3판 굵은 외곽선 2D */
 const npcSheet = async (id) => (await npcVendorSheet(id)) ?? npcDotSheet(id);   // 받은 도트가 없으면 옛 디자인 도트화(chibi-dots)
+import { PET_SOURCE } from "./retro/pets-pixel.mjs";
 import { MOUNT_PIXEL as MOUNTS, mountPixelSheet, mountPixelIcon } from "./retro/mount-pixel.mjs";   // 2026-12-09 탈것 15종 = 기사와 같은 점 크기 도트
 import { ALLY_SPECS } from "./retro/party.mjs";
 import { chibiPixelSheet } from "./retro/ally-chibi.mjs";
@@ -79,6 +80,8 @@ const PETS = { "pet-slime": "slime", "pet-goblin": "goblin", "pet-wolf": "shadow
 for (const id of ids("titans/anim/monsters")) {
   const src = join(PUB, "titans/anim/monsters/" + id + ".webp"), def = PET_CAST[id] ?? CAST[PETS[id] ?? id] ?? BOSSES[id] ?? EXTRA_CAST[id], to = "monsters/" + id + ".webp";
   if (MOUNTS.includes(id)) { mkdirSync(join(OUT, "monsters"), { recursive: true }); await (await mountPixelSheet(id)).webp({ lossless: true, effort: 4 }).toFile(join(OUT, "monsters/" + id + ".webp")); m.monsters[id] = "monsters/" + id + ".webp"; continue; }   // 탈것 15종 = 도트(mount-pixel.mjs) — 안장 자리 · 칸마다 움직임(mountRide.ts)도 같은 스크립트가 쓴다
+  // 2026-12-11 부화 펫 = 짝 몬스터의 받은 도트(retro/pets-pixel.mjs PET_SOURCE) — 몬스터와 그림결을 맞춘다
+  if (PET_SOURCE[id] && VENDOR[PET_SOURCE[id]]) { m.monsters[id] = await save(await vendorSheet(PET_SOURCE[id], 96, await boxOf(src), false, 2), to); continue; }
   // 2026-12-08 4판: 몬스터 · 대장 = 받은 도트(vendor-monsters.mjs). 펫 · 탈것은 그대로
   const vend = VENDOR[id] && !id.startsWith("pet-");
   if (vend || def) {
