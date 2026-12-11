@@ -541,8 +541,8 @@
  "monsters": {
   "slime": {
    "file": "topdown/m-slime.png",
-   "cw": 20,
-   "ch": 20,
+   "cw": 53,
+   "ch": 54,
    "mode": "side",
    "n": 4
   },
@@ -554,15 +554,17 @@
   },
   "sf-cyclops": {
    "file": "topdown/m-sf-cyclops.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 93,
+   "ch": 65,
+   "mode": "side",
+   "n": 4
   },
   "goblin": {
    "file": "topdown/m-goblin.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 71,
+   "ch": 68,
+   "mode": "side",
+   "n": 4
   },
   "goblin-shaman": {
    "file": "topdown/m-goblin-shaman.png",
@@ -578,9 +580,10 @@
   },
   "sf-plant": {
    "file": "topdown/m-sf-plant.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 56,
+   "ch": 57,
+   "mode": "side",
+   "n": 4
   },
   "frost-wolf": {
    "file": "topdown/m-frost-wolf.png",
@@ -596,21 +599,24 @@
   },
   "sf-bat": {
    "file": "topdown/m-sf-bat.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 64,
+   "ch": 58,
+   "mode": "side",
+   "n": 4
   },
   "skeleton-goblin": {
    "file": "topdown/m-skeleton-goblin.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 86,
+   "ch": 65,
+   "mode": "side",
+   "n": 4
   },
   "sf-tentacle": {
    "file": "topdown/m-sf-tentacle.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 86,
+   "ch": 63,
+   "mode": "side",
+   "n": 4
   },
   "stone-troll": {
    "file": "topdown/m-stone-troll.png",
@@ -628,9 +634,10 @@
   },
   "magma-imp": {
    "file": "topdown/m-magma-imp.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 94,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
   },
   "lava-drake": {
    "file": "topdown/m-lava-drake.png",
@@ -664,15 +671,17 @@
   },
   "void-imp": {
    "file": "topdown/m-void-imp.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 88,
+   "ch": 63,
+   "mode": "side",
+   "n": 4
   },
   "sf-ghost": {
    "file": "topdown/m-sf-ghost.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 57,
+   "ch": 60,
+   "mode": "side",
+   "n": 4
   },
   "armored-ogre": {
    "file": "topdown/m-armored-ogre.png",
@@ -754,9 +763,9 @@
   },
   "moss-golem-clean": {
    "file": "topdown/m-moss-golem-clean.png",
-   "cw": 64,
-   "ch": 54,
-   "mode": "front",
+   "cw": 112,
+   "ch": 77,
+   "mode": "side",
    "n": 4
   },
   "thorn-boar-king": {
@@ -768,30 +777,30 @@
   },
   "goblin-warlord": {
    "file": "topdown/m-goblin-warlord.png",
-   "cw": 52,
-   "ch": 52,
-   "mode": "front",
+   "cw": 111,
+   "ch": 76,
+   "mode": "side",
    "n": 4
   },
   "moon-wolf-king-clean": {
    "file": "topdown/m-moon-wolf-king-clean.png",
-   "cw": 84,
-   "ch": 84,
-   "mode": "front",
+   "cw": 98,
+   "ch": 79,
+   "mode": "side",
    "n": 4
   },
   "ancient-treant": {
    "file": "topdown/m-ancient-treant.png",
-   "cw": 64,
-   "ch": 64,
-   "mode": "front",
+   "cw": 97,
+   "ch": 77,
+   "mode": "side",
    "n": 4
   },
   "spider-queen": {
    "file": "topdown/m-spider-queen.png",
-   "cw": 78,
-   "ch": 81,
-   "mode": "front",
+   "cw": 118,
+   "ch": 78,
+   "mode": "side",
    "n": 4
   },
   "wolf-king-clean": {
@@ -803,16 +812,16 @@
   },
   "ruin-sentinel": {
    "file": "topdown/m-ruin-sentinel.png",
-   "cw": 98,
-   "ch": 50,
-   "mode": "front",
+   "cw": 128,
+   "ch": 78,
+   "mode": "side",
    "n": 4
   },
   "minotaur": {
    "file": "topdown/m-minotaur.png",
-   "cw": 42,
-   "ch": 42,
-   "mode": "front",
+   "cw": 105,
+   "ch": 77,
+   "mode": "side",
    "n": 4
   },
   "flame-wyvern-clean": {
@@ -824,9 +833,9 @@
   },
   "magma-golem": {
    "file": "topdown/m-magma-golem.png",
-   "cw": 52,
-   "ch": 52,
-   "mode": "front",
+   "cw": 99,
+   "ch": 76,
+   "mode": "side",
    "n": 4
   },
   "fire-demon": {
@@ -845,16 +854,16 @@
   },
   "void-lich": {
    "file": "topdown/m-void-lich.png",
-   "cw": 52,
-   "ch": 52,
-   "mode": "front",
+   "cw": 107,
+   "ch": 77,
+   "mode": "side",
    "n": 4
   },
   "bone-dragon": {
    "file": "topdown/m-bone-dragon.png",
-   "cw": 78,
-   "ch": 81,
-   "mode": "front",
+   "cw": 126,
+   "ch": 77,
+   "mode": "side",
    "n": 4
   }
  }
