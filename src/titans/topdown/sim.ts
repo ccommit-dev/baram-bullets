@@ -1,8 +1,13 @@
 // 위에서 보는 사냥터 — 그림 전용 시뮬레이션 (2026-12-11, 사용자: "사냥터 기준으로 반영 시작" — A안 탑뷰 난전)
 //   전투 계산(체력 · 피해 · 웨이브 · 보상)은 TitansGame 그대로다. 여기는 그 상태를 받아 "어디서 누가 움직이는지"만 정한다.
-//   · 몬스터 무리: 한 만남(앞 몬스터 + 무리)을 여러 마리로 그려 사방 가장자리에서 들어오게 하고, 남은 체력 비율만큼만 살려 둔다
-//   · 주인공: 자동이면 무리 쪽으로 다가가고, 스틱을 쥐면 스틱대로(360°). 동료는 주인공 둘레를 돌며 따라온다
+//   · 몬스터 무리: 한 만남(앞 몬스터 + 무리)을 여러 마리로 그려 카메라가 비추는 칸 가장자리에서 들어오게 하고, 남은 체력 비율만큼만 살려 둔다
+//   · 주인공: 자동이면 무리 쪽으로 다가가고(무리가 없으면 맵을 돌아다닌다), 스틱을 쥐면 스틱대로(360°)
 //   · 집중: 스틱으로 움직인 시간만큼 차오르는 0~1 — 피해 배율은 TitansGame 이 FOCUS_MAX 로 곱한다(탭은 채우지 않는다)
+// 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방" · "리소스나 이펙트는 준카소 게임개발 모드를 참고")
+//   · 맵 = 화면 놀이 칸 넓이의 10배(WORLD_AREA). 좌표는 전부 맵 좌표, 그리는 쪽이 카메라(cam)만큼 민다. 스틱만 화면 좌표다
+//   · 카메라: 준카소 엔진의 camFollow(lead — 가는 쪽을 미리) · camBounds(맵 밖을 비추지 않음) · camPunch(맞은 순간 배율이 툭) · 감쇠 흔들림 · 색 번쩍임 · 히트스톱 · 번개
+//   · 동료는 맵에 서지 않는다. 동료 공격 신호(allyPulse)는 주인공이 낀 장비 파츠의 타격으로 그린다(skillFx gearStrike) — 피해 숫자는 TitansGame 그대로
+//   · 스킬은 스킬마다 순서표(skillFx.ts)대로 시전 원 → 탄 · 기둥 → 명중을 그린다
 // DOM 없이 돌아서 노드에서 그대로 검사할 수 있다.
 
 export type Dir = "down" | "up" | "left" | "right";
@@ -17,10 +22,13 @@ export const AUTO_RETURN_MS = 5000;
 export const FOCUS_MAX = 0.3;
 /** 집중이 다 차는 데 걸리는 움직인 시간(초) */
 export const FOCUS_FILL_SEC = 4;
+/** 맵 넓이 = 화면 놀이 칸 넓이 × 이 값(가로 · 세로 각각 √10 배) */
+export const WORLD_AREA = 10;
+export const WORLD_SIDE = Math.sqrt(WORLD_AREA);
 
 export type Rect = { x0: number; x1: number; y0: number; y1: number };
-export type Role = "melee" | "ranged" | "tank" | "healer";
 export type El = string;
+export type WeaponKind = "sword" | "spear" | "bow" | "staff";
 
 export type Mon = {
   id: number; key: string; x: number; y: number; sp: number; ph: number; dir: Dir; boss: boolean;
@@ -28,25 +36,39 @@ export type Mon = {
   dead: number | null; hitT: number; enc: number;
 };
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number };
-export type Ally = Actor & { id: string; key: string; role: Role; el: El; a: number };
-export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; el: El; target: number | null };
-export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number };
+/** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
+export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
+export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
 export type Num = { x: number; y: number; text: string; kind: "n" | "c" | "s" | "big" | "hurt"; t0: number; mon: number | null; total: number; label?: string };
 export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean };
 export type Mark = { x: number; y: number; side: number; t0: number };
-export type Spark = { x: number; y: number; vx: number; vy: number; t0: number; rgb: string };
-
+/** 알갱이 — burst(터짐) · sparkle(떠오르며 깜빡임, 준카소 엔진과 같은 두 갈래) */
+export type Part = { x: number; y: number; vx: number; vy: number; t0: number; life: number; rgb: string; size: number; g: number; twinkle: boolean };
+/** 갈라진 빛줄기 — 점을 이어 그린다(맵 좌표) */
+export type Zap = { pts: { x: number; y: number }[]; t0: number; rgb: string; w: number };
 export type Stick = { p0: { x: number; y: number }; base: { x: number; y: number }; knob: { x: number; y: number }; t0: number; active: boolean; upT: number };
 
 export type Sim = {
-  t: number; nid: number; enc: number; rect: Rect;
-  hero: Actor; allies: Ally[]; mons: Mon[];
-  projs: Proj[]; fx: Fx[]; nums: Num[]; rings: Ring[]; marks: Mark[]; sparks: Spark[];
+  t: number; nid: number; enc: number;
+  /** 맵(움직일 수 있는 칸) — 맵 좌표 */
+  rect: Rect;
+  /** 캔버스 위 놀이 칸(화면 좌표) — 위 HUD 아래 · 스킬 칸 위 */
+  view: Rect;
+  /** 캔버스 (0,0) 이 맵의 어디인가 */
+  cam: { x: number; y: number };
+  sized: boolean;
+  hero: Actor; mons: Mon[];
+  projs: Proj[]; fx: Fx[]; nums: Num[]; rings: Ring[]; marks: Mark[]; parts: Part[]; zaps: Zap[];
+  /** 늦춰 그릴 것(스킬 순서표) — 시각(S.t)이 되면 꺼내 부른다 */
+  queue: { at: number; run: () => void }[];
   stick: Stick | null; manual: boolean; focus: number;
   /** 실제 시계(초) — 자동 복귀 5초는 사람이 느끼는 시간이라 프레임이 늦어도 늦어지지 않게 이걸로 잰다(그리는 쪽이 프레임마다 넣는다) */
   wall: number; lastTouch: number;
-  /** 자동 이동이 멈춰 있을 자리(무리가 없을 때 가운데로 돌아간다) */
-  home: { x: number; y: number };
+  /** 자동 이동 — 무리가 없을 때 걸어갈 맵 자리 */
+  roam: { x: number; y: number };
+  /** 연출 — 흔들림(px) · 번쩍임 · 배율 튀김 · 히트스톱(초) · 느려짐 */
+  shake: number; flash: { rgb: string; a: number }; punch: number; freeze: number; slow: number; slowUntil: number;
+  weapon: WeaponKind;
   lowFx: boolean;
   rnd: () => number;
 };
@@ -54,44 +76,69 @@ export type Sim = {
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const actor = (x: number, y: number): Actor => ({ x, y, dir: "down", moving: false, ph: 0, atkT: -9, atkDir: "down", hurtT: -9 });
 
-export function makeSim(rect: Rect, seed = 1): Sim {
+function worldFor(view: Rect): Rect {
+  const w = Math.max(200, view.x1 - view.x0) * WORLD_SIDE, h = Math.max(200, view.y1 - view.y0) * WORLD_SIDE;
+  return { x0: 0, y0: 0, x1: Math.round(w), y1: Math.round(h) };
+}
+
+export function makeSim(view: Rect, seed = 1): Sim {
   let s = seed >>> 0 || 1;
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const home = { x: (rect.x0 + rect.x1) / 2, y: rect.y0 + (rect.y1 - rect.y0) * 0.6 };
-  return { t: 0, nid: 1, enc: 0, rect, hero: actor(home.x, home.y), allies: [], mons: [], projs: [], fx: [], nums: [], rings: [], marks: [], sparks: [], stick: null, manual: false, focus: 0, wall: 0, lastTouch: -99, home, lowFx: false, rnd };
+  const rect = worldFor(view), cx = (rect.x0 + rect.x1) / 2, cy = (rect.y0 + rect.y1) / 2;
+  const S: Sim = {
+    t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), mons: [],
+    projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
+    stick: null, manual: false, focus: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, weapon: "sword", lowFx: false, rnd,
+  };
+  snapCam(S);
+  return S;
 }
 
-/** 화면 크기가 바뀌면 놀이 칸을 옮기고 안에 있던 것들을 같은 비율 자리로 */
-export function setRect(S: Sim, r: Rect) {
-  const o = S.rect, sx = (r.x1 - r.x0) / Math.max(1, o.x1 - o.x0), sy = (r.y1 - r.y0) / Math.max(1, o.y1 - o.y0);
-  const map = (p: { x: number; y: number }) => { p.x = r.x0 + (p.x - o.x0) * sx; p.y = r.y0 + (p.y - o.y0) * sy; };
-  map(S.hero); for (const a of S.allies) map(a); for (const m of S.mons) map(m);
-  S.rect = r; S.home = { x: (r.x0 + r.x1) / 2, y: r.y0 + (r.y1 - r.y0) * 0.6 };
+/** 화면 크기가 바뀌면 놀이 칸만 바꾼다(맵 위 자리는 그대로). 처음 잰 크기로 맵 크기를 정한다 */
+export function setView(S: Sim, v: Rect) {
+  S.view = v;
+  if (!S.sized) {
+    S.sized = true;
+    const o = S.rect, r = worldFor(v), sx = (r.x1 - r.x0) / Math.max(1, o.x1 - o.x0), sy = (r.y1 - r.y0) / Math.max(1, o.y1 - o.y0);
+    const map = (p: { x: number; y: number }) => { p.x = r.x0 + (p.x - o.x0) * sx; p.y = r.y0 + (p.y - o.y0) * sy; };
+    map(S.hero); for (const m of S.mons) map(m); map(S.roam);
+    S.rect = r;
+  }
+  snapCam(S);
 }
+/** 옛 이름 — 검사 · 다른 코드가 부르면 놀이 칸만 바꾼다 */
+export const setRect = setView;
 
-/** 출전 동료 — 바뀐 것만 넣고 빼서 자리가 튀지 않게 */
-export function setAllies(S: Sim, list: { id: string; key: string; role: Role; el: El }[]) {
-  const keep = new Map(S.allies.map((a) => [a.id, a]));
-  S.allies = list.map((d, i) => {
-    const old = keep.get(d.id);
-    if (old) return Object.assign(old, { key: d.key, role: d.role, el: d.el });
-    const a = (i / Math.max(1, list.length)) * Math.PI * 2;
-    return { ...actor(S.hero.x + Math.cos(a) * 50, S.hero.y + Math.sin(a) * 40), id: d.id, key: d.key, role: d.role, el: d.el, a };
-  });
+/** 카메라가 비추는 놀이 칸(맵 좌표) */
+export function visible(S: Sim): Rect {
+  return { x0: S.cam.x + S.view.x0, x1: S.cam.x + S.view.x1, y0: S.cam.y + S.view.y0, y1: S.cam.y + S.view.y1 };
 }
+function camGoal(S: Sim, lead: { x: number; y: number }) {
+  const v = S.view, r = S.rect;
+  const gx = S.hero.x + lead.x - (v.x0 + v.x1) / 2, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * 0.55);
+  // 맵 밖을 비추지 않게(맵이 놀이 칸보다 좁으면 가운데)
+  const minX = r.x0 - v.x0, maxX = r.x1 - v.x1, minY = r.y0 - v.y0, maxY = r.y1 - v.y1;
+  return { x: minX > maxX ? (minX + maxX) / 2 : clamp(gx, minX, maxX), y: minY > maxY ? (minY + maxY) / 2 : clamp(gy, minY, maxY) };
+}
+function snapCam(S: Sim) { S.cam = camGoal(S, { x: 0, y: 0 }); }
 
 const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 
-/** 새 만남 — 무리를 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
+/** 새 만남 — 무리를 카메라가 비추는 칸의 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
 export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean) {
   S.enc += 1;
   for (const m of S.mons) if (m.dead === null) m.dead = S.t;
-  const r = S.rect, w = r.x1 - r.x0, h = r.y1 - r.y0;
+  const W = S.rect, v = visible(S);
+  const r = { x0: Math.max(W.x0, v.x0), x1: Math.min(W.x1, v.x1), y0: Math.max(W.y0, v.y0), y1: Math.min(W.y1, v.y1) };
+  const w = r.x1 - r.x0, h = r.y1 - r.y0;
   if (boss) {
-    // 대장은 위쪽 가장자리에서 걸어 내려온다
+    // 대장은 위쪽 가장자리에서 걸어 내려온다 — 큰 사건: 번개 · 흔들림 · 잠깐 멈춤
     const x = clamp(S.hero.x, r.x0 + w * 0.25, r.x1 - w * 0.25);
     S.mons.push({ id: S.nid++, key: keys[0], x, y: r.y0 + 6, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc });
     S.marks.push({ x, y: r.y0 - 8, side: 0, t0: S.t });
+    lightning(S, [{ x, y: r.y0 - 80 }, { x, y: r.y0 + 20 }], "255,120,120");
+    juice(S, { shake: 12, flash: ["255,90,90", 0.35], freeze: 0.18 });
     return;
   }
   const side0 = Math.floor(S.rnd() * 4);
@@ -119,8 +166,15 @@ export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); }
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
-  S.fx.push({ f: "burst-light", x: m.x, y: m.y - (m.boss ? 40 : 22), w: m.boss ? 140 : 70, t0: S.t, dur: 0.38 });
-  if (!S.lowFx) for (let i = 0; i < (m.boss ? 10 : 4); i += 1) S.sparks.push({ x: m.x + (S.rnd() - 0.5) * 20, y: m.y - 16, vx: (S.rnd() - 0.5) * 70, vy: -60 - S.rnd() * 60, t0: S.t, rgb: "255,220,90" });
+  addFx(S, { f: "smoke", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
+  burst(S, m.x, m.y - 16, "255,220,90", m.boss ? 22 : 6, m.boss ? 260 : 150);
+  if (m.boss) {
+    // 격파 — 느려지며 당겨 본다(준카소 finishShot) · 0.25초 멈춤
+    addFx(S, { f: "explosion", x: m.x, y: m.y - 40, w: 220, dur: 0.7, kind: "px" });
+    sparkle(S, m.x, m.y - 40, "255,233,168", 26, 90);
+    juice(S, { shake: 18, flash: ["255,240,200", 0.5], freeze: 0.25, punch: 0.12 });
+    S.slow = 0.3; S.slowUntil = S.t + 0.6;
+  }
 }
 
 /** 맞을 몬스터 — 주인공에 가장 가까운 산 것(대장이면 대장) */
@@ -133,10 +187,9 @@ export function target(S: Sim): Mon | null {
   }
   return best;
 }
-function nearestTo(S: Sim, p: { x: number; y: number }, range: number): Mon | null {
-  let best: Mon | null = null, bd = range;
-  for (const m of S.mons) { if (m.dead !== null) continue; const d = Math.hypot(m.x - p.x, m.y - p.y) - (m.boss ? 30 : 0); if (d < bd) { bd = d; best = m; } }
-  return best;
+/** 주인공에 가까운 산 것 n 마리 */
+export function nearest(S: Sim, n: number): Mon[] {
+  return alive(S).sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y)).slice(0, n);
 }
 /** 가장 빽빽한 무리 가운데 — 자동 이동 · 스킬 명중 자리 */
 export function cluster(S: Sim): { x: number; y: number; n: number } | null {
@@ -147,40 +200,82 @@ export function cluster(S: Sim): { x: number; y: number; n: number } | null {
   return { x: best.reduce((s, o) => s + o.x, 0) / best.length, y: best.reduce((s, o) => s + o.y, 0) / best.length, n: best.length };
 }
 
-/** 주인공 한 방(탭 · 자동 공격 · 무기 기술) — 몬스터 쪽을 보고 베는 칸 */
+/* ── 연출 도구 (준카소 game_engine 의 juice 와 같은 갈래 · 같은 감쇠) ── */
+export function addFx(S: Sim, f: Omit<Fx, "t0"> & { t0?: number }) {
+  const cap = S.lowFx ? 10 : 40;
+  if (S.fx.length >= cap) S.fx.splice(0, S.fx.length - cap + 1);
+  S.fx.push({ t0: S.t, ...f });
+}
+export function burst(S: Sim, x: number, y: number, rgb: string, n: number, speed = 180) {
+  const k = S.lowFx ? Math.ceil(n / 3) : n;
+  for (let i = 0; i < k; i += 1) { const a = S.rnd() * Math.PI * 2, s = speed * (0.35 + S.rnd() * 0.8); S.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, t0: S.t, life: 0.35 + S.rnd() * 0.4, rgb, size: 3, g: 380, twinkle: false }); }
+  if (S.parts.length > 160) S.parts.splice(0, S.parts.length - 160);
+}
+export function sparkle(S: Sim, x: number, y: number, rgb: string, n: number, spread = 60) {
+  const k = S.lowFx ? Math.ceil(n / 3) : n;
+  for (let i = 0; i < k; i += 1) { const a = S.rnd() * Math.PI * 2, s = spread * (0.3 + S.rnd()); S.parts.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 6, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, t0: S.t, life: 0.5 + S.rnd() * 0.6, rgb, size: 3, g: -20, twinkle: true }); }
+  if (S.parts.length > 160) S.parts.splice(0, S.parts.length - 160);
+}
+/** 갈라진 빛줄기 — 점 사이를 지그재그로 */
+export function lightning(S: Sim, pts: { x: number; y: number }[], rgb = "255,255,255", w = 3) {
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i], b = pts[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(2, Math.round(d / 18));
+    for (let k = 0; k < n; k += 1) { const u = k / n, j = k === 0 ? 0 : (S.rnd() - 0.5) * 18; out.push({ x: a.x + (b.x - a.x) * u + j, y: a.y + (b.y - a.y) * u + j * 0.6 }); }
+  }
+  out.push(pts[pts.length - 1]);
+  S.zaps.push({ pts: out, t0: S.t, rgb, w });
+}
+export type Juice = { shake?: number; flash?: [string, number]; punch?: number; freeze?: number };
+/** 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 — 저사양이면 흔들림 · 번쩍임을 반으로 */
+export function juice(S: Sim, j: Juice) {
+  const k = S.lowFx ? 0.5 : 1;
+  if (j.shake) S.shake = Math.min(28, S.shake + j.shake * k);
+  if (j.flash) { S.flash.rgb = j.flash[0]; S.flash.a = Math.max(S.flash.a, j.flash[1] * k); }
+  if (j.punch) S.punch = Math.max(S.punch, j.punch);
+  if (j.freeze) S.freeze = Math.max(S.freeze, j.freeze);
+}
+/** 늦춰 부르기 — 순서표의 at(초) */
+export function later(S: Sim, sec: number, run: () => void) { if (sec <= 0) run(); else S.queue.push({ at: S.t + sec, run }); }
+export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: number; y: number }, img: string, w: number, sp: number, hit?: Proj["hit"]) {
+  if (S.projs.length >= (S.lowFx ? 6 : 24)) return;
+  const tm = "id" in to ? to : null;
+  S.projs.push({ x: from.x, y: from.y, tx: to.x, ty: to.y - (tm ? 22 : 0), sp, img, w, target: tm ? tm.id : null, hit, t0: S.t });
+}
+
+/** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬 */
 export function heroAttack(S: Sim) {
   const H = S.hero, m = target(S);
   H.atkT = S.t;
-  if (m) { H.atkDir = dirOf(m.x - H.x, m.y - H.y); if (!S.lowFx || S.fx.length < 6) S.fx.push({ f: "slash-default", x: (H.x + m.x) / 2, y: (H.y + m.y) / 2 - 24, w: 70, t0: S.t, dur: 0.24 }); }
-  else H.atkDir = H.dir;
+  if (!m) { H.atkDir = H.dir; return; }
+  H.atkDir = dirOf(m.x - H.x, m.y - H.y);
+  const ang = Math.atan2(m.y - 22 - (H.y - 30), m.x - H.x);
+  if (S.weapon === "bow") shoot(S, { x: H.x, y: H.y - 30 }, m, "arrow", 39, 640, { f: "cut-leaf", w: 54, dur: 0.22, kind: "px" });
+  else if (S.weapon === "staff") shoot(S, { x: H.x, y: H.y - 40 }, m, "orb", 36, 420, { f: "ring", w: 58, dur: 0.26, kind: "px" });
+  else {
+    const reach = S.weapon === "spear" ? 0.75 : 0.55;
+    addFx(S, { f: S.weapon === "spear" ? "cut-blade" : "curve-blade", x: H.x + (m.x - H.x) * reach, y: H.y - 30 + (m.y - 22 - (H.y - 30)) * reach, w: S.weapon === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (S.weapon === "spear" ? Math.PI / 4 : 0) });
+  }
 }
 
-/** 동료 한 방 — 원거리 · 힐러는 탄, 근접 · 탱커는 붙어서 친다 */
-export function allyAttack(S: Sim, id: string) {
-  const A = S.allies.find((a) => a.id === id);
-  if (!A) return;
-  const m = nearestTo(S, A, 9999);
-  A.atkT = S.t;
-  if (!m) return;
-  A.atkDir = dirOf(m.x - A.x, m.y - A.y);
-  if (A.role === "ranged" || A.role === "healer") { if (S.projs.length < (S.lowFx ? 6 : 16)) S.projs.push({ x: A.x, y: A.y - 26, tx: m.x, ty: m.y - 22, sp: 420, el: A.el, target: m.id }); }
-  else { A.x += (m.x - A.x) * 0.35; A.y += (m.y - A.y) * 0.35; }
-}
-
-export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean };
+export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string };
 /** 맞은 숫자 · 번쩍임 — 평타는 같은 몬스터에서 0.6초 안이면 숫자 하나에 더한다(게임의 합산 숫자와 같은 규칙) */
 export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const m = target(S);
-  const x = m ? m.x : S.home.x, y = m ? m.y - (m.boss ? 86 : 54) : S.home.y - 60;
+  const x = m ? m.x : S.hero.x, y = m ? m.y - (m.boss ? 86 : 54) : S.hero.y - 90;
   if (m) m.hitT = S.t;
   if (h.skill || h.big) {
     const c = h.skill ? cluster(S) ?? (m ? { x: m.x, y: m.y, n: 1 } : null) : null;
     const px = c ? c.x : x, py = c ? c.y - 12 : y + 30;
-    S.fx.push({ f: h.skill ? `burst-${h.el}` : "impact-crit", x: px, y: py, w: h.skill ? 120 : 84, t0: S.t, dur: 0.42 });
+    // 스킬 명중 그림은 순서표(cast)가 이미 그렸다 — 여기서는 빛 번짐 한 겹 + 숫자
+    addFx(S, { f: h.skill ? `burst-${h.el}` : "impact-crit", x: px, y: py, w: h.skill ? 120 : 84, dur: 0.42, kind: "glow" });
     if (h.skill) S.rings.push({ x: px, y: py + 14, t0: S.t, rgb: EL_RGB[h.el] ?? "255,230,160", big: true });
+    juice(S, h.skill ? { shake: 6, punch: 0.05, freeze: 0.05 } : { shake: 4, punch: 0.04, freeze: 0.04 });
+    if (!h.skill) burst(S, px, py, "255,200,90", 8, 200);
     S.nums.push({ x: c ? c.x : x, y: (c ? c.y - 70 : y) - 10, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
   } else {
-    if (!S.lowFx || S.fx.length < 8) S.fx.push({ f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: y + 28 + (S.rnd() - 0.5) * 12, w: 46, t0: S.t, dur: 0.22 });
+    if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: y + 28 + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
+    if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
     const cur = S.nums.find((n) => n.mon === (m?.id ?? null) && (n.kind === "n" || n.kind === "s") && S.t - n.t0 < 0.6);
     if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; }
     else S.nums.push({ x, y, text: h.text, kind: h.ally ? "s" : "n", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
@@ -189,17 +284,17 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   if (S.nums.length > cap) S.nums.splice(0, S.nums.length - cap);
 }
 
-/** 맞은 동료 위 피해 숫자 */
-export function allyHurt(S: Sim, id: string, text: string) {
-  const A = S.allies.find((a) => a.id === id) ?? null;
-  const p = A ?? S.hero;
+/** 맞은 숫자(동료 몫이던 것도 주인공 위) */
+export function heroHurt(S: Sim, text: string) {
+  const p = S.hero;
   p.hurtT = S.t;
-  S.nums.push({ x: p.x, y: p.y - 58, text, kind: "hurt", t0: S.t, mon: null, total: 0 });
+  S.nums.push({ x: p.x, y: p.y - 80, text, kind: "hurt", t0: S.t, mon: null, total: 0 });
+  juice(S, { shake: 5, flash: ["255,70,70", 0.18] });
 }
 
 export const EL_RGB: Record<string, string> = { fire: "255,150,70", water: "120,200,255", earth: "240,190,90", wind: "120,240,200", light: "255,240,150", blade: "255,240,200", shadow: "190,140,255", ice: "170,230,255", poison: "170,240,110" };
 
-/** 손가락 — 닿은 자리에 받침, 반지름 밖으로 끌면 받침이 따라온다 */
+/** 손가락 — 닿은 자리에 받침, 반지름 밖으로 끌면 받침이 따라온다(화면 좌표) */
 export function stickDown(S: Sim, x: number, y: number) {
   S.stick = { p0: { x, y }, base: { x, y }, knob: { x, y }, t0: S.t, active: true, upT: 0 };
   S.manual = true; S.lastTouch = S.wall;
@@ -219,46 +314,55 @@ export function stickVec(S: Sim): { x: number; y: number } {
 /** 자동으로 돌아가기까지 남은 초(수동일 때만, 손 떼고부터) */
 export function autoLeft(S: Sim): number { return S.manual && !(S.stick?.active) ? Math.max(0, AUTO_RETURN_MS / 1000 - (S.wall - S.lastTouch)) : 0; }
 
-const HERO_AUTO_SP = 70, HERO_MAN_SP = 100;
+const HERO_AUTO_SP = 70, HERO_MAN_SP = 100, ROAM_SP = 46;
 
-export function step(S: Sim, dt: number) {
+/** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
+export function step(S: Sim, dtReal: number) {
+  // 감쇠 — 준카소 엔진과 같은 곡선(흔들림 0.05^dt · 번쩍임 0.02^dt)
+  S.shake *= Math.pow(0.05, dtReal); if (S.shake < 0.3) S.shake = 0;
+  S.flash.a *= Math.pow(0.02, dtReal); if (S.flash.a < 0.01) S.flash.a = 0;
+  S.punch *= Math.pow(0.004, dtReal); if (S.punch < 0.002) S.punch = 0;
+  if (S.freeze > 0) { S.freeze -= dtReal; return; }
+  if (S.slowUntil && S.t > S.slowUntil) { S.slow = 1; S.slowUntil = 0; }
+  const dt = dtReal * S.slow;
   const t = (S.t += dt), H = S.hero, r = S.rect;
   if (S.manual && !(S.stick?.active) && S.wall - S.lastTouch > AUTO_RETURN_MS / 1000) S.manual = false;
+  // 늦춘 연출
+  if (S.queue.length) { const due = S.queue.filter((q) => q.at <= t); S.queue = S.queue.filter((q) => q.at > t); for (const q of due) q.run(); }
   // 주인공 이동
   let vx = 0, vy = 0;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
   if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
-    const c = cluster(S), goal = c ?? S.home, dx = goal.x - H.x, dy = goal.y - H.y, d = Math.hypot(dx, dy);
-    if (d > (c ? 70 : 8)) { vx = (dx / d) * HERO_AUTO_SP; vy = (dy / d) * HERO_AUTO_SP; }
+    const c = cluster(S);
+    if (c) { const dx = c.x - H.x, dy = c.y - H.y, d = Math.hypot(dx, dy); if (d > 70) { vx = (dx / d) * HERO_AUTO_SP; vy = (dy / d) * HERO_AUTO_SP; } }
+    else {
+      // 무리가 없으면 넓은 맵을 돌아다닌다 — 닿으면 다음 자리
+      let dx = S.roam.x - H.x, dy = S.roam.y - H.y, d = Math.hypot(dx, dy);
+      if (d < 12) { S.roam = { x: r.x0 + 60 + S.rnd() * (r.x1 - r.x0 - 120), y: r.y0 + 80 + S.rnd() * (r.y1 - r.y0 - 140) }; dx = S.roam.x - H.x; dy = S.roam.y - H.y; d = Math.hypot(dx, dy) || 1; }
+      vx = (dx / d) * ROAM_SP; vy = (dy / d) * ROAM_SP;
+    }
   }
-  H.x = clamp(H.x + vx * dt, r.x0, r.x1); H.y = clamp(H.y + vy * dt, r.y0 + 20, r.y1);
+  H.x = clamp(H.x + vx * dt, r.x0 + 12, r.x1 - 12); H.y = clamp(H.y + vy * dt, r.y0 + 40, r.y1 - 6);
   H.moving = Math.hypot(vx, vy) > 8;
   if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9; }
   else if (t - H.atkT > 0.22) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
+  // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
+  const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
+  S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;
   // 집중 — 스틱으로 움직인 시간만 채운다
   if (S.manual && tilt > 0.3) S.focus = Math.min(1, S.focus + dt / FOCUS_FILL_SEC);
   else S.focus = Math.max(0, S.focus - dt / (S.manual ? 10 : 3));
-  // 동료: 주인공 둘레를 돌며 따라온다. 근접 · 탱커는 가까운 몬스터 쪽 원을 돈다
-  for (const [i, A] of S.allies.entries()) {
-    A.a += dt * 0.5;
-    const melee = A.role === "melee" || A.role === "tank", rx = melee ? 46 : 64, ry = melee ? 36 : 50;
-    const ang = A.a + (i * Math.PI * 2) / Math.max(1, S.allies.length);
-    const tx = H.x + Math.cos(ang) * rx, ty = H.y + Math.sin(ang) * ry;
-    const px = A.x, py = A.y, k = Math.min(1, dt * 3.2);
-    A.x += (tx - A.x) * k; A.y += (ty - A.y) * k;
-    const avx = (A.x - px) / dt, avy = (A.y - py) / dt;
-    A.moving = Math.hypot(avx, avy) > 16;
-    if (A.moving) { A.dir = dirOf(avx, avy); A.ph += dt * 8; }
-    else if (t - A.atkT > 0.22) { const m = nearestTo(S, A, 260); if (m) A.dir = dirOf(m.x - A.x, m.y - A.y); }
-  }
   // 탄
   for (const p of S.projs.slice()) {
     const m = p.target != null ? S.mons.find((o) => o.id === p.target && o.dead === null) : null;
     if (m) { p.tx = m.x; p.ty = m.y - 22; }
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), mv = p.sp * dt;
-    if (d <= mv) { S.projs.splice(S.projs.indexOf(p), 1); if (!S.lowFx || S.fx.length < 8) S.fx.push({ f: `impact-${p.el}`, x: p.tx, y: p.ty, w: 48, t0: t, dur: 0.24 }); }
-    else { p.x += (dx / d) * mv; p.y += (dy / d) * mv; }
+    if (d <= mv) {
+      S.projs.splice(S.projs.indexOf(p), 1);
+      if (p.hit && (!S.lowFx || S.fx.length < 8)) addFx(S, { ...p.hit, x: p.tx, y: p.ty });
+      if (m) m.hitT = t;
+    } else { p.x += (dx / d) * mv; p.y += (dy / d) * mv; }
   }
   // 몬스터: 사방에서 주인공에게 몰려든다
   const live = alive(S);
@@ -267,16 +371,20 @@ export function step(S: Sim, dt: number) {
     let mx = 0, my = 0;
     if (d > stop) { mx = (dx / d) * m.sp; my = (dy / d) * m.sp; }
     for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = m.boss || o.boss ? 60 : 30; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
-    for (const o of [H, ...S.allies]) { const rr = o === H ? 40 : 30, ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey); if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 4; my += (ey / e) * (rr - e) * 4; } }
+    { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey); if (e < 40 && e > 0) { mx += (ex / e) * (40 - e) * 4; my += (ey / e) * (40 - e) * 4; } }
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
     m.dir = dirOf(dx, dy); m.ph += dt * 6;
   }
+  // 알갱이
+  for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.2, dt); }
   // 수명
   S.mons = S.mons.filter((m) => m.dead === null || t - m.dead < 0.45);
   S.fx = S.fx.filter((f) => t - f.t0 < f.dur);
   S.nums = S.nums.filter((n) => t - n.t0 < (n.kind === "big" ? 1.3 : n.kind === "c" ? 0.95 : 0.75));
   S.rings = S.rings.filter((g) => t - g.t0 < 0.5);
-  S.marks = S.marks.filter((k) => t - k.t0 < 0.7);
-  S.sparks = S.sparks.filter((s) => t - s.t0 < 0.5);
+  S.marks = S.marks.filter((k2) => t - k2.t0 < 0.7);
+  S.parts = S.parts.filter((p) => t - p.t0 < p.life);
+  S.zaps = S.zaps.filter((z) => t - z.t0 < 0.24);
+  S.projs = S.projs.filter((p) => t - p.t0 < 2.5);
   if (S.stick && !S.stick.active && t - S.stick.upT > 0.25) S.stick = null;
 }

@@ -2,26 +2,37 @@
 //   전투 계산은 TitansGame 그대로 — 여기는 그 상태(만남 · 남은 체력 · 동료 공격 · 맞은 숫자)를 받아 그린다(sim.ts).
 //   프레임마다 React 상태를 바꾸지 않는다: 자기 rAF 로 돌고, 명패 · 대상 표시는 DOM 앵커를 transform 으로만 옮긴다.
 //   전장이 화면에 없거나 탭이 숨으면 멈춘다. 저사양(lowFx)이면 무리 · 숫자 · 불꽃을 줄인다.
+// 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방" · "준카소 게임개발 모드를 참고")
+//   · 맵(화면 놀이 칸의 10배 넓이)을 카메라가 따라 비춘다. 지형지물(worldProps) · 맵 테두리 · 오른쪽 위 작은 지도
+//   · 동료는 그리지 않는다 — 동료 공격 신호는 주인공 장비 파츠 타격(skillFx gearStrike), 동료가 맞던 숫자는 주인공 위
+//   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
+//   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
 import { formatGold } from "../model";
-import { DIR_INDEX, FOCUS_MAX, EL_RGB, STICK_R, allyAttack, allyHurt, autoLeft, heroAttack, hit, killAll, makeSim, setAllies, setHpFrac, setRect, spawnEncounter, step, stickDown, stickMove, stickUp, target, type HitIn, type Mon, type Role, type Sim } from "./sim";
-import { fxImage, loadTopdownIndex, tdImage, type TdEntry, type TdIndex } from "./sprites";
+import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { castSkill, gearStrike } from "./skillFx";
+import { dressKey, dressSheet, gearGlow, type Dress } from "./gearDress";
+import { scatterProps, type Prop } from "./worldProps";
+import { fxImage, loadTopdownIndex, loadWorldIndex, tdImage, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
 export type TopdownHandle = {
-  /** 주인공 한 방(탭 · 자동 공격) */
+  /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(): void;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
   hit(h: HitIn, delayMs?: number): void;
+  /** 스킬 시전 연출 — 스킬 id · 원소 */
+  cast(skill: string, el: string): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
   focusMul(): number;
 };
 
-type AllyIn = { id: string; key: string; role: Role; el: string };
+type AllyIn = { id: string; key: string; role: string; el: string };
 type Props = {
   fieldRef: RefObject<HTMLElement | null>;
   heroKey: string;
-  allies: AllyIn[];
+  /** 2판부터 그리지 않는다(동료 공격은 allyPulse 로만 받는다) — 넘겨도 무시 */
+  allies?: AllyIn[];
   /** 새 몬스터마다 바뀌는 값(pack.seq · 대장) */
   encounterKey: string;
   monsterKeys: string[];
@@ -35,6 +46,12 @@ type Props = {
   ground: string;
   accent: string;
   lowFx: boolean;
+  /** 손 무기(평타 모양) */
+  weaponKind?: WeaponKind;
+  /** 낀 장비 파츠(부위 → 세트 · 등급) */
+  gear?: Dress;
+  /** 사냥터 지역 id(지형지물 묶음) */
+  area?: string;
   /** 주인공 머리 위(명패 · 시전 이름표 · 강화 칩) — 옆 보기에서 주인공 상자 안에 있던 것 */
   heroInfo?: ReactNode;
   /** 맞는 몬스터 위(이름 · 약점 · 상태) */
@@ -42,7 +59,7 @@ type Props = {
 };
 
 const OL = "#33190c";
-/** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px(동료 크기) */
+/** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px */
 const DOT = 3;
 
 const hexRgb = (h: string): [number, number, number] => {
@@ -51,7 +68,7 @@ const hexRgb = (h: string): [number, number, number] => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-/** 바닥 — 지역 땅색을 중간 밝기로 올린 돌바닥(진갈색 외곽선이 읽히게) + 풀 · 금. 한 칸 = 도트 하나 */
+/** 바닥 — 지역 땅색을 중간 밝기로 올린 돌바닥(진갈색 외곽선이 읽히게) + 풀 · 금. 한 칸 = 도트 하나, 맵 전체 크기로 한 번 굽는다 */
 function makeFloor(wd: number, hd: number, ground: string, accent: string): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = wd; c.height = hd;
@@ -69,11 +86,18 @@ function makeFloor(wd: number, hd: number, ground: string, accent: string): HTML
     if (rnd() < 0.035) k *= 0.9;
     put((y * wd + x) * 4, k);
   }
-  // 풀 · 이끼(지역 강조색을 땅에 섞어)
+  // 풀 · 이끼(지역 강조색을 땅에 섞어) — 넓은 맵이 한 무늬로 보이지 않게 풀밭 덩어리를 듬성듬성
   const tuft = [ra * 0.35 + base[0] * 0.65, ga * 0.35 + base[1] * 0.65, ba * 0.35 + base[2] * 0.65];
   for (let i = 0; i < (wd * hd) / 600; i += 1) {
     const x = Math.floor(rnd() * wd), y = Math.floor(rnd() * hd);
     for (let j = 0; j < 5; j += 1) { const px = x + Math.floor(rnd() * 3), py = y + Math.floor(rnd() * 2); if (px < wd && py < hd) { const o = (py * wd + px) * 4; d[o] = tuft[0]; d[o + 1] = tuft[1]; d[o + 2] = tuft[2]; } }
+  }
+  for (let i = 0; i < (wd * hd) / 9000; i += 1) {
+    const cx = rnd() * wd, cy = rnd() * hd, rr = 6 + rnd() * 10;
+    for (let y = Math.max(0, Math.floor(cy - rr)); y < Math.min(hd, cy + rr); y += 1) for (let x = Math.max(0, Math.floor(cx - rr * 1.4)); x < Math.min(wd, cx + rr * 1.4); x += 1) {
+      if (((x - cx) / 1.4) ** 2 + (y - cy) ** 2 > rr * rr * (0.7 + rnd() * 0.3)) continue;
+      const o = (y * wd + x) * 4; d[o] = (d[o] + tuft[0]) / 2; d[o + 1] = (d[o + 1] + tuft[1]) / 2; d[o + 2] = (d[o + 2] + tuft[2]) / 2;
+    }
   }
   // 금
   for (let i = 0; i < (wd * hd) / 1500; i += 1) {
@@ -90,7 +114,8 @@ function dotsFor(e: TdEntry, boss: boolean): number {
   return e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)));
 }
 
-function drawCell(g: CanvasRenderingContext2D, im: HTMLImageElement, e: TdEntry, col: number, row: number, x: number, y: number, D: number, flip: boolean) {
+type Src = HTMLImageElement | HTMLCanvasElement;
+function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry, col: number, row: number, x: number, y: number, D: number, flip: boolean) {
   const w = e.cw * D, h = e.ch * D, dx = Math.round(x - w / 2), dy = Math.round(y - h + D * 2);
   if (flip) { g.save(); g.translate(dx + w, dy); g.scale(-1, 1); g.drawImage(im, col * e.cw, row * e.ch, e.cw, e.ch, 0, 0, w, h); g.restore(); }
   else g.drawImage(im, col * e.cw, row * e.ch, e.cw, e.ch, dx, dy, w, h);
@@ -101,47 +126,124 @@ function pixShadow(g: CanvasRenderingContext2D, x: number, y: number, s: number)
   for (const [dy, w] of [[-4, 8], [-1, 14], [2, 8]] as const) g.fillRect(Math.round(x - w * 1.5 * s), Math.round(y + dy * s), Math.round(w * 3 * s), Math.max(2, Math.round(3 * s)));
 }
 
-function drawFx(g: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, k: number) {
+/** 빛 띠(옛 fx/*.webp, 칸 = 높이) — 더해 그린다 */
+function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, k: number) {
   const im = fxImage(name) ?? fxImage(name.replace(/-[a-z]+$/, "-light"));
   if (!im) return;
   const n = Math.max(1, Math.round(im.width / im.height)), fr = Math.min(n - 1, Math.floor(k * n));
   g.drawImage(im, fr * im.height, 0, im.height, im.height, Math.round(x - w / 2), Math.round(y - w / 2), w, w);
+}
+/** 도트 띠(world.json) — 칸 폭 · 칸 수가 따로 적혀 있다. 원본 색 그대로 덮어 그린다 */
+function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: number, y: number, w: number, k: number, rot = 0, flip = false) {
+  const e = W.fx[name] ?? W.fx[name.replace(/-[a-z]+$/, "")];
+  const im = e ? tdImage(e.file) : null;
+  if (!e || !im) return;
+  const fr = Math.min(e.n - 1, Math.floor(k * e.n)), h = (w * e.ch) / e.cw;
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1);
+  g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
+  g.restore();
 }
 
 function monsterEntry(idx: TdIndex | null, m: Mon): TdEntry | null {
   return idx ? idx.monsters[m.key] ?? idx.monsters.slime ?? null : null;
 }
 
-type DrawCtx = { idx: TdIndex | null; P: Props; size: { w: number; h: number; dpr: number; font: string }; floor: { current: { c: HTMLCanvasElement; key: string } | null } };
-function draw(cv: HTMLCanvasElement, S: Sim, { idx, P, size, floor: floorRef }: DrawCtx) {
+/** 낀 파츠를 입힌 주인공 시트 — 같은 주인공 · 같은 장비면 다시 칠하지 않는다 */
+const dressed = new Map<string, HTMLCanvasElement>();
+function dressedHero(im: HTMLImageElement, e: TdEntry, hero: string, dress: Dress): Src {
+  if (!Object.keys(dress).length) return im;
+  const key = dressKey(hero, dress);
+  let c = dressed.get(key);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(im, 0, 0);
+    const src = g.getImageData(0, 0, c.width, c.height);
+    const out = dressSheet({ d: src.data, w: c.width, h: c.height }, e.cw, e.ch, dress);
+    g.putImageData(new ImageData(out.d, out.w, out.h), 0, 0);
+    if (dressed.size > 24) dressed.clear();
+    dressed.set(key, c);
+  }
+  return c;
+}
+
+/** 손 — 방향마다 손 자리(발 기준 px) · 쉴 때 무기 각도. 위를 볼 때는 몸 뒤 */
+const HAND: Record<Dir, { x: number; y: number; ang: number; behind: boolean }> = {
+  down: { x: 13, y: -18, ang: Math.PI / 2 - 0.35, behind: false },
+  up: { x: -13, y: -20, ang: -Math.PI / 2 + 0.35, behind: true },
+  left: { x: -8, y: -17, ang: Math.PI + 0.55, behind: false },
+  right: { x: 8, y: -17, ang: -0.55, behind: false },
+};
+const FACE: Record<Dir, number> = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
+/** 손 무기 — 그림은 손잡이가 위 · 날이 아래(+y). 칼 · 창은 휘두르고/찌르고, 활은 겨누고, 지팡이는 내민다 */
+function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind, hx: number, hy: number, dir: Dir, atkK: number) {
+  const e = W.weapons[kind];
+  const im = e ? tdImage(e.file) : null;
+  if (!e || !im) return;
+  const hand = HAND[dir], f = FACE[dir], w = e.w * DOT, h = e.h * DOT;
+  let ang = hand.ang, push = 0;
+  const swinging = atkK >= 0 && atkK < 1;
+  if (kind === "bow") ang = swinging ? f : hand.ang + 0.4;
+  else if (swinging) {
+    if (kind === "sword") ang = f - 1.3 + 2.6 * (1 - (1 - atkK) ** 2);   // 크게 한 번 베기
+    else { ang = f; push = Math.sin(atkK * Math.PI) * (kind === "spear" ? 16 : 8); }   // 창 = 찌르기 · 지팡이 = 내밀기
+  }
+  g.save();
+  g.translate(Math.round(hx + hand.x + Math.cos(f) * push), Math.round(hy + hand.y + Math.sin(f) * push));
+  if (kind === "bow") { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); }
+  else { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -DOT * 2, w, h); }
+  g.restore();
+}
+
+type FloorCache = { c: HTMLCanvasElement; key: string };
+type DrawCtx = { idx: TdIndex | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string }; floor: { current: FloorCache | null } };
+function draw(cv: HTMLCanvasElement, S: Sim, { idx, W: WI, P, props, size, floor: floorRef }: DrawCtx) {
   const g = cv.getContext("2d");
   if (!g) return;
-  const { w: W, h: H0, dpr, font } = size, t = S.t, Hh = S.hero;
+  const { w: Wd, h: H0, dpr, font } = size, t = S.t, Hh = S.hero, R = S.rect;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = false;
-  // 바닥
-  const fk = `${Math.ceil(W / DOT)}x${Math.ceil(H0 / DOT)}:${P.ground}:${P.accent}`;
-  if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(Math.ceil(W / DOT), Math.ceil(H0 / DOT), P.ground, P.accent), key: fk };
-  g.drawImage(floorRef.current.c, 0, 0, Math.ceil(W / DOT) * DOT, Math.ceil(H0 / DOT) * DOT);
-  const vg = g.createRadialGradient(W / 2, H0 * 0.62, Math.min(W, H0) * 0.25, W / 2, H0 * 0.62, Math.max(W, H0) * 0.78);
-  vg.addColorStop(0, "rgba(10,6,20,0)"); vg.addColorStop(1, "rgba(10,6,20,.55)");
-  g.fillStyle = vg; g.fillRect(0, 0, W, H0);
-  const top = g.createLinearGradient(0, 0, 0, S.rect.y0);
-  top.addColorStop(0, "rgba(8,5,16,.5)"); top.addColorStop(1, "rgba(8,5,16,0)");
-  g.fillStyle = top; g.fillRect(0, 0, W, S.rect.y0);
-  if (!idx) return;
-  // 바닥 빛(캐릭터 아래 — 빛이 도트 외곽선을 덮지 않게)
+  g.fillStyle = "#120c1c"; g.fillRect(0, 0, Wd, H0);
+  // 카메라 — 흔들림 · 맞은 순간 배율(주인공 화면 자리를 축으로)
+  const shx = S.shake ? (S.rnd() - 0.5) * 2 * S.shake : 0, shy = S.shake ? (S.rnd() - 0.5) * 2 * S.shake : 0;
+  const cx = Math.round(S.cam.x - shx), cy = Math.round(S.cam.y - shy), z = 1 + S.punch;
+  const ax = Hh.x - S.cam.x, ay = Hh.y - S.cam.y - 30;
+  g.save();
+  g.translate(ax, ay); g.scale(z, z); g.translate(-ax - cx, -ay - cy);
+  const v = visible(S), M = 140;
+  const inView = (x: number, y: number, m = M) => x > v.x0 - m && x < v.x1 + m && y > v.y0 - m * 2.2 && y < v.y1 + m;
+  // 바닥(맵 전체를 한 장으로) + 맵 테두리
+  const fw = Math.ceil((R.x1 - R.x0) / DOT), fh = Math.ceil((R.y1 - R.y0 + 220) / DOT);
+  const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
+  if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
+  g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  g.fillStyle = "rgba(10,6,20,.55)";
+  g.fillRect(R.x0 - 400, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x1, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x0, R.y1, R.x1 - R.x0, 400);
+  g.strokeStyle = OL; g.lineWidth = 4; g.strokeRect(R.x0 - 2, R.y0 - 222, R.x1 - R.x0 + 4, R.y1 - R.y0 + 224);
+  if (!idx) { g.restore(); return; }
+  // 바닥에 깐 작은 지형지물(꽃 · 풀)
+  if (WI) for (const p of props) {
+    if (!p.flat || !inView(p.x, p.y)) continue;
+    const e = WI.props[p.key], im = e ? tdImage(e.file) : null;
+    if (e && im) g.drawImage(im, Math.round(p.x - (e.w * DOT) / 2), Math.round(p.y - e.h * DOT), e.w * DOT, e.h * DOT);
+  }
+  // 바닥 빛(캐릭터 아래 — 빛이 도트 외곽선을 덮지 않게) · 높은 등급 장비면 맥박 치는 빛
+  const gearLv = gearGlow(P.gear ?? {});
   g.save();
   g.globalCompositeOperation = "lighter";
-  const au = g.createRadialGradient(Hh.x, Hh.y - 6, 4, Hh.x, Hh.y - 6, 70);
-  au.addColorStop(0, "rgba(255,200,90,.26)"); au.addColorStop(1, "rgba(255,160,40,0)");
-  g.fillStyle = au; g.fillRect(Hh.x - 72, Hh.y - 80, 144, 150);
+  const pulse = gearLv >= 3 ? 0.75 + 0.25 * Math.sin(t * 4) : 1, rr = gearLv >= 3 ? 92 : 70;
+  const au = g.createRadialGradient(Hh.x, Hh.y - 6, 4, Hh.x, Hh.y - 6, rr);
+  const auc = gearLv >= 4 ? "255,120,220" : gearLv >= 3 ? "255,215,90" : "255,200,90";
+  au.addColorStop(0, `rgba(${auc},${(gearLv >= 3 ? 0.42 : 0.26) * pulse})`); au.addColorStop(1, `rgba(${auc},0)`);
+  g.fillStyle = au; g.fillRect(Hh.x - rr, Hh.y - rr - 10, rr * 2, rr * 2 + 10);
   for (const rg of S.rings) {
     const k = (t - rg.t0) / 0.5, rad = (rg.big ? 30 : 16) + k * (rg.big ? 90 : 50);
     g.strokeStyle = `rgba(${rg.rgb},${(1 - k) * 0.9})`; g.lineWidth = 3;
     g.beginPath(); g.ellipse(rg.x, rg.y, rad, rad * 0.7, 0, 0, Math.PI * 2); g.stroke();
   }
   g.restore();
+  // 발밑 이펙트(시전 원 · 먼지)
+  if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
   const tg = target(S);
   if (tg && P.warn === "prepare") {
@@ -149,12 +251,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, P, size, floor: floorRef }: 
     g.save(); g.strokeStyle = `rgba(255,90,90,${0.55 + 0.35 * Math.sin(t * 18)})`; g.lineWidth = 2.5; g.setLineDash([5, 4]);
     g.beginPath(); g.ellipse(tg.x, tg.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
-  // 그림자 · 몸(y 순)
-  type Ent = { y: number; draw: () => void; shadow: () => void };
+  // 그림자 · 몸 · 큰 지형지물(y 순)
+  type Ent = { y: number; draw: () => void; shadow?: () => void };
   const ents: Ent[] = [];
-  const heroE = idx.heroes[P.heroKey] ?? idx.heroes.default;
+  if (WI) for (const p of props) {
+    if (p.flat || !inView(p.x, p.y, 200)) continue;
+    const e = WI.props[p.key], im = e ? tdImage(e.file) : null;
+    if (!e || !im) continue;
+    const pw = e.w * DOT, ph = e.h * DOT, px0 = Math.round(p.x - pw / 2), py0 = Math.round(p.y - ph);
+    // 주인공이 뒤로 지나가면 비친다 — 나무 · 바위에 묻히지 않게
+    const behind = Hh.y < p.y && Hh.y > py0 && Math.abs(Hh.x - p.x) < pw / 2 + 10;
+    ents.push({ y: p.y, draw: () => { if (behind) { g.save(); g.globalAlpha = 0.45; } g.drawImage(im, px0, py0, pw, ph); if (behind) g.restore(); } });
+  }
   for (const m of S.mons) {
-    const e = monsterEntry(idx, m); if (!e) continue;
+    const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
     ents.push({
       y: m.y,
@@ -173,38 +283,53 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, P, size, floor: floorRef }: 
       },
     });
   }
-  const charEnt = (o: typeof Hh, e: TdEntry | undefined) => {
-    if (!e) return;
-    const im = tdImage(e.file);
-    ents.push({
-      y: o.y + (o === Hh ? 0.5 : 0),
-      shadow: () => pixShadow(g, o.x, o.y, 1),
-      draw: () => {
-        if (!im) return;
-        const atk = t - o.atkT < 0.18;
-        drawCell(g, im, e, DIR_INDEX[atk ? o.atkDir : o.dir], atk ? 4 : o.moving ? Math.floor(o.ph) % 4 : 0, o.x, o.y, DOT, false);
-        if (t - o.hurtT < 0.12) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; drawCell(g, im, e, DIR_INDEX[o.dir], 0, o.x, o.y, DOT, false); g.restore(); }
-      },
-    });
-  };
-  for (const a of S.allies) charEnt(a, idx.allies[a.key] ?? idx.allies[a.id] ?? idx.heroes.default);
-  charEnt(Hh, heroE);
+  const heroE = idx.heroes[P.heroKey] ?? idx.heroes.default;
+  const heroIm = heroE ? tdImage(heroE.file) : null;
+  if (heroE) ents.push({
+    y: Hh.y + 0.5,
+    shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
+    draw: () => {
+      if (!heroIm) return;
+      const sheet = dressedHero(heroIm, heroE, P.heroKey, P.gear ?? {});
+      const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      const wk = P.weaponKind ?? "sword";
+      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x, Hh.y, dir, atk ? atkK : -1);
+      drawCell(g, sheet, heroE, DIR_INDEX[dir], atk ? 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : 0, Hh.x, Hh.y, DOT, false);
+      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x, Hh.y, dir, atk ? atkK : -1);
+      if (t - Hh.hurtT < 0.12) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; drawCell(g, sheet, heroE, DIR_INDEX[Hh.dir], 0, Hh.x, Hh.y, DOT, false); g.restore(); }
+    },
+  });
   ents.sort((p, q) => p.y - q.y);
-  for (const e of ents) e.shadow();
+  for (const e of ents) e.shadow?.();
   g.save(); g.strokeStyle = "rgba(255,211,77,.85)"; g.lineWidth = 2; g.setLineDash([5, 4]);
   g.beginPath(); g.ellipse(Math.round(Hh.x), Math.round(Hh.y - 1), 22, 8, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   for (const e of ents) e.draw();
-  // 이펙트 · 탄 · 불티
+  // 도트 이펙트 · 탄(덮어 그림)
+  if (WI) {
+    for (const f of S.fx) if (!f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip);
+    for (const p of S.projs) {
+      const e = WI.fx[p.img]; if (!e) continue;
+      const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
+      // 화살 · 쿠나이 그림은 위를 본다(-y), 구슬은 돌려도 같다
+      drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2);
+    }
+  }
+  // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();
   g.globalCompositeOperation = "lighter";
-  for (const f of S.fx) drawFx(g, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur);
-  for (const p of S.projs) {
-    const c = EL_RGB[p.el] ?? "255,230,160";
-    const b = g.createRadialGradient(p.x, p.y, 1, p.x, p.y, 13);
-    b.addColorStop(0, "rgba(255,255,255,1)"); b.addColorStop(0.35, `rgba(${c},.95)`); b.addColorStop(1, `rgba(${c},0)`);
-    g.fillStyle = b; g.fillRect(p.x - 14, p.y - 14, 28, 28);
+  for (const f of S.fx) if (f.kind === "glow" && t >= f.t0) drawGlow(g, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur);
+  for (const p of S.parts) {
+    const k = (t - p.t0) / p.life, a = p.twinkle ? (0.5 + 0.5 * Math.sin((t - p.t0) * 40)) * (1 - k) : 1 - k;
+    g.fillStyle = `rgba(${p.rgb},${Math.max(0, a)})`; g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
   }
-  for (const s of S.sparks) { const k = t - s.t0; g.fillStyle = `rgba(${s.rgb},${Math.max(0, 1 - k * 2)})`; g.fillRect(Math.round(s.x + s.vx * k), Math.round(s.y + s.vy * k + 160 * k * k), 3, 3); }
+  for (const zp of S.zaps) {
+    const k = (t - zp.t0) / 0.24;
+    g.lineJoin = "round";
+    for (const [lw, col] of [[zp.w * 4, `rgba(${zp.rgb},${0.35 * (1 - k)})`], [zp.w, `rgba(255,255,255,${1 - k})`]] as const) {
+      g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+      zp.pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
+    }
+  }
   if (P.warn === "attack") {
     g.strokeStyle = `rgba(255,80,80,${0.5 + 0.3 * Math.sin(t * 30)})`; g.lineWidth = 3;
     g.beginPath(); g.ellipse(Hh.x, Hh.y - 20, 34, 40, 0, 0, Math.PI * 2); g.stroke();
@@ -221,16 +346,30 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, P, size, floor: floorRef }: 
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
   for (const n of S.nums) {
     const life = n.kind === "big" ? 1.3 : n.kind === "c" ? 0.95 : 0.75, k = (t - n.t0) / life;
-    const size = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : 15;
-    g.font = `800 ${size}px ${font}`;
+    const sz = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : 15;
+    g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
-    const x = Math.round(Math.max(30, Math.min(W - 30, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
-    g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, x, y);
+    const pop = n.kind === "big" && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
+    g.save(); g.translate(x, y); g.scale(pop, pop);
+    g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
     g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : "#ffd34d";
-    g.fillText(n.text, x, y);
-    if (n.label) { g.font = `800 11px ${font}`; g.strokeText(n.label, x, y - size); g.fillStyle = "#ffffff"; g.fillText(n.label, x, y - size); }
+    g.fillText(n.text, 0, 0);
+    if (n.label) { g.font = `800 11px ${font}`; g.strokeText(n.label, 0, -sz); g.fillStyle = "#ffffff"; g.fillText(n.label, 0, -sz); }
+    g.restore();
   }
   g.restore();
+  g.restore();
+  // ── 화면 좌표 ──
+  // 위 HUD 띠 어둡게 · 가장자리 어둡게
+  const vg = g.createRadialGradient(Wd / 2, H0 * 0.62, Math.min(Wd, H0) * 0.3, Wd / 2, H0 * 0.62, Math.max(Wd, H0) * 0.8);
+  vg.addColorStop(0, "rgba(10,6,20,0)"); vg.addColorStop(1, "rgba(10,6,20,.5)");
+  g.fillStyle = vg; g.fillRect(0, 0, Wd, H0);
+  const top = g.createLinearGradient(0, 0, 0, S.view.y0);
+  top.addColorStop(0, "rgba(8,5,16,.5)"); top.addColorStop(1, "rgba(8,5,16,0)");
+  g.fillStyle = top; g.fillRect(0, 0, Wd, S.view.y0);
+  // 번쩍임(큰 사건마다 — 준카소 엔진: 10초 넘게 번쩍임이 없지 않게)
+  if (S.flash.a > 0) { g.fillStyle = `rgba(${S.flash.rgb},${S.flash.a})`; g.fillRect(0, 0, Wd, H0); }
   // 스틱 — 닿은 자리 물결 · 따라온 자취 · 받침 · 방향 · 손잡이
   const st = S.stick;
   if (st) {
@@ -254,9 +393,25 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, P, size, floor: floorRef }: 
   }
 }
 
+/** 작은 지도 — 맵 · 큰 지형지물 · 몬스터 · 주인공 · 지금 비추는 칸 */
+function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[]) {
+  const g = cv.getContext("2d"); if (!g) return;
+  const R = S.rect, w = cv.width, h = cv.height, sx = w / (R.x1 - R.x0), sy = h / (R.y1 - R.y0);
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = "rgba(20,14,34,.78)"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(150,190,120,.45)";
+  for (const p of props) if (!p.flat) g.fillRect(Math.round((p.x - R.x0) * sx) - 1, Math.round((p.y - R.y0) * sy) - 1, 2, 2);
+  g.fillStyle = "#ff5a4a";
+  for (const m of S.mons) if (m.dead === null) { const s = m.boss ? 5 : 3; g.fillRect(Math.round((m.x - R.x0) * sx - s / 2), Math.round((m.y - R.y0) * sy - s / 2), s, s); }
+  const v = visible(S);
+  g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1;
+  g.strokeRect(Math.round((v.x0 - R.x0) * sx) + 0.5, Math.round((v.y0 - R.y0) * sy) + 0.5, Math.round((v.x1 - v.x0) * sx), Math.round((v.y1 - v.y0) * sy));
+  g.fillStyle = "#ffd34d"; g.fillRect(Math.round((S.hero.x - R.x0) * sx) - 2, Math.round((S.hero.y - R.y0) * sy) - 2, 4, 4);
+}
 
 export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownField(props, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const miniRef = useRef<HTMLCanvasElement>(null);
   const heroAnchor = useRef<HTMLDivElement>(null);
   const targetAnchor = useRef<HTMLDivElement>(null);
   const modeRef = useRef<HTMLElement>(null);
@@ -264,25 +419,28 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const focusText = useRef<HTMLElement>(null);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
   const idxRef = useRef<TdIndex | null>(null);
+  const worldRef = useRef<WorldIndex | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
-  const floorRef = useRef<{ c: HTMLCanvasElement; key: string } | null>(null);
+  const floorRef = useRef<FloorCache | null>(null);
+  const sceneRef = useRef<{ key: string; props: Prop[] }>({ key: "", props: [] });
   const sizeRef = useRef({ w: 360, h: 600, dpr: 1, font: "sans-serif" });
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
+  const lastStrike = useRef(0);
 
   useImperativeHandle(ref, () => ({
     heroAttack: () => heroAttack(simRef.current),
     hit: (h, delayMs) => { if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold); },
+    cast: (skill, el) => castSkill(simRef.current, skill, el),
     focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
   }), []);
 
-  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); }, []);
-  // DEV 검사 훅 — scripts/verify-hunt-topdown.mjs 가 무리 · 스틱 · 자동 복귀를 읽는다
+  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); }, []);
+  // DEV 검사 훅 — scripts/verify-hunt-topdown.mjs 가 무리 · 스틱 · 자동 복귀 · 카메라를 읽는다
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __topdown?: Sim }).__topdown = simRef.current; }, []);
   useEffect(() => { simRef.current.lowFx = props.lowFx; }, [props.lowFx]);
-  const allyKey = props.allies.map((a) => `${a.id}:${a.key}:${a.role}:${a.el}`).join(",");
-  useEffect(() => { setAllies(simRef.current, propsRef.current.allies); }, [allyKey]);
+  useEffect(() => { simRef.current.weapon = props.weaponKind ?? "sword"; }, [props.weaponKind]);
   // 새 만남 — 무리 마릿수: 앞 몬스터 + 무리 종류마다 2마리 더(대장은 혼자)
   useEffect(() => {
     if (!props.combat || props.encounterKey === lastEnc.current) return;
@@ -293,12 +451,16 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   }, [props.combat, props.encounterKey, props.boss, props.lowFx]);
   useEffect(() => { if (!props.combat) killAll(simRef.current); }, [props.combat]);
   useEffect(() => { if (props.combat) setHpFrac(simRef.current, props.hpFrac); }, [props.combat, props.hpFrac]);
+  // 동료 공격 신호 → 주인공 장비 파츠 타격(너무 잦으면 0.12초에 한 번)
   useEffect(() => {
     const prev = lastPulse.current;
-    for (const [id, n] of Object.entries(props.allyPulse)) if ((prev[id] ?? 0) < n && prev[id] !== undefined) allyAttack(simRef.current, id);
+    let fired = false;
+    for (const [id, n] of Object.entries(props.allyPulse)) if ((prev[id] ?? 0) < n && prev[id] !== undefined) fired = true;
     lastPulse.current = { ...props.allyPulse };
+    const S = simRef.current;
+    if (fired && S.t - lastStrike.current > 0.12) { lastStrike.current = S.t; gearStrike(S, propsRef.current.gear ?? {}); }
   }, [props.allyPulse]);
-  useEffect(() => { if (props.partyHit) allyHurt(simRef.current, props.partyHit.id, props.partyHit.text); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (props.partyHit) heroHurt(simRef.current, props.partyHit.text); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
   useEffect(() => {
@@ -307,8 +469,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
       sizeRef.current = { w: r.width, h: r.height, dpr, font: getComputedStyle(cv).fontFamily || "sans-serif" };
-      setRect(simRef.current, { x0: 24, x1: r.width - 24, y0: Math.round(r.height * 0.3), y1: r.height - 72 });   // 아래 72px = 스킬 칸 · AUTO 단추
-      floorRef.current = null;
+      setView(simRef.current, { x0: 24, x1: r.width - 24, y0: Math.round(r.height * 0.3), y1: r.height - 72 });   // 아래 72px = 스킬 칸 · AUTO 단추
     });
     ro.observe(cv);
     return () => ro.disconnect();
@@ -349,7 +510,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   // 그리기 루프 — 화면에 있을 때만
   useEffect(() => {
     const cv = canvasRef.current!;
-    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "";
+    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", fno = 0;
     const io = new IntersectionObserver(([en]) => { shown = en.isIntersecting; });
     io.observe(cv);
     const frame = (now: number) => {
@@ -357,16 +518,19 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const dt = Math.min(0.1, (now - last) / 1000);   // 늦은 프레임도 10fps 까지는 제 시간대로
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
-      const S = simRef.current;
+      const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       step(S, dt);
-      draw(cv, S, { idx: idxRef.current, P: propsRef.current, size: sizeRef.current, floor: floorRef });
-      // 앵커 · 모드 칩
-      const H = S.hero, tg = target(S);
-      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round(H.x - 27)}px, ${Math.round(H.y - 54)}px, 0)`;
+      const area = P.area ?? "meadow", sk = `${area}:${S.rect.x1}x${S.rect.y1}`;
+      if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: scatterProps(area, S.rect) };
+      draw(cv, S, { idx: idxRef.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
+      if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
+      // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
+      const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y;
+      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round(H.x - cx - 27)}px, ${Math.round(H.y - cy - 54)}px, 0)`;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
-        if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tg.x - w / 2)}px,${Math.round(tg.y - h + D * 2)}px,0);width:${w}px;height:${h}px;opacity:1`; }
+        if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tg.x - cx - w / 2)}px,${Math.round(tg.y - cy - h + D * 2)}px,0);width:${w}px;height:${h}px;opacity:1`; }
         else targetAnchor.current.style.opacity = "0";
       }
       const left = autoLeft(S);
@@ -383,6 +547,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   return (
     <>
       <canvas ref={canvasRef} className="td-canvas" aria-hidden="true" data-topdown="1" />
+      <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
       <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 스틱으로 움직인 만큼 피해가 늘어요(최대 +30%)">

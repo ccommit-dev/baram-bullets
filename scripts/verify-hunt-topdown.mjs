@@ -7,6 +7,8 @@
  * ③ 스틱: 닿은 자리에 생김 · 반지름 밖으로 끌면 받침이 따라옴 · 주인공이 그쪽으로 · 상하좌우 걷기 칸 · 눌러도 공격하지 않는다(2026-12-11 탭 공격 삭제)
  * ④ 손 떼고 5초 뒤 자동 · 집중은 스틱으로 움직인 시간만(탭 연타로는 0)
  * ⑤ 대장 · 설정 단추로 옆 보기 되돌리기 · 페이지 오류 없음
+ * 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방")
+ * ⑥ 맵 넓이 = 놀이 칸 × 10 · 카메라가 주인공을 따라간다 · 작은 지도 · 동료는 맵에 없다 · 장비 파츠 타격 · 스킬 순서표 연출 · 손 무기
  */
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
@@ -21,8 +23,12 @@ const seed = async (view) => {
   const party = ["mia", "leon", "garen", "luna"];
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
   await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) if (v !== null) localStorage.setItem(k, v); location.href = "/"; }, {
-    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
-    [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 6, bestStage: 8, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now }),
+    // 장비 파츠 다섯(세트 섞어서 · 등급 섞어서) — 2판 장비 타격 · 입힌 주인공을 본다
+    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"],
+      ownedGear: ["sword-helmet", "sword-armor", "staff-gloves", "bow-boots", "spear-shoulder"], equippedGear: { helmet: "sword-helmet", armor: "sword-armor", gloves: "staff-gloves", boots: "bow-boots", shoulder: "spear-shoulder" }, gearTiers: { "sword-helmet": "SSR", "sword-armor": "UR", "spear-shoulder": "SR" } }),
+    // 스킬은 자동 시전 — 2판 스킬 순서표 연출을 본다
+    [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 6, bestStage: 8, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now,
+      skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10, autoCast: true } }),
     "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
     "hunt-view": view,
@@ -37,7 +43,7 @@ const sim = () => page.evaluate(() => {
   const S = window.__topdown; if (!S) return null;
   const f = document.querySelector(".titans-field");
   return { t: S.t, phase: f?.className.match(/phase-[a-z-]+/)?.[0] ?? "", hero: { x: S.hero.x, y: S.hero.y, dir: S.hero.dir, moving: S.hero.moving },
-    allies: S.allies.map((a) => ({ id: a.id, dir: a.dir })), alive: S.mons.filter((m) => m.dead === null).length, boss: S.mons.some((m) => m.boss && m.dead === null),
+    allies: S.allies, cam: { ...S.cam }, view: S.view, fx: S.fx.map((f) => f.f), projs: S.projs.map((p) => p.img), zaps: S.zaps.length, atkT: S.hero.atkT, weapon: S.weapon, alive: S.mons.filter((m) => m.dead === null).length, boss: S.mons.some((m) => m.boss && m.dead === null),
     mdirs: S.mons.map((m) => m.dir), sides: S.marks.map((k) => k.side), enc: S.enc, nums: S.nums.length, manual: S.manual, focus: S.focus,
     stick: S.stick ? { p0: S.stick.p0, base: S.stick.base, knob: S.stick.knob, active: S.stick.active } : null, rect: S.rect };
 });
@@ -72,11 +78,11 @@ ok("전장은 손가락 끌기를 스크롤로 뺏기지 않는다(touch-action 
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-auto.png` });
 
 // ── ② 무리 · 사방 · 처치 ──
-const sides = new Set(), mdirs = new Set(), adirs = new Set(); let maxAlive = 0, deathOk = true, deathSeen = 0, numsSeen = 0, encs = new Set();
+const sides = new Set(), mdirs = new Set(), fxSeen = new Set(), projSeen = new Set(); let zapSeen = 0, atkSeen = 0; let maxAlive = 0, deathOk = true, deathSeen = 0, numsSeen = 0, encs = new Set();
 const t0 = Date.now();
-while (Date.now() - t0 < 9000) {
+while (Date.now() - t0 < 14000) {
   const s = await sim(); if (!s) break;
-  s.sides.forEach((x) => sides.add(x)); s.mdirs.forEach((d) => mdirs.add(d)); s.allies.forEach((a) => adirs.add(a.dir)); encs.add(s.enc);
+  s.sides.forEach((x) => sides.add(x)); s.mdirs.forEach((d) => mdirs.add(d)); s.fx.forEach((f) => fxSeen.add(f)); s.projs.forEach((f) => projSeen.add(f)); zapSeen += s.zaps; if (s.t - s.atkT < 0.25) atkSeen += 1; encs.add(s.enc);
   maxAlive = Math.max(maxAlive, s.alive); numsSeen = Math.max(numsSeen, s.nums);
   if (s.phase === "phase-monster-death" || s.phase === "phase-stage-clear") { deathSeen += 1; await sleep(120); const s2 = await sim(); if (s2 && s2.phase !== "phase-combat" && s2.alive > 0) deathOk = false; }
   await sleep(90);
@@ -85,7 +91,19 @@ ok("한 만남이 여러 마리 무리로(≥ 4)", maxAlive >= 4, `최대 ${maxA
 ok("적이 사방에서 온다(등장 표시 3면 이상)", sides.size >= 3, [...sides].join(","));
 ok("처치 칸이면 무리가 다 쓰러진다", deathSeen > 0 && deathOk, `처치 칸 ${deathSeen}번 · ${deathOk}`);
 ok("맞은 숫자가 캔버스에 뜬다", numsSeen > 0, String(numsSeen));
-ok("몬스터 · 동료가 여러 방향을 본다(상하좌우 칸)", mdirs.size >= 3 && adirs.size >= 2, `몬스터 ${[...mdirs]} · 동료 ${[...adirs]}`);
+ok("몬스터가 여러 방향을 본다(상하좌우 칸)", mdirs.size >= 3, [...mdirs].join(","));
+// ── ⑥ 2판: 넓은 맵 · 동료 없음 · 장비 타격 · 스킬 연출 · 손 무기 ──
+const w2 = await sim();
+const areaK = ((w2.rect.x1 - w2.rect.x0) * (w2.rect.y1 - w2.rect.y0)) / ((w2.view.x1 - w2.view.x0) * (w2.view.y1 - w2.view.y0));
+ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.toFixed(2)} · 맵 ${w2.rect.x1}×${w2.rect.y1}`);
+ok("동료는 맵에 서지 않는다", w2.allies === undefined && !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))), "");
+const GEAR_FX = ["spark", "dust", "claw", "smoke"].filter((f) => fxSeen.has(f)).concat([...fxSeen].filter((f) => /^(arc|cut)-/.test(f)));
+ok("동료 공격 신호가 장비 파츠 타격으로 그려진다(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
+ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그림)", fxSeen.has("circle") && ["big-blade", "cutx-blade", "shield", "rockspike", "rock", "explosion", "boost"].some((f) => fxSeen.has(f)), [...fxSeen].join(","));
+ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);
+const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); if (!c) return null; const r = c.getBoundingClientRect(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let y = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xff && d[i + 1] === 0xd3 && d[i + 2] === 0x4d) y += 1; return { w: r.width, h: r.height, vis: getComputedStyle(c).visibility, hero: y }; });
+ok("오른쪽 위 작은 지도에 주인공 점이 있다", !!mini && mini.w > 40 && mini.vis === "visible" && mini.hero > 0, JSON.stringify(mini));
+if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
@@ -95,17 +113,20 @@ await page.touchscreen.touchStart(sx, sy);
 await sleep(120);
 let st = await sim();
 ok("닿은 자리에 스틱이 생긴다", !!st.stick && Math.abs(st.stick.p0.x - (sx - box.x)) < 2 && Math.abs(st.stick.p0.y - (sy - box.y)) < 2 && st.manual, JSON.stringify(st.stick?.p0));
-const dirsSeen = {};
+const dirsSeen = {}; let camMoved = 0, camIn = true;
 for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110, 0], ["down", 0, 110]]) {
   const before = await sim();
   for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx + (dx * k) / 6, sy + (dy * k) / 6); await sleep(16); }
   await sleep(500);
   const after = await sim();
+  camMoved = Math.max(camMoved, Math.hypot(after.cam.x - before.cam.x, after.cam.y - before.cam.y));
+  { const hx = after.hero.x - after.cam.x, hy = after.hero.y - after.cam.y; if (hx < after.view.x0 - 4 || hx > after.view.x1 + 4 || hy < after.view.y0 - 4 || hy > after.view.y1 + 8) camIn = false; }
   dirsSeen[name] = { dir: after.hero.dir, dx: Math.round(after.hero.x - before.hero.x), dy: Math.round(after.hero.y - before.hero.y), follow: after.stick ? Math.round(Math.hypot(after.stick.knob.x - after.stick.base.x, after.stick.knob.y - after.stick.base.y)) : -1 };
   if (name === "left" && OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-stick.png` });
   await page.touchscreen.touchMove(sx, sy); await sleep(60);
 }
 ok("반지름 밖으로 끌면 받침이 따라온다(손잡이 거리 = 반지름 46)", Object.values(dirsSeen).every((d) => Math.abs(d.follow - 46) <= 1), JSON.stringify(Object.fromEntries(Object.entries(dirsSeen).map(([k, v]) => [k, v.follow]))));
+ok("카메라가 주인공을 따라간다(주인공 화면 자리가 놀이 칸 안)", camMoved > 15 && camIn, `카메라 이동 ${Math.round(camMoved)}px`);
 ok("주인공이 스틱 쪽으로 움직이고 그쪽을 본다(상하좌우)", dirsSeen.left.dx < -15 && dirsSeen.right.dx > 15 && dirsSeen.up.dy < -15 && dirsSeen.down.dy > 15 && Object.entries(dirsSeen).every(([k, v]) => v.dir === k), JSON.stringify(dirsSeen));
 st = await sim();
 ok("스틱으로 움직이면 집중이 찬다", st.focus > 0.2, st.focus.toFixed(2));

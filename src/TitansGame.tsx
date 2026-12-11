@@ -47,6 +47,7 @@ import { HUNTING_AREAS } from "./titans/model";
 import { TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { useHuntView } from "./titans/topdown/view";
 import { monsterArtName } from "./titans/topdown/sprites";
+import { dressFrom } from "./titans/topdown/gearDress";
 import "./ui/bossPick.css";   // 2026-12-07 대장 도전 3택
 import "./ui/walletSheet.css";   // 2026-12-07 재화 한눈에
 import { WEAK_LABEL, WEAK_MUL, WEAK_WINDOW_MS, allyHitsWeak, partyWeakMatches, rollBossWeak, skillHitsWeak, type BossWeak } from "./titans/bossWeak";
@@ -3709,6 +3710,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const effect = SKILL_EFFECTS[id];
     setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul }));   // × 지팡이 (2026-10-27)
     const geo = castGeometry();
+    topdownRef.current?.cast(id, def.element);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
     // 위치를 못 재면(전장이 아직 안 그려짐) 예전 고정 위치 폭발로 — 잴 수 있으면 영웅에서 나가는 연출만 (2026-10-06)
     if (!geo) pushFx(visualKind, 56, 44, def.element === "fire" ? 18 : def.element === "wind" ? 185 : def.element === "earth" ? 75 : def.element === "light" ? 48 : 330);
     const ALLY_BUFF: TitanSkillId[] = ["stoneGuard", "thunderLink", "warcry"];
@@ -3788,6 +3790,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const now = performance.now();
     const geo = castGeometry();
     playAttackAnim();
+    topdownRef.current?.cast(sk.look, look.element);   // 위에서 보기 — 빌린 스킬의 순서표
     if (geo) spawnShot("aura", sk.look, look.element, geo.hx, geo.hy + 28);
     if (sk.mult) {
       if (geo) {
@@ -4784,6 +4787,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             ground={area.ground}
             accent={area.accent}
             lowFx={lowFxRef.current}
+            weaponKind={weaponKind}
+            gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
+            area={area.id}
             heroInfo={<>{heroMarker}{heroCastTray}</>}
             targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}</>}
           />

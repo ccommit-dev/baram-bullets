@@ -22,3 +22,7 @@
 .td-mode .td-focus i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #ffb347, #ffe27a); }
 .td-mode small::before { content: "집중 "; opacity: .8; }
 .td-mode small { font-size: 11px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+
+/* 2판 (2026-12-11, 사용자: "맵 크기 10배 · 동료 제거") — 동료는 맵에 서지 않으니 동료 컷인도 숨긴다. 작은 지도는 위 HUD 띠 오른쪽 아래 */
+.titans-field.view-top .ally-cutin { visibility: hidden !important; }
+.td-mini { position: absolute; right: 10px; top: 80px; z-index: 7; width: 60px; height: 70px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, .35); image-rendering: pixelated; pointer-events: none; }

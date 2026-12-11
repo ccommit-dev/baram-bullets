@@ -61,6 +61,8 @@
 
 위에서 보는 사냥터(2026-12-11, 사용자: "사냥터 기준으로 반영 시작"): 주인공 12 · 동료 몸 20종 = Ninja Adventure "Actor/Character" 33명의 4방향 걷기 · 공격 띠(`scripts/retro/topdown-sprites.mjs` HERO · BODY), 몬스터는 위 팩 그림 그대로. 칸마다 진갈색 1점 외곽선을 더해 `public/skinpacks/retro/topdown/` 에 굽는다.
 
+위에서 보는 사냥터 2판(2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방"): 스킬 · 장비 파츠 타격 · 무기 평타 이펙트 = Ninja Adventure "FX"의 원소 · 마법 · 베기 · 탄 띠(베기 띠는 세트 색 사다리로 다시 칠함), 손 무기 = "Items/WeaponCharacter"의 손에 든 그림, 넓어진 맵의 나무 · 바위 · 수정 · 꽃 = "Backgrounds/Tilesets/TilesetNature"에서 잘라 낸 조각(`scripts/retro/topdown-world.mjs`). 모두 CC0. 낀 장비 파츠는 그림을 받지 않고 주인공 도트를 부위별로 다시 칠한다(`src/titans/topdown/gearDress.ts`).
+
 아이콘 · 배경 4판(2026-12-09, 사용자: 아이콘 시안 2 · 5, 맵 시안 6 · 8 · 9 · 11): 스킬 아이콘 = Ninja Adventure "Ui/Skill Icon"(`scripts/retro/icons-vendor.mjs` SKILL_ICON_HUNT · SKILL_ICON_GATE), 재화 · 메뉴 · 콘텐츠 판 = 7Soul1 한 칸씩(ICON_VENDOR), 사냥터 하늘 · 바닥 = 받은 맵을 지평선에서 잘라 위는 장면 · 아래는 바닥 + 캐릭터가 서는 길 띠 외곽선(`scripts/retro/bg-vendor.mjs` MAPS). 지금은 초원(Superpowers 11)만, 나머지 지역은 맵을 받는 대로.
 
 ## KayKit — Adventurers · Character Animations (CC0, 2026-11-30 받음)
