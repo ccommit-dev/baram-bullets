@@ -112,7 +112,7 @@ for (const [id, a] of Object.entries(VENDOR_ALLIES)) {
   if (!name) { console.log("몸 없음", id, a.bodyId); continue; }
   index.allies[id] = await charOnce("a-" + id, name, a.look);
 }
-for (const id of Object.keys(VENDOR)) {
+for (const id of Object.keys(VENDOR).filter((k) => !k.startsWith("pet-"))) {   // 펫은 위에서 보는 사냥터에 안 나온다
   try { index.monsters[id] = await monsterSheet(id); } catch (e) { console.log("몬스터 실패", id, String(e).slice(0, 120)); }
 }
 writeFileSync(join(OUT, "index.json"), JSON.stringify(index, null, 1).replace(/\n/g, "\r\n") + "\r\n");

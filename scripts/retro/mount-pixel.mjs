@@ -5,8 +5,9 @@
 //   줄 = 대기 4 · 걷기 6 · 덤비기 6 · 버티기 4(anim-layout mount). 몸은 칸마다 정수 점만 오르내리고(기울이지 않음 — 도트가 깨진다), 탄 사람도 같은 값으로 움직인다(MOUNT_RIDE).
 //   node scripts/retro/mount-pixel.mjs [--seat <calib.json>]
 //     → public/skinpacks/retro/monsters/mount-*.webp · icons/mount-*.webp · manifest(탈것 항목) · public/titans/anim/monsters/mount-*.webp · public/titans/mounts/*.webp · src/titans/mountRide.ts
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { Dots, INK, ramp } from "./dots.mjs";
 
@@ -174,10 +175,49 @@ export function mountPixel(id) {
   // 안장 = 담요 윗변 가운데(화면 쪽 좌표, 칸 비율). 탄 기사 그림은 안장에 엉덩이를 붙인다
   return { sheet, ride: ride["mount-" + id], seat: [(seat[0] + ox) / N, (seat[1] + oy) / N] };
 }
+/** 5판(2026-12-11, 사용자: "모두 게임에 적용 애니메이션 어색하지 않게 스프라이트 젠으로") — 이 저장소 원화 탈것 열.
+ *  vendor/own/mount-<id>/ 의 칸(한 장에서 파생, 왼쪽을 봄: idle = sprite-gen breathe · walk · atk · guard = 다리 흔들기 · 젖힘 · 버티기)을 칸 304 에 앉힌다.
+ *  탄 사람 값(MOUNT_RIDE)은 칸을 만든 같은 자세 값(pose.json)으로 안장 점을 옮겨 계산한다 — 따로 재면 기사가 뜨거나 묻힌다. 숨쉬기만 안장 줄을 잰다 */
+const OWN = join(dirname(fileURLToPath(import.meta.url)), "vendor/own");
+const C304 = N * UP;
+export const ownMountHas = (id) => existsSync(join(OWN, "mount-" + id.replace("mount-", ""), "pose.json"));
+const ownCache = new Map();
+async function ownMount(id) {
+  id = id.replace("mount-", ""); if (ownCache.has(id)) return ownCache.get(id);
+  const dir = join(OWN, "mount-" + id), P = JSON.parse(readFileSync(join(dir, "pose.json"), "utf8"));
+  const ROWS = [["idle", 4], ["walk", 6], ["atk", 6], ["guard", 4]];
+  const raw = async (k, i) => { const { data, info } = await sharp(join(dir, `${k}-${i}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d: data }; };
+  const F = {}; for (const [k, n] of ROWS) { F[k] = []; for (let i = 0; i < n; i += 1) F[k].push(await raw(k, i)); }
+  const W = F.idle[0].w, H = F.idle[0].h, op = (f, x, y) => f.d[(y * f.w + x) * 4 + 3] > 0;
+  let ux0 = W, ux1 = -1, uy0 = H, uy1 = -1;
+  for (const list of Object.values(F)) for (const f of list) for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) if (op(f, x, y)) { ux0 = Math.min(ux0, x); ux1 = Math.max(ux1, x); uy0 = Math.min(uy0, y); uy1 = Math.max(uy1, y); }
+  const sc = Math.min(3, (C304 * 0.95) / (ux1 - ux0 + 1), (C304 * 0.86) / (uy1 - uy0 + 1));   // 모든 칸 같은 비율(몸이 안 튄다)
+  const Ws = Math.round(W * sc), Hs = Math.round(H * sc);
+  const scale = async (f) => { if (sc === 3) return sharp(f.d, { raw: { width: W, height: H, channels: 4 } }).resize(Ws, Hs, { kernel: "nearest" }).raw().toBuffer(); const up = await sharp(f.d, { raw: { width: W, height: H, channels: 4 } }).resize(W * 3, H * 3, { kernel: "nearest" }).raw().toBuffer(); const d = await sharp(up, { raw: { width: W * 3, height: H * 3, channels: 4 } }).resize(Ws, Hs, { kernel: "lanczos3" }).raw().toBuffer(); for (let q = 3; q < d.length; q += 4) d[q] = d[q] >= 128 ? 255 : 0; return d; };
+  const left = Math.round((C304 - (ux1 - ux0 + 1) * sc) / 2 - ux0 * sc), top = Math.round(0.945 * C304) - Math.round((uy1 + 1) * sc);
+  // 안장 = 다리 위 몸통 띠(다리 윗줄 위 8줄)의 가운데 열, 그 열의 맨 위 점
+  const still = F.idle[0]; let bx0 = W, bx1 = -1; for (let y = Math.max(0, P.legTop - 8); y < P.legTop; y += 1) for (let x = 0; x < W; x += 1) if (op(still, x, y)) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); }
+  const seatX = Math.round((bx0 + bx1) / 2), topAt = (f) => { for (let y = 0; y < H; y += 1) if (op(f, seatX, y)) return y; return H; }, seatY = topAt(still);
+  const PT = 6, PS = 4, h = H - PT, legTop = P.legTop - PT, cx = P.cx - PS, sxu = seatX - PS, syu = seatY - PT, t = Math.max(0, (legTop - syu) / legTop);
+  const r4 = (v) => +((v * sc) / C304).toFixed(4);
+  const move = (p) => [r4(p.dx + p.lean * t + (sxu - cx) * (p.sx - 1)), r4((syu - h) * (p.sy - 1) + p.dy), 0];
+  const ride = { idle: F.idle.map((f) => [0, r4(topAt(f) - seatY), 0]), walk: P.poses.walk.map(move), attack: P.poses.atk.map(move), guard: P.poses.guard.map(move) };
+  const sheet = Buffer.alloc(C304 * 6 * C304 * 4 * 4), SW = C304 * 6;
+  for (const [row, [k]] of ROWS.entries()) for (const [col, f] of F[k].entries()) {
+    const d = await scale(f);
+    for (let y = 0; y < Hs; y += 1) for (let x = 0; x < Ws; x += 1) { const q = (y * Ws + x) * 4; if (!d[q + 3]) continue; const X = left + x, Y = top + y; if (X < 0 || Y < 0 || X >= C304 || Y >= C304) throw new Error(`탈것 칸 밖 ${id} ${k}${col}`); d.copy(sheet, ((row * C304 + Y) * SW + col * C304 + X) * 4, q, q + 4); }
+  }
+  const out = { sheet: { w: SW, h: C304 * 4, d: sheet }, ride, seat: [+(1 - (left + (seatX + 0.5) * sc) / C304 + 0.04).toFixed(4), +((top + seatY * sc) / C304 + 0.03).toFixed(4)] };   // +[0.04, 0.03]: 원화 안장은 몸 위에 얹혀 기사가 높고 뒤로 앉아 보였다(사냥터 캡처로 맞춤)
+  ownCache.set(id, out); return out;
+}
 const big = (o) => sharp(o.d, { raw: { width: o.w, height: o.h, channels: 4 } }).resize(o.w * UP, o.h * UP, { kernel: "nearest" });
-export async function mountPixelSheet(id) { return big(mountPixel(id.replace("mount-", "")).sheet); }
+export async function mountPixelSheet(id) { if (ownMountHas(id)) { const o = (await ownMount(id)).sheet; return sharp(o.d, { raw: { width: o.w, height: o.h, channels: 4 } }); } return big(mountPixel(id.replace("mount-", "")).sheet); }
 /** 장비창 · 상점 아이콘 — 대기 첫 칸을 몸에 맞춰 잘라 정수배로 109 칸에 */
 export async function mountPixelIcon(id, size = 109) {
+  if (ownMountHas(id)) {   // 원화: 대기 첫 칸을 몸에 맞춰 잘라 109 칸에(부드럽게 줄인다)
+    const o = (await ownMount(id)).sheet, cell = await sharp(o.d, { raw: { width: o.w, height: o.h, channels: 4 } }).extract({ left: 0, top: 0, width: C304, height: C304 }).png().toBuffer();
+    return sharp(await sharp(cell).trim({ threshold: 0 }).png().toBuffer()).resize(size, size, { fit: "contain", kernel: "lanczos3", background: { r: 0, g: 0, b: 0, alpha: 0 } });
+  }
   const { sheet } = mountPixel(id.replace("mount-", "")), c = new Dots(N, N);
   for (let y = 0; y < N; y += 1) sheet.d.copy(c.d, y * N * 4, y * sheet.w * 4, y * sheet.w * 4 + N * 4);
   const b = c.bbox(), w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, z = Math.max(1, Math.floor(size / Math.max(w, h)));
@@ -192,7 +232,7 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/retro/mount-pixel.mjs
   const put = (o, k, v, re) => { if (k in o) { o[k] = v; return o; } const e = Object.entries(o); let at = -1; e.forEach(([x], i) => { if (re.test(x)) at = i; }); e.splice(at < 0 ? e.length : at + 1, 0, [k, v]); return Object.fromEntries(e); };
   const man = JSON.parse(readFileSync(join(PACK, "manifest.json"), "utf8")), RIDE = {}, SEAT = {};
   for (const art of MOUNT_PIXEL) {
-    const id = art.replace("mount-", ""), r = mountPixel(id), f = fix[art] ?? [0, 0];
+    const id = art.replace("mount-", ""), r = ownMountHas(id) ? await ownMount(id) : mountPixel(id), f = fix[art] ?? [-2 / N, -5 / N];   // 기사 엉덩이 보정 — 2026-12-09 굽기에 공통으로 준 [-2, -5] 점을 기본값으로
     RIDE[art] = r.ride; SEAT[art] = [+(r.seat[0] + f[0]).toFixed(4), +(r.seat[1] + f[1]).toFixed(4)];
     const sheet = await (await mountPixelSheet(art)).webp({ lossless: true, effort: 4 }).toBuffer(), icon = await (await mountPixelIcon(art)).webp({ lossless: true }).toBuffer();
     writeFileSync(join(PACK, "monsters/" + art + ".webp"), sheet); writeFileSync(join(PACK, "icons/" + art + ".webp"), icon);

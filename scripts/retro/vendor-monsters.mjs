@@ -71,6 +71,21 @@ export const VENDOR = {
   "void-lich": { ...nb("GiantSpirit"), name: "공허의 큰 정령" },
   "bone-dragon": { ...nb("SquidRed"), name: "심해 문어 대왕" },
 };
+/** 5판(2026-12-11, 사용자: "모두 게임에 적용 애니메이션 어색하지 않게 스프라이트 젠으로") — 이 저장소 원화 몬스터 10 · 대장 10 · 펫 10.
+ *  원본은 한 장(정지 그림)뿐이다. 동작 칸은 그 한 장에서 파생해 vendor/own/<id>/ 에 둔다 — 칸마다 몸 · 색이 같아 어색하지 않다(칸별 생성은 체형이 튄다).
+ *    idle-0..3 = sprite-gen(aldegad/sprite-gen, Apache-2.0) breathe 숨쉬기 · move-0..3 = 다리 흔들기/통통 뛰기 · atk-0..2 = 젖힘 → 찌름 → 거둠(자리 이동은 vendorSheet 가 더한다).
+ *  모두 왼쪽을 본다. 옛 받은 도트 항목은 위 표에 남기고 여기서 덮는다 — 남은 칸(몬스터 14 · 대장 5)은 받은 도트 그대로 */
+const own = (name) => ({ t: "own", name });
+export const OWN = {
+  slime: own("새싹 슬라임"), "sf-cyclops": own("가시꼬리 토끼"), goblin: own("등불 고블린"), "sf-plant": own("수정 딱정벌레"), "sf-bat": own("큰귀 박쥐"),
+  "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("고글 두더지"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("촛불 유령"), "void-imp": own("외눈 박쥐구슬"),
+  "moss-golem-clean": own("호박 기사"), "goblin-warlord": own("산호 게 기사"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
+  minotaur: own("황금도끼 미노타우로스"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("그림자 마녀"), "bone-dragon": own("해골 용"),
+  // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
+  "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
+  "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),
+};
+Object.assign(VENDOR, OWN);
 
 /** 저장소에 옮길 원본 파일 목록(vendor 기준 경로) */
 export function vendorFiles(fs) {
@@ -134,6 +149,10 @@ const recolorAll = (A, v) => Object.fromEntries(Object.entries(A).map(([k, list]
 async function frames(id) { return recolorAll(await rawFrames(id), VENDOR[id]); }
 export async function rawFrames(id) {
   const v = VENDOR[id], P = (p) => join(V, p);
+  if (v.t === "own") {   // 한 장에서 파생한 칸(왼쪽을 봄) — 맞는 칸은 대기 칸에 색을 입힌다
+    const get = async (k) => { const out = []; for (let i = 0; i < 8; i += 1) { const p = P("own/" + id + "/" + k + "-" + i + ".png"); if (!(await exists(p))) break; out.push(await raw(p)); } return out.length ? out : null; };
+    return { idle: await get("idle"), move: await get("move"), atk: await get("atk"), hit: null };
+  }
   if (v.t === "n4") {
     const col = 2, fr = []; for (let r = 0; r < 4; r += 1) fr.push(await raw(P(v.f), { left: col * 16, top: r * 16, width: 16, height: 16 }));
     return { idle: [fr[0], fr[1], fr[2], fr[3]], move: fr, atk: null, hit: null };
@@ -155,32 +174,41 @@ const pick = (a, i) => a[i % a.length];
 const tint = (f, rgb, k) => { const d = Buffer.from(f.d); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) for (let c = 0; c < 3; c += 1) d[i + c] = Math.round(d[i + c] * (1 - k) + rgb[c] * k); return { ...f, d }; };
 
 /** creatureChibi 와 같은 꼴의 시트(Dots, 칸 n·z, 4 × 4) */
+/** 원화(own)를 비율 s 로 — 정수배면 최근접 그대로, 아니면 최근접으로 올린 뒤 부드럽게 줄이고 알파만 딱 끊는다 */
+async function scaleAll(A, s) {
+  const one = async (f) => { const w = Math.max(1, Math.round(f.w * s)), h = Math.max(1, Math.round(f.h * s)), up = Math.max(1, Math.ceil(s)); let img = sharp(f.d, { raw: { width: f.w, height: f.h, channels: 4 } }); if (up > 1) img = sharp(await img.resize(f.w * up, f.h * up, { kernel: "nearest" }).raw().toBuffer(), { raw: { width: f.w * up, height: f.h * up, channels: 4 } }); const d = await img.resize(w, h, { kernel: "lanczos3" }).raw().toBuffer(); for (let q = 3; q < d.length; q += 4) d[q] = d[q] >= 128 ? 255 : 0; return { w, h, d }; };
+  return Object.fromEntries(await Promise.all(Object.entries(A).map(async ([k, list]) => [k, list ? await Promise.all(list.map(one)) : list])));
+}
 export async function vendorSheet(id, n, box, flip, z = 2) {
-  const A = await frames(id), C = n * z;
+  let A = await frames(id); const C = n * z, OWNED = VENDOR[id].t === "own";
   const ref = bbox(A.idle[0]) ?? { x0: 0, y0: 0, x1: A.idle[0].w - 1, y1: A.idle[0].h - 1 }, sw = ref.x1 - ref.x0 + 1, sh = ref.y1 - ref.y0 + 1;
   const th = (box.y1 - box.y0) * C, tw = (box.x1 - box.x0) * C;
   let k = Math.max(1, Math.round(th / sh)); while (k > 1 && sw * k > tw * 1.5) k -= 1; k = Math.max(k, Math.round(((VENDOR[id].min ?? (n >= 128 && z === 2 ? 0.5 : 0.34)) * C) / sh));   // 원래 상자가 작아도 도트가 읽히게
+  // 원화: 원래 그림 상자 높이에 맞춘 비율(폭은 칸 90% · 높이 86% · 상자 폭 1.3배 안 — 덤빔 기울기 자리) — 칸마다 같은 비율이라 몸이 안 튄다. 정수배에 가까우면 최근접 그대로
+  if (OWNED) { let s = Math.min(th / sh, (tw * 1.3) / sw, (C * 0.9) / sw, (C * 0.86) / sh); if (Math.abs(s - Math.round(s)) < 0.12 && Math.round(s) >= 1) k = Math.round(s); else { A = await scaleAll(A, s); k = 1; } }
   const cx0 = ((box.x0 + box.x1) / 2) * C, cx = flip ? C - cx0 : cx0, foot = Math.min(C - 2, box.y1 * C);
   const U = C / 100;
   // 칸 = [동작 그림, 밀기 x(칸 %), 들기 y(칸 %)]
   const atk = A.atk && A.atk.length >= 2 ? A.atk : null;
   const cells = [
     [0, 1, 2, 3].map((i) => [pick(A.idle, i), 0, 0]),
-    atk ? [[atk[0], 2, 0], [pick(atk, 1), 4, 0]] : [[pick(A.move, 0), 2, 0], [pick(A.move, 1), 4, 0]],
+    atk ? [[atk[0], 2, 0], [VENDOR[id].t === "own" ? atk[0] : pick(atk, 1), 4, 0]] : [[pick(A.move, 0), 2, 0], [pick(A.move, 1), 4, 0]],
     atk ? [0, 1, 2, 3].map((i) => [pick(atk, Math.min(atk.length - 1, i + (atk.length > 4 ? 1 : 0))), [-1, -5, -6, -2][i], i === 0 ? 1 : 0]) : [0, 1, 2, 3].map((i) => [pick(A.move, i + 2), [-1, -6, -7, -2][i], i === 1 ? 2 : 0]),
     A.hit ? [[A.hit[0], 4, 0], [tint(pick(A.hit, 1), [230, 80, 80], 0.3), 2, 0]] : [[tint(A.idle[0], [255, 255, 255], 0.75), 4, 0], [tint(A.idle[0], [230, 80, 80], 0.35), 2, 0]],
   ];
   // 칸마다 손으로 찍는다(정수배 최근접 · 칸 밖은 자른다)
-  const W = C * 4, out = Buffer.alloc(W * W * 4);
+  const W = C * 4, out = Buffer.alloc(W * W * 4); let clipped = 0;
   for (const [j, row] of cells.entries()) for (const [i, [f, dx, up]] of row.entries()) {
     const b = bbox(f); if (!b) continue;
-    const left = Math.round(cx - (f.w * k) / 2 + dx * U), top = Math.round(foot - (b.y1 + 1) * k - up * U);
+    let left = Math.round(cx - (f.w * k) / 2 + dx * U), top = Math.round(foot - (b.y1 + 1) * k - up * U);
+    if (OWNED) { left = Math.max(-b.x0 * k, Math.min(C - (b.x1 + 1) * k, left)); top = Math.max(-b.y0 * k, top); }   // 원화는 칸 안으로 당긴다
     for (let y = 0; y < f.h * k; y += 1) for (let x = 0; x < f.w * k; x += 1) {
       const si = (Math.floor(y / k) * f.w + Math.floor(x / k)) * 4; if (f.d[si + 3] < 40) continue;
-      let px = left + x; const py = top + y; if (px < 0 || px >= C || py < 0 || py >= C) continue;
+      let px = left + x; const py = top + y; if (px < 0 || px >= C || py < 0 || py >= C) { clipped += 1; continue; }
       if (flip) px = C - 1 - px;
       const di = ((j * C + py) * W + i * C + px) * 4; f.d.copy(out, di, si, si + 3); out[di + 3] = 255;
     }
   }
+  if (clipped && OWNED) throw new Error(`칸 밖으로 잘린 점 ${clipped} — ${id} (n ${n} · z ${z})`);
   const d = new Dots(W, W); out.copy(d.d); return d;
 }

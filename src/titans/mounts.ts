@@ -13,21 +13,21 @@ export const MOUNT_MAX_LEVEL = 10;
  *  "값은 6.7배인데 효과는 2.5배 · 사냥 골드뿐" · "등급과 상관없이 강화비가 같다") */
 export type MountDef = { id: MountId; name: string; art: string; gemPrice: number; base: number; perLevel: number; idleBase: number; idlePerLevel: number; upCost: number };
 export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, MountDef>>({
-  boar: { id: "boar", name: "도토리 멧돼지", art: "mount-boar", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
+  boar: { id: "boar", name: "전투 멧돼지", art: "mount-boar", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
   horse: { id: "horse", name: "밤색 말", art: "mount-horse", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
-  capy: { id: "capy", name: "느긋한 카피바라", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
+  capy: { id: "capy", name: "등불 거북", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
   ram: { id: "ram", name: "뿔 산양", art: "mount-ram", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30 },
-  deer: { id: "deer", name: "숲 사슴", art: "mount-deer", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
-  bear: { id: "bear", name: "갈색 곰", art: "mount-bear", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
+  deer: { id: "deer", name: "푸른 늑대", art: "mount-deer", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
+  bear: { id: "bear", name: "갑옷 곰", art: "mount-bear", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
   panda: { id: "panda", name: "대나무 판다", art: "mount-panda", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
   yak: { id: "yak", name: "털북숭이 야크", art: "mount-yak", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
   camel: { id: "camel", name: "사막 낙타", art: "mount-camel", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
-  ostrich: { id: "ostrich", name: "타조새", art: "mount-ostrich", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
-  wolf: { id: "wolf", name: "줄무늬 호랑이", art: "mount-wolf", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
-  lion: { id: "lion", name: "황금 사자", art: "mount-lion", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
+  ostrich: { id: "ostrich", name: "흑 그리폰", art: "mount-ostrich", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40 },
+  wolf: { id: "wolf", name: "백호", art: "mount-wolf", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
+  lion: { id: "lion", name: "설원 사자", art: "mount-lion", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
   raptor: { id: "raptor", name: "초록 랩터", art: "mount-raptor", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50 },
-  drake: { id: "drake", name: "천상의 백마", art: "mount-drake", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
-  unicorn: { id: "unicorn", name: "유니콘", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
+  drake: { id: "drake", name: "백마", art: "mount-drake", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
+  unicorn: { id: "unicorn", name: "무지개 유니콘", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70 },
 });
 /** 상점 순서 — 값이 싼 것부터 */
 export const MOUNT_IDS: MountId[] = ["boar", "horse", "capy", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "wolf", "lion", "raptor", "drake", "unicorn"];
@@ -40,21 +40,21 @@ export function mountSeatShift(art: string): [number, number] {
 }
 /** 종 특징 (2026-11-09, 사용자: "탈것이 볼품없다 — 특징과 과금 느낌") — 상점 카드 칩. 그림(art-gen/blender/lib/mount.py)의 꾸밈과 같은 말 */
 export const MOUNT_TRAITS: Record<MountId, readonly string[]> = skinTable<Record<MountId, readonly string[]>>({
-  boar: ["엄니 돌진", "도토리 안장"],
+  boar: ["엄니 돌진", "쇠 투구"],
   horse: ["갈기 바람", "붉은 안장"],
-  capy: ["느긋한 걸음", "물놀이"],
+  capy: ["등껍질 등불", "느긋한 걸음"],
   ram: ["말린 뿔", "털 방석"],
-  deer: ["가지뿔", "흰 점박이"],
-  bear: ["곰 발바닥", "든든한 등"],
+  deer: ["푸른 털", "늑대 발톱"],
+  bear: ["쇠 갑옷", "든든한 등"],
   panda: ["대나무 간식", "검은 눈가"],
   yak: ["털북숭이", "흰 뿔"],
   camel: ["사막 혹", "긴 목"],
-  ostrich: ["두 발 질주", "흰 꽁지"],
-  wolf: ["줄무늬", "범 발톱"],
-  lion: ["황금 갈기", "왕의 포효"],
+  ostrich: ["검은 날개", "부리 돌격"],
+  wolf: ["흰 줄무늬", "범 발톱"],
+  lion: ["눈꽃 갈기", "왕의 포효"],
   raptor: ["등 가시", "꼬리 균형"],
-  drake: ["흰 날개", "금빛 갈기"],
-  unicorn: ["금빛 뿔", "분홍 갈기"],
+  drake: ["흰 갈기", "금빛 마구"],
+  unicorn: ["무지개 갈기", "금빛 뿔"],
 });
 export const isMountId = (v: unknown): v is MountId => typeof v === "string" && (MOUNT_IDS as string[]).includes(v);
 
