@@ -456,7 +456,7 @@ function App() {
   const tapBuildLabel = () => {
     // 한 번 탭하면 빌드 정보를 보여 준다 — 예전엔 아무 반응이 없어 고장 난 메뉴로 보였다 (2026-10-02)
     const env = paymentEnvironment();
-    setSettingsToast(`동전 한 닢 영웅들 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : "웹"}`);
+    setSettingsToast(`픽셀 기사 키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : "웹"}`);
     window.setTimeout(() => setSettingsToast(""), 2200);
     if (!QA_BUILD) return;
     const now = Date.now();
@@ -2068,7 +2068,7 @@ function App() {
                   </button>
                 )}
                 <button type="button" role="menuitem" className="settings-build" onClick={tapBuildLabel}>
-                  <span>동전 한 닢 영웅들</span><b>{testMode ? "테스트 모드" : `빌드 ${BUILD_LABEL}`}</b>
+                  <span>픽셀 기사 키우기</span><b>{testMode ? "테스트 모드" : `빌드 ${BUILD_LABEL}`}</b>
                 </button>
                 <button
                   type="button"
@@ -2888,7 +2888,7 @@ function App() {
       {gameClosed && (
         <div className="exit-modal game-closed" role="dialog" aria-modal="true">
           <div className="exit-card">
-            <p className="brand">동전 한 닢 영웅들</p>
+            <p className="brand">픽셀 기사 키우기</p>
             <h2 className="exit-title">게임을 종료했습니다</h2>
             <p className="exit-desc">진행 상황은 저장됐어요. 이 탭(창)을 닫아도 됩니다.</p>
             <button type="button" className="cta" onClick={() => window.location.reload()}>다시 시작</button>
