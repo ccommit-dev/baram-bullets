@@ -32,7 +32,7 @@ type Props = {
   onShop?: () => void;
 };
 /** 빈 화면에 보여 줄 최고 등급 유물 셋 — 모으면 무엇이 되는지(리소스 피드백 ⑦) */
-const EMPTY_SHOWCASE: RelicId[] = ["sun-core", "winter-crown", "king-scepter"];
+const EMPTY_SHOWCASE: RelicId[] = ["sun-core", "king-scepter", "world-seed"];
 
 const NEED = RELIC_SHARDS_PER_STAR;
 

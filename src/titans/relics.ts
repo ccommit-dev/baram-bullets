@@ -16,6 +16,9 @@ import type { Tier } from "./allyRoster";
  * - 세트: 같은 계열 ★1 이상 3개면 세트, 6개 모두면 세트 효과 ×1.5.
  * - 상점 뽑기는 재화별 3종(골드 · 강화석 · 보석) — 비쌀수록 높은 등급 확률이 크다(RELIC_BANNER_RATES · 확률 공시).
  *
+ * 5판 (2026-12-11, 사용자: "유물 개수가 너무많아서 개수를 절반으로") — 28종 = 계열 7 × 4. 일반 · 희귀 하나씩 + 불 · 황금 · 대지는 전설 · 초월, 서리 · 바람 · 별빛 · 물결은 영웅 · 신화
+ *   (등급 수는 56종의 절반 비율: 일반 7 · 희귀 7 · 영웅 4 · 전설 3 · 신화 4 · 초월 3). 뺀 28종에 넣은 조각은 같은 계열 남는 유물의 남은 조각으로(RETIRED_RELICS). 세트 완성 = 계열 4개 모두.
+ *
  * 4판 (2026-10-28, 사용자: "유물 개수도 20개더 늘려줘") — 56종 = 계열 7(물결 추가) × 8(일반 2 · 희귀 2 · 영웅 · 전설 · 신화 · 초월).
  * - 효과 종류별 합계 상한(RELIC_STAT_CAP) — 36종을 모두 ★5 로 모으면 탭 ×3.06 · 대장 시간 +53초(제한 30초)까지 올라 후반 대장 벽이 없어졌다.
  *   상한은 옛 9종 ★5 합(탭 +20% · 대장 시간 +13.5초)의 2 ~ 3배 안 — 많이 모을수록 세지지만 끝이 있다. 세트 효과는 상한 밖(작게).
@@ -24,16 +27,16 @@ import type { Tier } from "./allyRoster";
 export type RelicFamily = "fire" | "frost" | "gold" | "wind" | "earth" | "star" | "water";
 export const RELIC_FAMILIES: readonly RelicFamily[] = ["fire", "frost", "gold", "wind", "earth", "star", "water"];
 export type RelicId =
-  | "ember-spark" | "ember-ring" | "flame-feather" | "lava-heart" | "phoenix-plume" | "sun-core"
-  | "frost-pebble" | "frost-horn" | "snow-crystal" | "ice-lantern" | "glacier-shield" | "winter-crown"
-  | "copper-coin" | "lucky-coin" | "golden-acorn" | "beaver-crown" | "treasure-chest" | "king-scepter"
-  | "wind-leaf" | "reed-flute" | "feather-fan" | "storm-bell" | "cloud-wing" | "tempest-eye"
-  | "river-stone" | "oak-shield" | "mossy-totem" | "mountain-heart" | "ancient-root" | "world-seed"
-  | "star-sand" | "moon-shell" | "comet-shard" | "star-compass" | "galaxy-pearl" | "aurora-orb"
-  // 4판 (2026-10-28) +20
-  | "cinder-chunk" | "flame-dagger" | "icicle" | "frost-cloak" | "silver-button" | "gold-map"
-  | "dandelion" | "pinwheel" | "clay-doll" | "bronze-shovel" | "firefly-jar" | "star-arrow"
-  | "clam-shell" | "water-drop" | "kingfisher-feather" | "reed-rod" | "coral-crown" | "tide-compass" | "mermaid-harp" | "sea-tear";
+  | "ember-spark" | "ember-ring" | "lava-heart" | "sun-core"
+  | "frost-pebble" | "frost-horn" | "snow-crystal" | "glacier-shield"
+  | "copper-coin" | "lucky-coin" | "beaver-crown" | "king-scepter"
+  | "wind-leaf" | "pinwheel" | "feather-fan" | "cloud-wing"
+  | "river-stone" | "bronze-shovel" | "mountain-heart" | "world-seed"
+  | "star-sand" | "star-arrow" | "comet-shard" | "galaxy-pearl"
+  | "water-drop" | "kingfisher-feather" | "coral-crown" | "mermaid-harp";
+
+/** 5판에서 뺀 유물 → 같은 계열의 남는 유물(옛 저장의 조각을 옮긴다 — normalizeRelicPair) */
+export const RETIRED_RELICS: Readonly<Record<string, RelicId>> = { "cinder-chunk": "ember-spark", "flame-dagger": "ember-ring", "flame-feather": "lava-heart", "phoenix-plume": "sun-core", "icicle": "frost-pebble", "frost-cloak": "frost-horn", "ice-lantern": "snow-crystal", "winter-crown": "glacier-shield", "silver-button": "copper-coin", "gold-map": "lucky-coin", "golden-acorn": "beaver-crown", "treasure-chest": "king-scepter", "dandelion": "wind-leaf", "reed-flute": "pinwheel", "storm-bell": "cloud-wing", "tempest-eye": "cloud-wing", "clay-doll": "river-stone", "oak-shield": "bronze-shovel", "mossy-totem": "mountain-heart", "ancient-root": "world-seed", "firefly-jar": "star-sand", "moon-shell": "star-arrow", "star-compass": "galaxy-pearl", "aurora-orb": "galaxy-pearl", "clam-shell": "water-drop", "reed-rod": "kingfisher-feather", "tide-compass": "coral-crown", "sea-tear": "mermaid-harp" };
 
 /** 유물 하나의 효과 종류 — 수치는 ★ 하나당 */
 export type RelicStat = "tapMul" | "allyMul" | "bossMul" | "bossTimeSec" | "idleMul" | "goldMul" | "crystalMul";
@@ -53,67 +56,39 @@ export const RELICS: readonly RelicDef[] = skinTable<readonly RelicDef[]>([
   // 불 — 탭 · 동료 · 대장
   def("ember-spark", "fire", "N", "불씨 부싯돌", "tapMul"),
   def("ember-ring", "fire", "R", "불씨 반지", "tapMul", 0.04),
-  def("flame-feather", "fire", "SR", "화염 깃털", "allyMul", 0.04),
   def("lava-heart", "fire", "SSR", "용암 심장", "bossMul", 0.05),
-  def("phoenix-plume", "fire", "UR", "불사조 꽁지깃", "allyMul"),
   def("sun-core", "fire", "LR", "태양의 핵", "tapMul"),
   // 서리 — 대장 시간 · 방치 · 대장
   def("frost-pebble", "frost", "N", "서리 조약돌", "idleMul"),
   def("frost-horn", "frost", "R", "서리 뿔피리", "bossTimeSec", 1.5),
   def("snow-crystal", "frost", "SR", "눈꽃 결정", "idleMul", 0.04),
-  def("ice-lantern", "frost", "SSR", "얼음 등불", "bossMul", 0.04),
   def("glacier-shield", "frost", "UR", "빙하 방패", "bossTimeSec"),
-  def("winter-crown", "frost", "LR", "겨울 왕관", "bossMul"),
   // 황금 — 골드 · 환생 결정
   def("copper-coin", "gold", "N", "구리 동전", "goldMul"),
   def("lucky-coin", "gold", "R", "행운 동전", "goldMul", 0.04),
-  def("golden-acorn", "gold", "SR", "황금 열매", "goldMul", 0.05),
   def("beaver-crown", "gold", "SSR", "비버 왕관", "crystalMul", 0.04),
-  def("treasure-chest", "gold", "UR", "보물 상자", "goldMul"),
   def("king-scepter", "gold", "LR", "왕의 홀", "crystalMul"),
   // 바람 — 동료 · 탭 · 대장
   def("wind-leaf", "wind", "N", "바람 잎사귀", "allyMul"),
-  def("reed-flute", "wind", "R", "갈대 피리", "allyMul"),
   def("feather-fan", "wind", "SR", "깃털 부채", "tapMul"),
-  def("storm-bell", "wind", "SSR", "폭풍 종", "bossMul"),
   def("cloud-wing", "wind", "UR", "구름 날개", "allyMul"),
-  def("tempest-eye", "wind", "LR", "폭풍의 눈", "bossTimeSec"),
   // 대지 — 방치 · 대장 시간 · 결정
   def("river-stone", "earth", "N", "강가 돌", "bossTimeSec"),
-  def("oak-shield", "earth", "R", "참나무 방패", "idleMul"),
-  def("mossy-totem", "earth", "SR", "이끼 토템", "idleMul"),
   def("mountain-heart", "earth", "SSR", "산의 심장", "bossMul"),
-  def("ancient-root", "earth", "UR", "고대 뿌리", "idleMul"),
   def("world-seed", "earth", "LR", "세계수 씨앗", "crystalMul"),
   // 별빛 — 결정 · 골드 · 탭
   def("star-sand", "star", "N", "별 모래", "crystalMul"),
-  def("moon-shell", "star", "R", "달 조개", "goldMul"),
   def("comet-shard", "star", "SR", "혜성 조각", "tapMul"),
-  def("star-compass", "star", "SSR", "별 나침반", "crystalMul"),
   def("galaxy-pearl", "star", "UR", "은하 진주", "goldMul"),
-  def("aurora-orb", "star", "LR", "오로라 구슬", "tapMul"),
   // 4판 (2026-10-28) — 계열마다 일반 · 희귀 하나씩 더
-  def("cinder-chunk", "fire", "N", "숯 조각", "allyMul"),
-  def("flame-dagger", "fire", "R", "불꽃 단검", "bossMul"),
-  def("icicle", "frost", "N", "고드름", "bossTimeSec"),
-  def("frost-cloak", "frost", "R", "서리 망토", "idleMul"),
-  def("silver-button", "gold", "N", "은 단추", "goldMul"),
-  def("gold-map", "gold", "R", "금박 지도", "crystalMul"),
-  def("dandelion", "wind", "N", "민들레 씨앗", "tapMul"),
   def("pinwheel", "wind", "R", "바람개비", "allyMul"),
-  def("clay-doll", "earth", "N", "점토 인형", "idleMul"),
   def("bronze-shovel", "earth", "R", "청동 삽", "bossMul"),
-  def("firefly-jar", "star", "N", "반딧불 병", "crystalMul"),
   def("star-arrow", "star", "R", "별똥 화살", "tapMul"),
   // 물결 — 골드 · 방치 · 동료
-  def("clam-shell", "water", "N", "조개 껍데기", "goldMul"),
   def("water-drop", "water", "N", "물방울 구슬", "idleMul"),
   def("kingfisher-feather", "water", "R", "물총새 깃", "allyMul"),
-  def("reed-rod", "water", "R", "갈대 낚싯대", "goldMul"),
   def("coral-crown", "water", "SR", "산호 왕관", "bossMul"),
-  def("tide-compass", "water", "SSR", "해류 나침반", "bossTimeSec"),
   def("mermaid-harp", "water", "UR", "인어 하프", "allyMul"),
-  def("sea-tear", "water", "LR", "바다의 눈물", "idleMul"),
 ]);
 
 /** 효과 종류별 유물 합계 상한(★ 효과만 · 세트는 따로) — 2026-10-28 */
@@ -157,7 +132,17 @@ export function normalizeRelics(raw: unknown): RelicState {
 
 /** 저장 읽기 — 넣은 조각 · 남은 조각을 함께 읽고, 넣은 조각을 ★ 단위로 맞춘다(settleRelicShards) */
 export function normalizeRelicPair(rawRelics: unknown, rawSpare: unknown): { relics: RelicState; relicSpare: RelicState } {
-  const s = settleRelicShards(normalizeRelics(rawRelics), normalizeRelics(rawSpare));
+  const spare = normalizeRelics(rawSpare);
+  // 5판에서 뺀 유물(넣은 조각 · 남은 조각 모두) → 같은 계열 남는 유물의 남은 조각 (2026-12-11)
+  for (const raw of [rawRelics, rawSpare]) {
+    if (!raw || typeof raw !== "object") continue;
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      const to = RETIRED_RELICS[k];
+      if (!to || typeof v !== "number" || !Number.isFinite(v) || v <= 0) continue;
+      spare[to] = (spare[to] ?? 0) + Math.floor(v);
+    }
+  }
+  const s = settleRelicShards(normalizeRelics(rawRelics), spare);
   return { relics: s.state, relicSpare: s.spare };
 }
 
