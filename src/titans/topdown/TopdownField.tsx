@@ -11,9 +11,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, typ
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
-import { dressKey, dressSheet, gearGlow, type Dress } from "./gearDress";
+import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
-import { fxImage, loadTopdownIndex, loadWorldIndex, tdImage, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
+import { fxImage, loadChars3Index, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
 export type TopdownHandle = {
@@ -115,8 +115,8 @@ function dotsFor(e: TdEntry, boss: boolean): number {
 }
 
 type Src = HTMLImageElement | HTMLCanvasElement;
-function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry, col: number, row: number, x: number, y: number, D: number, flip: boolean) {
-  const w = e.cw * D, h = e.ch * D, dx = Math.round(x - w / 2), dy = Math.round(y - h + D * 2);
+function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: number }, col: number, row: number, x: number, y: number, D: number, flip: boolean) {
+  const w = e.cw * D, h = e.ch * D, dx = Math.round(x - w / 2), dy = Math.round(e.foot ? y - e.foot * D : y - h + D * 2);   // 3판 시트는 발 줄(foot)이 적혀 있다
   if (flip) { g.save(); g.translate(dx + w, dy); g.scale(-1, 1); g.drawImage(im, col * e.cw, row * e.ch, e.cw, e.ch, 0, 0, w, h); g.restore(); }
   else g.drawImage(im, col * e.cw, row * e.ch, e.cw, e.ch, dx, dy, w, h);
 }
@@ -150,16 +150,16 @@ function monsterEntry(idx: TdIndex | null, m: Mon): TdEntry | null {
 
 /** 낀 파츠를 입힌 주인공 시트 — 같은 주인공 · 같은 장비면 다시 칠하지 않는다 */
 const dressed = new Map<string, HTMLCanvasElement>();
-function dressedHero(im: HTMLImageElement, e: TdEntry, hero: string, dress: Dress): Src {
+function dressedHero(im: HTMLImageElement, e: TdEntry, hero: string, dress: Dress, zones?: DressZones): Src {
   if (!Object.keys(dress).length) return im;
-  const key = dressKey(hero, dress);
+  const key = e.file + "|" + dressKey(hero, dress);
   let c = dressed.get(key);
   if (!c) {
     c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const g = c.getContext("2d", { willReadFrequently: true })!;
     g.drawImage(im, 0, 0);
     const src = g.getImageData(0, 0, c.width, c.height);
-    const out = dressSheet({ d: src.data, w: c.width, h: c.height }, e.cw, e.ch, dress);
+    const out = dressSheet({ d: src.data, w: c.width, h: c.height }, e.cw, e.ch, dress, zones);
     g.putImageData(new ImageData(out.d, out.w, out.h), 0, 0);
     if (dressed.size > 24) dressed.clear();
     dressed.set(key, c);
@@ -176,6 +176,7 @@ const HAND: Record<Dir, { x: number; y: number; ang: number; behind: boolean }> 
 };
 const FACE: Record<Dir, number> = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
 /** 손 무기 — 그림은 손잡이가 위 · 날이 아래(+y). 칼 · 창은 휘두르고/찌르고, 활은 겨누고, 지팡이는 내민다 */
+/** (hx, hy) = 손 자리(화면 맵 좌표) */
 function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind, hx: number, hy: number, dir: Dir, atkK: number) {
   const e = W.weapons[kind];
   const im = e ? tdImage(e.file) : null;
@@ -189,15 +190,15 @@ function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind
     else { ang = f; push = Math.sin(atkK * Math.PI) * (kind === "spear" ? 16 : 8); }   // 창 = 찌르기 · 지팡이 = 내밀기
   }
   g.save();
-  g.translate(Math.round(hx + hand.x + Math.cos(f) * push), Math.round(hy + hand.y + Math.sin(f) * push));
+  g.translate(Math.round(hx + Math.cos(f) * push), Math.round(hy + Math.sin(f) * push));
   if (kind === "bow") { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); }
   else { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -DOT * 2, w, h); }
   g.restore();
 }
 
 type FloorCache = { c: HTMLCanvasElement; key: string };
-type DrawCtx = { idx: TdIndex | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string }; floor: { current: FloorCache | null } };
-function draw(cv: HTMLCanvasElement, S: Sim, { idx, W: WI, P, props, size, floor: floorRef }: DrawCtx) {
+type DrawCtx = { idx: TdIndex | null; c3: Record<string, C3Entry> | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string }; floor: { current: FloorCache | null } };
+function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, floor: floorRef }: DrawCtx) {
   const g = cv.getContext("2d");
   if (!g) return;
   const { w: Wd, h: H0, dpr, font } = size, t = S.t, Hh = S.hero, R = S.rect;
@@ -283,7 +284,28 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, W: WI, P, props, size, floor
       },
     });
   }
-  const heroE = idx.heroes[P.heroKey] ?? idx.heroes.default;
+  // 캐릭터 3판(칸 48 · 몸 32 · 손 점 · 부위 구간) — 낀 파츠는 부위 구간대로 다시 칠하고, 무기는 시트의 손 점에 든다
+  const c3e = c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
+  if (c3e && c3Im) ents.push({
+    y: Hh.y + 0.5,
+    shadow: () => pixShadow(g, Hh.x, Hh.y, 1.15),
+    draw: () => {
+      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      // 공격 0.2초 = 공격 줄 세 칸(들기 → 내려치기 → 거두기) · 맞으면 맞음 줄 · 서 있으면 대기 두 칸을 번갈아
+      const row = atk ? R3.attack[0] + Math.min(R3.attack[1] - 1, Math.floor(atkK * R3.attack[1]))
+        : t - Hh.hurtT < 0.2 ? R3.hurt[0]
+        : Hh.moving ? R3.walk[0] + (Math.floor(Hh.ph) % R3.walk[1]) : R3.idle[0] + (Math.floor(t * 2.2) % R3.idle[1]);
+      const sheet = dressedHero(c3Im, c3e, P.heroKey, P.gear ?? {}, c3e.zones);
+      const hp = c3e.hand[dir]?.[row] ?? [c3e.cw / 2, c3e.ch * 0.8];
+      const foot = c3e.zones.boots[1];
+      const hx = Hh.x - (c3e.cw * D3) / 2 + hp[0] * D3, hy = Hh.y - foot * D3 + hp[1] * D3;
+      const wk = P.weaponKind ?? "sword";
+      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1);
+      drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, Hh.x, Hh.y, D3, false);
+      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1);
+    },
+  });
+  const heroE = c3e && c3Im ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
   const heroIm = heroE ? tdImage(heroE.file) : null;
   if (heroE) ents.push({
     y: Hh.y + 0.5,
@@ -293,9 +315,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, W: WI, P, props, size, floor
       const sheet = dressedHero(heroIm, heroE, P.heroKey, P.gear ?? {});
       const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       const wk = P.weaponKind ?? "sword";
-      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x, Hh.y, dir, atk ? atkK : -1);
+      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x + HAND[dir].x, Hh.y + HAND[dir].y, dir, atk ? atkK : -1);
       drawCell(g, sheet, heroE, DIR_INDEX[dir], atk ? 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : 0, Hh.x, Hh.y, DOT, false);
-      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x, Hh.y, dir, atk ? atkK : -1);
+      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x + HAND[dir].x, Hh.y + HAND[dir].y, dir, atk ? atkK : -1);
       if (t - Hh.hurtT < 0.12) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; drawCell(g, sheet, heroE, DIR_INDEX[Hh.dir], 0, Hh.x, Hh.y, DOT, false); g.restore(); }
     },
   });
@@ -419,6 +441,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const focusText = useRef<HTMLElement>(null);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
   const idxRef = useRef<TdIndex | null>(null);
+  const c3Ref = useRef<Record<string, C3Entry> | null>(null);
   const worldRef = useRef<WorldIndex | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
@@ -436,7 +459,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
   }), []);
 
-  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); }, []);
+  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); }, []);
   // DEV 검사 훅 — scripts/verify-hunt-topdown.mjs 가 무리 · 스틱 · 자동 복귀 · 카메라를 읽는다
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __topdown?: Sim }).__topdown = simRef.current; }, []);
   useEffect(() => { simRef.current.lowFx = props.lowFx; }, [props.lowFx]);
@@ -523,11 +546,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       step(S, dt);
       const area = P.area ?? "meadow", sk = `${area}:${S.rect.x1}x${S.rect.y1}`;
       if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: scatterProps(area, S.rect) };
-      draw(cv, S, { idx: idxRef.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
+      draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y;
-      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round(H.x - cx - 27)}px, ${Math.round(H.y - cy - 54)}px, 0)`;
+      const tall = c3Ref.current?.[P.heroKey] ? 80 : 54;   // 3판 몸은 32칸 × 2 — 명패를 머리 위로
+      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round(H.x - cx - 27)}px, ${Math.round(H.y - cy - tall)}px, 0)`;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
         if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tg.x - cx - w / 2)}px,${Math.round(tg.y - cy - h + D * 2)}px,0);width:${w}px;height:${h}px;opacity:1`; }

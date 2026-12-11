@@ -21,6 +21,20 @@ export function loadWorldIndex(): Promise<WorldIndex | null> {
   return world;
 }
 
+/** 캐릭터 3판(scripts/retro/chars-v3.mjs) — 칸 48 · 몸 32, 무기 없이 손 점만. d = 배율, rows = [시작 줄, 칸 수](걷기 4 · 공격 3 · 대기 2 · 맞음 1),
+ *  zones = 부위 구간(투구 · 갑옷 · 신발, gearDress), hand = 방향 × 줄마다 손 점(칸 px). 없는 주인공(obsidian · ember)은 옛 topdown 시트로 */
+export type C3Entry = TdEntry & {
+  d: number;
+  rows: { walk: [number, number]; attack: [number, number]; idle: [number, number]; hurt: [number, number] };
+  zones: { head: [number, number]; armor: [number, number]; boots: [number, number] };
+  hand: Record<"down" | "up" | "left" | "right", [number, number][]>;
+};
+let chars3: Promise<{ heroes: Record<string, C3Entry> } | null> | null = null;
+export function loadChars3Index() {
+  if (!chars3) chars3 = fetch(skinPackDir("retro") + "chars3/index.json").then((r) => (r.ok ? r.json() as Promise<{ heroes: Record<string, C3Entry> }> : null)).catch(() => null);
+  return chars3;
+}
+
 const imgs = new Map<string, HTMLImageElement>();
 /** 다 받은 그림만 돌려준다(받는 중이면 null — 그 칸은 건너뛴다) */
 export function tdImage(file: string): HTMLImageElement | null {

@@ -42,8 +42,10 @@ function skin(d: Uint8ClampedArray, i: number) {
   return r > g && g > b && r > 150 && sv < 0.55 && r - g < 90;
 }
 
+/** 부위 구간(칸 위에서 잰 줄, [시작, 끝)) — 캐릭터 3판 index.json zones. 없으면 그림 상자 비율로 */
+export type DressZones = { head: [number, number]; armor: [number, number]; boots: [number, number] };
 /** 시트 한 칸을 칠한다. cw·ch = 칸 크기, (cx, cy) = 칸 왼쪽 위, side = 옆모습(왼쪽 · 오른쪽 칸) */
-function dressCell(p: Px, cx: number, cy: number, cw: number, ch: number, side: boolean, dress: Dress) {
+function dressCell(p: Px, cx: number, cy: number, cw: number, ch: number, side: boolean, dress: Dress, zones?: DressZones) {
   const { d, w } = p;
   const at = (x: number, y: number) => ((cy + y) * w + (cx + x)) * 4;
   const solid = (x: number, y: number) => x >= 0 && y >= 0 && x < cw && y < ch && d[at(x, y) + 3] > 40;
@@ -52,7 +54,8 @@ function dressCell(p: Px, cx: number, cy: number, cw: number, ch: number, side: 
   for (let y = 0; y < ch; y += 1) for (let x = 0; x < cw; x += 1) { const i = at(x, y); if (d[i + 3] > 40 && !isOL(d, i)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
   if (x1 < 0) return;
   const H = y1 - y0 + 1;
-  const helmY = y0 + Math.round(H * 0.32), armY0 = y0 + Math.round(H * 0.62), armY1 = y0 + Math.round(H * 0.88);
+  const helmY = zones ? zones.head[1] : y0 + Math.round(H * 0.32), armY0 = zones ? zones.armor[0] : y0 + Math.round(H * 0.62), armY1 = zones ? zones.armor[1] : y0 + Math.round(H * 0.88);
+  if (zones) y1 = Math.min(y1, zones.boots[1]);
   const paint = (x: number, y: number, piece: DressPiece) => {
     const i = at(x, y);
     if (d[i + 3] <= 40 || isOL(d, i) || skin(d, i)) return;
@@ -124,10 +127,10 @@ function dressCell(p: Px, cx: number, cy: number, cw: number, ch: number, side: 
 }
 
 /** 시트 전체 — cols 4(아래 · 위 · 왼쪽 · 오른쪽) × rows 5(걷기 4 + 공격) */
-export function dressSheet(src: Px, cw: number, ch: number, dress: Dress): Px {
+export function dressSheet(src: Px, cw: number, ch: number, dress: Dress, zones?: DressZones): Px {
   const out: Px = { d: new Uint8ClampedArray(src.d), w: src.w, h: src.h };
   const cols = Math.floor(src.w / cw), rows = Math.floor(src.h / ch);
-  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) dressCell(out, c * cw, r * ch, cw, ch, c >= 2, dress);
+  for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) dressCell(out, c * cw, r * ch, cw, ch, c >= 2, dress, zones);
   return out;
 }
 
