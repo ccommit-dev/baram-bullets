@@ -11,8 +11,8 @@ import {
   achievement, bossIntro, bowTwang, coin, coinBag, crit, deny, enemyDie, enemyHit, explosionRetro, gem, hop, kaChing, levelComplete, lockOpen, locked,
   lootRare, lose, magicMissile, pickupItem, portal, powerDown, powerupRetro, shootRetro, sparkle, spellCast, stab, summon, swing, swordHit, tap,
   unlock, victory, xpOrb, checkpoint,
-  swordDraw, ignite, fireball, explosionSmall, ice, glassBreak, whoosh, swipe, chargeUp, thunderCrack, stomp, rockCrumble, curse, implosion,
-  fallWhistle, explosionBig, zap, staticBurst, landHeavy, shockwave, slap, dash, toss,
+  swordDraw, swordClash, fireball, fireCrackle, wind, ice, glassBreak, whoosh, arrowHit, lightning, thunderCrack, stepHeavy, stomp, thud, whisper,
+  fallWhistle, explosionBig, debris, metalClang, staticBurst, hitHeavy, chainsRattle, punch, swipe, dash,
 } from "plinkfx/sounds";
 import { loadSoundEnabled, loadVolume } from "../game/sound";
 import { plinkPlay, plinkWarm, type PlinkOpt } from "./plink";
@@ -101,24 +101,24 @@ export function sfxWeapon(kind: "sword" | "spear" | "bow" | "staff"): void {
   else if (kind === "bow") snd(bowTwang, 0.068, { rate: jitter(0.04) });
   else snd(magicMissile, 0.037, { rate: jitter(0.04) });
 }
-/* ── 위에서 보는 사냥터(2026-12-11 나노바나나 시안 판 사운드) — 스킬은 갈래마다 두세 소리를 겹치고, 장비 파츠 타격에도 소리를 준다.
-   크기(G)는 50ms 창 RMS 로 맞췄다: 스킬 주음 = 치명타(crit 0.165)의 0.8, 파츠 = 무기 한 방(swing 0.039)의 0.8 */
+/* ── 위에서 보는 사냥터 소리(2026-12-11 초원 판 — 사용자: "징기즈칸 첨부 기준으로 나노바나나 시안 다시") — 스킬은 갈래마다 두세 소리를 겹치고, 장비 파츠 타격에도 소리를 준다.
+   초원 결: 검 = 곡도, 바람 = 말 위 활 연사, 흙 = 말발굽, 어둠 = 무당 북. 크기(G)는 50ms 창 RMS 로 맞췄다: 스킬 주음 = 치명타(crit 0.165)의 0.8, 파츠 = 무기 한 방(swing 0.039)의 0.8 */
 type Layer = [Sound, number, PlinkOpt?];
 const SKILL_SND: Record<string, Layer[]> = {
-  blade: [[swordDraw, 0.22], [swordHit, 0.15, { at: 0.12 }]],
-  fire: [[ignite, 0.18], [fireball, 0.25, { at: 0.08 }], [explosionSmall, 0.07, { at: 0.3 }]],
-  ice: [[ice, 0.27], [glassBreak, 0.16, { at: 0.15, rate: 1.1 }]],
-  wind: [[whoosh, 0.21, { rate: 1.1 }], [swipe, 0.21, { at: 0.1, rate: 1.2 }], [swipe, 0.16, { at: 0.2, rate: 1.35 }]],
-  light: [[chargeUp, 0.2, { rate: 1.3, cut: 0.4 }], [thunderCrack, 0.2, { at: 0.18 }]],
-  earth: [[stomp, 0.125], [rockCrumble, 0.2, { at: 0.1 }]],
-  void: [[curse, 0.26], [implosion, 0.09, { at: 0.15 }]],
-  meteor: [[fallWhistle, 0.18, { rate: 1.2, cut: 0.6 }], [explosionBig, 0.144, { at: 0.35 }]],
+  blade: [[swordDraw, 0.222], [swordClash, 0.146, { at: 0.1 }]],
+  fire: [[bowTwang, 0.145], [fireball, 0.249, { at: 0.06 }], [fireCrackle, 0.125, { at: 0.2, cut: 0.5 }]],
+  ice: [[wind, 0.169, { rate: 1.3, cut: 0.5 }], [ice, 0.27, { at: 0.05 }], [glassBreak, 0.183, { at: 0.18, rate: 1.1 }]],
+  wind: [[bowTwang, 0.182], [bowTwang, 0.145, { at: 0.08, rate: 1.12 }], [whoosh, 0.144, { at: 0.05, rate: 1.2 }], [arrowHit, 0.077, { at: 0.24 }]],
+  light: [[lightning, 0.24], [thunderCrack, 0.18, { at: 0.15 }]],
+  earth: [[stepHeavy, 0.113, { rate: 0.7 }], [stepHeavy, 0.113, { at: 0.09, rate: 0.75 }], [stepHeavy, 0.113, { at: 0.18, rate: 0.7 }], [stepHeavy, 0.113, { at: 0.27, rate: 0.75 }], [stomp, 0.125, { at: 0.34 }]],
+  void: [[thud, 0.133, { rate: 0.6 }], [whisper, 0.215, { at: 0.08, cut: 0.6 }], [thud, 0.12, { at: 0.24, rate: 0.6 }]],
+  meteor: [[fallWhistle, 0.258, { rate: 1.2, cut: 0.6 }], [explosionBig, 0.144, { at: 0.35 }], [debris, 0.071, { at: 0.45 }]],
 };
 const SKILL_GROUP: Record<string, string> = {
-  strike: "blade", pierce: "blade", bloodMoon: "blade", steel: "blade", focus: "blade",
+  strike: "blade", bloodMoon: "blade", steel: "blade",
   emberCut: "fire", clone: "fire", dragonBreath: "fire",
   frostEdge: "ice", tidalBurst: "ice", guardianSoul: "ice",
-  crit: "wind", galeChain: "wind", waterStep: "wind",
+  pierce: "wind", focus: "wind", crit: "wind", galeChain: "wind", waterStep: "earth",
   thunderLink: "light", warcry: "light",
   stoneGuard: "earth", elementalMastery: "earth",
   voidFinish: "void", meteor: "meteor",
@@ -129,11 +129,11 @@ export function sfxSkillCast(skill: string, el: string): void {
   for (const [s, g, o] of SKILL_SND[SKILL_GROUP[skill] ?? EL_GROUP[el] ?? "blade"]) snd(s, g, o);
 }
 const GEAR_SND: Record<string, Layer[]> = {
-  helmet: [[zap, 0.025], [staticBurst, 0.028, { at: 0.05, rate: 1.2 }]],
-  armor: [[landHeavy, 0.019], [shockwave, 0.012, { at: 0.05, cut: 0.6 }]],
-  gloves: [[slap, 0.033, { rate: 1.1 }], [swipe, 0.03, { at: 0.04, rate: 1.3 }]],
-  boots: [[dash, 0.026], [whoosh, 0.017, { at: 0.03, rate: 1.3 }]],
-  shoulder: [[toss, 0.029, { rate: 1.2 }], [stab, 0.018, { at: 0.1, rate: 1.3 }], [stab, 0.015, { at: 0.16, rate: 1.45 }]],
+  helmet: [[metalClang, 0.027, { rate: 1.3 }], [staticBurst, 0.034, { at: 0.05, rate: 1.2 }]],
+  armor: [[hitHeavy, 0.02], [chainsRattle, 0.045, { at: 0.05, cut: 0.4 }]],
+  gloves: [[punch, 0.017, { rate: 1.1 }], [swipe, 0.03, { at: 0.04, rate: 1.3 }]],
+  boots: [[stepHeavy, 0.023, { rate: 0.85 }], [stepHeavy, 0.021, { at: 0.08, rate: 0.9 }], [dash, 0.016, { at: 0.1 }]],
+  shoulder: [[bowTwang, 0.029, { rate: 1.3 }], [arrowHit, 0.013, { at: 0.12, rate: 1.2 }]],
 };
 let gearSndAt = 0;
 /** 장비 파츠 타격(위에서 보기) — 0.12초마다 오는 신호라 0.3초에 한 번만 */
