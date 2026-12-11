@@ -5,7 +5,10 @@
 //   2026-12-10 한 결로(사용자 "모두진행"): 모든 유물 그림은 긴 변 32점(40칸의 80%) 한 해상도 → 같은 4배. 받은 도트(27~34점)는 최근접으로 32점에 맞춘다
 //   (lanczos 는 방패 같은 면에 분홍 · 파랑 점이 끼어 버림), 우리 그림은 처음부터 32점에 맞춰 그린다. 둘 다 icon-style.mjs(공용 팔레트 · 외곽선 1점 · 오른쪽 아래 그림자)를 거친다.
 //   받은 그림이 재화 아이콘(icons-vendor ICON_VENDOR)과 같은 칸이면 안 된다 — 같은 그림이 유물이자 재화로 보인다.
+//   2026-12-11 사용자 "나노바나나2 · sprite-gen 으로 만든 유물 적용": vendor/nanobanana/relics/<id>.png(28종)가 있으면 그것이 먼저.
+//   Gemini 이미지 생성으로 그려 sprite-gen 방식(마젠타 바탕 → 덩어리 → 칸 대표색 → Resurrect 64 → icon-style)으로 이미 40칸에 맞춘 그림이라 4배만 한다.
 import sharp from "sharp";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { png as svgPng, relicSvg } from "./icons-chibi.mjs";
 import { alphaBox, styleRaw } from "./icon-style.mjs";
@@ -62,4 +65,7 @@ async function pixelize(id) {
   return fit(t.data, t.info.width, t.info.height, "lanczos3", 16);   // 둘레 반짝이 점은 지운다(빛은 화면 연출이 맡는다)
 }
 /** 유물 한 장(sharp) — 받은 그림이 있으면 그것, 없으면 우리 그림 도트화 */
-export const relicPixel = (id) => (RELIC_VENDOR[id] ? vendorIcon(RELIC_VENDOR[id]) : pixelize(id));
+const nbPath = (id) => fileURLToPath(new URL(`./vendor/nanobanana/relics/${id}.png`, import.meta.url));
+/** 나노바나나 유물 — 40 × 40 투명 칸 그대로 4배 */
+const nbIcon = async (id) => up(await sharp(nbPath(id)).ensureAlpha().raw().toBuffer());
+export const relicPixel = (id) => (existsSync(nbPath(id)) ? nbIcon(id) : RELIC_VENDOR[id] ? vendorIcon(RELIC_VENDOR[id]) : pixelize(id));
