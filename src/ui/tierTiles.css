@@ -69,3 +69,12 @@ html.skin-ui-dot :is(.codex-card-art, .ally-card) > .tt-stars {
 }
 html.skin-ui-dot .ally-card > .tt-stars { left: auto; right: 5px; top: 49px; }   /* 왼쪽 위는 출전 칩 · 오른쪽 위는 속성 · 왼쪽 아래는 Lv — 비는 오른쪽 아래(뾰족한 끝 위) */
 html.skin-ui-dot .ally-card.is-open > .tt-stars { display: none; }
+
+/* ── 작게 (2026-12-11, 사용자: "상점및 유물 아이콘 이미지가 너무 크고 … 크기 줄이고" · "도감에도 개수랑 아이콘 작게") ──
+   유물 그림 파일은 40점 × 4배(160px) — 40px 이면 점 하나 = 1 CSS px 라 고르게 찍힌다. 도감은 5열, 뽑기 결과도 같은 크기.
+   상점 상품 그림 46 → 34px. */
+html.skin-ui-dot .relic-codex .codex-tier-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+html.skin-ui-dot .relic-codex.codex-sections .codex-card .relic-gem > img { width: 40px !important; height: 40px !important; }
+html.skin-ui-dot .relic-codex .codex-card > b { font-size: 10px; line-height: 1.15; }
+html.skin-ui-dot .relic-draw-item .relic-gem > img { width: 40px !important; height: 40px !important; image-rendering: pixelated; }
+html.skin-ui-dot .hub-sheet .premium-product-card.pkg-row > .product-icon { width: 34px !important; height: 34px !important; flex: 0 0 34px !important; }
