@@ -15,7 +15,9 @@ import { characterPassiveTotals } from "../titans/characterKit";
  */
 export const POWER_UNIT = 100;
 
-/** 통합 전투력에서 탭 한 번을 초당 몇 번으로 셀까 — 균형 시뮬 · gold-pace 의 손 조작 가정(초당 4탭)과 같다 */
+/** 통합 전투력에서 탭 한 번을 초당 몇 번으로 셀까 — 균형 시뮬 · gold-pace 의 손 조작 가정(초당 4탭)과 같다.
+ * 탭 공격은 2026-12-11 에 뺐다(사용자: "탭 누르면 공격하는 기능 삭제"). 그래도 이 항(주인공 한 방의 바탕 — 스킬 · 무기 기술 · 화상이 여기에 배율을 곱한다)이
+ * 무기 · 대장간 · 세트 성장을 전투력에 보이게 하는 유일한 항이라 무게는 그대로 둔다. 실측: 탭 + 무기 기술 몫은 동료 없는 3층 약 10%, 동료 넷 8층부터 1% 아래 */
 export const POWER_TAPS_PER_SEC = 4;
 
 export type PowerParts = { tap: number; allies: number; base: number; total: number };

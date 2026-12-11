@@ -44,7 +44,7 @@ ok("전장 몸집 등급 배율: 초월 1.2 · 신화 1.12 · 전설 1.05 · 영
 ok("전장 몸집 = 등급 × 역할", Object.values(scale).every((v) => Math.abs(v.scale - v.rar * v.role) < 0.002), JSON.stringify(scale));
 let shot = false;
 for (let i = 0; i < 120; i += 1) {
-  await page.keyboard.press("Space"); await sleep(200);
+  await sleep(200);
   if (!shot && (await page.$(".ally-cutin"))) { await sleep(180); await page.screenshot({ path: "art-gen/out/desire-cutin.png" }); shot = true; }
 }
 const seen = await page.evaluate(() => ({ ult: window.__ultN, cut: window.__cutSeen, log: window.__allyCutLog ?? [] }));

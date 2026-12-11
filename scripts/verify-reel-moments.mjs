@@ -27,7 +27,6 @@ const seed = async ({ progress = {}, titans = {}, golden = false } = {}) => {
   for (let i = 0; i < 3; i += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); }); await sleep(200); }
 };
 const waitFor = async (fn, ms = 15000, arg) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = await page.evaluate(fn, arg); if (v) return v; await sleep(70); } return null; };
-const monsterTap = async () => { const p = await page.evaluate(() => { const r = document.querySelector(".titans-monster")?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }); if (p) await page.touchscreen.tap(p.x, p.y); };
 
 // 도망 — 못 잡는 층, 탭 없이
 await seed({ golden: true, titans: { stage: 30, bestStage: 40, heroes: { mia: 1 } } });
@@ -47,20 +46,21 @@ await seed({ golden: true, titans: { stage: 3, bestStage: 40, heroes: { mia: 1 }
 await waitFor(() => !!document.querySelector(".golden-rush"));
 await page.evaluate(() => { window.__huntForceGolden = false; });
 let hits = 0, stamp = null;
-for (let i = 0; i < 60 && !stamp; i += 1) { await monsterTap(); await sleep(45); const s = await page.evaluate(() => ({ hits: Number(document.querySelector(".golden-rush")?.dataset.hits ?? 0), stamp: document.querySelector(".hunt-stamp.tone-gold")?.textContent ?? null })); hits = Math.max(hits, s.hits); stamp = s.stamp; }
-ok("탭하면 연타 수가 오른다", hits >= 1, `${hits}연타`);
+// 탭 공격은 2026-12-11 에 뺐다(사용자: "탭 누르면 공격하는 기능 삭제") — 연타는 주인공 자동 공격이 센다
+for (let i = 0; i < 160 && !stamp; i += 1) { await sleep(60); const s = await page.evaluate(() => ({ hits: Number(document.querySelector(".golden-rush")?.dataset.hits ?? 0), stamp: document.querySelector(".hunt-stamp.tone-gold")?.textContent ?? null })); hits = Math.max(hits, s.hits); stamp = s.stamp; }
+ok("주인공 자동 공격마다 연타 수가 오른다", hits >= 1, `${hits}연타`);
 ok("잡으면 골드 ×10! 글자", !!stamp && /골드 ×10!/.test(stamp), String(stamp));
 if (OUT) await page.screenshot({ path: `${OUT}/golden-kill.png` });
 await waitFor(() => !document.querySelector(".golden-rush"), 3000);
 
-// 무기 기술 칸 — 검 6탭
+// 무기 기술 칸 — 검 6번째 자동 공격
 await seed({ titans: { stage: 30, bestStage: 40 } });
 await waitFor(() => document.querySelector(".titans-field")?.className.includes("phase-combat") && !!document.querySelector(".titans-monster"));
-await sleep(1500);
-ok("처음엔 기술 칸이 없다", await page.evaluate(() => !document.querySelector(".tech-gauge")));
+// 검사를 심는 사이에도 자동 공격이 칸을 채운다 — 한 바퀴(5 → 1 빛남 → 기술 뒤 사라짐 → 다시 5)를 통째로 본다
 const lefts = [];
-for (let i = 0; i < 6; i += 1) { await monsterTap(); await sleep(120); lefts.push(await page.evaluate(() => { const g = document.querySelector(".tech-gauge"); return g ? { left: Number(g.dataset.left), ready: g.classList.contains("is-ready"), on: g.querySelectorAll("i.on").length } : null; })); if (OUT && i === 4) await page.screenshot({ path: `${OUT}/tech.png` }); }
-ok("탭마다 칸이 차고 마지막에 빛난다 · 기술 뒤 비워진다", lefts[0]?.left === 5 && lefts[4]?.left === 1 && lefts[4]?.ready && lefts[4]?.on === 5 && lefts[5] === null, JSON.stringify(lefts));
+{ let prev; const t0 = Date.now(); while (Date.now() - t0 < 25000 && lefts.length < 14) { await sleep(50); const v = await page.evaluate(() => { const g = document.querySelector(".tech-gauge"); return g ? { left: Number(g.dataset.left), ready: g.classList.contains("is-ready"), on: g.querySelectorAll("i.on").length } : null; }); const k = JSON.stringify(v); if (k === prev || (v === null && lefts.length === 0)) continue; prev = k; lefts.push(v); if (OUT && v?.ready) await page.screenshot({ path: `${OUT}/tech.png` }); } }
+const cycle = lefts.findIndex((v, k) => v?.left === 5 && [4, 3, 2, 1].every((n, d) => lefts[k + 1 + d]?.left === n) && lefts[k + 4]?.ready && lefts[k + 4]?.on === 5 && lefts[k + 5] === null && lefts[k + 6]?.left === 5);
+ok("자동 공격마다 칸이 차고 마지막에 빛난다 · 기술 뒤 비워지고 다시 찬다", cycle >= 0, JSON.stringify(lefts));
 const gaugeBox = await page.evaluate(() => { const r = () => [...document.querySelectorAll(".titans-field button")].filter((b) => /AUTO|×2/.test(b.textContent)).map((b) => b.getBoundingClientRect()); return r().map((b) => Math.round(b.top)); });
 void gaugeBox;
 

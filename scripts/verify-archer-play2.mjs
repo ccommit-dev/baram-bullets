@@ -152,20 +152,20 @@ await sleep(1500);
 p = await prog(); const tr = await tit();
 ok("사냥터로 돌아오자 자동 환생: 2회 · 벽 기록 비움 · 결정 +26(층 16 + 열쇠 10) · 1층 · 출발 골드 · 도토리 유지", pops.some((t) => /자동 환생/.test(t)) && p.rebirthCount === 2 && (p.wallAreas ?? []).length === 0 && p.inheritanceCrystals === 26 && tr.stage <= 2 && tr.gold >= 700 /* 골드 곡선 2판(2026-11-18) 뒤 30층 출발 골드 719 (1판 1,726 · 옛 단위 5,992) */ && tr.acorns?.allyAmmo?.mia === 4, `${pops.filter((t) => /환생/.test(t)).join(" | ")} · 환생 ${p.rebirthCount} · 결정 ${p.inheritanceCrystals} · ${tr.stage}층 · 골드 ${tr.gold} · 도토리 ${JSON.stringify(tr.acorns?.allyAmmo)}`);
 const killsBefore = (await tit()).totalKills ?? 0;
-for (let i = 0; i < 60; i += 1) { await page.keyboard.press("Space"); await sleep(120); }
+for (let i = 0; i < 60; i += 1) { await sleep(120); }
 ok("자동 환생 뒤 사냥이 다시 돈다(1층 몬스터를 다시 잡는다)", ((await tit()).totalKills ?? 0) > killsBefore, `${killsBefore} → ${(await tit()).totalKills}`);
 await sleep(3000);
 ok("환생은 한 번만(되풀이 없음)", (await prog()).rebirthCount === 2);
 
 // ── 7''. 자동 환생 — 전투 도중 벽(같은 지역 대장 2연속 실패) → 바로 환생 (2026-10-23) ──
-// 동료 없이 주인공(무기 Lv0)만: 3층 일반 몬스터는 탭으로 잡히고 대장(×11)은 30초 안에 못 잡는다
+// 동료 없이 주인공(무기 Lv0)만: 3층 일반 몬스터는 자동 공격 · 스킬로 잡히고(2026-12-11 탭 공격 삭제) 대장(×11)은 30초 안에 못 잡는다
 await seed(baseProgress({ rebirthCount: 1, wallAreas: [], autoRebirth: true, titanBestStage: 12, inheritanceCrystals: 0, partyIds: [] }), { gold: 0, stage: 3, bestStage: 12, totalKills: 400, heroes: {}, lastActiveAt: now });
 await closeModals(); await sleep(500);
-const tapUntilBoss = async () => { for (let i = 0; i < 900 && !(await page.$(".titans-boss-challenge")); i += 1) { await page.keyboard.press("Space"); await sleep(70); } return !!(await page.$(".titans-boss-challenge")); };
+const tapUntilBoss = async () => { for (let i = 0; i < 900 && !(await page.$(".titans-boss-challenge")); i += 1) { await sleep(70); } return !!(await page.$(".titans-boss-challenge")); };
 const bossFail = async () => {
   const ready = await tapUntilBoss();
   await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
-  await sleep(34000);   // 탭하지 않고 제한시간(30초)을 넘긴다
+  await sleep(34000);   // 제한시간(30초)을 넘긴다
   await page.evaluate(() => [...document.querySelectorAll(".moment-offer button")].find((b) => /괜찮아요|나중에/.test(b.textContent))?.click());
   return ready;
 };

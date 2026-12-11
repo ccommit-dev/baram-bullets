@@ -314,7 +314,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     return () => ro.disconnect();
   }, []);
 
-  // 손가락 — 전장 어디든 닿은 자리에 스틱(단추 · 메뉴 위는 빼고). 탭 공격은 TitansGame 의 onPointerDown 이 그대로 낸다
+  // 손가락 — 전장 어디든 닿은 자리에 스틱(단추 · 메뉴 위는 빼고). 누르기만 해서는 공격하지 않는다(2026-12-11 탭 공격 삭제)
   useEffect(() => {
     const el = props.fieldRef.current;
     if (!el) return;

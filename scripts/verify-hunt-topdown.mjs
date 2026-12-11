@@ -4,7 +4,7 @@
  * 자동 브라우저는 옆 보기가 기본(titans/topdown/view.ts)이라 다른 사냥터 검사는 예전 대열 그대로 돈다 — 이 검사만 localStorage hunt-view=top 으로 켠다.
  * ① 옆 보기 기본 · 켜면 캔버스 · 옛 배우는 자리만 지키고 숨김 · 명패 · 대상 이름은 앵커로
  * ② 무리가 사방(3면 이상)에서 · 처치 칸이면 무리가 다 쓰러진다 · 맞은 숫자가 캔버스에
- * ③ 스틱: 닿은 자리에 생김 · 반지름 밖으로 끌면 받침이 따라옴 · 주인공이 그쪽으로 · 상하좌우 걷기 칸 · 탭 공격은 그대로
+ * ③ 스틱: 닿은 자리에 생김 · 반지름 밖으로 끌면 받침이 따라옴 · 주인공이 그쪽으로 · 상하좌우 걷기 칸 · 눌러도 공격하지 않는다(2026-12-11 탭 공격 삭제)
  * ④ 손 떼고 5초 뒤 자동 · 집중은 스틱으로 움직인 시간만(탭 연타로는 0)
  * ⑤ 대장 · 설정 단추로 옆 보기 되돌리기 · 페이지 오류 없음
  */
@@ -117,18 +117,21 @@ let back = null; while (Date.now() - upAt < 7000) { back = await sim(); if (!bac
 const backMs = Date.now() - upAt;
 ok("손 떼고 5초 뒤 자동으로 돌아간다", mid.manual && !back.manual && backMs >= 4800 && backMs <= 6200, `${(backMs / 1000).toFixed(1)}초`);
 
-// ── ④ 탭은 공격 · 집중은 안 채움 ──
+// ── ④ 누르기는 공격이 아니다(사용자: "탭 누르면 공격하는 기능 삭제") · 집중도 안 채움 ──
 await skipPick();
 let fz = await sim(); for (let i = 0; i < 40 && fz.focus > 0; i += 1) { await sleep(200); fz = await sim(); }
-// 탭 = 공격(doTap)은 전투 칸 · 대열이 다 들어온 뒤만 센다. 강한 동료가 1초 안에 잡아 그 틈이 짧다 — 전투 칸일 때만 누르고 탭 숫자(.titans-float.src-tap, 위에서 보기에선 숨김)가 생기는지 본다
+// 전투 칸에서만 누른다 — 예전엔 여기서 탭 피해 숫자(.titans-float.src-tap)가 떴다. 저장의 탭 수(totalTaps)도 그대로여야 한다
+const taps0 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
 let tapHit = 0, taps = 0; const tapT0 = Date.now();
-while (Date.now() - tapT0 < 10000 && !tapHit) {
+while (Date.now() - tapT0 < 9000 && taps < 12) {
   const inCombat = await page.evaluate(() => document.querySelector(".titans-field")?.className.includes("phase-combat"));
-  if (inCombat) { await page.touchscreen.tap(sx + (taps % 3) * 20, sy - 40); taps += 1; tapHit = await page.evaluate(() => document.querySelectorAll(".titans-float.src-tap").length); }
+  if (inCombat) { await page.touchscreen.tap(sx + (taps % 3) * 20, sy - 40); taps += 1; tapHit = Math.max(tapHit, await page.evaluate(() => document.querySelectorAll(".titans-float.src-tap").length)); }
   await sleep(90);
 }
+await sleep(1200);
+const taps1 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
 const afterTaps = await sim();
-ok("탭은 그대로 공격이다(탭 피해 숫자)", tapHit > 0, `탭 ${taps}번`);
+ok("전장을 눌러도 공격하지 않는다(탭 피해 숫자 0 · 탭 수 그대로)", taps >= 3 && tapHit === 0 && taps1 === taps0, `탭 ${taps}번 · 숫자 ${tapHit} · 탭 수 ${taps0}→${taps1}`);
 ok("탭만으로는 집중이 차지 않는다", fz.focus === 0 && afterTaps.focus === 0, `${fz.focus} → ${afterTaps.focus}`);
 
 // ── ⑤ 대장 ──

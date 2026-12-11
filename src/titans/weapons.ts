@@ -35,13 +35,13 @@ export const WEAPON_EFFECTS: Record<WeaponKind, WeaponEffects> = {
   staff: { ...BASE, tapMul: 0.9, skillCdMul: 0.85, skillDmgMul: 1.2 },
 };
 
-/** 무기 기술 — every 번째 탭마다 탭 기본 피해 × mul (창은 대장에게 bossMul) */
+/** 무기 기술 — 주인공 자동 공격 every 번째마다 탭 기본 피해 × mul (창은 대장에게 bossMul). 2026-12-11 탭 공격을 빼기 전엔 탭이 셌다 */
 export type WeaponTech = { name: string; every: number; mul: number; bossMul?: number; fx: "slash" | "arrow" | "bolt"; desc: string };
 export const WEAPON_TECH: Record<WeaponKind, WeaponTech> = {
-  sword: { name: "연속 베기", every: 6, mul: 2.5, fx: "slash", desc: "6탭마다 두 번 베기 ×2.5" },
-  spear: { name: "관통 찌르기", every: 8, mul: 2, bossMul: 4, fx: "slash", desc: "8탭마다 꿰뚫기 ×2 · 대장 ×4" },
-  bow: { name: "연사", every: 4, mul: 2.2, fx: "arrow", desc: "4탭마다 화살 연사 ×2.2" },   // 5탭 ×1.8 → 4탭 ×2.2 (2026-10-27 감사)
-  staff: { name: "마력 폭발", every: 8, mul: 3, fx: "bolt", desc: "8탭마다 마력 폭발 ×3" },
+  sword: { name: "연속 베기", every: 6, mul: 2.5, fx: "slash", desc: "공격 6번마다 두 번 베기 ×2.5" },
+  spear: { name: "관통 찌르기", every: 8, mul: 2, bossMul: 4, fx: "slash", desc: "공격 8번마다 꿰뚫기 ×2 · 대장 ×4" },
+  bow: { name: "연사", every: 4, mul: 2.2, fx: "arrow", desc: "공격 4번마다 화살 연사 ×2.2" },   // 5탭 ×1.8 → 4탭 ×2.2 (2026-10-27 감사)
+  staff: { name: "마력 폭발", every: 8, mul: 3, fx: "bolt", desc: "공격 8번마다 마력 폭발 ×3" },
 };
 
 /** 한 줄 능력치 문구 */

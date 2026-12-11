@@ -32,22 +32,18 @@ const now = Date.now();
 await seed({ version: 5, onboardingStep: 0, idleClaimedAt: now, updatedAt: now }, { stage: 1, bestStage: 1, gold: 0, heroes: {}, totalTaps: 0, lastActiveAt: now });
 await closeModal();
 let r = await page.evaluate(() => ({ coach: document.querySelector(".coach-bubble")?.textContent?.trim(), locked: document.querySelectorAll(".tab-locked").length }));
-ok("#1 신규 코치 1단계(탭 유도)", /탭/.test(r.coach ?? ""), r.coach);
-// 초반 곡선 완화로 Stage 1 몬스터가 탭 2~3회에 죽는다 — 같은 틱의 연타는 스테이지 전환 중 버려지므로 실제 손가락처럼 간격을 둔다
+// 2026-12-11 탭 공격 삭제(사용자: "탭 누르면 공격하는 기능 삭제") — 코치 첫 단계가 곧 무기 훈련이다(동료 탭은 사냥터 3층 칸이라 그다음)
+ok("#1 신규 코치 1단계 = 무기 훈련 유도(탭 유도 단계 없음 · 동료는 3층 칸)", /훈련/.test(r.coach ?? "") && !/탭해서/.test(r.coach ?? ""), r.coach);
+// 예전 #2(탭 피해 숫자 src-tap)를 뒤집었다 — 전장을 눌러도 공격하지 않고 저장의 탭 수도 그대로
 const tapFloats = new Set();
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 12; i++) {
   await page.evaluate(() => { document.querySelector(".titans-field")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: 200, clientY: 400 })); });
   await sleep(120);
-  // 피해 숫자는 짧게 떠 있으므로 탭 직후에 채집한다
   (await page.evaluate(() => [...document.querySelectorAll(".titans-float")].map((f) => f.className))).forEach((c) => tapFloats.add(c));
   await sleep(200);
-  if (i >= 6 && /훈련/.test(await page.evaluate(() => document.querySelector(".coach-bubble")?.textContent ?? ""))) break;
 }
-await sleep(600);
-r = await page.evaluate(() => ({ coach: document.querySelector(".coach-bubble")?.textContent?.trim() }));
-// 2026-11-16 해금 계단 순서 — 동료 탭은 사냥터 3층 칸이라 탭 다음은 늘 열린 무기 훈련, 미아 소환은 동료가 열린 뒤
-ok("#1 신규 코치 2단계(무기 훈련 유도 — 동료는 3층 칸)", /훈련/.test(r.coach ?? ""), r.coach);
-ok("#2 탭 피해 숫자 src-tap", [...tapFloats].some((c) => c.includes("src-tap")), [...tapFloats].slice(0, 2).join(" | "));
+const taps = await page.evaluate(() => { for (let k = 0; k < localStorage.length; k += 1) { const key = localStorage.key(k); if (key?.startsWith("dodgebullets:titans:")) return JSON.parse(localStorage.getItem(key) || "{}").totalTaps ?? 0; } return -1; });
+ok("#2 전장을 눌러도 탭 피해 숫자(src-tap)가 없다 · 탭 수 그대로", ![...tapFloats].some((c) => c.includes("src-tap")) && taps === 0, `탭 수 ${taps} · ${[...tapFloats].slice(0, 2).join(" | ")}`);
 
 // ── B. 기존 유저(step4, 출석 0, Lv 5) + 방치 3h ──
 await seed(

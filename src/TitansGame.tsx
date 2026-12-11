@@ -742,9 +742,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 몬스터 번쩍임 간격 · 히트스톱 간격 — 동료 넷이 연타해도 몬스터가 늘 보이게 */
   const lastFlashRef = useRef(0);
   const hitStopAtRef = useRef({ big: 0, small: 0 });
-  /** 탭 연타 (2026-12-07, 사용자: "사냥터 재미가 없다") — 1.5초 안에 이어 치면 오르고, 10연타마다 확정 치명 + 큰 멈춤. 손으로 두드리는 맛 */
-  const tapComboRef = useRef({ n: 0, last: 0, hide: 0 });
-  const [tapCombo, setTapCombo] = useState({ n: 0, burst: 0 });
   /** 타격음 간격 — 동료 넷 연타가 소리를 덮지 않게 평타 70ms · 탄 110ms (2026-10-21) */
   const sfxAtRef = useRef({ hit: 0, shoot: 0 });
   /** 주인공 무기 소리 간격(2026-10-28) — 탭 연타가 소리를 덮지 않게 120ms */
@@ -2416,38 +2413,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return { dmg: base * hm.tapMul * clone * (crit ? 3.2 * hm.critDmgMul : 1), crit, base: base * hm.tapMul };
   }, [tapBaseNow]);
 
-  const doTap = useCallback(
-    (clientX?: number, clientY?: number) => {
-      if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
-      const tc = tapComboRef.current, tnow = performance.now();
-      tc.n = tnow - tc.last <= 1500 ? tc.n + 1 : 1;   // 몬스터가 쓰러지고 다음이 오는 사이(≈1.2초)에도 이어지게
-      tc.last = tnow;
-      const burst = tc.n % 10 === 0;
-      const { dmg, crit } = computeTapHit(burst);
-      setTapCombo((c) => ({ n: tc.n, burst: burst ? c.burst + 1 : c.burst }));
-      window.clearTimeout(tc.hide);
-      tc.hide = window.setTimeout(() => setTapCombo((c) => ({ ...c, n: 0 })), 1600);
-      if (burst) hitStop(90, 0);
-      playAttackAnim();
-      const fly = heroAttackFx(0.08);   // 무기마다 다른 한 방(2026-10-28)
-      setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
-      applyDamage(dmg, crit, { clientX, clientY, fromAlly: "tap", source: "tap", fxDelayMs: fly });
-      if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
-      // 무기 기술 (2026-10-27, titans/weapons.ts) — 무기마다 N 번째 탭에 이름 있는 한 방
-      const tech = WEAPON_TECH[weaponKindRef.current];
-      weaponTechRef.current += 1;
-      if (weaponTechRef.current >= tech.every) {
-        weaponTechRef.current = 0;
-        const mul = bossRef.current && tech.bossMul ? tech.bossMul : tech.mul;
-        if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
-        else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-        applyDamage(computeTapHit().base * mul, true, { source: "hero", label: tech.name, delayMs: 120 });
-      }
-      setTechCount(weaponTechRef.current);
-    },
-    [applyDamage, computeTapHit],
-  );
-
   // Player/ally auto attacks + boss timer. Damage lands with each visible attack.
   useEffect(() => {
     if (!ready) return;
@@ -2554,6 +2519,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
           applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank), false, { fromAlly: "tap", source: "hero", fxDelayMs: fly });
+          // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
+          if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
+          const tech = WEAPON_TECH[weaponKindRef.current];
+          weaponTechRef.current += 1;
+          if (weaponTechRef.current >= tech.every) {
+            weaponTechRef.current = 0;
+            const mul = bossRef.current && tech.bossMul ? tech.bossMul : tech.mul;
+            if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
+            else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
+            applyDamage(computeTapHit().base * mul, true, { source: "hero", label: tech.name, delayMs: 120 });
+          }
+          setTechCount(weaponTechRef.current);
         }
       } else {
         autoAttackAcc.current = 0;
@@ -2700,7 +2677,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       });
     }, 100);
     return () => window.clearInterval(id);
-  }, [ready, applyDamage, spawn, userHash]);
+  }, [ready, applyDamage, computeTapHit, spawn, userHash]);
 
   // 몬스터 기질 (2026-10-16, 사용자: "몬스터도 너무 가만히 있어 — 공격·피격 등 스테이지마다 랜덤성 요소로 긴장감") — 스테이지마다 정해진다
   const temper = useMemo(() => monsterTemper(save.stage, boss), [save.stage, boss]);
@@ -2786,19 +2763,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 상태는 남겨 둔다 — 인라인 translate 가 idle.css 의 지상 띠 올림(−52px)을 덮어 온 몬스터 높이를 그대로 두려고
     setMonsterDrift({ x: 0, y: 0 });
   }, [battlePhase, formationReady, ready, temper]);
-
-  useEffect(() => {
-    if (!ready) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return;
-      if (e.code === "Space" || e.code.startsWith("Key") || e.code.startsWith("Digit")) {
-        e.preventDefault();
-        doTap();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [ready, doTap]);
 
   const trainEquipment = async (slot: "weapon" | "shoulder" | GearPart) => {
     if (slot !== "weapon" && slot !== "shoulder") {
@@ -4543,15 +4507,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash(`추천 편성 적용 — ${pick.length}명 출전`);
   };
 
-  // 첫 60초 코치 (점검표 #1) — 신규(step 0)에게 공격→소환→훈련 순으로 한 번에 하나만 보여준다
+  // 첫 60초 코치 (점검표 #1) — 신규(step 0)에게 훈련→소환 순으로 한 번에 하나만 보여준다(탭 공격 단계는 2026-12-11 탭 공격과 함께 뺐다)
   const coach = useMemo(() => {
     if (character.onboardingStep > 0) return null;
-    if (save.totalTaps < 3) return { id: "tap", text: "몬스터를 탭해서 공격해 보세요", target: "field" as const };
     // 해금 계단과 같은 순서(2026-11-16) — 동료 탭은 사냥터 3층 칸이라 1층 새 계정에 "동료 탭에서 소환" 을 먼저 띄우면 잠긴 탭을 가리켰다. 늘 열린 무기 훈련 먼저
-    if (save.equipmentTraining.weaponMastery < 2) return { id: "train", text: "장비 성장에서 무기를 훈련하면 탭 공격력이 오릅니다", target: "sword" as const };
+    if (save.equipmentTraining.weaponMastery < 2) return { id: "train", text: "장비 성장에서 무기를 훈련하면 공격력이 오릅니다", target: "sword" as const };
     if (save.heroes.mia <= 0 && ladderOpen("allies", huntBest)) return { id: "summon", text: "동료 탭에서 스카우트 미아를 소환하세요", target: "heroes" as const };
     return null;
-  }, [character.onboardingStep, save.totalTaps, save.heroes.mia, save.equipmentTraining.weaponMastery, huntBest]);
+  }, [character.onboardingStep, save.heroes.mia, save.equipmentTraining.weaponMastery, huntBest]);
 
   const pad = {
     paddingTop: Math.max(12, insets.top),
@@ -4778,13 +4741,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           "--fk": encounterMotion.wide ? "1" : "0.65",   // 낮은 전장 대열 세로 간격(anim-plus.css) — 0.8 은 개인 간격 최대 · 오른쪽 5% 에서 뒷줄 발이 풀밭 선 2px 아래뿐(360×640)
           "--lane-rn": String(encounterMotion.laneR),
         } as CSSProperties}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          if (battlePhase === "combat") doTap(e.clientX, e.clientY);
-        }}
       >
-        {/* 탭 연타 (2026-12-07) — 3연타부터 보이고, 10연타마다 터진다. 1.6초 손을 떼면 사라진다 */}
-        {tapCombo.n >= 3 && <b key={`tc-${tapCombo.n}`} className={`hunt-tap-combo ${tapCombo.n % 10 === 0 ? "is-burst" : ""}`} data-tap-combo={tapCombo.n}>{tapCombo.n} 연타{tapCombo.n % 10 === 0 ? " · 치명!" : ""}</b>}
         <div className="titans-background" aria-hidden="true" />
         {tierFx && !lowFxRef.current && (
           <i key={tierFx.seq} className={`skill-tier-fx tier-${tierFx.tier}`} data-tier={tierFx.tier} aria-hidden="true" style={{ "--fx-x": `${tierFx.x}%`, "--fx-y": `${tierFx.y}%` } as CSSProperties}>
@@ -6936,7 +6893,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </div>
       )}
 
-      {coach && (coach.target !== "field" || tab === "sword") && (
+      {coach && (
         <button
           type="button"
           className={`coach-bubble coach-${coach.target}`}
@@ -6952,7 +6909,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             };
             if (coach.target === "heroes") { if (tab !== "heroes") setTab("heroes"); else pulse('[data-ally="mia"] .ally-card-actions button'); }
             if (coach.target === "sword") { if (tab !== "sword") setTab("sword"); else pulse(".equipment-training-card button"); }
-            if (coach.target === "field") { fieldRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }); flash("몬스터를 탭하면 공격합니다"); }
           }}
         >
           <img className="coach-hand" src={assetUrl("ui/content-icons/ui-pointer.png")} alt="" aria-hidden="true" />
