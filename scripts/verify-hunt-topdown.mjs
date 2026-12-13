@@ -101,8 +101,14 @@ const GEAR_FX = ["spark", "dust", "claw", "smoke"].filter((f) => fxSeen.has(f)).
 ok("동료 공격 신호가 장비 파츠 타격으로 그려진다(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
 ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그림)", fxSeen.has("circle") && ["big-blade", "cutx-blade", "shield", "rockspike", "rock", "explosion", "boost"].some((f) => fxSeen.has(f)), [...fxSeen].join(","));
 ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);
-const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); if (!c) return null; const r = c.getBoundingClientRect(), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let y = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 0xff && d[i + 1] === 0xd3 && d[i + 2] === 0x4d) y += 1; return { w: r.width, h: r.height, vis: getComputedStyle(c).visibility, hero: y }; });
-ok("오른쪽 위 작은 지도에 주인공 점이 있다", !!mini && mini.w > 40 && mini.vis === "visible" && mini.hero > 0, JSON.stringify(mini));
+const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); return c ? getComputedStyle(c).display : "missing"; });
+ok("세로 전장의 중복 미니맵은 숨긴다", mini === "none", mini);
+const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"); return { hidden: tabs && getComputedStyle(tabs).display === "none", button: !!button }; });
+ok("성장 탭은 접고 하단 메뉴에 통합한다", nav.hidden && nav.button, JSON.stringify(nav));
+await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(500);
+const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded") }));
+ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true", JSON.stringify(open));
+await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(300);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 
 // ── ③ 스틱 ──
