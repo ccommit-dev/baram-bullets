@@ -27,8 +27,8 @@ const seed = async (view) => {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"],
       ownedGear: ["sword-helmet", "sword-armor", "staff-gloves", "bow-boots", "spear-shoulder"], equippedGear: { helmet: "sword-helmet", armor: "sword-armor", gloves: "staff-gloves", boots: "bow-boots", shoulder: "spear-shoulder" }, gearTiers: { "sword-helmet": "SSR", "sword-armor": "UR", "spear-shoulder": "SR" } }),
     // 스킬은 자동 시전 — 2판 스킬 순서표 연출을 본다
-    [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 6, bestStage: 8, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now,
-      skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10, autoCast: true } }),
+    [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 6, bestStage: 8, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
+      skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10 } }),
     "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
     "hunt-view": view,
