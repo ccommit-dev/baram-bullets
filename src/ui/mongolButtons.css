@@ -1,0 +1,37 @@
+/* Gold and navy frames, inspired by the supplied pixel UI reference.
+   Insets preserve the existing button dimensions and touch targets. */
+html body #root .titans-bottom-nav > button.on,
+html body #root .titans-growth-tabs > button.on {
+  color: #fff3ce !important;
+  border-color: transparent !important;
+  border-radius: 4px !important;
+  background: linear-gradient(#476987 0 35%, #1b294c 36% 100%) !important;
+  box-shadow: inset 0 0 0 2px #241a18, inset 0 0 0 4px #e4b657, inset 0 0 0 6px #182642 !important;
+  text-shadow: 0 1px 2px #081022 !important;
+}
+html body #root .titans-bottom-nav > button.on span { color: #fff3ce !important; }
+html body #root .titans-growth-tabs > button:not(.on):not(.growth-drawer-close) {
+  color: #fff !important;
+  border-color: transparent !important;
+  border-radius: 4px !important;
+  background: linear-gradient(#3a5d80 0 35%, #192749 36% 100%) !important;
+  box-shadow: inset 0 0 0 2px #172039, inset 0 0 0 4px #6886a4 !important;
+  text-shadow: 0 1px 2px #081022 !important;
+}
+
+/* The supplied sheet contains the six menu illustrations. Only the artwork
+   inside each tile is shown; the English labels remain outside the crop. */
+html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop, .content-icon-forge, .nav-character-icon) {
+  width: 28px !important;
+  height: 24px !important;
+  background-image: url('./mongol-reference-sheet.png') !important;
+  background-repeat: no-repeat !important;
+  background-size: 704px 384px !important;
+  image-rendering: pixelated;
+}
+html body #root .titans-bottom-nav .content-icon-hunt { background-position: -25px -169px !important; }
+html body #root .titans-bottom-nav .content-icon-event { background-position: -69px -169px !important; }
+html body #root .titans-bottom-nav .content-icon-ally { background-position: -25px -213px !important; }
+html body #root .titans-bottom-nav .content-icon-shop { background-position: -69px -213px !important; }
+html body #root .titans-bottom-nav .content-icon-forge { background-position: -25px -304px !important; }
+html body #root .titans-bottom-nav .nav-character-icon { background-position: -113px -169px !important; }
