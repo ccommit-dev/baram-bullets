@@ -129,9 +129,10 @@ await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav > bu
 await sleep(400);
 const sheetNav = await page.evaluate(() => {
   const nav = document.querySelector(".titans-bottom-nav"), title = document.querySelector(".hub-sheet-title")?.textContent?.trim() ?? "";
-  return { h: Math.round(nav?.getBoundingClientRect().height ?? 0), title };
+  const sheet = document.querySelector(".hub-sheet")?.getBoundingClientRect(), head = document.querySelector(".titans-header")?.getBoundingClientRect();
+  return { h: Math.round(nav?.getBoundingClientRect().height ?? 0), title, headTop: Math.round(head?.top ?? -1), sheetLeft: Math.round(sheet?.left ?? -1), sheetW: Math.round(sheet?.width ?? 0), vw: window.innerWidth };
 });
-ok("관리 탭에서도 하단 메뉴는 1줄 · 캐릭터 제목 표시", sheetNav.h > 0 && sheetNav.h <= 66 && sheetNav.title === "캐릭터", JSON.stringify(sheetNav));
+ok("관리 탭에서도 하단 메뉴는 1줄 · 상단 네비와 시트 여백 없이 정렬", sheetNav.h > 0 && sheetNav.h <= 66 && sheetNav.title === "캐릭터" && sheetNav.headTop === 0 && Math.abs(sheetNav.sheetLeft) <= 1 && Math.abs(sheetNav.sheetW - sheetNav.vw) <= 2, JSON.stringify(sheetNav));
 await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav > button")].find((b) => b.textContent.includes("사냥터"))?.click());
 await sleep(300);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
