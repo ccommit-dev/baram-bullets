@@ -1,0 +1,32 @@
+{
+  "image": "sprite-sheet-alpha.png",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "cols": 4,
+  "rows": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "row": 1,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "attack_sword": {
+      "row": 2,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+    },
+    "skill": {
+      "row": 3,
+      "frames": 4,
+      "fps": 12,
+      "loop": false
+    }
+  }
+}

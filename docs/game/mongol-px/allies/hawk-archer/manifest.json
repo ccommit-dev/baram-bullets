@@ -1,0 +1,14 @@
+{
+  "image": "sprite-sheet-alpha.png",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "cols": 4,
+  "rows": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

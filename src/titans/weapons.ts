@@ -14,9 +14,9 @@ import { skinHasFile, skinTable } from "../skin/skinPack";
 export type WeaponKind = "sword" | "spear" | "bow" | "staff";
 export const WEAPON_KINDS: readonly WeaponKind[] = ["sword", "spear", "bow", "staff"];
 
-export const WEAPON_LABEL: Record<WeaponKind, string> = { sword: "검", spear: "창", bow: "활", staff: "지팡이" };
+export const WEAPON_LABEL: Record<WeaponKind, string> = { sword: "곡도", spear: "기창", bow: "각궁", staff: "성홀" };
 /** 대장간 · 강화 화면 이름 */
-export const WEAPON_FORGE_NAME: Record<WeaponKind, string> = skinTable<Record<WeaponKind, string>>({ sword: "비버 대검", spear: "강철 장창", bow: "참나무 장궁", staff: "수정 지팡이" });
+export const WEAPON_FORGE_NAME: Record<WeaponKind, string> = skinTable<Record<WeaponKind, string>>({ sword: "초원 곡도", spear: "천마 기창", bow: "몽골 각궁", staff: "텡그리 성홀" });
 
 export type WeaponEffects = {
   tapMul: number; critAdd: number; bossMul: number; autoSpeedMul: number; skillCdMul: number; skillDmgMul: number;

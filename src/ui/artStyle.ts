@@ -12,7 +12,7 @@ export function getArtStyle(): ArtStyle {
   if (cached) return cached;
   let v: string | null = null;
   try { v = typeof localStorage !== "undefined" ? localStorage.getItem(KEY) : null; } catch { v = null; }
-  cached = v === "pixel" ? "pixel" : "cel";
+  cached = v === "cel" ? "cel" : v === "pixel" ? "pixel" : typeof document !== "undefined" ? "pixel" : "cel";
   return cached;
 }
 export function isPixelArt(): boolean { return getArtStyle() === "pixel"; }

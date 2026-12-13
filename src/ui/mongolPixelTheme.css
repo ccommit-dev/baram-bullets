@@ -1,0 +1,802 @@
+/* ==========================================================================
+ * Phase 1: Pixel Hunter Idle × 징기즈칸 몽골 천사(초원전사) 다크/골드 픽셀 테마
+ * html.art-pixel 활성 시(기본값) 적용되며 기존 파란 캐주얼 테마를 덮어쓴다.
+ * ========================================================================== */
+
+html.art-pixel {
+  --mph-bg: #0c1018;
+  --mph-panel: #151b28;
+  --mph-panel-2: #1c2436;
+  --mph-border: #3a4661;
+  --mph-border-gold: #e5b84b;
+  --mph-gold: #ffd466;
+  --mph-tengri: #4ce3d4;
+  --mph-crimson: #ef5350;
+  --mph-text: #f3f0e6;
+  --mph-muted: #9aa7bd;
+}
+
+html.art-pixel body,
+html.art-pixel .titans-layer {
+  background: var(--mph-bg) !important;
+  color: var(--mph-text);
+}
+
+/* ── 상단 헤더: 얇고 선명한 다크 옵시디언 지갑 띠 ── */
+html.art-pixel .titans-header {
+  background: linear-gradient(180deg, #161d2b 0%, #0f1420 100%) !important;
+  border-bottom: 2px solid var(--mph-border-gold) !important;
+  box-shadow: 0 2px 0 #070a10 !important;
+}
+
+html.art-pixel .titans-wallet > span {
+  background: #0d121d !important;
+  border: 2px solid #2f3b52 !important;
+  border-radius: 4px !important;
+  color: var(--mph-text) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 212, 102, 0.14) !important;
+}
+
+html.art-pixel .titans-wallet .titans-gem {
+  border-color: rgba(239, 83, 80, 0.65) !important;
+}
+
+/* ── 전투 뷰포트: Pixel Hunter Idle 스타일 Canvas 2D 핵앤슬래시 아레나 ── */
+html.art-pixel .titans-field.pixel-arena-on {
+  position: relative;
+  background: #0b101a !important;
+  border-bottom: 3px solid var(--mph-border-gold) !important;
+  box-shadow: inset 0 -10px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  min-height: 292px;
+}
+
+/* 기존 1:1 DOM 캐릭터/몬스터/배경 및 겹치는 구버전 HP바·중복 QOL 버튼은 캔버스 아레나 활성 시 숨김 */
+html.art-pixel .titans-field.pixel-arena-on > .titans-background,
+html.art-pixel .titans-field.pixel-arena-on > .titans-ground,
+html.art-pixel .titans-field.pixel-arena-on > .titans-hero,
+html.art-pixel .titans-field.pixel-arena-on > .titans-allies,
+html.art-pixel .titans-field.pixel-arena-on > .titans-monster,
+html.art-pixel .titans-field.pixel-arena-on > .titans-stagebar.in-field,
+html.art-pixel .titans-field.pixel-arena-on > .idle-status-strip,
+html.art-pixel .titans-field.pixel-arena-on > .titans-hp,
+html.art-pixel .titans-field.pixel-arena-on > .titans-hp-wrap,
+html.art-pixel .titans-field.pixel-arena-on > .titans-floats,
+html.art-pixel .titans-field.pixel-arena-on > .titans-fx-layer,
+html.art-pixel .titans-field.pixel-arena-on > .titans-shots-layer,
+html.art-pixel .titans-field.pixel-arena-on .titans-skill-dock > .battle-qol {
+  display: none !important;
+}
+
+/* 스킬 독을 아레나 하단 무기 스위칭 바 바로 위 좌측에 정돈해 겹침 제거 */
+html.art-pixel .titans-field.pixel-arena-on > .titans-skill-dock {
+  bottom: 44px !important;
+  left: 8px !important;
+  z-index: 13 !important;
+}
+
+/* 캔버스 레이어 */
+.pixel-arena-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.pixel-arena-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* ── 아레나 상단 HUD (스테이지 / 웨이브 게이지 / 보스 도전 / 무기 스위칭) ── */
+.mph-hud-top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mph-stage-pill {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 9px;
+  background: rgba(11, 16, 26, 0.84);
+  border: 2px solid var(--mph-border-gold);
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #05070c;
+  min-width: 148px;
+}
+
+.mph-stage-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.mph-stage-num {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: var(--mph-gold);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.mph-area-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--mph-tengri);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.mph-wave-bar {
+  position: relative;
+  height: 9px;
+  background: #0a0e16;
+  border: 1px solid #3c4a66;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.mph-wave-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2fb8ac 0%, #ffd466 100%);
+  transition: width 140ms linear;
+}
+
+.mph-wave-fill.is-boss {
+  background: linear-gradient(90deg, #b91c1c 0%, #f97316 100%);
+}
+
+.mph-wave-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.mph-hud-right {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mph-boss-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1a1103;
+  background: linear-gradient(180deg, #ffe27a 0%, #e09c2b 100%);
+  border: 2px solid #fff3c4;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #5b3706, 0 0 10px rgba(255, 212, 102, 0.55);
+  cursor: pointer;
+  animation: mphPulse 1.1s ease-in-out infinite;
+}
+
+.mph-boss-btn.is-fighting {
+  color: #fff;
+  background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+  border-color: #fca5a5;
+  animation: none;
+}
+
+@keyframes mphPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.mph-rank-badge {
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--mph-gold);
+  background: rgba(15, 20, 32, 0.86);
+  border: 2px solid rgba(76, 227, 212, 0.65);
+  border-radius: 4px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* ── 아레나 하단 빠른 조작 바 (무기 4종 스위칭 + AUTO + 배속) ── */
+.mph-hud-bottom {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.mph-weapon-switch {
+  pointer-events: auto;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(10, 14, 22, 0.84);
+  border: 2px solid #394662;
+  border-radius: 4px;
+}
+
+.mph-weapon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--mph-muted);
+  background: #141a26;
+  border: 1px solid #2b354b;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.mph-btn-icon {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+  border-radius: 2px;
+  display: block;
+}
+
+.mph-weapon-btn.active {
+  color: #161105;
+  background: linear-gradient(180deg, #ffe07d 0%, #d99b26 100%);
+  border-color: #fff2be;
+  box-shadow: 0 0 8px rgba(255, 212, 102, 0.45);
+}
+
+.mph-auto-group {
+  pointer-events: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.mph-toggle-btn {
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #cbd5e1;
+  background: rgba(14, 19, 30, 0.88);
+  border: 2px solid #3c4a66;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mph-toggle-btn.on {
+  color: #06211e;
+  background: linear-gradient(180deg, #6ff2e4 0%, #2eb8aa 100%);
+  border-color: #c2fff7;
+}
+
+/* ── 성장 탭 바 (Pixel Hunter 다크 옵시디언 + 골드 강조) ── */
+html.art-pixel .titans-tabs.titans-growth-tabs {
+  background: #111622 !important;
+  border-top: 2px solid #2b364e !important;
+  border-bottom: 2px solid #2b364e !important;
+  padding: 5px 6px !important;
+  gap: 5px !important;
+}
+
+html.art-pixel .titans-tabs.titans-growth-tabs > button {
+  background: #1a2233 !important;
+  color: #b7c4d9 !important;
+  border: 2px solid #33405b !important;
+  border-radius: 4px !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+html.art-pixel .titans-tabs.titans-growth-tabs > button.on {
+  background: linear-gradient(180deg, #2d3852 0%, #1d2538 100%) !important;
+  color: var(--mph-gold) !important;
+  border-color: var(--mph-border-gold) !important;
+  box-shadow: 0 0 0 1px rgba(229, 184, 75, 0.25), inset 0 1px 0 rgba(255, 212, 102, 0.35) !important;
+}
+
+/* ── 하단 패널 & 메인 내비게이션 ── */
+html.art-pixel .hub-inline,
+html.art-pixel .hub-sheet,
+html.art-pixel .titans-panel {
+  background: var(--mph-bg) !important;
+  color: var(--mph-text) !important;
+}
+
+html.art-pixel .titans-bottom-nav {
+  background: linear-gradient(180deg, #161d2b 0%, #0d111b 100%) !important;
+  border-top: 2px solid var(--mph-border-gold) !important;
+}
+
+html.art-pixel .titans-bottom-nav button {
+  color: #9aa7bd !important;
+}
+
+html.art-pixel .titans-bottom-nav button.on {
+  color: var(--mph-gold) !important;
+  background: rgba(229, 184, 75, 0.12) !important;
+  border-radius: 4px !important;
+}
+
+/* ── Phase 3: 칸의 성장 패널 (스탯 연타 · 특성 트리 · 천사 각성) ── */
+.khan-growth-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: #101521;
+  color: var(--mph-text);
+}
+
+.khan-subtabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.khan-subtabs button {
+  padding: 7px 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #9fb0cb;
+  background: #182030;
+  border: 2px solid #303d58;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.khan-subtabs button.on {
+  color: var(--mph-gold);
+  background: #242e44;
+  border-color: var(--mph-border-gold);
+}
+
+.khan-mult-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #151c2b;
+  border: 1px solid #2b364e;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.khan-mult-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.khan-mult-btns button {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #a9b6cd;
+  background: #0f1420;
+  border: 1px solid #34415c;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.khan-mult-btns button.on {
+  color: #171003;
+  background: var(--mph-gold);
+  border-color: #fff0b8;
+}
+
+.khan-stat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.khan-stat-row {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  background: #171f30;
+  border: 2px solid #2d3952;
+  border-radius: 4px;
+}
+
+.khan-stat-icon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: #0d121d;
+  border: 2px solid #445374;
+  border-radius: 4px;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.khan-stat-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.khan-awake-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.khan-awake-crest {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  border: 2px solid var(--mph-border-gold);
+  background: #0d121d;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.khan-stat-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.khan-stat-info strong {
+  font-size: 13px;
+  color: #f8f4e8;
+}
+
+.khan-stat-info small {
+  font-size: 11px;
+  color: var(--mph-tengri);
+}
+
+.khan-up-btn {
+  min-width: 92px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #191103;
+  background: linear-gradient(180deg, #ffe07c 0%, #d89626 100%);
+  border: 2px solid #fff3c7;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.khan-up-btn:disabled {
+  color: #7c879b;
+  background: #1d2433;
+  border-color: #303a50;
+  cursor: not-allowed;
+}
+
+.khan-trait-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  background: #151c2b;
+  border: 1px solid #31405d;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.khan-trait-reset {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fca5a5;
+  background: #27151a;
+  border: 1px solid #7f1d1d;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.khan-trait-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.khan-trait-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #171f30;
+  border: 2px solid #2e3b56;
+  border-radius: 4px;
+}
+
+.khan-trait-card.branch-khan { border-left: 4px solid #ef5350; }
+.khan-trait-card.branch-steppe { border-left: 4px solid #f4c44e; }
+.khan-trait-card.branch-tengri { border-left: 4px solid #4ce3d4; }
+
+.khan-awake-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(180deg, #1a2338 0%, #121826 100%);
+  border: 2px solid var(--mph-border-gold);
+  border-radius: 6px;
+}
+
+.khan-awake-tiers {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.khan-awake-tier {
+  padding: 7px 8px;
+  background: #0e131e;
+  border: 1px solid #2d3952;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.khan-awake-tier.unlocked {
+  border-color: var(--mph-tengri);
+  background: rgba(76, 227, 212, 0.1);
+}
+
+.khan-awake-tier.current {
+  border-color: var(--mph-gold);
+  box-shadow: 0 0 8px rgba(255, 212, 102, 0.35);
+}
+
+/* ── 무과금 손컨 대시 버튼 · 전술 버프 칩 · 보스 실패 진단 ── */
+.mph-dash-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #cbd5e1;
+  background: #172033;
+  border: 2px solid #415170;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mph-dash-btn.ready {
+  color: #06211e;
+  background: linear-gradient(180deg, #74f5e8 0%, #2ab5a8 100%);
+  border-color: #d6fff9;
+  box-shadow: 0 0 8px rgba(76, 227, 212, 0.45);
+}
+
+.mph-dash-btn.urgent {
+  color: #1f0a06;
+  background: linear-gradient(180deg, #ffe27a 0%, #ef4444 100%);
+  border-color: #fff5c8;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+  animation: mphPulse 0.45s ease-in-out infinite;
+}
+
+.mph-tactical-buffs {
+  position: absolute;
+  top: 52px;
+  left: 8px;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.mph-chip {
+  padding: 3px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  border-radius: 3px;
+  border: 1px solid #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.mph-chip.is-just { background: rgba(14, 116, 144, 0.9); color: #cffafe; border-color: #4ce3d4; }
+.mph-chip.is-swap { background: rgba(161, 98, 7, 0.9); color: #fef08a; border-color: #ffd466; }
+.mph-chip.is-break { background: rgba(153, 27, 27, 0.92); color: #fecaca; border-color: #f87171; }
+
+.mph-fail-tip {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 44px;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  background: rgba(15, 20, 32, 0.94);
+  border: 2px solid var(--mph-border-gold);
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.mph-fail-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mph-fail-copy strong { font-size: 11px; color: var(--mph-gold); }
+.mph-fail-copy small { font-size: 10px; color: #dbe5f4; line-height: 1.3; }
+
+.mph-fail-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mph-fail-retry {
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #181003;
+  background: var(--mph-gold);
+  border: 1px solid #fff3c7;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mph-fail-close {
+  padding: 4px 7px;
+  font-size: 12px;
+  color: #9aa7bd;
+  background: #1b2436;
+  border: 1px solid #35435e;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* ── 4탭 서브메뉴 · 프리셋 3종 · 4대 던전 허브 ── */
+.khan-subtabs.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.khan-preset-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.khan-preset-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  background: #151d2e;
+  border: 2px solid #2c3852;
+  border-radius: 4px;
+}
+
+.khan-preset-chip.active {
+  border-color: var(--mph-border-gold);
+  background: #202a42;
+}
+
+.khan-preset-apply {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--mph-text);
+  cursor: pointer;
+}
+
+.khan-preset-apply strong { font-size: 11px; color: var(--mph-gold); }
+.khan-preset-apply small { font-size: 9px; color: var(--mph-muted); line-height: 1.25; }
+
+.khan-preset-save {
+  padding: 2px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--mph-tengri);
+  background: #0d1421;
+  border: 1px solid #2f4b57;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.khan-dungeon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.khan-dungeon-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  background: #161e2f;
+  border: 2px solid #2e3b55;
+  border-left-width: 4px;
+  border-radius: 4px;
+}
+
+.khan-dungeon-card.is-locked {
+  opacity: 0.62;
+}
+
+.khan-dungeon-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.khan-dungeon-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.khan-dungeon-title strong { font-size: 13px; color: #f8f4e8; }
+.khan-dungeon-tier { font-size: 10px; font-weight: 800; color: var(--mph-gold); background: #0d121d; padding: 1px 5px; border-radius: 3px; }
+.khan-dungeon-keys { font-size: 10px; font-weight: 800; color: var(--mph-tengri); }
+.khan-dungeon-info small { font-size: 10px; color: var(--mph-muted); }
+.khan-dungeon-reward { font-size: 10px; font-style: normal; font-weight: 700; color: #fde68a; }
+
+.khan-dungeon-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.khan-sweep-btn {
+  padding: 4px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #cffafe;
+  background: #122936;
+  border: 1px solid #38bdf8;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.khan-sweep-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

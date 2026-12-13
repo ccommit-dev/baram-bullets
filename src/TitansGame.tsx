@@ -1,4 +1,24 @@
 import { createPortal } from "react-dom";
+import { PixelArenaCanvas } from "./battle/PixelArenaCanvas";
+import { isPixelArt } from "./ui/artStyle";
+import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";
+import {
+  AWAKENING_TIERS,
+  awakeningDef,
+  computeKhanEffects,
+  emptyKhanGrowth,
+  KHAN_STATS,
+  KHAN_TRAITS,
+  loadKhanGrowth,
+  planStatPurchase,
+  saveKhanGrowth,
+  spentTraitPoints,
+  totalTraitPoints,
+  type KhanBuyMode,
+  type KhanGrowthSave,
+  type KhanStatId,
+  type KhanTraitId,
+} from "./progression/khanGrowth";
 import { GEAR_PARTS, GEAR_PART_DEF, gearEffects, gearPartValue, gearTierOfEnhance, gearTrainingCost, type GearPart } from "./equipment/parts";
 import { AllySigInfo } from "./titans/AllySigInfo";
 import { AllyDetail } from "./titans/AllyDetail";
@@ -228,7 +248,7 @@ type TitansGameProps = {
 
 /** 사냥 저장의 숙련 → 파츠 숙련표 (2026-10-14) */
 const gearMasteryOf = (t: TitansSave["equipmentTraining"]) => ({ helmet: t.helmetMastery ?? 0, armor: t.armorMastery ?? 0, gloves: t.glovesMastery ?? 0, boots: t.bootsMastery ?? 0 });
-type ShopTab = "sword" | "quest" | "relic" | "hub" | "expedition" | "character" | "heroes" | "skills" | "premium" | "event-shop" | "event-shop2";
+type ShopTab = "khan" | "sword" | "quest" | "relic" | "hub" | "expedition" | "character" | "heroes" | "skills" | "premium" | "event-shop" | "event-shop2";
 /** 동료 도감 한 쪽 장 수 — 폰 세로에서 스크롤 없이 보이는 양 (2026-10-08) */
 /**
  * 두 무리 깊이(전장 높이 %) — 2026-10-20 "땅은 그대로 두고 더 넓게 분산".
@@ -417,7 +437,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
   const [ready, setReady] = useState(false);
-  const [tab, setTabRaw] = useState<ShopTab>(initialTab ?? "sword");
+  const pixelArenaOn = isPixelArt();
+  const [tab, setTabRaw] = useState<ShopTab>(initialTab ?? (pixelArenaOn ? "khan" : "sword"));
+  const [khanGrowth, setKhanGrowth] = useState<KhanGrowthSave>(() => loadKhanGrowth(userHash));
+  const khanFx = useMemo(() => computeKhanEffects(khanGrowth), [khanGrowth]);
+  const khanFxRef = useRef(khanFx);
+  khanFxRef.current = khanFx;
+  const [arenaSkillSeq, setArenaSkillSeq] = useState(0);
+  const [swapBuffUntil, setSwapBuffUntil] = useState(0);
+  const [justCritUntil, setJustCritUntil] = useState(0);
+  const [breakUntil, setBreakUntil] = useState(0);
+  useEffect(() => { setKhanGrowth(loadKhanGrowth(userHash)); }, [userHash]);
+  useEffect(() => { saveKhanGrowth(userHash, khanGrowth); }, [userHash, khanGrowth]);
   /** 가로 화면의 장비 성장·스킬 서랍 (2026-10-15, 사용자: "가로모드에 장비성장 스킬 ui 가 하단으로 빠지고 맵이 잘 보이게") — 세로에선 쓰지 않는다 */
   const [growthOpen, setGrowthOpen] = useState(false);
   const [premiumCategory, setPremiumCategory] = useState<PremiumCategory>("currency");
@@ -2138,6 +2169,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           ladderEffects(characterRef.current.bossLadder).goldMul *   // 대장 사다리 (2026-10-22)
           permRef.current.goldMul *   // 결정 트리 처치 골드 · 황금 유물 (2026-10-26)
           runeFxRef.current.goldMul *   // 황금 룬 (2026-11-17)
+          khanFxRef.current.goldMul *   // 칸의 성장 · 특성 · 천사 각성 골드 배율
           (firstClearToday ? 2 : 1),
       );
       // 돈 들어오는 연출 (2026-12-09, ui/coinFly.ts) — 몬스터 발밑에 동전이 흩어졌다가 지갑 금화로 들어간다. 저사양이면 반만
@@ -2397,7 +2429,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     // 단단한 앞니(패시브) — 탭 기본 피해 상시 증가
     // × 대장 사다리 탭 피해 — 2026-10-22 아처 키우기 3번 (번개 강화는 2026-10-28 삭제)
-    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank);   // × 결정 트리 공격력 · 불씨 반지 (2026-10-26)
+    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성
   }, [forgeBonus]);
 
   const computeTapHit = useCallback((forceCrit = false) => {
@@ -2408,15 +2440,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const b = buffsRef.current;
     const clone = now < b.cloneUntil ? b.cloneMult : 1;
     // 북채 집중(패시브) + 치명 버프
-    const critChance = Math.min(0.95, 0.08 + WEAPON_EFFECTS[weaponKindRef.current].critAdd + passive.critChance + (now < b.critUntil ? b.critBonus : 0) + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).critChance + runeFxRef.current.tapCritAdd);   // + 불꽃 룬   // + 장갑
+    const critChance = Math.min(0.95, 0.08 + WEAPON_EFFECTS[weaponKindRef.current].critAdd + passive.critChance + (now < b.critUntil ? b.critBonus : 0) + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).critChance + runeFxRef.current.tapCritAdd + khanFxRef.current.critChanceAdd);   // + 불꽃 룬 + 장갑 + 칸 스탯/특성
     // 사냥 강화 — 탭·스킬 배수와 치명 피해 배수 (지역 런 효과)
     const hm = saveRef.current.huntMods;
+    const critMult = 3.2 * hm.critDmgMul * khanFxRef.current.critDmgMul;
     // DEV 측정 모드 (scripts/_probe-weapon-dps2.mjs) — 치명을 굴리지 않고 기댓값으로. 운석 같은 큰 한 방 몇 번의 치명이 측정을 ±15% 흔들었다
     if (import.meta.env.DEV && (window as unknown as { __huntProbe?: { expectCrit?: boolean } }).__huntProbe?.expectCrit) {
-      return { dmg: base * hm.tapMul * clone * (1 + Math.min(1, critChance) * (3.2 * hm.critDmgMul - 1)), crit: false, base: base * hm.tapMul };
+      return { dmg: base * hm.tapMul * clone * (1 + Math.min(1, critChance) * (critMult - 1)), crit: false, base: base * hm.tapMul };
     }
     const crit = forceCrit || Math.random() < critChance;
-    return { dmg: base * hm.tapMul * clone * (crit ? 3.2 * hm.critDmgMul : 1), crit, base: base * hm.tapMul };
+    return { dmg: base * hm.tapMul * clone * (crit ? critMult : 1), crit, base: base * hm.tapMul };
   }, [tapBaseNow]);
 
   // Player/ally auto attacks + boss timer. Damage lands with each visible attack.
@@ -2524,7 +2557,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setFrameIdx(0);
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank), false, { fromAlly: "tap", source: "hero", fxDelayMs: fly });
+          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1), false, { fromAlly: "tap", source: "hero", fxDelayMs: fly });
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
@@ -3706,6 +3739,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (cdsRef.current[id] > 0) return;
     const now = performance.now();
     setSkillVisual(id);
+    setArenaSkillSeq((n) => n + 1);
     window.setTimeout(() => setSkillVisual((active) => (active === id ? null : active)), 820);
     fireTierFx(id, now);
     const visualKind: FxBurst["kind"] = def.slot === "starter" ? "strike" : def.slot === "finisher" ? "warcry" : def.element === "fire" ? "clone" : "crit";
@@ -3937,6 +3971,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setEquipFx({ id, seq });
     window.setTimeout(() => setEquipFx((cur) => (cur?.seq === seq ? null : cur)), 1200);
     setSkillVisual(id);
+    setArenaSkillSeq((n) => n + 1);
     window.setTimeout(() => setSkillVisual((active) => (active === id ? null : active)), 820);
     fireTierFx(id, seq);
     const geo = castGeometry();
@@ -4722,7 +4757,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       <section
         ref={fieldRef}
-        className={`titans-field ${topView ? "view-top" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
+        className={`titans-field ${pixelArenaOn ? "pixel-arena-on" : ""} ${topView && !pixelArenaOn ? "view-top" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
         data-weapon-fx={equippedFxDef ? character.equippedWeaponFx : undefined}
         data-theme={equippedThemeDef ? character.equippedTheme : undefined}
         data-area={area.id}
@@ -4751,6 +4786,51 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           "--lane-rn": String(encounterMotion.laneR),
         } as CSSProperties}
       >
+        {pixelArenaOn && (
+          <PixelArenaCanvas
+            snapshot={{
+              stage: save.stage,
+              areaId: area.id,
+              wave,
+              mobsPerStage: MOBS_PER_STAGE,
+              boss,
+              hp,
+              maxHp,
+              weaponKind,
+              battleSpeed: save.battleSpeed,
+              allyCount: allies.length,
+              awakeningTier: khanGrowth.awakening,
+              autoMode: save.autoSkill,
+              skillSeq: arenaSkillSeq,
+              skillId: skillVisual,
+              damageHint: tapBaseNow(),
+              hitSeq: monsterHit,
+              critHit: impact === "critical",
+            }}
+            areaName={area.name}
+            awakeningName={awakeningDef(khanGrowth.awakening).name}
+            bossReady={bossReady}
+            bossLeftSec={bossLeft}
+            swapBuffLeftSec={Math.max(0, (swapBuffUntil - nowTick) / 1000)}
+            justCritLeftSec={Math.max(0, (justCritUntil - nowTick) / 1000)}
+            breakLeftSec={Math.max(0, (breakUntil - nowTick) / 1000)}
+            onTapField={() => {}}
+            onSelectWeapon={(k) => {
+              weaponTechRef.current = 0;
+              setSwapBuffUntil(Date.now() + 3000);
+              setAppliedLook((prev) => ({ weaponKind: k, weaponSkin: prev?.weaponSkin ?? character.equippedWeaponSkin, shoulder: prev?.shoulder ?? equippedShoulder }));
+              void updateCharacterProgress(userHash, (c) => ({ ...c, equippedWeaponKind: k })).then((next) => {
+                setCharacter(next);
+                flash(`${WEAPON_LABEL[k]} 전환 · 병기 전환 버프 +35%!`, 1800);
+              });
+            }}
+            onToggleAuto={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
+            onToggleSpeed={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
+            onChallengeBoss={() => startBossRound()}
+            onPerfectDash={() => { setJustCritUntil(Date.now() + 2000); flash("질풍 회피! 2초간 치명 확정!", 1400); }}
+            onBossBreak={() => { setBreakUntil(Date.now() + 3000); flash("보스 BREAK! 3초간 피해 2배!", 1800); }}
+          />
+        )}
         <div className="titans-background" aria-hidden="true" />
         {tierFx && !lowFxRef.current && (
           <i key={tierFx.seq} className={`skill-tier-fx tier-${tierFx.tier}`} data-tier={tierFx.tier} aria-hidden="true" style={{ "--fx-x": `${tierFx.x}%`, "--fx-y": `${tierFx.y}%` } as CSSProperties}>
@@ -4776,7 +4856,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
-        {topView && (
+        {topView && !pixelArenaOn && (
           <TopdownField
             ref={topdownRef}
             fieldRef={fieldRef}
@@ -4801,11 +4881,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           />
         )}
         {/* 위에서 보는 사냥터엔 주민을 두지 않는다 (2026-12-11, 사용자: "바뀐 던전에 npc는 빼주라") */}
-        {!topView && <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />}
+        {!topView && !pixelArenaOn && <VillageNpcs area={area.id} hidden={boss || !!specialFight} onGo={npcGo} />}
         {/* 2026-10-07 사용자: "스테이지 줄·자동 사냥 문구를 작게 해 맵 HP바 아래로, 맵은 더 크게" — 위에 있던 스테이지 줄·방치 카드를 전장 안 한 줄로 */}
         <div className="titans-stagebar in-field">
           <div>
-            <p className="titans-kicker">BEAVER DAM · IDLE DEFENSE</p>
+            <p className="titans-kicker">MONGOL KHAN · PIXEL IDLE</p>
             <h1>
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
               {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${wave}/${MOBS_PER_STAGE}`}
@@ -5147,6 +5227,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
 
       <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close)")) revealGrowthPanel(); }}>
+        <button type="button" className={tab === "khan" ? "on" : ""} aria-expanded={growthOpen && tab === "khan"} onClick={() => { setGrowthOpen((o) => (tab === "khan" ? !o : true)); setTab("khan"); }}>
+          칸 성장{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" />}
+        </button>
         {/* 2×2 (2026-10-26, 사용자: "퀘스트를 왼쪽으로 · 4번째 유물") — 장비 성장 · 스킬 / 퀘스트 · 유물 */}
         {/* 퀘스트가 맨 왼쪽 (2026-11-04, 사용자) */}
         <button type="button" className={`${tab === "quest" ? "on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "quest"} onClick={() => { if (!ladderOpen("quest", huntBest)) { flash(ladderLockHint("quest"), 2600); return; } setGrowthOpen((o) => (tab === "quest" ? !o : true)); setTab("quest"); setQuestProg(questProgRef.current.slice()); }}>
@@ -5277,6 +5360,49 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const lv = saveRef.current.quests.levels[i];
               setSave((prev) => { const rr = buyQuest(prev.quests, i, prev.gold, goldDeflator(prev.stage)); return rr ? { ...prev, gold: prev.gold - rr.cost, quests: { ...rr.state, prog: questProgRef.current.length ? questProgRef.current.slice() : rr.state.prog } } : prev; });
               flash(lv === 0 ? `퀘스트 열림 · ${QUESTS[i].name}` : `${QUESTS[i].name} Lv.${lv + 1} · 한 번에 ${formatGold(questPay(i, lv, unit))} → ${formatGold(questPay(i, lv + 1, unit))}`);
+            }}
+          />
+        )}
+        {tab === "khan" && (
+          <KhanGrowthPanel
+            growth={khanGrowth}
+            gold={save.gold}
+            bestStage={save.bestStage}
+            onUpgradeStat={(statId: KhanStatId, mode: KhanBuyMode) => {
+              const def = KHAN_STATS.find((s) => s.id === statId);
+              if (!def) return;
+              const lv = khanGrowth.stats[statId] ?? 0;
+              const plan = planStatPurchase(def, lv, saveRef.current.gold, mode);
+              if (plan.count <= 0 || saveRef.current.gold < plan.totalCost) return;
+              setSave((prev) => (prev.gold < plan.totalCost ? prev : { ...prev, gold: prev.gold - plan.totalCost }));
+              setKhanGrowth((prev) => ({
+                ...prev,
+                stats: { ...prev.stats, [statId]: Math.min(def.maxLevel, (prev.stats[statId] ?? 0) + plan.count) },
+              }));
+            }}
+            onUpgradeTrait={(traitId: KhanTraitId) => {
+              const def = KHAN_TRAITS.find((t) => t.id === traitId);
+              if (!def) return;
+              const avail = totalTraitPoints(save.bestStage, khanGrowth.awakening) - spentTraitPoints(khanGrowth.traits);
+              if (avail <= 0 || (khanGrowth.traits[traitId] ?? 0) >= def.maxLevel) return;
+              setKhanGrowth((prev) => ({
+                ...prev,
+                traits: { ...prev.traits, [traitId]: Math.min(def.maxLevel, (prev.traits[traitId] ?? 0) + 1) },
+              }));
+            }}
+            onResetTraits={() => {
+              setKhanGrowth((prev) => ({ ...prev, traits: emptyKhanGrowth().traits }));
+              flash("특성 포인트를 무료 초기화했습니다");
+            }}
+            onAwaken={() => {
+              const next = AWAKENING_TIERS[khanGrowth.awakening + 1];
+              if (!next) return;
+              if (save.bestStage < next.reqStage) { flash(`STAGE ${next.reqStage} 도달 후 각성할 수 있습니다`); return; }
+              if (saveRef.current.gold < next.goldCost) { flash(`골드가 부족합니다 (${formatGold(next.goldCost)}G 필요)`); return; }
+              setSave((prev) => ({ ...prev, gold: prev.gold - next.goldCost }));
+              setKhanGrowth((prev) => ({ ...prev, awakening: next.tier }));
+              setArenaSkillSeq((n) => n + 1);
+              flash(`천사 각성 완료! [${next.name}] · ${next.wingLabel} 해금!`, 3200);
             }}
           />
         )}

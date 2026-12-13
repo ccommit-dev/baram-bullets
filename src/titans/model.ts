@@ -53,11 +53,11 @@ export type HuntingAreaDef = {
 };
 
 export const HUNTING_AREAS: HuntingAreaDef[] = skinTable<HuntingAreaDef[]>([
-  { id: "meadow", name: "새벽 초원", stageFrom: 1, stageTo: 5, normalKinds: ["slime", "goblin"], bossName: "이끼 골렘", rewardMultiplier: 1, sky: "#155e75", ground: "#166534", accent: "#67e8f9", background: assetUrl("titans/backgrounds/meadow.webp"), groundArt: assetUrl("titans/backgrounds/ground-meadow.webp") },
-  { id: "forest", name: "그림자 숲", stageFrom: 6, stageTo: 10, normalKinds: ["goblin", "wolf"], bossName: "월광 원숭이왕", rewardMultiplier: 1.45, sky: "#1e3a5f", ground: "#14532d", accent: "#a7f3d0", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
-  { id: "ruins", name: "붉은 폐허", stageFrom: 11, stageTo: 15, normalKinds: ["wolf", "ogre"], bossName: "고대 오우거", rewardMultiplier: 2.05, sky: "#7f1d1d", ground: "#451a03", accent: "#fdba74", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
-  { id: "volcano", name: "용암 협곡", stageFrom: 16, stageTo: 23, normalKinds: ["ogre", "dragon"], bossName: "화염 비룡", rewardMultiplier: 3.1, sky: "#7c2d12", ground: "#3f1d16", accent: "#fb7185", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
-  { id: "abyss", name: "심연의 성", stageFrom: 24, stageTo: 9999, normalKinds: ["dragon", "wolf", "ogre"], bossName: "심연의 타이탄", rewardMultiplier: 5, sky: "#312e81", ground: "#1e1b4b", accent: "#c4b5fd", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
+  { id: "meadow", name: "푸른 초원", stageFrom: 1, stageTo: 5, normalKinds: ["slime", "goblin"], bossName: "초원의 철갑수", rewardMultiplier: 1, sky: "#12344d", ground: "#2a4724", accent: "#f6c95b", background: assetUrl("titans/backgrounds/meadow.webp"), groundArt: assetUrl("titans/backgrounds/ground-meadow.webp") },
+  { id: "forest", name: "고비 황야", stageFrom: 6, stageTo: 10, normalKinds: ["goblin", "wolf"], bossName: "사막 약탈대장", rewardMultiplier: 1.45, sky: "#4a2718", ground: "#6b4423", accent: "#f5b041", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
+  { id: "ruins", name: "알타이 설산", stageFrom: 11, stageTo: 15, normalKinds: ["wolf", "ogre"], bossName: "설산의 고대 군주", rewardMultiplier: 2.05, sky: "#1c2c4a", ground: "#3b4c66", accent: "#7dd3fc", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
+  { id: "volcano", name: "카라코룸 성채", stageFrom: 16, stageTo: 23, normalKinds: ["ogre", "dragon"], bossName: "붉은 화염 비룡", rewardMultiplier: 3.1, sky: "#451414", ground: "#331a18", accent: "#fb7185", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
+  { id: "abyss", name: "텡그리 천궁", stageFrom: 24, stageTo: 9999, normalKinds: ["dragon", "wolf", "ogre"], bossName: "타락한 천궁의 군주", rewardMultiplier: 5, sky: "#181d3a", ground: "#1f2448", accent: "#fde68a", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
 ]);
 
 export function huntingArea(stage: number): HuntingAreaDef {
