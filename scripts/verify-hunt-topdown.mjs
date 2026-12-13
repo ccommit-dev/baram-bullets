@@ -109,6 +109,31 @@ await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await
 const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded") }));
 ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true", JSON.stringify(open));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(300);
+const layout = await page.evaluate(() => {
+  const field = document.querySelector(".titans-field.view-top"), nav = document.querySelector(".titans-bottom-nav"), power = field?.querySelector(".hud-power");
+  const skills = [...field.querySelectorAll(".titans-skill small")];
+  const fits = skills.every((s) => { const r = s.getBoundingClientRect(), b = s.parentElement.getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom && r.left >= b.left && r.right <= b.right; });
+  const skip = document.createElement("button"); skip.className = "titans-transition-skip"; field.append(skip);
+  const hidden = !power || getComputedStyle(power).visibility === "hidden";
+  skip.remove();
+  const mode = field.querySelector(".td-mode")?.getBoundingClientRect(), buffs = document.querySelector(".titans-buffs")?.getBoundingClientRect();
+  const buffClear = !mode || !buffs || buffs.height < 2 || buffs.top >= mode.bottom;
+  return { gap: nav.getBoundingClientRect().top - field.getBoundingClientRect().bottom, fits, hidden, buffClear, skillCount: skills.length };
+});
+ok("스킬 남은 시간은 버튼 안에 표시된다", layout.skillCount > 0 && layout.fits, JSON.stringify(layout));
+ok("스킵과 전투력은 겹치지 않는다", layout.hidden, JSON.stringify(layout));
+ok("버프와 자동/수동 칩은 겹치지 않는다", layout.buffClear, JSON.stringify(layout));
+ok("전장과 하단 메뉴 사이 빈 공간은 작다", layout.gap >= -2 && layout.gap <= 12, JSON.stringify(layout));
+// 관리 페이지(캐릭터) 열었을 때 하단 메뉴가 1줄로 유지되고 제목이 보인다
+await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav > button")].find((b) => b.textContent.includes("캐릭터"))?.click());
+await sleep(400);
+const sheetNav = await page.evaluate(() => {
+  const nav = document.querySelector(".titans-bottom-nav"), title = document.querySelector(".hub-sheet-title")?.textContent?.trim() ?? "";
+  return { h: Math.round(nav?.getBoundingClientRect().height ?? 0), title };
+});
+ok("관리 탭에서도 하단 메뉴는 1줄 · 캐릭터 제목 표시", sheetNav.h > 0 && sheetNav.h <= 66 && sheetNav.title === "캐릭터", JSON.stringify(sheetNav));
+await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav > button")].find((b) => b.textContent.includes("사냥터"))?.click());
+await sleep(300);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 
 // ── ③ 스틱 ──

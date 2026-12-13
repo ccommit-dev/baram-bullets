@@ -11,49 +11,314 @@
 .td-target-anchor .td-name { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; padding: 1px 6px; border-radius: 6px; background: rgba(20, 12, 30, .72); color: #fff3c4; font-size: 11px; font-weight: 800; line-height: 1.3; }
 .td-target-anchor .boss-weak { top: auto; bottom: calc(100% + 20px); }
 
-/* 주인공 명패 — 옆 보기 사냥 화면 크기(ui/huntFocus.css)와 같게 */
+/* 주인공 명패 · 시전 이름표 · 버프 트레이 — 서로 겹치지 않게 수직 분리 */
 .td-hero-anchor .hero-marker b { font-size: 11px; transform: none; padding: 2px 7px; border: 1.5px solid #ffd54a; }
+.td-hero-anchor:has(.hero-cast-tag) .hero-marker { opacity: 0; }
+.td-hero-anchor .hero-cast-tag { bottom: calc(100% + 6px); }
+.td-hero-anchor .hero-buff-tray { top: auto; bottom: calc(100% + 28px); transform: translateX(-50%); }
 
 /* 자동 / 수동 · 집중 — 위 HUD 띠 왼쪽(편지함 아래). 아래는 스킬 칸 · AUTO 단추가 덮는다 */
-.td-mode { position: absolute; left: 10px; top: 80px; z-index: 7; display: grid; grid-template-columns: auto 52px; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 4px 8px; border-radius: 10px; background: rgba(16, 10, 28, .66); border: 1px solid rgba(255, 255, 255, .18); pointer-events: none; }
-.td-mode b { grid-row: 1 / 3; min-width: 38px; font-size: 12px; font-weight: 900; color: #7fdcff; white-space: nowrap; }
+.td-mode { position: absolute; left: 8px; top: 72px; z-index: 7; display: grid; grid-template-columns: auto 44px; grid-template-rows: auto auto; column-gap: 5px; align-items: center; padding: 3px 7px; border-radius: 8px; background: rgba(16, 10, 28, .72); border: 1px solid rgba(255, 255, 255, .2); pointer-events: none; }
+.td-mode b { grid-row: 1 / 3; min-width: 34px; font-size: 11px; font-weight: 900; color: #7fdcff; white-space: nowrap; }
 .td-mode[data-mode="manual"] b { color: #ffd34d; }
-.td-mode .td-focus { position: relative; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.td-mode .td-focus { position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); overflow: hidden; }
 .td-mode .td-focus i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #ffb347, #ffe27a); }
-.td-mode small::before { content: "집중 "; opacity: .8; }
-.td-mode small { font-size: 11px; font-weight: 800; color: #ffe9a8; white-space: nowrap; }
+.td-mode small::before { content: "집중 "; opacity: .82; }
+.td-mode small { font-size: 10px; font-weight: 800; color: #ffe9a8; white-space: nowrap; line-height: 1.15; }
 
 /* 2판 (2026-12-11, 사용자: "맵 크기 10배 · 동료 제거") — 동료는 맵에 서지 않으니 동료 컷인도 숨긴다. 작은 지도는 위 HUD 띠 오른쪽 아래 */
 .titans-field.view-top .ally-cutin { visibility: hidden !important; }
 .td-mini { position: absolute; right: 10px; top: 80px; z-index: 7; width: 60px; height: 70px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, .35); image-rendering: pixelated; pointer-events: none; }
 
-/* 세로 탑뷰: UI는 손가락으로 누를 수 있는 크기를 유지하면서 그림과 장식을 축소한다. */
+/* 열린 시트 · 성장 서랍 위를 전장 동전 입자가 가리지 않게 한다 */
+body:has(.hub-sheet, .titans-layer.growth-open) .coin-fly-layer { display: none !important; }
+
+/* 동료 접힌 카드의 중복 등급 별(초상 우하단 .tt-stars) 숨김 — 하단 성급 별 · 등급 배지와 중복 방지 */
+.ally-roster-grid .ally-card:not(.is-open) > .tt-stars { display: none !important; }
+
+/* 도트 UI 지갑 칸의 [ 모양 모서리 깎임 제거 · 깔끔한 1px 직선 구분선 */
+html.skin-ui-dot #root .titans-wallet > span { border: 0 !important; border-radius: 0 !important; }
+html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important; box-shadow: -1px 0 0 rgba(255, 255, 255, .2) !important; }
+
+/* 장비 숙련 카드 아이콘(56px)과 텍스트 겹침 방지 */
+.equipment-training-card { grid-template-columns: 56px minmax(0, 1fr) auto !important; gap: 10px !important; }
+
+/* 세로 탑뷰: UI는 손가락으로 누를 수 있는 크기를 유지하면서 여백 · 겹침 · 중복을 정리한다. */
 @media (orientation: landscape) {
   .titans-bottom-nav .nav-growth { display: none; }
 }
 @media (orientation: portrait) {
-  .titans-layer:not(.is-management-page):has(> .view-top) { --hf-chrome: 165px; padding-inline: 0 !important; }
+  /* ── 전체 세로 플렉스: 머리 · 전장 · 하단 메뉴 사이 빈 여백 0px ── */
+  .titans-layer:has(> .view-top) {
+    --td-nav-h: 54px;
+    padding: max(4px, env(safe-area-inset-top, 0px)) 0 calc(var(--td-nav-h) + env(safe-area-inset-bottom, 0px)) 0 !important;
+  }
+  .titans-layer:not(.is-management-page):has(> .view-top) {
+    display: flex !important;
+    flex-direction: column;
+    gap: 4px !important;
+    height: 100dvh !important;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
   .titans-layer:not(.is-management-page):has(> .view-top)::before,
   .titans-layer:not(.is-management-page):has(> .view-top)::after { display: none; }
+
+  /* ── 상단 헤더: 높이 통일(42px) · 테스트 재화 딱지 겹침 제거 ── */
+  .titans-layer:has(> .view-top) > .titans-header {
+    flex: 0 0 auto;
+    height: 42px;
+    min-height: 42px;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    gap: 5px !important;
+    align-items: center !important;
+  }
+  .titans-layer:has(> .view-top) > .titans-header .titans-back {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 3px !important;
+  }
+  .titans-layer:has(> .view-top) > .titans-header .mypage-icon {
+    width: 28px !important;
+    height: 28px !important;
+    flex-basis: 28px !important;
+  }
+  .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn {
+    height: 38px;
+    width: 38px;
+    padding: 1px 0;
+    grid-template-rows: 10px auto auto;
+    align-content: center;
+  }
+  .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn img { width: 10px; height: 10px; }
+  .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn b,
+  .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn small { font-size: 10px !important; line-height: 1.05; }
+  .titans-layer:has(> .view-top) > .titans-header .titans-wallet {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 8px !important;
+    align-items: center;
+  }
+  .titans-layer:has(> .view-top) > .titans-header .titans-wallet .wallet-qa-tag {
+    top: -4px;
+    bottom: auto;
+    right: 6px;
+    padding: 0 5px;
+    font-size: 9px !important;
+    line-height: 13px;
+    border-radius: 3px;
+  }
+
+  /* ── 전장: 남은 세로 공간을 100% 채워 하단 메뉴에 밀착 ── */
   html.skin-ui-dot #root .titans-layer:not(.is-management-page) > .titans-field.view-top,
-  .titans-layer:not(.is-management-page) > .titans-field.view-top { width: 100%; max-width: 720px; margin: 0 auto; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top {
+    flex: 1 1 0;
+    width: 100%;
+    max-width: 720px;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    border: 0 !important;
+    border-image: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
   .titans-field.view-top .td-mini { display: none; }
+
+  /* ── 상단 전장 HUD 3줄 정돈 (HP바 → 우편·자동사냥·전투력/스킵 → 수동·다음목표) ── */
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-hp {
+    top: 6px !important; left: 8px !important; right: 8px !important; height: 28px !important;
+  }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-stagebar.in-field {
+    top: 6px !important; left: 18px !important; height: 28px !important;
+  }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-stagebar.in-field h1 {
+    font-size: 13px !important; line-height: 28px !important;
+  }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn {
+    top: 40px !important; left: 8px !important; height: 26px !important;
+  }
+  /* 자동 사냥 칩: 우편함 유무 · 긴급 타이머 유무에 따라 빈 공간 없이 밀착 */
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .idle-status-strip {
+    top: 41px !important; left: 8px !important; height: 24px !important; padding: 0 8px !important; font-size: 12px !important; line-height: 24px !important;
+  }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top:has(> .inbox-btn) > .idle-status-strip { left: 66px !important; }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top:has(> .inbox-btn > .inbox-urgent) > .idle-status-strip { left: 110px !important; }
+
+  /* 전투력 칩 & 스킵 버튼 & 보스 HUD: 같은 2줄(40px) 슬롯 정돈, 겹침 완전 제거 */
+  .titans-field.view-top > .hud-power {
+    top: 40px !important; right: 8px !important; min-height: 26px !important; height: 26px !important; padding: 0 8px !important;
+  }
+  .titans-field.view-top > .titans-transition-skip {
+    top: 40px !important; right: 8px !important; height: 26px !important; min-height: 26px !important; padding: 0 11px !important; font-size: 12px !important; line-height: 24px !important; z-index: 23 !important;
+  }
+  .titans-field.view-top:has(> .titans-transition-skip) > :is(.hud-power, .titans-boss-timer) { visibility: hidden; }
+  .titans-field.view-top.boss > .idle-status-strip { display: none !important; }
+  .titans-field.view-top > .titans-party-hp {
+    top: 40px !important; left: 8px !important; width: min(44%, 152px) !important; gap: 1px !important;
+  }
+  .titans-field.view-top > .titans-party-hp > i { height: 8px !important; }
+  .titans-field.view-top > .titans-party-hp > small { font-size: 11px !important; line-height: 1.15 !important; }
+  .titans-field.view-top > .titans-boss-timer {
+    top: 39px !important; left: auto !important; right: 8px !important; transform: none !important; min-width: 112px; padding: 3px 10px !important; font-size: 12px !important;
+  }
+
+  /* 3줄: 수동/집중(좌) · 다음 목표(우) */
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack {
+    top: 72px !important; right: 8px !important; width: min(210px, 56%) !important;
+  }
+  .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack > * {
+    font-size: 11px !important; min-height: 24px !important;
+  }
+
+  /* 버프 칩: 수동/집중 칩(하단 ~148px) 바로 아래에 겹침 없이 배치 */
+  .titans-layer:not(.is-management-page):has(> .view-top) > .titans-buffs {
+    position: fixed;
+    top: calc(154px + env(safe-area-inset-top, 0px));
+    left: 8px;
+    width: auto;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 4px;
+    z-index: 18;
+    pointer-events: none;
+  }
+  .titans-layer:not(.is-management-page):has(> .view-top) > .titans-buffs span { translate: none; font-size: 11px; padding: 2px 7px; }
+
+  /* ── 하단 전장 컨트롤 한 줄 정렬: [AUTO/×2] [스킬 3~4칸] ─── [▲ 빠른 강화] ── */
+  .titans-field.view-top .titans-skill-dock {
+    left: 8px !important;
+    right: auto !important;
+    bottom: 8px !important;
+    width: auto !important;
+    padding-left: 56px !important;
+    gap: 5px !important;
+    align-items: flex-end;
+  }
+  .titans-field.view-top .titans-skill-dock .battle-qol {
+    left: 0 !important;
+    bottom: 0 !important;
+    gap: 2px !important;
+  }
+  .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn {
+    width: 50px !important;
+    min-width: 50px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+  }
+  .titans-field.view-top .titans-skill-dock .titans-skill {
+    width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 2px !important;
+  }
+  .titans-field.view-top .titans-skill-dock:has(.titans-skill:nth-of-type(4)) .titans-skill {
+    width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+  .titans-field.view-top .titans-skill-dock .titans-skill .skill-icon {
+    width: 26px;
+    height: 26px;
+    margin-top: 1px;
+  }
+  .titans-field.view-top .titans-skill-dock .titans-skill small {
+    position: absolute;
+    z-index: 3;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    margin: 0;
+    padding: 1px 0;
+    border-radius: 3px;
+    background: rgba(10, 13, 25, .88);
+    color: #fff !important;
+    font-size: 10px !important;
+    line-height: 12px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .titans-field.view-top .hud-best-upgrade {
+    right: 8px !important;
+    bottom: 8px !important;
+    min-width: 118px;
+    max-width: 142px;
+    min-height: 46px;
+    padding: 4px 7px;
+  }
+  .titans-field.view-top .hud-best-upgrade b { font-size: 11.5px; }
+  .titans-field.view-top .hud-best-upgrade small { font-size: 10.5px; line-height: 1.2; }
+  .titans-field.view-top .tech-gauge {
+    left: 8px !important;
+    bottom: 62px !important;
+  }
+  .titans-field.view-top .power-delta {
+    right: 8px !important;
+    bottom: 62px !important;
+  }
+
+  /* ── 토스트가 하단 메뉴 · 전투력 상승 칩과 겹치지 않도록 안전 위치로 이동 ── */
+  .titans-layer:has(> .view-top) > .titans-toast {
+    bottom: calc(158px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 65 !important;
+  }
+  .titans-layer:is(.is-management-page, .growth-open):has(> .view-top) > .titans-toast {
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* ── 성장 서랍 & 관리 시트(모험·캐릭터·동료·상점) ── */
   .titans-layer:not(.is-management-page):has(> .view-top):not(.growth-open) > .titans-growth-tabs { display: none; }
-  .titans-layer.growth-open:not(.is-management-page):has(> .view-top) > .titans-growth-tabs { position: fixed; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: min(100%, 720px); z-index: 42; }
-  .titans-layer:not(.is-management-page):has(> .view-top) > .hub-inline > .titans-shop { bottom: calc(106px + env(safe-area-inset-bottom, 0px)); }
-  body:has(.titans-layer:not(.is-management-page) > .view-top) .titans-bottom-nav.compact { width: 100%; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; grid-auto-flow: row; gap: 0; padding: 2px 0 max(2px, env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; border-radius: 0; }
-  body:has(.titans-layer:not(.is-management-page) > .view-top) .titans-bottom-nav.compact > .settings-wrap { min-width: 0; }
+  .titans-layer.growth-open:not(.is-management-page):has(> .view-top) > .titans-growth-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--td-nav-h) + env(safe-area-inset-bottom, 0px));
+    width: min(100%, 720px);
+    z-index: 42;
+  }
+  .titans-layer:not(.is-management-page):has(> .view-top) > .hub-inline > .titans-shop {
+    bottom: calc(var(--td-nav-h) + 48px + env(safe-area-inset-bottom, 0px));
+  }
+  .titans-layer.is-management-page:has(> .view-top) .hub-sheet {
+    top: calc(50px + env(safe-area-inset-top, 0px)) !important;
+    bottom: calc(var(--td-nav-h) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* ── 하단 내비게이션: 모든 탭(관리 페이지 포함!)에서 7칸 1줄 고정 + 설정 버튼 통일 ── */
+  body:has(.titans-layer > .view-top) .titans-bottom-nav.compact {
+    width: 100% !important;
+    max-width: 720px;
+    min-height: var(--td-nav-h);
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    grid-auto-flow: row;
+    gap: 0 !important;
+    padding: 3px 2px max(3px, env(safe-area-inset-bottom, 0px)) !important;
+    border-width: 1px 0 0 !important;
+    border-radius: 0 !important;
+  }
+  body:has(.titans-layer > .view-top) .titans-bottom-nav.compact > .settings-wrap { min-width: 0; width: 100%; height: 100%; }
   .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > button,
-  .titans-layer:has(> .view-top) > .titans-bottom-nav.compact .settings-toggle { min-width: 0; min-height: 44px; font-size: 10px; }
+  .titans-layer:has(> .view-top) > .titans-bottom-nav.compact .settings-toggle {
+    min-width: 0 !important;
+    min-height: 46px !important;
+    width: 100% !important;
+    font-size: 10px;
+  }
+  html.skin-ui-dot #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact .settings-toggle:not([aria-expanded="true"]) {
+    border-image: none !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html.skin-ui-dot #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact .settings-toggle:not([aria-expanded="true"]) .settings-gear {
+    filter: drop-shadow(0 1px 0 #14234d) !important;
+  }
   .titans-layer:has(> .view-top) .coach-bubble { max-width: min(270px, 76%); padding: 6px 10px; font-size: 12px; line-height: 1.3; }
-  .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack { width: min(200px, 55%) !important; }
-  .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack > * { font-size: 11px !important; }
-  .titans-field.view-top .td-mode { transform: scale(.82); transform-origin: top left; }
-  .titans-field.view-top .hud-best-upgrade { bottom: 70px; min-width: 112px; max-width: 140px; min-height: 44px; padding: 4px 6px; }
-  .titans-field.view-top .hud-best-upgrade b { font-size: 12px; }
-  .titans-field.view-top .hud-best-upgrade small { font-size: 11px; }
-  .titans-field.view-top .titans-skill-dock .titans-skill { width: 46px !important; height: 46px !important; min-height: 46px !important; }
-  .titans-field.view-top .titans-skill-dock .titans-skill .skill-icon { width: 27px; height: 27px; }
   .titans-layer:has(> .view-top) .titans-bottom-nav .content-icon,
   .titans-layer:has(> .view-top) .titans-bottom-nav .settings-gear { width: 22px !important; height: 22px !important; }
 }

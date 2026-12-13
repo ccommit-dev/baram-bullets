@@ -1628,6 +1628,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const place = () => {
       const dock = skillDockRef.current, hero = document.querySelector(".titans-field .titans-hero");
       if (!dock || !hero) return;
+      if (topView) { dock.style.paddingLeft = ""; return; }   // 탑뷰는 AUTO · ×2 바로 옆 고정 배치(topdown.css)
       if (skillDockLeft()) { dock.style.paddingLeft = "58px"; return; }   // 설정 — 엄지 쪽(AUTO · ×2 옆). 전환 중에 바꿔도 바로
       if (!formationReady) return;   // 주인공이 걷는 동안엔 재지 않는다
       const skills = [...dock.querySelectorAll<HTMLElement>(".titans-skill")];
@@ -1645,7 +1646,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     window.addEventListener("resize", place);
     window.addEventListener(SKILL_DOCK_EVENT, place);
     return () => { window.clearTimeout(settle); window.removeEventListener("resize", place); window.removeEventListener(SKILL_DOCK_EVENT, place); };
-  }, [formationReady]);
+  }, [formationReady, topView]);
   // 한 번뿐인 안내(hold)는 떠 있는 동안 흔한 안내(황금 몬스터 등)가 덮지 못한다 — 번개 환급 안내가 1초 만에 지워졌다(2026-10-28)
   const toastHoldUntil = useRef(0);
   const flash = (msg: string, ms = 1400, hold = false) => {
@@ -3763,11 +3764,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const { dmg, base } = computeTapHit();
       const low = effect.kind === "execute" && hpRef.current < (specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current)) * 0.3;
       const hitMult = effect.kind === "execute" ? (low ? effect.lowMult : effect.mult) : effect.mult;
-      applyDamage(dmg * hitMult * mult, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: def.name, skill: id, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
+      applyDamage(dmg * hitMult * mult, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView ? undefined : def.name, skill: id, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
       if (effect.kind === "hit" && effect.buff) {
         applyBuff(effect.buff, effect.buff === "burn" ? base * (effect.buffValue ?? 0) * mult : (effect.buffValue ?? 1) * mult);
       }
-      flash(low ? `${def.name} · 처형!` : `${def.name}!`);
+      if (!topView) flash(low ? `${def.name} · 처형!` : `${def.name}!`);
       return;
     }
     if (effect.kind === "buff") {
@@ -3779,7 +3780,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         : effect.buff === "crit" ? Math.min(0.85, effect.value * mult)
         : effect.value * mult;
       applyBuff(effect.buff, value);
-      flash(`${def.name} · ${BUFF_LABEL[effect.buff]}!`);
+      if (!topView) flash(`${def.name} · ${BUFF_LABEL[effect.buff]}!`);
     }
   };
 
@@ -3804,7 +3805,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const { dmg } = computeTapHit();
       const hpMax = specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current);
       const low = !!sk.lowMult && hpRef.current < hpMax * 0.3;
-      applyDamage(dmg * (low ? sk.lowMult ?? sk.mult : sk.mult), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: sk.name, skill: sk.look, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
+      applyDamage(dmg * (low ? sk.lowMult ?? sk.mult : sk.mult), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView ? undefined : sk.name, skill: sk.look, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
     }
     if (sk.war) {
       const war = sk.war, until = now + ((sk.warSec ?? 6) * 1000) / Math.max(1, saveRef.current.battleSpeed);
@@ -3822,7 +3823,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       ((window as unknown as { __huntUniqueLog?: unknown[] }).__huntUniqueLog ??= []).push(entry);
       window.setTimeout(() => { entry.war = warMultAt(buffsRef.current, performance.now()); }, 300);
     }
-    flash(`${sk.name}!`);
+    if (!topView) flash(`${sk.name}!`);
   };
 
   useEffect(() => {
@@ -5208,7 +5209,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
           {/* 제목이 바로 옆 전환 탭과 같은 말이라 빼고 전환 탭이 제목 역할을 한다 (동료 도감 / 상점 — 2026-09-18) */}
-          {(tab === "heroes" || tab === "hub") && <h2 className="hub-sheet-title">{tab === "hub" ? "모험" : "동료"}</h2>}
+          {(tab === "heroes" || tab === "hub" || tab === "character") && <h2 className="hub-sheet-title">{tab === "hub" ? "모험" : tab === "character" ? "캐릭터" : "동료"}</h2>}
           {tab === "expedition" && (
             <nav className="hub-sheet-switch" aria-label="파견 메뉴">
               <button type="button" onClick={() => setTab("hub")}>모험</button>
@@ -6524,7 +6525,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       </div>
 
       <nav className="titans-bottom-nav compact" aria-label="주요 메뉴">
-        <button type="button" className={tab === "sword" ? "on" : ""} onClick={() => { setNavPopup(null); setTab("sword"); }}><ContentIcon name="hunt" /><span>사냥터</span></button>
+        <button type="button" className={tab === "sword" && !(topView && growthOpen) ? "on" : ""} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab("sword"); }}><ContentIcon name="hunt" /><span>사냥터</span></button>
         {topView && <button type="button" className={growthOpen ? "on nav-growth" : "nav-growth"} aria-expanded={growthOpen} aria-label="성장 메뉴" onClick={() => { setNavPopup(null); if (MANAGEMENT_PAGE_COPY[tab]) { setTab("sword"); setGrowthOpen(true); } else { setGrowthOpen((open) => !open); } }}><ContentIcon name="forge" /><span>성장</span></button>}
         <button type="button" className={`${tab === "hub" ? "on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 2600); return; } setTab("hub"); }}><ContentIcon name="event" /><span>모험</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setTab("character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${heroPortrait()})` }} /><span>캐릭터</span></button>
