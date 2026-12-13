@@ -342,13 +342,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
     draw: () => {
       const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : Hh.dir;
-      const side = dir === "left" || dir === "right";
       const mounted = !!horseHero;
-      const useNew = mounted || (!!combatHero && (side || Hh.moving || (atk && dir === "down")));
+      // 검 장착 시 대기(idle) 포함 전 방향에서 동일한 말가이 시트를 유지 — 위/아래를 볼 때 다른 크기 시트로 튀던 문제 방지
+      const useNew = mounted || !!combatHero;
       const im = mounted ? horseHero : combatHero;
       if (useNew && im) {
         const row = mounted ? (atk ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : Hh.moving ? 1 : 0;
-        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? Math.floor(t * 10) % 4 : 0;
+        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? Math.floor(t * 10) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         g.save(); g.translate(Hh.x, Hh.y); if (dir === "left") g.scale(-1, 1);
@@ -357,11 +357,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
         return;
       }
       const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
-      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 6) % 4;
+      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
       g.save();
       g.translate(Hh.x, Hh.y);
       if (dir === "left") g.scale(-1, 1);
-      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -42, -84, 84, 84);
+      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72);
       g.restore();
     },
   });
