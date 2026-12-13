@@ -1,6 +1,6 @@
 // 위에서 보는 사냥터 — 그림 전용 시뮬레이션 (2026-12-11, 사용자: "사냥터 기준으로 반영 시작" — A안 탑뷰 난전)
 //   전투 계산(체력 · 피해 · 웨이브 · 보상)은 TitansGame 그대로다. 여기는 그 상태를 받아 "어디서 누가 움직이는지"만 정한다.
-//   · 몬스터 무리: 한 만남(앞 몬스터 + 무리)을 여러 마리로 그려 카메라가 비추는 칸 가장자리에서 들어오게 하고, 남은 체력 비율만큼만 살려 둔다
+//   · 몬스터 무리: 논리 대상이 처치되면 시각 대상 하나만 쓰러지고, 남은 무리는 다음 만남에도 유지한다
 //   · 주인공: 자동이면 무리 쪽으로 다가가고(무리가 없으면 맵을 돌아다닌다), 스틱을 쥐면 스틱대로(360°)
 //   · 집중: 스틱으로 움직인 시간만큼 차오르는 0~1 — 피해 배율은 TitansGame 이 FOCUS_MAX 로 곱한다(탭은 채우지 않는다)
 // 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방" · "리소스나 이펙트는 준카소 게임개발 모드를 참고")
@@ -128,7 +128,10 @@ const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 /** 새 만남 — 무리를 카메라가 비추는 칸의 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
 export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean) {
   S.enc += 1;
-  for (const m of S.mons) if (m.dead === null) m.dead = S.t;
+  // Only a boss encounter replaces the normal crowd. Survivors otherwise
+  // remain on the field when the next logical target is spawned.
+  if (boss || alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
+  for (const m of alive(S)) m.enc = S.enc;
   const W = S.rect, v = visible(S);
   const r = { x0: Math.max(W.x0, v.x0), x1: Math.min(W.x1, v.x1), y0: Math.max(W.y0, v.y0), y1: Math.min(W.y1, v.y1) };
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
@@ -142,7 +145,8 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
     return;
   }
   const side0 = Math.floor(S.rnd() * 4);
-  for (let i = 0; i < n; i += 1) {
+  const needed = Math.max(0, n - alive(S).length);
+  for (let i = 0; i < needed; i += 1) {
     const side = (side0 + i) % 4, u = 0.12 + S.rnd() * 0.76;
     // 가장자리 바로 안쪽 — 처음 프레임부터 보이게(만남이 1~3초라 밖에서 걸어 들어오면 다 오기 전에 끝난다)
     const x = side === 1 ? r.x1 - 4 : side === 3 ? r.x0 + 4 : r.x0 + w * u;
@@ -163,6 +167,8 @@ export function setHpFrac(S: Sim, frac: number) {
   for (const m of live.slice(0, live.length - want)) kill(S, m);
 }
 export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); }
+/** One logical monster defeat corresponds to one visible target defeat. */
+export function killTarget(S: Sim) { const m = target(S); if (m) kill(S, m); }
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
@@ -321,7 +327,7 @@ export function stickVec(S: Sim): { x: number; y: number } {
 /** 자동으로 돌아가기까지 남은 초(수동일 때만, 손 떼고부터) */
 export function autoLeft(S: Sim): number { return S.manual && !(S.stick?.active) ? Math.max(0, AUTO_RETURN_MS / 1000 - (S.wall - S.lastTouch)) : 0; }
 
-const HERO_AUTO_SP = 110, HERO_DASH_SP = 360, HERO_DASH_RANGE = 210, HERO_MAN_SP = 100, ROAM_SP = 46;
+const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_DASH_RANGE = 340, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
 export function step(S: Sim, dtReal: number) {

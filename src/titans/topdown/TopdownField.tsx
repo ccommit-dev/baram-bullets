@@ -13,7 +13,7 @@ import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import { formatGold } from "../model";
-import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killTarget, makeSim, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
@@ -23,6 +23,8 @@ import "./topdown.css";
 
 export type TopdownHandle = {
   canAutoAttack(): boolean;
+  defeatTarget(): void;
+  comboAttack(): void;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(): void;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -336,13 +338,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   if (mongolHero) ents.push({
     y: Hh.y + 0.5,
-    shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
+    shadow: () => pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1),
     draw: () => {
       const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : Hh.dir;
       const side = dir === "left" || dir === "right";
       const mounted = !!horseHero;
-      const useNew = mounted || (!!combatHero && (side || (atk && dir === "down")));
+      const useNew = mounted || (!!combatHero && (side || Hh.moving || (atk && dir === "down")));
       if (useNew) {
         const im = mounted ? horseHero : combatHero;
         const row = mounted ? (atk ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : Hh.moving ? 1 : 0;
@@ -532,6 +534,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
+    defeatTarget: () => killTarget(simRef.current),
+    comboAttack: () => { const s = simRef.current; const encounter = s.enc; s.queue.push({ at: s.t + 0.13, run: () => { if (s.enc === encounter && target(s)) heroAttack(s); } }); },
     heroAttack: () => heroAttack(simRef.current),
     hit: (h, delayMs) => { if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold); },
     cast: (skill, el) => { castSkill(simRef.current, skill, el); sfxSkillCast(skill, el); },
@@ -551,8 +555,6 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     const n = props.boss ? 1 : Math.min(props.lowFx ? 7 : 12, 4 + keys.length * 2);
     spawnEncounter(simRef.current, keys, n, props.boss);
   }, [props.combat, props.encounterKey, props.boss, props.lowFx]);
-  useEffect(() => { if (!props.combat) killAll(simRef.current); }, [props.combat]);
-  useEffect(() => { if (props.combat) setHpFrac(simRef.current, props.hpFrac); }, [props.combat, props.hpFrac]);
   // 동료 공격 신호 → 주인공 장비 파츠 타격(너무 잦으면 0.12초에 한 번)
   useEffect(() => {
     const prev = lastPulse.current;
