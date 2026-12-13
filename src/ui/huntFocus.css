@@ -4,7 +4,7 @@
  * - 위 HUD: HP 막대가 띠(30px)가 되고 그 위에 'STAGE 18 · 6/10' · HP 숫자. 하늘 자리에 작은 칩 두 줄 — [우편 딱지 · ● 자동 사냥] · 오른쪽 다음 목표
  *   (예전 HP · 스테이지 판 · 자동 사냥 줄 · 우편/다음 목표 = 131px).
  * - 성장 판: 가로 화면(unify.css)처럼 탭을 누르면 아래에서 올라오는 서랍. 처음엔 닫혀 있다.
- * - 캐릭터: 주인공 1.5배 · 대장 1.18 · 몬스터 1.15 · 동료 1.1 + 대열 세 줄(폭 366px 에 1.5배 넷은 70% 겹쳤다, docs/ART_STYLE.md).
+ * - 캐릭터: 세로 사냥터에서는 화면 폭에 맞춰 함께 축소하고 대열은 세 줄로 유지한다.
  * - 배경 채도 · 대비 낮춤 · 동료 발판 고리 · 신화/초월 후광은 대장전 · 컷인 때만.
  * 가로 낮은 화면(max-height 560)은 unify.css 의 가로 서랍 그대로 둔다. */
 @media not all and (orientation: landscape) and (max-height: 560px) {
@@ -14,18 +14,15 @@
   }
   .titans-layer:not(.is-management-page) > .titans-field {
     height: calc(100dvh - var(--hf-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-    min-height: 380px; max-height: none !important;
-    /* 캐릭터 크게 — 주인공 · 몬스터 1.5배, 동료 1.3배. 동료 대열은 "동료 크기 × 0.68" 칸 격자라 전장 폭(366px)에 넷이 1.5배로 서면
-       동료끼리 70% 겹쳤다(verify-formation 문턱 25%). 좁은 폰은 폭에 맞춰 줄인다.
-       2026-11-17 사용자: "동료가 작고 비슷함 — 크게 · 특징 있게" → 82 → 100px(그림 약 60 → 75px, 주인공 약 90px 보다는 작게).
-       2026-11-18 100 → 92px: 100 에선 걷는 중 겹침 중앙값 15~22%(82px 는 2~8%) · 70층 브론×오리온이 같은 줄에 서 최대 23~28% — 92 는 4번 모두 걷는 중 ≤ 18% · 70층 ≤ 10% (verify-formation, EXTRA_CSS 비교).
-       그래도 92 는 검 주인공일 때 원거리 동료가 겹침 밀어내기(--sep-dx)에 전장 왼쪽 벽(36px)까지 밀려 verify-hunt-motion(맨 앞 ≥ 40px)이 4번 중 2번 떨어졌다 → 88px(4번 모두 41px 이상 · 82px 는 47px 이상). 주인공 1.5배와 같은 폭을 나눠 쓴다 */
-    --ally-size: min(88px, 22.6vw, max(82px, calc((100dvh - var(--hf-chrome, 212px)) * .215))) !important;   /* 낮은 폰(375×553)은 뒷줄 머리가 알림 줄에 닿았다(verify-hud-layout) — 전장 높이 × 0.215 까지, 최소 예전 82px */
-    --monster-size: min(115px, 29.5vw) !important;   /* 2026-11-19 130 으로 키웠다가 되돌림 — 주인공 99~120px 와 같이 서면 근접 대열이 몬스터 가장자리에 붙어 원거리 동료가 왼쪽 벽(31~37px)에 몰렸다(verify-hunt-motion ≥ 40, 115 는 41~50). 어두운 땅에서 묻히던 건 시트에 구운 테두리빛이 맡는다. 주인공이 작아지면 다시 키울 수 있다 */
-    --boss-size: min(160px, 41vw) !important;
-    /* 2026-11-19 사용자: "캐릭터가 동료 사이즈랑 비슷하게 — 칭호랑 윤곽선으로 내 캐릭터인 걸 명시" → 1.5배(99~120, 그림 약 90px)를 동료 그림(62~66px)과 비슷하게.
-       그림 약 70px — 동료보다 아주 조금 크다. 누가 나인지는 크기 대신 머리 위 칭호 명패 · 금색 윤곽선(아래 .titans-hero 규칙)이 말한다 */
-    --hero-size: clamp(76px, 21%, 84px) !important;
+    min-height: min(380px, 55dvh); max-height: none !important;
+    /* 세로 던전 카메라: 배경보다 바닥을 넓게 보여 주고 전투 대상을 한 단계 멀리 둔다.
+       HUD와 성장 서랍은 별도 크기를 유지해 작은 화면에서도 조작할 수 있다. */
+    --ground-top: 30%;
+    /* 시야를 넓히되 주인공과 동료의 상대 크기는 유지한다. */
+    --ally-size: clamp(62px, 18vw, 72px) !important;
+    --monster-size: clamp(78px, 24vw, 94px) !important;
+    --boss-size: clamp(110px, 33vw, 132px) !important;
+    --hero-size: clamp(54px, 17%, 68px) !important;
     /* 동료 대열을 세 줄로(SpriteArt lineFormation 의 칸 변수) — 큰 몸이 가로 한두 줄에 몰리면 겹쳤다. 전장이 위아래로 길어 뒷줄이 들어간다.
        앞줄: 주인공 · 근접 앞(R0) · L0(주인공 뒤, 그대로) / 가운데: L1(왼쪽) / 맨 뒷줄: L2 · L3. 근접 뒷줄(R1)은 앞줄과 가운데 사이보다 조금 더 뒤 —
        주인공이 근접이면 앞줄이 들려(--melee-lift) R0 · R1 이 붙어 31% 겹쳤다(variants45 mia×bronn) */
