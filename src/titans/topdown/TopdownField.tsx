@@ -9,6 +9,7 @@
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
+import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
@@ -65,6 +66,11 @@ const OL = "#33190c";
 /** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px */
 const DOT = 3;
 const mongolImages = new Map<string, HTMLImageElement>();
+let referenceSheet: HTMLImageElement | null = null;
+function fieldReference(): HTMLImageElement | null {
+  if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
+  return referenceSheet.complete && referenceSheet.naturalWidth === 1408 && referenceSheet.naturalHeight === 768 ? referenceSheet : null;
+}
 function mongolImage(path: string): HTMLImageElement | null {
   let img = mongolImages.get(path);
   if (!img) { img = new Image(); img.decoding = "async"; img.src = assetUrl(`mongol-px/${path}`); mongolImages.set(path, img); }
@@ -229,9 +235,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
   const areaArt: Record<string, string> = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
   const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? "area1-steppe"}/seamless.png`);
+  const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
-  if (mongolBg) {
+  if (reference) {
+    // Each background occupies one isolated 274×272 tile in the provided sheet.
+    const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
+    const i = areaIndex[P.area ?? "meadow"] ?? 0;
+    const k = Math.max(fw / 274, fh / 272), sw = fw / k, sh = fh / k;
+    g.drawImage(reference, 20 + i * 274 + (274 - sw) / 2, 21 + (272 - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  } else if (mongolBg) {
     const k = Math.max(fw / mongolBg.naturalWidth, fh / mongolBg.naturalHeight), sw = fw / k, sh = fh / k;
     g.drawImage(mongolBg, (mongolBg.naturalWidth - sw) / 2, (mongolBg.naturalHeight - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else if (bgE && bgIm) {

@@ -91,5 +91,8 @@ export function formatPower(raw: number): string {
   if (p < 1) return p.toFixed(2);
   if (p < 10) return p.toFixed(1);
   if (p < 10_000) return Math.round(p).toLocaleString();
+  // formatGold stops at T, producing unbounded labels for late-game saves.
+  if (!Number.isFinite(p)) return 'MAX';
+  if (p >= 1e15) return p.toExponential(2).replace('e+', 'e');
   return formatGold(Math.round(p));
 }

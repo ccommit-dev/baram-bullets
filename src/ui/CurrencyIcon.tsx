@@ -8,7 +8,7 @@ export function CurrencyIcon({ kind, className = "" }: { kind: "gold" | "silver"
   // 은화 = 공유 코인(sharedCoins) — 사냥터 골드와 다른 재화라 은색(2026-11-13, 골드는 하나)
   if (kind === "silver") return <img className={`currency-icon ${className}`} src={assetUrl("ui/attendance/silver.png")} alt="은화" />;
   return kind === "gold" ? (
-    <img className={`currency-icon ${className}`} src={assetUrl("ui/attendance/gold.png")} alt="골드" />
+    <img className={`currency-icon ${className}`} src={assetUrl("mongol-px/icons/currencies/gold.png")} alt="골드" />
   ) : (
     <img className={`currency-icon ${className}`} src={assetUrl("ui/attendance/gem.png")} alt="붉은 보석" />
   );
