@@ -10,7 +10,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
 import { formatGold } from "../model";
-import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
@@ -19,6 +19,7 @@ import { fxImage, loadChars3Index, loadTopdownIndex, loadWorldIndex, tdImage, ty
 import "./topdown.css";
 
 export type TopdownHandle = {
+  canAutoAttack(): boolean;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(): void;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -314,9 +315,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
     shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
     draw: () => {
       const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
+      const dir = atk ? Hh.atkDir : Hh.dir;
       const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
-      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Math.floor((Hh.moving ? Hh.ph : t * 6)) % 4;
-      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, Hh.x - 42, Hh.y - 84, 84, 84);
+      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 6) % 4;
+      g.save();
+      g.translate(Hh.x, Hh.y);
+      if (dir === "left") g.scale(-1, 1);
+      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -42, -84, 84, 84);
+      g.restore();
     },
   });
   const c3e = mongolHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
@@ -487,6 +493,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const lastStrike = useRef(0);
 
   useImperativeHandle(ref, () => ({
+    canAutoAttack: () => canHeroAutoAttack(simRef.current),
     heroAttack: () => heroAttack(simRef.current),
     hit: (h, delayMs) => { if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold); },
     cast: (skill, el) => { castSkill(simRef.current, skill, el); sfxSkillCast(skill, el); },

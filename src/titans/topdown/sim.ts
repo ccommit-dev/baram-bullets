@@ -187,6 +187,13 @@ export function target(S: Sim): Mon | null {
   }
   return best;
 }
+/** 근접 자동 공격은 살아 있는 대상과 실제 교전 거리가 되었을 때만 실행한다. */
+export function canHeroAutoAttack(S: Sim): boolean {
+  const m = target(S);
+  if (!m) return false;
+  if (S.weapon === "bow" || S.weapon === "staff") return true;
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? 88 : 58);
+}
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
   return alive(S).sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y)).slice(0, n);
@@ -314,7 +321,7 @@ export function stickVec(S: Sim): { x: number; y: number } {
 /** 자동으로 돌아가기까지 남은 초(수동일 때만, 손 떼고부터) */
 export function autoLeft(S: Sim): number { return S.manual && !(S.stick?.active) ? Math.max(0, AUTO_RETURN_MS / 1000 - (S.wall - S.lastTouch)) : 0; }
 
-const HERO_AUTO_SP = 70, HERO_MAN_SP = 100, ROAM_SP = 46;
+const HERO_AUTO_SP = 110, HERO_DASH_SP = 360, HERO_DASH_RANGE = 210, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
 export function step(S: Sim, dtReal: number) {
@@ -334,8 +341,17 @@ export function step(S: Sim, dtReal: number) {
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
   if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
-    const c = cluster(S);
-    if (c) { const dx = c.x - H.x, dy = c.y - H.y, d = Math.hypot(dx, dy); if (d > 70) { vx = (dx / d) * HERO_AUTO_SP; vy = (dy / d) * HERO_AUTO_SP; } }
+    const m = target(S);
+    if (m) {
+      const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy);
+      const melee = S.weapon === "sword" || S.weapon === "spear";
+      const stop = melee ? (m.boss ? 78 : 48) : 110;
+      if (d > stop) {
+        const speed = melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP;
+        const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
+        vx = (dx / d) * cappedSpeed; vy = (dy / d) * cappedSpeed;
+      }
+    }
     else {
       // 무리가 없으면 넓은 맵을 돌아다닌다 — 닿으면 다음 자리
       let dx = S.roam.x - H.x, dy = S.roam.y - H.y, d = Math.hypot(dx, dy);

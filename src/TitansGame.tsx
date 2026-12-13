@@ -2515,13 +2515,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
-        if (autoAttackAcc.current >= autoInterval) {
+        if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
           autoAttackAcc.current %= autoInterval;
           attackUntil.current = performance.now() + ATTACK_CLIP_MS;
           animModeRef.current = "attack";
           animResetRef.current = true;
           setAnimMode("attack");
           setFrameIdx(0);
+          topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
           applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank), false, { fromAlly: "tap", source: "hero", fxDelayMs: fly });
