@@ -4795,6 +4795,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             accent={area.accent}
             lowFx={lowFxRef.current}
             weaponKind={weaponKind}
+            activeMount={character.activeMount}
             gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
             area={area.id}
             heroInfo={<>{heroMarker}{heroCastTray}</>}

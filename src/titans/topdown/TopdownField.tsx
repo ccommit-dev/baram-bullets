@@ -10,6 +10,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
+import combatSheetUrl from "../../ui/malgai-combat-v2.png";
+import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
@@ -52,6 +54,7 @@ type Props = {
   lowFx: boolean;
   /** 손 무기(평타 모양) */
   weaponKind?: WeaponKind;
+  activeMount?: string;
   /** 낀 장비 파츠(부위 → 세트 · 등급) */
   gear?: Dress;
   /** 사냥터 지역 id(지형지물 묶음) */
@@ -66,6 +69,12 @@ const OL = "#33190c";
 /** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px */
 const DOT = 3;
 const mongolImages = new Map<string, HTMLImageElement>();
+const generatedImages = new Map<string, HTMLImageElement>();
+function generatedImage(url: string): HTMLImageElement | null {
+  let img = generatedImages.get(url);
+  if (!img) { img = new Image(); img.decoding = "async"; img.src = url; generatedImages.set(url, img); }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
 let referenceSheet: HTMLImageElement | null = null;
 function fieldReference(): HTMLImageElement | null {
   if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
@@ -322,6 +331,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   }
   // 캐릭터 3판(칸 48 · 몸 32 · 손 점 · 부위 구간) — 낀 파츠는 부위 구간대로 다시 칠하고, 무기는 시트의 손 점에 든다
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
+  const combatHero = P.heroKey === "default" && (P.weaponKind ?? "sword") === "sword" ? generatedImage(combatSheetUrl) : null;
+  const horseHero = combatHero && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   if (mongolHero) ents.push({
     y: Hh.y + 0.5,
@@ -329,6 +340,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
     draw: () => {
       const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : Hh.dir;
+      const side = dir === "left" || dir === "right";
+      const mounted = !!horseHero;
+      const useNew = mounted || (!!combatHero && (side || (atk && dir === "down")));
+      if (useNew) {
+        const im = mounted ? horseHero : combatHero;
+        const row = mounted ? (atk ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : Hh.moving ? 1 : 0;
+        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? Math.floor(t * 10) % 4 : 0;
+        const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
+        const size = mounted ? 116 : 96;
+        g.save(); g.translate(Hh.x, Hh.y); if (dir === "left") g.scale(-1, 1);
+        g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size);
+        g.restore();
+        return;
+      }
       const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
       const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 6) % 4;
       g.save();
