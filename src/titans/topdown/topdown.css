@@ -1,6 +1,8 @@
 /* 위에서 보는 사냥터 (2026-12-11, titans/topdown/TopdownField) — 옆 보기 배우 · 배경 · DOM 이펙트는 자리를 지킨 채 숨긴다.
    display:none 이 아니라 visibility — 자리를 재는 코드(fxSpot · 대열 칸)가 그대로 돌게. 정보(명패 · 약점 · 상태)는 캔버스 위 앵커로 옮겨 그린다 */
 .titans-field.view-top { touch-action: none; -webkit-user-select: none; user-select: none; }
+/* 기본 사냥 화면에서는 화면 방향이나 PC 웹 프레임과 무관하게 성장 서랍을 닫는다. */
+.titans-layer > .hub-inline[hidden] { display: none !important; }
 .titans-field.view-top :is(.titans-background, .titans-ground, .titans-hero, .titans-allies, .titans-monster, .hunt-pack-mate, .titans-fx, .skill-shot, .titans-float, .skill-cutin),
 .titans-field.view-top :is(.titans-hero, .titans-allies, .titans-monster, .hunt-pack-mate) * { visibility: hidden !important; }
 

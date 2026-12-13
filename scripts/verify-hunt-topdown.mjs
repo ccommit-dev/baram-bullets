@@ -104,11 +104,12 @@ ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그
 ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);
 const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); return c ? getComputedStyle(c).display : "missing"; });
 ok("세로 전장의 중복 미니맵은 숨긴다", mini === "none", mini);
-const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"); return { hidden: tabs && getComputedStyle(tabs).display === "none", button: !!button }; });
+const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"), panel = document.querySelector(".hub-inline"); return { hidden: tabs && getComputedStyle(tabs).display === "none", button: !!button, panelHidden: !!panel && panel.hidden && getComputedStyle(panel).display === "none" }; });
+ok("게임 시작 시 장비 성장 서랍은 닫힌다", nav.panelHidden, JSON.stringify(nav));
 ok("성장 탭은 접고 하단 메뉴에 통합한다", nav.hidden && nav.button, JSON.stringify(nav));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(500);
-const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded") }));
-ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true", JSON.stringify(open));
+const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded"), panelHidden: document.querySelector(".hub-inline")?.hidden }));
+ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true" && open.panelHidden === false, JSON.stringify(open));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(300);
 const layout = await page.evaluate(() => {
   const field = document.querySelector(".titans-field.view-top"), nav = document.querySelector(".titans-bottom-nav"), power = field?.querySelector(".hud-power");
