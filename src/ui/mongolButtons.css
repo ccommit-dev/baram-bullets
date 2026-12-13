@@ -36,6 +36,21 @@ html body #root .titans-bottom-nav .content-icon-shop { background-position: -69
 html body #root .titans-bottom-nav .content-icon-forge { background-position: -25px -304px !important; }
 html body #root .titans-bottom-nav .nav-character-icon { background-position: -113px -169px !important; }
 
+/* Six transparent icons share one atlas; keep the existing button handlers and labels. */
+html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop, .nav-character-icon) {
+  width: 28px !important;
+  height: 28px !important;
+  background-image: url('./mongol-nav-icons-v2.png') !important;
+  background-size: 600% 200% !important;
+  background-repeat: no-repeat !important;
+  image-rendering: pixelated;
+}
+html body #root .titans-bottom-nav .content-icon-hunt { background-position: 0% 50% !important; }
+html body #root .titans-bottom-nav .content-icon-event { background-position: 20% 50% !important; }
+html body #root .titans-bottom-nav .nav-character-icon { background-position: 40% 50% !important; }
+html body #root .titans-bottom-nav .content-icon-ally { background-position: 60% 50% !important; }
+html body #root .titans-bottom-nav .content-icon-shop { background-position: 80% 50% !important; }
+
 /* Compact navy-and-gold HUD frames from the same reference set. */
 html body #root .titans-wallet {
   background: #182645 !important;

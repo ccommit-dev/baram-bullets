@@ -343,8 +343,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
       const side = dir === "left" || dir === "right";
       const mounted = !!horseHero;
       const useNew = mounted || (!!combatHero && (side || (atk && dir === "down")));
-      if (useNew) {
-        const im = mounted ? horseHero : combatHero;
+      const im = mounted ? horseHero : combatHero;
+      if (useNew && im) {
         const row = mounted ? (atk ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : Hh.moving ? 1 : 0;
         const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? Math.floor(t * 10) % 4 : 0;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
