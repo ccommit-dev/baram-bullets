@@ -8,6 +8,7 @@
 //   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
 import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
+import { assetUrl } from "../../asset";
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, heroAttack, heroHurt, hit, killAll, makeSim, setHpFrac, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { castSkill, gearStrike } from "./skillFx";
@@ -62,6 +63,12 @@ type Props = {
 const OL = "#33190c";
 /** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px */
 const DOT = 3;
+const mongolImages = new Map<string, HTMLImageElement>();
+function mongolImage(path: string): HTMLImageElement | null {
+  let img = mongolImages.get(path);
+  if (!img) { img = new Image(); img.decoding = "async"; img.src = assetUrl(`mongol-px/${path}`); mongolImages.set(path, img); }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
 
 const hexRgb = (h: string): [number, number, number] => {
   const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
@@ -219,8 +226,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   const fw = Math.ceil((R.x1 - R.x0) / DOT), fh = Math.ceil((R.y1 - R.y0 + 220) / DOT);
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
+  const areaArt: Record<string, string> = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
+  const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? "area1-steppe"}/seamless.png`);
+  cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
-  if (bgE && bgIm) {
+  if (mongolBg) {
+    const k = Math.max(fw / mongolBg.naturalWidth, fh / mongolBg.naturalHeight), sw = fw / k, sh = fh / k;
+    g.drawImage(mongolBg, (mongolBg.naturalWidth - sw) / 2, (mongolBg.naturalHeight - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  } else if (bgE && bgIm) {
     const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
     g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else {
@@ -294,7 +307,19 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
     });
   }
   // 캐릭터 3판(칸 48 · 몸 32 · 손 점 · 부위 구간) — 낀 파츠는 부위 구간대로 다시 칠하고, 무기는 시트의 손 점에 든다
-  const c3e = c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
+  const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
+  cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
+  if (mongolHero) ents.push({
+    y: Hh.y + 0.5,
+    shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
+    draw: () => {
+      const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
+      const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
+      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Math.floor((Hh.moving ? Hh.ph : t * 6)) % 4;
+      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, Hh.x - 42, Hh.y - 84, 84, 84);
+    },
+  });
+  const c3e = mongolHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
     y: Hh.y + 0.5,
     shadow: () => pixShadow(g, Hh.x, Hh.y, 1.15),
@@ -314,7 +339,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
       if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1);
     },
   });
-  const heroE = c3e && c3Im ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
+  const heroE = mongolHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
   const heroIm = heroE ? tdImage(heroE.file) : null;
   if (heroE) ents.push({
     y: Hh.y + 0.5,

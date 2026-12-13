@@ -70,7 +70,8 @@ const view = await page.evaluate(() => {
     plate: document.querySelector(".td-hero-anchor .hero-marker b")?.textContent ?? "", plateVis: v(".td-hero-anchor .hero-marker"),
     name: document.querySelector(".td-target-anchor .td-name")?.textContent ?? "", npcs: document.querySelectorAll(".village-npc").length, touch: getComputedStyle(document.querySelector(".titans-field")).touchAction };
 });
-ok("켜면 전장에 캔버스가 그려진다(외곽선 도트 · 여러 색)", view.top && view.cw > 300 && view.ol > 40 && view.cols > 40, `${view.cw}×${view.ch} · 외곽선 ${view.ol} · 색 ${view.cols}`);
+const mongolAssets = await page.evaluate(() => ({ ...document.querySelector(".td-canvas").dataset }));
+ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && mongolAssets.mongolHero === "loaded", `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
 ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && view.ally === "hidden" && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
 ok("주인공 명패 · 맞는 몬스터 이름은 캔버스 위 앵커로", view.plate.length > 0 && view.plateVis === "visible" && view.name.length > 0, `${view.plate} · ${view.name}`);
 ok("위에서 보는 사냥터엔 마을 주민이 없다(사용자: 바뀐 던전에 npc는 빼주라)", view.npcs === 0, String(view.npcs));
