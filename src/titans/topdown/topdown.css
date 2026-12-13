@@ -26,3 +26,17 @@
 /* 2판 (2026-12-11, 사용자: "맵 크기 10배 · 동료 제거") — 동료는 맵에 서지 않으니 동료 컷인도 숨긴다. 작은 지도는 위 HUD 띠 오른쪽 아래 */
 .titans-field.view-top .ally-cutin { visibility: hidden !important; }
 .td-mini { position: absolute; right: 10px; top: 80px; z-index: 7; width: 60px; height: 70px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, .35); image-rendering: pixelated; pointer-events: none; }
+
+/* 세로 탑뷰: UI는 손가락으로 누를 수 있는 크기를 유지하면서 그림과 장식을 축소한다. */
+@media (orientation: portrait) {
+  .titans-layer:not(.is-management-page):has(> .view-top) { --hf-chrome: 180px; }
+  .titans-field.view-top .td-mini { width: 44px; height: 51px; }
+  .titans-field.view-top .td-mode { transform: scale(.82); transform-origin: top left; }
+  .titans-field.view-top .hud-best-upgrade { min-width: 112px; max-width: 140px; min-height: 44px; padding: 4px 6px; }
+  .titans-field.view-top .hud-best-upgrade b { font-size: 12px; }
+  .titans-field.view-top .hud-best-upgrade small { font-size: 11px; }
+  .titans-field.view-top .titans-skill-dock .titans-skill { width: 46px !important; height: 46px !important; min-height: 46px !important; }
+  .titans-field.view-top .titans-skill-dock .titans-skill .skill-icon { width: 27px; height: 27px; }
+  .titans-layer:has(> .view-top) .titans-bottom-nav .content-icon,
+  .titans-layer:has(> .view-top) .titans-bottom-nav .settings-gear { width: 22px !important; height: 22px !important; }
+}

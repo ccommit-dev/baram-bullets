@@ -198,11 +198,11 @@ function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind
 }
 
 type FloorCache = { c: HTMLCanvasElement; key: string };
-type DrawCtx = { idx: TdIndex | null; c3: Record<string, C3Entry> | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string }; floor: { current: FloorCache | null } };
+type DrawCtx = { idx: TdIndex | null; c3: Record<string, C3Entry> | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string; zoom: number }; floor: { current: FloorCache | null } };
 function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, floor: floorRef }: DrawCtx) {
   const g = cv.getContext("2d");
   if (!g) return;
-  const { w: Wd, h: H0, dpr, font } = size, t = S.t, Hh = S.hero, R = S.rect;
+  const { w: Wd, h: H0, dpr, font, zoom } = size, t = S.t, Hh = S.hero, R = S.rect;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = false;
   g.fillStyle = "#120c1c"; g.fillRect(0, 0, Wd, H0);
@@ -211,6 +211,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   const cx = Math.round(S.cam.x - shx), cy = Math.round(S.cam.y - shy), z = 1 + S.punch;
   const ax = Hh.x - S.cam.x, ay = Hh.y - S.cam.y - 30;
   g.save();
+  g.scale(zoom, zoom);
   g.translate(ax, ay); g.scale(z, z); g.translate(-ax - cx, -ay - cy);
   const v = visible(S), M = 140;
   const inView = (x: number, y: number, m = M) => x > v.x0 - m && x < v.x1 + m && y > v.y0 - m * 2.2 && y < v.y1 + m;
@@ -395,9 +396,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   const vg = g.createRadialGradient(Wd / 2, H0 * 0.62, Math.min(Wd, H0) * 0.3, Wd / 2, H0 * 0.62, Math.max(Wd, H0) * 0.8);
   vg.addColorStop(0, "rgba(10,6,20,0)"); vg.addColorStop(1, "rgba(10,6,20,.5)");
   g.fillStyle = vg; g.fillRect(0, 0, Wd, H0);
-  const top = g.createLinearGradient(0, 0, 0, S.view.y0);
+  const top = g.createLinearGradient(0, 0, 0, S.view.y0 * zoom);
   top.addColorStop(0, "rgba(8,5,16,.5)"); top.addColorStop(1, "rgba(8,5,16,0)");
-  g.fillStyle = top; g.fillRect(0, 0, Wd, S.view.y0);
+  g.fillStyle = top; g.fillRect(0, 0, Wd, S.view.y0 * zoom);
   // 번쩍임(큰 사건마다 — 준카소 엔진: 10초 넘게 번쩍임이 없지 않게)
   if (S.flash.a > 0) { g.fillStyle = `rgba(${S.flash.rgb},${S.flash.a})`; g.fillRect(0, 0, Wd, H0); }
   // 스틱 — 닿은 자리 물결 · 따라온 자취 · 받침 · 방향 · 손잡이
@@ -455,7 +456,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   propsRef.current = props;
   const floorRef = useRef<FloorCache | null>(null);
   const sceneRef = useRef<{ key: string; props: Prop[] }>({ key: "", props: [] });
-  const sizeRef = useRef({ w: 360, h: 600, dpr: 1, font: "sans-serif" });
+  const sizeRef = useRef({ w: 360, h: 600, dpr: 1, font: "sans-serif", zoom: 0.68 });
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
   const lastStrike = useRef(0);
@@ -499,8 +500,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     const ro = new ResizeObserver(() => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-      sizeRef.current = { w: r.width, h: r.height, dpr, font: getComputedStyle(cv).fontFamily || "sans-serif" };
-      setView(simRef.current, { x0: 24, x1: r.width - 24, y0: Math.round(r.height * 0.3), y1: r.height - 72 });   // 아래 72px = 스킬 칸 · AUTO 단추
+      const zoom = r.width > r.height ? 0.8 : 0.68;
+      sizeRef.current = { w: r.width, h: r.height, dpr, font: getComputedStyle(cv).fontFamily || "sans-serif", zoom };
+      setView(simRef.current, { x0: 24 / zoom, x1: (r.width - 24) / zoom, y0: Math.round(r.height * 0.22) / zoom, y1: (r.height - 72) / zoom });
     });
     ro.observe(cv);
     return () => ro.disconnect();
@@ -558,12 +560,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
-      const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y;
+      const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;
       const tall = c3Ref.current?.[P.heroKey] ? 80 : 54;   // 3판 몸은 32칸 × 2 — 명패를 머리 위로
-      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round(H.x - cx - 27)}px, ${Math.round(H.y - cy - tall)}px, 0)`;
+      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round((H.x - cx) * zoom - 27)}px, ${Math.round((H.y - cy - tall) * zoom)}px, 0)`;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
-        if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tg.x - cx - w / 2)}px,${Math.round(tg.y - cy - h + D * 2)}px,0);width:${w}px;height:${h}px;opacity:1`; }
+        if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round((tg.x - cx - w / 2) * zoom)}px,${Math.round((tg.y - cy - h + D * 2) * zoom)}px,0);width:${w * zoom}px;height:${h * zoom}px;opacity:1`; }
         else targetAnchor.current.style.opacity = "0";
       }
       const left = autoLeft(S);
