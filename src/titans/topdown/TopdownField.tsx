@@ -18,6 +18,7 @@ import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
+import { placeBlocks, tilingFor } from "./bgObstacles";
 import { fxImage, loadChars3Index, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
@@ -318,6 +319,31 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
     // 주인공이 뒤로 지나가면 비친다 — 나무 · 바위에 묻히지 않게
     const behind = Hh.y < p.y && Hh.y > py0 && Math.abs(Hh.x - p.x) < pw / 2 + 10;
     ents.push({ y: p.y, draw: () => { if (behind) { g.save(); g.globalAlpha = 0.45; } g.drawImage(im, px0, py0, pw, ph); if (behind) g.restore(); } });
+  }
+  // 지역 지도에 그려진 장애물(게르 · 나무 · 건물) — 누가 그 뒤(발보다 위)로 들어가면 그 자리 그림을 0.45 로 한 번 더 그려 비치게 한다.
+  //   아무도 뒤에 없으면 바닥 그림이 이미 그 모습이라 그리지 않는다. 위아래 뒤집혀 깔린 칸은 그림이 거꾸로라 앞뒤가 없어 하지 않는다.
+  if (bgE && bgIm && S.blocks.length) {
+    const T = tilingFor(R, DOT, bgE.w, bgE.h), kx = (Math.ceil(T.tw) + 1) / T.iw, ky = (Math.ceil(T.th) + 1) / T.ih;
+    const actors = [{ x: Hh.x, y: Hh.y }, ...S.mons.filter((m) => m.dead === null)];
+    for (const b of S.blocks) {
+      if (b.flipY || !inView((b.box.x0 + b.box.x1) / 2, b.box.y1, 200)) continue;
+      if (!actors.some((a) => a.y < b.sy && a.y > b.box.y0 && a.x > b.box.x0 - 10 && a.x < b.box.x1 + 10)) continue;
+      ents.push({
+        y: b.sy,
+        draw: () => {
+          const [u0, v0, u1, v1] = b.src;
+          g.save();
+          g.translate(T.x0 + b.i * T.tw + (b.i % 2 ? T.tw : 0), T.top + b.j * T.th); g.scale(b.i % 2 ? -1 : 1, 1);
+          g.beginPath();
+          if (b.round) g.ellipse(((u0 + u1) / 2) * kx, ((v0 + v1) / 2) * ky, ((u1 - u0) / 2) * kx, ((v1 - v0) / 2) * ky, 0, 0, Math.PI * 2);
+          else g.rect(u0 * kx, v0 * ky, (u1 - u0) * kx, (v1 - v0) * ky);
+          g.clip();
+          g.globalAlpha = 0.45;
+          g.drawImage(bgIm, u0, v0, u1 - u0, v1 - v0, u0 * kx, v0 * ky, (u1 - u0) * kx, (v1 - v0) * ky);
+          g.restore();
+        },
+      });
+    }
   }
   for (const m of S.mons) {
     const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
@@ -655,7 +681,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       step(S, dt);
       const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
       // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
-      if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
+      if (sceneRef.current.key !== sk) {
+        sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
+        // 지도에 그려진 장애물의 발 — 이동을 막는다(sim). 지도가 없으면(흩뿌린 지형지물만) 막힘 없음
+        const bgE = worldRef.current?.bg?.[area];
+        S.blocks = bgE ? placeBlocks(area, S.rect, tilingFor(S.rect, DOT, bgE.w, bgE.h)) : [];
+      }
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
