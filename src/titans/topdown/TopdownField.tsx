@@ -17,6 +17,8 @@ import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import bowSheetUrl from "../../ui/malgai-bow-v2.png";
 import staffSheetUrl from "../../ui/malgai-staff-v2.png";
 import spearSheetUrl from "../../ui/malgai-spear-v1.png";
+// 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
+import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
@@ -87,6 +89,14 @@ function generatedImage(url: string): HTMLImageElement | null {
   if (!img) { img = new Image(); img.decoding = "async"; img.src = url; generatedImages.set(url, img); }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
+// 탈것 — 칸 312 · 달리기 4칸(오른쪽 보기). MOUNT_SIZE = 칸을 그리는 크기(검 + 말 시트와 같은 116), RIDE_F = 탄 사람 배율(평소 주인공의 0.82배)
+const MOUNT_STRIPS = import.meta.glob("../../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+type MountAnchor = { x: number; y: number; foot: number };
+const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
+const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
+const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
+/** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
+let rideSide: "left" | "right" = "right";
 let referenceSheet: HTMLImageElement | null = null;
 function fieldReference(): HTMLImageElement | null {
   if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
@@ -469,6 +479,30 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     if (mo.hurt && Math.floor(t * 30) % 2 === 0) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; redraw(); g.restore(); }
   };
+  // 탈것(2026-12-14, 사용자: "캐릭터 모든 종류 + 무기 4종별 + 탑승 탈것 애니메이션") — 탈것 줄(나노바나나 2)을 발밑에 달리기 4칸으로 그리고,
+  //   주인공은 평소 그림 그대로 엉덩이 점(hip)을 안장 자리로 옮겨 RIDE_F 배로 그린다. 안장 자리는 칸마다 잰 값이라 걸음 따라 오르내린다.
+  //   허리 아래는 잘라 내고(뒤쪽 망토는 비스듬히 조금 더) 앞다리만 안장 옆에 남긴다. 검 + 밤색 말은 따로 그린 말 탄 시트(malgai-horse-v2)를 쓴다
+  const mountSrc = P.activeMount && MOUNT_ANCHORS[P.activeMount] ? mountStripUrl(P.activeMount) : undefined;
+  const mountIm = mountSrc ? generatedImage(mountSrc) : null;
+  const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : rideSide);
+  /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
+  const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
+    const A = MOUNT_ANCHORS[P.activeMount!], fr = Hh.moving ? Math.floor(Hh.ph) % 4 : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
+    const foot = Math.max(...A.map((q) => q.foot));
+    if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
+    return { x: x + sg * (a.x - 156) * m, y: y - MOUNT_LIFT + (a.y + 6 - foot) * m };
+  };
+  /** 탄 사람 — hip(평소 그림에서 엉덩이 점)을 seat 로 옮긴다. body 는 허리 위 + 앞다리만, behind · front(손에 든 무기)는 자르지 않는다. u = 몸 키 / 말가이 몸 키 */
+  const riderAt = (seat: { x: number; y: number }, side: "left" | "right", hip: { x: number; y: number }, u: number, body: () => void, behind?: () => void, front?: () => void) => {
+    const sg = side === "left" ? -1 : 1, B = 200;
+    const xf = () => { g.translate(seat.x, seat.y); g.scale(RIDE_F, RIDE_F); g.translate(-hip.x, -hip.y); };
+    if (behind) { g.save(); xf(); behind(); g.restore(); }
+    g.save(); xf(); g.beginPath();
+    for (const [px, py] of [[-B, -B], [B, -B], [B, 0], [-9 * u, 0], [-50 * u, 12 * u], [-B, 12 * u]]) g.lineTo(hip.x + sg * px, hip.y + py);
+    g.closePath(); g.clip(); body(); g.restore();
+    g.save(); xf(); g.beginPath(); g.rect(hip.x + Math.min(sg * -4 * u, sg * 14 * u), hip.y - 1, 18 * u, 27 * u); g.clip(); body(); g.restore();
+    if (front) { g.save(); xf(); front(); g.restore(); }
+  };
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
   // 창 · 활 · 지팡이도 검과 같은 4×4 말가이 시트(nb-hunter-sheet.mjs). 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
@@ -478,9 +512,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const combatHero = P.heroKey === "default" && combatUrl ? generatedImage(combatUrl) : null;
   const horseHero = combatHero && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
+  const ridingMalgai = !!combatHero && !horseHero && !!mountIm;
   if (mongolHero) ents.push({
     y: Hh.y + 0.5,
-    shadow: () => pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1),
+    shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
       const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : Hh.dir;
@@ -490,12 +525,26 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const im = mounted ? horseHero : combatHero;
       if (useNew && im) {
         const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
+        // 탄 채로는 옆모습만 — 공격 · 시전은 옆 공격 줄, 나머지는 대기 줄(달리는 다리 칸은 안장 위에서 어색하다)
+        const riding = ridingMalgai, side = sideOf(dir);
+        if (riding) rideSide = side;
         // 시전 중엔 공격 줄 두 칸째(칼을 들어 올린 칸)에 멈춘다
-        const row = mounted ? (atk || casting ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
-        const col = atk ? atkCol4(atkK) : casting ? 1 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
+        const row = mounted ? (atk || casting ? 1 : 0) : riding ? (atk || casting ? 2 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
+        const col = atk ? atkCol4(atkK) : casting ? 1 : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (d === "left") g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        if (riding) {
+          // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
+          const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
+          const rideAt = (x: number, y: number, s: "left" | "right", mountToo = true) => {
+            riderAt(mountAt(x, y, s, mountToo), s, hipOf(x, y, s), 1, () => one1(x + mo.dx, y + mo.dy, s));
+          };
+          ghosts((p) => rideAt(p.x, p.y, sideOf(p.dir)));
+          rideAt(Hh.x, Hh.y, side);
+          heroGlow(mo, () => rideAt(Hh.x, Hh.y, side, false));
+          return;
+        }
         ghosts((p) => one1(p.x, p.y, p.dir));
         const body = () => one1(Hh.x + mo.dx, Hh.y + mo.dy, dir);
         body(); heroGlow(mo, body);
@@ -515,23 +564,41 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const c3e = mongolHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
     y: Hh.y + 0.5,
-    shadow: () => pixShadow(g, Hh.x, Hh.y, 1.15),
+    shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
     draw: () => {
-      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
+      // 탄 채로는 옆모습만(위 · 아래로 가도 마지막으로 본 옆쪽)
+      const riding = !!mountIm, dir: Dir = riding ? sideOf(atk ? Hh.atkDir : Hh.dir) : atk ? Hh.atkDir : Hh.dir;
+      if (riding) rideSide = dir === "left" ? "left" : "right";
       // 공격 0.2초 = 공격 줄 세 칸(들기 → 내려치기 → 거두기) · 맞으면 맞음 줄 · 서 있으면 대기 두 칸을 번갈아
       const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
       // 시전 = 공격 줄 첫 칸(무기를 들어 올린 칸)에 멈춰 떠오르며 빛난다
-      // 공격 줄 셋 = 들기 · 치기(치는 칸) · 거두기
+      // 공격 줄 셋 = 들기 · 치기(치는 칸) · 거두기. 탄 채로 달릴 땐 걷기 줄 대신 대기 줄(안장 위에서 다리가 걷지 않게)
       const row = atk ? R3.attack[0] + (R3.attack[1] >= 3 ? (atkK < KI ? 0 : atkK < 0.62 ? 1 : 2) : Math.min(R3.attack[1] - 1, Math.floor(atkK * R3.attack[1])))
         : casting ? R3.attack[0]
         : t - Hh.hurtT < 0.2 ? R3.hurt[0]
-        : Hh.moving ? R3.walk[0] + (Math.floor(Hh.ph) % R3.walk[1]) : R3.idle[0] + (Math.floor(t * 2.2) % R3.idle[1]);
+        : Hh.moving && !riding ? R3.walk[0] + (Math.floor(Hh.ph) % R3.walk[1]) : R3.idle[0] + (Math.floor(t * 2.2) % R3.idle[1]);
       const sheet = dressedHero(c3Im, c3e, P.heroKey, P.gear ?? {}, c3e.zones);
       const hp = c3e.hand[dir]?.[row] ?? [c3e.cw / 2, c3e.ch * 0.8];
       const foot = c3e.zones.boots[1];
       const bx = Hh.x + mo.dx, by = Hh.y + mo.dy;
       const hx = bx - (c3e.cw * D3) / 2 + hp[0] * D3, hy = by - foot * D3 + hp[1] * D3;
       const wk = P.weaponKind ?? "sword", own = c3e.weapons?.[wk], wd = own ? D3 : DOT;
+      if (riding) {
+        // 엉덩이 = 허리띠 바로 아래(발 줄 위 15칸) · 손에 든 무기는 자르지 않는다
+        const side = dir === "left" ? "left" : "right", u = ((foot - c3e.zones.head[0]) * D3) / 62;
+        const rideAt = (x: number, y: number, paint = true) => {
+          const ox = x + mo.dx, oy = y + mo.dy;
+          const wx = ox - (c3e.cw * D3) / 2 + hp[0] * D3, wy = oy - foot * D3 + hp[1] * D3;
+          const weapon = (behind: boolean) => () => heroXf(ox, oy, mo, () => { if (WI && !!HAND[side].behind === behind) drawWeapon(g, WI, wk, wx, wy, side, atk ? atkK : -1, own, wd); });
+          riderAt(mountAt(x, y, side, paint), side, { x, y: y - 15 * D3 }, u,
+            () => heroXf(ox, oy, mo, () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[side], row, ox, oy, D3, false)), weapon(true), weapon(false));
+        };
+        ghosts((p) => rideAt(p.x, p.y));
+        rideAt(Hh.x, Hh.y);
+        heroGlow(mo, () => rideAt(Hh.x, Hh.y, false));
+        return;
+      }
       ghosts((p) => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[p.dir], row, p.x, p.y, D3, false));
       const body = () => heroXf(bx, by, mo, () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, bx, by, D3, false));
       heroXf(bx, by, mo, () => { if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd); });

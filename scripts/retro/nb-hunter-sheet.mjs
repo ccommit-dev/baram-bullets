@@ -1,5 +1,6 @@
 // 나노바나나 2 통째 시트 → 게임 시트. 한 장에 4×4 로 그린 주인공 시트(초록 바탕)를 검 시트(src/ui/malgai-combat-v2.png)와 같은 칸 · 키 · 발 자리로 옮긴다.
 //   node scripts/retro/nb-hunter-sheet.mjs <원본 png> <출력 png> [가로칸=4] [세로칸=4] [--copy 3.3=3.0 ...]
+//   --key flood — 바탕을 가장자리에서 채워 찾는다(바탕과 비슷한 색의 몸 · 탈것). 기본 dist = 바탕과의 거리(빛 번짐이 반투명으로 남는다)
 //   --copy 줄.칸=줄.칸 — 잘못 그린 칸(지팡이 시트 마지막 칸에 활을 든 것)을 같은 줄의 다른 칸으로 채운다
 // 칸째 따로 그리면 칸마다 몸이 튀어 어색했다(2026-10 · 12 두 번). 통째로 그리면 한 장 안에서 몸 · 색 · 크기가 맞는다.
 //   1) 바탕(칸 구석 색의 중앙값)을 알파로 푼다 — 가장자리는 거리로 반투명, 초록 번짐은 걷어 낸다
@@ -9,6 +10,7 @@ import fs from "node:fs";
 import sharp from "sharp";
 
 const argv = process.argv.slice(2), COPY = new Map();
+let KEY = "dist"; { const i = argv.indexOf("--key"); if (i >= 0) { KEY = argv[i + 1]; argv.splice(i, 2); } }
 for (let i = argv.indexOf("--copy"); i >= 0; i = argv.indexOf("--copy")) { const [to, from] = argv[i + 1].split("="); COPY.set(to, from); argv.splice(i, 2); }
 const [SRC, OUT, NX = "4", NY = "4"] = argv;
 if (!SRC || !OUT) { console.error("usage: nb-hunter-sheet.mjs <src> <out> [nx] [ny]"); process.exit(1); }
@@ -22,14 +24,68 @@ for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) for (const [ox, oy] of
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = ((Math.floor(r * ch + oy) + y) * W + Math.floor(c * cw + ox) + x) * 3; corner.push([rgb[i], rgb[i + 1], rgb[i + 2]]); }
 const med = (j) => corner.map((p) => p[j]).sort((a, b) => a - b)[corner.length >> 1];
 const BG = [med(0), med(1), med(2)];
-const T0 = 46, T1 = 110;   // 바탕과의 거리(R+G+B 차) — T0 아래는 투명, T1 위는 불투명
+// 바탕 = 가장자리에서 이어진 바탕색 영역(채우기). 몸 안의 바탕과 비슷한 색(초록 거북 등껍질 · 갈색 털)은 외곽선이 막아 남는다.
+//   예전엔 바탕과의 거리만 봐서 초록 · 갈색 탈것이 반투명이 됐다(2026-12-14 탈것 시트)
+const dist = (p) => Math.abs(rgb[p * 3] - BG[0]) + Math.abs(rgb[p * 3 + 1] - BG[1]) + Math.abs(rgb[p * 3 + 2] - BG[2]);
+const TF = KEY === "flood" ? 70 : 46, T1 = KEY === "flood" ? 130 : 110;   // TF 아래면 바탕으로 번진다 · 바탕에 닿은 가장자리는 T1 까지 반투명
+const bgm = new Uint8Array(W * H), q = [];
+for (let x = 0; x < W; x++) for (const y of [0, H - 1]) q.push(y * W + x);
+for (let y = 0; y < H; y++) for (const x of [0, W - 1]) q.push(y * W + x);
+// 칸 경계선도 씨앗으로(칸 사이 바탕이 몸으로 막혀 섬이 되는 일)
+for (let r = 1; r < ny; r++) for (let x = 0; x < W; x++) q.push(Math.floor(r * ch) * W + x);
+for (let c = 1; c < nx; c++) for (let y = 0; y < H; y++) q.push(y * W + Math.floor(c * cw));
+if (KEY === "dist") q.length = 0;
+while (q.length) {
+  const p = q.pop(); if (bgm[p] || dist(p) > TF) continue; bgm[p] = 1;
+  const x = p % W, y = (p - x) / W;
+  if (x > 0) q.push(p - 1); if (x < W - 1) q.push(p + 1); if (y > 0) q.push(p - W); if (y < H - 1) q.push(p + W);
+}
+// 바탕의 짙은 채널(자홍 = R · B, 초록 = G)에서 옅은 채널을 뺀 값 — 바탕 = KBG, 바탕이 안 섞인 몸 ≈ 0 이하
+const HI = [0, 1, 2].filter((j) => BG[j] > (Math.max(...BG) + Math.min(...BG)) / 2), LO = [0, 1, 2].filter((j) => !HI.includes(j));
+const keyOf = (r, g, b) => { const v = [r, g, b]; return Math.min(...HI.map((j) => v[j])) - Math.max(...LO.map((j) => v[j])); };
+const KBG = keyOf(BG[0], BG[1], BG[2]);
+const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
+// 테두리 번짐 띠 — 바탕에 닿은 점에서 시작해, 바탕색 기운이 남은 점(외곽선과 섞인 짙은 자홍 · 보라로 물든 파란 외곽선)을 4점 깊이까지 따라간다
+// 다리 사이처럼 몸에 갇힌 바탕 — 바탕색에 아주 가까우면(거리 40 이하) · 바탕색 기운이 60% 넘으면(그늘진 자홍) 채우기가 못 닿아도 바탕
+if (KEY === "flood") for (let p = 0; p < W * H; p++) if (!bgm[p] && (dist(p) <= 40 || keyOf(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) > KBG * 0.6)) bgm[p] = 1;
+const near = new Uint8Array(W * H);
+if (KEY === "flood") {
+  const mix = (p) => keyOf(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) / KBG;
+  let cur = [];
+  for (let p = 0; p < W * H; p++) {
+    if (bgm[p]) continue;
+    const x = p % W, y = (p - x) / W;
+    if ((x > 0 && bgm[p - 1]) || (x < W - 1 && bgm[p + 1]) || (y > 0 && bgm[p - W]) || (y < H - 1 && bgm[p + W])) { near[p] = 1; cur.push(p); }
+  }
+  for (let d = 1; d < 4 && cur.length; d++) {
+    const nx2 = [];
+    for (const p of cur) {
+      if (mix(p) <= 0.03) continue;
+      const x = p % W, y = (p - x) / W;
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, y > 0 ? p - W : -1, y < H - 1 ? p + W : -1]) if (q >= 0 && !bgm[q] && !near[q] && mix(q) > 0.03) { near[q] = 1; nx2.push(q); }
+    }
+    cur = nx2;
+  }
+}
 const rgba = Buffer.alloc(W * H * 4);
 for (let p = 0; p < W * H; p++) {
   const r = rgb[p * 3], g = rgb[p * 3 + 1], b = rgb[p * 3 + 2];
-  const d = Math.abs(r - BG[0]) + Math.abs(g - BG[1]) + Math.abs(b - BG[2]);
-  const a = d <= T0 ? 0 : d >= T1 ? 255 : Math.round(((d - T0) / (T1 - T0)) * 255);
-  // 초록 번짐 걷기 — 반투명 가장자리의 초록을 빨강 · 파랑 쪽으로 눌러 둔다
-  const gg = a < 255 && g > Math.max(r, b) ? Math.max(r, b) + (g - Math.max(r, b)) * 0.25 : g;
+  let a = 255;
+  if (KEY === "dist") { const d = dist(p); a = d <= TF ? 0 : d >= T1 ? 255 : Math.round(((d - TF) / (T1 - TF)) * 255); }
+  else if (bgm[p]) a = 0;
+  else if (near[p]) {
+    // 바탕 둘레 2점 — 바탕색이 섞인 몫(바탕의 짙은 채널 - 옅은 채널)으로 알파를 잡고 바탕색을 빼 낸다(자홍 테두리 번짐)
+    const kk = Math.max(0, Math.min(1, keyOf(r, g, b) / KBG));
+    a = Math.round((1 - kk) * 255);
+    if (a > 0) {
+      const t = a / 255, v = [cl((r - (1 - t) * BG[0]) / t), cl((g - (1 - t) * BG[1]) / t), cl((b - (1 - t) * BG[2]) / t)];
+      // 남은 바탕 기운 걷기 — 짙은 채널(자홍 = R · B)을 옅은 채널 높이까지 눌러 둔다
+      const sp = keyOf(v[0], v[1], v[2]); if (sp > 0) for (const j of HI) v[j] -= sp;
+      rgba[p * 4] = v[0]; rgba[p * 4 + 1] = v[1]; rgba[p * 4 + 2] = v[2]; rgba[p * 4 + 3] = a; continue;
+    }
+  }
+  // 초록 번짐 걷기 — 반투명 가장자리의 초록을 빨강 · 파랑 쪽으로 눌러 둔다(거리 모드)
+  const gg = KEY === "dist" && a < 255 && g > Math.max(r, b) ? Math.max(r, b) + (g - Math.max(r, b)) * 0.25 : g;
   rgba[p * 4] = r; rgba[p * 4 + 1] = Math.round(gg); rgba[p * 4 + 2] = b; rgba[p * 4 + 3] = a;
 }
 
