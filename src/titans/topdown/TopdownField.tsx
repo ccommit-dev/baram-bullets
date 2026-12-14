@@ -21,7 +21,8 @@ import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
-import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WorldFx, type WorldIndex } from "./sprites";
+import { placeBlocks, tilingFor } from "./bgObstacles";
+import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WeaponArt, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
 export type TopdownHandle = {
@@ -208,11 +209,12 @@ const HAND: Record<Dir, { x: number; y: number; ang: number; behind: boolean }> 
 const FACE: Record<Dir, number> = { down: Math.PI / 2, up: -Math.PI / 2, left: Math.PI, right: 0 };
 /** 손 무기 — 그림은 손잡이가 위 · 날이 아래(+y). 칼 · 창은 휘두르고/찌르고, 활은 겨누고, 지팡이는 내민다 */
 /** (hx, hy) = 손 자리(화면 맵 좌표) */
-function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind, hx: number, hy: number, dir: Dir, atkK: number) {
-  const e = W.weapons[kind];
+/** own = 주인공 시트가 가진 무기 그림(몸과 같은 도트 배율 dot 로) */
+function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind, hx: number, hy: number, dir: Dir, atkK: number, own?: WeaponArt, dot = DOT) {
+  const e = own ?? W.weapons[kind];
   const im = e ? tdImage(e.file) : null;
   if (!e || !im) return;
-  const hand = HAND[dir], f = FACE[dir], w = e.w * DOT, h = e.h * DOT;
+  const hand = HAND[dir], f = FACE[dir], w = e.w * dot, h = e.h * dot;
   let ang = hand.ang, push = 0;
   const swinging = atkK >= 0 && atkK < 1;
   if (kind === "bow") ang = swinging ? f : hand.ang + 0.4;
@@ -223,7 +225,7 @@ function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind
   g.save();
   g.translate(Math.round(hx + Math.cos(f) * push), Math.round(hy + Math.sin(f) * push));
   if (kind === "bow") { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); }
-  else { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -DOT * 2, w, h); }
+  else { g.rotate(ang - Math.PI / 2); g.drawImage(im, -w / 2, -(e.grip ?? 2) * dot, w, h); }
   g.restore();
 }
 
@@ -277,11 +279,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
-  // 2026-12-14 사용자: 배경원화 세션이 그린 지역 지도(topdown/bg 5장)도 층마다 나오게 — 짝수 층은 그 지도, 홀수 층은 몽골 배경 시트
-  const mapStage = !!(bgE && bgIm) && (P.stage ?? 1) % 2 === 0;
-  if (mapStage) {
-    const k = Math.max(fw / bgE!.w, fh / bgE!.h), sw = fw / k, sh = fh / k;
-    g.drawImage(bgIm!, (bgE!.w - sw) / 2, (bgE!.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  // 2026-12-14: 위에서 내려다본 지역 지도(bg)가 먼저 — 시안 판(274px 옆모습 풍경)을 맵 전체로 늘리면 큰 덩어리로 번지고 지평선이 탑뷰와 어긋났다
+  //   한 장을 맵 전체로 늘리면 원화 1px 이 화면 7px 덩어리가 되고 나무 하나가 화면 1/3 을 덮었다 — 가로 2장 거울 이음으로 깔아 배율을 절반으로(이웃 칸은 좌우 · 상하 뒤집어 이음매가 맞는다)
+  if (bgE && bgIm) {
+    const tw = (fw * DOT) / 2, th = (tw * bgE.h) / bgE.w, top = R.y0 - 220, ny = Math.ceil((fh * DOT) / th);
+    for (let j = 0; j < ny; j += 1) for (let i = 0; i < 2; i += 1) {
+      const x = R.x0 + i * tw, y = top + j * th;
+      if (!inView(x + tw / 2, y + th / 2, Math.max(tw, th))) continue;
+      g.save(); g.translate(x + (i % 2 ? tw : 0), y + (j % 2 ? th : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
+      g.drawImage(bgIm, 0, 0, bgE.w, bgE.h, 0, 0, Math.ceil(tw) + 1, Math.ceil(th) + 1);
+      g.restore();
+    }
   } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
@@ -291,9 +299,6 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   } else if (mongolBg) {
     const k = Math.max(fw / mongolBg.naturalWidth, fh / mongolBg.naturalHeight), sw = fw / k, sh = fh / k;
     g.drawImage(mongolBg, (mongolBg.naturalWidth - sw) / 2, (mongolBg.naturalHeight - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
-  } else if (bgE && bgIm) {
-    const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
-    g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else {
     if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
     g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
@@ -344,9 +349,35 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const behind = Hh.y < p.y && Hh.y > py0 && Math.abs(Hh.x - p.x) < pw / 2 + 10;
     ents.push({ y: p.y, draw: () => { if (behind) { g.save(); g.globalAlpha = 0.45; } g.drawImage(im, px0, py0, pw, ph); if (behind) g.restore(); } });
   }
+  // 지역 지도에 그려진 장애물(게르 · 나무 · 건물) — 누가 그 뒤(발보다 위)로 들어가면 그 자리 그림을 0.45 로 한 번 더 그려 비치게 한다.
+  //   아무도 뒤에 없으면 바닥 그림이 이미 그 모습이라 그리지 않는다. 위아래 뒤집혀 깔린 칸은 그림이 거꾸로라 앞뒤가 없어 하지 않는다.
+  if (bgE && bgIm && S.blocks.length) {
+    const T = tilingFor(R, DOT, bgE.w, bgE.h), kx = (Math.ceil(T.tw) + 1) / T.iw, ky = (Math.ceil(T.th) + 1) / T.ih;
+    const actors = [{ x: Hh.x, y: Hh.y }, ...S.mons.filter((m) => m.dead === null)];
+    for (const b of S.blocks) {
+      if (b.flipY || !inView((b.box.x0 + b.box.x1) / 2, b.box.y1, 200)) continue;
+      if (!actors.some((a) => a.y < b.sy && a.y > b.box.y0 && a.x > b.box.x0 - 10 && a.x < b.box.x1 + 10)) continue;
+      ents.push({
+        y: b.sy,
+        draw: () => {
+          const [u0, v0, u1, v1] = b.src;
+          g.save();
+          g.translate(T.x0 + b.i * T.tw + (b.i % 2 ? T.tw : 0), T.top + b.j * T.th); g.scale(b.i % 2 ? -1 : 1, 1);
+          g.beginPath();
+          if (b.round) g.ellipse(((u0 + u1) / 2) * kx, ((v0 + v1) / 2) * ky, ((u1 - u0) / 2) * kx, ((v1 - v0) / 2) * ky, 0, 0, Math.PI * 2);
+          else g.rect(u0 * kx, v0 * ky, (u1 - u0) * kx, (v1 - v0) * ky);
+          g.clip();
+          g.globalAlpha = 0.45;
+          g.drawImage(bgIm, u0, v0, u1 - u0, v1 - v0, u0 * kx, v0 * ky, (u1 - u0) * kx, (v1 - v0) * ky);
+          g.restore();
+        },
+      });
+    }
+  }
   for (const m of S.mons) {
     const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
+    m.rad = (e.cw * D) * 0.36;
     ents.push({
       y: m.y,
       shadow: () => pixShadow(g, m.x, m.y, (e.cw * D) / 54),
@@ -356,15 +387,54 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const flip = e.mode === "side" ? Hh.x > m.x : false;
         const col = e.mode === "4dir" ? DIR_INDEX[m.dir] : Math.floor(m.ph) % Math.max(1, e.n ?? 4);
         const row = e.mode === "4dir" ? Math.floor(m.ph) % 4 : 0;
+        // 몬스터 몸짓(2026-12-14) — 걷기 4칸만 돌아 주인공 곁에 서 있기만 하던 것을: 교전 고리에서 주기적으로 달려들고(예비 동작 → 돌진 → 복귀),
+        //   맞으면 주인공 반대쪽으로 밀리며 찌그러지고, 쓰러질 때는 납작해지며 사라진다. 그림만 — 피해 · 판정은 그대로
+        const hx = Hh.x - m.x, hy = Hh.y - m.y, hd = Math.hypot(hx, hy) || 1, ux = hx / hd, uy = hy / hd;
+        let ox = 0, oy = 0, sx = 1, sy = 1;
+        if (m.dead === null) {
+          // 걸을 때는 걸음마다 살짝 뛰고, 서 있을 때는 숨 쉬듯 부푼다(마리마다 박자를 어긋나게)
+          if (m.mv) oy -= Math.abs(Math.sin(m.ph * Math.PI)) * (m.boss ? 4 : 3);
+          else { const b = Math.sin(t * 3.2 + m.id * 1.7); sx += b * 0.035; sy -= b * 0.05; }
+          if (hd < (m.boss ? 110 : 74)) {
+            const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
+            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }
+            else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; }
+          }
+          const hk = (t - m.hitT) / 0.16;
+          if (hk >= 0 && hk < 1) { const s2 = 1 - hk; ox -= ux * s2 * 7; oy -= uy * s2 * 7; sx += s2 * 0.22; sy -= s2 * 0.18; }
+        } else { sx += k * 0.45; sy -= k * 0.65; }
         g.save();
-        if (k > 0) g.globalAlpha = Math.max(0, 1 - k);
-        drawCell(g, im, e, col, row, m.x, m.y - k * 10, D, flip);
-        if (t - m.hitT < 0.08 && m.dead === null) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; drawCell(g, im, e, col, row, m.x, m.y, D, flip); }
+        if (k > 0) g.globalAlpha = Math.max(0, 1 - k * k);
+        g.translate(m.x + ox, m.y + oy); g.scale(sx, sy); g.translate(-m.x, -m.y);
+        drawCell(g, im, e, col, row, m.x, m.y, D, flip);
+        if ((t - m.hitT < 0.08 && m.dead === null) || (m.dead !== null && k < 0.25)) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; drawCell(g, im, e, col, row, m.x, m.y, D, flip); }
         g.restore();
       },
     });
   }
   // 캐릭터 3판(칸 48 · 몸 32 · 손 점 · 부위 구간) — 낀 파츠는 부위 구간대로 다시 칠하고, 무기는 시트의 손 점에 든다
+  // 주인공 몸짓(2026-12-14, 사용자: "기존 액션 애니메이션 모두 확장적으로") — 세 그림 길이 같이 쓴다.
+  // 공격 = 치는 쪽으로 반 박자 내딛기 · 시전 = 0.42초 살짝 떠오르며 빛남 · 맞음 = 뒤로 밀리며 0.14초 깜빡
+  const STEP: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  const heroMotion = () => {
+    const ak = (t - Hh.atkT) / 0.2, ck = (t - (Hh.castT ?? -9)) / 0.42, hk = (t - Hh.hurtT) / 0.18;
+    let dx = 0, dy = 0;
+    if (ak >= 0 && ak < 1) { const s = Math.sin(Math.PI * ak) * 4, d = STEP[Hh.atkDir]; dx += d[0] * s; dy += d[1] * s * 0.6; }
+    const cast = ck >= 0 && ck < 1 ? ck : -1;
+    if (cast >= 0) dy -= Math.sin(Math.PI * cast) * 5;
+    if (hk >= 0 && hk < 1) { const s = (1 - hk) * 3, d = STEP[Hh.dir]; dx -= d[0] * s; dy -= d[1] * s; }
+    return { dx, dy, cast, hurt: hk >= 0 && hk < 0.78 };
+  };
+  /** 시전 빛(발밑 고리 + 몸 둘레 빛) · 맞음 번쩍임 — 몸을 그린 뒤 같은 칸을 lighter 로 한 번 더 */
+  const heroGlow = (mo: ReturnType<typeof heroMotion>, redraw: () => void) => {
+    if (mo.cast >= 0) {
+      const a = Math.sin(Math.PI * mo.cast);
+      g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = "rgba(255,226,120,1)"; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(Hh.x, Hh.y - 2, 14 + mo.cast * 22, 5 + mo.cast * 8, 0, 0, Math.PI * 2); g.stroke();
+      g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.35 * a; redraw(); g.restore();
+    }
+    if (mo.hurt && Math.floor(t * 30) % 2 === 0) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; redraw(); g.restore(); }
+  };
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
   // 활 · 지팡이도 같은 4×4 말가이 시트(나노바나나 시안 45 — scripts/retro/nb-hunter-hero.mjs). 창은 옛 khan-base 그대로, 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
@@ -385,22 +455,25 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const useNew = mounted || !!combatHero;
       const im = mounted ? horseHero : combatHero;
       if (useNew && im) {
-        const row = mounted ? (atk ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : Hh.moving ? 1 : 0;
-        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? Math.floor(t * 10) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
+        const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
+        // 시전 중엔 공격 줄 두 칸째(칼을 들어 올린 칸)에 멈춘다
+        const row = mounted ? (atk || casting ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
+        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : casting ? 1 : Hh.moving ? Math.floor(t * 10) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
-        g.save(); g.translate(Hh.x, Hh.y); if (dir === "left") g.scale(-1, 1);
-        g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size);
-        g.restore();
+        const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); };
+        body(); heroGlow(mo, body);
         return;
       }
-      const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
-      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
-      g.save();
-      g.translate(Hh.x, Hh.y);
-      if (dir === "left") g.scale(-1, 1);
-      g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72);
-      g.restore();
+      const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
+      // 지팡이 평타 · 모든 시전 = 4줄(skill, 두 손 들어 올리기) — 예전엔 지팡이도 칼 휘두르는 2줄이었다
+      const row = atk ? (P.weaponKind === "bow" ? 3 : P.weaponKind === "staff" ? 4 : 2) : casting ? 4 : Hh.moving ? 1 : 0;
+      // 2줄 3칸은 금 갑옷(다른 차림) — 공격 끝에 옷이 바뀌어 보이니 2칸에서 멈춘다(2026-12-14)
+      // 4줄 1칸도 금 갑옷(다른 차림)이라 건너뛴다 — 0 · 3칸 = 손에 마력 불꽃, 2칸 = 지팡이를 든 칸
+      const SKILL_COLS = [0, 2, 3, 3];
+      const col = row === 4 ? SKILL_COLS[Math.min(3, Math.floor((atk ? atkK : mo.cast) * 4))] : atk ? Math.min(row === 2 ? 2 : 3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
+      const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72); g.restore(); };
+      body(); heroGlow(mo, body);
     },
   });
   const c3e = mongolHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
@@ -410,17 +483,23 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     draw: () => {
       const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       // 공격 0.2초 = 공격 줄 세 칸(들기 → 내려치기 → 거두기) · 맞으면 맞음 줄 · 서 있으면 대기 두 칸을 번갈아
+      const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
+      // 시전 = 공격 줄 첫 칸(무기를 들어 올린 칸)에 멈춰 떠오르며 빛난다
       const row = atk ? R3.attack[0] + Math.min(R3.attack[1] - 1, Math.floor(atkK * R3.attack[1]))
+        : casting ? R3.attack[0]
         : t - Hh.hurtT < 0.2 ? R3.hurt[0]
         : Hh.moving ? R3.walk[0] + (Math.floor(Hh.ph) % R3.walk[1]) : R3.idle[0] + (Math.floor(t * 2.2) % R3.idle[1]);
       const sheet = dressedHero(c3Im, c3e, P.heroKey, P.gear ?? {}, c3e.zones);
       const hp = c3e.hand[dir]?.[row] ?? [c3e.cw / 2, c3e.ch * 0.8];
       const foot = c3e.zones.boots[1];
-      const hx = Hh.x - (c3e.cw * D3) / 2 + hp[0] * D3, hy = Hh.y - foot * D3 + hp[1] * D3;
-      const wk = P.weaponKind ?? "sword";
-      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1);
-      drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, Hh.x, Hh.y, D3, false);
-      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1);
+      const bx = Hh.x + mo.dx, by = Hh.y + mo.dy;
+      const hx = bx - (c3e.cw * D3) / 2 + hp[0] * D3, hy = by - foot * D3 + hp[1] * D3;
+      const wk = P.weaponKind ?? "sword", own = c3e.weapons?.[wk], wd = own ? D3 : DOT;
+      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd);
+      const body = () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, bx, by, D3, false);
+      body();
+      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd);
+      heroGlow(mo, body);
     },
   });
   const heroE = mongolHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
@@ -689,7 +768,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       step(S, dt);
       const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
       // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
-      if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
+      if (sceneRef.current.key !== sk) {
+        sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
+        // 지도에 그려진 장애물의 발 — 이동을 막는다(sim). 지도가 없으면(흩뿌린 지형지물만) 막힘 없음
+        const bgE = worldRef.current?.bg?.[area];
+        S.blocks = bgE ? placeBlocks(area, S.rect, tilingFor(S.rect, DOT, bgE.w, bgE.h)) : [];
+      }
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, HX: hunterRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다

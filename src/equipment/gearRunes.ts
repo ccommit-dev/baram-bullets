@@ -57,6 +57,10 @@ export function runeResonance(cuts: readonly (RuneCut | null)[] | undefined): Ru
   if (!first) return null;
   return cuts.slice(0, RUNE_SOCKETS_MAX).every((c) => c && c.rune === first.rune) ? first.rune : null;
 }
+/** 낀 파츠 가운데 홈이 다 열리고 공명한 것만 — 인형에 룬 빛을 입힐 때 (사냥터 · 마이페이지가 같이 쓴다) */
+export function resonantRunesOf(equipped: EquippedGear | undefined, levels: GearSetLevels | undefined, runes: GearRunes | undefined): Record<string, RuneId> {
+  return Object.fromEntries(Object.values(equipped ?? {}).filter((id): id is GearItemId => !!id && runeSocketCount(levels?.[id] ?? 0) >= RUNE_SOCKETS_MAX).map((id) => [id, runeResonance(runes?.[id])]).filter(([, r]) => !!r)) as Record<string, RuneId>;
+}
 
 export type RuneEffects = { tapCritAdd: number; allySpeedMul: number; bossTimeAdd: number; goldMul: number; totals: Record<RuneId, number>; capped: Record<RuneId, boolean> };
 /** 낀 파츠의 열린 홈만 센다 · 룬마다 합계 상한 */

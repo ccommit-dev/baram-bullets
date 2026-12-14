@@ -10,6 +10,7 @@ import { ALLY_RARITY, SHOP_ALLY_GEM_COST } from "../titans/allies";
 import type { CharacterProgress } from "../progression/model";
 import { COIN_UNIT } from "./units";
 import { activeLimited, type LimitedGearId } from "../titans/limitedAllies";
+import { ladderOpen } from "../progression/ladder";
 
 export type EventShopTab = "event-shop" | "event-shop2";
 
@@ -80,7 +81,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   {
     id: "ev-pioneer-pack", tab: "event-shop", name: "성문 개척 패키지", desc: "성문 방어 강화석 · 골드 · 가진 동료 모두 조각", badge: "인기", icon: "dodge", gemCost: 15, weeklyLimit: 2,
     grant: (p) => ({ materials: 60, gold: bossGold(p, 1500), allyShards: 3 }),
-    summary: (p) => `강화석 60 · 골드 ${fmt(bossGold(p, 1500))} · 동료 조각 15(선택)`,
+    summary: (p) => `강화석 60 · 골드 ${fmt(bossGold(p, 1500))} · 가진 동료 모두 조각 3`,
   },
   {
     id: "ev-beat-support", tab: "event-shop", name: "비트 수련 지원팩", desc: "견갑 조각 · 스킬 코어 · 붉은 보석 환급", badge: "7일", icon: "beat", gemCost: 12, weeklyLimit: 2,
@@ -107,7 +108,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   {
     id: "coin-shards", tab: "event-shop", name: "코인 교환 · 동료 조각", desc: "가진 동료 모두 조각", badge: "코인", icon: "hunt", gemCost: 0, coinCost: 40, weeklyLimit: 3,
     grant: () => ({ allyShards: 2 }),
-    summary: () => "동료 조각 10(선택)",
+    summary: () => "가진 동료 모두 조각 2",
   },
   {
     id: "coin-gems", tab: "event-shop", name: "코인 교환 · 보석", desc: "붉은 보석", badge: "코인", icon: "beat", gemCost: 0, coinCost: 60, weeklyLimit: 2,
@@ -130,7 +131,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   {
     id: "sp-shadow-rush", tab: "event-shop2", name: "그림자 원정대 러시", desc: "가진 동료 모두 조각 6 · 스킬 코어", badge: "픽업", icon: "hunt", art: "ui/rewards/ally-shard.png", gemCost: 20, weeklyLimit: 2,
     grant: () => ({ allyShards: 6, cores: 3 }),
-    summary: () => "동료 조각 30(선택) · 스킬 코어 3",
+    summary: () => "가진 동료 모두 조각 6 · 스킬 코어 3",
   },
   {
     id: "sp-abyss-gear", tab: "event-shop2", name: "심연 장비 완성팩", desc: "무기·견갑 강화 재료를 한 번에", badge: "완성팩", icon: "forge", art: "ui/idle/anvil.png", gemCost: 18, weeklyLimit: 1,
@@ -142,11 +143,13 @@ export const EVENT_PRODUCTS: EventProduct[] = [
     id: "ev-tower-ticket", tab: "event-shop2", name: "성벽 등반권", desc: "끝없는 성벽을 한 번 더 오른다", badge: "등반", icon: "dodge", art: "ui/idle/tower.png", gemCost: 3, weeklyLimit: 10,
     grant: () => ({ towerTickets: 1 }),
     summary: () => "성벽 등반권 1장",
+    visible: (p) => ladderOpen("tower", p.titanBestStage),
   },
   {
     id: "ev-tower-ticket-5", tab: "event-shop2", name: "등반권 묶음", desc: "등반권 5장 — 1장씩보다 20% 싸다", badge: "묶음 −20%", icon: "dodge", art: "ui/idle/tower.png", gemCost: 12, weeklyLimit: 2,
     grant: () => ({ towerTickets: 5 }),
     summary: () => "성벽 등반권 5장",
+    visible: (p) => ladderOpen("tower", p.titanBestStage),
   },
 ];
 
@@ -166,11 +169,13 @@ EVENT_PRODUCTS.push(
     id: "sp-beat-ticket-3", tab: "event-shop2", name: "비트 시도권", desc: "비트 수련 3판 더 — 날이 바뀌어도 남는다", badge: "비트", icon: "beat", gemCost: 3, weeklyLimit: 10,
     grant: () => ({ beatTickets: 3 }),
     summary: () => "비트 수련 시도권 3장",
+    visible: (p) => ladderOpen("beat", p.titanBestStage),
   },
   {
     id: "sp-beat-ticket-10", tab: "event-shop2", name: "비트 시도권 묶음", desc: "10장 — 3장씩보다 20% 싸다", badge: "묶음 −20%", icon: "beat", gemCost: 8, weeklyLimit: 3,
     grant: () => ({ beatTickets: 10 }),
     summary: () => "비트 수련 시도권 10장",
+    visible: (p) => ladderOpen("beat", p.titanBestStage),
   },
   {
     id: "sp-top-tier-box", tab: "event-shop2", name: "신화 · 초월 성장 상자", desc: "가진 신화 · 초월 동료 모두 조각 15 · 스킬 코어 5", badge: "상위 등급", icon: "forge", art: "ui/attendance/event-chest.png", gemCost: 50, weeklyLimit: 2,

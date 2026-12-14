@@ -2,7 +2,7 @@ import { RelicIcon } from "./RelicIcon";
 import { assetUrl } from "../asset";
 import "./relicGacha.css";
 import {
-  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicId, type RelicState,
+  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicId, type RelicState,
 } from "./relics";
 import { TIERS, TIER_LABEL } from "./summonLevel";
 /* 2026-10-28 (사용자: "사냥터 스킬탭, 유물탭에 등급별 이 내용은 삭제하고 … 윤곽선으로만 등급 참고") — 등급 글자 칩을 걷고 아이콘 윤곽선 색(동료 등급색)으로만.
@@ -97,7 +97,7 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
                   <span className="quest-pay">{stars > 0 ? relicStatText(r, stars) : "아직 없음"}</span>
                   <em>{max ? "MAX" : `조각 ${have}/${NEED}`}</em>
                 </span>
-                <small className="quest-next">{max ? "최대 ★5 · 완성" : `다음 ★${stars + 1} · ${relicStatText(r, stars + 1)}`}</small>
+                <small className="quest-next">{max ? "최대 ★5 · 완성" : `다음 ★${stars + 1} · ${relicNextText(relics, r)}`}</small>
               </span>
               {max ? (
                 <span className="quest-buy relic-state">

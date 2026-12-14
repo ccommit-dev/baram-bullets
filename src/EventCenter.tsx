@@ -215,7 +215,7 @@ export function EventCenter({
     await updateCharacterProgress(userHash, (current) => {
       const shards = { ...current.allyShards };
       for (let i = 0; i < base.shards; i += 1) {
-        const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds);
+        const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds, current.allyStars);
         shards[target] = (shards[target] ?? 0) + 1;
       }
       return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
@@ -263,7 +263,7 @@ export function EventCenter({
       if (ch.reward.kind === "shards") {
         const shards = { ...p.allyShards };
         for (let i = 0; i < ch.reward.amount; i += 1) {
-          const target = randomOwnedAlly(titans.heroes, Math.random, p.partyIds);
+          const target = randomOwnedAlly(titans.heroes, Math.random, p.partyIds, p.allyStars);
           shards[target] = (shards[target] ?? 0) + 1;
         }
         next.allyShards = shards;
@@ -310,7 +310,7 @@ export function EventCenter({
       if (reward.kind === "shards") {
         const shards = { ...p.allyShards };
         for (let i = 0; i < reward.amount; i += 1) {
-          const target = randomOwnedAlly(titans.heroes, Math.random, p.partyIds);
+          const target = randomOwnedAlly(titans.heroes, Math.random, p.partyIds, p.allyStars);
           shards[target] = (shards[target] ?? 0) + 1;
         }
         next.allyShards = shards;
@@ -340,7 +340,7 @@ export function EventCenter({
     const nextProgress = await updateCharacterProgress(userHash, (current) => {
       const shards = { ...current.allyShards };
       for (let i = 0; i < 3; i += 1) {
-        const target = randomOwnedAlly(titansForShards.heroes, Math.random, current.partyIds);
+        const target = randomOwnedAlly(titansForShards.heroes, Math.random, current.partyIds, current.allyStars);
         shards[target] = (shards[target] ?? 0) + 1;
       }
       return {

@@ -104,7 +104,7 @@ import { HERO_FIG } from "./equipment/heroAnchors";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
 import { SKILL_DOCK_EVENT, skillDockLeft } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
-import { canHoldRunes, engraveRune, gearRuneEffects, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
+import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearSetEnhanceCost, GEAR_ITEM_PRICE, GEAR_MERGE_COPIES, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
@@ -153,7 +153,7 @@ import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } fro
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_TRAITS, PET_IDS, activePetEffect, isShopPet, pendingHatches, petAttackMul, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
-import { skinJob, skinPixelated } from "./skin/skinPack";
+import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
 import { NOTIFY_ID, cancelLocalNotification, scheduleLocalNotification, weeklyDeadlineAt, setNotifyPromptAllowed } from "./game/native";
 import { dateKey, emptyEventSave, loadEventSave, updateEventSave, type EventSave } from "./events/eventSave";
@@ -585,7 +585,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 세트 파츠 룬 (equipment/gearRunes, 2026-11-17) — 불꽃 치명 · 바람 동료 속도 · 대지 대장 시간 · 황금 골드. 낀 파츠의 열린 홈만 · 룬마다 상한
   const runeFx = useMemo(() => gearRuneEffects(character.gearRunes, character.equippedGear, character.gearSetLevels), [character.gearRunes, character.equippedGear, character.gearSetLevels]);
   // 공명한 파츠 → 입은 모습이 룬 색으로 빛난다(EquippedCharacter data-res)
-  const resonantRunes = useMemo(() => Object.fromEntries(Object.values(character.equippedGear).filter((id): id is GearItemId => !!id && runeSocketCount(character.gearSetLevels[id] ?? 0) >= RUNE_SOCKETS_MAX).map((id) => [id, runeResonance(character.gearRunes[id])]).filter(([, r]) => !!r)) as Record<string, RuneId>, [character.equippedGear, character.gearSetLevels, character.gearRunes]);
+  const resonantRunes = useMemo(() => resonantRunesOf(character.equippedGear, character.gearSetLevels, character.gearRunes), [character.equippedGear, character.gearSetLevels, character.gearRunes]);
   const runeFxRef = useRef(runeFx);
   runeFxRef.current = runeFx;
   const forgeBonusRef = useRef(forgeBonus);
@@ -1419,7 +1419,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         // 조각 드랍 (4h당 1개) — 보유 동료 중 무작위 배분
         const shards = { ...current.allyShards };
         for (let i = 0; i < report.result.allyShardDrops; i += 1) {
-          const target = randomOwnedAlly(saveRef.current.heroes, Math.random, current.partyIds);
+          const target = randomOwnedAlly(saveRef.current.heroes, Math.random, current.partyIds, current.allyStars);
           shards[target] = (shards[target] ?? 0) + 1;
         }
         return {
@@ -2069,7 +2069,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const climb = afterClimb(cur.climb, floor, day);
             if (climb === cur.climb) return cur;
             const shards = { ...cur.allyShards };
-            for (let i = 0; i < rw.shards; i += 1) { const t = randomOwnedAlly(saveRef.current.heroes, Math.random, cur.partyIds); shards[t] = (shards[t] ?? 0) + 1; }
+            for (let i = 0; i < rw.shards; i += 1) { const t = randomOwnedAlly(saveRef.current.heroes, Math.random, cur.partyIds, cur.allyStars); shards[t] = (shards[t] ?? 0) + 1; }
             return { ...cur, climb, enhancementMaterials: cur.enhancementMaterials + rw.stones, redGems: cur.redGems + rw.gems, allyShards: shards };
           }).then((next) => { setCharacter(next); setRedGems(next.redGems); });
           later(() => showRewardPop("ladder", "균열 계단", `제 ${floor}단 돌파`, [`강화석 +${rw.stones}`, rw.gems ? `보석 +${rw.gems}` : "", rw.shards ? `동료 조각 +${rw.shards}` : "", floor <= 15 ? "균열 정산 +2%" : ""].filter(Boolean).join(" · "), bestiaryThumb(climbFace(floor).art)), 500);
@@ -2568,9 +2568,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           else if (isSig && sig.fx === "halo") pushFxAt(`sig-${sig.fx}`, h.id, 0.5, 0.45, 40, 55, h.hue);
           else if (isSig) pushFxAt(`sig-${sig.fx}`, "monster", 0.42, 0.5, 72, 45, h.hue, 0.08);
           // 부가 효과 (2026-10-14 보완) — 힐러 빛 고리: 모든 스킬 쿨 −0.25초 · 탱커 충격파: 대장 제한 시간 0.2초 정지
-          if (isSig && sig.fx === "halo") setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - SIG_HALO_CD_SEC); return next; });
-          if (import.meta.env.DEV && isSig && (sig.fx === "halo" || sig.fx === "quake")) ((window as unknown as { __huntSigLog?: unknown[] }).__huntSigLog ??= []).push({ t: performance.now(), id: h.id, fx: sig.fx, boss: !!bossRef.current, bossLeft: bossLeftRef.current });
-          if (isSig && sig.fx === "quake" && bossRef.current) { const until = performance.now() + SIG_QUAKE_FREEZE_MS; buffsRef.current = { ...buffsRef.current, freezeUntil: Math.max(buffsRef.current.freezeUntil, until) }; setBuffs((b) => ({ ...b, freezeUntil: Math.max(b.freezeUntil, until) })); }
+          if (isSig && sig.effect === "cd") setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - SIG_HALO_CD_SEC); return next; });
+          if (import.meta.env.DEV && isSig && (sig.effect === "cd" || sig.effect === "freeze")) ((window as unknown as { __huntSigLog?: unknown[] }).__huntSigLog ??= []).push({ t: performance.now(), id: h.id, fx: sig.fx, boss: !!bossRef.current, bossLeft: bossLeftRef.current });
+          if (isSig && sig.effect === "freeze" && bossRef.current) { const until = performance.now() + SIG_QUAKE_FREEZE_MS; buffsRef.current = { ...buffsRef.current, freezeUntil: Math.max(buffsRef.current.freezeUntil, until) }; setBuffs((b) => ({ ...b, freezeUntil: Math.max(b.freezeUntil, until) })); }
           const hitBase = heroDps(h, level) * starMultiplier(effectiveStars(characterRef.current.allyStars[h.id], level)) * h.attackInterval * war * shoulderBoost * synergyDps * saveRef.current.huntMods.allyMul * ladderEffects(characterRef.current.bossLadder).allyMul * trialDpsMul(h, trialCeiling(stageCeilingFor(characterRef.current.pioneeredArea), saveRef.current.bestStage)) * permRef.current.allyMul * limitedAllyHitMul(h.id, !!bossRef.current);   // × 결정 트리 공격력 · 화염 깃털 (2026-10-26) · 월간 한정 대장 전용(대장 ×1.2 · 일반 ×0.82, 2026-11-16)   // × 도토리 · 대장 사다리 (2026-10-22) · 체험 출전(titans/trialAlly, 2026-10-23)
           const hitMul = isSig ? sig.mul : signatureBaseMul(sig);
           if (import.meta.env.DEV) { const log = ((window as unknown as { __huntHitLog?: unknown[] }).__huntHitLog ??= []); if (log.length < 4000) log.push({ id: h.id, no, sig: isSig, base: hitBase, dmg: hitBase * hitMul, fx: sig.fx, move: sig.move }); }
@@ -5502,11 +5502,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               {/* 균열 · 강화 · 파견은 아래 카드와 같은 내용이라 뺐다 (2026-11-03, 사용자: "중복된 내용이 있다면 단순화 혹은 제거") */}
               {routine.filter((item) => item.id === "mission").map((item) => (
                 <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
-                  {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
+                  {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" // 일일 퀘스트 = 팩의 초원 두루마리(2026-12-14) — 팩에 없으면 예전 개척 깃발
+                    : skinHasFile("ui/idle/hub-quest.png") ? "ui/idle/hub-quest.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
                   <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
                 </button>
               ))}
-              <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl("ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
+              <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
             </div>
             {/* 카드 6장 (titans/hubCards): 남은 횟수 · 오늘 재화 · 빨간 점(최대 3) */}
             <div className="hub-cards nav-popup-grid">
@@ -6038,7 +6039,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   </span>
                   <button type="button" className="hub-chest-open" disabled={character.chests <= 0} onClick={() => {
                     sfxIdleClaim();
-                    void updateCharacterProgress(userHash, (current) => openChest(current, Math.random, () => randomOwnedAlly(saveRef.current.heroes, Math.random, current.partyIds)).progress).then((next) => {
+                    void updateCharacterProgress(userHash, (current) => openChest(current, Math.random, () => randomOwnedAlly(saveRef.current.heroes, Math.random, current.partyIds, current.allyStars)).progress).then((next) => {
                       const opened = next.chestsOpened - character.chestsOpened;
                       if (opened > 0) {
                         const gotMat = next.enhancementMaterials - character.enhancementMaterials, gotSeal = next.expeditionSeals - character.expeditionSeals;

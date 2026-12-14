@@ -13,8 +13,9 @@ export function loadTopdownIndex(): Promise<TdIndex | null> {
 }
 
 /** 2판 재료 — 도트 이펙트 띠 · 손 무기 · 지형지물(scripts/retro/topdown-world.mjs 가 굽는 world.json) */
+export type WeaponArt = { file: string; w: number; h: number; grip?: number };
 export type WorldFx = { file: string; cw: number; ch: number; n: number };
-export type WorldIndex = { fx: Record<string, WorldFx>; weapons: Record<string, { file: string; w: number; h: number }>; props: Record<string, { file: string; w: number; h: number }>; bg?: Record<string, { file: string; w: number; h: number }> };
+export type WorldIndex = { fx: Record<string, WorldFx>; weapons: Record<string, WeaponArt>; props: Record<string, { file: string; w: number; h: number }>; bg?: Record<string, { file: string; w: number; h: number }> };
 let world: Promise<WorldIndex | null> | null = null;
 export function loadWorldIndex(): Promise<WorldIndex | null> {
   if (!world) world = fetch(skinPackDir("retro") + "topdown/world.json").then((r) => (r.ok ? r.json() as Promise<WorldIndex> : null)).catch(() => null);
@@ -41,6 +42,8 @@ export type C3Entry = TdEntry & {
   rows: { walk: [number, number]; attack: [number, number]; idle: [number, number]; hurt: [number, number] };
   zones: { head: [number, number]; armor: [number, number]; boots: [number, number] };
   hand: Record<"down" | "up" | "left" | "right", [number, number][]>;
+  /** 이 주인공 몸 도트에 맞춘 손 무기(칭기즈칸 시트 — scripts/retro/chars-khan.mjs). 없으면 world.json 무기를 3배로. grip = 손 자리(그림 위에서 px) */
+  weapons?: Partial<Record<"sword" | "spear" | "bow" | "staff", WeaponArt>>;
 };
 let chars3: Promise<{ heroes: Record<string, C3Entry> } | null> | null = null;
 export function loadChars3Index() {

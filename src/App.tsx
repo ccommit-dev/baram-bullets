@@ -1113,7 +1113,7 @@ function App() {
             // 일일 임무는 결과와 무관하게 이 스테이지에서 한 만큼 센다 (클리어 보상과 다른 id)
             void grantCharacterReward(userHashRef.current, `dodge:${dodgeRunIdRef.current}:fail:${world.stageIndex}`, {
               dailyProgress: { skillKills: world.skillKills, epicPicks: world.epicPicks, clears: 0 },
-              skillShards: shardDrops(world.runSkills, world.stageIndex, false, world.ultCount),
+              skillShards: shardDrops(world.runSkills, rewardDepth(world.stageIndex), false, world.ultCount),
               lastContent: "dodge",
             }).then((next) => {
               setProgress(next);
@@ -1233,7 +1233,7 @@ function App() {
                 // 성벽 10층마다 동료 조각 +1 (LIVEOPS §2.2)
                 const titansSave = await loadTitansSave(userHashRef.current);
                 nextProgress = await updateCharacterProgress(userHashRef.current, (current) => {
-                  const target = randomOwnedAlly(titansSave.heroes, Math.random, current.partyIds);
+                  const target = randomOwnedAlly(titansSave.heroes, Math.random, current.partyIds, current.allyStars);
                   return {
                     ...current,
                     allyShards: { ...current.allyShards, [target]: (current.allyShards[target] ?? 0) + 1 },
@@ -1305,7 +1305,7 @@ function App() {
                   if (current.claimedRewards.includes("dodge-stars-12")) return current;
                   const shards = { ...current.allyShards };
                   for (let i = 0; i < 10; i += 1) {
-                    const target = randomOwnedAlly(titansForStars.heroes, Math.random, current.partyIds);
+                    const target = randomOwnedAlly(titansForStars.heroes, Math.random, current.partyIds, current.allyStars);
                     shards[target] = (shards[target] ?? 0) + 1;
                   }
                   return {
@@ -1797,7 +1797,7 @@ function App() {
     const stage = getStage(world.stageIndex);
     const survivalRatio = Math.min(1, world.stageElapsedMs / stage.durationMs);
     const reward = extractCoinValue(world, progress.talents);
-    const growth = dodgeClearReward(world.stageIndex, world.maxCombo);
+    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
     soundRef.current.stopBgm();
     soundRef.current.playCoin();
     clearKeys(inputRef.current);
@@ -1821,7 +1821,7 @@ function App() {
           enhancementMaterials: Math.max(1, Math.floor(growth.materials * survivalRatio * 0.6)
             + Math.floor(world.supplies / 10) + world.enemyKills + world.perfectDodges + world.chests * 3),
           dailyProgress: { skillKills: world.skillKills, epicPicks: world.epicPicks, clears: 0 },
-          skillShards: shardDrops(world.runSkills, world.stageIndex, false, world.ultCount),
+          skillShards: shardDrops(world.runSkills, rewardDepth(world.stageIndex), false, world.ultCount),
           lastContent: "dodge",
         },
       );
@@ -2213,7 +2213,6 @@ function App() {
         <CharacterStatus
           insets={insets}
           userHash={userHashRef.current}
-          coins={coins}
           highScore={highScore}
           progress={progress}
           onProgressChange={setProgress}

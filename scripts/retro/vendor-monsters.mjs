@@ -81,9 +81,17 @@ export const OWN = {
   "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("고글 두더지"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("촛불 유령"), "void-imp": own("외눈 박쥐구슬"),
   "moss-golem-clean": own("호박 기사"), "goblin-warlord": own("산호 게 기사"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
   minotaur: own("황금도끼 미노타우로스"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("그림자 마녀"), "bone-dragon": own("해골 용"),
-  // 6판(2026-12-14, 사용자 나노바나나 2 시안 30 · 26 — 받은 도트로 남은 자리만): 초원 셋 · 심연 하나 · 대장 셋. 시안 한 장 → 같은 방식으로 파생(vendor/own), 원본은 vendor/nanobanana/hunter/mon
-  "sf-mushy": own("초원 늑대"), "goblin-shaman": own("초원 사수"), "sf-eyeplant": own("게르 골렘"), "armored-ogre": own("마족 사냥꾼"),
-  "thorn-boar-king": own("맹수 왕"), "wolf-king-clean": own("고대 유적 수호자"), "abyss-titan": own("심연의 눈"),
+  // 6판(2026-12-14, 사용자: "초원전사키우기 관점에서 어색한거 모두 재생성"): 1 · 2 지역의 18px 받은 도트(버섯 · 물방울 · 늑대) 다섯과 3 지역 돌 꼬마를 초원 짐승으로.
+  //   원본 = 나노바나나 2 한 장(vendor/nanobanana/creatures-steppe-1.webp, 위 원화 넷을 참조로 같은 그림결), 칸 = own-derive.mjs, 팩 = own-rebake.mjs + topdown-sprites.mjs
+  "sf-mushy": own("초원 마멋"), "goblin-shaman": own("풀뭉치 정령"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),
+  //   두 번째 장(creatures-steppe-2.webp): 사냥터 3~5 지역과 황금 몬스터에 남은 받은 도트 여덟 + 성문 방어 모래 공룡
+  "golden-lion-clean": own("황금 눈표범"), ogre: own("초원 불곰"), "lava-drake": own("불꼬리 여우"), hellhound: own("불뿔 산양"), "sf-dragon-red": own("붉은 아기 용"),
+  "storm-drake": own("천둥 수리"), dragon: own("구름 아기 용"), "armored-ogre": own("철갑 멧돼지"), "sf-sandgolem": own("모래 도마뱀"),
+  //   세 번째 장(creatures-steppe-3.webp): 성문 방어에만 나오는 sf-* 열 종(남은 두 칸 사이가 영양 · 쌍봉낙타는 아직 안 쓴다)
+  "sf-dragon-blue": own("푸른 물도롱뇽"), "sf-iceelemental": own("얼음 결정 정령"), "sf-icegolem": own("아기 매머드"), "sf-insect": own("붉은 눈 거미"), "sf-lavagolem": own("용암 거북"),
+  "sf-magicgolem": own("무당 북 정령"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
+  //   네 번째 장(creatures-steppe-4.webp): 남은 받은 도트 대장 넷(멧돼지 왕은 오른쪽을 봐서 뒤집어 넣었다)
+  "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("먹구름 거인"),
   // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
   "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
   "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),

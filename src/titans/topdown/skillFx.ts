@@ -121,6 +121,8 @@ const SEQ: Record<string, (S: Sim) => void> = {
 const BY_EL: Record<string, string> = { blade: "strike", fire: "emberCut", wind: "galeChain", earth: "stoneGuard", light: "thunderLink" };
 
 export function castSkill(S: Sim, skill: string, el: string) {
+  // 시전 자세(무기를 들어 올리고 빛난다 — TopdownField 가 castT 로 0.42초 그린다, 2026-12-14)
+  S.hero.castT = S.t;
   (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S);
 }
 
