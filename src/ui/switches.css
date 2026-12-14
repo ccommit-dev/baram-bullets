@@ -39,7 +39,7 @@
 .weapon-kind-stat .tech-line em { padding: 0 6px; margin-right: 2px; background: #ffcf4c; color: #1d1426; font-style: normal; font-weight: 900; }
 
 /* 6) 성장 서랍 탭 — 닫기(▾)가 다음 줄로 밀려 하단 바에 잘렸다 */
-.titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) 36px !important; }
+.titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) 36px !important; }
 .titans-layer.growth-open:not(.is-management-page) .titans-growth-tabs > .growth-drawer-close { padding: 0 !important; min-width: 0; }
 
 /* 7) 도트 UI — 9칸 테두리가 고른 색을 지우던 단추들. 고른 것 = 놋쇠 판 + 진한 글자, 안 고른 것 = 잿빛 판 */
