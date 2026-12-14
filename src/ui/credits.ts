@@ -62,7 +62,7 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   // 2026-12-11 사용자: "나노바나나 · sprite gen 으로 만든 리소스 ICON/배경원화/사운드 적용" — 받은 그림이 아니라 직접 생성(원본 scripts/retro/vendor/nanobanana)
   { title: "나노바나나 (Google Gemini 이미지 모델)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "사냥터 스킬 아이콘 20 · 재화 아이콘 5 · 위에서 보는 사냥터 지역 배경 5 — 도트로 줄여 씀" },
   // 2026-12-14 사용자: "캐릭터도 초원전사 관련 칼/창/활/지팡이 관련 캐릭터 리소스" — 캐릭터 열하나와 몬스터 · 대장 그림도 같은 모델로 직접 생성
-  { title: "나노바나나 2 (Google Gemini)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "초원 전사 캐릭터 11종(옆 · 위 보기 시트) · 몬스터 · 대장 원화 — 도트로 줄여 씀" },
+  { title: "나노바나나 2 (Google Gemini)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "초원 전사 캐릭터 11종(옆 · 위 보기 시트) · 몬스터 · 대장 원화 · 모험 카드 6장 · 일일 퀘스트 · 시즌 패스 아이콘 — 도트로 줄여 씀" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
   { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },
