@@ -249,7 +249,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
-  if (reference) {
+  // 2026-12-14: 위에서 내려다본 지역 지도(bg)가 먼저 — 시안 판(274px 옆모습 풍경)을 맵 전체로 늘리면 큰 덩어리로 번지고 지평선이 탑뷰와 어긋났다
+  if (bgE && bgIm) {
+    const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
+    g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
     const i = areaIndex[P.area ?? "meadow"] ?? 0;
@@ -258,9 +262,6 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   } else if (mongolBg) {
     const k = Math.max(fw / mongolBg.naturalWidth, fh / mongolBg.naturalHeight), sw = fw / k, sh = fh / k;
     g.drawImage(mongolBg, (mongolBg.naturalWidth - sw) / 2, (mongolBg.naturalHeight - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
-  } else if (bgE && bgIm) {
-    const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
-    g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else {
     if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
     g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
@@ -314,6 +315,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   for (const m of S.mons) {
     const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
+    m.rad = (e.cw * D) * 0.36;
     ents.push({
       y: m.y,
       shadow: () => pixShadow(g, m.x, m.y, (e.cw * D) / 54),
@@ -323,10 +325,24 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
         const flip = e.mode === "side" ? Hh.x > m.x : false;
         const col = e.mode === "4dir" ? DIR_INDEX[m.dir] : Math.floor(m.ph) % Math.max(1, e.n ?? 4);
         const row = e.mode === "4dir" ? Math.floor(m.ph) % 4 : 0;
+        // 몬스터 몸짓(2026-12-14) — 걷기 4칸만 돌아 주인공 곁에 서 있기만 하던 것을: 교전 고리에서 주기적으로 달려들고(예비 동작 → 돌진 → 복귀),
+        //   맞으면 주인공 반대쪽으로 밀리며 찌그러지고, 쓰러질 때는 납작해지며 사라진다. 그림만 — 피해 · 판정은 그대로
+        const hx = Hh.x - m.x, hy = Hh.y - m.y, hd = Math.hypot(hx, hy) || 1, ux = hx / hd, uy = hy / hd;
+        let ox = 0, oy = 0, sx = 1, sy = 1;
+        if (m.dead === null) {
+          if (hd < (m.boss ? 110 : 74)) {
+            const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
+            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }
+            else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; }
+          }
+          const hk = (t - m.hitT) / 0.16;
+          if (hk >= 0 && hk < 1) { const s2 = 1 - hk; ox -= ux * s2 * 7; oy -= uy * s2 * 7; sx += s2 * 0.22; sy -= s2 * 0.18; }
+        } else { sx += k * 0.45; sy -= k * 0.65; }
         g.save();
-        if (k > 0) g.globalAlpha = Math.max(0, 1 - k);
-        drawCell(g, im, e, col, row, m.x, m.y - k * 10, D, flip);
-        if (t - m.hitT < 0.08 && m.dead === null) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; drawCell(g, im, e, col, row, m.x, m.y, D, flip); }
+        if (k > 0) g.globalAlpha = Math.max(0, 1 - k * k);
+        g.translate(m.x + ox, m.y + oy); g.scale(sx, sy); g.translate(-m.x, -m.y);
+        drawCell(g, im, e, col, row, m.x, m.y, D, flip);
+        if ((t - m.hitT < 0.08 && m.dead === null) || (m.dead !== null && k < 0.25)) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; drawCell(g, im, e, col, row, m.x, m.y, D, flip); }
         g.restore();
       },
     });

@@ -34,6 +34,8 @@ export type Mon = {
   id: number; key: string; x: number; y: number; sp: number; ph: number; dir: Dir; boss: boolean;
   /** 쓰러지기 시작한 시각(초) — 0.45초 동안 사라진다 */
   dead: number | null; hitT: number; enc: number;
+  /** 그림 몸 반지름(px) — 그리는 쪽(TopdownField)이 시트 크기로 채운다. 없으면 20 */
+  rad?: number;
 };
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
@@ -198,7 +200,7 @@ export function canHeroAutoAttack(S: Sim): boolean {
   const m = target(S);
   if (!m) return false;
   if (S.weapon === "bow" || S.weapon === "staff") return true;
-  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? 88 : 58);
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? 88 : 46 + (m.rad ?? 20));
 }
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
@@ -351,7 +353,7 @@ export function step(S: Sim, dtReal: number) {
     if (m) {
       const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy);
       const melee = S.weapon === "sword" || S.weapon === "spear";
-      const stop = melee ? (m.boss ? 78 : 48) : 110;
+      const stop = melee ? (m.boss ? 78 : 36 + (m.rad ?? 20)) : 110;
       if (d > stop) {
         const speed = melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP;
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
@@ -387,13 +389,18 @@ export function step(S: Sim, dtReal: number) {
     } else { p.x += (dx / d) * mv; p.y += (dy / d) * mv; }
   }
   // 몬스터: 사방에서 주인공에게 몰려든다
+  //   2026-12-14: 가까운 ENGAGE 마리만 교전 고리(56)에 서고 나머지는 바깥 고리(104)에서 기다린다 — 12마리가 46px 안에 모여 주인공을 덮던 문제.
+  //   주인공 아래(화면 앞)에 선 몬스터는 그림이 위로 솟아 주인공 몸을 가리니 세로 거리를 0.75배로 쳐서 더 멀리 선다.
   const live = alive(S);
+  const ENGAGE = 4, near = (m: Mon) => Math.hypot(H.x - m.x, (H.y - m.y) * (m.y > H.y ? 1.33 : 1));
+  const order = [...live].sort((a, b) => near(a) - near(b));
   for (const m of live) {
-    const dx = H.x - m.x, dy = H.y - m.y, d = Math.hypot(dx, dy) || 1, stop = m.boss ? 74 : 46;
+    const dx = H.x - m.x, dy = H.y - m.y, d = near(m) || 1, slot = order.indexOf(m);
+    const mr = m.rad ?? 20, stop = m.boss ? 50 + mr : slot < ENGAGE ? 40 + mr : 100 + mr;
     let mx = 0, my = 0;
-    if (d > stop) { mx = (dx / d) * m.sp; my = (dy / d) * m.sp; }
-    for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = m.boss || o.boss ? 60 : 30; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
-    { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey); if (e < 40 && e > 0) { mx += (ex / e) * (40 - e) * 4; my += (ey / e) * (40 - e) * 4; } }
+    if (d > stop) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
+    for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = ((m.rad ?? 20) + (o.rad ?? 20)) * 0.85; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
+    { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey * (ey > 0 ? 1.33 : 1)), hr = 32 + mr; if (e < hr && e > 0) { mx += (ex / e) * (hr - e) * 4; my += (ey / e) * (hr - e) * 4; } }
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
     m.dir = dirOf(dx, dy); m.ph += dt * 6;
   }
