@@ -1,0 +1,89 @@
+// 몬스터 걷기 4칸을 나노바나나 2(Google Gemini 이미지 모델) 걷기 그림으로 (2026-12-14, 사용자: "몬스터, 보스몬스터 애니메이션 어색한거 모두 … 다시 생성해서 동작하게")
+//   own-derive 의 move-0..3 은 한 장을 늘이고 띄운 것뿐이라 다리가 안 움직여 사냥터에서 미끄러지듯 걸었다.
+//   한 장(4×4)에 네 종을 한 줄씩 — 줄 안 네 칸은 한 번에 그려 몸 · 색이 튀지 않는다. 대기 · 공격 칸(idle · atk)은 그대로 둔다.
+//   node scripts/retro/nb-monster-walk.mjs ref <참조 출력 png> <id,id,id,id>
+//     → 칸마다 대기 0 칸을 정수배로 키워 네 번 놓은 자홍(--bg green 이면 초록) 바탕 참조(나노바나나 2에 같이 준다)
+//   node scripts/retro/nb-monster-walk.mjs apply <nb-hunter-sheet --key flood 결과 png> <id,id,id,id> [--flip id ...]
+//     → 줄마다 네 칸을 k-centroid 로 대기 칸과 같은 키로 줄여 vendor/own/<id>/move-0..3.png 에 쓴다(발 · 가운데는 대기 칸에 맞춤)
+//   뒤에 node scripts/retro/own-rebake.mjs <id ...> (옆 보기 팩) · node scripts/retro/topdown-sprites.mjs (사냥터)
+import sharp from "sharp";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const OWN = join(dirname(fileURLToPath(import.meta.url)), "vendor", "own");
+const argv = process.argv.slice(2), FLIP = new Set();
+for (let i = argv.indexOf("--flip"); i >= 0; i = argv.indexOf("--flip")) { FLIP.add(argv[i + 1]); argv.splice(i, 2); }
+// --bg green — 자홍 · 보라가 든 몸(수정 딱정벌레)은 초록 바탕으로 그리게 한다
+let BGC = { r: 255, g: 0, b: 255, alpha: 1 }; { const i = argv.indexOf("--bg"); if (i >= 0) { if (argv[i + 1] === "green") BGC = { r: 0, g: 255, b: 0, alpha: 1 }; argv.splice(i, 2); } }
+const [mode, file, list] = argv;
+const ids = (list ?? "").split(",");
+if (!["ref", "apply"].includes(mode) || !file || ids.length !== 4) { console.error("usage: nb-monster-walk.mjs ref|apply <png> <id,id,id,id>"); process.exit(1); }
+
+const load = async (f) => { const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { d: data, w: info.width, h: info.height }; };
+const bbox = (f, x0 = 0, y0 = 0, w = f.w, h = f.h) => {
+  let a = w, b = h, c = -1, e = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f.d[((y0 + y) * f.w + x0 + x) * 4 + 3] > 40) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; }
+  return c < 0 ? null : { x0: a, y0: b, x1: c, y1: e };
+};
+
+if (mode === "ref") {
+  const C = 256, comp = [];
+  for (let r = 0; r < 4; r++) {
+    if (ids[r] === "-") continue;
+    const f = await load(join(OWN, ids[r], "idle-0.png")), b = bbox(f), bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1;
+    const k = Math.max(1, Math.floor(Math.min(200 / bw, 200 / bh)));
+    const one = await sharp(join(OWN, ids[r], "idle-0.png")).extract({ left: b.x0, top: b.y0, width: bw, height: bh }).resize(bw * k, bh * k, { kernel: "nearest" }).png().toBuffer();
+    for (let c = 0; c < 4; c++) comp.push({ input: one, left: c * C + Math.round((C - bw * k) / 2), top: r * C + C - 24 - bh * k });
+  }
+  await sharp({ create: { width: 1024, height: 1024, channels: 4, background: BGC } }).composite(comp).flatten({ background: BGC }).png().toFile(file);
+  console.log("ref", file, ids.join(","));
+} else {
+  // 칸마다 덩어리 안 불투명 점을 밝기로 두 무리로 나눠 큰 무리의 평균 색 — ally-vendor.mjs kcentroid 와 같은 셈(외곽선 · 면 색이 섞인 중간색이 덜 생긴다)
+  const kcentroid = (S, scale) => {
+    const W = Math.max(1, Math.round(S.w * scale)), H = Math.max(1, Math.round(S.h * scale)), d = Buffer.alloc(W * H * 4);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x0 = Math.floor(i / scale), x1 = Math.max(x0 + 1, Math.floor((i + 1) / scale)), y0 = Math.floor(j / scale), y1 = Math.max(y0 + 1, Math.floor((j + 1) / scale));
+      const pts = []; let n = 0;
+      for (let y = y0; y < Math.min(y1, S.h); y++) for (let x = x0; x < Math.min(x1, S.w); x++) { n++; const k = (y * S.w + x) * 4; if (S.d[k + 3] >= 128) pts.push([S.d[k], S.d[k + 1], S.d[k + 2]]); }
+      if (!pts.length || pts.length * 2 < n) continue;
+      const lum = (p) => p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11;
+      let c = [pts.reduce((a, p) => (lum(p) < lum(a) ? p : a)), pts.reduce((a, p) => (lum(p) > lum(a) ? p : a))], g = [];
+      for (let it = 0; it < 4; it++) {
+        g = [[], []];
+        for (const p of pts) { const e = c.map((q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); g[e[0] <= e[1] ? 0 : 1].push(p); }
+        c = g.map((m, t) => (m.length ? [0, 1, 2].map((ch) => m.reduce((a, p) => a + p[ch], 0) / m.length) : c[t]));
+      }
+      const best = g[0].length >= g[1].length ? 0 : 1, o = (j * W + i) * 4;
+      d[o] = Math.round(c[best][0]); d[o + 1] = Math.round(c[best][1]); d[o + 2] = Math.round(c[best][2]); d[o + 3] = 255;
+    }
+    return { d, w: W, h: H };
+  };
+  const sheet = await load(file), C = sheet.w / 4;
+  for (let r = 0; r < 4; r++) {
+    const id = ids[r]; if (id === "-") continue;
+    const base = await load(join(OWN, id, "idle-0.png")), b0 = bbox(base), bh0 = b0.y1 - b0.y0 + 1, cx0 = (b0.x0 + b0.x1) / 2;
+    // 네 칸을 자른다(칸 안 덩어리 상자) — 왼쪽을 보게(--flip 이면 뒤집기)
+    const cells = [];
+    for (let c = 0; c < 4; c++) {
+      const b = bbox(sheet, c * C, r * C, C, C); if (!b) throw new Error(`${id} ${c} 칸이 비었다`);
+      const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, d = Buffer.alloc(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const sx = FLIP.has(id) ? b.x1 - x : b.x0 + x; sheet.d.copy(d, (y * w + x) * 4, ((r * C + b.y0 + y) * sheet.w + c * C + sx) * 4, ((r * C + b.y0 + y) * sheet.w + c * C + sx) * 4 + 4); }
+      cells.push({ d, w, h });
+    }
+    // 키 = 대기 칸 키 / 네 칸 키의 가운데 값 — 칸끼리 키 차이(걸음마다 들썩임)는 그대로 남는다. 칸(캔버스)을 넘으면 줄인다
+    const hs = cells.map((f) => f.h).sort((a, b) => a - b), mid = (hs[1] + hs[2]) / 2;
+    let s = bh0 / mid;
+    for (const f of cells) s = Math.min(s, (base.w - 2) / f.w, (base.h - 2) / f.h);
+    for (let c = 0; c < 4; c++) {
+      const k = kcentroid(cells[c], s), kb = bbox(k); const out = Buffer.alloc(base.w * base.h * 4);
+      const kw = kb.x1 - kb.x0 + 1, left = Math.max(0, Math.min(base.w - kw, Math.round(cx0 - kw / 2))) - kb.x0, top = b0.y1 - kb.y1;
+      for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) {
+        const si = (y * k.w + x) * 4; if (k.d[si + 3] < 40) continue;
+        const X = x + left, Y = y + top; if (X < 0 || Y < 0 || X >= base.w || Y >= base.h) continue;
+        k.d.copy(out, (Y * base.w + X) * 4, si, si + 4);
+      }
+      await sharp(out, { raw: { width: base.w, height: base.h, channels: 4 } }).png().toFile(join(OWN, id, `move-${c}.png`));
+    }
+    console.log(id, `${base.w}x${base.h}`, "키", bh0, "배", s.toFixed(3));
+  }
+}
