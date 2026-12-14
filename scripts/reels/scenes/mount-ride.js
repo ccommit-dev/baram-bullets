@@ -1,13 +1,14 @@
 /* 릴스 · 탈것 — 걸어서 사냥하던 주인공이 보석을 모아 밤색 말에 올라탄다. 전장 어디든 누르면 공격(릴스 규칙 — 게임은 자동 공격).
  * 처치 보상은 골드뿐(지역 배율 titans/model HUNTING_AREAS). 처치 수로 일일 퀘스트 막대가 차면 보석이 들어온다(진행 · 보상 값은 짧은 광고용으로 줄였다).
  * 탈것 이름 · 보석 값 · 사냥 골드는 titans/mounts MOUNT_DEFS 그대로. 주인공이 탄 그림은 게임 탑뷰에 밤색 말(horse)뿐이라(TopdownField horseHero · malgai-horse-v2)
- * 밤색 말이 목표, 다른 둘은 다음 탈것 카드로만 보여 준다. 카드 그림은 초원전사 시안(38 조랑말 · 31 늑대 · 백마)이고 백호는 초원 그림이 없어 뺐다. 제한 시간 안에 보석 30 을 못 모으면 진다. 타면 말 타고 돌진해 화면 끝까지 몬스터를 날리고 골드가 터진다 */
+ * 밤색 말이 목표, 다른 셋(푸른 늑대 · 백호 · 백마)은 다음 탈것 카드로만 보여 준다. 카드 그림은 게임 탈것 아이콘(titans/mounts/<id>)이다. 제한 시간 안에 보석 30 을 못 모으면 진다. 타면 말 타고 돌진해 화면 끝까지 몬스터를 날리고 골드가 터진다 */
 window.RF_SCENE = (() => {
   const T = 12, QUEST_KILLS = 3, QUEST_GEMS = 10, GOAL = 0, GROUND = 450, HERO_X = 86, MON_X = 262, WALK = 560;
   const MOUNTS = [
-    { art: 'mount-pony', ride: 'ride-horse', name: '밤색 말', pct: 2, price: 30 },
-    { art: 'mount-blue-wolf', name: '푸른 늑대', pct: 3.5, price: 60 },
-    { art: 'mount-white-horse', name: '백마', pct: 7, price: 200 },
+    { art: 'mount-horse', ride: 'ride-horse', name: '밤색 말', pct: 2, price: 30 },
+    { art: 'mount-deer', name: '푸른 늑대', pct: 3.5, price: 60 },
+    { art: 'mount-wolf', name: '백호', pct: 5, price: 100 },
+    { art: 'mount-drake', name: '백마', pct: 7, price: 200 },
   ];
   const KINDS = {
     slime: { id: 'sf-mushy', name: '초원 마멋', hp: 2, s: 0.78 },
@@ -16,9 +17,9 @@ window.RF_SCENE = (() => {
   const AREAS = [
     { bg: 'bg:meadow', kinds: ['slime', 'goblin'], mul: 1 },
   ];
-  const slot = (i) => ({ x: 61 + i * 82, y: 478, w: 74, h: 98 });
+  const slot = (i) => ({ x: 20 + i * 82, y: 478, w: 74, h: 98 });
   /** 카드 줄 어디를 눌러도 가장 가까운 카드 — 줌으로 그림이 조금 밀려도 빗나가지 않는다 */
-  const cardAt = (x, y) => (y >= 466 && y <= 584 ? Math.max(0, Math.min(MOUNTS.length - 1, Math.round((x - 98) / 82))) : -1);
+  const cardAt = (x, y) => (y >= 466 && y <= 584 ? Math.max(0, Math.min(MOUNTS.length - 1, Math.round((x - 57) / 82))) : -1);
   let K;
   const area = () => AREAS[0];   // 초원 한 지역(초원 마멋 · 풀뭉치 정령)
   const bonus = () => (K.cur >= 0 ? MOUNTS[K.cur].pct : 0);

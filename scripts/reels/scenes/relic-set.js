@@ -1,16 +1,16 @@
 /* 릴스 · 유물 세트 — 3×3 뒤집힌 유물에서 불 계열 셋을 찾는다(릴스용 조작). 처음 1초만 보여 주고 덮는다. 틀리면 2초 깎이고, 시간이 다 되면 진다.
- * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 세트 이름 · 효과 값은 게임 그대로이고, 유물 그림 · 이름은 초원 그림에 맞춘 릴스 이름이다. 대장은 volcano 지역 대표 대장 flame-wyvern-clean(main 이 초원 그림 불꽃 와이번으로 다시 그렸다).
+ * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 유물 그림 · 이름도 게임 그대로다(relics.ts · 팩 아이콘). 대장은 volcano 지역 대표 대장 flame-wyvern-clean(main 이 초원 그림 불꽃 와이번으로 다시 그렸다).
  * 셋 다 찾으면 세트 '화상' — 피해 20% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE). 게임처럼 준 피해의 20% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
 window.RF_SCENE = (() => {
-  // 유물 그림은 초원전사 시안(28 태양 날개 · 번개 오라 · 고대 유물, 33 훈장)과 시안 상태 · 검기 칸. 이름은 그림대로 — 게임 유물 그림은 아직 옛 그림이라 릴스가 먼저 바꿨다
-  const FIRE = [{ k: 'relic:sun-wings', name: '태양의 핵' }, { k: 'relic:burn-crest', name: '불꽃 문장' }, { k: 'relic:red-slash', name: '붉은 검기' }];
+  // 불 계열 넷 중 셋(불씨 반지 · 용암 심장 · 태양의 핵)과 다른 계열에서 하나씩. 이름은 팩 이름(beaver-crown = 칸의 왕관)
+  const FIRE = [{ k: 'relic:ember-ring', name: '불씨 반지' }, { k: 'relic:lava-heart', name: '용암 심장' }, { k: 'relic:sun-core', name: '태양의 핵' }];
   const OTHER = [
-    { k: 'relic:silver-fox', name: '은여우 훈장', fam: '서리', c: '#7dd3fc' },
-    { k: 'relic:gold-lion', name: '금사자 훈장', fam: '황금', c: '#facc15' },
-    { k: 'relic:sky-feather', name: '하늘 깃털', fam: '바람', c: '#86efac' },
-    { k: 'relic:bronze-eagle', name: '동독수리 훈장', fam: '대지', c: '#d6a35c' },
-    { k: 'relic:lightning-aura', name: '번개 오라', fam: '별빛', c: '#c4b5fd' },
-    { k: 'relic:ancient-relic', name: '고대 유물', fam: '물결', c: '#67e8f9' },
+    { k: 'relic:snow-crystal', name: '눈꽃 결정', fam: '서리', c: '#7dd3fc' },
+    { k: 'relic:beaver-crown', name: '칸의 왕관', fam: '황금', c: '#facc15' },
+    { k: 'relic:feather-fan', name: '깃털 부채', fam: '바람', c: '#86efac' },
+    { k: 'relic:mountain-heart', name: '산의 심장', fam: '대지', c: '#d6a35c' },
+    { k: 'relic:galaxy-pearl', name: '은하 진주', fam: '별빛', c: '#c4b5fd' },
+    { k: 'relic:mermaid-harp', name: '인어 하프', fam: '물결', c: '#67e8f9' },
   ];
   const LIMIT = 8, PENALTY = 2, SHOW = 1, DEAL = 0.07, BURN_EVERY = 0.6, HIT = 5000, BURN_SHARE = 0.2;
   const rect = (i) => ({ x: 22 + (i % 3) * 108, y: 236 + Math.floor(i / 3) * 112, w: 100, h: 108 });

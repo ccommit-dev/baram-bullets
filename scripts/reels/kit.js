@@ -2,14 +2,14 @@
 window.KIT = (() => {
   const FR = {
     hero: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3, 4, 5, 6, 7], walk: [0, 1, 2, 3] },   // 주인공 시트 4칸 — 베기 4칸을 8칸 키에 두 번씩(prep-art)
-    ally: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3], walk: [0, 1, 2, 3], hit: [0, 1] },   // 시안 한 장에서 파생한 칸(prep-art derive)
+    ally: { idle: [0, 1, 2, 3, 4, 5], walk: [0, 1, 2, 3, 4, 5], attack: [0, 1, 2, 3, 4, 5, 6, 7], hit: [0, 1, 2, 3] },   // 게임 동료 시트 칸 그대로(ally-vendor.mjs · prep-art ALLY_PLAN)
     mon: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3], hit: [0, 1] },
     ride: { idle: [0, 1, 2, 3], walk: [0, 1, 2, 3], attack: [0, 1, 2, 3] },   // 밤색 말에 탄 주인공 — 게임 탑뷰와 같은 시트(prep-art)
   };
-  const kind = (id) => (id === 'hero' ? 'hero' : /^(young-archer|earth-dragon-knight|falcon|falcon-fly|wolf-pup|tengri-cloud|tengri-orb)$/.test(id) ? 'ally' : /^ride-/.test(id) ? 'ride' : 'mon');   // 펫 · 탈것은 몬스터처럼 idle 4칸
+  const kind = (G, id) => (id === 'hero' ? 'hero' : /^ride-/.test(id) ? 'ride' : G.img(`${id}:hit:3`) ? 'ally' : 'mon');   // 게임 동료만 피격 4칸이 있다   // 펫 · 탈것은 몬스터처럼 idle 4칸
   /** u = { id, x, y, s, mode: 'idle'|'attack'|'walk'|'hit', mt(동작 시작 후 초), dur(공격 길이), flash } */
   function unit(G, u, t) {
-    const f = FR[kind(u.id)];
+    const f = FR[kind(G, u.id)];
     const mode = f[u.mode] ? u.mode : 'idle';
     let key;
     if (mode === 'attack' || mode === 'hit') key = G.once(`${u.id}:${mode}`, f[mode], u.dur || 0.45, u.mt || 0);

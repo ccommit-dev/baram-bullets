@@ -1,7 +1,7 @@
 /* 릴스 · 무기 기술 — 12초 안에 대장을 못 잡으면 진다. 탭마다 고리가 차고, every 번째 탭에 기술이 일반 피해에 더해 터진다(titans/weapons WEAPON_TECH · TitansGame 탭 처리).
  * 판단은 게임 규칙 그대로: 창 기술은 대장에게 ×4 · 창은 대장 피해 ×1.25(WEAPON_EFFECTS.bossMul) · 무기를 바꾸면 고리가 0 으로(TitansGame equipWeapon).
  * 체력은 창이면 초당 5탭으로 잡히고, 검만 연타하면 초당 6탭을 넘겨야 잡히게 맞췄다(탭당 평균 창 37.8 · 활 32.1 · 검 30.6 · 지팡이 22.3). 게임에선 교체가 다음 몬스터부터지만 대장 한 마리 장면이라 바로 든다.
- * 대장은 초원 그림 늑대 왕(wolf-king-clean, main 이 다시 그린 대장), 칩 그림은 mongol-px 무기 아이콘 */
+ * 대장은 초원 그림 늑대 왕(wolf-king-clean, main 이 다시 그린 대장), 칩 그림은 게임 무기 등급 아이콘(weaponBadgePath) */
 window.RF_SCENE = (() => {
   const TAP = 18, LIMIT = 12, BOSS_HP = 1650, BOSS_NAME = '늑대 왕';
   const SHOW = 100;   // 피해 숫자는 크게 보여 준다(체력 표시도 같은 배율 — 난이도와 무관)

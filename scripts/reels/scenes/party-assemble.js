@@ -1,7 +1,7 @@
-/* 릴스 · 칸의 원정대 — 대장은 volcano 지역 대표 대장 flame-wyvern-clean — main 이 초원 그림 불꽃 와이번으로 다시 그렸다(vendor-monsters 6판). 동료 넷은 초원전사 시안 26 · 27 그림이다. 약점(불 · 바람 · 땅)이 몇 초마다 바뀐다(titans/bossWeak, 새 약점은 직전과 다른 속성). 같은 속성 동료는 피해 ×1.6(WEAK_MUL), 나머지는 ×1.
+/* 릴스 · 칸의 원정대 — 대장은 volcano 지역 대표 대장 flame-wyvern-clean — main 이 초원 그림 불꽃 와이번으로 다시 그렸다(vendor-monsters 6판). 동료 넷은 게임 동료(그림 · 이름 · 속성 그대로)다. 약점(불 · 바람 · 땅)이 몇 초마다 바뀐다(titans/bossWeak, 새 약점은 직전과 다른 속성). 같은 속성 동료는 피해 ×1.6(WEAK_MUL), 나머지는 ×1.
  * 숏츠 과장(사용자 2026-11-05): 약점을 맞출 때마다 줌 · 충격파, 피해 숫자는 크게(×1.6 비율 그대로), 마지막은 동료 전원이 한꺼번에 돌진해 불꽃 와이번이 터진다. 플레이 중 줌은 카드 줄을 축으로 짧게 — 카드는 가장 가까운 칸으로 고르니 빗나가지 않는다.
  * 카드를 누르면 그 동료가 한 번 공격한다. 부르는 간격이 정해져 있어(기력 0.3초) 빨리 누른다고 더 세지지 않는다 — 어떤 동료를 부르느냐가 결과를 가른다.
- * 한 카드만 누르면 시간 안에 못 잡고, 약점을 따라가면 잡는다. 속성 넷은 allies ALLY_ELEMENT 의 바람 · 흙 · 불 · 물(하늘 매 바람 · 지룡 기사 흙 · 텡그리 빛 불 · 텡그리 정령 물) — 흙은 약점 표기(WEAK_LABEL "땅")로 맞춘다. 물은 약점이 되지 않는다 */
+ * 한 카드만 누르면 시간 안에 못 잡고, 약점을 따라가면 잡는다. 속성 넷은 allies ALLY_ELEMENT 의 바람 · 흙 · 불 · 물(매눈 호크 바람 · 기사 가렌 흙 · 용기사 아리 불 · 파도사제 마리나 물) — 흙은 약점 표기(WEAK_LABEL "땅")로 맞춘다. 물은 약점이 되지 않는다 */
 window.RF_SCENE = (() => {
   const T = 20, HP = 8600, BASE = 100, WEAK_MUL = 1.6, GCD = 0.3, WINDOW = 3.2, HERO_HIT = 8;
   const WEAK = {
@@ -10,10 +10,10 @@ window.RF_SCENE = (() => {
     earth: { label: '땅', col: '#d97706', deep: '#78350f' },
   };
   const ALLY = [
-    { id: 'falcon-fly', name: '하늘 매', el: 'wind', label: '바람', col: '#34d399', x: 52, y: 456, s: 0.66 },
-    { id: 'earth-dragon-knight', name: '지룡 기사', el: 'earth', label: '땅', col: '#d97706', x: 50, y: 384, s: 0.64 },
-    { id: 'tengri-orb', name: '텡그리 빛', el: 'fire', label: '불', col: '#f97316', x: 130, y: 386, s: 0.62 },
-    { id: 'tengri-cloud', name: '텡그리 정령', el: 'water', label: '물', col: '#38bdf8', x: 104, y: 424, s: 0.62 },
+    { id: 'hawk', name: '매눈 호크', el: 'wind', label: '바람', col: '#34d399', x: 52, y: 456, s: 0.66 },
+    { id: 'garen', name: '기사 가렌', el: 'earth', label: '땅', col: '#d97706', x: 50, y: 384, s: 0.64 },
+    { id: 'ari', name: '용기사 아리', el: 'fire', label: '불', col: '#f97316', x: 130, y: 386, s: 0.62 },
+    { id: 'marina', name: '파도사제 마리나', el: 'water', label: '물', col: '#38bdf8', x: 104, y: 424, s: 0.62 },
   ];
   const slot = (i) => ({ x: 20 + i * 82, y: 478, w: 74, h: 98 });
   let K;
@@ -157,7 +157,7 @@ window.RF_SCENE = (() => {
         const r = slot(i), a = ALLY[i], pr = K.press[i] > 0, dy = pr ? 3 : 0;
         G.rr(r.x, r.y + dy, r.w, r.h, 12, pr ? '#ffe9a8' : '#fff3d6', pr ? a.col : '#f2c232', 3);
         KIT.unit(G, { id: a.id, x: r.x + r.w / 2, y: r.y + 54 + dy, s: i === 2 ? 0.38 : 0.42, mode: 'idle', mt: 0, phase: i * 0.3 }, G.t);
-        G.text(a.name, r.x + r.w / 2, r.y + 62 + dy, { size: 13, color: '#7c2d12' });
+        G.text(a.name.split(' ').pop(), r.x + r.w / 2, r.y + 62 + dy, { size: 13, color: '#7c2d12' });   // 카드 폭 74 — 이름만
         G.rr(r.x + 13, r.y + 72 + dy, r.w - 26, 20, 10, a.col, '#1b294c', 1.5);
         G.text(a.label, r.x + r.w / 2, r.y + 82 + dy, { size: 14, color: '#fff', stroke: '#1b294c', sw: 3 });
       }

@@ -52,7 +52,7 @@ window.RF_SCENE = (() => {
     endLines: ['전장의 북 보상 = 견갑', '정찰 · 그림자 · 오우거 · 용린 견갑'],
     init(G) {
       K = { pulse: 0, dead: 0, blast: null, sparkT: 0, mode: 'select', selT: 0, rt: 0, chest: 0, hp: HP_MAX, inv: 0, heal: 0, hits: 0, enemy: ENEMY, rank: 'S', chosen: false, opened: false, revealed: false, lostHeart: 0,
-        hero: { id: 'hero', x: 120, y: 236, s: 0.62, mode: 'idle', mt: 0 }, leon: { id: 'young-archer', x: 64, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.4 },
+        hero: { id: 'hero', x: 120, y: 236, s: 0.62, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 64, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.4 },
         boss: { id: 'flame-wyvern-clean', x: 280, y: 246, s: 0.54, mode: 'idle', mt: 0 } };
       B = KIT.beat({ chart: CHART, bpm: 160, speed: 360, feverAt: 99999,
         onHit: (lane, j) => {

@@ -41,7 +41,7 @@ window.RF_SCENE = (() => {
     endLines: ['가끔 나타나는 황금 몬스터', '7초 안에 잡으면 골드 10배'],
     init() {
       K = { blast: null, hits: 0, combo: 0, dead: false, left: ESCAPE, enter: 0.6, goal: 0, shown: 0, jack: -1, opened: false, spot: 0, tx: SPOTS[0][0], ty: SPOTS[0][1], fled: 0,
-        hero: { id: 'hero', x: 72, y: 430, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'young-archer', x: 26, y: 438, s: 0.62, mode: 'idle', mt: 0 },
+        hero: { id: 'hero', x: 72, y: 430, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 26, y: 438, s: 0.62, mode: 'idle', mt: 0 },
         gold: { id: 'golden-lion-clean', x: 420, y: SPOTS[0][1], s: 1.2, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) { if (y > 56 && y < 580) hit(G, x, y); G.hint(null); return true; },

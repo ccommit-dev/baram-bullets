@@ -5,7 +5,7 @@
 - 소스: `scripts/reels/scenes/<id>.js`, 공용 `engine.js` · `kit.js`, 피드 `feed.html`
 - 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs` (결과 `art-gen/out/reels/site/`)
 - 검사: `node scripts/reels/verify-reels.mjs [폴더] [--only id,id]`, `node scripts/reels/verify-feed.mjs`
-- 그림: 초원전사키우기 그림만 쓴다(2026-12-14). main 의 도트 팩에 옛 그림이 남아 있어 "main 에 있으면 된다"로는 옛 동료 · 탈것 · 펫 · 유물이 섞였다. `prep-art` 의 `ALLOW` 목록(말가이 시트 · `public/mongol-px` · 참고 시트 · 탑뷰 지도 · `vendor/nanobanana/hunter`)과 `STEPPE_IDS`(초원 그림으로 바뀐 팩 id) 밖을 읽으면 멈춘다. 그림마다 읽은 ref 는 `art-gen/out/reels/sources.txt` 에 남는다
+- 그림: 초원전사키우기 그림만, 게임과 같은 그림을 쓴다(2026-12-14). 게임 팩에 초원 그림이 있는 자리(동료 · 펫 · 탈것 · 유물 · 세트 파츠 · 무기 등급 아이콘 · 용린 견갑 · 성문 방어 1장 대장)는 HEAD 의 팩 파일을 그대로 읽는다(`prep-art` 의 `gameFile` · `gameSheet` · 동료 시트). 나머지는 `ALLOW` 목록(말가이 시트 · `public/mongol-px` · 참고 시트 · 탑뷰 지도 · `vendor/nanobanana/hunter`)과 `STEPPE_IDS`(main 이 초원 그림으로 바꾼 팩 id) 안에서만 읽고, 밖을 읽으면 멈춘다. 그림마다 읽은 ref 는 `art-gen/out/reels/sources.txt` 에 남는다
   - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다
   - 동료 · 몬스터 · 대장 · 펫 · 탈것 · 유물 · 장비 · 화살 · 스킬 · 성문 배경 · 북 무대: retro 팩(`public/skinpacks/retro/manifest.json`)의 칸을 그대로 자른다. 팩이 거울로 구운 대장 넷과 왼쪽을 보는 탈것은 되돌려 그린다
   - 사냥터 배경 다섯: `public/mongol-px/area1-steppe` ~ `area5-tengri` 의 `backdrop.png`. 로고는 `mongol-px/icons/app-icon.png`
@@ -84,6 +84,20 @@
 | pet-hatch | 아기 슬라임 · 꼬마 고블린 · 아기 늑대 | 등불 해파리 · 버섯 고슴도치 · 방울 코기 | 팩 펫 이름 |
 | dam-skill · dam-hold | 성문 방어 성공, 이끼 골렘 | 초원 수비전 승리, 호박 기사 | 콘텐츠 이름 · 팩 대장 이름 |
 | beat-combo | Arcade Overdrive | 북 장단 | 곡 이름에 오락실 말이 들어 있다. 곡 · 박 · 값은 그대로 |
+
+같은 날 저녁에 동료 · 펫 · 탈것 · 유물 · 세트 파츠 · 대장간 검 그림을 게임 그림으로 다시 맞췄다. 낮에는 게임에 옛 그림이 남은 줄 알고 사용자 시안을 오려 릴스가 먼저 썼는데, 유물 · 펫 · 탈것 · 세트 파츠 · 성문 방어 대장은 2026-12-11 부터 게임에 이미 초원 그림이 있었다. 동료는 같은 날 게임 쪽을 초원 그림으로 바꿨다(scripts/retro/ally-vendor.mjs).
+
+| 편 | 낮(시안 그림) | 저녁(게임 그대로) |
+|---|---|---|
+| first-ten | 아기 늑대 · 소년 사수 · 텡그리 빛 …, 전설 지룡 기사 | 견습 토토 · 궁수 레온 · 매눈 호크 …, 전설 용기사 아리(FIRST_TEN_SSR) |
+| party-assemble | 하늘 매 · 지룡 기사 · 텡그리 빛 · 텡그리 정령 | 매눈 호크 · 기사 가렌 · 용기사 아리 · 파도사제 마리나(ALLY_ELEMENT) |
+| 사냥 편(미아 · 레온 자리) | 매 · 소년 사수 · 아기 늑대 | 스카우트 미아 · 궁수 레온 |
+| pet-hatch | 초원의 매 · 텡그리 정령 · 아기 늑대 | 등불 해파리 · 버섯 고슴도치 · 방울 코기, 알은 그 종(초원 마멋 · 풀뭉치 정령 · 그림자 늑대) |
+| mount-ride | 카드 셋, 백호 뺌 | 카드 넷(밤색 말 30 · 푸른 늑대 60 · 백호 100 · 백마 200) |
+| relic-set | 은여우 훈장 · 번개 오라 등 릴스 이름 | 불씨 반지 · 용암 심장 · 태양의 핵 + 계열마다 하나(칸의 왕관 · 인어 하프 …) |
+| gear-set · beat-shoulder | 시안 신화 장비 | 세트 파츠 20종 · 용린 견갑 아이콘 |
+| sword-forge · weapon-tech | 단계마다 다른 초원 검 | 게임 등급 아이콘. main 2d8d8ea6(몽골 픽셀 아이콘)부터 여섯 등급이 같은 그림이고 '새 모습!' 글자만 게임처럼 뜬다 |
+| dam-hold | 게르 골렘 | 호박 기사 |
 
 ## 2026-11-04 에 바꾼 것
 

@@ -6,6 +6,8 @@
  *   origin/main — 말가이 시트(src/ui/malgai-*) · public/mongol-px · mongol-reference-sheet(아이콘 칸) · 탑뷰 지역 지도 · 팩의 초원 짐승(creatures-steppe-1~4 로 다시 그린 id, vendor-monsters.mjs 6판)
  *   HEAD(로컬 커밋) — 사용자 나노바나나 2 시안 26~45 를 오린 vendor/nanobanana/hunter/**(reels/ 는 이 릴스용)
  * 시안 한 장짜리 그림(동료 · 펫 · 탈것 · 게르 골렘 · 초원 늑대)은 own-derive.mjs 와 같은 방식(늘이기 · 기울이기 · 옮기기만)으로 동작 칸을 만든다.
+ * 3판(2026-12-14 저녁): 게임이 같은 초원 그림을 갖게 되어(동료 77명 · 12-11 유물 · 펫 · 탈것 · 세트 파츠 · 성문 방어 대장) 그 자리는 게임 팩 파일을 그대로 읽는다 — HEAD 의 public/skinpacks/retro(gameFile · gameSheet · 동료 시트).
+ *   대장간 검 · 무기 칩은 게임이 그리는 등급 아이콘이다. 2026-12-14 몽골 픽셀 아이콘(main 2d8d8ea6)부터 여섯 등급이 같은 그림이라 릴스도 같은 검을 쓴다.
  * 키 = <id>:<동작>:<칸>. 아군 · 탈것은 오른쪽, 몬스터 · 대장은 왼쪽, 펫은 장면이 뒤집어 그리므로(pet-hatch flip) 왼쪽으로 굽는다.
  */
 import sharp from "sharp";
@@ -21,7 +23,7 @@ const used = new Set();
 const ALLOW = [
   /^src\/ui\/malgai-(combat|horse)-v2\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
-  /^scripts\/retro\/vendor\/nanobanana\/hunter\//,
+  /^scripts\/retro\/vendor\/nanobanana\/hunter\//, /^public\/skinpacks\/retro\/allies\/[a-z0-9-]+\.webp$/,
 ];
 // 팩 시트는 main 에서 초원 짐승으로 다시 그린 id 만(릴스가 쓰는 것). 로컬 커밋이 같은 id 를 다르게 구운 것은 쓰지 않는다 — main(사용자 쪽)이 라이브 그림이다
 const STEPPE_IDS = ["sf-mushy", "goblin-shaman", "sf-eyeplant", "frost-wolf", "shadow-wolf-clean", "dragon", "golden-lion-clean", "thorn-boar-king", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan"];
@@ -41,8 +43,20 @@ function packSheet(id) {
 }
 const HUNTER = "scripts/retro/vendor/nanobanana/hunter/";
 const cut = (rel) => live(HUNTER + rel, LOCAL);
+// 게임 팩(HEAD) — 게임 경로 → 팩 파일은 manifest 의 files 표로 찾는다. 릴스가 게임과 같은 그림을 쓰는 것만 허용한다
+const MANL = JSON.parse(live("public/skinpacks/retro/manifest.json", LOCAL));
+const GAME_FILES = [/^titans\/relics\/[a-z-]+\.png$/, /^titans\/gear\/set-[a-z]+-[a-z]+\.png$/, /^titans\/gear\/icon\/[a-z]+-g\d\.png$/, /^titans\/gear\/shoulder-dragon\.png$/, /^titans\/mounts\/[a-z]+\.webp$/];
+const GAME_SHEETS = new Set(["moss-golem-clean", "pet-slime", "pet-goblin", "pet-wolf"]);
+function gameFile(p) {
+  if (!GAME_FILES.some((re) => re.test(p)) || !MANL.files[p]) throw new Error(`게임 팩 파일이 아니다: ${p}`);
+  return live(`public/skinpacks/retro/${MANL.files[p]}`, LOCAL, true);
+}
+function gameSheet(id) {
+  if (!GAME_SHEETS.has(id)) throw new Error(`게임 팩 시트가 아니다: ${id}`);
+  return live(`public/skinpacks/retro/${MANL.bosses?.[id] ?? MANL.monsters[id]}`, LOCAL, true);
+}
 
-const uri = async (buf, q = 80) => "data:image/webp;base64," + (await sharp(buf).webp({ quality: q, alphaQuality: 90 }).toBuffer()).toString("base64");
+const uri = async (buf, q = 80, lossless = false) => "data:image/webp;base64," + (await sharp(buf).webp(lossless ? { lossless: true } : { quality: q, alphaQuality: 90 }).toBuffer()).toString("base64");
 async function bbox(buf) {
   const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let x0 = info.width, x1 = -1, y0 = info.height, y1 = -1;
@@ -56,11 +70,15 @@ async function cell(buf, cols, rows, c, r) {
   const R = Math.floor(((c + 1) * m.width) / cols), B = Math.floor(((r + 1) * m.height) / rows);
   return sharp(buf).extract({ left: L, top: T, width: R - L, height: B - T }).png().toBuffer();
 }
-/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.flip 좌우 뒤집기 */
+/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.flip 좌우 뒤집기 · o.px = 배율: 도트를 줄이지 않고 그대로 넣고(무손실) 엔진이 최근접으로 그 배율만큼 키운다 */
 async function framesToSprites(id, frames, height, o = {}) {
   const boxes = (await Promise.all(frames.map(([, , b]) => bbox(b)))).filter(Boolean);
   const u = boxes.reduce((m, b) => ({ x0: Math.min(m.x0, b.x0), x1: Math.max(m.x1, b.x1), y0: Math.min(m.y0, b.y0), y1: Math.max(m.y1, b.y1) }), { x0: 1e9, x1: -1, y0: 1e9, y1: -1 });
   const cw = u.x1 - u.x0, ch = u.y1 - u.y0;
+  if (o.px) {
+    for (const [a, n, b] of frames) sprites[`${id}:${a}:${n}`] = { src: await uri(await sharp(b).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).png().toBuffer(), 100, true), w: cw * o.px, h: ch * o.px, px: true };
+    return;
+  }
   const w = Math.max(1, Math.round((cw / ch) * height));
   const kernel = height > ch ? "nearest" : "lanczos3";   // 도트는 키울 때 번지지 않게
   for (const [a, n, b] of frames) {
@@ -108,10 +126,12 @@ async function single(id, buf, height, srcFace, face, o = {}) {
   const src = srcFace === face ? buf : await sharp(buf).flop().png().toBuffer();
   await framesToSprites(id, await derive(src, face), height, o);
 }
+/** 한 장 그림. opts.px: 도트 아이콘 — 줄이지 않고 넣고 엔진이 최근접으로 height 까지 키운다 */
 async function flat(key, buf, height, opts = {}) {
   let b = await (opts.trim !== false ? sharp(buf).trim({ threshold: 1 }) : sharp(buf)).png().toBuffer();
   if (opts.tint) b = await sharp(b).tint(opts.tint).png().toBuffer();
   const m = await sharp(b).metadata();
+  if (opts.px) { sprites[key] = { src: await uri(b, 100, true), w: Math.round((m.width / m.height) * height), h: height, px: true }; return; }
   const w = Math.round((m.width / m.height) * height);
   const r = sharp(b).resize(w, height, { kernel: height > m.height ? "nearest" : "lanczos3" });
   sprites[key] = { src: await uri(await r.png().toBuffer()), w, h: height };
@@ -141,10 +161,7 @@ async function refTile(cx, cy) {
   const L = refEdge(cx, cy, -1, 0), R = refEdge(cx, cy, 1, 0), T = refEdge(cx - 22, cy, 0, -1), B = refEdge(cx - 22, cy, 0, 1);
   return sharp(REF).extract({ left: L, top: T, width: R - L + 1, height: B - T + 1 }).png().toBuffer();
 }
-const RT = {   // 칸 가운데(1408×768 시트 좌표)
-  sword1: [73, 558], sword2: [73, 630], helmet: [371, 630], armor: [443, 630], shoulder: [515, 630], gloves: [587, 630], boots: [659, 630],
-  redSword: [73, 702], fire: [371, 702],
-};
+const RT = { fire: [371, 702] };   // 칸 가운데(1408×768 시트 좌표)
 const range = (n) => [...Array(n).keys()];
 
 // ── 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
@@ -155,39 +172,27 @@ await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...rang
 // ── 몬스터 · 대장 — 팩 시트 4×4(대기 · 준비 · 공격 · 피격). 왼쪽을 본다(팩이 그렇게 구웠다)
 const MONPLAN = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 2]), ...[0, 1].map((n) => ["hit", n, n, 3])];
 for (const id of STEPPE_IDS) await character(id, packSheet(id), 4, 4, MONPLAN, BOSS_IDS.has(id) ? 200 : 130, { flip: BAKED_MIRROR.has(id) });
-// 시안 한 장 몬스터 — 게르 골렘(정면). 성문 방어 대장(게임은 아직 옛 호박 기사)을 초원 그림으로 대신한다
-await single("ger-golem", cut("mon/ger-golem.png"), 200, "left", "left");
+// 게임 팩 시트 — 성문 방어 1장 대장 호박 기사(draw.ts BOSS_SPRITE moss-golem-clean) · 펫 셋(pets.ts slime · goblin · wolf 의 아기). 왼쪽을 본다 — 펫은 장면이 뒤집어 그린다
+await character("moss-golem-clean", gameSheet("moss-golem-clean"), 4, 4, MONPLAN, 200);
+for (const id of ["pet-slime", "pet-goblin", "pet-wolf"]) await character(id, gameSheet(id), 4, 4, MONPLAN, 120);
 
-// ── 동료 — 시안 26 · 27 (오른쪽을 본다)
-for (const [id, file, h] of [["young-archer", "ally/young-archer", 120], ["earth-dragon-knight", "ally/earth-dragon-knight", 130], ["falcon", "pet/falcon", 96], ["falcon-fly", "pet/falcon-fly", 96], ["wolf-pup", "pet/wolf-pup", 92], ["tengri-cloud", "pet/tengri-cloud", 92], ["tengri-orb", "pet/tengri-orb", 96]]) {
-  await single(id, cut(`reels/${file}.png`), h, "right", "right");
-}
-// ── 펫 — 장면이 flip 으로 오른쪽을 보게 그리므로 왼쪽으로 굽는다
-for (const [id, file] of [["pet-falcon", "pet/falcon"], ["pet-wolf-pup", "pet/wolf-pup"], ["pet-tengri", "pet/tengri-cloud"]]) await single(id, cut(`reels/${file}.png`), 120, "right", "left");
-// ── 탈것 카드 — 시안 38 조랑말(왼쪽을 봄) · 31 붉은 늑대를 푸른 늑대 색으로 · 31 천상의 백마
-await single("mount-pony", cut("reels/mount/pony.png"), 120, "left", "right");
-await single("mount-blue-wolf", await sharp(cut("reels/mount/red-wolf.png")).modulate({ hue: 215, saturation: 0.55, brightness: 1.15 }).png().toBuffer(), 120, "right", "right");
-await single("mount-white-horse", cut("reels/mount/white-horse.png"), 120, "right", "right");
+// ── 동료 — 게임 동료 시트 8 × 4 칸(대기 6 · 걷기 6 · 공격 8 · 피격 4, scripts/retro/ally-vendor.mjs). 몸 키 약 80 점을 1.5배로, 오른쪽을 본다. 이름 · 등급은 장면이 allies.ts 그대로 적는다
+const ALLY_PLAN = [...range(6).map((n) => ["idle", n, n, 0]), ...range(6).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n, 2]), ...range(4).map((n) => ["hit", n, n, 3])];
+for (const id of ["toto", "lulu", "haha", "mia", "leon", "reed", "brook", "hawk", "ari", "garen", "marina"]) await character(id, live(`public/skinpacks/retro/allies/${id}.webp`, LOCAL), 8, 4, ALLY_PLAN, 0, { px: 1.5 });
+// ── 탈것 카드 — 게임 탈것 아이콘(mounts.ts → titans/mounts/<id>.webp: 밤색 말 · 푸른 늑대 · 백호 · 백마). 아이콘이 왼쪽을 보니 뒤집어 오른쪽으로
+for (const id of ["horse", "deer", "wolf", "drake"]) await single(`mount-${id}`, gameFile(`titans/mounts/${id}.webp`), 120, "left", "right");
 
-// ── 아이콘 · 장비 · 무기
+// ── 아이콘 · 장비 · 무기 — 무기 칩 · 세트 파츠 · 용린 견갑은 게임 아이콘(weaponBadgePath · gearSets · ShoulderIcon)
 await flat("acorn", live("public/mongol-px/icons/currencies/gold.png"), 64);   // 골드 = CurrencyIcon gold
 await flat("gem", live("public/mongol-px/icons/currencies/gem.png"), 48);
 await flat("chest", cut("ui/chest.png"), 90);
-await flat("gear:bow-3", live("public/mongol-px/icons/weapons/bow.png"), 90);
-await flat("gear:spear-3", live("public/mongol-px/icons/weapons/spear.png"), 90);
-await flat("gear:staff-3", live("public/mongol-px/icons/weapons/staff.png"), 90);
-await flat("gear:shoulder-dragon", cut("reels/gear/mythic-shoulder.png"), 110);
-// 세트 파츠 — 기사(검) 세트 = 시안 26 신화 장비, 다른 무기 세트 = 참고 시트 칸(활 · 지팡이의 투구 · 갑옷은 mongol-px 칸)
-for (const p of ["helmet", "armor", "gloves", "boots", "shoulder"]) {
-  await flat(`gear:set-sword-${p}`, cut(`reels/gear/mythic-${p}.png`), 72);
-  await flat(`gear:set-spear-${p}`, await refTile(...RT[p]), 72);
-  for (const k of ["bow", "staff"]) await flat(`gear:set-${k}-${p}`, p === "helmet" || p === "armor" ? live(`public/mongol-px/icons/gear/${p}.png`) : await refTile(...RT[p]), 72);
-}
-// 대장간 검 — 새 모습 단계(+3 · +6 · +9 · +12 · +14, titans/weapons WEAPON_GRADE_LEVELS)마다 초원 검 칸 하나씩, +14 부터 금빛 검기 칸
+for (const k of ["bow", "spear", "staff"]) await flat(`gear:${k}-3`, gameFile(`titans/gear/icon/${k}-g3.png`), 90, { px: true });
+await flat("gear:shoulder-dragon", gameFile("titans/gear/shoulder-dragon.png"), 110, { px: true });
+for (const k of ["sword", "spear", "bow", "staff"]) for (const p of ["helmet", "armor", "gloves", "boots", "shoulder"]) await flat(`gear:set-${k}-${p}`, gameFile(`titans/gear/set-${k}-${p}.png`), 72, { px: true });
+// 대장간 검 — 게임 대장간이 그리는 등급 아이콘(weaponBadgePath → titans/gear/icon/sword-g<등급>, WEAPON_GRADE_LEVELS 0 · 3 · 6 · 9 · 12 · 14)
 {
-  const looks = [await refTile(...RT.sword1), await refTile(...RT.sword2), live("public/mongol-px/icons/weapons/sword.png"), await refTile(...RT.redSword), cut("reels/gear/mythic-sword.png"), live("public/mongol-px/icons/skills/slash.png")];
-  const band = (lv) => (lv < 3 ? 0 : lv < 6 ? 1 : lv < 9 ? 2 : lv < 12 ? 3 : lv < 14 ? 4 : 5);
-  for (let l = 0; l < 16; l += 1) await flat(`drum:${l}`, looks[band(l)], 150);
+  const grade = (lv) => [0, 3, 6, 9, 12, 14].filter((t) => lv >= t).length - 1;
+  for (let l = 0; l < 16; l += 1) await flat(`drum:${l}`, gameFile(`titans/gear/icon/sword-g${grade(l)}.png`), 150, { px: true });
 }
 // 화살 — 시안 45 의 날아가는 화살. 원소 화살은 같은 그림에 색을 입힌다
 {
@@ -201,10 +206,8 @@ await flat("skill:ice", cut("status/st-freeze.png"), 72);
 await flat("skill:bolt", live("public/mongol-px/icons/skills/lightning.png"), 72);
 await flat("skill:holy", live("public/mongol-px/icons/skills/wings.png"), 72);
 await flat("skill:meteor", cut("fx/boom.png"), 72);
-// 유물 — 불 계열 셋(태양 날개 · 불꽃 문장 · 붉은 검기)과 다른 계열 여섯(시안 33 훈장 · 28 번개 오라 · 고대 유물 · mongol-px 깃털)
-for (const [k, b] of [["sun-wings", cut("reels/relic/sun-moon-wings.png")], ["burn-crest", cut("status/st-burn.png")], ["red-slash", cut("fx/slash-red.png")],
-  ["silver-fox", cut("reels/relic/medal-silver-fox.png")], ["bronze-eagle", cut("reels/relic/medal-bronze-eagle.png")], ["gold-lion", cut("reels/relic/medal-gold-lion.png")],
-  ["lightning-aura", cut("reels/relic/lightning-aura.png")], ["sky-feather", live("public/mongol-px/icons/currencies/feather.png")], ["ancient-relic", cut("reels/relic/ancient-relic.png")]]) await flat(`relic:${k}`, b, 76);
+// 유물 — 게임 유물 아이콘(relics.ts relicIconUrl). 불 계열 셋 + 다른 계열 여섯(계열마다 하나)
+for (const id of ["ember-ring", "lava-heart", "sun-core", "snow-crystal", "beaver-crown", "feather-fan", "mountain-heart", "galaxy-pearl", "mermaid-harp"]) await flat(`relic:${id}`, gameFile(`titans/relics/${id}.png`), 76, { px: true });
 
 // ── 배경 — 사냥터 지역 = 몽골 배경 다섯(사냥터 stage 배경과 같은 그림), 전장의 북 = 카라코룸 성
 const AREA_BG = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };

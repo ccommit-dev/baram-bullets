@@ -38,7 +38,7 @@ const FLASH = (() => { const c = document.createElement('canvas'); return { c, x
 let artReady = false;
 function loadArt() {
   const keys = Object.keys(ART.sprites);
-  return Promise.all(keys.map((k) => new Promise((res) => { const s = ART.sprites[k], im = new Image(); im.onload = () => { IMG[k] = { img: im, w: s.w, h: s.h }; res(); }; im.onerror = res; im.src = s.src; })))
+  return Promise.all(keys.map((k) => new Promise((res) => { const s = ART.sprites[k], im = new Image(); im.onload = () => { IMG[k] = { img: im, w: s.w, h: s.h, px: !!s.px }; res(); }; im.onerror = res; im.src = s.src; })))
     .then(() => { artReady = Object.keys(IMG).length === keys.length; });
 }
 
@@ -88,6 +88,7 @@ const G = {
     const im = IMG[k]; if (!im) return;
     const s = o.s ?? 1, w = im.w * s * (o.sx ?? 1), h = im.h * s * (o.sy ?? 1);
     ctx.save(); ctx.globalAlpha = o.alpha ?? 1; ctx.translate(x, y);
+    if (im.px) ctx.imageSmoothingEnabled = false;   // 도트 그림(prep-art px) — 1배 그림을 키워 그리니 번지지 않게
     if (o.rot) ctx.rotate(o.rot);
     if (o.flip) ctx.scale(-1, 1);
     ctx.drawImage(im.img, -w * (o.ax ?? 0.5), -h * (o.ay ?? 1), w, h);
@@ -95,7 +96,7 @@ const G = {
     if (o.flashA) {
       const fc = FLASH.c, fx = FLASH.x;
       if (fc.width !== im.w || fc.height !== im.h) { fc.width = im.w; fc.height = im.h; }
-      fx.globalCompositeOperation = 'source-over'; fx.clearRect(0, 0, im.w, im.h); fx.drawImage(im.img, 0, 0, im.w, im.h);
+      fx.imageSmoothingEnabled = !im.px; fx.globalCompositeOperation = 'source-over'; fx.clearRect(0, 0, im.w, im.h); fx.drawImage(im.img, 0, 0, im.w, im.h);
       fx.globalCompositeOperation = 'source-atop'; fx.fillStyle = o.flashC || '#fff'; fx.fillRect(0, 0, im.w, im.h);
       ctx.globalAlpha = (o.alpha ?? 1) * Math.min(1, o.flashA);
       ctx.drawImage(fc, -w * (o.ax ?? 0.5), -h * (o.ay ?? 1), w, h);

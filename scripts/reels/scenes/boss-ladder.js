@@ -88,7 +88,7 @@ window.RF_SCENE = (() => {
     endLines: ['최고 기록을 넘기면 영원한 특성', '동료 · 탭 · 골드 · 공속이 차례로'],
     init() {
       K = { stage: 0, top: BOSSES[0].stage - 1, party: 0, dying: 0, combo: 0, best: 0, misses: 0, hits: 0, spot: 0, tx: 0, ty: 0, enter: 0, left: TIME, chose: false, movedOnce: false, climbTo: 0, climbT: 0, stackT: 0, raised: null, raisedT: 0, headT: 0, shards: [],
-        hero: { id: 'hero', x: 66, y: 432, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'young-archer', x: 30, y: 408, s: 0.52, mode: 'idle', mt: 0, phase: 0.3 } };
+        hero: { id: 'hero', x: 66, y: 432, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 30, y: 408, s: 0.52, mode: 'idle', mt: 0, phase: 0.3 } };
       next();
     },
     onTap(G, x, y) {

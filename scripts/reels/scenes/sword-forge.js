@@ -8,7 +8,7 @@ window.RF_SCENE = (() => {
   const SHARDS = [1, 1, 2, 3, 5, 8, 12, 18, 26, 38, 55, 80, 120, 180, 280, 500];
   const COST = (l) => (l < 5 ? 1 : l < 9 ? 2 : l < 12 ? 3 : 5);   // protectionCost
   const FAILS = [6, 9];
-  const LOOKS = [3, 6, 9, 12, 14];   // 팩 등급 아이콘이 바뀌는 단계(titans/weapons WEAPON_GRADE_LEVELS)
+  const LOOKS = [3, 6, 9, 12, 14];   // 게임 대장간이 '새 모습!'을 띄우는 단계(titans/weapons WEAPON_GRADE_LEVELS · ForgeGame). 검 그림은 등급 아이콘 그대로(prep-art drum)
   const LIMIT = 17, TICKETS = 5, FORGE_SEC = 0.22, RESULT_SEC = 0.24, LOOK_SEC = 1.1, GOLD_SEC = 1.6;
   const BTN = { x: 12, y: 518, w: 336, h: 62 }, PANEL = { x: 0, y: 462, w: 360, h: 178 }, RESCUE = { x: 48, y: 282, w: 264, h: 72 }, SCRAP = { x: 48, y: 364, w: 264, h: 66 };
   const inside = (r, x, y, pad = 0) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;

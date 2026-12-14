@@ -56,7 +56,7 @@ window.RF_SCENE = (() => {
     endLines: ['네 방향 명령 · 박자 지휘', '16곡 · 4 · 8 · 16비트'],
     init(G) {
       K = { pulse: 0, dead: 0, blast: null, enemy: ENEMY, hp: HP_MAX, inv: 0, heal: 0, lostHeart: 0, done: false, firstHit: false, shield: 0, dodge: 0,
-        hero: { id: 'hero', x: 116, y: 236, s: 0.62, mode: 'idle', mt: 0 }, mia: { id: 'falcon', x: 66, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.3 }, leon: { id: 'young-archer', x: 26, y: 240, s: 0.52, mode: 'idle', mt: 0, phase: 0.6 },
+        hero: { id: 'hero', x: 116, y: 236, s: 0.62, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 66, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.3 }, leon: { id: 'leon', x: 26, y: 240, s: 0.52, mode: 'idle', mt: 0, phase: 0.6 },
         boss: { id: 'wolf-king-clean', x: 286, y: 244, s: 0.66, mode: 'idle', mt: 0 } };
       B = KIT.beat({ chart: CHART, bpm: 128, feverAt: 99999,
         onHit: (lane, j) => act(G, lane, j),

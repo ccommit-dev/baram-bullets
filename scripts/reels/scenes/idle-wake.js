@@ -43,7 +43,7 @@ window.RF_SCENE = (() => {
     endLines: ['꺼 둬도 칸의 원정대는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
     init() {
       K = { fall: 0, heap: 0, mode: 'wind', cap: BASE_H, h: 0, target: 0, ang: null, mul: 1, ct: 0, mt: 0, zz: 0, step: 0, chosen: false, capped: false, quit: false, botA: 0, wob: 0,
-        hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'young-archer', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'wolf-pup', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
+        hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
         mob: { id: 'sf-mushy', x: 300, y: 452, s: 0.68, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
