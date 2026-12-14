@@ -1,10 +1,10 @@
-/* 릴스 · 대장 사다리 — 실제 지역 대장 셋(titans/model HUNTING_AREAS bossName · SpriteArt BOSS_ASSET · 지역 배경)을 차례로, 대장마다 제한 시간(릴스 규칙). 대장을 직접 눌러야 맞고, 빗나가면 콤보가 끊긴다(golden-monster 와 같다). 콤보는 숫자로만 보인다.
+/* 릴스 · 대장 사다리 — Stage 5 · 10 · 15 에 실제로 나오는 대장 셋(titans/bestiary huntBossVariant — 지역 첫 층 뒤로 셋을 돌린다 · 이름은 팩 texts)을 차례로, 대장마다 제한 시간(릴스 규칙). 대장을 직접 눌러야 맞고, 빗나가면 콤보가 끊긴다(golden-monster 와 같다). 콤보는 숫자로만 보인다.
  * 사다리는 titans/bossLadder 계산 그대로: 처음 깬 대장 스테이지마다 한 칸, 칸의 특성은 LADDER_ORDER[top % 4], LADDER_STEP 만큼. 층마다 대장이 있으므로 Stage 5 · 10 · 15 대장을 잡으면 동료 · 탭 · 골드가 오르고, 그 사이 스테이지 칸(Stage 6~9 …)도 쌓인다. 쌓인 값이 ladderEffects 처럼 탭 · 동료 피해에 실제로 곱해진다. 자동 공격 속도는 게임에서 주인공 자동 공격에 걸리고(TitansGame autoInterval) 이 장면엔 주인공 자동 공격이 없어 판에 값만 보인다 */
 window.RF_SCENE = (() => {
   const BOSSES = [
-    { id: 'moss-golem-clean', name: '이끼 골렘', stage: 5, area: '새벽 초원', bg: 'bg:meadow', hp: 700, h: 200, spots: [[282, 424], [150, 402], [276, 386], [156, 432]] },
-    { id: 'moon-wolf-king-clean', name: '월광 늑대왕', stage: 10, area: '그림자 숲', bg: 'bg:forest', hp: 800, h: 200, spots: [[282, 424], [150, 396], [276, 402], [156, 432]] },
-    { id: 'wolf-king-clean', name: '고대 오우거', stage: 15, area: '붉은 폐허', bg: 'bg:ruins', hp: 980, h: 200, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
+    { id: 'thorn-boar-king', name: '가시 개구리 대장', stage: 5, bg: 'bg:meadow', hp: 700, h: 200, spots: [[282, 424], [150, 402], [276, 386], [156, 432]] },
+    { id: 'ancient-treant', name: '룬 나무 정령', stage: 10, bg: 'bg:forest', hp: 800, h: 200, spots: [[282, 424], [150, 396], [276, 402], [156, 432]] },
+    { id: 'ruin-sentinel', name: '번개 그리폰', stage: 15, bg: 'bg:ruins', hp: 980, h: 124, s: 0.62, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
   ];
   const ORDER = ['ally', 'tap', 'gold', 'speed'];   // LADDER_ORDER
   const STEP = { ally: 3, tap: 5, gold: 3, speed: 2 };   // LADDER_STEP (%)
@@ -16,7 +16,7 @@ window.RF_SCENE = (() => {
   const pct = (perk) => rank(perk, K.top) * STEP[perk];
   function next() {
     const b = BOSSES[K.stage];
-    K.boss = { id: b.id, x: b.spots[0][0], y: b.spots[0][1], s: 1, mode: 'idle', mt: 0, alpha: 0 };
+    K.boss = { id: b.id, x: b.spots[0][0], y: b.spots[0][1], s: b.s || 1, mode: 'idle', mt: 0, alpha: 0 };
     K.spot = 0; K.tx = b.spots[0][0]; K.ty = b.spots[0][1];
     K.hp = b.hp; K.left = TIME; K.enter = 0.5; K.hits = 0; K.party = 0;
     K.climbTo = b.stage - 1; K.climbT = 0;   // 이 대장 앞 스테이지들을 깨며 쌓인 칸 — 등장하는 동안 차례로 오른다
@@ -52,12 +52,12 @@ window.RF_SCENE = (() => {
       const b = BOSSES[K.stage], perk = ORDER[(b.stage - 1) % 4], before = pct(perk);
       K.top = b.stage; K.climbTo = b.stage; K.raised = perk; K.raisedT = 1.2; rungFx(G, perk);
       const bx = K.boss.x, by = K.boss.y - 90;
-      K.dying = 0.9; G.sfx('win'); G.burst(bx, by, '#ffd23f', 44, 340); G.burst(bx, by, '#fff', 22, 440); G.impact(1.3, bx, by); G.coins(bx, by, 14);
+      K.dying = 0.9; G.sfx('win'); G.burst(bx, by, '#e4b657', 44, 340); G.burst(bx, by, '#fff', 22, 440); G.impact(1.3, bx, by); G.coins(bx, by, 14);
       // 처치 — 슬로 · 줌 · 대장이 조각나 날아간다. 이 사이엔 누를 것이 없다
       explode(G, K.boss, 1.2); K.boss.gone = true;
-      G.slow(0.55); G.zoom(1.16, bx, by, 0.3); G.flash('#fff', 0.12); G.vignette('#ffd23f', 0.45);
-      G.ring(bx, by, '#fff', 230, 0.5); G.after(0.1, () => G.ring(bx, by, '#ffd23f', 320, 0.55));
-      if (K.stage < 2) G.stamp(`사다리 ${K.top}칸!`, '#ffd23f', 330, 0.9);
+      G.slow(0.55); G.zoom(1.16, bx, by, 0.3); G.flash('#fff', 0.12); G.vignette('#e4b657', 0.45);
+      G.ring(bx, by, '#fff', 230, 0.5); G.after(0.1, () => G.ring(bx, by, '#e4b657', 320, 0.55));
+      if (K.stage < 2) G.stamp(`사다리 ${K.top}칸!`, '#e4b657', 330, 0.9);
       G.pop(`대장 사다리 ${K.top}칸`, `${LABEL[perk]} +${STEP[perk]}% 영구`, `${before}% → ${before + STEP[perk]}% · 환생해도 유지`, 'gold', K.stage === 2 ? 2.4 : 1.4);
       if (K.stage === 2) { G.climax(); G.caption('영구 특성은 환생해도 그대로!'); G.finish(2.8); }
       else G.caption(`다음은 ${BOSSES[K.stage + 1].name}`);
@@ -69,7 +69,7 @@ window.RF_SCENE = (() => {
     K.hits += 1; K.combo += 1; K.best = Math.max(K.best, K.combo);
     KIT.attack(K.hero, 0.34); G.sfx('hit'); G.punch(0.015);
     const p = pct('tap');
-    damage(G, TAP * (1 + p / 100), '#ffd23f', K.hits % 4 === 0 ? ` +${p}%` : '');   // 특성 표시는 네 번에 한 번 — 숫자가 쌓여 안 보였다
+    damage(G, TAP * (1 + p / 100), '#e4b657', K.hits % 4 === 0 ? ` +${p}%` : '');   // 특성 표시는 네 번에 한 번 — 숫자가 쌓여 안 보였다
     if (K.dying) return;
     if (K.hits % MOVE_EVERY === 0) {
       const spots = BOSSES[K.stage].spots;
@@ -147,13 +147,13 @@ window.RF_SCENE = (() => {
       KIT.stage(G, ctx, b.bg);
       if (K.boss) KIT.bossBar(G, `대장 · ${b.name}`, Math.max(0, K.hp) / b.hp);
       KIT.clock(G, K.left, TIME, 96, '제한 시간 ');
-      G.text(`Stage ${b.stage} · ${b.area}`, 180, 132, { size: 15, color: '#fff3d0', stroke: '#2a1606', sw: 4 });
+      G.text(`Stage ${b.stage}`, 180, 132, { size: 15, color: '#fff3d0', stroke: '#0e1730', sw: 4 });
       const nextPerk = ORDER[K.top % 4];
-      if (K.boss && !K.dying) G.text(`잡으면 ${LABEL[ORDER[(b.stage - 1) % 4]]} +${STEP[ORDER[(b.stage - 1) % 4]]}% 영구`, 180, 152, { size: 14, color: '#ffe066', stroke: '#2a1606', sw: 4 });
+      if (K.boss && !K.dying) G.text(`잡으면 ${LABEL[ORDER[(b.stage - 1) % 4]]} +${STEP[ORDER[(b.stage - 1) % 4]]}% 영구`, 180, 152, { size: 14, color: '#ffe066', stroke: '#0e1730', sw: 4 });
       KIT.unit(G, K.mia, G.t); KIT.unit(G, K.hero, G.t);
       if (K.boss && !K.boss.gone) KIT.unit(G, K.boss, G.t);
       drawShards(G, ctx);
-      if (K.combo >= 2 && !K.dying && G.phase === 'play') G.text(`${K.combo} 콤보`, 70, 286, { size: K.combo >= 10 ? 26 : 20, color: K.combo >= 10 ? '#ffd23f' : '#fff', stroke: '#2a1606', sw: 5 });
+      if (K.combo >= 2 && !K.dying && G.phase === 'play') G.text(`${K.combo} 콤보`, 70, 286, { size: K.combo >= 10 ? 26 : 20, color: K.combo >= 10 ? '#e4b657' : '#fff', stroke: '#0e1730', sw: 5 });
       // 아래: 사다리 — 지금까지 쌓인 영구 특성 넷
       ctx.save(); ctx.translate(180, 476); ctx.scale(1 + 0.22 * K.headT, 1 + 0.22 * K.headT);
       G.text(`대장 사다리 ${K.top}칸 · 환생해도 유지`, 0, 0, { size: 15, color: K.headT > 0.3 ? '#fff' : '#ffe066' });
@@ -165,8 +165,8 @@ window.RF_SCENE = (() => {
           g.addColorStop(0, 'rgba(255,220,110,0)'); g.addColorStop(0.5, `rgba(255,226,130,${0.55 * a})`); g.addColorStop(1, 'rgba(255,220,110,0)');
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(cx - 70, y - 300, 140, 342); ctx.restore();
         }
-        G.rr(x, y, 166, 42, 10, up ? '#ffe7a3' : 'rgba(255,255,255,.08)', up ? '#f2c232' : cur ? '#ffd23f' : 'rgba(255,255,255,.2)', up || cur ? 3 : 2);
-        G.text(LABEL[perk], x + 10, y + 21, { size: perk === 'speed' ? 13 : 14, color: up ? '#3b2415' : '#f5d9a8', align: 'left' });
+        G.rr(x, y, 166, 42, 10, up ? '#ffe7a3' : 'rgba(255,255,255,.08)', up ? '#f2c232' : cur ? '#e4b657' : 'rgba(255,255,255,.2)', up || cur ? 3 : 2);
+        G.text(LABEL[perk], x + 10, y + 21, { size: perk === 'speed' ? 13 : 14, color: up ? '#1b294c' : '#c8d3ee', align: 'left' });
         G.text(`+${pct(perk)}%`, x + 156, y + 21, { size: 18, color: up ? '#92400e' : '#fff', align: 'right' });
       });
     },

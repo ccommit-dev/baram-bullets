@@ -1,5 +1,5 @@
 /**
- * 비버 키우기 릴스 사이트 조립 (2026-10-23) — art-gen/out/reels/site/ 에 피드(index.html) + 장면마다 <id>/index.html(한 파일 · 그림 내장).
+ * 초원전사키우기 릴스 사이트 조립 (2026-10-23 · 2026-12-14 초원전사키우기로) — art-gen/out/reels/site/ 에 피드(index.html) + 장면마다 <id>/index.html(한 파일 · 그림 내장).
  *   node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs
  * 장면 파일이 쓰는 그림 키만 골라 넣는다(장면 소스에서 'id:' · 'drum:' · 'bg:' 같은 문자열을 찾아서).
  */
@@ -31,8 +31,8 @@ function pickArt(src) {
 
 const page = (id, scene) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>비버 키우기 · ${id}</title>
-<style>html,body{margin:0;height:100%;background:#120b06;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{position:absolute;display:block}</style>
+<title>초원전사키우기 · ${id}</title>
+<style>html,body{margin:0;height:100%;background:#0b1226;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{position:absolute;display:block}</style>
 </head><body>
 <script>window.RF_ART=${JSON.stringify({ sprites: pickArt(scene) })};</script>
 <script>${kit}</script>
@@ -51,10 +51,11 @@ for (const id of scenes) {
 writeFileSync(`${OUT}/scenes.json`, JSON.stringify(scenes));
 console.log("scenes", scenes.length);
 
-// 피드 — 로고를 작은 data URI 로 넣어 site/index.html
+// 피드 — 로고(앱 아이콘, 라이브 origin/main 그림)를 작은 data URI 로 넣어 site/index.html
 {
   const sharpMod = (await import("sharp")).default;
-  const logo = "data:image/webp;base64," + (await sharpMod("docs/assets/app-logo.png").resize(96, 96).webp({ quality: 80 }).toBuffer()).toString("base64");
+  const icon = (await import("node:child_process")).execFileSync("git", ["show", "origin/main:public/mongol-px/icons/app-icon.png"], { maxBuffer: 64 << 20 });
+  const logo = "data:image/webp;base64," + (await sharpMod(icon).resize(96, 96).webp({ quality: 80 }).toBuffer()).toString("base64");
   const feed = readFileSync(`${R}/feed.html`, "utf8").split("__LOGO__").join(logo);
   writeFileSync(`${OUT}/index.html`, feed);
   console.log("feed", Math.round(feed.length / 1024) + "KB");

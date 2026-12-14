@@ -1,17 +1,17 @@
-/* 릴스 · 환생 질주 — 1막: 심연의 성 대장 심연의 타이탄(HUNTING_AREAS abyss · SpriteArt BOSS_ASSET)에게 제한 시간 안에 못 이긴다. 대장 2연패 = 그 지역의 벽(progression/rebirth WALL_BOSS_LOSSES). 첫 환생 조건은 벽 2곳이라(REBIRTH_WALL_AREAS) 벽 1/2 에서 시작해 2/2 를 채운다.
+/* 릴스 · 환생 질주 — 1막: abyss 지역 대표 대장 abyss-titan('마지막 대장' — 팩 이름표 · 지역 이름은 12-10 콘셉트 이름이라 쓰지 않는다)에게 제한 시간 안에 못 이긴다. 대장 2연패 = 그 지역의 벽(progression/rebirth WALL_BOSS_LOSSES). 첫 환생 조건은 벽 2곳이라(REBIRTH_WALL_AREAS) 벽 1/2 에서 시작해 2/2 를 채운다.
  * 2막: 환생하면 1층부터 탭으로 달려 제한 시간 안에 예전 최고 30층을 넘긴다. 넘는 순간 '신기록!' · 최고 31층 돌파(TitansGame 신기록 · titans/huntMoments HuntStamp). 결정 +16 · 출발 골드 5,991 = rebirthCrystals(30) · rebirthStartGold(30).
  * 가만히 있으면 환생 단추 앞에서 지고, 2막은 탭이 없으면 30층에 닿지 못한다. 2막 배경 · 몬스터는 층마다 실제 지역(HUNTING_AREAS stageFrom · normalKinds, 오우거는 art.json 에 없어 뺐다) */
 window.RF_SCENE = (() => {
   const BTN = { x: 70, y: 472, w: 220, h: 64 };
   const WALL_SEC = 3.5, WAIT = 6, RUN_SEC = 11, BEST = 30, BOSS_TAPS = 6, AUTO_RATE = 0.5;
-  const GAIN = '결정 +16 · 출발 골드 5,991';
+  const GAIN = '결정 +26 · 출발 골드 719';
   const NEED = (stage) => (stage <= 14 ? 1 : stage <= 24 ? 1.5 : 2);   // 층을 넘는 데 드는 탭 — 윗층일수록 많다
   const AREAS = [
-    { to: 5, name: '새벽 초원', bg: 'bg:meadow', kinds: [['slime', 0.72], ['goblin', 0.72]] },
-    { to: 10, name: '그림자 숲', bg: 'bg:forest', kinds: [['goblin', 0.72], ['wolf', 0.74]] },
-    { to: 15, name: '붉은 폐허', bg: 'bg:ruins', kinds: [['wolf', 0.74]] },
-    { to: 23, name: '용암 협곡', bg: 'bg:volcano', kinds: [['dragon', 0.5]] },
-    { to: 9999, name: '심연의 성', bg: 'bg:abyss', kinds: [['dragon', 0.5], ['wolf', 0.74]] },
+    { to: 5, name: '', bg: 'bg:meadow', kinds: [['slime', 0.72], ['goblin', 0.72]] },
+    { to: 10, name: '', bg: 'bg:forest', kinds: [['goblin', 0.72], ['wolf', 0.74]] },
+    { to: 15, name: '', bg: 'bg:ruins', kinds: [['wolf', 0.74]] },
+    { to: 23, name: '', bg: 'bg:volcano', kinds: [['dragon', 0.5]] },
+    { to: 9999, name: '', bg: 'bg:abyss', kinds: [['dragon', 0.5], ['wolf', 0.74]] },
   ];
   const areaOf = (stage) => AREAS.find((a) => stage <= a.to);
   let K;
@@ -46,7 +46,7 @@ window.RF_SCENE = (() => {
     G.zoom(1.16, K.hero.x, 350, 0.3); G.shake(14, 0.45); G.speed(1); G.vignette('#f0abfc', 0.8); G.rays(K.hero.x, 350, 1.2, '#fff');
     G.burst(K.hero.x, 350, '#f0abfc', 40, 460); G.burst(K.hero.x, 350, '#fff', 30, 560);
     [0, 0.12, 0.26].forEach((d, i) => G.after(d, () => G.ring(K.hero.x, 350, i === 1 ? '#f0abfc' : '#fff', 300 + i * 90, 0.6)));
-    G.caption('결정 +16 · 출발 골드 · 24시간 방치 2배'); G.hint(null);
+    G.caption('결정 +26 · 출발 골드 · 24시간 방치 2배'); G.hint(null);
   }
   function spawnFloor() {
     const kinds = areaOf(K.stage).kinds, [id, s] = kinds[K.stage % kinds.length];
@@ -55,11 +55,11 @@ window.RF_SCENE = (() => {
   function clearFloor(G) {
     // 층이 쾅쾅 오르고, 몬스터는 튕겨 날아간다
     K.stage += 1; K.run = Math.max(0, K.run - 1); K.bang = 1;
-    G.burst(292, 360, '#ffd23f', 6, 200); G.kick(0, 4);
+    G.burst(292, 360, '#e4b657', 6, 200); G.kick(0, 4);
     if (K.mon) K.flyers.push({ key: `${K.mon.id}:hit:0`, x: K.mon.x, y: K.mon.y - 50, s: K.mon.s, vx: 560 + Math.random() * 280, vy: -380 - Math.random() * 240, rot: 0, vr: 8 + Math.random() * 8 });
     if (K.stage % 5 === 0) G.coins(292, 350, 4);
     const area = areaOf(K.stage);
-    if (area !== areaOf(K.stage - 1) && K.stage < BEST) { G.stamp(`${area.name}!`, '#fff3b0', 206, 0.7); G.flash('#fff', 0.08); G.speed(0.7); }
+    if (area !== areaOf(K.stage - 1) && K.stage < BEST) { G.stamp('새 지역!', '#fff3b0', 206, 0.7); G.flash('#fff', 0.08); G.speed(0.7); }
     if (K.stage >= BEST) {
       K.stage = BEST; K.run = 0; K.mon = null; K.bossHits = 0; K.runBoss = { id: 'abyss-titan', x: 274, y: 424, s: 1, mode: 'idle', mt: 0 };
       G.stamp('그 대장이다!', '#fca5a5', 232, 0.8); G.caption('벽이었던 대장 — 이번엔 부순다!');
@@ -71,7 +71,7 @@ window.RF_SCENE = (() => {
     if (K.runBoss) {
       K.bossHits += 1; KIT.hit(K.runBoss); G.sfx('hit');
       K.bang = 1; G.kick(0, 5); G.shake(5, 0.12);
-      if (K.bossHits < BOSS_TAPS) G.float(KIT.fmt(K.bossHits * 12000), 244 + (Math.random() * 40 - 20), 300, '#ffd23f', 32, 0.8);
+      if (K.bossHits < BOSS_TAPS) G.float(KIT.fmt(K.bossHits * 12000), 244 + (Math.random() * 40 - 20), 300, '#e4b657', 32, 0.8);
       if (K.bossHits >= BOSS_TAPS) {
         // 신기록 — 주인공이 대장을 한 방에 뚫고 화면 밖으로 달려 나갔다가 다시 들어온다
         K.stage = BEST + 1; K.mode = 'done'; K.bossDead = true; K.pierce = 0.7; K.dash = true;
@@ -174,25 +174,25 @@ window.RF_SCENE = (() => {
         ctx.restore();
       }
       // 층 숫자 — 오를 때마다 쾅
-      if (K.mode === 'run' && !K.runBoss) G.text(`${K.stage}`, 196, 296, { size: 84 * (1 + 0.55 * K.bang), color: K.bang > 0.4 ? '#ffe066' : '#fff', stroke: '#2a1606', sw: 10, alpha: 0.35 + 0.55 * K.bang });
+      if (K.mode === 'run' && !K.runBoss) G.text(`${K.stage}`, 196, 296, { size: 84 * (1 + 0.55 * K.bang), color: K.bang > 0.4 ? '#ffe066' : '#fff', stroke: '#0e1730', sw: 10, alpha: 0.35 + 0.55 * K.bang });
       // 층 계기
       const big = !wallPart;
-      G.rr(90, 50, 180, 48, 16, 'rgba(27,18,11,.86)', big ? '#c084fc' : '#ef4444', 3);
+      G.rr(90, 50, 180, 48, 16, 'rgba(14,23,48,.86)', big ? '#c084fc' : '#ef4444', 3);
       ctx.save(); ctx.translate(180, 75); ctx.scale(1 + 0.22 * K.bang, 1 + 0.22 * K.bang);
       G.text(`STAGE ${K.stage}`, 0, 0, { size: big ? 30 : 26, color: big ? (K.bang > 0.4 ? '#fff' : '#f0abfc') : '#fca5a5' });
       ctx.restore();
-      G.text(`${area.name} · 예전 최고 ${BEST}층`, 180, 110, { size: 14, color: '#fff3d0', stroke: '#2a1606', sw: 4 });
+      G.text(`예전 최고 ${BEST}층`, 180, 110, { size: 14, color: '#fff3d0', stroke: '#0e1730', sw: 4 });
       if (wallPart) {
-        KIT.bossBar(G, '대장 · 심연의 타이탄', K.hp, 128);
+        KIT.bossBar(G, '마지막 대장', K.hp, 128);
         if (K.mode === 'wall') KIT.clock(G, K.left, WALL_SEC, 158, '제한 시간 ');
         const done = K.mode === 'ready';
-        G.text(done ? '조건 완료 — 환생할 수 있어요' : '심연의 성 대장 2연패 → 2/2', 180, 196, { size: 14, color: done ? '#f0abfc' : '#fff3d0', stroke: '#2a1606', sw: 4 });
-        G.text(`벽 ${done ? 2 : 1}/2 · 대장 ${K.losses}패`, 180, 216, { size: 14, color: '#fca5a5', stroke: '#2a1606', sw: 4 });
+        G.text(done ? '조건 완료 — 환생할 수 있어요' : '마지막 대장 2연패 → 2/2', 180, 196, { size: 14, color: done ? '#f0abfc' : '#fff3d0', stroke: '#0e1730', sw: 4 });
+        G.text(`벽 ${done ? 2 : 1}/2 · 대장 ${K.losses}패`, 180, 216, { size: 14, color: '#fca5a5', stroke: '#0e1730', sw: 4 });
         KIT.unit(G, K.boss, G.t);
       } else if (K.mode === 'run' || K.mode === 'done') {
         KIT.clock(G, K.left, RUN_SEC, 126, '남은 시간 ');
         if (K.runBoss) {
-          if (!K.bossDead) KIT.bossBar(G, '대장 · 심연의 타이탄', Math.max(0, 1 - K.bossHits / BOSS_TAPS), 156);
+          if (!K.bossDead) KIT.bossBar(G, '마지막 대장', Math.max(0, 1 - K.bossHits / BOSS_TAPS), 156);
           if (!K.bossDead) KIT.unit(G, K.runBoss, G.t);
         } else if (K.mon) KIT.unit(G, K.mon, G.t);
       }
@@ -209,16 +209,16 @@ window.RF_SCENE = (() => {
       if (wallPart) {
         const ready = K.mode === 'ready', p = ready ? 1 + Math.sin(G.t * 6) * 0.05 : 1;
         ctx.save(); ctx.translate(180, BTN.y + 32); ctx.scale(p, p);
-        G.rr(-110, -32, 220, 64, 18, ready ? '#a855f7' : 'rgba(255,255,255,.08)', '#3b2415', 4);
+        G.rr(-110, -32, 220, 64, 18, ready ? '#a855f7' : 'rgba(255,255,255,.08)', '#1b294c', 4);
         G.text(ready ? '환생하기 ✦' : '대장 2연패면 열려요', 0, ready ? -9 : 0, { size: ready ? 22 : 16, color: ready ? '#fff' : '#d6d3d1' });
         if (ready) G.text(GAIN, 0, 16, { size: 14, color: '#f5e1ff' });
         ctx.restore();
         if (ready) KIT.clock(G, K.wait, WAIT, 546, '벽 앞에서 ');
       } else {
-        G.text('환생 1회 · 방치 2배 · 결정 +16', 180, 490, { size: 15, color: '#f0abfc' });
+        G.text('환생 1회 · 방치 2배 · 결정 +26', 180, 490, { size: 15, color: '#f0abfc' });
         G.bar(40, 512, 280, 18, Math.min(1, K.stage / (BEST + 1)), '#c084fc');
         const mx = 42 + 276 * (BEST / (BEST + 1));
-        ctx.fillStyle = '#ffd23f'; ctx.fillRect(mx, 508, 3, 26);
+        ctx.fillStyle = '#e4b657'; ctx.fillRect(mx, 508, 3, 26);
         G.text(K.stage > BEST ? `신기록 ${K.stage}층!` : `${K.stage} / ${BEST}층 넘기면 신기록`, 180, 552, { size: 15, color: '#fff3d0' });
       }
       if (K.white > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, K.white * 1.25)})`; ctx.fillRect(-40, -40, 440, 720); }

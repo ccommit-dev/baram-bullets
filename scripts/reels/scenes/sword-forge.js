@@ -1,18 +1,18 @@
 /* 릴스 · 검 강화 — 낡은 나무 검 +0 에서 초월자의 검 +15 까지(forge/model FORGE_TIERS 이름 · cost · chance · shards). 게임(ForgeGame) 흐름 그대로: 강화하기 → 실패하면 실패 창 → 방지권 protectionCost 장으로 복구하거나 포기.
  * 실패 순번은 +6 · +9 첫 시도로 정해 뒀고(표시 확률은 강화석 없을 때 게임 값, 결과는 고정), 방지권은 그 복구 비용 합(2 + 3 = 5장)으로 시작한다. 포기하면 검이 부서져 진다. 제한 시간 안에 +15 에 못 닿아도 진다(제한 시간은 릴스 규칙).
- * 두드리는 시간 0.22초 · 결과 0.24초는 ForgeGame FORGE_MS · RESULT_MS. 외형 변화는 +5 · +10 · +15 */
+ * 두드리는 시간 0.22초 · 결과 0.24초는 ForgeGame FORGE_MS · RESULT_MS. 새 모습은 +3 · +6 · +9 · +12 · +14(WEAPON_GRADE_LEVELS). +9 부터 실패하면 다음 확률 +3%p(forge/model FORGE_PITY) */
 window.RF_SCENE = (() => {
   const NAMES = ['낡은 나무 검', '단단한 나무 검', '청동 검', '강철 검', '푸른 리본 검', '화염의 검', '번개의 검', '서리 군주의 검', '심연의 대검', '별빛 마법검', '용울음 검', '천공의 검', '차원 가르는 검', '신화의 검', '무한의 검', '초월자의 검'];
   const CHANCE = [100, 95, 88, 78, 67, 56, 46, 37, 29, 22, 16, 11, 7.5, 5, 3];
-  const PRICE = [300, 600, 1200, 2400, 5000, 11000, 24000, 52000, 115000, 250000, 540000, 1150000, 2400000, 5000000, 10000000];
+  const PRICE = [1, 1, 1, 2, 5, 11, 24, 52, 115, 250, 540, 1150, 2400, 5000, 10000];   // forge/model FORGE_TIERS cost — 은화
   const SHARDS = [1, 1, 2, 3, 5, 8, 12, 18, 26, 38, 55, 80, 120, 180, 280, 500];
   const COST = (l) => (l < 5 ? 1 : l < 9 ? 2 : l < 12 ? 3 : 5);   // protectionCost
   const FAILS = [6, 9];
-  const LOOKS = [5, 10, 15];
+  const LOOKS = [3, 6, 9, 12, 14];   // 팩 등급 아이콘이 바뀌는 단계(titans/weapons WEAPON_GRADE_LEVELS)
   const LIMIT = 17, TICKETS = 5, FORGE_SEC = 0.22, RESULT_SEC = 0.24, LOOK_SEC = 1.1, GOLD_SEC = 1.6;
   const BTN = { x: 12, y: 518, w: 336, h: 62 }, PANEL = { x: 0, y: 462, w: 360, h: 178 }, RESCUE = { x: 48, y: 282, w: 264, h: 72 }, SCRAP = { x: 48, y: 364, w: 264, h: 66 };
   const inside = (r, x, y, pad = 0) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
-  const gold = (v) => (v >= 10000 ? `${Math.floor(v / 10000).toLocaleString('ko-KR')}만G` : `${v.toLocaleString('ko-KR')}G`);   // forge/model formatGold
+  const gold = (v) => `은화 ${v.toLocaleString('ko-KR')}`;   // ForgeGame 강화 비용 = CurrencyIcon silver + formatGold
   let K;
   function first(G, data) { if (!K.chose) { K.chose = true; G.emit('choice', data); } }
   function forge(G) {
@@ -22,26 +22,26 @@ window.RF_SCENE = (() => {
   function resolve(G) {
     const lv = K.lv;
     // 망치가 닿는 순간 — 불꽃 · 카메라 흔들림
-    K.strikeT = 0.16; G.burst(196, 318, '#ffb347', 10, 320); G.spark(190, 322, '#ffd23f'); G.shake(5, 0.14); G.kick(0, 4);
+    K.strikeT = 0.16; G.burst(196, 318, '#ffb347', 10, 320); G.spark(190, 322, '#e4b657'); G.shake(5, 0.14); G.kick(0, 4);
     if (FAILS.includes(lv) && !K.failed.includes(lv)) {   // 실패 — 게임처럼 그때 복구할지 고른다
-      K.failed.push(lv); K.fail = { lv, need: COST(lv) }; K.failT = 0;
+      K.failed.push(lv); K.fail = { lv, need: COST(lv) }; K.failT = 0; if (lv >= 9) K.pity = Math.min(30, (K.pity || 0) + 3);
       G.sfx('fail'); G.shake(10, 0.4); G.flash('#7f1d1d', 0.2); G.burst(180, 290, '#94a3b8', 30, 300); G.ring(180, 290, '#fca5a5', 170, 0.45); G.vignette('#ef4444', 0.6);
       G.caption('방지권으로 복구할까요?');
       return;
     }
-    const before = lv;
-    K.lv += 1; K.rest = RESULT_SEC; K.flashT = 0.4; G.sfx('merge'); G.burst(180, 300, K.lv >= 11 ? '#ffd23f' : '#fff3a0', 30, 240); G.punch(0.04); G.hitstop(0.03);
+    const before = lv; if (lv >= 9) K.pity = 0;
+    K.lv += 1; K.rest = RESULT_SEC; K.flashT = 0.4; G.sfx('merge'); G.burst(180, 300, K.lv >= 11 ? '#e4b657' : '#fff3a0', 30, 240); G.punch(0.04); G.hitstop(0.03);
     if (LOOKS.includes(K.lv)) {   // 외형 변화 — 검을 크게 당기고 빛기둥
-      K.lookT = LOOK_SEC; G.coins(64, 340, 8); G.coins(296, 340, 8); G.rays(180, 290, 1.3, '#fff3a0'); G.zoom(1.1, 180, 250, 0.2); G.hitstop(0.09); G.flash('#fff6c4', 0.16); G.vignette('#ffd23f', 0.5); G.shake(9, 0.3);
-      G.ring(180, 290, '#fff', 230, 0.5); G.after(0.1, () => G.ring(180, 290, '#ffd23f', 320, 0.55));
-      G.pop('외형 변화!', NAMES[K.lv], `+${before} → +${K.lv}`, 'gold', 1.1);
+      K.lookT = LOOK_SEC; G.coins(64, 340, 8); G.coins(296, 340, 8); G.rays(180, 290, 1.3, '#fff3a0'); G.zoom(1.1, 180, 250, 0.2); G.hitstop(0.09); G.flash('#fff6c4', 0.16); G.vignette('#e4b657', 0.5); G.shake(9, 0.3);
+      G.ring(180, 290, '#fff', 230, 0.5); G.after(0.1, () => G.ring(180, 290, '#e4b657', 320, 0.55));
+      G.pop('새 모습!', NAMES[K.lv], `+${before} → +${K.lv}`, 'gold', 1.1);
     }
     else G.float('SUCCESS!', 180, 246, '#ffe066', 28, 0.5);
     G.caption(`+${K.lv} ${NAMES[K.lv]}`);
     if (K.lv >= 15) {   // +15 — 화면 전체 금빛 폭발
-      K.goldT = GOLD_SEC; G.climax(); G.sfx('legend'); G.flash('#fff3a0', 0.42); G.shake(16, 0.6); G.coinRain(2.6); G.vignette('#ffd23f', 0.9);
-      G.burst(180, 290, '#ffd23f', 70, 520); G.burst(180, 290, '#fff', 40, 620); G.coins(50, 340, 16); G.coins(310, 340, 16);
-      [0.12, 0.3, 0.5].forEach((d, i) => G.after(d, () => { G.ring(180, 290, i % 2 ? '#fff' : '#ffd23f', 380 + i * 90, 0.65); G.burst(180, 290, '#ffe066', 26, 460); }));
+      K.goldT = GOLD_SEC; G.climax(); G.sfx('legend'); G.flash('#fff3a0', 0.42); G.shake(16, 0.6); G.coinRain(2.6); G.vignette('#e4b657', 0.9);
+      G.burst(180, 290, '#e4b657', 70, 520); G.burst(180, 290, '#fff', 40, 620); G.coins(50, 340, 16); G.coins(310, 340, 16);
+      [0.12, 0.3, 0.5].forEach((d, i) => G.after(d, () => { G.ring(180, 290, i % 2 ? '#fff' : '#e4b657', 380 + i * 90, 0.65); G.burst(180, 290, '#ffe066', 26, 460); }));
       G.caption('+15 초월자의 검 완성!'); G.finish(2.9);
     }
   }
@@ -73,7 +73,7 @@ window.RF_SCENE = (() => {
     hook: ['낡은 나무 검이', '초월자의 검이 되기까지'],
     climaxStamp: '초월자의 검!!', raysAt: [180, 210],
     caption0: '강화하기! 문 닫기 전에 +15 까지',
-    endLines: ['검 하나로 +15 까지', '+5 · +10 · +15 마다 외형 변화'],
+    endLines: ['검 하나로 +15 까지', '+3 · +6 · +9 · +12 · +14 새 모습'],
     init() { K = { lv: 0, busy: 0, rest: 0, hammer: 0, tries: 0, flashT: 0, shieldT: 0, left: LIMIT, tickets: TICKETS, failed: [], fail: null, failT: 0, lookT: 0, goldT: 0, strikeT: 0, broken: false, chose: false }; },
     onTap(G, x, y) {
       if (G.phase !== 'play' || y <= 56) return true;
@@ -127,22 +127,22 @@ window.RF_SCENE = (() => {
       // 망치
       if (K.busy > 0) {
         const a = Math.sin(Math.min(1, K.hammer / FORGE_SEC) * Math.PI) * 0.9;
-        ctx.save(); ctx.translate(270, 230); ctx.rotate(-0.9 + a * 1.4); ctx.scale(1.3, 1.3); G.rr(-6, -10, 12, 90, 4, '#8a5a2b', '#2a1606', 2); G.rr(-26, -30, 52, 28, 6, '#9aa4b0', '#2a1606', 3); ctx.restore();
-        G.text('강화 중…', 180, 200, { size: 18, color: '#fff3d0', stroke: '#2a1606', sw: 4 });
+        ctx.save(); ctx.translate(270, 230); ctx.rotate(-0.9 + a * 1.4); ctx.scale(1.3, 1.3); G.rr(-6, -10, 12, 90, 4, '#8a5a2b', '#0e1730', 2); G.rr(-26, -30, 52, 28, 6, '#9aa4b0', '#0e1730', 3); ctx.restore();
+        G.text('강화 중…', 180, 200, { size: 18, color: '#fff3d0', stroke: '#0e1730', sw: 4 });
       }
       // 제한 시간 · 단계
       KIT.clock(G, K.left, LIMIT, 50, '문 닫기까지 ');
-      G.text(`+${K.lv}`, 180, 104, { size: 44, color: '#ffd23f', stroke: '#2a1606', sw: 8 });
-      G.text(NAMES[K.lv], 180, 144, { size: 20, color: '#fff3d0', stroke: '#2a1606', sw: 5 });
+      G.text(`+${K.lv}`, 180, 104, { size: 44, color: '#e4b657', stroke: '#0e1730', sw: 8 });
+      G.text(NAMES[K.lv], 180, 144, { size: 20, color: '#fff3d0', stroke: '#0e1730', sw: 5 });
       const nextLook = LOOKS.find((l) => l > K.lv);
-      if (nextLook) G.text(`+${nextLook} 에서 외형 변화`, 180, 170, { size: 13, color: '#ffe08a', stroke: '#2a1606', sw: 4 });
+      if (nextLook) G.text(`+${nextLook} 에서 새 모습`, 180, 170, { size: 13, color: '#f0cf86', stroke: '#0e1730', sw: 4 });
       // 고지 — 절정 줌(1.34)에 잘리지 않게 그때만 두 줄로
-      if (K.lv >= 15) { G.text('표시 확률은 게임 값', 180, 430, { size: 13, color: '#f5d9a8', stroke: '#2a1606', sw: 4, alpha: 0.9 }); G.text('릴스 결과는 정해져 있어요', 180, 447, { size: 13, color: '#f5d9a8', stroke: '#2a1606', sw: 4, alpha: 0.9 }); }
-      else G.text('표시 확률은 게임 값 · 릴스 결과는 정해져 있어요', 180, 446, { size: 13, color: '#f5d9a8', stroke: '#2a1606', sw: 4, alpha: 0.9 });
+      if (K.lv >= 15) { G.text('표시 확률은 게임 값', 180, 430, { size: 13, color: '#c8d3ee', stroke: '#0e1730', sw: 4, alpha: 0.9 }); G.text('릴스 결과는 정해져 있어요', 180, 447, { size: 13, color: '#c8d3ee', stroke: '#0e1730', sw: 4, alpha: 0.9 }); }
+      else G.text('표시 확률은 게임 값 · 릴스 결과는 정해져 있어요', 180, 446, { size: 13, color: '#c8d3ee', stroke: '#0e1730', sw: 4, alpha: 0.9 });
       // 아래 판 — 게임 대장간 칸: 강화 비용 · 성공 확률 · 방지권
-      ctx.fillStyle = '#2b1a0e'; ctx.fillRect(0, 460, 360, 180); ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 458, 360, 4);
-      const maxed = K.lv >= 15, pct = maxed ? 0 : CHANCE[K.lv], need = COST(K.lv);
-      const box = (x, label, value, col) => { G.rr(x, 468, 108, 44, 10, 'rgba(255,255,255,.06)', 'rgba(255,255,255,.16)', 2); G.text(label, x + 54, 480, { size: 13, color: '#f5d9a8' }); G.text(value, x + 54, 499, { size: 17, color: col }); };
+      ctx.fillStyle = '#182645'; ctx.fillRect(0, 460, 360, 180); ctx.fillStyle = '#e4b657'; ctx.fillRect(0, 458, 360, 4);
+      const maxed = K.lv >= 15, pct = maxed ? 0 : Math.min(100, CHANCE[K.lv] + (K.lv >= 9 ? K.pity || 0 : 0)), need = COST(K.lv);
+      const box = (x, label, value, col) => { G.rr(x, 468, 108, 44, 10, 'rgba(255,255,255,.06)', 'rgba(255,255,255,.16)', 2); G.text(label, x + 54, 480, { size: 13, color: '#c8d3ee' }); G.text(value, x + 54, 499, { size: 17, color: col }); };
       if (K.goldT <= 0) {   // 금빛 폭발 동안엔 절정 줌에 칸이 잘려 뺀다
         box(12, '강화 비용', maxed ? 'MAX' : gold(PRICE[K.lv]), '#ffe066');
         box(126, '성공 확률', maxed ? '—' : `${pct}%`, pct < 50 && !maxed ? '#fca5a5' : '#86efac');
@@ -151,9 +151,9 @@ window.RF_SCENE = (() => {
       // 강화 단추
       const press = K.busy > 0 ? 0.97 : 1;
       ctx.save(); ctx.translate(BTN.x + BTN.w / 2, BTN.y + BTN.h / 2); ctx.scale(press, press);
-      G.rr(-BTN.w / 2, -BTN.h / 2, BTN.w, BTN.h, 16, maxed || K.broken ? '#6b7280' : K.busy > 0 || K.rest > 0 ? '#c2610f' : '#ff8a1f', '#3b2415', 4);
-      G.text(maxed ? '최고 단계 달성' : K.busy > 0 ? '두드리는 중…' : '강화하기', 0, -8, { size: 22, color: '#1b1206' });
-      if (!maxed) G.text(`+${K.lv} → +${K.lv + 1}${pct >= 100 ? '' : K.tickets >= need ? ` · 실패하면 방지권 ${need}장으로 복구` : ` · 복구엔 방지권 ${need}장 · 보유 ${K.tickets}장`}`, 0, 16, { size: 13, color: '#3b2415' });
+      G.rr(-BTN.w / 2, -BTN.h / 2, BTN.w, BTN.h, 16, maxed || K.broken ? '#6b7280' : K.busy > 0 || K.rest > 0 ? '#b8893a' : '#e4b657', '#1b294c', 4);
+      G.text(maxed ? '최고 단계 달성' : K.busy > 0 ? '두드리는 중…' : '강화하기', 0, -8, { size: 22, color: '#14203d' });
+      if (!maxed) G.text(`+${K.lv} → +${K.lv + 1}${pct >= 100 ? '' : K.tickets >= need ? ` · 실패하면 방지권 ${need}장으로 복구` : ` · 복구엔 방지권 ${need}장 · 보유 ${K.tickets}장`}`, 0, 16, { size: 13, color: '#1b294c' });
       ctx.restore();
       // +15 — 화면 전체를 덮는 금빛 폭발
       if (K.goldT > 0) {
@@ -166,10 +166,10 @@ window.RF_SCENE = (() => {
         const f = K.fail;
         ctx.fillStyle = 'rgba(10,6,3,.74)'; ctx.fillRect(0, 0, 360, 640);
         KIT.clock(G, K.left, LIMIT, 50, '문 닫기까지 ');
-        G.rr(30, 170, 300, 276, 20, '#2b1a0e', '#fca5a5', 3);
+        G.rr(30, 170, 300, 276, 20, '#182645', '#fca5a5', 3);
         G.text('ENHANCE FAILED', 180, 196, { size: 14, color: '#fca5a5' });
         G.text('검이 부서졌습니다', 180, 226, { size: 26, color: '#fff' });
-        G.text(`+${f.lv} ${NAMES[f.lv]}`, 180, 258, { size: 16, color: '#ffe08a' });
+        G.text(`+${f.lv} ${NAMES[f.lv]}`, 180, 258, { size: 16, color: '#f0cf86' });
         const p = 1 + Math.sin(G.t * 7) * 0.015;
         ctx.save(); ctx.translate(RESCUE.x + RESCUE.w / 2, RESCUE.y + RESCUE.h / 2); ctx.scale(p, p);
         G.rr(-RESCUE.w / 2, -RESCUE.h / 2, RESCUE.w, RESCUE.h, 16, '#7c3aed', '#ddd6fe', 3);

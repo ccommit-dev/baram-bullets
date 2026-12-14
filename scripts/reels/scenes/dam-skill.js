@@ -1,7 +1,7 @@
 /* 릴스 · 성문 방어 2 — 끌어서 줄을 옮기고, 원소를 고르고, 무리가 몰릴 때 운석을 떨군다. 성문이 0% 면 진다 (game/arrows · game/skills · 스킬 무기는 쿨타임) */
 window.RF_SCENE = (() => {
   const { LANE_X, GATE_Y, depth } = KIT;
-  const CARDS = [{ k: 'fire', name: '불화살', desc: '세 줄로 퍼진다 · 화상', col: '#f97316' }, { k: 'ice', name: '얼음화살', desc: '세 줄 · 느려진다', col: '#38bdf8' }];
+  const CARDS = [{ k: 'fire', name: '불화살', desc: '터지며 주변도 태운다', col: '#f97316' }, { k: 'ice', name: '얼음화살', desc: '주변까지 얼려 느리게', col: '#38bdf8' }];
   const ULT = { x: 244, y: 482, w: 92, h: 80 };
   const ROWS = 12, COOL = 5, LEAK = 13, SWARM_LEAK = 3, ROCKS = 16, BOOM_AT = 0.85;
   let K;
@@ -32,7 +32,7 @@ window.RF_SCENE = (() => {
     canLose: true,
     introDur: 1.5,
     hook: ['화살 한 줄로는', '못 막는다'],
-    climaxStamp: '성문 방어!!', raysAt: [180, 200],
+    climaxStamp: '초원 수비!!', raysAt: [180, 200],
     caption0: '끌어서 주인공을 옮겨요',
     endLines: ['출발 전에 고르는 스킬 무기', '스킬 무기 10종 · 불화살 · 얼음화살 · 운석'],
     init() {
@@ -81,7 +81,7 @@ window.RF_SCENE = (() => {
         K.meteor += dt;
         // 운석이 차례로 꽂힌다 — 꽂힌 자리의 몬스터가 바로 쓸린다
         for (const r of K.rocks) if (!r.hit && K.meteor >= r.at + 0.3) {
-          r.hit = true; G.burst(r.x, r.ty, '#ff8a1f', 14, 240); G.ring(r.x, r.ty, '#ffd23f', 70 + r.s * 40, 0.3); G.shake(10, 0.2); G.kick((Math.random() - 0.5) * 8, 5); K.tilt = Math.max(K.tilt, 0.02); G.sfx('hit');
+          r.hit = true; G.burst(r.x, r.ty, '#ff8a1f', 14, 240); G.ring(r.x, r.ty, '#e4b657', 70 + r.s * 40, 0.3); G.shake(10, 0.2); G.kick((Math.random() - 0.5) * 8, 5); K.tilt = Math.max(K.tilt, 0.02); G.sfx('hit');
           for (const m of K.mons) if (!m.dead && Math.hypot(m.x - r.x, m.y - 30 - r.ty) < 52) { m.dead = true; K.kills += 1; K.boomN += 1; G.burst(m.x, m.y - 30, '#f97316', 12, 200); }
         }
         if (K.meteor > BOOM_AT && !K.boom) {
@@ -95,7 +95,7 @@ window.RF_SCENE = (() => {
       K.shots = K.shots.filter((s) => !s.dead); K.mons = K.mons.filter((m) => !m.dead);
       // 다 막으면 승리
       if (K.rows >= ROWS && !K.mons.length && K.meteor < 0) {
-        K.big = null; G.climax(); G.sfx('win'); G.coins(180, 470, 30); G.pop('성문 방어 성공', `${K.kills}마리 · 성문 ${Math.round(K.gate)}%`, '스킬 무기 10종 중 운석', 'gold', 2.4); G.caption(`성문 ${Math.round(K.gate)}% 지켰다!`); G.finish(2.6);
+        K.big = null; G.climax(); G.sfx('win'); G.coins(180, 470, 30); G.pop('초원 수비전 승리', `${K.kills}마리 · 성문 ${Math.round(K.gate)}%`, '스킬 무기 10종 중 운석', 'gold', 2.4); G.caption(`성문 ${Math.round(K.gate)}% 지켰다!`); G.finish(2.6);
         return;
       }
       // 손대지 않으면 힌트만
@@ -113,30 +113,30 @@ window.RF_SCENE = (() => {
       for (const m of [...K.mons].sort((a, b) => a.y - b.y)) { KIT.unit(G, m, G.t); if (m.chill) { ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#7dd3fc'; ctx.beginPath(); ctx.arc(m.x, m.y - 30 * m.s, 22 * m.s, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } }
       for (const s of K.shots) G.sprite(`arrow:${s.kind}`, s.x, s.y, { s: 1, rot: -Math.PI / 2, ay: 0.5 });
       for (const r of K.rocks) if (!r.hit && K.meteor >= r.at) { const k = Math.min(1, (K.meteor - r.at) / 0.3); G.sprite('skill:meteor', r.x - (1 - k) * 90, -60 + k * (r.ty + 60), { s: r.s, ay: 0.5 }); }
-      G.rr(90, 56, 180, 24, 12, 'rgba(27,18,11,.85)', '#ffd23f', 2);
+      G.rr(90, 56, 180, 24, 12, 'rgba(14,23,48,.85)', '#e4b657', 2);
       G.bar(96, 60, 168, 16, K.gate / 100, K.gate > 35 ? '#22c55e' : '#ef4444');
-      G.text(`성문 ${Math.round(K.gate)}%`, 180, 68, { size: 13, color: '#fff', stroke: '#2a1606', sw: 4 });
-      ctx.fillStyle = 'rgba(43,26,14,.94)'; ctx.fillRect(0, 470, 360, 170); ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 468, 360, 3);
+      G.text(`성문 ${Math.round(K.gate)}%`, 180, 68, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 });
+      ctx.fillStyle = 'rgba(24,38,69,.94)'; ctx.fillRect(0, 470, 360, 170); ctx.fillStyle = '#e4b657'; ctx.fillRect(0, 468, 360, 3);
       KIT.unit(G, K.hero, G.t);
       // 스킬 무기 단추 — 쿨타임이 끝나면 언제든 다시
       const ready = K.card === 'done' && K.cool === 0, pulse = ready ? 1 + Math.sin(G.t * 8) * 0.05 : 1;
       ctx.save(); ctx.translate(ULT.x + ULT.w / 2, ULT.y + ULT.h / 2); ctx.scale(pulse, pulse);
-      G.rr(-46, -40, 92, 80, 18, ready ? '#7c2d12' : 'rgba(255,255,255,.06)', ready ? '#ffd23f' : 'rgba(255,255,255,.2)', 3);
+      G.rr(-46, -40, 92, 80, 18, ready ? '#7c2d12' : 'rgba(255,255,255,.06)', ready ? '#e4b657' : 'rgba(255,255,255,.2)', 3);
       G.sprite('skill:meteor', 0, 22, { s: 0.62, alpha: ready ? 1 : 0.35 });
       G.text(ready ? '운석!' : K.cool > 0 ? `${K.cool.toFixed(1)}초` : '스킬 무기', 0, 32, { size: 13, color: '#fff' });
       ctx.restore();
       G.sprite(`skill:${K.arrow === 'basic' ? 'bolt' : K.arrow}`, 60, 552, { s: 0.6, alpha: K.arrow === 'basic' ? 0.4 : 1 });
-      G.text(K.arrow === 'basic' ? '기본 화살' : K.arrow === 'fire' ? '불화살' : '얼음화살', 60, 566, { size: 13, color: '#ffe08a' });
-      G.text('← 끌어서 이동 →', 160, 520, { size: 14, color: '#f5d9a8', alpha: K.moved ? 0.35 : 0.95 });
+      G.text(K.arrow === 'basic' ? '기본 화살' : K.arrow === 'fire' ? '불화살' : '얼음화살', 60, 566, { size: 13, color: '#f0cf86' });
+      G.text('← 끌어서 이동 →', 160, 520, { size: 14, color: '#c8d3ee', alpha: K.moved ? 0.35 : 0.95 });
       // 스킬 고르기 카드
       if (K.card === 'open') {
         ctx.fillStyle = 'rgba(10,6,3,.7)'; ctx.fillRect(0, 56, 360, 414);
-        G.text('원소 전환! 하나 고르기', 180, 130, { size: 24, color: '#ffd23f', stroke: '#2a1606', sw: 6 });
+        G.text('원소 전환! 하나 고르기', 180, 130, { size: 24, color: '#e4b657', stroke: '#0e1730', sw: 6 });
         CARDS.forEach((c, i) => {
           const x = 24 + i * 166, y = 160;
           G.rr(x, y, 146, 250, 18, '#fff3d6', c.col, 5);
           G.sprite(`skill:${c.k}`, x + 73, y + 120, { s: 1.2 });
-          G.text(c.name, x + 73, y + 160, { size: 18, color: '#3b2415' });
+          G.text(c.name, x + 73, y + 160, { size: 18, color: '#1b294c' });
           G.text(c.desc, x + 73, y + 192, { size: 13, color: '#6b4a2f' });
           G.rr(x + 23, y + 210, 100, 28, 12, c.col); G.text('고르기', x + 73, y + 224, { size: 14, color: '#fff' });
         });
@@ -145,8 +145,8 @@ window.RF_SCENE = (() => {
       if (K.big) {
         const b = K.big, pop = b.t < 0.14 ? 1.22 - (b.t / 0.14) * 0.22 : 1, a = b.t > 1 ? (1.3 - b.t) / 0.3 : 1, label = `${b.n}마리!`, size = Math.min(40 + b.n * 1.8, 300 / (label.length * 0.82));
         onScreen(ctx, () => { ctx.globalAlpha = Math.max(0, a); ctx.translate(180, 240); ctx.rotate(-0.05); ctx.scale(pop, pop);
-          G.text('한 번에', 0, -size * 0.62, { size: 30, color: '#fff', stroke: '#2a1606', sw: 8 });
-          G.text(label, 0, 18, { size, color: '#ff8a1f', stroke: '#2a1606', sw: 10 }); });
+          G.text('한 번에', 0, -size * 0.62, { size: 30, color: '#fff', stroke: '#0e1730', sw: 8 });
+          G.text(label, 0, 18, { size, color: '#ff8a1f', stroke: '#0e1730', sw: 10 }); });
       }
     },
     debug: () => ({ card: K.card, arrow: K.arrow, cool: +(K.cool).toFixed(1), kills: K.kills, gate: K.gate, rows: K.rows, big: K.big ? K.big.n : 0, mons: K.mons.length }),

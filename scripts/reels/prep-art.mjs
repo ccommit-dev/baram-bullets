@@ -1,129 +1,151 @@
 /**
- * 비버 키우기 릴스(유도 광고 플레이어블) 그림 준비 (2026-10-23) — 게임 실제 리소스를 작은 webp data URI 로.
+ * 초원전사키우기 릴스(유도 광고 플레이어블) 그림 준비 (2026-12-14) — 라이브(origin/main)에 올라간 게임 그림만 작은 webp data URI 로.
  *   node scripts/reels/prep-art.mjs   → art-gen/out/reels/art.json  { sprites: { key: { src, w, h } } }
- * 캐릭터는 동작 칸들을 한 상자(합집합)로 잘라 발이 칸마다 흔들리지 않게 한다. 키 = <id>:<동작>:<칸>
+ * 그림은 전부 `git show origin/main:<경로>` 로 읽는다 — 아직 올리지 않은 로컬 그림이 광고에 새어 들지 않게.
+ *   주인공 = src/ui/malgai-combat-v2.png(4×4: 대기 · 달리기 · 오른쪽 베기 · 아래 베기), 말 탄 주인공 = malgai-horse-v2.png(4×2: 달리기 · 베기)
+ *   동료 · 몬스터 · 대장 · 탈것 · 펫 = 도트 스킨 팩(public/skinpacks/retro) 시트, 아이콘 · 유물 · 장비 = 팩 files 표, 배경 · 로고 · 골드 = public/mongol-px
+ * 팩 시트는 게임 칸 배치를 줄인 것이라 칸 = 넓이/열 · 높이/행. 캐릭터는 쓰는 칸들의 합집합 상자로 잘라 발이 칸마다 흔들리지 않게 한다. 키 = <id>:<동작>:<칸>
  */
 import sharp from "sharp";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 
+const REF = "origin/main";
 const OUT = "art-gen/out/reels";
 mkdirSync(OUT, { recursive: true });
-const B3D = "art-gen/out/b3d2";
 const sprites = {};
+const used = new Set();
 
-async function bbox(file) {
-  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  let x0 = info.width, x1 = -1, y0 = info.height, y1 = -1;
-  for (let y = 0; y < info.height; y += 2) for (let x = 0; x < info.width; x += 2) if (data[(y * info.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  return { x0, x1: x1 + 2, y0, y1: y1 + 2, W: info.width, H: info.height };
+/** 라이브 트리의 파일 — 없으면 멈춘다(옛 그림으로 대신하지 않는다) */
+function live(path) {
+  used.add(path);
+  return execFileSync("git", ["show", `${REF}:${path}`], { maxBuffer: 256 << 20 });
 }
-const uri = async (buf) => "data:image/webp;base64," + (await sharp(buf).webp({ quality: 78, alphaQuality: 90 }).toBuffer()).toString("base64");
+const MAN = JSON.parse(live("public/skinpacks/retro/manifest.json").toString("utf8"));
+const PACK = "public/skinpacks/retro/";
+/** 게임 경로(public 기준) → 팩이 주는 파일 */
+function packFile(rel) {
+  const f = MAN.files[rel];
+  if (!f) throw new Error(`팩 files 에 없음: ${rel}`);
+  return live(PACK + f);
+}
+function sheetOf(section, id) {
+  const f = MAN[section]?.[id];
+  if (!f) throw new Error(`팩 ${section} 에 없음: ${id}`);
+  return live(PACK + f);
+}
 
-/** 캐릭터 — actions: { idle: [0..], attack: [...] }, height: 결과 높이(px) */
-async function character(id, actions, height, flip = false) {
-  const files = [];
-  for (const [a, idx] of Object.entries(actions)) for (const i of idx) files.push([a, i, `${B3D}/${id}/${a}_${i}.png`]);
-  const boxes = await Promise.all(files.map(([, , f]) => bbox(f)));
+const uri = async (buf, q = 80) => "data:image/webp;base64," + (await sharp(buf).webp({ quality: q, alphaQuality: 90 }).toBuffer()).toString("base64");
+async function bbox(buf) {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let x0 = info.width, x1 = -1, y0 = info.height, y1 = -1;
+  for (let y = 0; y < info.height; y += 1) for (let x = 0; x < info.width; x += 1) if (data[(y * info.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : { x0, x1: x1 + 1, y0, y1: y1 + 1 };
+}
+/** 시트의 (열, 행) 칸 — 칸 경계가 정수가 아니면 내림해 옆 칸이 번지지 않게 */
+async function cell(buf, cols, rows, c, r) {
+  const m = await sharp(buf).metadata();
+  const L = Math.floor((c * m.width) / cols), T = Math.floor((r * m.height) / rows);
+  const R = Math.floor(((c + 1) * m.width) / cols), B = Math.floor(((r + 1) * m.height) / rows);
+  return sharp(buf).extract({ left: L, top: T, width: R - L, height: B - T }).png().toBuffer();
+}
+
+/**
+ * 캐릭터 — frames: [[동작, 칸 번호, 열, 행], …] 을 한 합집합 상자로 잘라 height 로.
+ * flip: 오른쪽을 보게(아군) 또는 왼쪽을 보게(적) 맞추려 뒤집는다
+ */
+async function character(id, buf, cols, rows, frames, height, flip = false) {
+  const cells = await Promise.all(frames.map(([, , c, r]) => cell(buf, cols, rows, c, r)));
+  const boxes = (await Promise.all(cells.map(bbox))).filter(Boolean);
   const u = boxes.reduce((m, b) => ({ x0: Math.min(m.x0, b.x0), x1: Math.max(m.x1, b.x1), y0: Math.min(m.y0, b.y0), y1: Math.max(m.y1, b.y1) }), { x0: 1e9, x1: -1, y0: 1e9, y1: -1 });
   const cw = u.x1 - u.x0, ch = u.y1 - u.y0;
-  const w = Math.round((cw / ch) * height);
-  for (const [a, i, f] of files) {
-    let img = sharp(f).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).resize(w, height);
+  const w = Math.max(1, Math.round((cw / ch) * height));
+  const kernel = height > ch ? "nearest" : "lanczos3";   // 도트는 키울 때 번지지 않게
+  for (let i = 0; i < frames.length; i += 1) {
+    const [a, n] = frames[i];
+    let img = sharp(cells[i]).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).resize(w, height, { kernel });
     if (flip) img = img.flop();
-    sprites[`${id}:${a}:${i}`] = { src: await uri(await img.png().toBuffer()), w, h: height };
+    sprites[`${id}:${a}:${n}`] = { src: await uri(await img.png().toBuffer()), w, h: height };
   }
 }
-async function flat(key, file, height, opts = {}) {
-  let img = sharp(file);
+async function flat(key, buf, height, opts = {}) {
+  let img = sharp(buf);
   if (opts.trim !== false) img = img.trim({ threshold: 1 });
-  const buf = await img.png().toBuffer();
-  const m = await sharp(buf).metadata();
+  const b = await img.png().toBuffer();
+  const m = await sharp(b).metadata();
   const w = Math.round((m.width / m.height) * height);
-  let r = sharp(buf).resize(w, height);
-  if (opts.tint) r = r.tint(opts.tint);
+  const r = sharp(b).resize(w, height, { kernel: height > m.height ? "nearest" : "lanczos3" });
   sprites[key] = { src: await uri(await r.png().toBuffer()), w, h: height };
 }
+/** 배경 — 엔진이 칸에 맞춰 가운데 · 아래 기준으로 잘라 그린다(G.bg). 도트라 키울 때 nearest */
+async function backdrop(key, buf, scale = 2, q = 72) {
+  const m = await sharp(buf).metadata();
+  const w = m.width * scale, h = m.height * scale;
+  sprites[key] = { src: await uri(await sharp(buf).resize(w, h, { kernel: "nearest" }).png().toBuffer(), q), w, h };
+}
 
-const I6 = [0, 1, 2, 3, 4, 5], A8 = [0, 1, 2, 3, 4, 5, 6, 7], H4 = [0, 1, 2, 3];
-await character("hero", { idle: I6, attack: A8, walk: I6 }, 150);
-for (const id of ["mia", "leon", "sera", "garen"]) await character(id, { idle: [0, 2, 4], attack: [0, 2, 4, 6], walk: [0, 2, 4] }, 120);
-await character("ari", { idle: [0, 2, 4], attack: [0, 2, 4, 6] }, 130);
-for (const id of ["slime", "goblin"]) await character(id, { idle: H4, attack: H4, hit: [0, 1] }, 130);
-for (const id of ["armored-ogre", "dragon"]) await character(id, { idle: H4, attack: H4, hit: [0, 1] }, 200);
-for (let l = 0; l < 16; l += 1) await flat(`drum:${l}`, `public/forge/swords/s${String(l).padStart(2, "0")}.png`, 150);
-await flat("acorn", "public/ui/attendance/gold.png", 64);
-await flat("gem", "public/ui/attendance/gem.png", 48);
-await flat("chest", "public/ui/attendance/event-chest.png", 90);
-await flat("stone", "public/ui/attendance/enhance-stone.png", 48);
-for (const g of ["helmet-3", "armor-3", "boots-3", "shoulder-dragon", "bow-3", "staff-3"]) await flat(`gear:${g}`, `public/titans/gear/${g}.png`, 90);
-for (const b of ["meadow", "forest", "volcano", "ruins"]) {
-  const f = existsSync(`public/titans/backgrounds/${b}-sm.webp`) ? `public/titans/backgrounds/${b}-sm.webp` : `public/titans/backgrounds/${b}.webp`;
-  const buf = await sharp(f).resize({ width: 720, height: 400, fit: "cover", position: "top" }).png().toBuffer();
-  sprites[`bg:${b}`] = { src: "data:image/webp;base64," + (await sharp(buf).webp({ quality: 70 }).toBuffer()).toString("base64"), w: 720, h: 400 };
+const range = (n) => [...Array(n).keys()];
+// 팩 시트 칸 배치(게임 ANIM_LAYOUT 을 줄인 것) — 동료 8×4(대기 · 걷기 · 공격 · 피격), 몬스터 · 대장 · 펫 4×4(대기 · 준비 · 공격 · 피격), 탈것 6×4(대기 · 걷기 · 공격 · 방어)
+const ALLY = { cols: 8, rows: 4, row: { idle: 0, walk: 1, attack: 2, hit: 3 } };
+const MON = { cols: 4, rows: 4, row: { idle: 0, attack: 2, hit: 3 } };
+const plan = (layout, acts) => Object.entries(acts).flatMap(([a, idx]) => idx.map((n) => [a, n, n, layout.row[a]]));
+// 팩에서 거울로 구운 몬스터 — 게임이 그릴 때 다시 뒤집는다(SpriteArt FLIP_MONSTERS · draw.ts FLIP_RIGHT_FACING). 릴스도 왼쪽을 보게 되돌린다
+const BAKED_MIRROR = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);
+async function monster(key, art, height, section = "monsters", acts = { idle: range(4), attack: range(4), hit: [0, 1] }) {
+  await character(key, sheetOf(section, art), MON.cols, MON.rows, plan(MON, acts), height, BAKED_MIRROR.has(art));
 }
-await flat("logo", "docs/assets/app-logo.png", 128, { trim: false });
-// 댐 방어전(성문 방어) · 비트 수련 (2026-10-23 릴스 추가)
-for (const n of [1, 3]) { const buf = await sharp(`public/dodge/bg/s${n}.webp`).resize({ width: 720, height: 1052 }).png().toBuffer(); sprites[`bg:dam${n}`] = { src: "data:image/webp;base64," + (await sharp(buf).webp({ quality: 70 }).toBuffer()).toString("base64"), w: 720, h: 1052 }; }
-for (const a of ["basic", "fire", "ice", "bolt"]) await flat(`arrow:${a}`, `public/dodge/arrows/${a}.png`, 14);
-for (const k of ["fire", "ice", "meteor", "bolt", "holy"]) await flat(`skill:${k}`, `public/dodge/skills/${k}.png`, 72);
-{ const buf = await sharp("public/beat/bg/stage.webp").png().toBuffer(); sprites["bg:beat"] = { src: "data:image/webp;base64," + (await sharp(buf).webp({ quality: 72 }).toBuffer()).toString("base64"), w: 720, h: 492 }; }
-await flat("cover:city", "public/beat/covers/black-city-beat.png", 96, { trim: false });
-await flat("cover:arcade", "public/beat/covers/arcade-overdrive.png", 96, { trim: false });
-await flat("gear:shoulder-dragon", "public/titans/gear/shoulder-dragon.png", 110);
-// 탈것 · 유물 (2026-11-04) — 탈것은 몬스터 시트라 왼쪽을 본다, 오른쪽으로 뒤집는다
-for (const id of ["mount-boar", "mount-deer", "mount-wolf", "mount-drake"]) await character(id, { idle: H4 }, 120, true);
-for (const r of ["ember-ring", "flame-feather", "lava-heart"]) await flat(`relic:${r}`, `public/titans/relics/${r}.png`, 76);
-// 펫 · 세트 파츠 · 탈것에 앉은 주인공 (2026-11-05)
-// 게임의 늑대(kind wolf)는 그림자 늑대 그림이다(SpriteArt MONSTER_ART) — 같은 그림을 wolf 키로
-await character("shadow-wolf-clean", { idle: H4, hit: [0, 1] }, 130);
-for (const k of Object.keys(sprites)) if (k.startsWith("shadow-wolf-clean:")) { sprites[k.replace("shadow-wolf-clean:", "wolf:")] = sprites[k]; delete sprites[k]; }
-for (const id of ["pet-slime", "pet-goblin", "pet-wolf", "pet-ogre", "pet-dragon"]) if (existsSync(`${B3D}/${id}/idle_0.png`)) await character(id, existsSync(`${B3D}/${id}/hit_0.png`) ? { idle: H4, hit: [0, 1] } : { idle: H4 }, 120);
-for (const k of ["sword", "spear", "bow", "staff"]) for (const p of ["helmet", "armor", "gloves", "boots", "shoulder"]) await flat(`gear:set-${k}-${p}`, `public/titans/gear/set-${k}-${p}.png`, 72);
-// 대장 — 게임의 지역별 대장 그림(SpriteArt BOSS_ASSET) · 심연의 성 배경
-for (const id of ["moss-golem-clean", "moon-wolf-king-clean", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan"]) await character(id, { idle: H4, attack: H4, hit: [0, 1] }, 200);
-{ const buf = await sharp("public/titans/backgrounds/abyss-sm.webp").resize({ width: 720, height: 400, fit: "cover", position: "top" }).png().toBuffer(); sprites["bg:abyss"] = { src: "data:image/webp;base64," + (await sharp(buf).webp({ quality: 70 }).toBuffer()).toString("base64"), w: 720, h: 400 }; }
-for (const id of ["toto", "kiki", "momo", "bobo"]) await character(id, { idle: [0, 2, 4] }, 120);   // 첫 10연에 나오는 N 등급 동료
-for (const r of ["frost-horn", "lucky-coin", "reed-flute", "oak-shield", "moon-shell", "kingfisher-feather"]) if (existsSync(`public/titans/relics/${r}.png`)) await flat(`relic:${r}`, `public/titans/relics/${r}.png`, 76);
-if (existsSync("public/beat/covers/plasma-gun.png")) await flat("cover:plasma-gun", "public/beat/covers/plasma-gun.png", 96, { trim: false });
-await flat("gear:spear-3", existsSync("public/titans/gear/spear-3.png") ? "public/titans/gear/spear-3.png" : "public/titans/gear/spear-1.png", 90);
-// 탈것에 앉은 주인공 — 게임과 같은 시트 · 같은 계산으로 합성한다 (ui-polish.css .has-mount · sprite-anim.css .ride-rider · titans/mountRide 안장 자리)
+
+// 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
 {
-  const { MOUNT_RIDE } = await import(`data:text/javascript,${encodeURIComponent((await import("node:fs")).readFileSync("src/titans/mountRide.ts", "utf8").replace(/:\s*Record<[^=]*=/g, " =").replace(/:\s*Readonly[^=]*=/g, " ="))}`);
-  const CELL = 480, W = CELL / 2, TOP = 80, ROW = { idle: 0, walk: 1, attack: 2 };
-  const H = Math.round(2 * W * 0.857), HW = Math.round(W * 0.857);
-  // 대기 칸 기준 왼쪽 위 — 탈것 상자 왼쪽 위가 (0,0)
-  const baseX = 0.44 * W + 0.4795 * W * (1 - 0.857) - 0.009 * W, baseY = -0.11 * W + 0.87 * 2 * W * (1 - 0.857) - 0.169 * 2 * W;
-  const pivot = [0.92 * W, 1.63 * W];
-  const HERO = { idle: { sheet: "public/titans/anim/hero/hero-ride-idle.webp", cell: 377, frames: 6 }, walk: { sheet: "public/titans/anim/hero/hero-ride-walk.webp", cell: 377, frames: 6 }, attack: { sheet: "public/titans/anim/hero/hero-ride-attack.webp", cell: 470, frames: 8 } };
-  const plan = { idle: [0, 1, 2, 3].map((i) => [Math.round((i * 6) / 4), i]), walk: [0, 1, 2, 3, 4, 5].map((i) => [i, i]), attack: [0, 1, 2, 3, 4, 5].map((i) => { const f = Math.ceil((i * 8) / 6); return [f, Math.min(5, Math.floor((f / 8) * 6))]; }) };
-  for (const m of ["boar", "deer", "wolf", "drake"]) {
-    const art = `mount-${m}`, mountSheet = `public/titans/anim/monsters/${art}.webp`;
-    for (const action of ["idle", "walk", "attack"]) {
-      const h = HERO[action];
-      for (let n = 0; n < plan[action].length; n += 1) {
-        const [hf, mf] = plan[action][n];
-        const mount = await sharp(await sharp(mountSheet).extract({ left: mf * CELL, top: ROW[action] * CELL, width: CELL, height: CELL }).png().toBuffer()).flop().png().toBuffer();
-        const wide = action === "attack" ? 1.25 : 1;
-        const hw = Math.round(HW * wide);
-        const heroImg = await sharp(await sharp(h.sheet).extract({ left: hf * h.cell, top: 0, width: h.cell, height: 754 }).png().toBuffer()).resize(hw, H).png().toBuffer();
-        const [sx, sy, sr] = MOUNT_RIDE[art][action][mf] ?? [0, 0, 0];
-        const deg = -sr, rad = (deg * Math.PI) / 180;
-        const rotated = deg ? await sharp(heroImg).rotate(deg, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer() : heroImg;
-        const rm = await sharp(rotated).metadata();
-        const lx = baseX - (wide > 1 ? 0.125 * HW : 0), cx = lx + hw / 2, cy = baseY + H / 2;
-        const px = cx - pivot[0], py = cy - pivot[1];
-        const nx = pivot[0] + px * Math.cos(rad) - py * Math.sin(rad), ny = pivot[1] + px * Math.sin(rad) + py * Math.cos(rad);
-        const left = Math.round(nx - rm.width / 2 - sx * 2 * W), top = Math.round(ny - rm.height / 2 + sy * 2 * W + TOP);
-        const canvasH = TOP + Math.round(CELL * 0.955);
-        const buf = await sharp({ create: { width: CELL, height: TOP + CELL, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: mount, left: 0, top: TOP }, { input: rotated, left: Math.max(0, left), top: Math.max(0, top) }]).png().toBuffer();
-        const out = await sharp(await sharp(buf).extract({ left: 0, top: 0, width: CELL, height: canvasH }).png().toBuffer()).resize({ height: 190 }).png().toBuffer();
-        const meta = await sharp(out).metadata();
-        sprites[`ride-${m}:${action}:${n}`] = { src: await uri(out), w: meta.width, h: meta.height };
-      }
-    }
-  }
+  const buf = live("src/ui/malgai-combat-v2.png");
+  const frames = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])];
+  await character("hero", buf, 4, 4, frames, 150);
 }
+// 말 탄 주인공 — 게임 탑뷰가 밤색 말(horse)을 탔을 때 그리는 그 시트(TopdownField horseHero). 대기는 게임처럼 첫 칸에 멈춘다
+{
+  const buf = live("src/ui/malgai-horse-v2.png");
+  const frames = [...range(4).map((n) => ["idle", n, 0, 0]), ...range(4).map((n) => ["walk", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 1])];
+  await character("ride-horse", buf, 4, 2, frames, 190);
+}
+// 동료 — 팩 동료 시트(오른쪽을 본다)
+for (const id of ["mia", "leon", "sera", "garen"]) await character(id, sheetOf("allies", id), ALLY.cols, ALLY.rows, plan(ALLY, { idle: [0, 2, 4], attack: [0, 2, 4, 6], walk: [0, 2, 4] }), 120);
+await character("ari", sheetOf("allies", "ari"), ALLY.cols, ALLY.rows, plan(ALLY, { idle: [0, 2, 4], attack: [0, 2, 4, 6] }), 130);
+for (const id of ["toto", "kiki", "momo", "bobo"]) await character(id, sheetOf("allies", id), ALLY.cols, ALLY.rows, plan(ALLY, { idle: [0, 2, 4] }), 120);
+// 몬스터 — 게임의 늑대(kind wolf)는 shadow-wolf-clean 그림, 황금 몬스터는 황금사자(golden-lion-clean)
+for (const id of ["slime", "goblin"]) await monster(id, id, 130);
+await monster("wolf", "shadow-wolf-clean", 130, "monsters", { idle: range(4), hit: [0, 1] });
+await monster("golden-lion-clean", "golden-lion-clean", 130);
+for (const id of ["armored-ogre", "dragon"]) await monster(id, id, 200);
+// 대장 — 대장 시트가 있으면 그것(게임 BOSS_ASSET), 없으면 몬스터 시트
+for (const id of ["moss-golem-clean", "moon-wolf-king-clean", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan", "thorn-boar-king", "ancient-treant", "ruin-sentinel"]) await monster(id, id, 200, MAN.bosses[id] ? "bosses" : "monsters");
+// 탈것 카드 — 팩 탈것 시트 대기 4칸(6×4). 왼쪽을 보는 시트라 오른쪽으로 뒤집는다
+for (const id of ["mount-horse", "mount-deer", "mount-wolf", "mount-drake"]) await character(id, sheetOf("monsters", id), 6, 4, range(4).map((n) => ["idle", n, n, 0]), 120, true);
+// 펫 — 팩 펫 시트
+for (const id of ["pet-slime", "pet-goblin", "pet-wolf"]) await monster(id, id, 120, "monsters", { idle: range(4), hit: [0, 1] });
+
+// 아이콘 · 장비 · 유물 — 팩 files 표(게임 경로 → 팩 파일)
+for (let l = 0; l < 16; l += 1) await flat(`drum:${l}`, packFile(`forge/swords/s${String(l).padStart(2, "0")}.png`), 150);
+await flat("acorn", live("public/mongol-px/icons/currencies/gold.png"), 64);   // 골드 = CurrencyIcon gold
+await flat("gem", packFile("ui/attendance/gem.png"), 48);                     // 붉은 보석 = CurrencyIcon gem
+await flat("chest", packFile("ui/attendance/event-chest.png"), 90);
+await flat("stone", packFile("ui/attendance/enhance-stone.png"), 48);
+for (const g of ["helmet-3", "armor-3", "boots-3", "bow-3", "staff-3", "spear-3"]) await flat(`gear:${g}`, packFile(`titans/gear/${g}.png`), 90);
+await flat("gear:shoulder-dragon", packFile("titans/gear/shoulder-dragon.png"), 110);
+for (const k of ["sword", "spear", "bow", "staff"]) for (const p of ["helmet", "armor", "gloves", "boots", "shoulder"]) await flat(`gear:set-${k}-${p}`, packFile(`titans/gear/set-${k}-${p}.png`), 72);
+for (const a of ["basic", "fire", "ice", "bolt"]) await flat(`arrow:${a}`, packFile(`dodge/arrows/${a}.png`), 14);
+for (const k of ["fire", "ice", "meteor", "bolt", "holy"]) await flat(`skill:${k}`, packFile(`dodge/skills/${k}.png`), 72);
+for (const r of ["ember-spark", "ember-ring", "lava-heart", "sun-core", "frost-horn", "king-scepter", "kingfisher-feather", "pinwheel", "bronze-shovel", "star-arrow"]) await flat(`relic:${r}`, packFile(`titans/relics/${r}.png`), 76);
+await flat("cover:plasma-gun", packFile("beat/covers/plasma-gun.png"), 96, { trim: false });
+
+// 배경 — 사냥터 지역 = 몽골 배경 다섯(사냥터 stage 배경과 같은 그림), 초원 수비전 = 팩 성문 배경, 전장의 북 = 팩 무대
+const AREA_BG = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
+for (const [k, a] of Object.entries(AREA_BG)) await backdrop(`bg:${k}`, live(`public/mongol-px/backgrounds/${a}/backdrop.png`));
+for (const n of [1, 3]) await backdrop(`bg:dam${n}`, packFile(`dodge/bg/s${n}.webp`), 1, 70);
+await backdrop("bg:beat", packFile("beat/bg/stage.webp"), 1, 72);
+// 로고 = 앱 아이콘
+await flat("logo", live("public/mongol-px/icons/app-icon.png"), 128, { trim: false });
+
 const json = JSON.stringify({ sprites });
 writeFileSync(`${OUT}/art.json`, json);
-console.log("sprites", Object.keys(sprites).length, "bytes", json.length);
-void readdirSync;
+writeFileSync(`${OUT}/sources.txt`, [...used].sort().join("\n") + "\n");
+console.log("sprites", Object.keys(sprites).length, "bytes", json.length, "sources", used.size, `(${REF})`);

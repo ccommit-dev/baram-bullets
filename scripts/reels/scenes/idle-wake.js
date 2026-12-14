@@ -1,4 +1,4 @@
-/* 릴스 · 자고 일어났더니 — 시계 바늘을 끌어 밤 11시에서 앞으로 돌린다. 돌린 만큼 보상이 쌓이고 비버들이 사냥한다. 8시간(progression/idle.ts hoursBase)에서 멈추고, 성문 방어 · 출석으로 키운 듯 '방치 시간 늘리기' 를 누르면 14시간(hoursCap)까지.
+/* 릴스 · 자고 일어났더니 — 시계 바늘을 끌어 밤 11시에서 앞으로 돌린다. 돌린 만큼 보상이 쌓이고 동료들이 사냥한다. 8시간(progression/idle.ts hoursBase)에서 멈추고, 성문 방어 · 출석으로 키운 듯 '방치 시간 늘리기' 를 누르면 14시간(hoursCap)까지.
  * 끝나면 '그냥 받기' / '광고 보고 2배'(ads/rewarded.ts idleDouble · 2배는 골드만, TitansGame claimIdle goldMult). 질 수 없는 편 — 6초 손을 안 대면 그때까지 쌓인 만큼 그냥 받기로 끝난다.
  * 보상 칸 이름은 computeIdleYield 그대로(골드 · EXP · 강화석 · 동료 조각). 양은 스테이지마다 달라 금액을 지어내지 않고 '몇 시간치' 로만 말한다 */
 window.RF_SCENE = (() => {
@@ -14,8 +14,8 @@ window.RF_SCENE = (() => {
     K.mode = 'done'; K.mul = double ? 2 : 1;
     if (double) {
       K.fall = 0.01;
-      G.stamp('골드 ×2!!', '#ffd23f', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.climax(); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#ffd23f', 0.34); G.rays(180, 240, 3.2); G.vignette('#ffd23f', 1); G.speed(1.8);
-      for (let i = 0; i < 14; i++) G.after(i * 0.17, () => { G.coins(i % 2 ? 20 + Math.random() * 60 : 280 + Math.random() * 60, 120, 8); if (i % 3 === 0) G.ring(180, 240, '#ffd23f', 150 + i * 16, 0.42); });
+      G.stamp('골드 ×2!!', '#e4b657', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.climax(); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#e4b657', 0.34); G.rays(180, 240, 3.2); G.vignette('#e4b657', 1); G.speed(1.8);
+      for (let i = 0; i < 14; i++) G.after(i * 0.17, () => { G.coins(i % 2 ? 20 + Math.random() * 60 : 280 + Math.random() * 60, 120, 8); if (i % 3 === 0) G.ring(180, 240, '#e4b657', 150 + i * 16, 0.42); });
       G.caption('광고 한 번에 골드 2배');
     } else { G.coins(180, 300, 18); G.sfx('coin'); G.finish(1.8); G.caption('골드 그대로 — 광고면 2배였어요'); }
   }
@@ -31,7 +31,7 @@ window.RF_SCENE = (() => {
     KIT.attack(K.mia, 0.4); KIT.attack(K.leon, 0.4); KIT.hit(K.mob); G.coins(K.mob.x, K.mob.y - 40, 2 + Math.floor(much * 8));
     G.coins(CX + Math.cos(tip) * (R - 24), CY + Math.sin(tip) * (R - 24), 1 + Math.floor(much * 4));
     // 한 시간마다 시계가 울린다 — 시계를 중심으로 당겨 돌리는 손이 어긋나지 않는다
-    if (step % 2 === 0) { G.ring(CX, CY, '#ffd23f', R + 30 + much * 50, 0.34); G.zoom(1.03 + much * 0.05, CX, CY, 0.12); G.vignette('#ffd23f', 0.1 + much * 0.35); }
+    if (step % 2 === 0) { G.ring(CX, CY, '#e4b657', R + 30 + much * 50, 0.34); G.zoom(1.03 + much * 0.05, CX, CY, 0.12); G.vignette('#e4b657', 0.1 + much * 0.35); }
     if (step % 4 === 0) { G.burst(K.mob.x, K.mob.y - 40, '#fde68a', 14, 160); K.mob.id = K.mob.id === 'slime' ? 'goblin' : 'slime'; K.mob.flash = 0.8; }
   }
   return {
@@ -40,7 +40,7 @@ window.RF_SCENE = (() => {
     hook: ['폰 내려놓고 8시간', '일어나 보니?'],
     caption0: '시계 바늘을 끌어 앞으로 돌려요',
     climaxStamp: '대박!!', raysAt: [180, 280], stampY: 470,
-    endLines: ['꺼 둬도 원정대는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
+    endLines: ['꺼 둬도 칸의 원정대는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
     init() {
       K = { fall: 0, heap: 0, mode: 'wind', cap: BASE_H, h: 0, target: 0, ang: null, mul: 1, ct: 0, mt: 0, zz: 0, step: 0, chosen: false, capped: false, quit: false, botA: 0, wob: 0,
         hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
@@ -51,7 +51,7 @@ window.RF_SCENE = (() => {
       if (K.mode === 'wind') {
         K.ang = null;
         if (K.capped && K.cap === BASE_H && inR(EXT, x, y)) {
-          K.cap = CAP_H; K.capped = false; G.sfx('merge'); G.stamp('14시간까지!', '#ffd23f', 330, 0.9); G.punch(0.05); G.flash('#fff3a0', 0.18); G.ring(CX, CY, '#ffd23f', 190, 0.42); G.zoom(1.1, CX, CY, 0.25); G.coins(CX, CY, 24); G.caption('14시간까지 더 돌려요'); G.hint(null);
+          K.cap = CAP_H; K.capped = false; G.sfx('merge'); G.stamp('14시간까지!', '#e4b657', 330, 0.9); G.punch(0.05); G.flash('#fff3a0', 0.18); G.ring(CX, CY, '#e4b657', 190, 0.42); G.zoom(1.1, CX, CY, 0.25); G.coins(CX, CY, 24); G.caption('14시간까지 더 돌려요'); G.hint(null);
           return true;
         }
         return Math.hypot(x - CX, y - CY) < R + 50;
@@ -93,13 +93,13 @@ window.RF_SCENE = (() => {
         const was = K.h;
         K.h = Math.min(K.target, K.h + RATE * dt);
         if (K.h >= K.cap - 1e-6) K.h = K.cap;
-        // 바늘이 도는 동안 동전이 내린다 — 오래 돌릴수록 굵게
+        // 바늘이 도는 동안 금화가 내린다 — 오래 돌릴수록 굵게
         if (K.h > was && Math.random() < 0.12 + (K.h / CAP_H) * 0.5) G.coinRain(0.02);
         const step = Math.floor(K.h * 2);
         if (step !== K.step) { K.step = step; hunt(G, step); }
         if (K.h >= K.cap) {
-          if (K.cap === BASE_H && !K.capped) { K.capped = true; G.sfx('fail'); G.shake(4, 0.2); G.flash('#fff7d6', 0.25); G.stamp('8시간 멈춤!', '#ffd23f', 330, 1); G.ring(CX, CY, '#ef4444', 170, 0.4); G.vignette('#ef4444', 0.5); G.caption('기본 8시간 끝 — 시간을 늘려요'); }
-          else if (K.cap === CAP_H) { K.mode = 'morning'; K.mt = 0; G.flash('#fff7d6', 0.5); G.sfx('win'); G.stamp('낮 1시!', '#ffd23f', 330, 0.9); G.coins(180, 200, 40); G.coinRain(0.9); G.ring(CX, CY, '#fff', 210, 0.45); G.caption('방치 보상이 도착했다'); }
+          if (K.cap === BASE_H && !K.capped) { K.capped = true; G.sfx('fail'); G.shake(4, 0.2); G.flash('#fff7d6', 0.25); G.stamp('8시간 멈춤!', '#e4b657', 330, 1); G.ring(CX, CY, '#ef4444', 170, 0.4); G.vignette('#ef4444', 0.5); G.caption('기본 8시간 끝 — 시간을 늘려요'); }
+          else if (K.cap === CAP_H) { K.mode = 'morning'; K.mt = 0; G.flash('#fff7d6', 0.5); G.sfx('win'); G.stamp('낮 1시!', '#e4b657', 330, 0.9); G.coins(180, 200, 40); G.coinRain(0.9); G.ring(CX, CY, '#fff', 210, 0.45); G.caption('방치 보상이 도착했다'); }
         }
         if (G.idle > 1) {
           if (K.capped) G.hint(EXT.x + EXT.w / 2, EXT.y + 40);
@@ -122,15 +122,15 @@ window.RF_SCENE = (() => {
       }
       // 숫자 시계
       const min = (23 * 60 + K.h * 60) % (24 * 60), hh = Math.floor(min / 60), mm = Math.floor(min % 60);
-      G.rr(104, 50, 152, 40, 16, 'rgba(27,18,11,.86)', night ? '#93c5fd' : '#ffd23f', 3);
+      G.rr(104, 50, 152, 40, 16, 'rgba(14,23,48,.86)', night ? '#93c5fd' : '#e4b657', 3);
       G.text(`${night ? '🌙' : '☀️'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, 180, 71, { size: 22, color: night ? '#dbeafe' : '#ffe066' });
       // 바늘 시계
       if (windMode) {
         const wob = K.wob > 0 ? Math.sin(G.t * 60) * 0.05 : 0, ha = handAt(K.h) + wob;
-        ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.fillStyle = 'rgba(27,18,11,.88)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = night ? '#93c5fd' : '#ffd23f'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.fillStyle = 'rgba(14,23,48,.88)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = night ? '#93c5fd' : '#e4b657'; ctx.stroke();
         // 쌓인 시간 호 — 12시간을 넘으면 안쪽에 한 바퀴 더
         ctx.lineCap = 'round'; ctx.lineWidth = 8;
-        if (K.h > 0.02) { ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(CX, CY, R - 10, handAt(0), handAt(Math.min(12, K.h))); ctx.stroke(); }
+        if (K.h > 0.02) { ctx.strokeStyle = '#e4b657'; ctx.beginPath(); ctx.arc(CX, CY, R - 10, handAt(0), handAt(Math.min(12, K.h))); ctx.stroke(); }
         if (K.h > 12) { ctx.strokeStyle = '#ff8a1f'; ctx.beginPath(); ctx.arc(CX, CY, R - 20, handAt(0), handAt(K.h)); ctx.stroke(); }
         ctx.lineCap = 'butt';
         for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(CX + Math.sin(a) * (R - 5) - 1, CY - Math.cos(a) * (R - 5) - 1, 2, 2); }
@@ -138,13 +138,13 @@ window.RF_SCENE = (() => {
         // 상한 눈금 — 8시간(7시 자리) · 14시간(1시 자리)
         const ma = handAt(K.cap);
         ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(CX + Math.cos(ma) * (R - 18), CY + Math.sin(ma) * (R - 18)); ctx.lineTo(CX + Math.cos(ma) * (R + 4), CY + Math.sin(ma) * (R + 4)); ctx.stroke();
-        G.text(`${K.cap}시간`, CX + Math.cos(ma) * (R + 26), CY + Math.sin(ma) * (R + 14), { size: 14, color: '#fecaca', stroke: '#2a1606', sw: 4 });
+        G.text(`${K.cap}시간`, CX + Math.cos(ma) * (R + 26), CY + Math.sin(ma) * (R + 14), { size: 14, color: '#fecaca', stroke: '#0e1730', sw: 4 });
         // 바늘 · 손잡이
         const tipX = CX + Math.cos(ha) * (R - 24), tipY = CY + Math.sin(ha) * (R - 24);
         ctx.strokeStyle = '#ff8a1f'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(tipX, tipY); ctx.stroke(); ctx.lineCap = 'butt';
-        ctx.beginPath(); ctx.arc(CX, CY, 8, 0, Math.PI * 2); ctx.fillStyle = '#3b2415'; ctx.fill();
-        ctx.beginPath(); ctx.arc(tipX, tipY, 12 + Math.sin(G.t * 6) * 1.5, 0, Math.PI * 2); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3b2415'; ctx.stroke();
-        G.text(`💰 ${K.h.toFixed(1)}시간치 쌓임`, 180, 314, { size: 24, color: '#ffe066', stroke: '#2a1606', sw: 6 });
+        ctx.beginPath(); ctx.arc(CX, CY, 8, 0, Math.PI * 2); ctx.fillStyle = '#1b294c'; ctx.fill();
+        ctx.beginPath(); ctx.arc(tipX, tipY, 12 + Math.sin(G.t * 6) * 1.5, 0, Math.PI * 2); ctx.fillStyle = '#e4b657'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b294c'; ctx.stroke();
+        G.text(`💰 ${K.h.toFixed(1)}시간치 쌓임`, 180, 314, { size: 24, color: '#ffe066', stroke: '#0e1730', sw: 6 });
       }
       // 원정대 — 주인공은 자고(Zzz) 동료가 사냥
       KIT.unit(G, K.hero, G.t * (night ? 0.4 : 1));
@@ -152,13 +152,13 @@ window.RF_SCENE = (() => {
       KIT.unit(G, K.mia, G.t); KIT.unit(G, K.leon, G.t); KIT.unit(G, K.mob, G.t);
       // 아래 판
       if (windMode) {
-        G.bar(30, 472, 300, 24, K.h / K.cap, K.h >= K.cap ? '#ef4444' : '#ffd23f');
-        G.text(`방치 ${K.h.toFixed(1)} / ${K.cap}시간`, 180, 484, { size: 14, color: '#fff', stroke: '#2a1606', sw: 4 });
+        G.bar(30, 472, 300, 24, K.h / K.cap, K.h >= K.cap ? '#ef4444' : '#e4b657');
+        G.text(`방치 ${K.h.toFixed(1)} / ${K.cap}시간`, 180, 484, { size: 14, color: '#fff', stroke: '#0e1730', sw: 4 });
         if (K.capped) {
           const p = 1 + Math.sin(G.t * 6) * 0.04;
           ctx.save(); ctx.translate(EXT.x + EXT.w / 2, EXT.y + EXT.h / 2); ctx.scale(p, p);
-          G.rr(-EXT.w / 2, -EXT.h / 2, EXT.w, EXT.h, 18, '#ff8a1f', '#3b2415', 4);
-          G.text('방치 시간 늘리기', 0, -9, { size: 21, color: '#1b1206' }); G.text('성문 방어 · 출석으로 14시간까지', 0, 17, { size: 13, color: '#3b2415' });
+          G.rr(-EXT.w / 2, -EXT.h / 2, EXT.w, EXT.h, 18, '#e4b657', '#1b294c', 4);
+          G.text('방치 시간 늘리기', 0, -9, { size: 21, color: '#14203d' }); G.text('초원 수비전 · 출석으로 14시간까지', 0, 17, { size: 13, color: '#1b294c' });
           ctx.restore();
         } else G.text('↻ 바늘을 시계 방향으로 끌어요', 180, 530, { size: 16, color: '#dbeafe', alpha: 0.75 + Math.sin(G.t * 5) * 0.25 });
       }
@@ -170,15 +170,15 @@ window.RF_SCENE = (() => {
         ctx.restore();
         const hh = 18 + K.heap * 84, heap = ctx.createLinearGradient(0, 462 - hh, 0, 470); heap.addColorStop(0, '#ffe680'); heap.addColorStop(1, '#d68b0a');
         ctx.beginPath(); ctx.ellipse(180, 468, 250, hh, 0, Math.PI, 0); ctx.fillStyle = heap; ctx.fill();
-        for (let i = 0; i < 26; i++) { const x = 8 + ((i * 53) % 344), lim = 468 - hh * Math.sqrt(Math.max(0, 1 - ((x - 180) / 250) ** 2)), y = lim + 8 + ((i * 29) % 40) * K.heap; if (y < 466) { ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = i % 2 ? '#ffd23f' : '#fff0a8'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#a86b06'; ctx.stroke(); } }
+        for (let i = 0; i < 26; i++) { const x = 8 + ((i * 53) % 344), lim = 468 - hh * Math.sqrt(Math.max(0, 1 - ((x - 180) / 250) ** 2)), y = lim + 8 + ((i * 29) % 40) * K.heap; if (y < 466) { ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fillStyle = i % 2 ? '#e4b657' : '#fff0a8'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#a86b06'; ctx.stroke(); } }
       }
       // 보상 카드 — 금액은 스테이지마다 달라 시간으로만 말한다
       if (K.mode === 'card' || (K.mode === 'done' && !K.quit)) {
         const k = Math.min(1, (K.mode === 'card' ? K.ct : 1) / 0.35), hours = Math.round(K.h);
         ctx.save(); ctx.translate(180, 230 + (1 - k) * 200); ctx.globalAlpha = k;
-        G.rr(-150, -120, 300, 228, 22, '#fff3d6', '#3b2415', 4);
+        G.rr(-150, -120, 300, 228, 22, '#fff3d6', '#1b294c', 4);
         G.text(`방치 보상 · ${hours}시간`, 0, -94, { size: 18, color: '#92400e' });
-        G.text(`💰 골드 ${hours}시간치${K.mul > 1 ? ' ×2' : ''}`, 0, -56, { size: 25, color: K.mul > 1 ? '#c2410c' : '#3b2415' });
+        G.text(`💰 골드 ${hours}시간치${K.mul > 1 ? ' ×2' : ''}`, 0, -56, { size: 25, color: K.mul > 1 ? '#c2410c' : '#1b294c' });
         ['EXP', '강화석', '동료 조각'].forEach((n, i) => { G.rr(-130, -28 + i * 36, 260, 30, 10, '#ffe7a3'); G.text(n, -116, -13 + i * 36, { size: 15, color: '#6b4a2f', align: 'left' }); G.text('✔', 116, -13 + i * 36, { size: 17, color: '#15803d', align: 'right' }); });
         G.text('광고 2배는 골드에만 붙어요', 0, 92, { size: 13, color: '#92400e' });
         ctx.restore();
@@ -186,7 +186,7 @@ window.RF_SCENE = (() => {
       if (K.mode === 'card') {
         const p = 1 + Math.sin(G.t * 6) * 0.05;
         ctx.save(); ctx.translate(X2.x + X2.w / 2, X2.y + X2.h / 2); ctx.scale(p, p);
-        G.rr(-X2.w / 2, -X2.h / 2, X2.w, X2.h, 18, '#ff8a1f', '#3b2415', 4); G.text('▶ 광고 보고 2배', 0, -9, { size: 19, color: '#1b1206' }); G.text('골드 ×2', 0, 17, { size: 13, color: '#3b2415' });
+        G.rr(-X2.w / 2, -X2.h / 2, X2.w, X2.h, 18, '#e4b657', '#1b294c', 4); G.text('▶ 광고 보고 2배', 0, -9, { size: 19, color: '#14203d' }); G.text('골드 ×2', 0, 17, { size: 13, color: '#1b294c' });
         ctx.restore();
         G.rr(ONE.x, ONE.y, ONE.w, ONE.h, 18, 'rgba(255,255,255,.1)', 'rgba(255,255,255,.4)', 2); G.text('그냥 받기', ONE.x + ONE.w / 2, ONE.y + ONE.h / 2, { size: 17, color: '#fff' });
       }

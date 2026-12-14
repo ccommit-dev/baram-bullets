@@ -6,9 +6,9 @@
 window.RF_SCENE = (() => {
   const T = 16, NEED = 1000, STEP = 100, GAP = 0.34, HP = 4, SPEED = 110, ENTER_X = 410, EXIT_X = 118;
   const EGGS = [
-    { mole: 'slime', pet: 'pet-slime', label: '슬라임', baby: '아기 슬라임', shell: '#e4f9cf', spot: '#7ccf6b', col: '#4ade80', desc: ['사냥 골드', '증가'], val: '+5%', title: '사냥 골드 +5%', lv10: '사냥 골드 +14%', stamp: '골드 +5%!', full: '사냥 골드 증가' },
-    { mole: 'goblin', pet: 'pet-goblin', label: '고블린', baby: '꼬마 고블린', shell: '#eadff6', spot: '#9b6fc4', col: '#c084fc', desc: ['방치 조각', '드랍 가속'], val: '+25%', title: '방치 조각 +25%', lv10: '방치 조각 +70%', stamp: '조각 +25%!', full: '방치 조각 드랍 가속' },
-    { mole: 'wolf', pet: 'pet-wolf', label: '늑대', baby: '아기 늑대', shell: '#f7ecc4', spot: '#c9a24a', col: '#fbbf24', desc: ['보스 제한시간', '연장'], val: '+3초', title: '보스 시간 +3초', lv10: '보스 시간 +7.5초', stamp: '보스 +3초!', full: '보스 제한시간 연장' },
+    { mole: 'slime', pet: 'pet-slime', label: '새싹 슬라임', baby: '등불 해파리', shell: '#e4f9cf', spot: '#7ccf6b', col: '#4ade80', desc: ['사냥 골드', '증가'], val: '+5%', title: '사냥 골드 +5%', lv10: '사냥 골드 +14%', stamp: '골드 +5%!', full: '사냥 골드 증가' },
+    { mole: 'goblin', pet: 'pet-goblin', label: '등불 고블린', baby: '버섯 고슴도치', shell: '#eadff6', spot: '#9b6fc4', col: '#c084fc', desc: ['방치 조각', '드랍 가속'], val: '+25%', title: '방치 조각 +25%', lv10: '방치 조각 +70%', stamp: '조각 +25%!', full: '방치 조각 드랍 가속' },
+    { mole: 'wolf', pet: 'pet-wolf', label: '짐승', baby: '방울 코기', shell: '#f7ecc4', spot: '#c9a24a', col: '#fbbf24', desc: ['보스 제한시간', '연장'], val: '+3초', title: '보스 시간 +3초', lv10: '보스 시간 +7.5초', stamp: '보스 +3초!', full: '보스 제한시간 연장' },
   ];
   const LANES = [{ y: 388, s: 0.62 }, { y: 422, s: 0.72 }, { y: 456, s: 0.82 }];   // 모두 땅 위 — 위 줄이 공중에 떠 보였다
   const W = { slime: 117, goblin: 144, wolf: 97 };
@@ -67,11 +67,11 @@ window.RF_SCENE = (() => {
     ctx.restore();
     if (crack > 0) {
       const pts = [[-33, 2], [-22, -6], [-13, 5], [-3, -7], [7, 5], [17, -6], [26, 3], [33, -3]], n = Math.max(2, Math.ceil(pts.length * Math.min(1, crack)));
-      ctx.strokeStyle = '#3b2415'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      ctx.strokeStyle = '#1b294c'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
       ctx.stroke();
     }
-    eggShape(ctx); ctx.lineWidth = 3; ctx.strokeStyle = '#3b2415'; ctx.stroke();
+    eggShape(ctx); ctx.lineWidth = 3; ctx.strokeStyle = '#1b294c'; ctx.stroke();
   }
   function drawEgg(ctx, e, x, y, s, crack, rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.scale(s, s); eggBody(ctx, e, crack); ctx.restore(); }
   /** 깨진 껍데기 두 조각 — 위아래로 날아간다 */
@@ -127,9 +127,9 @@ window.RF_SCENE = (() => {
           K.born = true; G.impact(3.2, 180, 290); G.flash('#fff', 0.42); G.rays(180, 290, 2.6, '#fff3a0'); G.confetti(70); G.burst(180, 290, e.col, 90, 420); G.burst(180, 290, '#fff3a0', 50, 340); G.coins(180, 290, 10); G.sfx('win'); G.caption(`${e.baby} 탄생!`);
           [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(180, 290, i === 1 ? e.col : '#fff', 230 + i * 90, 0.55)));
           for (const m of K.mons) { const dx = m.x - 180, dy = m.y - 60 - 290, d = Math.max(30, Math.hypot(dx, dy)); fling(m, (dx / d) * 900, (dy / d) * 500 - 520); }
-          K.mons = []; G.stamp('부화!!', '#ffd23f', 420, 1.1); G.zoom(1.14, 180, 320, 0.35);
+          K.mons = []; G.stamp('부화!!', '#e4b657', 420, 1.1); G.zoom(1.14, 180, 320, 0.35);
         }
-        if (h > 1.15 && !K.popped) { K.popped = true; G.pop(`${e.baby} 부화`, e.title, `${e.full} · 장착 펫 효과`, 'gold', 2.6); G.stamp(e.stamp, '#ffd23f', 300, 1.1); G.caption('주인공 곁에서 같이 사냥해요'); }
+        if (h > 1.15 && !K.popped) { K.popped = true; G.pop(`${e.baby} 부화`, e.title, `${e.full} · 장착 펫 효과`, 'gold', 2.6); G.stamp(e.stamp, '#e4b657', 300, 1.1); G.caption('주인공 곁에서 같이 사냥해요'); }
         // 사냥 돕기 — 다음 몬스터가 걸어 들어오면 주인공이 치고, 곁의 아기도 덤빈다
         if (h > 1.4 && !K.demo) K.demo = { id: EGGS[(K.egg + 1) % 3].mole, x: 420, y: 452, s: 0.82, mode: 'idle', mt: 0, phase: 0 };
         if (K.demo) { KIT.tick(K.demo, dt); K.demo.x = Math.max(296, K.demo.x - 420 * dt); }
@@ -180,16 +180,16 @@ window.RF_SCENE = (() => {
       // 알 고르기
       if (K.egg < 0) {
         ctx.fillStyle = 'rgba(10,6,3,.55)'; ctx.fillRect(0, 84, 360, 224);
-        G.text('어떤 알을 키울까?', 180, 98, { size: 20, color: '#ffd23f', stroke: '#2a1606', sw: 5 });
+        G.text('어떤 알을 키울까?', 180, 98, { size: 20, color: '#e4b657', stroke: '#0e1730', sw: 5 });
         EGGS.forEach((e, i) => {
           const r = eggRect(i), b = Math.sin(G.t * 4 + i * 1.6), cx = r.x + r.w / 2;
           G.rr(r.x, r.y, r.w, r.h, 16, '#fff3d6', '#f2c232', 3);
-          G.text(e.label, cx, r.y + 16, { size: 16, color: '#3b2415' });
+          G.text(e.label, cx, r.y + 16, { size: 16, color: '#1b294c' });
           drawEgg(ctx, e, cx, r.y + 60, 0.76, 0, b * 0.07);
           G.text(e.desc[0], cx, r.y + 104, { size: 13, color: '#6b4a2f' });
           G.text(e.desc[1], cx, r.y + 120, { size: 13, color: '#6b4a2f' });
           G.text(e.val, cx, r.y + 139, { size: 17, color: '#c2410c' });
-          G.rr(r.x + 18, r.y + 156, r.w - 36, 26, 12, '#ff8a1f', '#3b2415', 2); G.text('고르기', cx, r.y + 169, { size: 14, color: '#fff', stroke: '#3b2415', sw: 3 });
+          G.rr(r.x + 18, r.y + 156, r.w - 36, 26, 12, '#e4b657', '#1b294c', 2); G.text('고르기', cx, r.y + 169, { size: 14, color: '#14203d' });
         });
       }
       // 부화
@@ -212,23 +212,23 @@ window.RF_SCENE = (() => {
       // 아래 판 — 알 · 처치 수 또는 규칙
       if (K.hatch < 0 || !K.born) {
         if (K.egg < 0) {
-          G.text('같은 몬스터 1,000마리면 아기 부화', 180, 500, { size: 15, color: '#ffe08a' });
+          G.text('같은 몬스터 1,000마리면 아기 부화', 180, 500, { size: 15, color: '#f0cf86' });
           G.text('고른 몬스터만 세어져요', 180, 530, { size: 14, color: '#fff3d0' });
-          G.text('장착한 펫 한 마리의 효과가 더해져요', 180, 556, { size: 14, color: '#f5d9a8' });
+          G.text('장착한 펫 한 마리의 효과가 더해져요', 180, 556, { size: 14, color: '#c8d3ee' });
         } else if (K.hatch < 0) {
           const e = EGGS[K.egg], r = K.count / NEED, wob = r >= 0.5 ? Math.sin(G.t * (10 + r * 16)) * 0.05 * (1 + r) : 0;
           drawEgg(ctx, e, 50, 522, 1 + K.eggPop * 0.5, r >= 0.2 ? r : 0, wob);
           G.sprite(`${e.mole}:idle:0`, 112, 502, { s: 0.25 });
           G.text(`${e.label}만 잡아요`, 134, 486, { size: 18, color: '#fff', align: 'left' });
-          G.bar(96, 510, 250, 24, K.shown / NEED, '#ffd23f');
-          G.text(`${KIT.fmt(K.count)} / 1,000마리`, 221, 522, { size: 15, color: '#fff', stroke: '#2a1606', sw: 4 });
-          G.text(`부화하면 ${e.full} ${e.val}`, 221, 554, { size: 13, color: '#f5d9a8' });
+          G.bar(96, 510, 250, 24, K.shown / NEED, '#e4b657');
+          G.text(`${KIT.fmt(K.count)} / 1,000마리`, 221, 522, { size: 15, color: '#fff', stroke: '#0e1730', sw: 4 });
+          G.text(`부화하면 ${e.full} ${e.val}`, 221, 554, { size: 13, color: '#c8d3ee' });
         }
       } else if (K.popped) {
         const e = EGGS[K.egg];
         G.text('2.6초마다 같이 공격', 180, 490, { size: 18, color: '#bef264' });
         G.text('주인공 한 방 ×0.80', 180, 516, { size: 14, color: '#fff3d0' });
-        G.text(`간식(강화석)으로 Lv.10 · ${e.lv10}`, 180, 548, { size: 14, color: '#ffe08a' });
+        G.text(`간식(강화석)으로 Lv.10 · ${e.lv10}`, 180, 548, { size: 14, color: '#f0cf86' });
       }
     },
     debug: () => ({ egg: K.egg, count: K.count, left: +K.left.toFixed(1), hits: K.hits, wrong: K.wrong, missed: K.missed, up: K.mons.filter((m) => m.x < 345).map((m) => [Math.round(m.x), Math.round(m.y - 60 * m.s), m.e === K.egg ? 1 : 0, m.uid]) }),

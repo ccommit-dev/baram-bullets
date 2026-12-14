@@ -1,11 +1,15 @@
 # 플레이어블 숏폼 정리
 
-비버 키우기 유도 광고용 15~25초 플레이어블 16편. 2026-11-05 "플레이어블이 아닌 릴스 수정 · 최신 콘텐츠 반영 · 실제 콘텐츠와 다른 것 수정" 기준으로 다시 만들었다.
+초원전사키우기 유도 광고용 15~25초 플레이어블 16편. 2026-11-05 "플레이어블이 아닌 릴스 수정 · 최신 콘텐츠 반영 · 실제 콘텐츠와 다른 것 수정" 기준으로 만들었고, 2026-12-14 그림 · 화면 · 문구를 초원전사키우기로 바꿨다.
 
 - 소스: `scripts/reels/scenes/<id>.js`, 공용 `engine.js` · `kit.js`, 피드 `feed.html`
 - 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs` (결과 `art-gen/out/reels/site/`)
 - 검사: `node scripts/reels/verify-reels.mjs [폴더] [--only id,id]`, `node scripts/reels/verify-feed.mjs`
-- 그림: `art-gen/out/b3d2` 렌더 + `public/titans/anim` 시트. 동료 · 몬스터 · 탈것을 다시 렌더하면 `prep-art` 부터 다시 돌린다. `ride-<탈것>` 은 게임 CSS 와 같은 계산으로 합성한다(`ui-polish.css .has-mount` · `mountRide.ts`)
+- 그림: 라이브(`origin/main`) 그림만 쓴다. `prep-art` 가 `git show origin/main:<경로>` 로 읽으니 작업 트리에서 그림을 바꿔도 릴스에는 main 에 올라가야 들어간다
+  - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다
+  - 동료 · 몬스터 · 대장 · 펫 · 탈것 · 유물 · 장비 · 화살 · 스킬 · 성문 배경 · 북 무대: retro 팩(`public/skinpacks/retro/manifest.json`)의 칸을 그대로 자른다. 팩이 거울로 구운 대장 넷과 왼쪽을 보는 탈것은 되돌려 그린다
+  - 사냥터 배경 다섯: `public/mongol-px/area1-steppe` ~ `area5-tengri` 의 `backdrop.png`. 로고는 `mongol-px/icons/app-icon.png`
+- 화면: 남색 판(#182645 · #1b294c)과 금빛(#e4b657), 게임 `src/ui/mongolButtons.css` 와 같은 색. 끝 화면 단추는 `https://ccommit-dev.github.io/baram-bullets/game/`
 
 ## 플레이어블 기준
 
@@ -18,19 +22,19 @@
 | 순서 | id | 첫 문구 | 조작 | 승패 | 근거 |
 |---|---|---|---|---|---|
 | 1 | golden-monster | 7초 안에 잡아라! | 움직이는 황금 몬스터를 직접 연타 | 7초 안에 못 잡으면 도망 | `titans/huntMoments.tsx` GOLDEN_ESCAPE_SEC, `titans/model.ts` killGold |
-| 2 | mount-ride | 걷지 말고 타고 사냥하자 | 전장 탭 공격, 퀘스트 보석으로 탈것 구매 | 제한 시간 안에 불꽃 비룡을 못 타면 패배 | `titans/mounts.ts` 값 · 보너스 |
+| 2 | mount-ride | 걷지 말고 타고 사냥하자 | 전장 탭 공격, 퀘스트 보석 30 으로 밤색 말 구매 | 제한 시간 안에 밤색 말을 못 타면 패배 | `titans/mounts.ts` 값 · 보너스 |
 | 3 | first-ten | 첫 10연차 전설 확정 | 쓸어서 뒤집기, 마지막 장 문지르기 | 질 수 없음 | `titans/gacha.ts` · `summonLevel.ts` |
 | 4 | pet-hatch | 1,000마리 잡으면 아기가 태어난다 | 알 고르기, 고른 종만 잡기 | 시간 안에 1,000 을 못 채우면 패배 | `titans/pets.ts` |
 | 5 | dam-skill | 화살 한 줄로는 못 막는다 | 끌어서 이동, 원소 고르기, 운석 타이밍 | 성문 0% 면 패배 | `game/arrows.ts` · `game/skills.ts` |
 | 6 | gear-set | 같은 무기끼리 세트 효과 | 파츠를 칸으로 끌어다 놓기 | 시간 안에 5/5 를 못 맞추면 패배 | `equipment/gearSets.ts` · `titans/EquipWindow.tsx` |
-| 7 | sword-forge | 낡은 나무 검이 초월자의 검이 되기까지 | 강화 연타, 실패 때 복구 고르기 | 포기하거나 시간 초과면 패배 | `forge/model.ts` · `ForgeGame.tsx` |
-| 8 | beat-combo | 박자에 맞춰 누르면 원정대가 싸운다 | 패드 박자 입력 | 체력 0칸이면 패배 | `beat/world.ts` · `beat/tracks.ts` |
+| 7 | sword-forge | 낡은 나무 검이 초월자의 검이 되기까지 | 강화 연타, 실패 때 복구 고르기 | 포기하거나 시간 초과면 패배 | `forge/model.ts` · `src/ForgeGame.tsx` |
+| 8 | beat-combo | 박자에 맞춰 북을 치면 칸의 원정대가 싸운다 | 패드 박자 입력 | 체력 0칸이면 패배 | `beat/world.ts` · `beat/tracks.ts` |
 | 9 | weapon-tech | 12초 안에 대장을! | 연타 + 무기 칩 교체 | 시간 안에 대장을 못 잡으면 패배 | `titans/weapons.ts` WEAPON_TECH |
 | 10 | dam-hold | 성문이 뚫리기 직전 막아라! | 끌어서 이동 | 성문 0% 면 패배 | `game/stages.ts` · `game/world.ts` |
-| 11 | party-assemble | 혼자서는 못 이긴다 | 약점과 같은 속성 동료 부르기 | 시간 안에 화염 비룡을 못 잡으면 패배 | `titans/bossWeak.ts` · `titans/allies.ts` |
+| 11 | party-assemble | 혼자서는 못 이긴다 | 약점과 같은 속성 동료 부르기 | 시간 안에 불꽃 대장을 못 잡으면 패배 | `titans/bossWeak.ts` · `titans/allies.ts` |
 | 12 | boss-ladder | 더 높은 대장 잡으면 영구 강화 | 움직이는 대장을 직접 연타 | 대장마다 시간 안에 못 잡으면 패배 | `titans/bossLadder.ts` |
 | 13 | relic-set | 유물 세 개를 모으면 세트 효과 | 3×3 카드에서 불 세트 찾기 | 시간이 다 되면 패배 | `titans/relics.ts` |
-| 14 | beat-shoulder | 장 대장을 넘기면 견갑이 떨어진다 | 곡 시작, 패드 입력 | 체력 0칸이면 패배 | `beat/world.ts` · `BeatGame.tsx` |
+| 14 | beat-shoulder | 장 대장을 넘기면 견갑이 떨어진다 | 곡 시작, 패드 입력 | 체력 0칸이면 패배 | `beat/world.ts` · `src/BeatGame.tsx` |
 | 15 | rebirth-speed | 대장에게 꽉 막혔다? 환생하면 질주 | 대장 연타, 환생, 연타로 층 달리기 | 예전 기록을 못 넘으면 패배 | `progression/rebirth.ts` |
 | 16 | idle-wake | 폰 내려놓고 8시간, 일어나 보니? | 시계 바늘 돌리기, 늘리기, 받기 고르기 | 질 수 없음 | `progression/idle.ts` · `ads/rewarded.ts` |
 
@@ -41,22 +45,45 @@
 | 편 | 릴스 | 게임 |
 |---|---|---|
 | 대장전 전체 | 제한 3.5~12초 | 대장 제한 시간 30초(BOSS_TIME_SEC) |
-| mount-ride | 처치 3마리 = 일일 퀘스트, 보석 +300 | 일일 퀘스트는 보스 · 원정 · 강화 · 비트 1회씩, 4종 완주 보석 +10. 탈것 값 · 보너스는 실제 값 |
+| 사냥 편 전체 | 몬스터를 직접 눌러 공격 | 자동 공격. 탭 공격은 없다 |
+| 사냥 편 전체 | 동료가 주인공 옆에 서 있다 | 탑뷰 사냥터는 동료 · 펫을 그리지 않는다 |
+| mount-ride | 탄 모습은 밤색 말만, 나머지 셋은 카드 | 탑뷰도 밤색 말만 그린다. 다른 탈것 값 · 보너스는 실제 값 |
+| dam-skill | 불화살 · 얼음화살이 세 줄로 퍼진다 | 맞은 자리에서 터져 주변을 태우거나 얼린다 |
+| beat-shoulder | 곡 바로 시작 | 곡 앞에 출격 강화를 고른다 |
+| mount-ride | 처치 3마리 = 일일 퀘스트, 보석 +10 | 일일 퀘스트는 보스 · 원정 · 강화 · 비트 1회씩, 4종 완주 보석 +10. 탈것 값 · 보너스는 실제 값 |
 | pet-hatch | 한 번 처치 = 100마리 | 같은 종 1,000마리 |
 | sword-forge | 실패 순번 고정(+6 · +9), 대장간 문 닫힘 17초 | 확률로 실패, 시간 제한 없음. 화면에 "릴스 결과는 정해져 있어요" 고지 |
 | weapon-tech | 무기 교체가 바로 적용 | 다음 몬스터부터 |
 | party-assemble | 약점 창 3.2초 | 8초 |
 | beat-combo · beat-shoulder | 몬스터 체력을 늘림 | 90 + 곡 순번 × 24 |
 | relic-set | 카드 찾기 8초, 틀리면 -2초 | 뽑기로 모은다. 세트 효과 값은 실제 값 |
-| idle-wake | 바늘 돌리기, 방치 시간 늘리기 단추 | 실제 시간, 성문 방어 클리어 · 출석으로 늘어남 |
+| idle-wake | 바늘 돌리기, 방치 시간 늘리기 단추 | 실제 시간, 초원 수비전 클리어 · 출석으로 늘어남 |
 | first-ten | 마지막 장 문지르기 | 소환 연출 뒤 결과 |
 
 ## 연출 과장 (2026-11-05 사용자: "이펙트나 카메라 줌 및 콘텐츠는 조금 더 과장해도 괜찮아")
 
 엔진이 16편 모두에 넣는다: 카메라 `G.zoom` · 충격파 `G.ring` · 가장자리 빛 `G.vignette` · 동전 비 `G.coinRain` · 맞을 때 찌그러짐과 밀림 · 공격 때 튀어 나가기 · 절정 슬로와 줌. 플레이 중 줌은 1.16 이하로 짧게 해 단추 좌표가 어긋나지 않게 한다.
 
-과장해도 되는 것: 연출, 피해 숫자 표시, 처치 수와 몬스터 수, 대장이 한 방에 터지는 것, 비룡 돌진 같은 동작.
+과장해도 되는 것: 연출, 피해 숫자 표시, 처치 수와 몬스터 수, 대장이 한 방에 터지는 것, 말 타고 돌진 같은 동작.
 그대로 둘 것: 이름 · 그림 · 가격 · 확률 · 보너스 % · 효과 종류(탈것은 사냥 골드, 세트는 같은 무기 탭 피해). 문구로 게임 규칙을 새로 주장하지 않는다.
+
+## 2026-12-14 초원전사키우기로 바꾼 것
+
+이름은 `src/ui/names.ts` 를 따른다(초원 사냥터 · 초원 수비전 · 전장의 북 · 칸의 원정대 · 대장간). 팩 `texts` 는 2026-12-10 오락실 콘셉트 때 붙인 이름이라, 오락실 말이 든 지역 · 대장 이름은 화면에서 빼고 '대장' · '불꽃 대장' · '마지막 대장'으로 부른다. 주인공 이름은 쓰지 않는다.
+
+| 편 | 예전 | 지금 | 이유 |
+|---|---|---|---|
+| mount-ride | 멧돼지 → 불꽃 비룡, 보석 2,000 | 밤색 말 하나가 목표, 보석 30 | 주인공이 탄 그림이 게임에 밤색 말뿐이다 |
+| golden-monster | 황금 슬라임 | 황금사자 | 게임의 황금 몬스터 그림 |
+| first-ten | 첫 출석 보석 1,000 · 10연 900 | 100 · 90 | 지금 값(WELCOME_GIFT_GEMS · tenCost) |
+| sword-forge | 골드 300~1,000만, +5 · +10 · +15 외형 변화 | 은화 1~10,000, +3 · +6 · +9 · +12 · +14 새 모습, +9 부터 실패하면 확률 +3%p | 대장간 값 · 등급 · 보정 |
+| boss-ladder | 이끼 골렘 · 월광 늑대왕 · 고대 오우거 | 가시 개구리 대장 · 룬 나무 정령 · 번개 그리폰 | Stage 5 · 10 · 15 에 실제로 나오는 대장 |
+| weapon-tech | 6탭마다 | 공격 6회마다, 대장 서리 예티 | 게임은 자동 공격이라 횟수로 센다(게임 글자는 '공격 6번마다') |
+| relic-set | 56종, 8개 모두 ×1.5, 화염 깃털 | 28종, 4개 모두 ×1.5, 태양의 핵 | 유물 28종 · 7계열로 줄었다 |
+| rebirth-speed | 결정 +16 · 출발 골드 5,991 | 결정 +26 · 출발 골드 719 | 지금 환생 계산 |
+| pet-hatch | 아기 슬라임 · 꼬마 고블린 · 아기 늑대 | 등불 해파리 · 버섯 고슴도치 · 방울 코기 | 팩 펫 이름 |
+| dam-skill · dam-hold | 성문 방어 성공, 이끼 골렘 | 초원 수비전 승리, 호박 기사 | 콘텐츠 이름 · 팩 대장 이름 |
+| beat-combo | Arcade Overdrive | 북 장단 | 곡 이름에 오락실 말이 들어 있다. 곡 · 박 · 값은 그대로 |
 
 ## 2026-11-04 에 바꾼 것
 
@@ -89,4 +116,5 @@
 ## 문구를 쓸 때
 
 - 숫자와 상품 이름은 위 근거 파일에서 확인한다. 게임 수치를 바꾸면 이 표의 해당 편도 같이 본다
+- 오락실 말(동전 · 오락 · 기계 · 2P · 게임 오버 · 이어하기 · 조이스틱 · 경품 · 네온)과 주인공 이름은 화면에 쓰지 않는다. 바꾼 뒤 `art-gen/out/reels/site` 를 이 말들로 grep 한다
 - 뽑기 편은 연출이 잘 풀린 경우를 보여 준다. 실제 집행 전에 확률 고지와 광고 심의 기준은 따로 확인한다

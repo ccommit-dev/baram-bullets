@@ -1,5 +1,5 @@
 /* 릴스 · 성문 방어 1 — 끌어서 주인공을 옮겨 세 줄로 내려오는 몬스터를 막는다. 활은 자동, 선 자리에서 위로만 쏜다. 성문이 0% 면 진다(game/world.ts 패배 = 방어막 붕괴 · 유일한 생명).
- * 1장 무대(bg:dam1)의 대장은 이끼 골렘(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
+ * 1장 무대(bg:dam1)의 대장은 호박 기사(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
  * 깨면 원정 인장 = 대장 +2(arrows.ts) · 상자 +1 · 방어막 90% 이상 +2(world.ts). 웨이브 수와 칸당 깎이는 양만 릴스 길이에 맞췄다(양은 숫자로 보이지 않는다) */
 window.RF_SCENE = (() => {
   const { LANE_X, GATE_Y, depth } = KIT;
@@ -14,7 +14,7 @@ window.RF_SCENE = (() => {
   ];
   const SWARM = [0, 3, 8, 0], BOSS_SWARM_EVERY = 1.3, SWARM_LEAK = 1;
   const SPEED = [70, 78, 84, 78], LEAK = 12, TOP = 80;
-  const BOSS_HP = 16, BOSS_SP = 13, BOSS_TOP = 130, BOSS_HOVER = 178, BOSS_CUT = 4, BOSS_HOP = [R, L, C];   // 4번 맞을 때마다 옆 줄로 튄다
+  const BOSS_HP = 16, BOSS_SP = 13, BOSS_TOP = 130, BOSS_HOVER = 178, BOSS_CUT = 4, BOSS_HOP = [R, L, C];   // 네 대 맞을 때마다 옆 줄로 튄다
   const ORB_EVERY = 1.6, ORB_LEAK = 6, ORB_SP = 200;   // 마력탄 — 대장이 쏴서 성문에 맞는다(arrows.ts bossSalvoMs · bossOrbDmg)
   let K;
   /** 큰 폭발 빛 — { x, y, t, life, r } */
@@ -31,7 +31,7 @@ window.RF_SCENE = (() => {
     if (w === 0) return;
     G.stamp(w === 3 ? 'BOSS!!' : `WAVE ${w + 1}`, w === 3 ? '#ff6b6b' : '#fff', 200, 0.9);
     G.caption(w === 3 ? '대장 등장! 따라가며 맞혀요' : `WAVE ${w + 1}/3 — 끌어서 줄을 맞춰요`);
-    if (w === 3) { G.pop('3웨이브를 막았다', '대장 · 이끼 골렘', '깎으면 옆으로 튄다', 'pink', 1.4); G.zoom(1.16, 180, 130, 0.5); G.shake(12, 0.5); G.vignette('#ef4444', 0.7); G.speed(0.6); }
+    if (w === 3) { G.pop('3웨이브를 막았다', '대장 · 호박 기사', '깎으면 옆으로 튄다', 'pink', 1.4); G.zoom(1.16, 180, 130, 0.5); G.shake(12, 0.5); G.vignette('#ef4444', 0.7); G.speed(0.6); }
   }
   function move(G, x) {
     K.hero.x = Math.max(44, Math.min(316, x));
@@ -43,9 +43,9 @@ window.RF_SCENE = (() => {
     const seals = 3 + (K.gate >= 90 ? 2 : 0);
     for (const m of K.mons) { if (m !== boss) G.burst(m.x, m.y - 30, '#fde68a', 12, 160); m.dead = true; }
     K.cleared += 1; K.mons = []; K.shots = [];
-    G.climax(); G.sfx('win'); G.flash('#fff3a0', 0.3); G.impact(3, bx, by); G.zoom(1.42, bx, by, 1.15); G.rays(bx, by, 2.8); G.coinRain(2.8); G.vignette('#ff8a1f', 1); G.burst(bx, by, '#ffd23f', 70, 340); G.burst(bx, by, '#ff8a1f', 50, 260); G.coins(bx, by + 10, 30);
-    for (let i = 0; i < 9; i++) G.after(i * 0.1, () => { const x = bx + (Math.random() - 0.5) * 150, y = by + (Math.random() - 0.5) * 130; G.burst(x, y, i % 2 ? '#ffd23f' : '#ff8a1f', 26, 260); G.ring(x, y, i % 2 ? '#fff' : '#ffd23f', 110, 0.34); G.kick((Math.random() - 0.5) * 10, 6); G.sfx('hit'); });
-    G.after(0.6, () => G.pop('대장 · 이끼 골렘 처치', '성문 방어 성공!', `원정 인장 +${seals}`, 'gold', 2.2));   // 폭발을 먼저 보여 준다
+    G.climax(); G.sfx('win'); G.flash('#fff3a0', 0.3); G.impact(3, bx, by); G.zoom(1.42, bx, by, 1.15); G.rays(bx, by, 2.8); G.coinRain(2.8); G.vignette('#ff8a1f', 1); G.burst(bx, by, '#e4b657', 70, 340); G.burst(bx, by, '#ff8a1f', 50, 260); G.coins(bx, by + 10, 30);
+    for (let i = 0; i < 9; i++) G.after(i * 0.1, () => { const x = bx + (Math.random() - 0.5) * 150, y = by + (Math.random() - 0.5) * 130; G.burst(x, y, i % 2 ? '#e4b657' : '#ff8a1f', 26, 260); G.ring(x, y, i % 2 ? '#fff' : '#e4b657', 110, 0.34); G.kick((Math.random() - 0.5) * 10, 6); G.sfx('hit'); });
+    G.after(0.6, () => G.pop('대장 · 호박 기사 처치', '초원 수비전 승리!', `원정 인장 +${seals}`, 'gold', 2.2));   // 폭발을 먼저 보여 준다
     G.caption(`성문 ${Math.round(K.gate)}% 로 지켜냄`); G.finish(2.8);
   }
   return {
@@ -124,7 +124,7 @@ window.RF_SCENE = (() => {
             K.cleared += 1; G.burst(t.x, t.y - 40, '#fde68a', 16, 160); G.coins(t.x, t.y - 40, 3); G.punch(0.02); G.float('+처치', t.x, t.y - 50, '#ffe066', 15, 0.6);
           } else if (t.boss && (t.max - t.hp) % BOSS_CUT === 0) {
             // 깎이면 옆으로 튄다 — 쫓아가야 계속 맞는다
-            t.lane = BOSS_HOP[t.cut++ % 3]; G.sfx('bolt'); G.impact(1.2, t.x, t.y - 70); G.burst(t.x, t.y - 70, '#ffd23f', 24, 260); G.float(KIT.fmt(4000 + Math.random() * 3000), t.x, t.y - 150 * t.s, '#ffd23f', 34, 0.8); G.caption('대장이 옆 줄로 튀었다 — 따라가요!');
+            t.lane = BOSS_HOP[t.cut++ % 3]; G.sfx('bolt'); G.impact(1.2, t.x, t.y - 70); G.burst(t.x, t.y - 70, '#e4b657', 24, 260); G.float(KIT.fmt(4000 + Math.random() * 3000), t.x, t.y - 150 * t.s, '#e4b657', 34, 0.8); G.caption('대장이 옆 줄로 튀었다 — 따라가요!');
           }
         }
         if (s.y < 60) s.dead = true;
@@ -145,7 +145,7 @@ window.RF_SCENE = (() => {
       for (let i = 0; i < 3; i++) { ctx.fillStyle = Math.abs(LANE_X[i] - K.hero.x) < 34 ? 'rgba(255,210,63,.12)' : 'rgba(255,255,255,.03)'; ctx.fillRect(LANE_X[i] - 46, 90, 92, GATE_Y - 90); }
       for (const m of [...K.mons].sort((a, b) => a.y - b.y)) {
         KIT.unit(G, m, G.t);
-        if (m.boss) { const by = Math.max(78, m.y - 206 * m.s); G.bar(m.x - 52, by, 104, 18, m.hp / m.max, '#ef4444'); G.text('이끼 골렘', m.x, by + 9, { size: 13, color: '#fff', stroke: '#2a1606', sw: 4 }); }
+        if (m.boss) { const by = Math.max(78, m.y - 206 * m.s); G.bar(m.x - 52, by, 104, 18, m.hp / m.max, '#ef4444'); G.text('호박 기사', m.x, by + 9, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 }); }
       }
       for (const o of K.orbs) { const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 16); g.addColorStop(0, '#f5d0fe'); g.addColorStop(0.5, 'rgba(192,132,252,.85)'); g.addColorStop(1, 'rgba(192,132,252,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, 16, 0, Math.PI * 2); ctx.fill(); }
       // 쓰러지는 대장 — 하얗게 부풀다 터진다
@@ -154,17 +154,17 @@ window.RF_SCENE = (() => {
       if (K.chest) G.sprite('chest', K.chest.x, K.chest.y, { s: 0.9 });
       for (const s of K.shots) G.sprite('arrow:basic', s.x, s.y, { s: 1, rot: -Math.PI / 2, ay: 0.5 });
       // 성문 체력 · 대장 체력
-      G.rr(70, 50, 220, 24, 12, 'rgba(27,18,11,.85)', '#ffd23f', 2);
+      G.rr(70, 50, 220, 24, 12, 'rgba(14,23,48,.85)', '#e4b657', 2);
       G.bar(76, 54, 208, 16, K.gate / 100, K.gate > 35 ? '#22c55e' : '#ef4444');
-      G.text(`성문 ${Math.round(K.gate)}%  ·  ${K.wave === 3 ? '대장전' : `WAVE ${K.wave + 1}/3`}`, 180, 62, { size: 13, color: '#fff', stroke: '#2a1606', sw: 4 });
+      G.text(`성문 ${Math.round(K.gate)}%  ·  ${K.wave === 3 ? '대장전' : `WAVE ${K.wave + 1}/3`}`, 180, 62, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 });
       // 아래 판 · 주인공
-      ctx.fillStyle = 'rgba(43,26,14,.94)'; ctx.fillRect(0, 470, 360, 170); ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 468, 360, 3);
+      ctx.fillStyle = 'rgba(24,38,69,.94)'; ctx.fillRect(0, 470, 360, 170); ctx.fillStyle = '#e4b657'; ctx.fillRect(0, 468, 360, 3);
       KIT.unit(G, K.hero, G.t);
       // 끌기 띠 — 손잡이가 주인공 자리를 따라간다
       G.rr(20, 490, 320, 48, 24, 'rgba(255,255,255,.06)', 'rgba(255,255,255,.2)', 2);
-      G.text('← 끌어서 이동 →', 180, 514, { size: 15, color: '#f5d9a8', alpha: K.moved ? 0.4 : 0.95 });
-      G.rr(K.hero.x - 26, 494, 52, 40, 20, 'rgba(255,210,63,.3)', '#ffd23f', 2);
-      G.text('대장을 깨면 원정 인장 · 90% 지키면 더', 180, 560, { size: 14, color: '#ffe08a' });
+      G.text('← 끌어서 이동 →', 180, 514, { size: 15, color: '#c8d3ee', alpha: K.moved ? 0.4 : 0.95 });
+      G.rr(K.hero.x - 26, 494, 52, 40, 20, 'rgba(255,210,63,.3)', '#e4b657', 2);
+      G.text('대장을 깨면 원정 인장 · 90% 지키면 더', 180, 560, { size: 14, color: '#f0cf86' });
     },
     debug: () => ({ wave: K.wave, mons: K.mons.length, gate: Math.round(K.gate), cleared: K.cleared, heroX: Math.round(K.hero.x), bossHp: K.mons.find((m) => m.boss)?.hp ?? null }),
     bot(G) {

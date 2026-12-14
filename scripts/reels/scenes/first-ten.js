@@ -34,8 +34,8 @@ window.RF_SCENE = (() => {
     c.r = ARI; c.open = true; c.ft = 0; K.opened = 10; K.rT = 0;
     G.sfx('legend'); G.caption('첫 10연은 전설 1명 확정!');
     if (quick) { G.pop('전설 SSR · 첫 10연 확정', '용기사 아리', '', 'gold', 1.3); G.finish(1.3); return; }
-    G.flash('#fff', 0.38); G.impact(3, 180, 400); G.burst(r.x + r.w / 2, r.y + r.h / 2, '#ffd23f', 80, 360); G.climax(); G.zoom(1.22, 180, 460, 1.2); G.coinRain(2.4); G.vignette('#ffd23f', 1); G.speed(1.6);
-    for (let i = 0; i < 6; i++) G.after(i * 0.13, () => { G.ring(180, 300 + i * 40, i % 2 ? '#fff' : '#ffd23f', 150 + i * 36, 0.45); G.burst(180, 420, '#fff3a0', 20, 280); G.kick((Math.random() - 0.5) * 8, 5); });
+    G.flash('#fff', 0.38); G.impact(3, 180, 400); G.burst(r.x + r.w / 2, r.y + r.h / 2, '#e4b657', 80, 360); G.climax(); G.zoom(1.22, 180, 460, 1.2); G.coinRain(2.4); G.vignette('#e4b657', 1); G.speed(1.6);
+    for (let i = 0; i < 6; i++) G.after(i * 0.13, () => { G.ring(180, 300 + i * 40, i % 2 ? '#fff' : '#e4b657', 150 + i * 36, 0.45); G.burst(180, 420, '#fff3a0', 20, 280); G.kick((Math.random() - 0.5) * 8, 5); });
     G.pop('전설 SSR · 첫 10연 확정', '용기사 아리', '이번 판의 전설 · 새 동료 합류', 'gold', 3.8); G.finish(4);
   }
   function rub(G, amt) {
@@ -43,7 +43,7 @@ window.RF_SCENE = (() => {
     const before = K.rub; K.rub = Math.min(1, K.rub + amt);
     const r = cardRect(K.last), cx = r.x + r.w / 2, cy = r.y + r.h / 2;
     // 카드를 중심으로 당겨 문지르는 자리가 어긋나지 않는다
-    if (Math.floor(before * 8) !== Math.floor(K.rub * 8)) { G.sfx('tap'); G.burst(cx, cy, '#ffd23f', 10 + K.rub * 16, 150 + K.rub * 120); G.punch(0.01); G.zoom(1.03 + K.rub * 0.1, cx, cy, 0.14); G.vignette('#ffd23f', 0.2 + K.rub * 0.6); G.ring(cx, cy, '#ffd23f', 70 + K.rub * 90, 0.28); }
+    if (Math.floor(before * 8) !== Math.floor(K.rub * 8)) { G.sfx('tap'); G.burst(cx, cy, '#e4b657', 10 + K.rub * 16, 150 + K.rub * 120); G.punch(0.01); G.zoom(1.03 + K.rub * 0.1, cx, cy, 0.14); G.vignette('#e4b657', 0.2 + K.rub * 0.6); G.ring(cx, cy, '#e4b657', 70 + K.rub * 90, 0.28); }
     if (K.rub >= 1) { K.charge = CHARGE; G.sfx('bolt'); G.speed(CHARGE); G.caption('전설이 깨어난다…!'); G.zoom(1.16, cx, cy, CHARGE); G.shake(9, CHARGE); }
   }
   /** 손가락이 지나간 칸 — 빠르게 쓸어도 사이 칸을 건너뛰지 않게 잘게 나눠 본다 */
@@ -66,7 +66,7 @@ window.RF_SCENE = (() => {
     hook: ['첫 10연차', '전설 확정'],
     climaxStamp: '전설!!', raysAt: [180, 420], stampY: 268,
     caption0: '10회 소환 단추를 눌러요',
-    endLines: ['첫 10연은 전설 확정', '첫 출석 보석 1,000 · 10연 900'],
+    endLines: ['첫 10연은 전설 확정', '첫 출석 보석 100 · 10연 90'],
     init() {
       K = { summoned: false, sumT: 0, cards: [], opened: 0, last: -1, rub: 0, ssr: -1, q: [], qT: 0, px: null, py: null, quick: false, quickT: 0, rT: 0, charge: 0, botX: false };
       for (let i = 0; i < 10; i++) K.cards.push({ r: null, open: false, ft: 0 });
@@ -142,9 +142,9 @@ window.RF_SCENE = (() => {
         [LEON, SERA, GAREN].forEach((c, i) => KIT.unit(G, { id: c[0], x: (i - 1) * 90, y: 60, s: 0.9, mode: 'idle', mt: 0, phase: i * 0.3 }, G.t));
         ctx.restore();
         ctx.save(); ctx.translate(180, BTN.y + 31); ctx.scale(b, b);
-        G.rr(-120, -31, 240, 62, 18, '#ffd23f', '#3b2415', 4);
-        G.text('10회 소환', 0, -8, { size: 22, color: '#1b1206' });
-        G.text('첫 10연 전설 확정 · 💎900', 0, 16, { size: 13, color: '#7c2d12' });
+        G.rr(-120, -31, 240, 62, 18, '#e4b657', '#1b294c', 4);
+        G.text('10회 소환', 0, -8, { size: 22, color: '#14203d' });
+        G.text('첫 10연 전설 확정 · 💎90', 0, 16, { size: 13, color: '#7c2d12' });
         ctx.restore();
         return;
       }
@@ -154,7 +154,7 @@ window.RF_SCENE = (() => {
         ctx.save(); ctx.translate(180, 270); ctx.rotate(k * 6); ctx.strokeStyle = `rgba(255,210,63,${1 - k * 0.5})`; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(0, 0, 40 + k * 120, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
-      G.text('첫 10연 · 전설 1명 확정', 180, 76, { size: 18, color: '#ffe08a', stroke: '#2a1640', sw: 5 });
+      G.text('첫 10연 · 전설 1명 확정', 180, 76, { size: 18, color: '#f0cf86', stroke: '#2a1640', sw: 5 });
       for (let i = 0; i < 10; i++) {
         const c = K.cards[i], r = cardRect(i), isLast = i === K.last && K.ssr < 0;
         const dk = Math.min(1, Math.max(0, (K.sumT - 0.6 - i * 0.05) / 0.25));
@@ -173,31 +173,31 @@ window.RF_SCENE = (() => {
         const spread = K.ssr >= 0 && i !== K.ssr ? Math.min(1, K.rT / 0.3) * 62 * (r.x + r.w / 2 < 180 ? -1 : 1) : 0;
         ctx.save(); ctx.globalAlpha = dk * (K.ssr >= 0 && i !== K.ssr ? 0.45 : 1); ctx.translate(r.x + r.w / 2 + wob + spread, r.y + r.h / 2); ctx.scale(sx * (0.8 + 0.2 * dk) * grow, (0.8 + 0.2 * dk) * grow);
         if (!front) {
-          if (isLast) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 16 + K.rub * 26; }
-          G.rr(-r.w / 2, -r.h / 2, r.w, r.h, 10, isLast ? '#4c1d95' : '#1e1b4b', isLast ? '#ffd23f' : '#a78bfa', isLast ? 4 : 3);
+          if (isLast) { ctx.shadowColor = '#e4b657'; ctx.shadowBlur = 16 + K.rub * 26; }
+          G.rr(-r.w / 2, -r.h / 2, r.w, r.h, 10, isLast ? '#4c1d95' : '#1e1b4b', isLast ? '#e4b657' : '#a78bfa', isLast ? 4 : 3);
           ctx.shadowBlur = 0;
-          G.text(isLast ? '?' : '✦', 0, 2, { size: isLast ? 34 : 26, color: isLast ? '#ffd23f' : '#c4b5fd' });
+          G.text(isLast ? '?' : '✦', 0, 2, { size: isLast ? 34 : 26, color: isLast ? '#e4b657' : '#c4b5fd' });
         } else {
           const ssr = c.r[1] === 'SSR';
-          if (ssr) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 24; }
+          if (ssr) { ctx.shadowColor = '#e4b657'; ctx.shadowBlur = 24; }
           G.rr(-r.w / 2, -r.h / 2, r.w, r.h, 10, ssr ? '#fff3c4' : '#fff8ec', RC[c.r[1]], ssr ? 5 : 3);
           ctx.shadowBlur = 0;
           G.rr(-r.w / 2 + 4, -r.h / 2 + 5, 34, 18, 9, RC[c.r[1]]);
-          G.text(c.r[1], -r.w / 2 + 21, -r.h / 2 + 14, { size: 13, color: '#1b1206' });
+          G.text(c.r[1], -r.w / 2 + 21, -r.h / 2 + 14, { size: 13, color: '#14203d' });
           if (c.r[3]) { ctx.beginPath(); ctx.arc(0, 2, 22, 0, Math.PI * 2); ctx.fillStyle = 'rgba(148,163,184,.25)'; ctx.fill(); G.text(c.r[3], 0, 3, { size: 24 }); }
           else KIT.unit(G, { id: c.r[0], x: 0, y: 30, s: ssr ? 0.34 : 0.38, mode: 'idle', mt: 0 }, G.t);
-          G.text(c.r[2].split(' ')[1] || c.r[2], 0, 52, { size: 14, color: '#3b2415' });
+          G.text(c.r[2].split(' ')[1] || c.r[2], 0, 52, { size: 14, color: '#1b294c' });
         }
         ctx.restore();
       }
       // 아래 판 — 진행 · 게이지
       if (K.ssr < 0 && K.sumT >= SUM) {
         if (K.last >= 0) {
-          G.text('문지르거나 여러 번 눌러요', 180, 462, { size: 17, color: '#ffe08a' });
-          G.bar(50, 482, 260, 24, K.rub, '#ffd23f');
-          G.text(`전설 깨우기 ${Math.round(K.rub * 100)}%`, 180, 494, { size: 13, color: '#fff', stroke: '#2a1606', sw: 4 });
+          G.text('문지르거나 여러 번 눌러요', 180, 462, { size: 17, color: '#f0cf86' });
+          G.bar(50, 482, 260, 24, K.rub, '#e4b657');
+          G.text(`전설 깨우기 ${Math.round(K.rub * 100)}%`, 180, 494, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 });
         } else {
-          G.text(`${K.opened} / 9 장 뒤집음`, 180, 462, { size: 17, color: '#ffe08a' });
+          G.text(`${K.opened} / 9 장 뒤집음`, 180, 462, { size: 17, color: '#f0cf86' });
           G.text('← 쓸거나 눌러서 뒤집기 →', 180, 494, { size: 15, color: '#c4b5fd', alpha: 0.75 + Math.sin(G.t * 5) * 0.25 });
         }
       }
@@ -210,7 +210,7 @@ window.RF_SCENE = (() => {
         beam.addColorStop(0, 'rgba(255,214,90,0)'); beam.addColorStop(0.5, 'rgba(255,240,170,.92)'); beam.addColorStop(1, 'rgba(255,214,90,0)');
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = beam; ctx.fillRect(bx - w, 0, w * 2, 640); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(bx - w * 0.1, 0, w * 0.2, 640); ctx.restore();
         // 아리 — 크게 쾅 내려앉는다
-        KIT.unit(G, { id: 'ari', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#ffd23f' }, G.t);
+        KIT.unit(G, { id: 'ari', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#e4b657' }, G.t);
       }
     },
     debug: () => ({ summoned: K.summoned, opened: K.opened, last: K.last, rub: +K.rub.toFixed(2), ssr: K.ssr, quick: K.quick }),

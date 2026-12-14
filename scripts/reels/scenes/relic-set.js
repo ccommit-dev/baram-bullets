@@ -1,14 +1,14 @@
 /* 릴스 · 유물 세트 — 3×3 뒤집힌 유물에서 불 계열 셋을 찾는다(릴스용 조작). 처음 1초만 보여 주고 덮는다. 틀리면 2초 깎이고, 시간이 다 되면 진다.
- * 유물 이름 · 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 대장은 용암 협곡의 화염 비룡(titans/model.ts HUNTING_AREAS).
+ * 유물 이름 · 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 대장은 volcano 지역 대표 대장 flame-wyvern-clean — 팩 이름표가 12-10 콘셉트 이름이라 '불꽃 대장' 으로만 부른다. 불 계열 = 불씨 부싯돌 · 불씨 반지 · 용암 심장 · 태양의 핵(은퇴한 화염 깃털은 뺐다).
  * 셋 다 찾으면 세트 '화상' — 피해 20% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE). 게임처럼 준 피해의 20% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
 window.RF_SCENE = (() => {
-  const FIRE = [{ k: 'relic:ember-ring', name: '불씨 반지' }, { k: 'relic:flame-feather', name: '화염 깃털' }, { k: 'relic:lava-heart', name: '용암 심장' }];
+  const FIRE = [{ k: 'relic:ember-ring', name: '불씨 반지' }, { k: 'relic:lava-heart', name: '용암 심장' }, { k: 'relic:sun-core', name: '태양의 핵' }];
   const OTHER = [
     { k: 'relic:frost-horn', name: '서리 뿔피리', fam: '서리', c: '#7dd3fc' },
-    { k: 'relic:lucky-coin', name: '행운 동전', fam: '황금', c: '#facc15' },
-    { k: 'relic:reed-flute', name: '갈대 피리', fam: '바람', c: '#86efac' },
-    { k: 'relic:oak-shield', name: '참나무 방패', fam: '대지', c: '#d6a35c' },
-    { k: 'relic:moon-shell', name: '달 조개', fam: '별빛', c: '#c4b5fd' },
+    { k: 'relic:king-scepter', name: '왕의 홀', fam: '황금', c: '#facc15' },
+    { k: 'relic:pinwheel', name: '바람개비', fam: '바람', c: '#86efac' },
+    { k: 'relic:bronze-shovel', name: '청동 삽', fam: '대지', c: '#d6a35c' },
+    { k: 'relic:star-arrow', name: '별똥 화살', fam: '별빛', c: '#c4b5fd' },
     { k: 'relic:kingfisher-feather', name: '물총새 깃', fam: '물결', c: '#67e8f9' },
   ];
   const LIMIT = 8, PENALTY = 2, SHOW = 1, DEAL = 0.07, BURN_EVERY = 0.6, HIT = 5000, BURN_SHARE = 0.2;
@@ -40,11 +40,11 @@ window.RF_SCENE = (() => {
     c.up = true;
     if (c.fire) {
       c.found = true; K.got += 1; K.pop = 0.4; G.sfx('merge'); G.punch(0.03); G.burst(cx, cy, '#ffb347', 26, 240); KIT.attack(K.hero, 0.36); G.zoom(1.09, cx, cy, 0.18); G.ring(cx, cy, '#ffb347', 110, 0.34); G.vignette('#ff8a1f', 0.25 + K.got * 0.15);
-      G.stamp(c.name, '#ffd23f', 180, 0.7);
+      G.stamp(c.name, '#e4b657', 180, 0.7);
       if (K.got < 3) G.caption(`${c.name} — 세트까지 ${3 - K.got}개`);
       else {
         K.mode = 'set'; K.st = 0; G.sfx('legend'); G.caption('불 세트 완성!'); G.zoom(1.12, 180, 400, 0.9); G.speed(1.3); G.vignette('#ff8a1f', 0.8);
-        K.cards.forEach((f, n) => { if (!f.fire) return; const q = rect(n); G.after(0.12 + K.lit * 0.34, () => { G.burst(q.x + q.w / 2, q.y + q.h / 2, '#ff8a1f', 40, 300); G.ring(q.x + q.w / 2, q.y + q.h / 2, '#ffd23f', 130, 0.4); G.shake(8, 0.2); G.kick(0, 6); G.sfx('hit'); }); K.lit += 1; });
+        K.cards.forEach((f, n) => { if (!f.fire) return; const q = rect(n); G.after(0.12 + K.lit * 0.34, () => { G.burst(q.x + q.w / 2, q.y + q.h / 2, '#ff8a1f', 40, 300); G.ring(q.x + q.w / 2, q.y + q.h / 2, '#e4b657', 130, 0.4); G.shake(8, 0.2); G.kick(0, 6); G.sfx('hit'); }); K.lit += 1; });
       }
     } else {
       c.wrong = K.mode === 'show' ? 0.01 : 0.7; K.left = Math.max(0, K.left - PENALTY); G.shake(5, 0.2); G.sfx('fail');
@@ -63,7 +63,7 @@ window.RF_SCENE = (() => {
     hook: ['유물 세 개를 모으면', '세트 효과'],
     climaxStamp: '세트 완성!!', raysAt: [292, 170], stampY: 460, popY: 330,
     caption0: '불 계열 유물 자리를 기억해요!',
-    endLines: ['유물 56종 · 7계열', '3개 모으면 세트 · 8개 모두 ×1.5'],
+    endLines: ['유물 28종 · 7계열', '3개 모으면 세트 · 4개 모두 ×1.5'],
     init() {
       const list = shuffled([...FIRE.map((f) => ({ ...f, fire: true, fam: '불', c: '#ff8a1f' })), ...OTHER]);
       K = { cards: list.map((c) => ({ ...c, up: false, f: 0, found: false, wrong: 0 })), mode: 'wait', st: 0, left: LIMIT, got: 0, pop: 0, chosen: false, setOn: false, dead: false, hp: 1, atk: 0, pool: 0, burnT: 0, botAt: 0, lit: 0, fire: 0, burnN: 0, blast: null,
@@ -102,7 +102,7 @@ window.RF_SCENE = (() => {
         K.burnT += dt;
         if (K.burnT > BURN_EVERY && K.pool > 0) {
           K.burnT = 0; burnFloat(G); K.pool = 0; K.hp -= 0.16;
-          if (K.hp <= 0) { K.hp = 0; K.dead = true; K.blast = { x: K.boss.x, y: K.boss.y - 60, t: 0, life: 0.8, r: 520 }; G.impact(3, K.boss.x, K.boss.y - 60); G.zoom(1.44, K.boss.x, K.boss.y - 60, 0.9); G.flash('#ffb347', 0.34); G.burst(K.boss.x, K.boss.y - 60, '#ffd23f', 80, 360); G.burst(K.boss.x, K.boss.y - 60, '#ff5a1f', 60, 280); G.coins(K.boss.x, K.boss.y - 60, 34); G.coinRain(1.6); G.sfx('legend'); G.caption('화상으로 대장 처치!'); }
+          if (K.hp <= 0) { K.hp = 0; K.dead = true; K.blast = { x: K.boss.x, y: K.boss.y - 60, t: 0, life: 0.8, r: 520 }; G.impact(3, K.boss.x, K.boss.y - 60); G.zoom(1.44, K.boss.x, K.boss.y - 60, 0.9); G.flash('#ffb347', 0.34); G.burst(K.boss.x, K.boss.y - 60, '#e4b657', 80, 360); G.burst(K.boss.x, K.boss.y - 60, '#ff5a1f', 60, 280); G.coins(K.boss.x, K.boss.y - 60, 34); G.coinRain(1.6); G.sfx('legend'); G.caption('화상으로 대장 처치!'); }
         }
         return;
       }
@@ -120,8 +120,8 @@ window.RF_SCENE = (() => {
           K.mode = 'burn'; K.setOn = true; K.burnT = 0; K.fire = 0.01;
           // 화면 전체 화염 폭발 — 왼쪽 아래에서 대장 쪽으로 번진다
           G.climax(); G.flash('#ff8a1f', 0.4); G.impact(3, K.boss.x, 170); G.zoom(1.34, K.boss.x, 175, 1.3); G.rays(K.boss.x, 170, 3, '#ff8a1f'); G.vignette('#ff5a1f', 1); G.speed(1.8);
-          for (let i = 0; i < 12; i++) G.after(i * 0.08, () => { const x = 18 + (i * 31) % 330, y = 560 - i * 34 + Math.random() * 40; G.burst(x, y, i % 2 ? '#ff8a1f' : '#ffd23f', 30, 300); G.ring(x, y, '#ff8a1f', 130, 0.38); G.kick((Math.random() - 0.5) * 10, 6); if (i % 3 === 0) G.sfx('bolt'); });
-          G.pop('불 세트 · 화상', '피해 20% 화상 추가', '3개 = 세트 · 8개 모두 ×1.5', 'gold', 4);
+          for (let i = 0; i < 12; i++) G.after(i * 0.08, () => { const x = 18 + (i * 31) % 330, y = 560 - i * 34 + Math.random() * 40; G.burst(x, y, i % 2 ? '#ff8a1f' : '#e4b657', 30, 300); G.ring(x, y, '#ff8a1f', 130, 0.38); G.kick((Math.random() - 0.5) * 10, 6); if (i % 3 === 0) G.sfx('bolt'); });
+          G.pop('불 세트 · 화상', '피해 20% 화상 추가', '3개 = 세트 · 4개 모두 ×1.5', 'gold', 4);
           G.caption('준 피해의 20% 가 화상으로 터진다!'); G.finish(5);
         }
         return;
@@ -134,7 +134,7 @@ window.RF_SCENE = (() => {
     draw(G, ctx) {
       KIT.stage(G, ctx, 'bg:volcano');
       KIT.clock(G, K.left, LIMIT, 48, '남은 시간 ');
-      KIT.bossBar(G, '대장 · 화염 비룡', K.hp, 72);
+      KIT.bossBar(G, '불꽃 대장', K.hp, 72);
       if (!K.dead) {
         // 이 그림만 오른쪽을 보게 그려져 있다(game/draw.ts FLIP_RIGHT_FACING) — 뒤집어 왼쪽을 보게
         ctx.save(); ctx.translate(K.boss.x, 0); ctx.scale(-1, 1); KIT.unit(G, { ...K.boss, x: 0 }, G.t); ctx.restore();
@@ -142,15 +142,15 @@ window.RF_SCENE = (() => {
       }
       KIT.unit(G, K.hero, G.t);
       // 세트 칸 — 찾은 만큼 찬다
-      G.text(K.setOn ? '불 세트 ✔ 화상' : `불 세트 ${K.got}/3`, 180, 112, { size: 15, color: '#ffb347', stroke: '#2a1606', sw: 4 });
+      G.text(K.setOn ? '불 세트 ✔ 화상' : `불 세트 ${K.got}/3`, 180, 112, { size: 15, color: '#ffb347', stroke: '#0e1730', sw: 4 });
       const found = K.cards.filter((c) => c.found);
       for (let i = 0; i < 3; i++) {
         const x = 136 + i * 44, y = 130, c = found[i], big = c && i === K.got - 1 ? K.pop : 0;
-        G.rr(x - 20, y, 40, 44, 10, c ? '#fff3d6' : 'rgba(27,18,11,.7)', c ? '#ff8a1f' : 'rgba(255,255,255,.3)', 2);
+        G.rr(x - 20, y, 40, 44, 10, c ? '#fff3d6' : 'rgba(14,23,48,.7)', c ? '#ff8a1f' : 'rgba(255,255,255,.3)', 2);
         if (c) G.sprite(c.k, x, y + 40, { s: 0.48 * (1 + big) }); else G.text('?', x, y + 22, { size: 18, color: 'rgba(255,255,255,.5)' });
       }
       // 3×3 카드
-      ctx.fillStyle = 'rgba(27,18,11,.78)'; ctx.fillRect(0, 228, 360, 352);
+      ctx.fillStyle = 'rgba(14,23,48,.78)'; ctx.fillRect(0, 228, 360, 352);
       for (let i = 0; i < 9; i++) {
         const c = K.cards[i], r = rect(i), sx = Math.max(0.04, Math.abs(c.f * 2 - 1)), front = c.f > 0.5;
         const lift = K.mode === 'set' || K.mode === 'burn' ? (c.fire ? 1.04 + Math.sin(G.t * 10) * 0.03 : 0.94) : 1;
@@ -158,7 +158,7 @@ window.RF_SCENE = (() => {
         if (K.mode === 'set' || K.mode === 'burn') ctx.globalAlpha = c.fire ? 1 : 0.3;
         const hw = r.w / 2, hh = r.h / 2;
         if (!front) {
-          G.rr(-hw, -hh, r.w, r.h, 14, '#3b2415', '#f2c232', 3);
+          G.rr(-hw, -hh, r.w, r.h, 14, '#1b294c', '#f2c232', 3);
           G.rr(-hw + 7, -hh + 7, r.w - 14, r.h - 14, 10, null, 'rgba(242,194,50,.35)', 2);
           G.text('?', 0, 2, { size: 38, color: '#f2c232' });
         } else if (c.fire) {
@@ -169,7 +169,7 @@ window.RF_SCENE = (() => {
         } else if (G.img(c.k)) {
           G.rr(-hw, -hh, r.w, r.h, 14, '#2a2230', c.wrong > 0 ? '#ef4444' : c.c, 3);
           G.sprite(c.k, 0, 22, { s: 0.72 });
-          G.rr(-hw + 5, -hh + 5, 38, 20, 8, c.c); G.text(c.fam, -hw + 24, -hh + 15, { size: 13, color: '#1b1206' });
+          G.rr(-hw + 5, -hh + 5, 38, 20, 8, c.c); G.text(c.fam, -hw + 24, -hh + 15, { size: 13, color: '#14203d' });
           G.text(c.name, 0, 38, { size: 13, color: '#e5e7eb' });
         } else {
           // 빈 조각 칸 — 계열 색 + 실제 이름

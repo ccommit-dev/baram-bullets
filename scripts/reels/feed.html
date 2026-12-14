@@ -1,19 +1,19 @@
-<title>비버 키우기 릴스</title>
+<title>초원전사키우기 릴스</title>
 <style>
   /* 레이아웃: 세로 릴스 한 장씩 — 9:16 플레이어블 카드 + 오른쪽 반응 줄(좁은 화면은 카드 아래 한 줄) + 계정 · 캡션 · 오디오 줄.
-     릴스는 늘 어두운 화면이라 어두운 한 가지 모습으로 고정한다. 강조색은 비버 키우기 도토리 금빛 */
+     릴스는 늘 어두운 화면이라 어두운 한 가지 모습으로 고정한다. 강조색은 초원전사키우기 남색 판 · 금빛(src/ui/mongolButtons.css) */
   :root {
     color-scheme: dark;
-    --bg: #0b0806;
-    --fg: #f6efe6;
-    --sub: #b3a492;
-    --line: #2e241b;
-    --hot: #ff8a1f;
-    --hot-ink: #1b1206;
+    --bg: #0a1124;
+    --fg: #eef1fa;
+    --sub: #9fabc8;
+    --line: #24345a;
+    --hot: #e4b657;
+    --hot-ink: #14203d;
     --like: #ff3b4e;
-    --ring-a: #ffd23f;
-    --ring-b: #c8642a;
-    --tag: #ffd99a;
+    --ring-a: #e4b657;
+    --ring-b: #8a5f22;
+    --tag: #f0cf86;
     --ui: "Jua", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
     --body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
     --rail: 52px; --gap: 12px; --meta: 104px;
@@ -25,7 +25,7 @@
   .top { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
   .top h1 { margin: 0; font: 22px/1 var(--ui); letter-spacing: 0.01em; }
   .top .note { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
-  .top .shuffle { flex: none; border: 1px solid var(--line); background: #2a2018; color: var(--fg); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .top .shuffle { flex: none; border: 1px solid var(--line); background: #1b294c; color: var(--fg); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
   .top .count { margin-left: auto; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
   svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
   .feed { flex: 1; min-height: 0; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
@@ -34,8 +34,8 @@
   .slide { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; justify-content: center; align-items: center; box-sizing: border-box; padding: 6px 16px 10px; }
   .reel { display: flex; align-items: flex-end; gap: var(--gap); }
   .stage { display: flex; flex-direction: column; width: var(--cw, 340px); }
-  .media { position: relative; width: var(--cw, 340px); height: var(--ch, 604px); border-radius: 12px; overflow: hidden; background: #120b06; }
-  .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #120b06; }
+  .media { position: relative; width: var(--cw, 340px); height: var(--ch, 604px); border-radius: 12px; overflow: hidden; background: #0b1226; }
+  .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #0b1226; }
   .media .poster { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: 13px; }
   .meta { height: var(--meta); box-sizing: border-box; padding: 10px 2px 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -43,7 +43,7 @@
   .avatar { width: 100%; height: 100%; border-radius: 50%; background: var(--hot-ink) center/cover; border: 2px solid var(--bg); box-sizing: border-box; }
   .who b { font: 15px/1 var(--ui); white-space: nowrap; }
   .who .ad { color: var(--sub); font-size: 13px; white-space: nowrap; }
-  .follow { margin-left: 4px; background: none; border: 1px solid #5a4a3a; border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .follow { margin-left: 4px; background: none; border: 1px solid #3a4c78; border-radius: 8px; padding: 3px 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
   .follow.on { border-color: var(--line); color: var(--sub); }
   .cap { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cap .tag { color: var(--tag); }
@@ -61,7 +61,7 @@
   .rail .saved svg { fill: var(--fg); }
   .rail .disc { width: 28px; height: 28px; border-radius: 7px; border: 2px solid var(--fg); background: var(--hot-ink) center/cover; }
   .nav { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 12px; z-index: 5; }
-  .nav button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #2a2018; cursor: pointer; display: grid; place-items: center; }
+  .nav button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #1b294c; cursor: pointer; display: grid; place-items: center; }
   .nav svg { width: 20px; height: 20px; }
   .nav button:disabled { opacity: 0.35; cursor: default; }
   @media (min-width: 760px) { .nav { display: flex; } }
@@ -79,7 +79,7 @@
 <div class="app">
   <header class="top">
     <h1>릴스</h1>
-    <span class="note">비버 키우기 · 사내 검토용 미리보기</span>
+    <span class="note">초원전사키우기 · 검토용 미리보기</span>
     <span class="count" id="count"></span>
     <button class="shuffle" id="shuffle" type="button" aria-label="아무 릴스로">🔀 랜덤</button>
   </header>
@@ -89,30 +89,30 @@
 <script>
 (() => {
   'use strict';
-  // 비버 키우기 유도 광고 릴스 피드 — 메이플 키우기 릴스와 같은 플레이어블 약속(replayform 메시지)을 쓴다.
+  // 초원전사키우기 유도 광고 릴스 피드 — 플레이어블 약속(replayform 메시지)을 쓴다.
   // 아래 "지금 플레이" 줄은 광고가 끝(end)났을 때만 나온다. 그 전에는 오디오 줄이다. 특정 SNS 의 이름 · 상표는 쓰지 않는다.
   const LOGO = '__LOGO__';
   const SLIDES = [
-    { src: 'golden-monster/index.html', cap: '7초 안에 못 잡으면 도망감, 잡으면 골드 10배 💰', tags: '#비버키우기 #황금몬스터' },
-    { src: 'mount-ride/index.html', cap: '멧돼지부터 불꽃 비룡까지 갈아타며 사냥 🐉', tags: '#비버키우기 #탈것' },
-    { src: 'first-ten/index.html', cap: '손으로 쓸어서 뒤집는 첫 10연, 전설 확정 ✨', tags: '#비버키우기 #첫10연' },
-    { src: 'pet-hatch/index.html', cap: '같은 몬스터를 잡아 모으면 아기가 태어난다 🥚', tags: '#비버키우기 #펫' },
-    { src: 'dam-skill/index.html', cap: '끌어서 줄 맞추다가 몰릴 때 운석 떨굼 ☄️', tags: '#비버키우기 #성문방어 #스킬무기' },
-    { src: 'gear-set/index.html', cap: '같은 무기 세트 파츠를 끌어다 끼우면 세트 효과 🛡️', tags: '#비버키우기 #세트파츠' },
-    { src: 'sword-forge/index.html', cap: '낡은 나무 검 → 초월자의 검, 깨질 땐 방지권으로 복구 ⚔️', tags: '#비버키우기 #검강화' },
-    { src: 'beat-combo/index.html', cap: '박자 맞춰 누르면 원정대가 싸운다 🥁', tags: '#비버키우기 #비트수련' },
-    { src: 'weapon-tech/index.html', cap: '6탭마다 연속 베기 ×2.5, 대장이 도망가기 전에 ⚔️', tags: '#비버키우기 #무기기술' },
-    { src: 'dam-hold/index.html', cap: '손가락 하나로 성문을 지켜라 🏹', tags: '#비버키우기 #성문방어' },
-    { src: 'party-assemble/index.html', cap: '대장 약점에 맞는 동료를 불러라 🐉', tags: '#비버키우기 #원정대' },
-    { src: 'boss-ladder/index.html', cap: '더 높은 대장 잡을 때마다 영구 특성 🪜', tags: '#비버키우기 #대장사다리' },
-    { src: 'relic-set/index.html', cap: '같은 세트 유물 세 개를 찾으면 효과 발동 🔥', tags: '#비버키우기 #유물세트' },
-    { src: 'beat-shoulder/index.html', cap: '16비트 챕터 대장 첫 클리어 → 용린 견갑 🛡️', tags: '#비버키우기 #비트수련 #견갑' },
-    { src: 'rebirth-speed/index.html', cap: '대장에게 막혀서 환생했더니 질주 🚀', tags: '#비버키우기 #환생' },
-    { src: 'idle-wake/index.html', cap: '시계를 돌려 보자, 비버들이 밤새 벌어 온 골드 ☀️', tags: '#비버키우기 #방치보상' },
+    { src: 'golden-monster/index.html', cap: '7초 안에 못 잡으면 도망감, 잡으면 골드 10배 💰', tags: '#초원전사키우기 #황금몬스터' },
+    { src: 'mount-ride/index.html', cap: '보석 모아 밤색 말 타고 초원 질주 🐎', tags: '#초원전사키우기 #탈것' },
+    { src: 'first-ten/index.html', cap: '손으로 쓸어서 뒤집는 첫 10연, 전설 확정 ✨', tags: '#초원전사키우기 #첫10연' },
+    { src: 'pet-hatch/index.html', cap: '같은 몬스터를 잡아 모으면 아기가 태어난다 🥚', tags: '#초원전사키우기 #펫' },
+    { src: 'dam-skill/index.html', cap: '끌어서 줄 맞추다가 몰릴 때 운석 떨굼 ☄️', tags: '#초원전사키우기 #초원수비전 #스킬무기' },
+    { src: 'gear-set/index.html', cap: '같은 무기 세트 파츠를 끌어다 끼우면 세트 효과 🛡️', tags: '#초원전사키우기 #세트파츠' },
+    { src: 'sword-forge/index.html', cap: '낡은 나무 검 → 초월자의 검, 깨질 땐 방지권으로 복구 ⚔️', tags: '#초원전사키우기 #검강화' },
+    { src: 'beat-combo/index.html', cap: '북 박자 맞춰 누르면 칸의 원정대가 싸운다 🥁', tags: '#초원전사키우기 #전장의북' },
+    { src: 'weapon-tech/index.html', cap: '공격 6번마다 연속 베기 ×2.5, 대장이 도망가기 전에 ⚔️', tags: '#초원전사키우기 #무기기술' },
+    { src: 'dam-hold/index.html', cap: '손가락 하나로 성문을 지켜라 🏹', tags: '#초원전사키우기 #초원수비전' },
+    { src: 'party-assemble/index.html', cap: '대장 약점에 맞는 동료를 불러라 🔥', tags: '#초원전사키우기 #칸의원정대' },
+    { src: 'boss-ladder/index.html', cap: '더 높은 대장 잡을 때마다 영구 특성 🪜', tags: '#초원전사키우기 #대장사다리' },
+    { src: 'relic-set/index.html', cap: '같은 세트 유물 세 개를 찾으면 효과 발동 🔥', tags: '#초원전사키우기 #유물세트' },
+    { src: 'beat-shoulder/index.html', cap: '16비트 장 대장 첫 클리어 → 용린 견갑 🛡️', tags: '#초원전사키우기 #전장의북 #견갑' },
+    { src: 'rebirth-speed/index.html', cap: '대장에게 막혀서 환생했더니 질주 🚀', tags: '#초원전사키우기 #환생' },
+    { src: 'idle-wake/index.html', cap: '시계를 돌려 보자, 칸의 원정대가 밤새 벌어 온 골드 ☀️', tags: '#초원전사키우기 #방치보상' },
   ];
   // 링크를 열 때마다 순서를 섞는다 — 매번 다른 릴스부터(2026-10-23 사용자: 링크로 들어오면 랜덤하게 쇼츠 이동)
   for (let i = SLIDES.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [SLIDES[i], SLIDES[j]] = [SLIDES[j], SLIDES[i]]; }
-  const STORE = 'https://ccommit-dev.github.io/baram-bullets/';
+  const STORE = 'https://ccommit-dev.github.io/baram-bullets/game/';
   const ICON = {
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.6 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.4 0 5.5 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>',
     comment: '<svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20l1.2-4.1A8.5 8.5 0 1 1 20.5 11.5z"/></svg>',
@@ -133,12 +133,12 @@
           <div class="meta">
             <div class="who">
               <div class="ring"><div class="avatar" style="background-image:url(${LOGO})"></div></div>
-              <b>비버 키우기</b><span class="ad">· 광고</span>
+              <b>초원전사키우기</b><span class="ad">· 광고</span>
               <button class="follow" type="button">팔로우</button>
             </div>
             <div class="cap">${s.cap} <span class="tag">${s.tags}</span></div>
             <div class="tail">
-              <div class="audio">${ICON.note}<span>비버 키우기 · 오리지널 오디오</span></div>
+              <div class="audio">${ICON.note}<span>초원전사키우기 · 오리지널 오디오</span></div>
               <a class="cta" href="${STORE}" target="_blank" rel="noopener"><span>지금 플레이</span><span aria-hidden="true">›</span></a>
             </div>
           </div>

@@ -105,8 +105,8 @@ window.RF_SCENE = (() => {
         if (K.f1 && !K.f2) K.dash = Math.min(1, (f - 0.3) / 0.08);
         if (f > 0.38 && !K.f2) {
           K.f2 = true; K.hp = 0; K.line = 0.4; G.impact(3.4, BOSS_X, FOOT - 70); G.flash('#fff', 0.28); G.sfx('win');
-          G.burst(BOSS_X, FOOT - 70, '#ffd23f', 80, 420); G.burst(BOSS_X, FOOT - 70, '#ff8a1f', 60, 340); G.burst(BOSS_X, FOOT - 70, '#fff', 40, 280); G.coins(BOSS_X, FOOT - 70, 34); G.coinRain(1.6); G.vignette('#ffd23f', 0.7);
-          [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(BOSS_X, FOOT - 70, i === 1 ? '#ffd23f' : '#fff', 190 + i * 80, 0.5)));
+          G.burst(BOSS_X, FOOT - 70, '#e4b657', 80, 420); G.burst(BOSS_X, FOOT - 70, '#ff8a1f', 60, 340); G.burst(BOSS_X, FOOT - 70, '#fff', 40, 280); G.coins(BOSS_X, FOOT - 70, 34); G.coinRain(1.6); G.vignette('#e4b657', 0.7);
+          [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(BOSS_X, FOOT - 70, i === 1 ? '#e4b657' : '#fff', 190 + i * 80, 0.5)));
           G.zoom(1.42, BOSS_X - 50, 200, 0.5);
           G.stamp(`${KIT.fmt(tapNow(5) * 1000)}!`, '#ff8a1f', 196, 1.6);
           G.pop('기사 세트 5/5 · 탭 피해 +17.5%', `탭 피해 ${KIT.fmt(TAP)} → ${KIT.fmt(tapNow(5))}`, '부위마다 +2.5% · 다섯 부위 +5% 더', 'gold', 2.7);
@@ -137,9 +137,9 @@ window.RF_SCENE = (() => {
     draw(G, ctx) {
       G.bg('bg:ruins', 0, 272);
       KIT.clock(G, K.left, T, 58, '제한 시간 ');
-      KIT.bossBar(G, '고대 오우거', K.hp, 84);
+      KIT.bossBar(G, '대장', K.hp, 84);
       const n = matched();
-      G.rr(12, 116, 200, 24, 12, 'rgba(27,18,11,.85)', '#ffd23f', 2);
+      G.rr(12, 116, 200, 24, 12, 'rgba(14,23,48,.85)', '#e4b657', 2);
       G.text(`지금 무기: 검 · 탭 피해 ${KIT.fmt(tapNow(n))}`, 112, 128, { size: 13, color: '#ffe066' });
       if (K.fly) G.sprite(`${K.boss.id}:hit:1`, K.fly.x, K.fly.y, { s: K.boss.s, rot: K.fly.rot, ay: 0.5, flashA: Math.max(0, 1 - K.fly.t * 2.4), flashC: '#fff' });
       else KIT.unit(G, K.boss, G.t);
@@ -152,12 +152,12 @@ window.RF_SCENE = (() => {
       }
       KIT.unit(G, { ...K.hero, x: hx }, G.t);
       // 아래 판
-      ctx.fillStyle = '#2b1a0e'; ctx.fillRect(0, 272, 360, 368); ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 270, 360, 3);
+      ctx.fillStyle = '#182645'; ctx.fillRect(0, 272, 360, 368); ctx.fillStyle = '#e4b657'; ctx.fillRect(0, 270, 360, 3);
       // 세트 줄 — 게임의 장비창 한 줄과 같은 말
       const pulse = K.line > 0 ? 1 + K.line * 0.3 : 1;
       ctx.save(); ctx.translate(180, 290); ctx.scale(pulse, pulse);
       G.rr(-148, -13, 296, 26, 13, n > 0 ? 'rgba(126,224,129,.18)' : 'rgba(255,255,255,.08)', n > 0 ? '#7ee081' : 'rgba(255,255,255,.3)', 2);
-      G.text(summary(n), 0, 0, { size: 15, color: n > 0 ? '#bbf7d0' : '#f5d9a8' });
+      G.text(summary(n), 0, 0, { size: 15, color: n > 0 ? '#bbf7d0' : '#c8d3ee' });
       ctx.restore();
       // 장비 칸 다섯
       for (let i = 0; i < 5; i++) {
@@ -167,7 +167,7 @@ window.RF_SCENE = (() => {
         ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.scale(sc, sc);
         G.rr(-r.w / 2, -r.h / 2, r.w, r.h, 12, heldHere ? 'rgba(126,224,129,.2)' : 'rgba(255,255,255,.07)', stroke, heldHere || good || bad ? 3 : 2);
         if (it) G.sprite(`gear:${it.art}`, 0, 13, { s: 0.6 });
-        G.text(bad ? '효과 없음' : SLOT[i][1], 0, 28, { size: 13, color: bad ? '#fca5a5' : good ? '#bbf7d0' : '#f5d9a8' });
+        G.text(bad ? '효과 없음' : SLOT[i][1], 0, 28, { size: 13, color: bad ? '#fca5a5' : good ? '#bbf7d0' : '#c8d3ee' });
         ctx.restore();
       }
       // 가방
@@ -176,7 +176,7 @@ window.RF_SCENE = (() => {
         G.rr(r.x, r.y, r.w, r.h, 12, here ? '#fff3d6' : 'rgba(255,255,255,.05)', here ? '#c9a24a' : 'rgba(255,255,255,.14)', 2);
         if (!here) continue;
         G.sprite(`gear:${it.art}`, r.x + r.w / 2, r.y + 50, { s: 0.6, alpha: lifted ? 0.3 : 1 });
-        G.text(SET[it.kind], r.x + r.w / 2, r.y + 62, { size: 13, color: '#3b2415' });
+        G.text(SET[it.kind], r.x + r.w / 2, r.y + 62, { size: 13, color: '#1b294c' });
         G.text(SLOT[slotIdx(it.slot)][1], r.x + r.w / 2, r.y + 78, { size: 13, color: '#6b4a2f' });
       }
       // 손가락에 붙은 파츠
