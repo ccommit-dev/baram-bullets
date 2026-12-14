@@ -166,8 +166,8 @@
    "w": 48,
    "h": 48
   },
-  "st-slow": {
-   "file": "topdown/hunter/status/st-slow.png",
+  "st-freeze": {
+   "file": "topdown/hunter/status/st-freeze.png",
    "w": 49,
    "h": 48
   }

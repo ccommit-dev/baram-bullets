@@ -4801,7 +4801,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
             area={area.id}
             heroInfo={<>{heroMarker}{heroCastTray}</>}
-            targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}<span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-slow")} alt="빙결" />}</span></>}
+            targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}<span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-freeze")} alt="빙결" />}</span></>}
           />
         )}
         {/* 위에서 보는 사냥터엔 주민을 두지 않는다 (2026-12-11, 사용자: "바뀐 던전에 npc는 빼주라") */}

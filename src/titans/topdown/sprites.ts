@@ -26,7 +26,7 @@ export type HunterArt = { file: string; w: number; h: number };
 export type HunterFont = { file: string; h: number; glyphs: Record<string, [number, number]> };
 /** fxa = world.json fx 이름을 덮는 움직임 띠(검기 · 폭발 · 장막 · 마법구) */
 export type HunterIndex = { num: Record<"gold" | "silver", HunterFont>; type: Record<string, HunterArt>; fx: Record<string, HunterArt>; status: Record<string, HunterArt>; fxa?: Record<string, WorldFx> };
-/** 상태 아이콘(st-burn · st-slow …) 주소 — 사냥터 대상 몬스터 옆 배지 */
+/** 상태 아이콘(st-burn · st-freeze …) 주소 — 사냥터 대상 몬스터 옆 배지 */
 export const hunterStatusSrc = (id: string) => `${skinPackDir("retro")}topdown/hunter/status/${id}.png`;
 let hunter: Promise<HunterIndex | null> | null = null;
 export function loadHunterIndex(): Promise<HunterIndex | null> {

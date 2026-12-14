@@ -1,4 +1,4 @@
-// 사냥터(위에서 보기) 전투 표현 리소스 — 나노바나나 2 시안 20장(2026-12-14 사용자 첨부, 기준 게임 = 픽셀 방치형 RPG 의 "원칙"만)에서
+// 사냥터(위에서 보기) 전투 표현 리소스 — 나노바나나 2 시안 26장(2026-12-14 사용자 첨부, 기준 게임 = 픽셀 방치형 RPG 의 "원칙"만)에서
 // 잘라 도트 격자(원본 2.4px = 1점)로 줄인 그림(vendor/nanobanana/hunter/*)을 public/skinpacks/retro/topdown/hunter/ 로 굽는다.
 //   node scripts/retro/nb-hunter.mjs
 // - font/{gold,silver}-0..9 → 숫자 띠(num-gold.png · num-silver.png). 쉼표 · 점 · K · M · B · T 는 시안에 없어 같은 색 결로 그려 붙인다(아래 LETTERS).
@@ -113,7 +113,7 @@ for (const tone of ["gold", "silver"]) {
   meta.num[tone] = { file: `topdown/hunter/num-${tone}.png`, h: H, glyphs: map };
 }
 // 게임이 쓰는 것만 옮긴다 — MISS · 독 · 출혈 · 기절 · 강화 그림은 그 상태가 게임에 없어 원본(vendor)에만 둔다. fx 는 아래 띠(fxa)로만 쓴다
-const USED = { type: ["buff", "critical", "stun"], fx: [], status: ["st-burn", "st-slow"] };
+const USED = { type: ["buff", "critical", "stun"], fx: [], status: ["st-burn", "st-freeze"] };   // st-freeze = 시안 40 의 빙결 눈꽃을 st-slow 판에 얹은 것(2026-12-14, 빙결 배지가 장화라 "빙결"과 안 맞았다)
 for (const group of ["type", "fx", "status"]) {
   for (const id of USED[group]) {
     const f = `${id}.png`, m = await sharp(`${SRC}/${group}/${f}`).metadata();
