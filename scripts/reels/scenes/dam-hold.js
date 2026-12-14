@@ -58,7 +58,7 @@ window.RF_SCENE = (() => {
     endLines: ['손가락 하나로 지키는 성문', '대장을 깨면 원정 인장'],
     init(G) {
       K = { mons: [], shots: [], orbs: [], orbT: 0, wave: 0, queue: [], wt: 0, shootT: 0, gate: 100, done: false, moved: false, cleared: 0, chest: null, blast: null, corpse: null, swarmT: 0,
-        hero: { id: 'hero', x: 180, y: 452, s: 0.75, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero-bow', x: 180, y: 452, s: 0.75, mode: 'idle', mt: 0 } };
       startWave(G, 0);
     },
     onTap(G, x, y) { if (G.phase !== 'play' || y < 56) return true; move(G, x); G.hint(null); return true; },

@@ -37,7 +37,7 @@ window.RF_SCENE = (() => {
     endLines: ['출발 전에 고르는 스킬 무기', '스킬 무기 10종 · 불화살 · 얼음화살 · 운석'],
     init() {
       K = { mons: [], shots: [], rows: 0, rowT: 0, shootT: 0, gate: 100, card: 'wait', arrow: 'basic', cool: -1, meteor: -1, boom: false, kills: 0, cardT: 0, moved: false, rocks: [], boomN: 0, big: null, tilt: 0,
-        hero: { id: 'hero', x: 180, y: 452, s: 0.75, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero-bow', x: 180, y: 452, s: 0.75, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
       if (G.phase !== 'play') return true;

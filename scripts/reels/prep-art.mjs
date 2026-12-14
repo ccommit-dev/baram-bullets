@@ -21,7 +21,7 @@ const sprites = {};
 const used = new Set();
 
 const ALLOW = [
-  /^src\/ui\/malgai-(combat|horse)-v2\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
+  /^src\/ui\/malgai-(combat|horse)-v2\.png$/, /^src\/ui\/malgai-bow-v1\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
   /^scripts\/retro\/vendor\/nanobanana\/hunter\//, /^public\/skinpacks\/retro\/allies\/[a-z0-9-]+\.webp$/,
 ];
@@ -166,6 +166,8 @@ const range = (n) => [...Array(n).keys()];
 
 // ── 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
 await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150);
+// 활 든 주인공 — 게임 탑뷰가 활을 장착했을 때 그리는 같은 4×4 말가이 시트(TopdownField bowSheetUrl, 220716d2 — 아직 이 브랜치에만 있어 HEAD 에서 읽는다). 성문 방어 두 편은 화살을 쏘니 이 시트를 쓴다
+await character("hero-bow", live("src/ui/malgai-bow-v1.png", LOCAL), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150);
 // 말 탄 주인공 — 게임 탑뷰가 밤색 말(horse)을 탔을 때 그리는 그 시트(TopdownField horseHero). 대기는 게임처럼 첫 칸에 멈춘다
 await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...range(4).map((n) => ["idle", n, 0, 0]), ...range(4).map((n) => ["walk", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 1])], 190);
 

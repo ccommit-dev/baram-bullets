@@ -6,7 +6,7 @@ window.KIT = (() => {
     mon: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3], hit: [0, 1] },
     ride: { idle: [0, 1, 2, 3], walk: [0, 1, 2, 3], attack: [0, 1, 2, 3] },   // 밤색 말에 탄 주인공 — 게임 탑뷰와 같은 시트(prep-art)
   };
-  const kind = (G, id) => (id === 'hero' ? 'hero' : /^ride-/.test(id) ? 'ride' : G.img(`${id}:hit:3`) ? 'ally' : 'mon');   // 게임 동료만 피격 4칸이 있다   // 펫 · 탈것은 몬스터처럼 idle 4칸
+  const kind = (G, id) => (id === 'hero' || id === 'hero-bow' ? 'hero' : /^ride-/.test(id) ? 'ride' : G.img(`${id}:hit:3`) ? 'ally' : 'mon');   // 게임 동료만 피격 4칸이 있다   // 펫 · 탈것은 몬스터처럼 idle 4칸
   /** u = { id, x, y, s, mode: 'idle'|'attack'|'walk'|'hit', mt(동작 시작 후 초), dur(공격 길이), flash } */
   function unit(G, u, t) {
     const f = FR[kind(G, u.id)];

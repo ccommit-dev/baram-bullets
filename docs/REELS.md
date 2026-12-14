@@ -6,7 +6,7 @@
 - 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs` (결과 `art-gen/out/reels/site/`)
 - 검사: `node scripts/reels/verify-reels.mjs [폴더] [--only id,id]`, `node scripts/reels/verify-feed.mjs`
 - 그림: 초원전사키우기 그림만, 게임과 같은 그림을 쓴다(2026-12-14). 게임 팩에 초원 그림이 있는 자리(동료 · 펫 · 탈것 · 유물 · 세트 파츠 · 무기 등급 아이콘 · 용린 견갑 · 성문 방어 1장 대장)는 HEAD 의 팩 파일을 그대로 읽는다(`prep-art` 의 `gameFile` · `gameSheet` · 동료 시트). 나머지는 `ALLOW` 목록(말가이 시트 · `public/mongol-px` · 참고 시트 · 탑뷰 지도 · `vendor/nanobanana/hunter`)과 `STEPPE_IDS`(main 이 초원 그림으로 바꾼 팩 id) 안에서만 읽고, 밖을 읽으면 멈춘다. 그림마다 읽은 ref 는 `art-gen/out/reels/sources.txt` 에 남는다
-  - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다
+  - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다. 성문 방어 두 편(dam-hold · dam-skill)은 화살을 쏘니 활을 장착했을 때의 `malgai-bow-v1` 을 쓴다
   - 동료 · 몬스터 · 대장 · 펫 · 탈것 · 유물 · 장비 · 화살 · 스킬 · 성문 배경 · 북 무대: retro 팩(`public/skinpacks/retro/manifest.json`)의 칸을 그대로 자른다. 팩이 거울로 구운 대장 넷과 왼쪽을 보는 탈것은 되돌려 그린다
   - 사냥터 배경 다섯: `public/mongol-px/area1-steppe` ~ `area5-tengri` 의 `backdrop.png`. 로고는 `mongol-px/icons/app-icon.png`
 - 화면: 남색 판(#182645 · #1b294c)과 금빛(#e4b657), 게임 `src/ui/mongolButtons.css` 와 같은 색. 끝 화면 단추는 `https://ccommit-dev.github.io/baram-bullets/game/`
