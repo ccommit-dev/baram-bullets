@@ -383,7 +383,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
         return;
       }
       const row = atk ? (P.weaponKind === "bow" ? 3 : 2) : Hh.moving ? 1 : 0;
-      const col = atk ? Math.min(3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
+      // 2줄 3칸은 금 갑옷(다른 차림) — 공격 끝에 옷이 바뀌어 보이니 2칸에서 멈춘다(2026-12-14)
+      const col = atk ? Math.min(row === 2 ? 2 : 3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
       g.save();
       g.translate(Hh.x, Hh.y);
       if (dir === "left") g.scale(-1, 1);
