@@ -95,6 +95,9 @@ type MountAnchor = { x: number; y: number; foot: number };
 const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
 const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
+// 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
+const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
 /** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
 let rideSide: "left" | "right" = "right";
 let referenceSheet: HTMLImageElement | null = null;
@@ -506,14 +509,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
   // 창 · 활 · 지팡이도 검과 같은 4×4 말가이 시트(nb-hunter-sheet.mjs). 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
-  const combatUrl = wkind === "sword" ? combatSheetUrl : wkind === "spear" ? spearSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
+  // 다른 캐릭터 11종도 같은 4×4 시트(ui/heroes/<캐릭터>-<무기>.png). 아직 없는 조합은 캐릭터 3판(작은 도트 + 코드로 그린 무기)으로
+  const ownSheet = (wk: string) => (P.heroKey === "default" ? undefined : heroSheetUrl(P.heroKey, wk));
+  const combatUrl = P.heroKey !== "default" ? ownSheet(wkind) ?? null : wkind === "sword" ? combatSheetUrl : wkind === "spear" ? spearSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
   // 네 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
-  if (P.heroKey === "default") for (const u of [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);
-  const combatHero = P.heroKey === "default" && combatUrl ? generatedImage(combatUrl) : null;
-  const horseHero = combatHero && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
+  for (const u of P.heroKey === "default" ? [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl] : ["sword", "spear", "bow", "staff"].map(ownSheet)) if (u) generatedImage(u);
+  const combatHero = combatUrl ? generatedImage(combatUrl) : null;
+  // 검 + 밤색 말 시트는 기본 주인공 그림이다
+  const horseHero = combatHero && P.heroKey === "default" && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   const ridingMalgai = !!combatHero && !horseHero && !!mountIm;
-  if (mongolHero) ents.push({
+  if (mongolHero || combatHero) ents.push({
     y: Hh.y + 0.5,
     shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
@@ -557,11 +563,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       // 4줄 1칸도 금 갑옷(다른 차림)이라 건너뛴다 — 0 · 3칸 = 손에 마력 불꽃, 2칸 = 지팡이를 든 칸
       const SKILL_COLS = [0, 2, 3, 3];
       const col = row === 4 ? SKILL_COLS[Math.min(3, Math.floor((atk ? atkK : mo.cast) * 4))] : atk ? Math.min(row === 2 ? 2 : 3, atkCol4(atkK)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
+      if (!mongolHero) return;
       const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72); g.restore(); };
       body(); heroGlow(mo, body);
     },
   });
-  const c3e = mongolHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
+  const c3e = mongolHero || combatHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
     y: Hh.y + 0.5,
     shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
@@ -607,7 +614,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       heroGlow(mo, body);
     },
   });
-  const heroE = mongolHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
+  const heroE = mongolHero || combatHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
   const heroIm = heroE ? tdImage(heroE.file) : null;
   if (heroE) ents.push({
     y: Hh.y + 0.5,

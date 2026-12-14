@@ -24,9 +24,13 @@ for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) for (const [ox, oy] of
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = ((Math.floor(r * ch + oy) + y) * W + Math.floor(c * cw + ox) + x) * 3; corner.push([rgb[i], rgb[i + 1], rgb[i + 2]]); }
 const med = (j) => corner.map((p) => p[j]).sort((a, b) => a - b)[corner.length >> 1];
 const BG = [med(0), med(1), med(2)];
+// --key flood 는 칸마다 따로 — 한 장 안에서 바탕색이 칸 줄마다 달라진다(창 시트: 위 두 줄 연보라 · 아래 두 줄 자홍, 2026-12-14)
+const BGC = Array.from({ length: nx * ny }, (_, c) => { if (KEY !== "flood") return BG; const cs = corner.slice(c * 256, c * 256 + 256), m = (j) => cs.map((p) => p[j]).sort((a, b) => a - b)[128]; return [m(0), m(1), m(2)]; });
+const cellAt = (p) => { const x = p % W, y = (p - x) / W; return Math.min(ny - 1, Math.floor(y / ch)) * nx + Math.min(nx - 1, Math.floor(x / cw)); };
+const bgOf = (p) => BGC[cellAt(p)];
 // 바탕 = 가장자리에서 이어진 바탕색 영역(채우기). 몸 안의 바탕과 비슷한 색(초록 거북 등껍질 · 갈색 털)은 외곽선이 막아 남는다.
 //   예전엔 바탕과의 거리만 봐서 초록 · 갈색 탈것이 반투명이 됐다(2026-12-14 탈것 시트)
-const dist = (p) => Math.abs(rgb[p * 3] - BG[0]) + Math.abs(rgb[p * 3 + 1] - BG[1]) + Math.abs(rgb[p * 3 + 2] - BG[2]);
+const dist = (p) => { const B = bgOf(p); return Math.abs(rgb[p * 3] - B[0]) + Math.abs(rgb[p * 3 + 1] - B[1]) + Math.abs(rgb[p * 3 + 2] - B[2]); };
 const TF = KEY === "flood" ? 70 : 46, T1 = KEY === "flood" ? 130 : 110;   // TF 아래면 바탕으로 번진다 · 바탕에 닿은 가장자리는 T1 까지 반투명
 const bgm = new Uint8Array(W * H), q = [];
 for (let x = 0; x < W; x++) for (const y of [0, H - 1]) q.push(y * W + x);
@@ -41,16 +45,15 @@ while (q.length) {
   if (x > 0) q.push(p - 1); if (x < W - 1) q.push(p + 1); if (y > 0) q.push(p - W); if (y < H - 1) q.push(p + W);
 }
 // 바탕의 짙은 채널(자홍 = R · B, 초록 = G)에서 옅은 채널을 뺀 값 — 바탕 = KBG, 바탕이 안 섞인 몸 ≈ 0 이하
-const HI = [0, 1, 2].filter((j) => BG[j] > (Math.max(...BG) + Math.min(...BG)) / 2), LO = [0, 1, 2].filter((j) => !HI.includes(j));
-const keyOf = (r, g, b) => { const v = [r, g, b]; return Math.min(...HI.map((j) => v[j])) - Math.max(...LO.map((j) => v[j])); };
-const KBG = keyOf(BG[0], BG[1], BG[2]);
+const KEYC = BGC.map((B) => { const HI = [0, 1, 2].filter((j) => B[j] > (Math.max(...B) + Math.min(...B)) / 2), LO = [0, 1, 2].filter((j) => !HI.includes(j)); const k = (r, g, b) => { const v = [r, g, b]; return Math.min(...HI.map((j) => v[j])) - Math.max(...LO.map((j) => v[j])); }; return { HI, k, KBG: Math.max(1, k(B[0], B[1], B[2])) }; });
+const keyAt = (p, r, g, b) => KEYC[cellAt(p)].k(r, g, b), kbgAt = (p) => KEYC[cellAt(p)].KBG;
 const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
 // 테두리 번짐 띠 — 바탕에 닿은 점에서 시작해, 바탕색 기운이 남은 점(외곽선과 섞인 짙은 자홍 · 보라로 물든 파란 외곽선)을 4점 깊이까지 따라간다
 // 다리 사이처럼 몸에 갇힌 바탕 — 바탕색에 아주 가까우면(거리 40 이하) · 바탕색 기운이 60% 넘으면(그늘진 자홍) 채우기가 못 닿아도 바탕
-if (KEY === "flood") for (let p = 0; p < W * H; p++) if (!bgm[p] && (dist(p) <= 40 || keyOf(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) > KBG * 0.6)) bgm[p] = 1;
+if (KEY === "flood") for (let p = 0; p < W * H; p++) if (!bgm[p] && (dist(p) <= 40 || keyAt(p, rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) > kbgAt(p) * 0.6)) bgm[p] = 1;
 const near = new Uint8Array(W * H);
 if (KEY === "flood") {
-  const mix = (p) => keyOf(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) / KBG;
+  const mix = (p) => keyAt(p, rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]) / kbgAt(p);
   let cur = [];
   for (let p = 0; p < W * H; p++) {
     if (bgm[p]) continue;
@@ -66,6 +69,9 @@ if (KEY === "flood") {
     }
     cur = nx2;
   }
+  // 바탕에 안 닿은 빛무리(지팡이 끝 빛이 자홍과 섞인 보라 테) — 바탕 기운이 30% 넘으면, 밝은 점(빛)은 15% 넘으면 띠와 같이 바탕을 빼 낸다
+  //   푸른 빛과 섞이면 바탕 기운이 실제보다 작게 재진다(빛 자체가 바탕 반대 색이라)
+  for (let p = 0; p < W * H; p++) if (!bgm[p] && !near[p] && mix(p) > (rgb[p * 3] + rgb[p * 3 + 1] + rgb[p * 3 + 2] > 360 ? 0.15 : 0.3)) near[p] = 1;
 }
 const rgba = Buffer.alloc(W * H * 4);
 for (let p = 0; p < W * H; p++) {
@@ -75,12 +81,12 @@ for (let p = 0; p < W * H; p++) {
   else if (bgm[p]) a = 0;
   else if (near[p]) {
     // 바탕 둘레 2점 — 바탕색이 섞인 몫(바탕의 짙은 채널 - 옅은 채널)으로 알파를 잡고 바탕색을 빼 낸다(자홍 테두리 번짐)
-    const kk = Math.max(0, Math.min(1, keyOf(r, g, b) / KBG));
+    const kk = Math.max(0, Math.min(1, keyAt(p, r, g, b) / kbgAt(p))), BG = bgOf(p);
     a = Math.round((1 - kk) * 255);
     if (a > 0) {
       const t = a / 255, v = [cl((r - (1 - t) * BG[0]) / t), cl((g - (1 - t) * BG[1]) / t), cl((b - (1 - t) * BG[2]) / t)];
       // 남은 바탕 기운 걷기 — 짙은 채널(자홍 = R · B)을 옅은 채널 높이까지 눌러 둔다
-      const sp = keyOf(v[0], v[1], v[2]); if (sp > 0) for (const j of HI) v[j] -= sp;
+      const sp = keyAt(p, v[0], v[1], v[2]); if (sp > 0) for (const j of KEYC[cellAt(p)].HI) v[j] -= sp;
       rgba[p * 4] = v[0]; rgba[p * 4 + 1] = v[1]; rgba[p * 4 + 2] = v[2]; rgba[p * 4 + 3] = a; continue;
     }
   }
