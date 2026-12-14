@@ -45,7 +45,7 @@ while (q.length) {
   if (x > 0) q.push(p - 1); if (x < W - 1) q.push(p + 1); if (y > 0) q.push(p - W); if (y < H - 1) q.push(p + W);
 }
 // 바탕의 짙은 채널(자홍 = R · B, 초록 = G)에서 옅은 채널을 뺀 값 — 바탕 = KBG, 바탕이 안 섞인 몸 ≈ 0 이하
-const KEYC = BGC.map((B) => { const HI = [0, 1, 2].filter((j) => B[j] > (Math.max(...B) + Math.min(...B)) / 2), LO = [0, 1, 2].filter((j) => !HI.includes(j)); const k = (r, g, b) => { const v = [r, g, b]; return Math.min(...HI.map((j) => v[j])) - Math.max(...LO.map((j) => v[j])); }; return { HI, k, KBG: Math.max(1, k(B[0], B[1], B[2])) }; });
+const KEYC = BGC.map((B) => { const HI = [0, 1, 2].filter((j) => B[j] >= Math.max(...B) - (Math.max(...B) - Math.min(...B)) * 0.35), LO = [0, 1, 2].filter((j) => !HI.includes(j)); const k = (r, g, b) => { const v = [r, g, b]; return Math.min(...HI.map((j) => v[j])) - Math.max(...LO.map((j) => v[j])); }; return { HI, k, KBG: Math.max(1, k(B[0], B[1], B[2])) }; });
 const keyAt = (p, r, g, b) => KEYC[cellAt(p)].k(r, g, b), kbgAt = (p) => KEYC[cellAt(p)].KBG;
 const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
 // 테두리 번짐 띠 — 바탕에 닿은 점에서 시작해, 바탕색 기운이 남은 점(외곽선과 섞인 짙은 자홍 · 보라로 물든 파란 외곽선)을 4점 깊이까지 따라간다
