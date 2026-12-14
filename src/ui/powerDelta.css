@@ -45,3 +45,6 @@ body:has(.reward-pop) .titans-layer .battle-alert.goal { visibility: hidden; }
 /* 대장 실패 · 첫 구매 같은 순간 제안 카드는 몇 분 떠 있다 — 자동 사냥 줄 · 전투력 · 다음 목표 줄이 그 위로 엇갈려 그려졌다(12-09). 카드를 맨 위로, 보상 팝업은 카드 아래로 */
 .titans-field .moment-offer { z-index: 24; }
 body:has(.titans-field .moment-offer) .reward-pop { top: calc(30% + env(safe-area-inset-top)); }
+/* 모험 · 캐릭터 같은 관리 화면이 열려 있으면 탭 안내(동료 소환 · 무기 훈련)가 화면 가운데 카드 제목을 덮었다(2026-12-14 사용자 캡처 두 장) — 그 안내가 가리키는 화면이 아닐 때는 숨긴다. 사냥터로 돌아오면 다시 뜬다 */
+.titans-layer.is-management-page:not(.page-heroes) .coach-bubble.coach-heroes,
+.titans-layer.is-management-page:not(.page-sword) .coach-bubble.coach-sword { display: none; }

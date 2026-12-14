@@ -13,6 +13,7 @@
 import type { CharacterSkinId } from "./anim";
 import type { TitanSkillId } from "./model";
 import { CHARACTER_PASSIVE } from "../economy/productCatalog";
+import { skinTable } from "../skin/skinPack";
 
 export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg";
 export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
@@ -33,7 +34,8 @@ export type UniqueSkill = {
 };
 export type CharacterKit = { passive: CharacterPassive; skill: UniqueSkill };
 
-export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = {
+// 스킬 이름은 팩 이름표(texts)로 바꿔 부른다 — 캐릭터 이름(anim.ts CHARACTER_LABEL)과 같이(2026-12-14 초원 전사 팩)
+export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
   default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 15, look: "strike", mult: 20 } },
   obsidian: { passive: { idle: "rate" }, skill: { name: "흑요 연참", cooldownSec: 18, look: "voidFinish", mult: 26 } },
   dawn: { passive: { idle: "cap" }, skill: { name: "여명의 축복", cooldownSec: 24, look: "thunderLink", war: 1.25, warSec: 8 } },
@@ -46,7 +48,7 @@ export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = {
   azure: { passive: { stat: "bossTime", value: 2 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
   rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", war: 1.2, warSec: 6, heal: 0.15 } },
   jade: { passive: { stat: "tapDmg", value: 0.04 }, skill: { name: "비취 관통", cooldownSec: 18, look: "crit", mult: 28 } },
-};
+});
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
 export const characterKit = (id: string): CharacterKit => CHARACTER_KIT[id as CharacterSkinId] ?? CHARACTER_KIT.default;

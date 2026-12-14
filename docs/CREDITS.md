@@ -11,6 +11,8 @@
 | 사냥터 스킬 아이콘 20 (`icons/titans-*.png`) | `skills.webp` · `skills2.webp` | `scripts/retro/icons-nb.mjs` — 42점 · 팔레트 · 외곽선(icon-style) |
 | 재화 아이콘 5 (금화 · 은화 · 보석 · 강화석 · 원정 인장) | `currency.webp` | 같은 모듈 — 32점 |
 | 위에서 보는 사냥터 지역 배경 5 (`topdown/bg/*.png`) | `bg-<지역>.webp` | `scripts/retro/topdown-world.mjs` — 폭 412점 · 64색 |
+| 초원 전사 캐릭터 11종 (2026-12-14, 나노바나나 2 (Google Gemini)) — 위 보기 `chars3/khan-<id>.png` · 옆 보기 `hero/*-<id>.webp` | `heroes-steppe-1~3.webp` → `khan/<id>/` | `scripts/retro/chars-khan.mjs` · `scripts/retro/hero-steppe.mjs` — 무기는 칸 무기 넷을 손에 쥐여 그린다 |
+| 몬스터 · 대장 원화 (2026-12-14, 나노바나나 2 (Google Gemini)) | `creatures-steppe-3.webp` · `-4.webp` | `scripts/retro/vendor-monsters.mjs` OWN · `own-rebake.mjs` |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 
