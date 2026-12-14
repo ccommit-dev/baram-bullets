@@ -7,11 +7,11 @@ window.RF_SCENE = (() => {
   const GAIN = '결정 +26 · 출발 골드 719';
   const NEED = (stage) => (stage <= 14 ? 1 : stage <= 24 ? 1.5 : 2);   // 층을 넘는 데 드는 탭 — 윗층일수록 많다
   const AREAS = [
-    { to: 5, name: '', bg: 'bg:meadow', kinds: [['slime', 0.72], ['goblin', 0.72]] },
-    { to: 10, name: '', bg: 'bg:forest', kinds: [['goblin', 0.72], ['wolf', 0.74]] },
-    { to: 15, name: '', bg: 'bg:ruins', kinds: [['wolf', 0.74]] },
-    { to: 23, name: '', bg: 'bg:volcano', kinds: [['dragon', 0.5]] },
-    { to: 9999, name: '', bg: 'bg:abyss', kinds: [['dragon', 0.5], ['wolf', 0.74]] },
+    { to: 5, name: '', bg: 'bg:meadow', kinds: [['sf-mushy', 0.72], ['goblin-shaman', 0.72]] },
+    { to: 10, name: '', bg: 'bg:forest', kinds: [['goblin-shaman', 0.72], ['shadow-wolf-clean', 0.74]] },
+    { to: 15, name: '', bg: 'bg:ruins', kinds: [['shadow-wolf-clean', 0.74]] },
+    { to: 23, name: '', bg: 'bg:volcano', kinds: [['frost-wolf', 0.5]] },
+    { to: 9999, name: '', bg: 'bg:abyss', kinds: [['frost-wolf', 0.5], ['shadow-wolf-clean', 0.74]] },
   ];
   const areaOf = (stage) => AREAS.find((a) => stage <= a.to);
   let K;

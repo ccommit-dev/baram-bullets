@@ -1,17 +1,17 @@
 /* 릴스 · 펫 — 같은 몬스터 1,000마리를 잡으면 그 몬스터의 아기가 부화한다(titans/pets PET_HATCH_KILLS · 도감 처치 수). 사냥터처럼 땅 위로 몬스터들이 오른쪽에서 걸어 들어온다(줄 셋 깊이).
  * 알을 고르고 그 종만 잡는다. 한 마리 = 100마리로 압축. 다른 종은 잡아도 고른 알의 수가 오르지 않을 뿐이라 시간 손해, 지나가면 사라진다. 제한 시간 안에 1,000 을 못 채우면 진다.
- * 알 카드 · 도장 값은 PET_DEFS 의 desc · Lv.1(슬라임 사냥 골드 증가 +5% · 고블린 방치 조각 드랍 가속 +25% · 늑대 보스 제한시간 연장 +3초) · Lv.10 은 petEffect 계산.
+ * 알 카드 · 도장 값은 PET_DEFS 의 desc · Lv.1(사냥 골드 증가 +5% · 방치 조각 드랍 가속 +25% · 보스 제한시간 연장 +3초). 알을 주는 몬스터와 아기 그림은 초원 짐승 · 시안 펫(매 · 텡그리 정령 · 아기 늑대) · Lv.10 은 petEffect 계산.
  * 부화한 아기는 주인공 곁에 서서 가끔 같이 공격한다(사냥 돕기 PET_ATTACK_SEC 2.6초 · petAttackMul Lv.1 ×0.80) — 끝나기 전에 그 모습을 잠깐 보여 준다.
  * 숏츠 과장(사용자 2026-11-05): 잡힌 몬스터가 날아가고, 금이 갈수록 카메라가 당겨지다 깨질 때 빛 폭발, 튀어나온 아기가 몬스터들을 날린다. 플레이 중 줌은 1.11 아래로 짧게 — 몬스터 누르는 자리가 크게 어긋나지 않는다 */
 window.RF_SCENE = (() => {
   const T = 16, NEED = 1000, STEP = 100, GAP = 0.34, HP = 4, SPEED = 110, ENTER_X = 410, EXIT_X = 118;
   const EGGS = [
-    { mole: 'slime', pet: 'pet-slime', label: '새싹 슬라임', baby: '등불 해파리', shell: '#e4f9cf', spot: '#7ccf6b', col: '#4ade80', desc: ['사냥 골드', '증가'], val: '+5%', title: '사냥 골드 +5%', lv10: '사냥 골드 +14%', stamp: '골드 +5%!', full: '사냥 골드 증가' },
-    { mole: 'goblin', pet: 'pet-goblin', label: '등불 고블린', baby: '버섯 고슴도치', shell: '#eadff6', spot: '#9b6fc4', col: '#c084fc', desc: ['방치 조각', '드랍 가속'], val: '+25%', title: '방치 조각 +25%', lv10: '방치 조각 +70%', stamp: '조각 +25%!', full: '방치 조각 드랍 가속' },
-    { mole: 'wolf', pet: 'pet-wolf', label: '짐승', baby: '방울 코기', shell: '#f7ecc4', spot: '#c9a24a', col: '#fbbf24', desc: ['보스 제한시간', '연장'], val: '+3초', title: '보스 시간 +3초', lv10: '보스 시간 +7.5초', stamp: '보스 +3초!', full: '보스 제한시간 연장' },
+    { mole: 'sf-eyeplant', pet: 'pet-falcon', label: '아기 수리', baby: '초원의 매', shell: '#e4f9cf', spot: '#7ccf6b', col: '#4ade80', desc: ['사냥 골드', '증가'], val: '+5%', title: '사냥 골드 +5%', lv10: '사냥 골드 +14%', stamp: '골드 +5%!', full: '사냥 골드 증가' },
+    { mole: 'goblin-shaman', pet: 'pet-tengri', label: '풀뭉치 정령', baby: '텡그리 정령', shell: '#eadff6', spot: '#9b6fc4', col: '#c084fc', desc: ['방치 조각', '드랍 가속'], val: '+25%', title: '방치 조각 +25%', lv10: '방치 조각 +70%', stamp: '조각 +25%!', full: '방치 조각 드랍 가속' },
+    { mole: 'shadow-wolf-clean', pet: 'pet-wolf-pup', label: '그림자 늑대', baby: '아기 늑대', shell: '#f7ecc4', spot: '#c9a24a', col: '#fbbf24', desc: ['보스 제한시간', '연장'], val: '+3초', title: '보스 시간 +3초', lv10: '보스 시간 +7.5초', stamp: '보스 +3초!', full: '보스 제한시간 연장' },
   ];
   const LANES = [{ y: 388, s: 0.62 }, { y: 422, s: 0.72 }, { y: 456, s: 0.82 }];   // 모두 땅 위 — 위 줄이 공중에 떠 보였다
-  const W = { slime: 117, goblin: 144, wolf: 97 };
+  const W = { 'sf-eyeplant': 120, 'goblin-shaman': 150, 'shadow-wolf-clean': 170 };   // 몸 폭(130 키 기준) — 누르기 판정
   const eggRect = (i) => ({ x: 10 + i * 116, y: 112, w: 108, h: 190 });
   let K;
   const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);

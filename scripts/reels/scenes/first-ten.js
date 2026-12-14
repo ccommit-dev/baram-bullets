@@ -1,11 +1,11 @@
-/* 릴스 4 · 첫 10연 전설 확정 — 소환 단추 → 손가락으로 쓸면 지나간 카드가 뒤집힌다 → 아홉 장이 열리면 남은 한 장이 빛난다 → 문질러(또는 여러 번 탭) 게이지를 채우면 전설 아리.
+/* 릴스 4 · 첫 10연 전설 확정 — 소환 단추 → 손가락으로 쓸면 지나간 카드가 뒤집힌다 → 아홉 장이 열리면 남은 한 장이 빛난다 → 문질러(또는 여러 번 탭) 게이지를 채우면 전설 지룡 기사.
  * 어느 카드를 남겨도 그 카드가 전설이다(titans/gacha.ts pullTen firstTen · 마지막 뽑기에서 전설 확정, FIRST_TEN_SSR). 질 수 없는 편 — 6초 손을 안 대면 짧은 연출로 끝까지 간다 */
 window.RF_SCENE = (() => {
-  // titans/allies.ts · allyRoster.ts 등급 — N 일반 · R 희귀 · SR 영웅 · SSR 전설. N 은 릴스 그림 묶음에 그림이 없어 무기 표시만 그린다
-  const TOTO = ['toto', 'N', '견습 토토'], KIKI = ['kiki', 'N', '새총 키키'], MOMO = ['momo', 'N', '약초꾼 모모'], BOBO = ['bobo', 'N', '나무꾼 보보'];
-  const MIA = ['mia', 'R', '스카우트 미아'], LEON = ['leon', 'R', '궁수 레온'], SERA = ['sera', 'SR', '마법사 세라'], GAREN = ['garen', 'SR', '기사 가렌'];
-  const ARI = ['ari', 'SSR', '용기사 아리'];
-  const ORDER = [TOTO, MIA, KIKI, LEON, MOMO, MIA, SERA, BOBO, LEON];   // 뒤집는 순서대로 나온다 — 뽑기 Lv1 확률(N 50 · R 35 · SR 12.68, titans/summonLevel.ts)에 가깝게 N 4 · R 4 · SR 1
+  // 등급은 titans/allies.ts · allyRoster.ts 그대로(N 일반 · R 희귀 · SR 영웅 · SSR 전설). 동료 그림 · 이름은 초원전사 시안 26 · 27 — 게임 뽑기 동료는 아직 옛 도트라 릴스가 먼저 바꿨다
+  const PUP = ['wolf-pup', 'N', '아기 늑대'], FALCON = ['falcon', 'N', '초원의 매'], ARCHER = ['young-archer', 'R', '소년 사수'], CLOUD = ['tengri-cloud', 'R', '텡그리 정령'];
+  const ORB = ['tengri-orb', 'SR', '텡그리 빛'], HAWK = ['falcon-fly', 'SR', '하늘 매'];
+  const ARI = ['earth-dragon-knight', 'SSR', '지룡 기사'];
+  const ORDER = [PUP, ARCHER, FALCON, CLOUD, PUP, ARCHER, ORB, FALCON, CLOUD];   // 뒤집는 순서대로 나온다 — 뽑기 Lv1 확률(N 50 · R 35 · SR 12.68, titans/summonLevel.ts)에 가깝게 N 4 · R 4 · SR 1
   const RC = { N: '#cbd5e1', R: '#7dd3fc', SR: '#c4b5fd', SSR: '#fcd34d' };   // summonLevel.ts TIER_COLOR
   const BTN = { x: 60, y: 482, w: 240, h: 62 };
   const SUM = 1.1, IDLE_END = 6, RUB_PX = 1100, RUB_TAP = 0.08, CHARGE = 0.7;
@@ -33,10 +33,10 @@ window.RF_SCENE = (() => {
     K.ssr = K.last; const c = K.cards[K.ssr], r = cardRect(K.ssr);
     c.r = ARI; c.open = true; c.ft = 0; K.opened = 10; K.rT = 0;
     G.sfx('legend'); G.caption('첫 10연은 전설 1명 확정!');
-    if (quick) { G.pop('전설 SSR · 첫 10연 확정', '용기사 아리', '', 'gold', 1.3); G.finish(1.3); return; }
+    if (quick) { G.pop('전설 SSR · 첫 10연 확정', '지룡 기사', '', 'gold', 1.3); G.finish(1.3); return; }
     G.flash('#fff', 0.38); G.impact(3, 180, 400); G.burst(r.x + r.w / 2, r.y + r.h / 2, '#e4b657', 80, 360); G.climax(); G.zoom(1.22, 180, 460, 1.2); G.coinRain(2.4); G.vignette('#e4b657', 1); G.speed(1.6);
     for (let i = 0; i < 6; i++) G.after(i * 0.13, () => { G.ring(180, 300 + i * 40, i % 2 ? '#fff' : '#e4b657', 150 + i * 36, 0.45); G.burst(180, 420, '#fff3a0', 20, 280); G.kick((Math.random() - 0.5) * 8, 5); });
-    G.pop('전설 SSR · 첫 10연 확정', '용기사 아리', '이번 판의 전설 · 새 동료 합류', 'gold', 3.8); G.finish(4);
+    G.pop('전설 SSR · 첫 10연 확정', '지룡 기사', '이번 판의 전설 · 새 동료 합류', 'gold', 3.8); G.finish(4);
   }
   function rub(G, amt) {
     if (K.charge > 0 || K.ssr >= 0) return;
@@ -139,7 +139,7 @@ window.RF_SCENE = (() => {
         const b = 1 + Math.sin(G.t * 4) * 0.04;
         G.text('동료 뽑기', 180, 110, { size: 26, color: '#fff', stroke: '#2a1640', sw: 6 });
         ctx.save(); ctx.translate(180, 290); ctx.scale(b, b);
-        [LEON, SERA, GAREN].forEach((c, i) => KIT.unit(G, { id: c[0], x: (i - 1) * 90, y: 60, s: 0.9, mode: 'idle', mt: 0, phase: i * 0.3 }, G.t));
+        [ARCHER, ORB, HAWK].forEach((c, i) => KIT.unit(G, { id: c[0], x: (i - 1) * 90, y: 60, s: 0.9, mode: 'idle', mt: 0, phase: i * 0.3 }, G.t));
         ctx.restore();
         ctx.save(); ctx.translate(180, BTN.y + 31); ctx.scale(b, b);
         G.rr(-120, -31, 240, 62, 18, '#e4b657', '#1b294c', 4);
@@ -209,8 +209,8 @@ window.RF_SCENE = (() => {
         const w = 20 + Math.min(1, K.rT / 0.22) * 140 + Math.sin(G.t * 16) * 9, beam = ctx.createLinearGradient(bx - w, 0, bx + w, 0);
         beam.addColorStop(0, 'rgba(255,214,90,0)'); beam.addColorStop(0.5, 'rgba(255,240,170,.92)'); beam.addColorStop(1, 'rgba(255,214,90,0)');
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = beam; ctx.fillRect(bx - w, 0, w * 2, 640); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(bx - w * 0.1, 0, w * 0.2, 640); ctx.restore();
-        // 아리 — 크게 쾅 내려앉는다
-        KIT.unit(G, { id: 'ari', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#e4b657' }, G.t);
+        // 지룡 기사 — 크게 쾅 내려앉는다
+        KIT.unit(G, { id: 'earth-dragon-knight', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#e4b657' }, G.t);
       }
     },
     debug: () => ({ summoned: K.summoned, opened: K.opened, last: K.last, rub: +K.rub.toFixed(2), ssr: K.ssr, quick: K.quick }),

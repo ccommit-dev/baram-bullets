@@ -10,9 +10,9 @@ window.RF_SCENE = (() => {
 
   function spawnRow(G) {
     const rush = K.rows >= 6;
-    for (let i = 0; i < 3; i++) if (rush || (K.rows + i) % 3 !== 2) K.mons.push({ id: (K.rows + i) % 2 ? 'goblin' : 'slime', lane: i, x: LANE_X[i] + (Math.random() * 16 - 8), y: 60 - Math.random() * 30, hp: rush ? 3 : 2, sp: rush ? 62 : 48, s: 0.55, mode: 'idle', mt: 0, phase: Math.random() });
+    for (let i = 0; i < 3; i++) if (rush || (K.rows + i) % 3 !== 2) K.mons.push({ id: (K.rows + i) % 2 ? 'shadow-wolf-clean' : 'sf-mushy', lane: i, x: LANE_X[i] + (Math.random() * 16 - 8), y: 60 - Math.random() * 30, hp: rush ? 3 : 2, sp: rush ? 62 : 48, s: 0.55, mode: 'idle', mt: 0, phase: Math.random() });
     // 떼 — 약한 작은 몬스터가 같이 몰려온다. 새어도 조금만 깎이고, 운석 한 방에 쓸린다
-    for (let i = 0, n = rush ? 5 : 3; i < n; i++) { const lane = Math.floor(Math.random() * 3); K.mons.push({ id: Math.random() < 0.5 ? 'slime' : 'goblin', lane, x: LANE_X[lane] + (Math.random() * 70 - 35), y: 60 - Math.random() * 60, hp: 1, sp: rush ? 72 : 58, s: 0.4, small: true, mode: 'idle', mt: 0, phase: Math.random() }); }
+    for (let i = 0, n = rush ? 5 : 3; i < n; i++) { const lane = Math.floor(Math.random() * 3); K.mons.push({ id: Math.random() < 0.5 ? 'sf-mushy' : 'shadow-wolf-clean', lane, x: LANE_X[lane] + (Math.random() * 70 - 35), y: 60 - Math.random() * 60, hp: 1, sp: rush ? 72 : 58, s: 0.4, small: true, mode: 'idle', mt: 0, phase: Math.random() }); }
     K.rows += 1;
   }
   function pick(G, i) {

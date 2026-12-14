@@ -1,15 +1,15 @@
 /* 릴스 · 성문 방어 1 — 끌어서 주인공을 옮겨 세 줄로 내려오는 몬스터를 막는다. 활은 자동, 선 자리에서 위로만 쏜다. 성문이 0% 면 진다(game/world.ts 패배 = 방어막 붕괴 · 유일한 생명).
- * 1장 무대(bg:dam1)의 대장은 호박 기사(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
+ * 1장 무대(bg:dam1)의 대장은 게르 골렘(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean — 릴스는 초원 그림 게르 골렘(시안 30)). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
  * 깨면 원정 인장 = 대장 +2(arrows.ts) · 상자 +1 · 방어막 90% 이상 +2(world.ts). 웨이브 수와 칸당 깎이는 양만 릴스 길이에 맞췄다(양은 숫자로 보이지 않는다) */
 window.RF_SCENE = (() => {
   const { LANE_X, GATE_Y, depth } = KIT;
   const L = 0, C = 1, R = 2;
   // [그림, 줄, 나오는 초] — 가운데에 서 있기만 하면 좌우가 다 샌다
   const WAVES = [
-    [['slime', L, 0], ['goblin', R, 0.5], ['slime', L, 1]],
-    [['goblin', L, 0], ['slime', R, 0], ['goblin', C, 0.9], ['slime', R, 0.9], ['goblin', L, 1.8], ['slime', C, 1.8]],
-    [['slime', L, 0], ['goblin', C, 0], ['slime', R, 0], ['goblin', L, 0.9], ['slime', R, 0.9], ['goblin', C, 1.8], ['slime', R, 1.8]],
-    [['moss-golem-clean', C, 0], ['goblin', L, 2.5]],
+    [['sf-mushy', L, 0], ['goblin-shaman', R, 0.5], ['sf-mushy', L, 1]],
+    [['goblin-shaman', L, 0], ['sf-mushy', R, 0], ['goblin-shaman', C, 0.9], ['sf-mushy', R, 0.9], ['goblin-shaman', L, 1.8], ['sf-mushy', C, 1.8]],
+    [['sf-mushy', L, 0], ['goblin-shaman', C, 0], ['sf-mushy', R, 0], ['goblin-shaman', L, 0.9], ['sf-mushy', R, 0.9], ['goblin-shaman', C, 1.8], ['sf-mushy', R, 1.8]],
+    [['ger-golem', C, 0], ['goblin-shaman', L, 2.5]],
     // 후반 떼 — 약한 작은 몬스터. 줄마다 뒤섞여 몰려오고, 새어도 조금만 깎인다 (SWARM[웨이브] = 마리)
   ];
   const SWARM = [0, 3, 8, 0], BOSS_SWARM_EVERY = 1.3, SWARM_LEAK = 1;
@@ -27,11 +27,11 @@ window.RF_SCENE = (() => {
   function startWave(G, w) {
     K.wave = w; K.wt = -0.3;
     K.queue = WAVES[w].map(([id, lane, at]) => ({ id, lane, at }));
-    for (let i = 0; i < SWARM[w]; i++) K.queue.push({ id: i % 2 ? 'slime' : 'goblin', lane: Math.floor(Math.random() * 3), at: 0.15 + i * 0.26, small: true });
+    for (let i = 0; i < SWARM[w]; i++) K.queue.push({ id: i % 2 ? 'sf-mushy' : 'goblin-shaman', lane: Math.floor(Math.random() * 3), at: 0.15 + i * 0.26, small: true });
     if (w === 0) return;
     G.stamp(w === 3 ? 'BOSS!!' : `WAVE ${w + 1}`, w === 3 ? '#ff6b6b' : '#fff', 200, 0.9);
     G.caption(w === 3 ? '대장 등장! 따라가며 맞혀요' : `WAVE ${w + 1}/3 — 끌어서 줄을 맞춰요`);
-    if (w === 3) { G.pop('3웨이브를 막았다', '대장 · 호박 기사', '깎으면 옆으로 튄다', 'pink', 1.4); G.zoom(1.16, 180, 130, 0.5); G.shake(12, 0.5); G.vignette('#ef4444', 0.7); G.speed(0.6); }
+    if (w === 3) { G.pop('3웨이브를 막았다', '대장 · 게르 골렘', '깎으면 옆으로 튄다', 'pink', 1.4); G.zoom(1.16, 180, 130, 0.5); G.shake(12, 0.5); G.vignette('#ef4444', 0.7); G.speed(0.6); }
   }
   function move(G, x) {
     K.hero.x = Math.max(44, Math.min(316, x));
@@ -45,7 +45,7 @@ window.RF_SCENE = (() => {
     K.cleared += 1; K.mons = []; K.shots = [];
     G.climax(); G.sfx('win'); G.flash('#fff3a0', 0.3); G.impact(3, bx, by); G.zoom(1.42, bx, by, 1.15); G.rays(bx, by, 2.8); G.coinRain(2.8); G.vignette('#ff8a1f', 1); G.burst(bx, by, '#e4b657', 70, 340); G.burst(bx, by, '#ff8a1f', 50, 260); G.coins(bx, by + 10, 30);
     for (let i = 0; i < 9; i++) G.after(i * 0.1, () => { const x = bx + (Math.random() - 0.5) * 150, y = by + (Math.random() - 0.5) * 130; G.burst(x, y, i % 2 ? '#e4b657' : '#ff8a1f', 26, 260); G.ring(x, y, i % 2 ? '#fff' : '#e4b657', 110, 0.34); G.kick((Math.random() - 0.5) * 10, 6); G.sfx('hit'); });
-    G.after(0.6, () => G.pop('대장 · 호박 기사 처치', '초원 수비전 승리!', `원정 인장 +${seals}`, 'gold', 2.2));   // 폭발을 먼저 보여 준다
+    G.after(0.6, () => G.pop('대장 · 게르 골렘 처치', '초원 수비전 승리!', `원정 인장 +${seals}`, 'gold', 2.2));   // 폭발을 먼저 보여 준다
     G.caption(`성문 ${Math.round(K.gate)}% 로 지켜냄`); G.finish(2.8);
   }
   return {
@@ -73,11 +73,11 @@ window.RF_SCENE = (() => {
       // 소환
       K.wt += dt;
       for (const q of K.queue) if (!q.out && K.wt >= q.at) {
-        q.out = true; const boss = q.id === 'moss-golem-clean';
+        q.out = true; const boss = q.id === 'ger-golem';
         K.mons.push({ id: q.id, lane: q.lane, x: LANE_X[q.lane] + (boss ? 0 : q.small ? Math.random() * 40 - 20 : Math.random() * 12 - 6), y: boss ? BOSS_TOP : TOP, hp: boss ? BOSS_HP : q.small ? 1 : 3, max: boss ? BOSS_HP : q.small ? 1 : 3, sp: boss ? BOSS_SP : SPEED[K.wave] + (q.small ? 8 : 0), boss, small: !!q.small, cut: 0, mode: 'idle', mt: 0, s: 1, phase: Math.random() });
       }
       // 대장전에도 떼가 계속 온다
-      if (K.wave === 3) { K.swarmT += dt; if (K.swarmT >= BOSS_SWARM_EVERY) { K.swarmT = 0; for (let i = 0; i < 2; i++) { const lane = Math.floor(Math.random() * 3); K.mons.push({ id: i ? 'slime' : 'goblin', lane, x: LANE_X[lane] + Math.random() * 40 - 20, y: TOP, hp: 1, max: 1, sp: 86, boss: false, small: true, cut: 0, mode: 'idle', mt: 0, s: 1, phase: Math.random() }); } } }
+      if (K.wave === 3) { K.swarmT += dt; if (K.swarmT >= BOSS_SWARM_EVERY) { K.swarmT = 0; for (let i = 0; i < 2; i++) { const lane = Math.floor(Math.random() * 3); K.mons.push({ id: i ? 'sf-mushy' : 'goblin-shaman', lane, x: LANE_X[lane] + Math.random() * 40 - 20, y: TOP, hp: 1, max: 1, sp: 86, boss: false, small: true, cut: 0, mode: 'idle', mt: 0, s: 1, phase: Math.random() }); } } }
       // 몬스터 이동 · 성문 충돌
       for (const m of K.mons) {
         if (m.boss) {
@@ -145,7 +145,7 @@ window.RF_SCENE = (() => {
       for (let i = 0; i < 3; i++) { ctx.fillStyle = Math.abs(LANE_X[i] - K.hero.x) < 34 ? 'rgba(255,210,63,.12)' : 'rgba(255,255,255,.03)'; ctx.fillRect(LANE_X[i] - 46, 90, 92, GATE_Y - 90); }
       for (const m of [...K.mons].sort((a, b) => a.y - b.y)) {
         KIT.unit(G, m, G.t);
-        if (m.boss) { const by = Math.max(78, m.y - 206 * m.s); G.bar(m.x - 52, by, 104, 18, m.hp / m.max, '#ef4444'); G.text('호박 기사', m.x, by + 9, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 }); }
+        if (m.boss) { const by = Math.max(78, m.y - 206 * m.s); G.bar(m.x - 52, by, 104, 18, m.hp / m.max, '#ef4444'); G.text('게르 골렘', m.x, by + 9, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 }); }
       }
       for (const o of K.orbs) { const g = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 16); g.addColorStop(0, '#f5d0fe'); g.addColorStop(0.5, 'rgba(192,132,252,.85)'); g.addColorStop(1, 'rgba(192,132,252,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, 16, 0, Math.PI * 2); ctx.fill(); }
       // 쓰러지는 대장 — 하얗게 부풀다 터진다

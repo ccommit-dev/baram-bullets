@@ -32,7 +32,7 @@ window.RF_SCENE = (() => {
     G.coins(CX + Math.cos(tip) * (R - 24), CY + Math.sin(tip) * (R - 24), 1 + Math.floor(much * 4));
     // 한 시간마다 시계가 울린다 — 시계를 중심으로 당겨 돌리는 손이 어긋나지 않는다
     if (step % 2 === 0) { G.ring(CX, CY, '#e4b657', R + 30 + much * 50, 0.34); G.zoom(1.03 + much * 0.05, CX, CY, 0.12); G.vignette('#e4b657', 0.1 + much * 0.35); }
-    if (step % 4 === 0) { G.burst(K.mob.x, K.mob.y - 40, '#fde68a', 14, 160); K.mob.id = K.mob.id === 'slime' ? 'goblin' : 'slime'; K.mob.flash = 0.8; }
+    if (step % 4 === 0) { G.burst(K.mob.x, K.mob.y - 40, '#fde68a', 14, 160); K.mob.id = K.mob.id === 'sf-mushy' ? 'goblin-shaman' : 'sf-mushy'; K.mob.flash = 0.8; }
   }
   return {
     id: 'idle-wake',
@@ -43,8 +43,8 @@ window.RF_SCENE = (() => {
     endLines: ['꺼 둬도 칸의 원정대는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
     init() {
       K = { fall: 0, heap: 0, mode: 'wind', cap: BASE_H, h: 0, target: 0, ang: null, mul: 1, ct: 0, mt: 0, zz: 0, step: 0, chosen: false, capped: false, quit: false, botA: 0, wob: 0,
-        hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
-        mob: { id: 'slime', x: 300, y: 452, s: 0.68, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'young-archer', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'wolf-pup', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
+        mob: { id: 'sf-mushy', x: 300, y: 452, s: 0.68, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
       if (G.phase !== 'play') return true;

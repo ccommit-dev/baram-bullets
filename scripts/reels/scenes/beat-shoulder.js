@@ -1,5 +1,5 @@
 /* 릴스 · 전장의 북 2 — 16비트 장 대장: 곡을 고르고 빠른 동시 노트를 넘기면 상자에서 용린 견갑(BeatGame.tsx 최초 클리어 확정 획득 · 다시 깨면 조각). 자동 없음.
- * 곡은 beat/tracks.ts Plasma Gun(160 BPM · 16비트 · hard, 사다리 열네 번째 = 용린 견갑 묶음의 장 대장), 대장 그림은 flame-wyvern-clean(BeatGame stageNo ≥ 7).
+ * 곡은 beat/tracks.ts Plasma Gun(160 BPM · 16비트 · hard, 사다리 열네 번째 = 용린 견갑 묶음의 장 대장), 대장 그림은 초원 그림 심연의 눈(abyss-titan, 시안 30). 곡 이름(Plasma Gun)은 초원 콘셉트와 어긋나 화면엔 '장 대장 곡'으로만 쓴다.
  * 체력은 beat/world.ts 그대로 — hard 6칸 · 놓치면 1칸(0.45초 무적) · PERFECT 네 개마다 1칸 회복, 0칸이면 진다. 대장을 쓰러뜨리거나 곡 끝까지 살아남으면 클리어. 피해 = 줄 [14, 7, 6, 25] + 콤보 × 0.8(applyRaidReward) · 대장 체력만 릴스 길이에 맞췄다 */
 window.RF_SCENE = (() => {
   const CHART = [
@@ -52,8 +52,8 @@ window.RF_SCENE = (() => {
     endLines: ['전장의 북 보상 = 견갑', '정찰 · 그림자 · 오우거 · 용린 견갑'],
     init(G) {
       K = { pulse: 0, dead: 0, blast: null, sparkT: 0, mode: 'select', selT: 0, rt: 0, chest: 0, hp: HP_MAX, inv: 0, heal: 0, hits: 0, enemy: ENEMY, rank: 'S', chosen: false, opened: false, revealed: false, lostHeart: 0,
-        hero: { id: 'hero', x: 120, y: 236, s: 0.62, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 64, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.4 },
-        boss: { id: 'flame-wyvern-clean', x: 280, y: 246, s: 0.54, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 120, y: 236, s: 0.62, mode: 'idle', mt: 0 }, leon: { id: 'young-archer', x: 64, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.4 },
+        boss: { id: 'abyss-titan', x: 280, y: 246, s: 0.54, mode: 'idle', mt: 0 } };
       B = KIT.beat({ chart: CHART, bpm: 160, speed: 360, feverAt: 99999,
         onHit: (lane, j) => {
           KIT.attack(lane % 2 ? K.leon : K.hero, 0.3); KIT.hit(K.boss); K.hits += 1;
@@ -126,8 +126,8 @@ window.RF_SCENE = (() => {
         G.text('전장의 북 · 장 대장', 180, 92, { size: 18, color: '#c4b5fd' });
         G.text('16비트', 180, 128, { size: 36, color: '#fff', stroke: '#2a1640', sw: 6 });
         const b = 1 + Math.sin(G.t * 3) * 0.03;
-        ctx.save(); ctx.translate(180, 262); ctx.scale(b * 1.6, b * 1.6); G.sprite('cover:plasma-gun', 0, 48); ctx.restore();
-        G.text('Plasma Gun · 160 BPM · HARD', 180, 358, { size: 15, color: '#c8d3ee' });
+        ctx.save(); ctx.translate(180, 262); ctx.scale(b * 1.6, b * 1.6); G.sprite('abyss-titan:idle:0', 0, 48, { s: 0.42 }); ctx.restore();
+        G.text('장 대장 곡 · 160 BPM · HARD', 180, 358, { size: 15, color: '#c8d3ee' });
         G.rr(70, 382, 220, 36, 12, 'rgba(255,255,255,.06)', 'rgba(255,255,255,.2)', 2);
         G.sprite('gear:shoulder-dragon', 94, 414, { s: 0.3 }); G.text('클리어 보상 · 용린 견갑', 196, 400, { size: 14, color: '#e4b657' });
         const p = 1 + Math.sin(G.t * 5) * 0.04;
@@ -153,7 +153,7 @@ window.RF_SCENE = (() => {
         if (K.pulse > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,210,63,${K.pulse * 0.34})`; ctx.fillRect(0, 256, 360, 236); ctx.restore(); }
         if (jt > 0) G.text(B.judge, 180, 326, { size: (30 + heat * 22) * (0.85 + jt * 0.55), color: B.judge === 'PERFECT' ? '#e4b657' : B.judge === 'GOOD' ? '#86efac' : '#fca5a5', stroke: '#0e1730', sw: 6 + heat * 3, alpha: Math.min(1, jt * 3) });
         if (combo >= 2) G.text(`${combo} COMBO`, 180, 380, { size: 22 + heat * 20, color: heat > 0.5 ? '#e4b657' : '#fff', stroke: '#0e1730', sw: 5 + heat * 3 });
-        G.text('Plasma Gun · 160 BPM · 16비트', 12, 274, { size: 13, color: '#c4b5fd', align: 'left' });
+        G.text('장 대장 곡 · 160 BPM · 16비트', 12, 274, { size: 13, color: '#c4b5fd', align: 'left' });
         return;
       }
       // 결과 · 상자

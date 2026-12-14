@@ -1,27 +1,26 @@
 /* 릴스 · 탈것 — 걸어서 사냥하던 주인공이 보석을 모아 밤색 말에 올라탄다. 전장 어디든 누르면 공격(릴스 규칙 — 게임은 자동 공격).
  * 처치 보상은 골드뿐(지역 배율 titans/model HUNTING_AREAS). 처치 수로 일일 퀘스트 막대가 차면 보석이 들어온다(진행 · 보상 값은 짧은 광고용으로 줄였다).
- * 탈것 넷의 이름 · 보석 값 · 사냥 골드는 titans/mounts MOUNT_DEFS 그대로. 주인공이 탄 그림은 게임 탑뷰에 밤색 말(horse)뿐이라(TopdownField horseHero · malgai-horse-v2)
- * 밤색 말이 목표, 다른 셋은 다음 탈것 카드로만 보여 준다. 제한 시간 안에 보석 30 을 못 모으면 진다. 타면 말 타고 돌진해 화면 끝까지 몬스터를 날리고 골드가 터진다 */
+ * 탈것 이름 · 보석 값 · 사냥 골드는 titans/mounts MOUNT_DEFS 그대로. 주인공이 탄 그림은 게임 탑뷰에 밤색 말(horse)뿐이라(TopdownField horseHero · malgai-horse-v2)
+ * 밤색 말이 목표, 다른 둘은 다음 탈것 카드로만 보여 준다. 카드 그림은 초원전사 시안(38 조랑말 · 31 늑대 · 백마)이고 백호는 초원 그림이 없어 뺐다. 제한 시간 안에 보석 30 을 못 모으면 진다. 타면 말 타고 돌진해 화면 끝까지 몬스터를 날리고 골드가 터진다 */
 window.RF_SCENE = (() => {
   const T = 12, QUEST_KILLS = 3, QUEST_GEMS = 10, GOAL = 0, GROUND = 450, HERO_X = 86, MON_X = 262, WALK = 560;
   const MOUNTS = [
-    { art: 'mount-horse', ride: 'ride-horse', name: '밤색 말', pct: 2, price: 30 },
-    { art: 'mount-deer', name: '푸른 늑대', pct: 3.5, price: 60 },
-    { art: 'mount-wolf', name: '백호', pct: 5, price: 100 },
-    { art: 'mount-drake', name: '백마', pct: 7, price: 200 },
+    { art: 'mount-pony', ride: 'ride-horse', name: '밤색 말', pct: 2, price: 30 },
+    { art: 'mount-blue-wolf', name: '푸른 늑대', pct: 3.5, price: 60 },
+    { art: 'mount-white-horse', name: '백마', pct: 7, price: 200 },
   ];
   const KINDS = {
-    slime: { id: 'slime', name: '새싹 슬라임', hp: 2, s: 0.78 },
-    goblin: { id: 'goblin', name: '등불 고블린', hp: 3, s: 0.78 },
+    slime: { id: 'sf-mushy', name: '초원 마멋', hp: 2, s: 0.78 },
+    goblin: { id: 'goblin-shaman', name: '풀뭉치 정령', hp: 3, s: 0.78 },
   };
   const AREAS = [
     { bg: 'bg:meadow', kinds: ['slime', 'goblin'], mul: 1 },
   ];
-  const slot = (i) => ({ x: 20 + i * 82, y: 478, w: 74, h: 98 });
+  const slot = (i) => ({ x: 61 + i * 82, y: 478, w: 74, h: 98 });
   /** 카드 줄 어디를 눌러도 가장 가까운 카드 — 줌으로 그림이 조금 밀려도 빗나가지 않는다 */
-  const cardAt = (x, y) => (y >= 466 && y <= 584 ? Math.max(0, Math.min(3, Math.round((x - 57) / 82))) : -1);
+  const cardAt = (x, y) => (y >= 466 && y <= 584 ? Math.max(0, Math.min(MOUNTS.length - 1, Math.round((x - 98) / 82))) : -1);
   let K;
-  const area = () => AREAS[0];   // 초원 한 지역(새싹 슬라임 · 등불 고블린)
+  const area = () => AREAS[0];   // 초원 한 지역(초원 마멋 · 풀뭉치 정령)
   const bonus = () => (K.cur >= 0 ? MOUNTS[K.cur].pct : 0);
   const chose = (G, data) => { if (!K.chose) { K.chose = true; G.emit('choice', data); } };
   function spawn() {
@@ -91,7 +90,7 @@ window.RF_SCENE = (() => {
     caption0: '전장을 눌러 공격해요',
     endLines: ['탈것 15종 · 상점에서 붉은 보석으로', '강화석으로 Lv.10 · 밤색 말 사냥 골드 +5.6%'],
     init() {
-      K = { left: T, gems: 0, gemShown: 0, gold: 0, shown: 0, cur: -1, owned: [false, false, false, false], spent: 0, kills: 0, quest: 0, done: 0, questPop: 0, rideT: 0, chose: false, saidTime: false, won: false, bag: [], fly: [], mon: null, ghosts: [], crowd: [], finale: -1, back: false, again: 1.0,
+      K = { left: T, gems: 0, gemShown: 0, gold: 0, shown: 0, cur: -1, owned: MOUNTS.map(() => false), spent: 0, kills: 0, quest: 0, done: 0, questPop: 0, rideT: 0, chose: false, saidTime: false, won: false, bag: [], fly: [], mon: null, ghosts: [], crowd: [], finale: -1, back: false, again: 1.0,
         rider: { id: 'hero', x: HERO_X, y: GROUND, s: 0.85, mode: 'walk', mt: 0 } };
     },
     onTap(G, x, y) {
@@ -202,8 +201,8 @@ window.RF_SCENE = (() => {
       KIT.unit(G, { ...K.rider, s: K.rider.s + K.rideT * 0.32, flash: K.finale >= 0 && K.finale < 0.34 ? 0.45 : K.rideT * 1.4, flashC: K.finale >= 0 ? '#e4b657' : '#fff' }, G.t);
       // 퀘스트 보상 보석이 날아간다
       for (const f of K.fly) { const k = f.t * f.t; G.sprite('gem', 256 + (62 - 256) * k, 143 + (111 - 143) * k, { s: 0.42 - f.t * 0.12, alpha: 1 - f.t * 0.3 }); }
-      // 탈것 카드 넷
-      for (let i = 0; i < 4; i++) {
+      // 탈것 카드
+      for (let i = 0; i < MOUNTS.length; i++) {
         const r = slot(i), m = MOUNTS[i], own = K.owned[i], on = K.cur === i, can = !own && K.gems >= m.price;
         const lift = can ? Math.sin(G.t * 8) * 2 - 2 : 0;
         const bright = on || can;

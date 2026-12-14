@@ -5,7 +5,7 @@
 - 소스: `scripts/reels/scenes/<id>.js`, 공용 `engine.js` · `kit.js`, 피드 `feed.html`
 - 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs` (결과 `art-gen/out/reels/site/`)
 - 검사: `node scripts/reels/verify-reels.mjs [폴더] [--only id,id]`, `node scripts/reels/verify-feed.mjs`
-- 그림: 라이브(`origin/main`) 그림만 쓴다. `prep-art` 가 `git show origin/main:<경로>` 로 읽으니 작업 트리에서 그림을 바꿔도 릴스에는 main 에 올라가야 들어간다
+- 그림: 초원전사키우기 그림만 쓴다(2026-12-14). main 의 도트 팩에 옛 그림이 남아 있어 "main 에 있으면 된다"로는 옛 동료 · 탈것 · 펫 · 유물이 섞였다. `prep-art` 의 `ALLOW` 목록(말가이 시트 · `public/mongol-px` · 참고 시트 · 탑뷰 지도 · `vendor/nanobanana/hunter`)과 `STEPPE_IDS`(초원 그림으로 바뀐 팩 id) 밖을 읽으면 멈춘다. 그림마다 읽은 ref 는 `art-gen/out/reels/sources.txt` 에 남는다
   - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다
   - 동료 · 몬스터 · 대장 · 펫 · 탈것 · 유물 · 장비 · 화살 · 스킬 · 성문 배경 · 북 무대: retro 팩(`public/skinpacks/retro/manifest.json`)의 칸을 그대로 자른다. 팩이 거울로 구운 대장 넷과 왼쪽을 보는 탈것은 되돌려 그린다
   - 사냥터 배경 다섯: `public/mongol-px/area1-steppe` ~ `area5-tengri` 의 `backdrop.png`. 로고는 `mongol-px/icons/app-icon.png`

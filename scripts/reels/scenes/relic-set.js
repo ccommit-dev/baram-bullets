@@ -1,15 +1,16 @@
 /* 릴스 · 유물 세트 — 3×3 뒤집힌 유물에서 불 계열 셋을 찾는다(릴스용 조작). 처음 1초만 보여 주고 덮는다. 틀리면 2초 깎이고, 시간이 다 되면 진다.
- * 유물 이름 · 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 대장은 volcano 지역 대표 대장 flame-wyvern-clean — 팩 이름표가 12-10 콘셉트 이름이라 '불꽃 대장' 으로만 부른다. 불 계열 = 불씨 부싯돌 · 불씨 반지 · 용암 심장 · 태양의 핵(은퇴한 화염 깃털은 뺐다).
+ * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 세트 이름 · 효과 값은 게임 그대로이고, 유물 그림 · 이름은 초원 그림에 맞춘 릴스 이름이다. 대장은 초원 그림 맹수 왕(thorn-boar-king).
  * 셋 다 찾으면 세트 '화상' — 피해 20% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE). 게임처럼 준 피해의 20% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
 window.RF_SCENE = (() => {
-  const FIRE = [{ k: 'relic:ember-ring', name: '불씨 반지' }, { k: 'relic:lava-heart', name: '용암 심장' }, { k: 'relic:sun-core', name: '태양의 핵' }];
+  // 유물 그림은 초원전사 시안(28 태양 날개 · 번개 오라 · 고대 유물, 33 훈장)과 시안 상태 · 검기 칸. 이름은 그림대로 — 게임 유물 그림은 아직 옛 그림이라 릴스가 먼저 바꿨다
+  const FIRE = [{ k: 'relic:sun-wings', name: '태양의 핵' }, { k: 'relic:burn-crest', name: '불꽃 문장' }, { k: 'relic:red-slash', name: '붉은 검기' }];
   const OTHER = [
-    { k: 'relic:frost-horn', name: '서리 뿔피리', fam: '서리', c: '#7dd3fc' },
-    { k: 'relic:king-scepter', name: '왕의 홀', fam: '황금', c: '#facc15' },
-    { k: 'relic:pinwheel', name: '바람개비', fam: '바람', c: '#86efac' },
-    { k: 'relic:bronze-shovel', name: '청동 삽', fam: '대지', c: '#d6a35c' },
-    { k: 'relic:star-arrow', name: '별똥 화살', fam: '별빛', c: '#c4b5fd' },
-    { k: 'relic:kingfisher-feather', name: '물총새 깃', fam: '물결', c: '#67e8f9' },
+    { k: 'relic:silver-fox', name: '은여우 훈장', fam: '서리', c: '#7dd3fc' },
+    { k: 'relic:gold-lion', name: '금사자 훈장', fam: '황금', c: '#facc15' },
+    { k: 'relic:sky-feather', name: '하늘 깃털', fam: '바람', c: '#86efac' },
+    { k: 'relic:bronze-eagle', name: '동독수리 훈장', fam: '대지', c: '#d6a35c' },
+    { k: 'relic:lightning-aura', name: '번개 오라', fam: '별빛', c: '#c4b5fd' },
+    { k: 'relic:ancient-relic', name: '고대 유물', fam: '물결', c: '#67e8f9' },
   ];
   const LIMIT = 8, PENALTY = 2, SHOW = 1, DEAL = 0.07, BURN_EVERY = 0.6, HIT = 5000, BURN_SHARE = 0.2;
   const rect = (i) => ({ x: 22 + (i % 3) * 108, y: 236 + Math.floor(i / 3) * 112, w: 100, h: 108 });
@@ -67,7 +68,7 @@ window.RF_SCENE = (() => {
     init() {
       const list = shuffled([...FIRE.map((f) => ({ ...f, fire: true, fam: '불', c: '#ff8a1f' })), ...OTHER]);
       K = { cards: list.map((c) => ({ ...c, up: false, f: 0, found: false, wrong: 0 })), mode: 'wait', st: 0, left: LIMIT, got: 0, pop: 0, chosen: false, setOn: false, dead: false, hp: 1, atk: 0, pool: 0, burnT: 0, botAt: 0, lit: 0, fire: 0, burnN: 0, blast: null,
-        hero: { id: 'hero', x: 70, y: 226, s: 0.62, mode: 'idle', mt: 0 }, boss: { id: 'flame-wyvern-clean', x: 284, y: 228, s: 0.56, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 70, y: 226, s: 0.62, mode: 'idle', mt: 0 }, boss: { id: 'thorn-boar-king', x: 284, y: 228, s: 0.56, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
       if (G.phase !== 'play') return true;
@@ -134,7 +135,7 @@ window.RF_SCENE = (() => {
     draw(G, ctx) {
       KIT.stage(G, ctx, 'bg:volcano');
       KIT.clock(G, K.left, LIMIT, 48, '남은 시간 ');
-      KIT.bossBar(G, '불꽃 대장', K.hp, 72);
+      KIT.bossBar(G, '맹수 왕', K.hp, 72);
       if (!K.dead) {
         // 이 그림만 오른쪽을 보게 그려져 있다(game/draw.ts FLIP_RIGHT_FACING) — 뒤집어 왼쪽을 보게
         ctx.save(); ctx.translate(K.boss.x, 0); ctx.scale(-1, 1); KIT.unit(G, { ...K.boss, x: 0 }, G.t); ctx.restore();

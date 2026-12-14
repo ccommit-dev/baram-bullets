@@ -2,9 +2,9 @@
  * 사다리는 titans/bossLadder 계산 그대로: 처음 깬 대장 스테이지마다 한 칸, 칸의 특성은 LADDER_ORDER[top % 4], LADDER_STEP 만큼. 층마다 대장이 있으므로 Stage 5 · 10 · 15 대장을 잡으면 동료 · 탭 · 골드가 오르고, 그 사이 스테이지 칸(Stage 6~9 …)도 쌓인다. 쌓인 값이 ladderEffects 처럼 탭 · 동료 피해에 실제로 곱해진다. 자동 공격 속도는 게임에서 주인공 자동 공격에 걸리고(TitansGame autoInterval) 이 장면엔 주인공 자동 공격이 없어 판에 값만 보인다 */
 window.RF_SCENE = (() => {
   const BOSSES = [
-    { id: 'thorn-boar-king', name: '가시 개구리 대장', stage: 5, bg: 'bg:meadow', hp: 700, h: 200, spots: [[282, 424], [150, 402], [276, 386], [156, 432]] },
-    { id: 'ancient-treant', name: '룬 나무 정령', stage: 10, bg: 'bg:forest', hp: 800, h: 200, spots: [[282, 424], [150, 396], [276, 402], [156, 432]] },
-    { id: 'ruin-sentinel', name: '번개 그리폰', stage: 15, bg: 'bg:ruins', hp: 980, h: 124, s: 0.62, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
+    { id: 'thorn-boar-king', name: '맹수 왕', stage: 5, bg: 'bg:meadow', hp: 700, h: 200, spots: [[282, 424], [150, 402], [276, 386], [156, 432]] },
+    { id: 'wolf-king-clean', name: '고대 유적 수호자', stage: 10, bg: 'bg:forest', hp: 800, h: 200, spots: [[282, 424], [150, 396], [276, 402], [156, 432]] },
+    { id: 'abyss-titan', name: '심연의 눈', stage: 15, bg: 'bg:ruins', hp: 980, h: 200, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
   ];
   const ORDER = ['ally', 'tap', 'gold', 'speed'];   // LADDER_ORDER
   const STEP = { ally: 3, tap: 5, gold: 3, speed: 2 };   // LADDER_STEP (%)
@@ -88,7 +88,7 @@ window.RF_SCENE = (() => {
     endLines: ['최고 기록을 넘기면 영원한 특성', '동료 · 탭 · 골드 · 공속이 차례로'],
     init() {
       K = { stage: 0, top: BOSSES[0].stage - 1, party: 0, dying: 0, combo: 0, best: 0, misses: 0, hits: 0, spot: 0, tx: 0, ty: 0, enter: 0, left: TIME, chose: false, movedOnce: false, climbTo: 0, climbT: 0, stackT: 0, raised: null, raisedT: 0, headT: 0, shards: [],
-        hero: { id: 'hero', x: 66, y: 432, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 30, y: 408, s: 0.52, mode: 'idle', mt: 0, phase: 0.3 } };
+        hero: { id: 'hero', x: 66, y: 432, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'young-archer', x: 30, y: 408, s: 0.52, mode: 'idle', mt: 0, phase: 0.3 } };
       next();
     },
     onTap(G, x, y) {

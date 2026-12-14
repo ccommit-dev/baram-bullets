@@ -2,12 +2,11 @@
 window.KIT = (() => {
   const FR = {
     hero: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3, 4, 5, 6, 7], walk: [0, 1, 2, 3] },   // 주인공 시트 4칸 — 베기 4칸을 8칸 키에 두 번씩(prep-art)
-    ally: { idle: [0, 2, 4], attack: [0, 2, 4, 6], walk: [0, 2, 4] },
-    ari: { idle: [0, 2, 4], attack: [0, 2, 4, 6] },
+    ally: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3], walk: [0, 1, 2, 3], hit: [0, 1] },   // 시안 한 장에서 파생한 칸(prep-art derive)
     mon: { idle: [0, 1, 2, 3], attack: [0, 1, 2, 3], hit: [0, 1] },
     ride: { idle: [0, 1, 2, 3], walk: [0, 1, 2, 3], attack: [0, 1, 2, 3] },   // 밤색 말에 탄 주인공 — 게임 탑뷰와 같은 시트(prep-art)
   };
-  const kind = (id) => (id === 'hero' ? 'hero' : id === 'ari' ? 'ari' : /^(mia|leon|sera|garen|toto|kiki|momo|bobo)$/.test(id) ? 'ally' : /^ride-/.test(id) ? 'ride' : 'mon');   // 펫 · 탈것은 몬스터처럼 idle 4칸
+  const kind = (id) => (id === 'hero' ? 'hero' : /^(young-archer|earth-dragon-knight|falcon|falcon-fly|wolf-pup|tengri-cloud|tengri-orb)$/.test(id) ? 'ally' : /^ride-/.test(id) ? 'ride' : 'mon');   // 펫 · 탈것은 몬스터처럼 idle 4칸
   /** u = { id, x, y, s, mode: 'idle'|'attack'|'walk'|'hit', mt(동작 시작 후 초), dur(공격 길이), flash } */
   function unit(G, u, t) {
     const f = FR[kind(u.id)];

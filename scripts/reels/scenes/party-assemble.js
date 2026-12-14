@@ -1,7 +1,7 @@
-/* 릴스 · 칸의 원정대 — 대장은 volcano 지역 대표 대장 flame-wyvern-clean('불꽃 대장' — 팩 이름표가 12-10 콘셉트 이름이라. 팩이 거울로 구운 그림이라 prep-art 가 되돌린다). 약점(불 · 바람 · 땅)이 몇 초마다 바뀐다(titans/bossWeak, 새 약점은 직전과 다른 속성). 같은 속성 동료는 피해 ×1.6(WEAK_MUL), 나머지는 ×1.
- * 숏츠 과장(사용자 2026-11-05): 약점을 맞출 때마다 줌 · 충격파, 피해 숫자는 크게(×1.6 비율 그대로), 마지막은 동료 전원이 한꺼번에 돌진해 불꽃 대장이 터진다. 플레이 중 줌은 카드 줄을 축으로 짧게 — 카드는 가장 가까운 칸으로 고르니 빗나가지 않는다.
+/* 릴스 · 칸의 원정대 — 대장은 초원 그림 맹수 왕(thorn-boar-king, 시안 30). 동료 넷은 초원전사 시안 26 · 27 그림이다. 약점(불 · 바람 · 땅)이 몇 초마다 바뀐다(titans/bossWeak, 새 약점은 직전과 다른 속성). 같은 속성 동료는 피해 ×1.6(WEAK_MUL), 나머지는 ×1.
+ * 숏츠 과장(사용자 2026-11-05): 약점을 맞출 때마다 줌 · 충격파, 피해 숫자는 크게(×1.6 비율 그대로), 마지막은 동료 전원이 한꺼번에 돌진해 맹수 왕이 터진다. 플레이 중 줌은 카드 줄을 축으로 짧게 — 카드는 가장 가까운 칸으로 고르니 빗나가지 않는다.
  * 카드를 누르면 그 동료가 한 번 공격한다. 부르는 간격이 정해져 있어(기력 0.3초) 빨리 누른다고 더 세지지 않는다 — 어떤 동료를 부르느냐가 결과를 가른다.
- * 한 카드만 누르면 시간 안에 못 잡고, 약점을 따라가면 잡는다. 속성은 allies ALLY_ELEMENT(미아 바람 · 가렌 흙 · 아리 불 · 세라 물) — 흙은 약점 표기(WEAK_LABEL "땅")로 맞춘다. 물은 약점이 되지 않는다 */
+ * 한 카드만 누르면 시간 안에 못 잡고, 약점을 따라가면 잡는다. 속성 넷은 allies ALLY_ELEMENT 의 바람 · 흙 · 불 · 물(하늘 매 바람 · 지룡 기사 흙 · 텡그리 빛 불 · 텡그리 정령 물) — 흙은 약점 표기(WEAK_LABEL "땅")로 맞춘다. 물은 약점이 되지 않는다 */
 window.RF_SCENE = (() => {
   const T = 20, HP = 8600, BASE = 100, WEAK_MUL = 1.6, GCD = 0.3, WINDOW = 3.2, HERO_HIT = 8;
   const WEAK = {
@@ -10,19 +10,19 @@ window.RF_SCENE = (() => {
     earth: { label: '땅', col: '#d97706', deep: '#78350f' },
   };
   const ALLY = [
-    { id: 'mia', name: '미아', el: 'wind', label: '바람', col: '#34d399', x: 52, y: 456, s: 0.66 },
-    { id: 'garen', name: '가렌', el: 'earth', label: '땅', col: '#d97706', x: 50, y: 384, s: 0.64 },
-    { id: 'ari', name: '아리', el: 'fire', label: '불', col: '#f97316', x: 130, y: 386, s: 0.62 },
-    { id: 'sera', name: '세라', el: 'water', label: '물', col: '#38bdf8', x: 104, y: 424, s: 0.62 },
+    { id: 'falcon-fly', name: '하늘 매', el: 'wind', label: '바람', col: '#34d399', x: 52, y: 456, s: 0.66 },
+    { id: 'earth-dragon-knight', name: '지룡 기사', el: 'earth', label: '땅', col: '#d97706', x: 50, y: 384, s: 0.64 },
+    { id: 'tengri-orb', name: '텡그리 빛', el: 'fire', label: '불', col: '#f97316', x: 130, y: 386, s: 0.62 },
+    { id: 'tengri-cloud', name: '텡그리 정령', el: 'water', label: '물', col: '#38bdf8', x: 104, y: 424, s: 0.62 },
   ];
   const slot = (i) => ({ x: 20 + i * 82, y: 478, w: 74, h: 98 });
   let K;
-  /** 대장 — 원화가 오른쪽을 봐서 뒤집어 그린다(게임 FLIP_MONSTERS · game/draw FLIP_RIGHT_FACING). KIT.unit 은 뒤집기를 넘기지 않는다 */
+  /** 대장 — 맹수 왕(시안 30, 왼쪽을 보게 구운 팩 시트). 터질 때 부풀며 사라지는 그림을 따로 그린다 */
   function drawBoss(G) {
     const b = K.boss, key = b.mode === 'hit' ? G.once(`${b.id}:hit`, [0, 1], b.dur || 0.24, b.mt || 0) : G.frame(`${b.id}:idle`, [0, 1, 2, 3], 6, G.t), c = G.ctx, im = G.img(key);
     if (im) { c.save(); c.globalAlpha = 0.28 * (b.alpha ?? 1); c.fillStyle = '#0e1730'; c.beginPath(); c.ellipse(b.x, b.y - 2, im.w * b.s * 0.32, 7 * b.s, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
     const sq = b.squash || 0, grow = b.alpha != null ? 1 + (1 - b.alpha) * 0.9 : 1;   // 터질 때 부풀며 사라진다
-    G.sprite(key, b.x + (b.kb || 0), b.y, { s: b.s * grow, sx: 1 + 0.24 * sq, sy: 1 - 0.2 * sq, flip: true, flashA: b.flash || 0, flashC: '#fff', alpha: b.alpha ?? 1 });
+    G.sprite(key, b.x + (b.kb || 0), b.y, { s: b.s * grow, sx: 1 + 0.24 * sq, sy: 1 - 0.2 * sq, flashA: b.flash || 0, flashC: '#fff', alpha: b.alpha ?? 1 });
   }
   function nextWeak() {
     if (!K.cycle.length) {
@@ -66,11 +66,11 @@ window.RF_SCENE = (() => {
     hook: ['혼자서는 못 이긴다', '약점에 맞는 동료!'],
     raysAt: [230, 340],
     caption0: '약점과 같은 속성 동료를 눌러요',
-    endLines: ['약점과 같은 속성 동료 피해 ×1.6', '칸의 원정대로 불꽃 대장을 넘자'],
+    endLines: ['약점과 같은 속성 동료 피해 ×1.6', '칸의 원정대로 맹수 왕을 넘자'],
     init() {
       K = { finale: -1, boomed: false, firstHit: 0, hp: HP, left: T, weak: null, weakT: 0, seq: 0, cycle: [], badge: 0, cool: 0, queue: -1, chose: false, calls: 0, weakHits: 0, dead: false, heroT: 0.4, press: [0, 0, 0, 0], shots: [],
         units: ALLY.map((a, i) => ({ id: a.id, x: -60, tx: a.x, y: a.y, s: a.s, mode: 'idle', mt: 0, phase: i * 0.2, on: false })),
-        hero: { id: 'hero', x: 150, y: 446, s: 0.74, mode: 'idle', mt: 0 }, boss: { id: 'flame-wyvern-clean', x: 266, y: 438, s: 0.92, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 150, y: 446, s: 0.74, mode: 'idle', mt: 0 }, boss: { id: 'thorn-boar-king', x: 266, y: 438, s: 0.92, mode: 'idle', mt: 0 } };
       nextWeak();
     },
     onTap(G, x, y) {
@@ -97,8 +97,8 @@ window.RF_SCENE = (() => {
           for (const c of ['#e4b657', '#f97316', '#ef4444', '#fff']) G.burst(cx, cy, c, 50, 440);
           [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(cx, cy, i === 1 ? '#f97316' : '#fff', 200 + i * 90, 0.55)));
           G.zoom(1.4, cx - 50, cy, 0.5);
-          G.stamp(`${KIT.fmt(HP * 10)}!`, '#ff8a1f', 262, 1.5); G.stamp('불꽃 대장 처치!!', '#e4b657', 344, 1.7);
-          G.pop('약점 공략', '불꽃 대장 처치!', `약점 명중 ${K.weakHits}번 · 같은 속성 ×1.6`, 'gold', 2.5); G.caption('약점이 뜨면 같은 속성 동료를 불러요');
+          G.stamp(`${KIT.fmt(HP * 10)}!`, '#ff8a1f', 262, 1.5); G.stamp('맹수 왕 처치!!', '#e4b657', 344, 1.7);
+          G.pop('약점 공략', '맹수 왕 처치!', `약점 명중 ${K.weakHits}번 · 같은 속성 ×1.6`, 'gold', 2.5); G.caption('약점이 뜨면 같은 속성 동료를 불러요');
         }
         if (K.boomed) { K.boomT = (K.boomT || 0) + dt; b.alpha = Math.max(0, 1 - K.boomT / 0.32); b.flash = 1; }
         return;
@@ -120,14 +120,14 @@ window.RF_SCENE = (() => {
       }
       K.shots = K.shots.filter((s) => !s.done);
       if (K.left <= 0) {
-        G.lose('불꽃 대장이 버텼어요!', [`남은 체력 ${Math.ceil((K.hp / HP) * 100)}%`, K.calls ? '약점과 같은 속성 동료를 불러 보세요' : '혼자서는 못 이겨요 · 동료 카드를 눌러요']);
+        G.lose('맹수 왕이 버텼어요!', [`남은 체력 ${Math.ceil((K.hp / HP) * 100)}%`, K.calls ? '약점과 같은 속성 동료를 불러 보세요' : '혼자서는 못 이겨요 · 동료 카드를 눌러요']);
         return;
       }
       if (G.idle > 1.2) { const r = slot(ALLY.findIndex((a) => a.el === K.weak)); G.hint(r.x + r.w / 2, r.y + 44); } else G.hint(null);
     },
     draw(G, ctx) {
       KIT.stage(G, ctx, 'bg:volcano');
-      KIT.bossBar(G, '불꽃 대장', Math.max(0, K.hp) / HP, 60);
+      KIT.bossBar(G, '맹수 왕', Math.max(0, K.hp) / HP, 60);
       KIT.clock(G, K.left, T, 90, '제한 시간 ');
       if ((K.boss.alpha ?? 1) > 0) drawBoss(G);
       // 약점 배지 — 게임의 "약점 / 불" 배지와 같은 글자 · 색 · 남은 시간 고리
