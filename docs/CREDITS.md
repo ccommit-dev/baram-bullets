@@ -14,6 +14,7 @@
 | 사냥터 전투 표현 — 도트 숫자(금 · 은) · CRITICAL! · STUN · BUFF! 글자 그림 · 검기 · 마법구 · 폭발 · 장막 · 상태 아이콘 (`topdown/hunter/*`) | `hunter/` (2026-12-14 사용자가 나노바나나 2 로 그린 시안 20장에서 잘라 냄) | `scripts/retro/nb-hunter.mjs` — 원본 2.4px = 1점 k-centroid. 쉼표 · 점 · K · M · B · T 는 숫자 색 결로 직접 그림 |
 | 위에서 보는 사냥터 활 · 지팡이 주인공 시트 (`src/ui/malgai-bow-v1.png` · `malgai-staff-v1.png`) | `hunter/hero/` (같은 시안의 활 · 지팡이 공격 칸, 달리기 칸) | `scripts/retro/nb-hunter-hero.mjs` — 검 시트(malgai-combat-v2)와 같은 4×4 칸 · 머리띠~발 키 · 발 자리로 엮음 |
 | 몬스터 넷 · 대장 셋 — 초원 늑대 · 초원 사수 · 게르 골렘 · 마족 사냥꾼 · 맹수 왕 · 고대 유적 수호자 · 심연의 눈 (`sf-mushy` · `goblin-shaman` · `sf-eyeplant` · `armored-ogre` · `thorn-boar-king` · `wolf-king-clean` · `abyss-titan` 자리) | `hunter/mon/` (같은 시안 30 · 26 의 몬스터 · 대장 칸) | 원본 2.4px = 1점 k-centroid 로 줄이고 오른쪽을 보던 셋은 뒤집음 → `vendor/own/<id>/` 대기 · 걷기 · 공격 11칸을 점 단위 이동으로 파생. 스탯 · 종류는 그대로 |
+| 보물 상자 아이콘 — 상점 상자 카드 · 성문 방어 보상 상자 (`flat/ui/shop/chest-closed.png` · `flat/ui/attendance/event-chest.png`) | `hunter/ui/chest.png` (같은 시안 36 의 황금 상자) | `scripts/retro/nb-hunter-chest.mjs` — 원본 4.7px = 1점 k-centroid 로 줄여 둔 것에 아이콘 그림 문법(icon-style) |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 
