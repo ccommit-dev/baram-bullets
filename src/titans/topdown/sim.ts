@@ -60,6 +60,8 @@ export type Sim = {
   cam: { x: number; y: number };
   sized: boolean;
   hero: Actor; mons: Mon[];
+  /** 이번 만남의 앞 몬스터 그림 이름 — 이름표(논리 대상)와 맞는 종을 먼저 노린다 */
+  lead?: string;
   projs: Proj[]; fx: Fx[]; nums: Num[]; rings: Ring[]; marks: Mark[]; parts: Part[]; zaps: Zap[];
   /** 늦춰 그릴 것(스킬 순서표) — 시각(S.t)이 되면 꺼내 부른다 */
   queue: { at: number; run: () => void }[];
@@ -130,6 +132,7 @@ const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 /** 새 만남 — 무리를 카메라가 비추는 칸의 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
 export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean) {
   S.enc += 1;
+  S.lead = keys[0];
   // Only a boss encounter replaces the normal crowd. Survivors otherwise
   // remain on the field when the next logical target is spawned.
   if (boss || alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
@@ -147,7 +150,8 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
     return;
   }
   const side0 = Math.floor(S.rnd() * 4);
-  const needed = Math.max(0, n - alive(S).length);
+  // 2026-12-14: 남은 무리만으로 칸이 차면 앞 몬스터 종이 하나도 없어, 이름표(앞 몬스터 이름)가 다른 종(토끼에 "외눈 픽셀잎") 위에 떴다 — 앞 종은 꼭 하나 들인다
+  const needed = Math.max(alive(S).some((m) => m.key === keys[0]) ? 0 : 1, n - alive(S).length);
   for (let i = 0; i < needed; i += 1) {
     const side = (side0 + i) % 4, u = 0.12 + S.rnd() * 0.76;
     // 가장자리 바로 안쪽 — 처음 프레임부터 보이게(만남이 1~3초라 밖에서 걸어 들어오면 다 오기 전에 끝난다)
@@ -190,7 +194,7 @@ export function target(S: Sim): Mon | null {
   let best: Mon | null = null, bd = Infinity;
   for (const m of S.mons) {
     if (m.dead !== null) continue;
-    const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y) - (m.boss ? 1e6 : 0);
+    const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y) - (m.boss ? 1e6 : 0) + (S.lead && m.key !== S.lead ? 1e4 : 0);
     if (d < bd) { bd = d; best = m; }
   }
   return best;
