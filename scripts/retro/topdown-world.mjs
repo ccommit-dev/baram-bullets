@@ -162,7 +162,7 @@ async function main() {
   }
   // 지역 배경 원화(2026-12-11) — 나노바나나로 그린 세로 지도 한 장(vendor/nanobanana/bg-<지역>.webp)을 바닥 점(DOT 3) 격자로 줄인다.
   //   폭 BG_DOTS 점 ≈ 화면 폭 390 × √10 / 3 — 지도 한 장이 넓힌 사냥터 하나를 덮는다. 64색 팔레트로 도트 결을 맞춘다
-  const BG_DOTS = 412, NB = join(HERE, "vendor/nanobanana");
+  const BG_DOTS = 768, NB = join(HERE, "vendor/nanobanana");
   index.bg = {};
   mkdirSync(join(OUT, "bg"), { recursive: true });
   for (const area of ["meadow", "forest", "ruins", "volcano", "abyss"]) {

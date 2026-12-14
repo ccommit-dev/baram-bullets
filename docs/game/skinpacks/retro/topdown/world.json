@@ -815,28 +815,28 @@
  "bg": {
   "meadow": {
    "file": "topdown/bg/meadow.png",
-   "w": 412,
-   "h": 732
+   "w": 768,
+   "h": 1365
   },
   "forest": {
    "file": "topdown/bg/forest.png",
-   "w": 412,
-   "h": 738
+   "w": 768,
+   "h": 1376
   },
   "ruins": {
    "file": "topdown/bg/ruins.png",
-   "w": 412,
-   "h": 738
+   "w": 768,
+   "h": 1376
   },
   "volcano": {
    "file": "topdown/bg/volcano.png",
-   "w": 412,
-   "h": 738
+   "w": 768,
+   "h": 1376
   },
   "abyss": {
    "file": "topdown/bg/abyss.png",
-   "w": 412,
-   "h": 738
+   "w": 768,
+   "h": 1376
   }
  }
 }

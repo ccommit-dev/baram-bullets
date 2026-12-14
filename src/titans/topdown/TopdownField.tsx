@@ -250,9 +250,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
   // 2026-12-14: 위에서 내려다본 지역 지도(bg)가 먼저 — 시안 판(274px 옆모습 풍경)을 맵 전체로 늘리면 큰 덩어리로 번지고 지평선이 탑뷰와 어긋났다
+  //   한 장을 맵 전체로 늘리면 원화 1px 이 화면 7px 덩어리가 되고 나무 하나가 화면 1/3 을 덮었다 — 가로 2장 거울 이음으로 깔아 배율을 절반으로(이웃 칸은 좌우 · 상하 뒤집어 이음매가 맞는다)
   if (bgE && bgIm) {
-    const k = Math.max(fw / bgE.w, fh / bgE.h), sw = fw / k, sh = fh / k;
-    g.drawImage(bgIm, (bgE.w - sw) / 2, (bgE.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+    const tw = (fw * DOT) / 2, th = (tw * bgE.h) / bgE.w, top = R.y0 - 220, ny = Math.ceil((fh * DOT) / th);
+    for (let j = 0; j < ny; j += 1) for (let i = 0; i < 2; i += 1) {
+      const x = R.x0 + i * tw, y = top + j * th;
+      if (!inView(x + tw / 2, y + th / 2, Math.max(tw, th))) continue;
+      g.save(); g.translate(x + (i % 2 ? tw : 0), y + (j % 2 ? th : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
+      g.drawImage(bgIm, 0, 0, bgE.w, bgE.h, 0, 0, Math.ceil(tw) + 1, Math.ceil(th) + 1);
+      g.restore();
+    }
   } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
