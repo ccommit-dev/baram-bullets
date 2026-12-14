@@ -21,6 +21,19 @@ export function loadWorldIndex(): Promise<WorldIndex | null> {
   return world;
 }
 
+/** 전투 표현 리소스(scripts/retro/nb-hunter.mjs 가 굽는 hunter.json) — 숫자 띠 · CRITICAL! 같은 글자 그림 · 검기 · 상태 아이콘 */
+export type HunterArt = { file: string; w: number; h: number };
+export type HunterFont = { file: string; h: number; glyphs: Record<string, [number, number]> };
+/** fxa = world.json fx 이름을 덮는 움직임 띠(검기 · 폭발 · 장막 · 마법구) */
+export type HunterIndex = { num: Record<"gold" | "silver", HunterFont>; type: Record<string, HunterArt>; fx: Record<string, HunterArt>; status: Record<string, HunterArt>; fxa?: Record<string, WorldFx> };
+/** 상태 아이콘(st-burn · st-slow …) 주소 — 사냥터 대상 몬스터 옆 배지 */
+export const hunterStatusSrc = (id: string) => `${skinPackDir("retro")}topdown/hunter/status/${id}.png`;
+let hunter: Promise<HunterIndex | null> | null = null;
+export function loadHunterIndex(): Promise<HunterIndex | null> {
+  if (!hunter) hunter = fetch(skinPackDir("retro") + "topdown/hunter.json").then((r) => (r.ok ? r.json() as Promise<HunterIndex> : null)).catch(() => null);
+  return hunter;
+}
+
 /** 캐릭터 3판(scripts/retro/chars-v3.mjs) — 칸 48 · 몸 32, 무기 없이 손 점만. d = 배율, rows = [시작 줄, 칸 수](걷기 4 · 공격 3 · 대기 2 · 맞음 1),
  *  zones = 부위 구간(투구 · 갑옷 · 신발, gearDress), hand = 방향 × 줄마다 손 점(칸 px). 없는 주인공(obsidian · ember)은 옛 topdown 시트로 */
 export type C3Entry = TdEntry & {

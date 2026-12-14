@@ -13,12 +13,13 @@ import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import { formatGold } from "../model";
-import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, hit, killTarget, makeSim, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
-import { fxImage, loadChars3Index, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type TdEntry, type TdIndex, type WorldIndex } from "./sprites";
+import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
 export type TopdownHandle = {
@@ -160,8 +161,8 @@ function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: numbe
   g.drawImage(im, fr * im.height, 0, im.height, im.height, Math.round(x - w / 2), Math.round(y - w / 2), w, w);
 }
 /** 도트 띠(world.json) — 칸 폭 · 칸 수가 따로 적혀 있다. 원본 색 그대로 덮어 그린다 */
-function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: number, y: number, w: number, k: number, rot = 0, flip = false) {
-  const e = W.fx[name] ?? W.fx[name.replace(/-[a-z]+$/, "")];
+function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: number, y: number, w: number, k: number, rot = 0, flip = false, A?: Record<string, WorldFx>) {
+  const e = A?.[name] ?? W.fx[name] ?? W.fx[name.replace(/-[a-z]+$/, "")];
   const im = e ? tdImage(e.file) : null;
   if (!e || !im) return;
   const fr = Math.min(e.n - 1, Math.floor(k * e.n)), h = (w * e.ch) / e.cw;
@@ -223,8 +224,31 @@ function drawWeapon(g: CanvasRenderingContext2D, W: WorldIndex, kind: WeaponKind
 }
 
 type FloorCache = { c: HTMLCanvasElement; key: string };
-type DrawCtx = { idx: TdIndex | null; c3: Record<string, C3Entry> | null; W: WorldIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string; zoom: number }; floor: { current: FloorCache | null } };
-function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, floor: floorRef }: DrawCtx) {
+type DrawCtx = { idx: TdIndex | null; c3: Record<string, C3Entry> | null; W: WorldIndex | null; HX: HunterIndex | null; P: Props; props: Prop[]; size: { w: number; h: number; dpr: number; font: string; zoom: number }; floor: { current: FloorCache | null } };
+
+/** 스킬이 거는 상태 → 숫자 위 글자 그림(빙결로 멈춘다 = STUN) */
+function skillTag(id?: string): string | undefined {
+  const e = id ? (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[id] : undefined;
+  return e?.kind === "hit" && e.buff === "freeze" ? "stun" : undefined;
+}
+
+/** 도트 숫자 띠로 글자를 그린다(아래 가운데 = x, y). 띠에 없는 글자가 있으면 false — 부른 쪽이 글꼴로 그린다 */
+function drawNumText(g: CanvasRenderingContext2D, HX: HunterIndex, tone: "gold" | "silver", text: string, x: number, y: number, s: number): boolean {
+  const f = HX.num[tone], im = f ? tdImage(f.file) : null;
+  if (!f || !im || !text) return false;
+  let w = 0;
+  for (const ch of text) { const gl = f.glyphs[ch]; if (!gl) return false; w += gl[1] - 1; }
+  let cx = Math.round(x - (w * s) / 2);
+  const top = Math.round(y - f.h * s);
+  for (const ch of text) {
+    const [gx, gw] = f.glyphs[ch];
+    g.drawImage(im, gx, 0, gw, f.h, cx, top, Math.round(gw * s), Math.round(f.h * s));
+    cx += Math.round((gw - 1) * s);   // 외곽선 1점 겹치기 — 시안처럼 붙은 숫자
+  }
+  return true;
+}
+
+function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, size, floor: floorRef }: DrawCtx) {
   const g = cv.getContext("2d");
   if (!g) return;
   const { w: Wd, h: H0, dpr, font, zoom } = size, t = S.t, Hh = S.hero, R = S.rect;
@@ -291,7 +315,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   }
   g.restore();
   // 발밑 이펙트(시전 원 · 먼지)
-  if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip);
+  if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, HX?.fxa);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
   const tg = target(S);
   if (tg && P.warn === "prepare") {
@@ -408,12 +432,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   for (const e of ents) e.draw();
   // 도트 이펙트 · 탄(덮어 그림)
   if (WI) {
-    for (const f of S.fx) if (!f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip);
+    const A = HX?.fxa;   // 나노바나나 시안 검기 · 폭발 · 장막 · 마법구가 같은 이름을 덮는다(nb-hunter.mjs)
+    for (const f of S.fx) if (!f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, A);
     for (const p of S.projs) {
-      const e = WI.fx[p.img]; if (!e) continue;
+      const e = A?.[p.img] ?? WI.fx[p.img]; if (!e) continue;
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
       // 화살 · 쿠나이 그림은 위를 본다(-y), 구슬은 돌려도 같다
-      drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2);
+      drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2, false, A);
     }
   }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
@@ -447,17 +472,31 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
   // 피해 숫자
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
   for (const n of S.nums) {
-    const life = n.kind === "big" ? 1.3 : n.kind === "c" ? 0.95 : 0.75, k = (t - n.t0) / life;
+    const k = (t - n.t0) / numLife(n);
     const sz = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : 15;
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
-    const pop = n.kind === "big" && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
-    g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
-    g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : "#ffd34d";
-    g.fillText(n.text, 0, 0);
-    if (n.label) { g.font = `800 11px ${font}`; g.strokeText(n.label, 0, -sz); g.fillStyle = "#ffffff"; g.fillText(n.label, 0, -sz); }
+    // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
+    const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "s" ? 0.8 : 1;
+    const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" ? "gold" : "silver", n.text, 0, 0, ns);
+    if (!drew && n.text) {
+      g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
+      g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : "#ffd34d";
+      g.fillText(n.text, 0, 0);
+    }
+    let top = n.text ? -(drew ? HX!.num.gold.h * ns : sz) - 1 : 0;
+    // 글자 그림(CRITICAL! · STUN · BUFF!) — 숫자 바로 위, 숫자 없는 tag 는 그 자리 가운데
+    const ta = n.tag ? HX?.type[n.tag] : undefined, tim = ta ? tdImage(ta.file) : null;
+    if (ta && tim) {
+      const ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75, tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
+      const ty = n.kind === "tag" ? -Math.round(th / 2) : top - th + 6;
+      g.drawImage(tim, -Math.round(tw / 2), ty, tw, th);
+      top = ty;
+    }
+    if (n.label) { g.font = `800 11px ${font}`; g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.label, 0, top - 2); g.fillStyle = "#ffffff"; g.fillText(n.label, 0, top - 2); }
     g.restore();
   }
   g.restore();
@@ -523,6 +562,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const idxRef = useRef<TdIndex | null>(null);
   const c3Ref = useRef<Record<string, C3Entry> | null>(null);
   const worldRef = useRef<WorldIndex | null>(null);
+  const hunterRef = useRef<HunterIndex | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
   const floorRef = useRef<FloorCache | null>(null);
@@ -537,12 +577,19 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     defeatTarget: () => killTarget(simRef.current),
     comboAttack: () => { const s = simRef.current; const encounter = s.enc; s.queue.push({ at: s.t + 0.13, run: () => { if (s.enc === encounter && target(s)) heroAttack(s); } }); },
     heroAttack: () => heroAttack(simRef.current),
-    hit: (h, delayMs) => { if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold); },
-    cast: (skill, el) => { castSkill(simRef.current, skill, el); sfxSkillCast(skill, el); },
+    hit: (h0, delayMs) => {
+      const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
+      if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold);
+    },
+    cast: (skill, el) => {
+      castSkill(simRef.current, skill, el); sfxSkillCast(skill, el);
+      const e = (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[skill], b = e?.kind === "buff" ? e.buff : e?.kind === "hit" ? e.buff : undefined;
+      if (b && b !== "freeze" && b !== "burn") heroTag(simRef.current, "buff");
+    },
     focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
   }), []);
 
-  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); }, []);
+  useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); void loadHunterIndex().then((x) => { hunterRef.current = x; }); }, []);
   // DEV 검사 훅 — scripts/verify-hunt-topdown.mjs 가 무리 · 스틱 · 자동 복귀 · 카메라를 읽는다
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __topdown?: Sim }).__topdown = simRef.current; }, []);
   useEffect(() => { simRef.current.lowFx = props.lowFx; }, [props.lowFx]);
@@ -629,7 +676,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
       // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
       if (sceneRef.current.key !== sk) sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
-      draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
+      draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, HX: hunterRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;

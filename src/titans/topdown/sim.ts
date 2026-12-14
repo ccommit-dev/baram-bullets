@@ -39,7 +39,8 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
-export type Num = { x: number; y: number; text: string; kind: "n" | "c" | "s" | "big" | "hurt"; t0: number; mon: number | null; total: number; label?: string };
+/** tag = 숫자 위 글자 그림(hunter.json type — critical · stun · buff). kind "tag" 는 숫자 없이 그림만(버프 시전 BUFF!) */
+export type Num = { x: number; y: number; text: string; kind: "n" | "c" | "s" | "big" | "hurt" | "tag"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
 export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean };
 export type Mark = { x: number; y: number; side: number; t0: number };
 /** 알갱이 — burst(터짐) · sparkle(떠오르며 깜빡임, 준카소 엔진과 같은 두 갈래) */
@@ -271,7 +272,7 @@ export function heroAttack(S: Sim) {
   }
 }
 
-export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string };
+export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string };
 /** 맞은 숫자 · 번쩍임 — 평타는 같은 몬스터에서 0.6초 안이면 숫자 하나에 더한다(게임의 합산 숫자와 같은 규칙) */
 export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const m = target(S);
@@ -285,7 +286,7 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
     if (h.skill) S.rings.push({ x: px, y: py + 14, t0: S.t, rgb: EL_RGB[h.el] ?? "255,230,160", big: true });
     juice(S, h.skill ? { shake: 6, punch: 0.05, freeze: 0.05 } : { shake: 4, punch: 0.04, freeze: 0.04 });
     if (!h.skill) burst(S, px, py, "255,200,90", 8, 200);
-    S.nums.push({ x: c ? c.x : x, y: (c ? c.y - 70 : y) - 10, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
+    S.nums.push({ x: c ? c.x : x, y: (c ? c.y - 70 : y) - 10, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label, tag: h.tag ?? (h.crit && !h.skill ? "critical" : undefined) });
   } else {
     if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: y + 28 + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
     if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
@@ -295,6 +296,14 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   }
   const cap = S.lowFx ? 10 : 24;
   if (S.nums.length > cap) S.nums.splice(0, S.nums.length - cap);
+}
+
+/** 숫자가 떠 있는 시간(초) */
+export const numLife = (n: Num) => (n.kind === "big" ? 1.3 : n.kind === "tag" ? 1.1 : n.kind === "c" ? 0.95 : 0.75);
+
+/** 숫자 없는 글자 그림 하나(버프 시전 BUFF! — 주인공 머리 위) */
+export function heroTag(S: Sim, tag: string) {
+  S.nums.push({ x: S.hero.x, y: S.hero.y - 96, text: "", kind: "tag", t0: S.t, mon: null, total: 0, tag });
 }
 
 /** 맞은 숫자(동료 몫이던 것도 주인공 위) */
@@ -402,7 +411,7 @@ export function step(S: Sim, dtReal: number) {
   // 수명
   S.mons = S.mons.filter((m) => m.dead === null || t - m.dead < 0.45);
   S.fx = S.fx.filter((f) => t - f.t0 < f.dur);
-  S.nums = S.nums.filter((n) => t - n.t0 < (n.kind === "big" ? 1.3 : n.kind === "c" ? 0.95 : 0.75));
+  S.nums = S.nums.filter((n) => t - n.t0 < numLife(n));
   S.rings = S.rings.filter((g) => t - g.t0 < 0.5);
   S.marks = S.marks.filter((k2) => t - k2.t0 < 0.7);
   S.parts = S.parts.filter((p) => t - p.t0 < p.life);

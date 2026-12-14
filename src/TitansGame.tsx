@@ -46,7 +46,7 @@ import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
 import { HUNTING_AREAS } from "./titans/model";
 import { TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { useHuntView } from "./titans/topdown/view";
-import { monsterArtName } from "./titans/topdown/sprites";
+import { hunterStatusSrc, monsterArtName } from "./titans/topdown/sprites";
 import { dressFrom } from "./titans/topdown/gearDress";
 import "./ui/bossPick.css";   // 2026-12-07 대장 도전 3택
 import "./ui/walletSheet.css";   // 2026-12-07 재화 한눈에
@@ -2013,7 +2013,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       };
       const fxDelay = opts?.delayMs || opts?.fxDelayMs;
-      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally" }, fxDelay);
+      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill }, fxDelay);
       // 늦춘 맞는 그림은 쏠 때의 몬스터가 아직 있을 때만 — 날아가는 사이 다음 몬스터로 바뀌면 빈 자리에 번쩍였다(2026-10-28 verify-walk-y 이펙트 자리)
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
@@ -4801,7 +4801,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
             area={area.id}
             heroInfo={<>{heroMarker}{heroCastTray}</>}
-            targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}</>}
+            targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}<span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-slow")} alt="빙결" />}</span></>}
           />
         )}
         {/* 위에서 보는 사냥터엔 주민을 두지 않는다 (2026-12-11, 사용자: "바뀐 던전에 npc는 빼주라") */}
