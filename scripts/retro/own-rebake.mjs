@@ -1,5 +1,5 @@
 // 몇 종만 팩 그림을 다시 굽는다 (2026-12-14) — make-retro-pack 전체 굽기(파일 900여 개 · manifest 순서 바뀜) 없이, 바꾼 몬스터 id 의 세 가지 그림만:
-//   monsters/<id>.webp(사냥터 · 성문 방어 시트) · thumbs/<id>.webp(도감) · generated/<id>{,-hit,-defeat}.png(낱장). 경로는 이미 manifest 에 있어 파일만 바꾼다.
+//   monsters/<id>.webp(사냥터 · 성문 방어 시트) · bosses/<id>.webp(큰 칸 128, 대장 · 정예로 쓰는 id 만) · thumbs/<id>.webp(도감) · generated/<id>{,-hit,-defeat}.png(낱장). 경로는 이미 manifest 에 있어 파일만 바꾼다.
 //   계산은 make-retro-pack.mjs 의 몬스터 칸과 같다. 위에서 보는 사냥터 시트는 topdown-sprites.mjs 로 따로 굽는다.
 //   node scripts/retro/own-rebake.mjs <id> [id ...]
 import sharp from "sharp";
@@ -17,6 +17,7 @@ for (const id of process.argv.slice(2)) {
   if (!VENDOR[id]) throw new Error("VENDOR 에 없는 id: " + id);
   const n = 96, bx = await boxOf(join(PUB, "titans/anim/monsters/" + id + ".webp")), flip = flips.has(id);
   await (await vendorSheet(id, n, bx, flip, 2)).save(join(OUT, "monsters/" + id + ".webp"));
+  if (existsSync(join(PUB, "titans/anim/monsters-hd/" + id + ".webp"))) await (await vendorSheet(id, 128, bx, flip, 2)).save(join(OUT, "bosses/" + id + ".webp"));
   if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) {
     const dt = await vendorSheet(id, n, bx, flip, 1), t = new Dots(n, n);
     for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4);

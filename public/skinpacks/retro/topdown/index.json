@@ -793,9 +793,9 @@
   },
   "thorn-boar-king": {
    "file": "topdown/m-thorn-boar-king.png",
-   "cw": 42,
-   "ch": 42,
-   "mode": "front",
+   "cw": 112,
+   "ch": 95,
+   "mode": "side",
    "n": 4
   },
   "goblin-warlord": {
@@ -828,9 +828,9 @@
   },
   "wolf-king-clean": {
    "file": "topdown/m-wolf-king-clean.png",
-   "cw": 62,
-   "ch": 62,
-   "mode": "front",
+   "cw": 102,
+   "ch": 99,
+   "mode": "side",
    "n": 4
   },
   "ruin-sentinel": {
@@ -849,9 +849,9 @@
   },
   "flame-wyvern-clean": {
    "file": "topdown/m-flame-wyvern-clean.png",
-   "cw": 52,
-   "ch": 52,
-   "mode": "front",
+   "cw": 108,
+   "ch": 109,
+   "mode": "side",
    "n": 4
   },
   "magma-golem": {
@@ -870,9 +870,9 @@
   },
   "abyss-titan": {
    "file": "topdown/m-abyss-titan.png",
-   "cw": 64,
-   "ch": 54,
-   "mode": "front",
+   "cw": 106,
+   "ch": 109,
+   "mode": "side",
    "n": 4
   },
   "void-lich": {

@@ -90,6 +90,8 @@ export const OWN = {
   //   세 번째 장(creatures-steppe-3.webp): 성문 방어에만 나오는 sf-* 열 종(남은 두 칸 사이가 영양 · 쌍봉낙타는 아직 안 쓴다)
   "sf-dragon-blue": own("푸른 물도롱뇽"), "sf-iceelemental": own("얼음 결정 정령"), "sf-icegolem": own("아기 매머드"), "sf-insect": own("붉은 눈 거미"), "sf-lavagolem": own("용암 거북"),
   "sf-magicgolem": own("무당 북 정령"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
+  //   네 번째 장(creatures-steppe-4.webp): 남은 받은 도트 대장 넷(멧돼지 왕은 오른쪽을 봐서 뒤집어 넣었다)
+  "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("먹구름 거인"),
   // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
   "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
   "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),
