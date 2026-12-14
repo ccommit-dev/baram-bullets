@@ -73,10 +73,34 @@ if (mode === "ref") {
     // 키 = 대기 칸 키 / 네 칸 키의 가운데 값 — 칸끼리 키 차이(걸음마다 들썩임)는 그대로 남는다. 칸(캔버스)을 넘으면 줄인다
     const hs = cells.map((f) => f.h).sort((a, b) => a - b), mid = (hs[1] + hs[2]) / 2;
     let s = bh0 / mid;
-    for (const f of cells) s = Math.min(s, (base.w - 2) / f.w, (base.h - 2) / f.h);
+    for (const f of cells) s = Math.min(s, (base.h - 2) / f.h);
+    // 네 칸을 서로 맞춘다 — 첫 칸과 알파가 가장 많이 겹치는 x 차이로(상자 가운데로 맞추면 날개 · 꼬리 · 빗자루가 상자 폭을 바꿀 때마다 몸이 옆으로 미끄러진다).
+    // 맞춘 네 칸을 합친 폭이 칸(캔버스)을 넘으면 줄여서 다시 맞추고, 합친 덩어리는 첫 칸이 대기 칸 가운데 오게 놓되 칸 밖으로 나가면 안으로 민다
+    let ks, dx, x0u, wu;
+    for (let pass = 0; pass < 4; pass++) {
+      ks = cells.map((f) => { const k = kcentroid(f, s); return { k, b: bbox(k) }; });
+      const on = (q, x, y) => q.k.d[(y * q.k.w + x) * 4 + 3] >= 40;
+      const A = ks[0], w0 = A.b.x1 - A.b.x0 + 1, h0 = A.b.y1 - A.b.y0 + 1, g0 = new Uint8Array(w0 * h0);
+      for (let y = A.b.y0; y <= A.b.y1; y++) for (let x = A.b.x0; x <= A.b.x1; x++) if (on(A, x, y)) g0[(y - A.b.y0) * w0 + x - A.b.x0] = 1;
+      const R = Math.round(base.w / 5);
+      dx = ks.map((q, c) => {
+        const wc = q.b.x1 - q.b.x0 + 1, mid0 = Math.round((w0 - wc) / 2); if (c === 0) return 0;
+        let best = -1, bd = mid0;
+        for (let d = mid0 - R; d <= mid0 + R; d++) {
+          let v = 0;
+          for (let y = q.b.y0; y <= q.b.y1; y++) { const gy = y - q.b.y1 + A.b.y1 - A.b.y0; if (gy < 0 || gy >= h0) continue; for (let x = q.b.x0; x <= q.b.x1; x++) { const gx = x - q.b.x0 + d; if (gx >= 0 && gx < w0 && on(q, x, y)) v += g0[gy * w0 + gx]; } }
+          if (v > best || (v === best && Math.abs(d - mid0) < Math.abs(bd - mid0))) { best = v; bd = d; }
+        }
+        return bd;
+      });
+      x0u = Math.min(...dx); wu = Math.max(...ks.map((q, c) => dx[c] + q.b.x1 - q.b.x0 + 1)) - x0u;
+      if (wu <= base.w - 2) break;
+      s *= (base.w - 2) / wu - 0.005;
+    }
+    const w0 = ks[0].b.x1 - ks[0].b.x0 + 1, G = Math.max(0, Math.min(base.w - wu, Math.round(cx0 - w0 / 2) + x0u));
     for (let c = 0; c < 4; c++) {
-      const k = kcentroid(cells[c], s), kb = bbox(k); const out = Buffer.alloc(base.w * base.h * 4);
-      const kw = kb.x1 - kb.x0 + 1, left = Math.max(0, Math.min(base.w - kw, Math.round(cx0 - kw / 2))) - kb.x0, top = b0.y1 - kb.y1;
+      const { k, b: kb } = ks[c], out = Buffer.alloc(base.w * base.h * 4);
+      const left = G - x0u + dx[c] - kb.x0, top = b0.y1 - kb.y1;
       for (let y = 0; y < k.h; y++) for (let x = 0; x < k.w; x++) {
         const si = (y * k.w + x) * 4; if (k.d[si + 3] < 40) continue;
         const X = x + left, Y = y + top; if (X < 0 || Y < 0 || X >= base.w || Y >= base.h) continue;
