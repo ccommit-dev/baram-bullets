@@ -123,6 +123,8 @@ const BY_EL: Record<string, string> = { blade: "strike", fire: "emberCut", wind:
 export function castSkill(S: Sim, skill: string, el: string) {
   // 시전 자세(무기를 들어 올리고 빛난다 — TopdownField 가 castT 로 0.42초 그린다, 2026-12-14)
   S.hero.castT = S.t;
+  // 웅크려 모은 뒤(0.09초) 솟는 순간 터뜨린다 — 몸짓(TopdownField CI)과 같은 칸
+  later(S, 0.09, () => { juice(S, { shake: 3 }); sparkle(S, S.hero.x, S.hero.y - 46, "255,236,170", 8, 60); });
   (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S);
 }
 

@@ -15,7 +15,7 @@ import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import bowSheetUrl from "../../ui/malgai-bow-v1.png";
 import staffSheetUrl from "../../ui/malgai-staff-v1.png";
 import { formatGold } from "../model";
-import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
@@ -30,7 +30,7 @@ export type TopdownHandle = {
   defeatTarget(): void;
   comboAttack(): void;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
-  heroAttack(): void;
+  heroAttack(): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
   hit(h: HitIn, delayMs?: number): void;
   /** 스킬 시전 연출 — 스킬 id · 원소 */
@@ -400,6 +400,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
             if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }
             else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; }
           }
+          // 히트스톱(세상이 멈춘 사이) 동안 맞은 몸이 바르르 떤다 — 멈춘 칸이 '박혔다'로 읽히게(2026-12-14)
+          if (S.freeze > 0 && t - m.hitT < 0.06) ox += Math.sin(S.wall * 90) * 2.5;
           const hk = (t - m.hitT) / 0.16;
           if (hk >= 0 && hk < 1) { const s2 = 1 - hk; ox -= ux * s2 * 7; oy -= uy * s2 * 7; sx += s2 * 0.22; sy -= s2 * 0.18; }
         } else { sx += k * 0.45; sy -= k * 0.65; }
@@ -416,14 +418,42 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 주인공 몸짓(2026-12-14, 사용자: "기존 액션 애니메이션 모두 확장적으로") — 세 그림 길이 같이 쓴다.
   // 공격 = 치는 쪽으로 반 박자 내딛기 · 시전 = 0.42초 살짝 떠오르며 빛남 · 맞음 = 뒤로 밀리며 0.14초 깜빡
   const STEP: Record<string, [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+  // 손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 타이밍 · 스킬 타이밍 손맛") — 평타는 들기(물러섬 · 웅크림) → 치는 칸(앞으로 튀어 나가며 늘어남) → 거두기,
+  //   시전은 웅크려 모았다가(CI) 솟으며 터뜨리고, 돌진은 가는 쪽으로 숙였다가 멈출 때 반대로 버틴다
+  const KI = ATK_IMPACT / ATK_DUR, CI = 0.22;
   const heroMotion = () => {
-    const ak = (t - Hh.atkT) / 0.2, ck = (t - (Hh.castT ?? -9)) / 0.42, hk = (t - Hh.hurtT) / 0.18;
-    let dx = 0, dy = 0;
-    if (ak >= 0 && ak < 1) { const s = Math.sin(Math.PI * ak) * 4, d = STEP[Hh.atkDir]; dx += d[0] * s; dy += d[1] * s * 0.6; }
+    const ak = (t - Hh.atkT) / ATK_DUR, ck = (t - (Hh.castT ?? -9)) / 0.42, hk = (t - Hh.hurtT) / 0.18;
+    let dx = 0, dy = 0, sx = 1, sy = 1, lean = 0;
+    if (ak >= 0 && ak < 1) {
+      const w = P.weaponKind ?? "sword", d = STEP[Hh.atkDir];
+      const pre = ak < KI ? ak / KI : 0, post = ak >= KI ? Math.pow(1 - (ak - KI) / (1 - KI), 2) : 0;
+      // 활은 쏘는 순간 뒤로 밀리고(반동), 지팡이는 짧게 밀어 낸다
+      const st = w === "bow" ? -1 * pre - 3 * post : w === "staff" ? -1.5 * pre + 3 * post : -2.5 * pre + 7 * post;
+      dx += d[0] * st; dy += d[1] * st * 0.6;
+      if (ak < KI) { sx += 0.04 * pre; sy -= 0.05 * pre; } else { sx -= 0.04 * post; sy += 0.05 * post; }
+    }
     const cast = ck >= 0 && ck < 1 ? ck : -1;
-    if (cast >= 0) dy -= Math.sin(Math.PI * cast) * 5;
-    if (hk >= 0 && hk < 1) { const s = (1 - hk) * 3, d = STEP[Hh.dir]; dx -= d[0] * s; dy -= d[1] * s; }
-    return { dx, dy, cast, hurt: hk >= 0 && hk < 0.78 };
+    if (cast >= 0) {
+      if (cast < CI) { const q = cast / CI; dy += 3 * q; sx += 0.05 * q; sy -= 0.07 * q; }
+      else { const q = Math.sin(Math.PI * (cast - CI) / (1 - CI)); dy -= q * 7; sy += 0.06 * q; sx -= 0.03 * q; }
+    }
+    if (hk >= 0 && hk < 1) { const s2 = (1 - hk) * 3, d = STEP[Hh.dir]; dx -= d[0] * s2; dy -= d[1] * s2; }
+    if (Hh.dashing) lean = Hh.dir === "left" ? -0.14 : Hh.dir === "right" ? 0.14 : 0;
+    else { const bk = (t - (Hh.brakeT ?? -9)) / 0.14; if (bk >= 0 && bk < 1) lean = (Hh.dir === "left" ? 0.08 : Hh.dir === "right" ? -0.08 : 0) * (1 - bk); }
+    return { dx, dy, sx, sy, lean, cast, hurt: hk >= 0 && hk < 0.78 };
+  };
+  /** 공격 줄 네 칸 — 0 · 1 = 들기(치는 칸 전), 2 = 치는 칸(베기 띠 · 시위 놓기), 3 = 거두기 */
+  const atkCol4 = (k: number) => (k < KI * 0.55 ? 0 : k < KI ? 1 : k < 0.62 ? 2 : 3);
+  /** 몸 변형(발밑 기준 숙임 · 찌그러짐) 안에서 그린다 */
+  const heroXf = (x: number, y: number, mo: ReturnType<typeof heroMotion>, f: () => void) => {
+    g.save(); g.translate(x, y); if (mo.lean) g.rotate(mo.lean); g.scale(mo.sx, mo.sy); g.translate(-x, -y); f(); g.restore();
+  };
+  /** 돌진 잔상 — 지난 자리 셋을 옅게 더해 그린다 */
+  const ghosts = (draw: (p: { x: number; y: number; dir: Dir }) => void) => {
+    const tr = Hh.trail; if (!tr?.length) return;
+    g.save(); g.globalCompositeOperation = "lighter";
+    tr.forEach((p, i) => { g.globalAlpha = 0.26 * (1 - i / tr.length); draw(p); });
+    g.restore();
   };
   /** 시전 빛(발밑 고리 + 몸 둘레 빛) · 맞음 번쩍임 — 몸을 그린 뒤 같은 칸을 lighter 로 한 번 더 */
   const heroGlow = (mo: ReturnType<typeof heroMotion>, redraw: () => void) => {
@@ -448,7 +478,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     y: Hh.y + 0.5,
     shadow: () => pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1),
     draw: () => {
-      const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1;
+      const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : Hh.dir;
       const mounted = !!horseHero;
       // 검 장착 시 대기(idle) 포함 전 방향에서 동일한 말가이 시트를 유지 — 위/아래를 볼 때 다른 크기 시트로 튀던 문제 방지
@@ -458,10 +488,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
         // 시전 중엔 공격 줄 두 칸째(칼을 들어 올린 칸)에 멈춘다
         const row = mounted ? (atk || casting ? 1 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
-        const col = atk ? Math.min(3, Math.floor(atkK * 4)) : casting ? 1 : Hh.moving ? Math.floor(t * 10) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
+        const col = atk ? atkCol4(atkK) : casting ? 1 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
-        const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); };
+        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (d === "left") g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        ghosts((p) => one1(p.x, p.y, p.dir));
+        const body = () => one1(Hh.x + mo.dx, Hh.y + mo.dy, dir);
         body(); heroGlow(mo, body);
         return;
       }
@@ -471,7 +503,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       // 2줄 3칸은 금 갑옷(다른 차림) — 공격 끝에 옷이 바뀌어 보이니 2칸에서 멈춘다(2026-12-14)
       // 4줄 1칸도 금 갑옷(다른 차림)이라 건너뛴다 — 0 · 3칸 = 손에 마력 불꽃, 2칸 = 지팡이를 든 칸
       const SKILL_COLS = [0, 2, 3, 3];
-      const col = row === 4 ? SKILL_COLS[Math.min(3, Math.floor((atk ? atkK : mo.cast) * 4))] : atk ? Math.min(row === 2 ? 2 : 3, Math.floor(atkK * 4)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
+      const col = row === 4 ? SKILL_COLS[Math.min(3, Math.floor((atk ? atkK : mo.cast) * 4))] : atk ? Math.min(row === 2 ? 2 : 3, atkCol4(atkK)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
       const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72); g.restore(); };
       body(); heroGlow(mo, body);
     },
@@ -481,11 +513,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     y: Hh.y + 0.5,
     shadow: () => pixShadow(g, Hh.x, Hh.y, 1.15),
     draw: () => {
-      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       // 공격 0.2초 = 공격 줄 세 칸(들기 → 내려치기 → 거두기) · 맞으면 맞음 줄 · 서 있으면 대기 두 칸을 번갈아
       const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
       // 시전 = 공격 줄 첫 칸(무기를 들어 올린 칸)에 멈춰 떠오르며 빛난다
-      const row = atk ? R3.attack[0] + Math.min(R3.attack[1] - 1, Math.floor(atkK * R3.attack[1]))
+      // 공격 줄 셋 = 들기 · 치기(치는 칸) · 거두기
+      const row = atk ? R3.attack[0] + (R3.attack[1] >= 3 ? (atkK < KI ? 0 : atkK < 0.62 ? 1 : 2) : Math.min(R3.attack[1] - 1, Math.floor(atkK * R3.attack[1])))
         : casting ? R3.attack[0]
         : t - Hh.hurtT < 0.2 ? R3.hurt[0]
         : Hh.moving ? R3.walk[0] + (Math.floor(Hh.ph) % R3.walk[1]) : R3.idle[0] + (Math.floor(t * 2.2) % R3.idle[1]);
@@ -495,10 +528,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const bx = Hh.x + mo.dx, by = Hh.y + mo.dy;
       const hx = bx - (c3e.cw * D3) / 2 + hp[0] * D3, hy = by - foot * D3 + hp[1] * D3;
       const wk = P.weaponKind ?? "sword", own = c3e.weapons?.[wk], wd = own ? D3 : DOT;
-      if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd);
-      const body = () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, bx, by, D3, false);
+      ghosts((p) => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[p.dir], row, p.x, p.y, D3, false));
+      const body = () => heroXf(bx, by, mo, () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[dir], row, bx, by, D3, false));
+      heroXf(bx, by, mo, () => { if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd); });
       body();
-      if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd);
+      heroXf(bx, by, mo, () => { if (WI && !HAND[dir].behind) drawWeapon(g, WI, wk, hx, hy, dir, atk ? atkK : -1, own, wd); });
       heroGlow(mo, body);
     },
   });
@@ -510,7 +544,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     draw: () => {
       if (!heroIm) return;
       const sheet = dressedHero(heroIm, heroE, P.heroKey, P.gear ?? {});
-      const atkK = (t - Hh.atkT) / 0.2, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       const wk = P.weaponKind ?? "sword";
       if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x + HAND[dir].x, Hh.y + HAND[dir].y, dir, atk ? atkK : -1);
       drawCell(g, sheet, heroE, DIR_INDEX[dir], atk ? 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : 0, Hh.x, Hh.y, DOT, false);

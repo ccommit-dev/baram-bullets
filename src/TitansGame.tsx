@@ -2523,10 +2523,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           animResetRef.current = true;
           setAnimMode("attack");
           setFrameIdx(0);
-          topdownRef.current?.heroAttack();
+          // 위에서 보기는 캔버스가 치는 칸 · 탄이 꽂히는 때를 안다 — 맞는 그림(숫자 · 번쩍임 · 히트스톱)을 그때에(2026-12-14 손맛)
+          const impactMs = topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank), false, { fromAlly: "tap", source: "hero", fxDelayMs: fly });
+          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank), false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];

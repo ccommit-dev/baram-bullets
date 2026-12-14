@@ -43,7 +43,9 @@ export type Mon = {
   /** 장애물에 막혀 못 간 시간(초) · 이 시각까지는 장애물을 지나간다 — 주인공과 장애물 양쪽에 갇혀 교전이 안 되는 일을 끊는다 */
   stk?: number; ghost?: number; side?: number;
 };
-export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number };
+export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
+  /** 손맛(2026-12-14) — 이번 한 방이 닿는 시각 · 돌진 중인가 · 돌진 시작 · 멈춘 시각 · 잔상 자리 */
+  impactAt?: number; dashing?: boolean; dashT?: number; brakeT?: number; trail?: { x: number; y: number; dir: Dir }[]; trailT?: number };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
@@ -185,7 +187,13 @@ export function setHpFrac(S: Sim, frac: number) {
 }
 export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); }
 /** One logical monster defeat corresponds to one visible target defeat. */
-export function killTarget(S: Sim) { const m = target(S); if (m) kill(S, m); }
+/** 대상 처치 — 체력은 맞는 순간 0 이 되지만, 주인공 한 방이 아직 닿기 전이면 그 칸까지 서 있다가 쓰러진다(먼저 쓰러지면 허공을 벤다) */
+export function killTarget(S: Sim) {
+  const m = target(S); if (!m) return;
+  const wait = (S.hero.impactAt ?? -9) - S.t;
+  if (wait > 0 && wait < 0.8) later(S, wait + 0.02, () => { if (m.dead === null && S.mons.includes(m)) kill(S, m); });
+  else kill(S, m);
+}
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
@@ -273,19 +281,34 @@ export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: num
   S.projs.push({ x: from.x, y: from.y, tx: to.x, ty: to.y - (tm ? 22 : 0), sp, img, w, target: tm ? tm.id : null, hit, t0: S.t });
 }
 
-/** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬 */
-export function heroAttack(S: Sim) {
+/** 평타 한 번의 길이 · 치는 칸(초) — 들기(0 ~ ATK_IMPACT) → 치기(번쩍 · 베기 띠 · 화살이 손을 떠남) → 거두기.
+ *  손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 · 스킬 타이밍 손맛"): 예전엔 0.2초 동작이 시작하는 순간에 베기 띠와 숫자가 나와
+ *  칼을 들기도 전에 맞았다. 이제 그림 · 숫자 · 히트스톱이 치는 칸에 함께 온다. 피해 · 체력 계산은 그대로 바로 한다 */
+export const ATK_DUR = 0.26, ATK_IMPACT = 0.09;
+/** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬.
+ *  돌려주는 값 = 맞는 그림이 나올 때까지(ms) — 근접은 치는 칸, 활 · 지팡이는 손을 떠난 탄이 꽂히는 때 */
+export function heroAttack(S: Sim): number {
   const H = S.hero, m = target(S);
   H.atkT = S.t;
-  if (!m) { H.atkDir = H.dir; return; }
+  if (!m) { H.atkDir = H.dir; return 0; }
   H.atkDir = dirOf(m.x - H.x, m.y - H.y);
-  const ang = Math.atan2(m.y - 22 - (H.y - 30), m.x - H.x);
-  if (S.weapon === "bow") shoot(S, { x: H.x, y: H.y - 30 }, m, "arrow", 39, 640, { f: "cut-leaf", w: 54, dur: 0.22, kind: "px" });
-  else if (S.weapon === "staff") shoot(S, { x: H.x, y: H.y - 40 }, m, "orb", 36, 420, { f: "ring", w: 58, dur: 0.26, kind: "px" });
-  else {
-    const reach = S.weapon === "spear" ? 0.75 : 0.55;
-    addFx(S, { f: S.weapon === "spear" ? "cut-blade" : "curve-blade", x: H.x + (m.x - H.x) * reach, y: H.y - 30 + (m.y - 22 - (H.y - 30)) * reach, w: S.weapon === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (S.weapon === "spear" ? Math.PI / 4 : 0) });
-  }
+  const enc = S.enc, id = m.id, w = S.weapon, ranged = w === "bow" || w === "staff";
+  const hy = H.y - (w === "staff" ? 40 : 30), d = Math.hypot(m.x - H.x, m.y - 22 - hy);
+  const ms = Math.round((ATK_IMPACT + (ranged ? d / (w === "bow" ? 640 : 420) : 0)) * 1000);
+  H.impactAt = S.t + ms / 1000;
+  later(S, ATK_IMPACT, () => {
+    if (S.enc !== enc) return;
+    const mm = S.mons.find((o) => o.id === id && o.dead === null) ?? target(S); if (!mm) return;
+    const sx = S.hero.x, sy = S.hero.y - (w === "staff" ? 40 : 30), ang = Math.atan2(mm.y - 22 - sy, mm.x - sx);
+    if (w === "bow") shoot(S, { x: sx, y: sy }, mm, "arrow", 39, 640, { f: "cut-leaf", w: 54, dur: 0.22, kind: "px" });
+    else if (w === "staff") shoot(S, { x: sx, y: sy }, mm, "orb", 36, 420, { f: "ring", w: 58, dur: 0.26, kind: "px" });
+    else {
+      const reach = w === "spear" ? 0.75 : 0.55;
+      addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + (mm.x - sx) * reach, y: sy + (mm.y - 22 - sy) * reach, w: w === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : 0) });
+      juice(S, { shake: 2 });
+    }
+  });
+  return ms;
 }
 
 export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string };
@@ -427,9 +450,18 @@ export function step(S: Sim, dtReal: number) {
   const want = Math.hypot(vx, vy) * dt, got = Math.hypot(H.x - hx0, H.y - hy0), pinned = want > 0.5 && got < want * 0.25;
   S.stuck = pinned ? S.stuck + dt : 0;
   if (pinned) { vx = 0; vy = 0; }
-  H.moving = Math.hypot(vx, vy) > 8;
-  if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9; }
-  else if (t - H.atkT > 0.22) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
+  const spd = Math.hypot(vx, vy);
+  H.moving = spd > 8;
+  // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
+  if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9 * Math.min(1.8, Math.max(1, spd / HERO_AUTO_SP) ** 0.6); }
+  // 돌진(근접 무기가 대상에게 달려드는 400) — 박차는 먼지 · 잔상 · 멈출 때 미끄럼 먼지(그림만, 2026-12-14)
+  const dashing = !S.manual && spd > HERO_AUTO_SP + 40;
+  if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 50, dur: 0.34, kind: "px", under: true }); }
+  if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
+  H.dashing = dashing;
+  if (dashing && t - (H.trailT ?? -9) > 0.035) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
+  else if (!dashing && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
+  if (!H.moving && t - H.atkT > ATK_DUR) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
   // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;
