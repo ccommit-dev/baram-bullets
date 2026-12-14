@@ -709,51 +709,59 @@
   },
   "sf-dragon-blue": {
    "file": "topdown/m-sf-dragon-blue.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 55,
+   "ch": 56,
+   "mode": "side",
+   "n": 4
   },
   "sf-iceelemental": {
    "file": "topdown/m-sf-iceelemental.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 44,
+   "ch": 51,
+   "mode": "side",
+   "n": 4
   },
   "sf-icegolem": {
    "file": "topdown/m-sf-icegolem.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 64,
+   "ch": 55,
+   "mode": "side",
+   "n": 4
   },
   "sf-insect": {
    "file": "topdown/m-sf-insect.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 61,
+   "ch": 50,
+   "mode": "side",
+   "n": 4
   },
   "sf-lavagolem": {
    "file": "topdown/m-sf-lavagolem.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 61,
+   "ch": 49,
+   "mode": "side",
+   "n": 4
   },
   "sf-magicgolem": {
    "file": "topdown/m-sf-magicgolem.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 55,
+   "ch": 60,
+   "mode": "side",
+   "n": 4
   },
   "sf-magmahound": {
    "file": "topdown/m-sf-magmahound.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 58,
+   "ch": 59,
+   "mode": "side",
+   "n": 4
   },
   "sf-mushking": {
    "file": "topdown/m-sf-mushking.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 57,
+   "ch": 44,
+   "mode": "side",
+   "n": 4
   },
   "sf-sandgolem": {
    "file": "topdown/m-sf-sandgolem.png",
@@ -764,15 +772,17 @@
   },
   "sf-treefellow": {
    "file": "topdown/m-sf-treefellow.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 56,
+   "ch": 45,
+   "mode": "side",
+   "n": 4
   },
   "sf-werewolf": {
    "file": "topdown/m-sf-werewolf.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 61,
+   "ch": 72,
+   "mode": "side",
+   "n": 4
   },
   "moss-golem-clean": {
    "file": "topdown/m-moss-golem-clean.png",

@@ -87,6 +87,9 @@ export const OWN = {
   //   두 번째 장(creatures-steppe-2.webp): 사냥터 3~5 지역과 황금 몬스터에 남은 받은 도트 여덟 + 성문 방어 모래 공룡
   "golden-lion-clean": own("황금 눈표범"), ogre: own("초원 불곰"), "lava-drake": own("불꼬리 여우"), hellhound: own("불뿔 산양"), "sf-dragon-red": own("붉은 아기 용"),
   "storm-drake": own("천둥 수리"), dragon: own("구름 아기 용"), "armored-ogre": own("철갑 멧돼지"), "sf-sandgolem": own("모래 도마뱀"),
+  //   세 번째 장(creatures-steppe-3.webp): 성문 방어에만 나오는 sf-* 열 종(남은 두 칸 사이가 영양 · 쌍봉낙타는 아직 안 쓴다)
+  "sf-dragon-blue": own("푸른 물도롱뇽"), "sf-iceelemental": own("얼음 결정 정령"), "sf-icegolem": own("아기 매머드"), "sf-insect": own("붉은 눈 거미"), "sf-lavagolem": own("용암 거북"),
+  "sf-magicgolem": own("무당 북 정령"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
   // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
   "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
   "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),
