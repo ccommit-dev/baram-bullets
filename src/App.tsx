@@ -51,6 +51,7 @@ import "./ui/medalTiles.css";   // 2026-11-30 스킬 · 퀘스트 칸 = 남색 �
 import "./ui/tierTiles.css";   // 2026-12-10 등급 틀 — 동료 깃발 칸 · 유물 팔각 받침 · 등급 별, 도트 UI 에서만 (맨 뒤)
 import "./ui/mongolPixelTheme.css";   // Pixel Hunter Idle × 말가이 몽골 천사 다크/골드 픽셀 테마 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭") — 뒤의 mongolButtons 아이콘 · 판이 이긴다
 import "./ui/mongolButtons.css";
+import "./ui/huntRail.css";   // 2026-12-14 사냥터 오른쪽 아이콘 줄(성장 탭 · 상점) · 하단 메뉴 네 칸 — 맨 뒤
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

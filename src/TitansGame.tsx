@@ -1614,6 +1614,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 사냥터 높이를 줄이면 대열이 알림 칩과 겹쳐(verify-hud-layout) 화면째 판 첫 줄이 보일 만큼만 내린다. 보통 폰(844)은 그대로
   const revealGrowthPanel = () => {
     if (typeof window === "undefined" || !window.matchMedia?.("(orientation: portrait) and (max-height: 700px)").matches) return;
+    if (document.querySelector(".titans-field.view-top")) return;   // 오른쪽 아이콘 줄(2026-12-14) — 서랍이 고정 자리라 끌어올릴 것이 없다
     window.setTimeout(() => {
       const layer = document.querySelector<HTMLElement>(".titans-layer"), tabs = document.querySelector(".titans-growth-tabs"), nav = document.querySelector(".titans-bottom-nav");
       if (!layer || !tabs || !nav) return;
@@ -5247,26 +5248,28 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       </div>
 
 
-      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close)")) revealGrowthPanel(); }}>
+      {/* 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: 성장 탭 아이콘이 겹친다 → 던전 화면 우측 중간 위 아이콘으로) — 위에서 보는 사냥터에서만 세로 아이콘 줄(ui/huntRail.css), 옆 보기 · 가로는 예전 탭 줄 */}
+      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop)")) revealGrowthPanel(); }}>
         <button type="button" className={tab === "khan" ? "on" : ""} aria-expanded={growthOpen && tab === "khan"} onClick={() => { setGrowthOpen((o) => (tab === "khan" ? !o : true)); setTab("khan"); }}>
-          칸 성장{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" />}
+          <RailIcon k="khan" /><span className="gt-label">칸 성장</span>{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" />}
         </button>
         {/* 2×2 (2026-10-26, 사용자: "퀘스트를 왼쪽으로 · 4번째 유물") — 장비 성장 · 스킬 / 퀘스트 · 유물 */}
         {/* 퀘스트가 맨 왼쪽 (2026-11-04, 사용자) */}
         <button type="button" className={`${tab === "quest" ? "on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "quest"} onClick={() => { if (!ladderOpen("quest", huntBest)) { flash(ladderLockHint("quest"), 2600); return; } setGrowthOpen((o) => (tab === "quest" ? !o : true)); setTab("quest"); setQuestProg(questProgRef.current.slice()); }}>
-          퀘스트{(QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) || (questBonusLeftMs(save.quests, Date.now()) === 0 && questBonusAmount(save.quests, goldDeflator(save.stage)) > 0)) && <i className="tab-dot" aria-label="올릴 수 있는 퀘스트" />}
+          <RailIcon k="quest" /><span className="gt-label">퀘스트</span>{(QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) || (questBonusLeftMs(save.quests, Date.now()) === 0 && questBonusAmount(save.quests, goldDeflator(save.stage)) > 0)) && <i className="tab-dot" aria-label="올릴 수 있는 퀘스트" />}
         </button>
         {/* 유물 (2026-10-26, 사용자: "4번째에는 유물 추가") — 마이페이지에만 있던 유물 판을 성장 서랍으로 · 뽑기는 상점 */}
         <button type="button" className={tab === "sword" ? "on" : ""} aria-expanded={growthOpen && tab === "sword"} onClick={() => { setGrowthOpen((o) => (tab === "sword" ? !o : true)); setTab("sword"); }}>
-          장비 성장
+          <RailIcon k="sword" /><span className="gt-label" data-short="장비">장비 성장</span>
         </button>
         <button type="button" className={`${tab === "skills" ? "on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "skills"} onClick={() => { if (!ladderOpen("skills", huntBest)) { flash(ladderLockHint("skills"), 2600); return; } setGrowthOpen((o) => (tab === "skills" ? !o : true)); setTab("skills"); }}>
-          스킬{save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0)) && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" />}
+          <RailIcon k="skills" /><span className="gt-label">스킬</span>{save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0)) && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" />}
         </button>
         {/* 퀘스트 (2026-10-26, "오늘도 환생 2" — 시간마다 골드) · 2×2 의 왼쪽 아래 — 지금 살 수 있는 줄이 있으면 점 */}
         <button type="button" className={`${tab === "relic" ? "on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "relic"} onClick={() => { if (!ladderOpen("relic", huntBest)) { flash(ladderLockHint("relic"), 2600); return; } setGrowthOpen((o) => (tab === "relic" ? !o : true)); setTab("relic"); }}>
-          유물{RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id)) && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}
+          <RailIcon k="relic" /><span className="gt-label">유물</span>{RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id)) && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}
         </button>
+        {topView && <button type="button" className={`rail-shop${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setGrowthOpen(false); setTab("premium"); }}><RailIcon k="shop" /><span className="gt-label">상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>}
         <button type="button" className="growth-drawer-close" aria-label="서랍 닫기" onClick={() => setGrowthOpen(false)}>▾</button>
       </div>
 
@@ -6672,12 +6675,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       </div>
 
       <nav className="titans-bottom-nav compact" aria-label="주요 메뉴">
-        <button type="button" className={tab === "sword" && !(topView && growthOpen) ? "on" : ""} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab("sword"); }}><ContentIcon name="hunt" /><span>사냥터</span></button>
+        <button type="button" className={`nav-hunt${tab === "sword" && !(topView && growthOpen) ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab("sword"); }}><ContentIcon name="hunt" /><span>사냥터</span></button>
         {topView && <button type="button" className={growthOpen ? "on nav-growth" : "nav-growth"} aria-expanded={growthOpen} aria-label="성장 메뉴" onClick={() => { setNavPopup(null); if (MANAGEMENT_PAGE_COPY[tab]) { setTab("sword"); setGrowthOpen(true); } else { setGrowthOpen((open) => !open); } }}><ContentIcon name="forge" /><span>성장</span></button>}
-        <button type="button" className={`${tab === "hub" ? "on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 2600); return; } setTab("hub"); }}><ContentIcon name="event" /><span>모험</span></button>
-        <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setTab("character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${heroPortrait()})` }} /><span>캐릭터</span></button>
-        <button type="button" className={`${tab === "heroes" ? "on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 2600); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>
-        <button type="button" className={`${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}><ContentIcon name="shop" /><span>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>
+        <button type="button" className={`${tab === "hub" ? "on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 2600); return; } setTab("hub"); }}><ContentIcon name="event" /><span>모험</span></button>
+        <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${heroPortrait()})` }} /><span>캐릭터</span></button>
+        <button type="button" className={`${tab === "heroes" ? "on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 2600); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>
+        <button type="button" className={`nav-shop ${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}><ContentIcon name="shop" /><span>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>
         {/* 설정 (2026-10-14 사용자: "설정 아이콘을 상점 탭 오른쪽으로") — 메뉴는 위로 연다 */}
         {settingsNode}
       </nav>
@@ -7207,4 +7210,9 @@ function HeroMountLayer({ store, art, action, tier }: { store: ReturnType<typeof
   const frame = useSyncExternalStore(store.sub, store.get);
   // 종 · 등급(2026-11-09) — 발밑 빛 · 불씨/눈/잎 입자(ui/mount-show.css). 영웅은 빛 없이
   return <div className="hero-mount" data-action={action} data-mount={art.replace("mount-", "")} data-tier={tier} aria-hidden="true"><i style={mountCellStyle(art, action, mountFrameIndex(action, frame))} /></div>;
+}
+
+/** 사냥터 오른쪽 아이콘 줄 그림 (2026-12-14) — 그림은 ui/huntRail.css 의 .rail-icon-<k> */
+function RailIcon({ k }: { k: string }) {
+  return <span className={`rail-icon rail-icon-${k}`} aria-hidden="true" />;
 }

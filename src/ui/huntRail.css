@@ -1,0 +1,157 @@
+/*
+ * 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: "성장 탭에 아이콘들이 너무 겹쳐 — 던전 싸우는 화면 우측 중간 위쪽 아이콘으로" · "상점도 우측 아이콘에").
+ * 위에서 보는 사냥터(세로 · PC 기둥)에서만 성장 탭 줄(.titans-growth-tabs)을 오른쪽 세로 아이콘 줄로 그린다. 단추 · 잠금 · 빨간 점 · 서랍 여닫기는 TitansGame 그대로다.
+ * 서랍(.hub-inline > .titans-shop)은 아이콘 줄 바로 아래부터 하단 메뉴 위까지 — 탭 줄 자리를 비우고 아이콘과 겹치지 않게.
+ * 하단 메뉴는 모험 · 캐릭터 · 동료 · 설정 네 칸(사냥터 = 바탕 화면, 성장 · 상점 = 아이콘 줄).
+ * 옆 보기 · 가로(태블릿) 화면은 예전 탭 줄 그대로다.
+ * 그림: 칸 성장 = 하단 메뉴 아이콘 묶음(투구), 나머지 여섯(우편 · 퀘스트 · 장비 · 스킬 · 유물 · 상점) = rail-icons/*.png.
+ *   rail-icons 는 2026-12-14 사용자 지시로 나노바나나 2(Google Gemini 이미지 모델)에 같은 채팅의 장비 아이콘 결로 그리게 한 AI 생성 그림이다(자홍 배경 키 → 덩어리 자르기 → 64px).
+ */
+.rail-icon { display: none; }
+
+@media (orientation: portrait) {
+  html body #root .titans-layer:has(> .view-top) {
+    --rail-top: calc(var(--td-head-h, 40px) + env(safe-area-inset-top, 0px) + 100px);
+    --rail-btn: clamp(38px, 5.4vh, 52px);
+    --rail-gap: 5px;
+    --rail-n: 6;
+    --rail-start: var(--rail-top);
+    --rail-bottom: calc(var(--rail-start) + var(--rail-n) * var(--rail-btn) + (var(--rail-n) - 1) * var(--rail-gap));
+  }
+  html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(> .view-top > .inbox-btn) { --rail-start: calc(var(--rail-top) + var(--rail-btn) + var(--rail-gap)); }
+  /* 서랍을 열면 우편함은 잠시 숨기고 아이콘 줄을 제자리로 — 서랍 높이를 지킨다 */
+  html body #root .titans-layer.growth-open:has(> .view-top) > .titans-field.view-top > .inbox-btn { display: none !important; }
+
+  /* 아이콘 줄 — 서랍이 닫혀 있어도 늘 보인다(관리 화면에선 숨김) */
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs {
+    position: fixed !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: var(--rail-gap) !important;
+    top: var(--rail-start) !important;
+    right: 6px !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: 50px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    z-index: 23;   /* 전장 안 팝업(.moment-offer 24) · 시트보다 아래 — 팝업의 닫기 단추를 가리지 않게 */
+  }
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > button {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 50px !important;
+    min-width: 0 !important;
+    height: var(--rail-btn) !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 3px 0 2px !important;
+    background: linear-gradient(#26324d, #141b2c) !important;
+    border: 2px solid #c9a14a !important;
+    border-image: none !important;
+    border-radius: 6px !important;
+    box-shadow: 0 0 0 2px #0b1020, inset 0 1px 0 rgba(255, 220, 140, .35), 0 3px 0 #0b1020 !important;
+    color: #f4e3b5 !important;
+    font: 800 10px/1 "Jua", system-ui, sans-serif !important;
+    letter-spacing: 0 !important;
+    text-shadow: 0 1px 0 #000 !important;
+    white-space: nowrap;
+  }
+  html body #root .titans-layer.growth-open:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > button.on {
+    background: linear-gradient(#f2c45a, #b9832c) !important;
+    border-color: #fff1c1 !important;
+    color: #2a1606 !important;
+    text-shadow: none !important;
+  }
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > button.tab-locked { filter: grayscale(.85) brightness(.75); }
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > .growth-drawer-close { display: none !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label[data-short] { font-size: 0; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label[data-short]::after { content: attr(data-short); font-size: 10px; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .tab-dot {
+    position: absolute !important;
+    top: -4px !important;
+    right: -4px !important;
+    left: auto !important;
+    width: 10px !important;
+    height: 10px !important;
+    margin: 0 !important;
+    border-radius: 50%;
+    background: #ff3b3b !important;
+    box-shadow: 0 0 0 2px #1a0d0d !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .rail-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: calc(var(--rail-btn) - 20px);
+    height: calc(var(--rail-btn) - 20px);
+    background: center / contain no-repeat;
+    image-rendering: auto;
+    filter: drop-shadow(0 1px 0 #000);
+  }
+  .rail-icon-khan { background-image: url("./mongol-nav-icons-v2.png") !important; background-size: 600% 200% !important; image-rendering: pixelated !important; }
+  .rail-icon-khan { background-position: 40% 50% !important; }
+  .rail-icon-shop { background-image: url("./rail-icons/shop.png") !important; }
+  .rail-icon-quest { background-image: url("./rail-icons/quest.png") !important; }
+  .rail-icon-sword { background-image: url("./rail-icons/anvil.png") !important; }
+  .rail-icon-skills { background-image: url("./rail-icons/skill.png") !important; }
+  .rail-icon-relic { background-image: url("./rail-icons/relic.png") !important; }
+
+  /* 서랍 — 아이콘 줄 아래부터 하단 메뉴 위까지(탭 줄 자리 없음) */
+  html body #root .titans-layer.growth-open:not(.is-management-page):has(> .view-top) > .hub-inline > .titans-shop {
+    top: calc(var(--rail-bottom) + 8px) !important;
+    bottom: calc(var(--td-nav-h, 54px) + env(safe-area-inset-bottom, 0px)) !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  /* 하단 메뉴 네 칸 — 모험 · 캐릭터 · 동료 · 설정 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > :is(.nav-hunt, .nav-growth, .nav-shop) { display: none !important; }   /* 단추는 남긴다(검사 · 옆 보기) — 사냥터 = 바탕 화면, 성장 · 상점 = 아이콘 줄 */
+
+  /* 우편함 — 왼쪽 위 알약 대신 아이콘 줄 맨 위 칸(받을 것이 있을 때만 생긴다 · 개수는 빨간 딱지 · 긴급 의뢰면 남은 시간이 글자 자리에) */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn {
+    position: fixed !important;
+    top: var(--rail-top) !important;
+    right: 6px !important;
+    left: auto !important;
+    width: 50px !important;
+    height: var(--rail-btn) !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 !important;
+    padding: 5px 0 2px !important;
+    box-sizing: border-box;
+    background: linear-gradient(#26324d, #141b2c) !important;
+    border: 2px solid #c9a14a !important;
+    border-radius: 6px !important;
+    box-shadow: 0 0 0 2px #0b1020, inset 0 1px 0 rgba(255, 220, 140, .35), 0 3px 0 #0b1020 !important;
+    color: #f4e3b5 !important;
+    font: 800 10px/1 "Jua", system-ui, sans-serif !important;
+    text-shadow: 0 1px 0 #000;
+    z-index: 23;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn .inbox-glyph { width: calc(var(--rail-btn) - 20px); height: calc(var(--rail-btn) - 22px); background: url("./rail-icons/mail.png") center / contain no-repeat !important; filter: drop-shadow(0 1px 0 #000); }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn::after { content: "우편"; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn:has(> .inbox-urgent)::after { content: none; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > b {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px !important;
+    height: 18px !important;
+    font-size: 11px !important;
+    box-shadow: 0 0 0 2px #1a0d0d;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > .inbox-urgent { font-size: 10px !important; color: #ffd36b !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > .inbox-urgent.is-last { color: #ff6b5b !important; }
+  /* 자동 사냥 칩은 우편함 자리를 비워 두지 않고 왼쪽 끝에 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:has(> .inbox-btn) > .idle-status-strip { left: 6px !important; }
+}

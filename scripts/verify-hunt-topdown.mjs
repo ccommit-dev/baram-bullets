@@ -105,9 +105,10 @@ ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그
 ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);
 const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); return c ? getComputedStyle(c).display : "missing"; });
 ok("세로 전장의 중복 미니맵은 숨긴다", mini === "none", mini);
-const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"), panel = document.querySelector(".hub-inline"); return { hidden: tabs && getComputedStyle(tabs).display === "none", button: !!button, panelHidden: !!panel && panel.hidden && getComputedStyle(panel).display === "none" }; });
+// 2026-12-14 사용자: 성장 탭은 오른쪽 세로 아이콘 줄(ui/huntRail.css) — 하단 메뉴의 성장 · 사냥터 · 상점 단추는 숨긴다
+const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"), panel = document.querySelector(".hub-inline"), r = tabs?.getBoundingClientRect(); return { rail: !!tabs && getComputedStyle(tabs).flexDirection === "column" && r.left > innerWidth / 2 && r.height > r.width, button: !!button && getComputedStyle(button).display === "none", panelHidden: !!panel && panel.hidden && getComputedStyle(panel).display === "none" }; });
 ok("게임 시작 시 장비 성장 서랍은 닫힌다", nav.panelHidden, JSON.stringify(nav));
-ok("성장 탭은 접고 하단 메뉴에 통합한다", nav.hidden && nav.button, JSON.stringify(nav));
+ok("성장 탭은 오른쪽 세로 아이콘 줄 · 하단 메뉴 성장 단추는 숨김", nav.rail && nav.button, JSON.stringify(nav));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(500);
 const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded"), panelHidden: document.querySelector(".hub-inline")?.hidden }));
 ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true" && open.panelHidden === false, JSON.stringify(open));
