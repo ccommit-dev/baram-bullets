@@ -84,6 +84,9 @@ export const OWN = {
   // 6판(2026-12-14, 사용자: "초원전사키우기 관점에서 어색한거 모두 재생성"): 1 · 2 지역의 18px 받은 도트(버섯 · 물방울 · 늑대) 다섯과 3 지역 돌 꼬마를 초원 짐승으로.
   //   원본 = 나노바나나 2 한 장(vendor/nanobanana/creatures-steppe-1.webp, 위 원화 넷을 참조로 같은 그림결), 칸 = own-derive.mjs, 팩 = own-rebake.mjs + topdown-sprites.mjs
   "sf-mushy": own("초원 마멋"), "goblin-shaman": own("풀뭉치 정령"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),
+  //   두 번째 장(creatures-steppe-2.webp): 사냥터 3~5 지역과 황금 몬스터에 남은 받은 도트 여덟 + 성문 방어 모래 공룡
+  "golden-lion-clean": own("황금 눈표범"), ogre: own("초원 불곰"), "lava-drake": own("불꼬리 여우"), hellhound: own("불뿔 산양"), "sf-dragon-red": own("붉은 아기 용"),
+  "storm-drake": own("천둥 수리"), dragon: own("구름 아기 용"), "armored-ogre": own("철갑 멧돼지"), "sf-sandgolem": own("모래 도마뱀"),
   // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
   "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
   "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),
