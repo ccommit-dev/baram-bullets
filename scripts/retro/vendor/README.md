@@ -26,5 +26,6 @@
 | `nanobanana/relics/` | 직접 생성 — 나노바나나 2(Google Gemini 이미지 모델)에 지금 유물 그림을 참조로 붙여 그리고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) 방식으로 도트화(마젠타 바탕 → 덩어리 → 칸 대표색 → Resurrect 64 → icon-style) | 이 저장소 | 외부 묶음 아님 (유물 28종, relics-pixel.mjs, 2026-12-11) |
 | `nanobanana/weapons/` · `parts/` · `npcs/` · `skills/` | 직접 생성 — 나노바나나 2(Google Gemini 이미지 모델)에 지금 그림을 참조로 붙여 그리고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) 방식으로 도트화. 주민은 정면 한 장을 sprite-gen breathe 로 숨쉬기 네 칸으로 | 이 저장소 | 외부 묶음 아님 (무기 아이콘 24 · 세트 파츠 20 · 주민 7 · 성문 방어 스킬 16, nb-gear-npc.mjs, 2026-12-11) |
 | `nanobanana/hunter/` | 직접 생성 — 사용자가 나노바나나 2(Google Gemini 이미지 모델)로 그린 시안 20장(2026-12-14)에서 덩어리로 잘라 배경 번짐을 알파로 풀고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) k-centroid 로 원본 2.4px = 1점 도트화 | 이 저장소 | 외부 묶음 아님 (사냥터 숫자 · 글자 그림 · 이펙트 · 상태 아이콘, nb-hunter.mjs) |
+| `nanobanana/hunter/hero/` | 직접 생성 — 같은 시안(나노바나나 2)의 활 · 지팡이 공격 칸과 달리기 칸을 칸째 잘라 바탕을 알파로 푼 것(빛 번짐은 바탕색을 빼 반투명으로). anchors.json = 발 x · 발 y · 머리띠 y | 이 저장소 | 외부 묶음 아님 (활 · 지팡이 주인공 시트, nb-hunter-hero.mjs) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.

@@ -12,6 +12,7 @@
 | 재화 아이콘 5 (금화 · 은화 · 보석 · 강화석 · 원정 인장) | `currency.webp` | 같은 모듈 — 32점 |
 | 위에서 보는 사냥터 지역 배경 5 (`topdown/bg/*.png`) | `bg-<지역>.webp` | `scripts/retro/topdown-world.mjs` — 폭 412점 · 64색 |
 | 사냥터 전투 표현 — 도트 숫자(금 · 은) · CRITICAL! · STUN · BUFF! 글자 그림 · 검기 · 마법구 · 폭발 · 장막 · 상태 아이콘 (`topdown/hunter/*`) | `hunter/` (2026-12-14 사용자가 나노바나나 2 로 그린 시안 20장에서 잘라 냄) | `scripts/retro/nb-hunter.mjs` — 원본 2.4px = 1점 k-centroid. 쉼표 · 점 · K · M · B · T 는 숫자 색 결로 직접 그림 |
+| 위에서 보는 사냥터 활 · 지팡이 주인공 시트 (`src/ui/malgai-bow-v1.png` · `malgai-staff-v1.png`) | `hunter/hero/` (같은 시안의 활 · 지팡이 공격 칸, 달리기 칸) | `scripts/retro/nb-hunter-hero.mjs` — 검 시트(malgai-combat-v2)와 같은 4×4 칸 · 머리띠~발 키 · 발 자리로 엮음 |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 

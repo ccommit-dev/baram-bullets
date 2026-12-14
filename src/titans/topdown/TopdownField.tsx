@@ -12,6 +12,8 @@ import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
+import bowSheetUrl from "../../ui/malgai-bow-v1.png";
+import staffSheetUrl from "../../ui/malgai-staff-v1.png";
 import { formatGold } from "../model";
 import { DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
@@ -357,8 +359,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 캐릭터 3판(칸 48 · 몸 32 · 손 점 · 부위 구간) — 낀 파츠는 부위 구간대로 다시 칠하고, 무기는 시트의 손 점에 든다
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
-  const combatHero = P.heroKey === "default" && (P.weaponKind ?? "sword") === "sword" ? generatedImage(combatSheetUrl) : null;
-  const horseHero = combatHero && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
+  // 활 · 지팡이도 같은 4×4 말가이 시트(나노바나나 시안 45 — scripts/retro/nb-hunter-hero.mjs). 창은 옛 khan-base 그대로, 말은 검 시트만 있다
+  const wkind = P.weaponKind ?? "sword";
+  const combatUrl = wkind === "sword" ? combatSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
+  const combatHero = P.heroKey === "default" && combatUrl ? generatedImage(combatUrl) : null;
+  const horseHero = combatHero && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   if (mongolHero) ents.push({
     y: Hh.y + 0.5,
