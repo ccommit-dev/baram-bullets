@@ -224,15 +224,20 @@ export const SHARD_PARTY_FOCUS = 0.7;
 /**
  * 조각 드랍 대상 — 출전 동료 우선(70%), 나머지는 보유 동료 무작위 (미보유뿐이면 mia).
  * 20명을 모을수록 주력의 성급이 희석되던 문제(동료 점검)를 줄인다. 파견 보상은 이 함수를 쓰지 않는다.
+ * stars 를 주면 성급 상한에 닿은 동료는 후보에서 뺀다 — N · R(★3)은 일찍 차서 그 뒤 조각이 쓸 곳 없이 쌓였다 (2026-12-14).
+ * 모두 상한이면 예전처럼 보유 동료 전체에서 고른다.
  */
 export function randomOwnedAlly(
   heroes: Record<TitanHeroId, number>,
   rng: () => number = Math.random,
   party: TitanHeroId[] = [],
+  stars?: Partial<Record<TitanHeroId, number>>,
 ): TitanHeroId {
-  const owned = ALLY_IDS.filter((id) => heroes[id] > 0);
-  if (owned.length === 0) return "mia";
-  const fielded = party.filter((id) => heroes[id] > 0);
+  const all = ALLY_IDS.filter((id) => heroes[id] > 0);
+  if (all.length === 0) return "mia";
+  const open = stars ? all.filter((id) => shardCostToNext(id, effectiveStars(stars[id], heroes[id])) !== null) : all;
+  const owned = open.length > 0 ? open : all;
+  const fielded = party.filter((id) => owned.includes(id));
   if (fielded.length > 0 && rng() < SHARD_PARTY_FOCUS) return fielded[Math.floor(rng() * fielded.length)];
   return owned[Math.floor(rng() * owned.length)];
 }

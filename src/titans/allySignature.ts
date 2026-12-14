@@ -12,7 +12,9 @@ import { ALLY_ROLE, type AllyRole } from "./allies";
 import { NEW_ALLIES } from "./allyRoster";
 
 export type SigFx = "slash" | "arrow" | "bolt" | "quake" | "halo";
-export type AllySignature = { move: string; fx: SigFx; every: number; mul: number; desc: string };
+/** 부가 효과는 역할로 정한다(탱커 = 대장 멈춤 · 힐러 = 쿨타임). fx 는 그림 모양만 — 베기 모양 탱커(덕 · 힐다 · 오닉스)가 멈춤을 못 받았다 (2026-12-14) */
+export type SigEffect = "cd" | "freeze" | null;
+export type AllySignature = { move: string; fx: SigFx; every: number; mul: number; desc: string; effect: SigEffect };
 
 const FX_OF: Record<AllyRole, SigFx> = { melee: "slash", ranged: "arrow", tank: "quake", healer: "halo" };
 
@@ -48,7 +50,8 @@ export const SIGNATURE_MUL = 1.9;
 
 export function allySignature(id: TitanHeroId): AllySignature {
   const r = RAW[id] ?? { move: "필살기", desc: "" };
-  return { move: r.move, desc: r.desc, fx: r.fx ?? FX_OF[ALLY_ROLE[id] ?? "melee"], every: r.every ?? SIGNATURE_EVERY, mul: r.mul ?? SIGNATURE_MUL };
+  const role = ALLY_ROLE[id] ?? "melee";
+  return { move: r.move, desc: r.desc, fx: r.fx ?? FX_OF[role], every: r.every ?? SIGNATURE_EVERY, mul: r.mul ?? SIGNATURE_MUL, effect: role === "tank" ? "freeze" : role === "healer" ? "cd" : null };
 }
 
 /** 평범한 타의 배수 — 평균이 1 이 되게 */
@@ -68,8 +71,8 @@ export function isSignatureHit(sig: AllySignature, attackNo: number): boolean {
 export const SIG_HALO_CD_SEC = 0.25;
 export const SIG_QUAKE_FREEZE_MS = 200;
 export function signatureEffect(sig: AllySignature): string {
-  if (sig.fx === "halo") return `모든 스킬 쿨타임 −${SIG_HALO_CD_SEC}초`;
-  if (sig.fx === "quake") return `대장 제한 시간 ${SIG_QUAKE_FREEZE_MS / 1000}초 멈춤`;
+  if (sig.effect === "cd") return `모든 스킬 쿨타임 −${SIG_HALO_CD_SEC}초`;
+  if (sig.effect === "freeze") return `대장 제한 시간 ${SIG_QUAKE_FREEZE_MS / 1000}초 멈춤`;
   return "";
 }
 

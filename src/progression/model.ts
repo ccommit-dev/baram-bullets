@@ -16,7 +16,7 @@ import { normalizeHeroRank } from "../titans/promotion";
 import { emptyClimb, normalizeClimb, type ClimbState } from "../titans/riftClimb";
 import { emptyTreasureRuns, normalizeTreasureRuns, type TreasureRuns } from "../game/treasureRuns";
 import { KEY_CRYSTALS, emptyCrystalTree, normalizeCrystalTree, type CrystalTree } from "./crystalTree";
-import { normalizeRelicPair, type RelicState } from "../titans/relics";
+import { normalizeRelicPair, RELIC_DRAW, type RelicState } from "../titans/relics";
 import { normalizeDiscovered } from "../titans/discovery";
 import { ALLY_IDS, EXPEDITION_MAX, emptyAllyRecord, type Expedition } from "../titans/allies";
 import { PET_IDS, PET_MAX_LEVEL, type PetId } from "../titans/pets";
@@ -590,6 +590,7 @@ export function normalizeCharacterProgress(
   const equippedShoulder = shoulderIds.includes(raw.equippedShoulder as ShoulderId)
     ? (raw.equippedShoulder as ShoulderId)
     : null;
+  const relicPair = normalizeRelicPair((raw as { relics?: unknown }).relics, (raw as { relicSpare?: unknown }).relicSpare);
   const out: CharacterProgress = {
     version: PROGRESSION_VERSION,
     level: Math.max(levelFromExp(exp), integer(raw.level, base.level, 999)),
@@ -878,9 +879,12 @@ export function normalizeCharacterProgress(
     autoRebirth: (raw as { autoRebirth?: unknown }).autoRebirth === true,
     crystalTree: normalizeCrystalTree((raw as { crystalTree?: unknown }).crystalTree, integer(raw.inheritanceCrystals, 0) + evoCredit),
     // 넣은 조각은 ★ 단위로 — 옛 '소진'이 남긴 1~2개는 남은 조각(강화 재료)으로 돌린다 (2026-11-09 강화 단순화)
-    ...normalizeRelicPair((raw as { relics?: unknown }).relics, (raw as { relicSpare?: unknown }).relicSpare),
+    relics: relicPair.relics,
+    relicSpare: relicPair.relicSpare,
     updatedAt: integer(raw.updatedAt, Date.now()),
   };
+  // 계열이 다 차 넣을 곳 없는 유물 조각은 뽑기 값(조각당 보석 RELIC_DRAW.singleCost)으로 돌려준다 (2026-12-14) — 저장 뒤엔 넘친 몫이 남지 않아 한 번만
+  if (relicPair.refundShards > 0) out.redGems += relicPair.refundShards * RELIC_DRAW.singleCost;
   // 진화 포인트 → 결정 (2026-11-16) — 한 번만. 남은 포인트 · 연 열쇠 · 고른 계통을 결정으로(쓴 것은 그대로 '쓴 결정'이 되므로 남는 결정이 줄지 않는다)
   if (!out.evoMerged) {
     out.evolutionChoices = Math.max(out.evolutionChoices, rawChose);

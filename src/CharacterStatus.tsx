@@ -55,13 +55,14 @@ import { activeSkinPack, skinText } from "./skin/skinPack";
 import { ridesVisually } from "./titans/anim";
 import { THEMES, WEAPON_FX } from "./economy/cosmetics";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
+import { weaponHuntLevel } from "./titans/weapons";
+import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
   userHash: string;
-  coins: number;
   highScore: number;
   progress: CharacterProgress;
   refreshKey: number;
@@ -78,7 +79,6 @@ const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = [["monster", "몬�
 export function CharacterStatus({
   insets,
   userHash,
-  coins,
   highScore,
   progress,
   refreshKey,
@@ -141,11 +141,13 @@ export function CharacterStatus({
   }, [beat, forge.bestLevel, progress, titans]);
 
   const levelProgress = progressToNextLevel(progress);
+  // 사냥터 인형과 같은 무기 — 예전엔 weaponKind 를 안 넘겨 활 · 지팡이를 껴도 검을 들었다
+  const heroWeaponKind = progress.equippedWeaponKind ?? "sword";
   const recommendation =
     progress.enhancementMaterials < 8
       ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
-        ? { title: "대장간에서 장착 북 강화하기", content: "forge" as const }
+        ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
         : summary.mastery < progress.level * 3
           ? { title: "비트 수련으로 스킬 숙련 올리기", content: "beat" as const }
           : { title: "사냥터에서 레벨 올리기", content: "titans" as const };
@@ -172,17 +174,24 @@ export function CharacterStatus({
 
   const chooseEvolution = async (path: Exclude<EvolutionPath, "novice">) => {
     // 진화 포인트는 결정으로 합쳤다(2026-11-16) — 고를 때마다 결정 KEY_CRYSTALS 개
+    // 이미 고른 계통을 다시 누르면 결정만 빠져나갔다 — 바뀌는 것이 없으면 쓰지 않는다
+    if (progress.evolutionPath === path) {
+      setGrowthMessage("이미 고른 계통입니다.");
+      return;
+    }
     if (progress.rebirthCount < 1 || freeCrystals(progress) < KEY_CRYSTALS) {
       setGrowthMessage(`환생 뒤 결정 ${KEY_CRYSTALS}개로 고를 수 있습니다.`);
       return;
     }
-    const next = await updateCharacterProgress(userHash, (current) => ({
-      ...current,
-      evolutionPath: path,
-      evolutionChoices: current.evolutionChoices + 1,
-    }));
+    // 잔액 · 같은 계통 확인을 저장 함수 안에서 다시 — 빠른 연타는 옛 progress 로 두 번 통과했다
+    let changed = false;
+    const next = await updateCharacterProgress(userHash, (current) => {
+      if (current.evolutionPath === path || current.rebirthCount < 1 || freeCrystals(current) < KEY_CRYSTALS) return current;
+      changed = true;
+      return { ...current, evolutionPath: path, evolutionChoices: current.evolutionChoices + 1 };
+    });
     onProgressChange(next);
-    setGrowthMessage("진화 계통이 적용되었습니다.");
+    if (changed) setGrowthMessage("진화 계통이 적용되었습니다.");
   };
 
   /** 펫 장착/해제 (§1) — 액티브 패시브는 1마리만 */
@@ -280,7 +289,7 @@ export function CharacterStatus({
           {/* 3D 캐릭터(여우 모험가)는 탈것 위 시트가 없어 타지 않는다(anim.ridesVisually) — 탈것 그림도 깔지 않는다 */}
           <div className={`character-equipment-facing ${riding ? "is-riding" : ""}`} style={riding && isMountId(progress.activeMount) ? (() => { const [dx, dy] = mountSeatShift(MOUNT_DEFS[progress.activeMount].art); return { "--seat-dx": `${dx}%`, "--seat-dy": `${dy}%` } as CSSProperties; })() : undefined}>
             {riding && isMountId(progress.activeMount) && <div className="hero-mount status-mount" aria-hidden="true"><i style={mountAnimStyle(MOUNT_DEFS[progress.activeMount].art, "idle")} /></div>}
-            <EquippedCharacter riding={riding} worn={progress.equippedGear} wornLevels={progress.gearSetLevels} mode="idle" frame={previewFrame} weaponLevel={progress.equippedWeaponLevel} shoulder={progress.equippedShoulder} evolution={progress.evolutionPath} character={progress.activeCharacter} weaponSkin={progress.equippedWeaponSkin} gear={{ shield: shieldTierOf(progress.dodgeBestStage), gloves: glovesTierOf(titans.equipmentTraining.weaponMastery), boots: bootsTierOf(progress.towerBestFloor) }} />
+            <EquippedCharacter riding={riding} worn={progress.equippedGear} wornLevels={progress.gearSetLevels} wornRunes={resonantRunesOf(progress.equippedGear, progress.gearSetLevels, progress.gearRunes)} mode="idle" frame={previewFrame} weaponKind={heroWeaponKind} weaponLevel={weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} evolution={progress.evolutionPath} character={progress.activeCharacter} weaponSkin={progress.equippedWeaponSkin} gear={{ shield: shieldTierOf(progress.dodgeBestStage), gloves: glovesTierOf(titans.equipmentTraining.weaponMastery), boots: bootsTierOf(progress.towerBestFloor) }} />
           </div>
         </div>
         <div className="character-identity">
@@ -298,9 +307,9 @@ export function CharacterStatus({
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
-          <span><b>{Math.max(coins, progress.sharedCoins).toLocaleString()}</b> 은화</span>
+          <span><b>{progress.sharedCoins.toLocaleString()}</b> 은화</span>
           <span><b>{titans.gold.toLocaleString()}</b> 골드</span>
-          <span><b>{Math.max(beat?.sp ?? 0, progress.skillPoints)}</b> 스킬 포인트</span>
+          <span><b>{progress.skillPoints}</b> 스킬 포인트</span>
         </div>
         {/* 방치 수급 — 전에는 허브 전장 위 카드에 있었다. 전투 화면이 아니라 성장 수치를 보는 곳에 둔다 (2026-09-21) */}
         {(() => {
@@ -572,7 +581,7 @@ export function CharacterStatus({
           <ContentIcon name="dodge" className="status-icon" />
           <span className="status-copy">
             <small>성문 방어</small>
-            <strong>은화 {Math.max(coins, progress.sharedCoins).toLocaleString()}</strong>
+            <strong>은화 {progress.sharedCoins.toLocaleString()}</strong>
             <em>재료 {progress.enhancementMaterials} · 최고 점수 {Math.max(highScore, progress.dodgeBestScore).toLocaleString()}</em>
           </span>
           <span className="status-enter">출전하기 ›</span>

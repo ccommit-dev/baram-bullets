@@ -161,6 +161,12 @@ ok("출전 제한 없음: ember(48)도 지역4 상한(23)에서 출전 · 상점
   // 무작위 30%의 절반(2/4)도 편성에 떨어지므로 기대값 = 0.7 + 0.3 × 0.5 = 0.85
   ok("조각 드랍: 출전 동료 우선 (기대 85% ± 3%p)", Math.abs(inParty / 10000 - 0.85) < 0.03, `${(inParty / 100).toFixed(1)}%`);
   ok("조각 드랍: 편성 없으면 보유 동료 무작위", ["mia", "leon", "sera", "garen"].includes(allies.randomOwnedAlly(heroes, Math.random, [])));
+  // 2026-12-14 성급 상한에 닿은 동료(★3 미아)에게는 조각이 가지 않는다 · 모두 상한이면 예전처럼
+  const capStars = { mia: allies.STAR_CAP[allies.ALLY_RARITY.mia] };
+  let toCapped = 0;
+  for (let i = 0; i < 1000; i += 1) if (allies.randomOwnedAlly(heroes, Math.random, ["mia", "leon"], capStars) === "mia") toCapped += 1;
+  const allCapped = Object.fromEntries(["mia", "leon", "sera", "garen"].map((id) => [id, allies.STAR_CAP[allies.ALLY_RARITY[id]]]));
+  ok("조각 드랍: 성급 상한 동료는 제외 (1000회 0번) · 모두 상한이면 보유 동료에서", toCapped === 0 && ["mia", "leon", "sera", "garen"].includes(allies.randomOwnedAlly(heroes, Math.random, ["mia"], allCapped)), `${toCapped}`);
 }
 
 // ── 3. 스킬 ──
@@ -514,6 +520,8 @@ const eventShop = await (async () => {
 // 2026-10-22: 이벤트 탭 끝에 코인 교환 3종(보석 0 · 이벤트 코인 가격) · 2026-11-16 월간 한정 전용 장비 1(창 안에서만 진열 — visible)
 const gemProducts = eventShop.shop.EVENT_PRODUCTS.filter((p) => !p.coinCost);
 ok("이벤트 상점 보석 상품 14종 · 이벤트 탭 4종(인장 묶음 포함)+코인 교환 3종 · 특별 탭 10종(등반권 2 · 신화/초월 특가 동료 2 · 비트 시도권 2 · 신화·초월 상자 1 포함, 2026-10-28) · 전부 가격·주간 한도", gemProducts.length === 14 && eventShop.shop.eventProductsFor("event-shop").filter((p) => !p.coinCost).length === 4 && eventShop.shop.eventProductsFor("event-shop").filter((p) => p.coinCost && !p.visible).length === 3 && eventShop.shop.EVENT_PRODUCTS.some((p) => p.id === "coin-limited-gear" && p.coinCost > 0 && !!p.visible) && eventShop.shop.eventProductsFor("event-shop2").length === 10 && gemProducts.every((p) => p.gemCost > 0 && p.weeklyLimit >= 1) && eventShop.shop.EVENT_PRODUCTS.every((p) => (p.gemCost > 0 || (p.coinCost ?? 0) > 0) && p.weeklyLimit >= 1));
+// 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 11층
+{ const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 11층부터 시도권 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => ids(11).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
 ok("이벤트 상점 수량이 진행도 비례 (Stage 30 골드 > Stage 5)", eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 30 }).gold > eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 5 }).gold);
 ok("주간 구매 카운트: 같은 주만 집계", eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-36", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 2 && eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-35", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 0);
 ok("결제 지급표: 카탈로그 9종 전부 정의 · 후원 30일 · 캐릭터 소유", eventShop.pay.PLAY_PRODUCT_IDS.every((id) => eventShop.pay.purchaseGrant(id) !== null) && eventShop.pay.purchaseGrant("patron-30d").patronDays === 30 && eventShop.pay.purchaseGrant("char-dawn").character === "dawn");
@@ -1607,8 +1615,9 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   ok("시그니처: 모든 동료에 이름·설명이 있고 이름이 겹치지 않는다", sigs.every(([, g]) => g.move && g.desc && g.move !== "필살기") && new Set(sigs.map(([, g]) => g.move)).size === sigs.length);
   const avg = sigs.map(([id, g]) => { let t = 0; for (let n = 1; n <= g.every * 30; n++) t += allySig.isSignatureHit(g, n) ? g.mul : allySig.signatureBaseMul(g); return [id, t / (g.every * 30)]; });
   ok("시그니처: 한 바퀴 평균 피해 배수 = 1 (밸런스 불변) · 평범한 타 배수 > 0", avg.every(([, a]) => Math.abs(a - 1) < 1e-9) && sigs.every(([, g]) => allySig.signatureBaseMul(g) > 0), JSON.stringify(avg.filter(([, a]) => Math.abs(a - 1) >= 1e-9)));
-  const fxText = sigs.map(([id, g]) => [id, g.fx, allySig.signatureEffect(g)]);
-  ok("시그니처 부가 효과: 힐러(빛 고리)=쿨타임 −0.25초 · 탱커(충격파)=대장 시간 0.2초 정지 · 나머지는 없음 · 설명에 없는 효과(회복·보호막) 문구 없음", fxText.every(([, fx, t]) => (fx === "halo" ? /쿨타임 −0.25초/.test(t) : fx === "quake" ? /0.2초 멈춤/.test(t) : t === "")) && sigs.every(([, g]) => !/회복|보호막|밀쳐/.test(g.desc)), JSON.stringify(fxText.filter(([, , t]) => t)));
+  // 2026-12-14 부가 효과는 역할로 — 베기 모양 탱커(덕 · 힐다 · 오닉스)도 멈춤
+  const fxText = sigs.map(([id, g]) => [id, allies.ALLY_ROLE[id], allySig.signatureEffect(g)]);
+  ok("시그니처 부가 효과: 힐러=쿨타임 −0.25초 · 탱커=대장 시간 0.2초 정지(그림 모양과 무관) · 나머지는 없음 · 설명에 없는 효과(회복·보호막) 문구 없음", fxText.every(([, role, t]) => (role === "healer" ? /쿨타임 −0.25초/.test(t) : role === "tank" ? /0.2초 멈춤/.test(t) : t === "")) && sigs.every(([, g]) => !/회복|보호막|밀쳐/.test(g.desc)), JSON.stringify(fxText.filter(([, , t]) => t)));
   ok("시그니처: 이펙트 모양 4종 이상이 실제로 쓰인다", new Set(sigs.map(([, g]) => g.fx)).size >= 4);
   const bars = model.HEROES.map((h) => allySig.allyStatBars(h.attackInterval, allySig.allySignature(h.id)));
   ok("능력치 막대: 1~5 · 공속·한방 모두 값이 갈린다", bars.every((b) => b.speed >= 1 && b.speed <= 5 && b.burst >= 1 && b.burst <= 5) && new Set(bars.map((b) => b.speed)).size >= 3 && new Set(bars.map((b) => b.burst)).size >= 3);

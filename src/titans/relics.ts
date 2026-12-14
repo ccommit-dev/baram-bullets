@@ -130,9 +130,50 @@ export function normalizeRelics(raw: unknown): RelicState {
   return out;
 }
 
-/** 저장 읽기 — 넣은 조각 · 남은 조각을 함께 읽고, 넣은 조각을 ★ 단위로 맞춘다(settleRelicShards) */
-export function normalizeRelicPair(rawRelics: unknown, rawSpare: unknown): { relics: RelicState; relicSpare: RelicState } {
-  const spare = normalizeRelics(rawSpare);
+/** 남은 조각은 상한 없이 읽는다 — 15 에서 자르면 넘친 몫이 말없이 사라졌다. 넘친 몫은 normalizeRelicPair 가 나눈다 */
+function readSpareCounts(raw: unknown): RelicState {
+  const out: RelicState = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!IDS.has(k) || typeof v !== "number" || !Number.isFinite(v)) continue;
+    const n = Math.max(0, Math.floor(v));
+    if (n > 0) out[k as RelicId] = n;
+  }
+  return out;
+}
+
+const RELIC_FULL = RELIC_SHARDS_PER_STAR * RELIC_MAX_STAR;
+const TIER_RANK: Record<Tier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 5 };
+
+/**
+ * 한 유물에 들어갈 수 있는 조각(넣은 조각 + 남은 조각)은 15 개다. 뺀 유물 둘이 한 유물로 모이면(폭풍 방울 + 태풍의 눈 → 구름 날개) 30 개가 되어
+ * 넘친 몫이 쓸 곳 없이 잘려 나갔다 (2026-12-14). 넘친 몫은 같은 계열에서 자리가 남은 유물에 높은 등급부터 나눠 주고, 계열이 다 차면 반환한다(보석 환급).
+ */
+function spreadRelicOverflow(state: RelicState, spare: RelicState): { spare: RelicState; refundShards: number } {
+  const out: RelicState = { ...spare };
+  let refundShards = 0;
+  const room = (id: RelicId) => Math.max(0, RELIC_FULL - (state[id] ?? 0) - (out[id] ?? 0));
+  for (const r of RELICS) {
+    let over = (state[r.id] ?? 0) + (out[r.id] ?? 0) - RELIC_FULL;
+    if (over <= 0) continue;
+    out[r.id] = (out[r.id] ?? 0) - over;
+    if (!out[r.id]) delete out[r.id];
+    const kin = RELICS.filter((k) => k.family === r.family && k.id !== r.id).sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier]);
+    for (const k of kin) {
+      const give = Math.min(over, room(k.id));
+      if (give <= 0) continue;
+      out[k.id] = (out[k.id] ?? 0) + give;
+      over -= give;
+      if (over <= 0) break;
+    }
+    refundShards += Math.max(0, over);
+  }
+  return { spare: out, refundShards };
+}
+
+/** 저장 읽기 — 넣은 조각 · 남은 조각을 함께 읽고, 넣은 조각을 ★ 단위로 맞춘다(settleRelicShards). refundShards = 계열이 다 차서 돌려줄 조각 수 */
+export function normalizeRelicPair(rawRelics: unknown, rawSpare: unknown): { relics: RelicState; relicSpare: RelicState; refundShards: number } {
+  const spare = readSpareCounts(rawSpare);
   // 5판에서 뺀 유물(넣은 조각 · 남은 조각 모두) → 같은 계열 남는 유물의 남은 조각 (2026-12-11)
   for (const raw of [rawRelics, rawSpare]) {
     if (!raw || typeof raw !== "object") continue;
@@ -143,7 +184,8 @@ export function normalizeRelicPair(rawRelics: unknown, rawSpare: unknown): { rel
     }
   }
   const s = settleRelicShards(normalizeRelics(rawRelics), spare);
-  return { relics: s.state, relicSpare: s.spare };
+  const spread = spreadRelicOverflow(s.state, s.spare);
+  return { relics: s.state, relicSpare: spread.spare, refundShards: spread.refundShards };
 }
 
 export function relicStars(state: RelicState, id: RelicId): number {
@@ -230,10 +272,32 @@ export function relicDef(id: RelicId): RelicDef {
 
 /** 한 줄 효과 문구 — "탭 피해 +8%" · "대장 제한 시간 +3초" */
 export function relicStatText(d: RelicDef, stars: number): string {
-  const v = d.perStar * Math.max(1, stars);
+  return relicStatValueText(d, d.perStar * Math.max(1, stars));
+}
+function relicStatValueText(d: RelicDef, v: number): string {
   if (d.stat === "bossTimeSec") return `${d.blurb} +${(Math.round(v * 100) / 100).toString()}초`;
   if (d.stat === "idleMul") return `${d.blurb} +${v.toFixed(2)}`;
   return `${d.blurb} +${(Math.round(v * 1000) / 10).toString()}%`;
+}
+
+/** 효과 종류의 상한 적용 합계 — relicEffects 와 같은 셈 */
+function cappedStatTotal(state: RelicState, stat: RelicStat): number {
+  let sum = 0;
+  for (const r of RELICS) if (r.stat === stat) sum += relicStars(state, r.id) * r.perStar;
+  return Math.min(sum, RELIC_STAT_CAP[stat]);
+}
+
+/**
+ * 다음 ★ 의 실제 증가 문구 (2026-12-14) — 카드가 ★ 하나 값을 그대로 보여 줘, 종류별 합계 상한(RELIC_STAT_CAP)에 닿은 뒤에도
+ * "다음 ★ +n" 이 떴다(빙하 방패 ★5 뒤 서리 뿔피리는 0초). 상한에 닿아 덜 오르면 실제 몫을, 하나도 안 오르면 "상한 도달"을 쓴다.
+ */
+export function relicNextText(state: RelicState, d: RelicDef): string {
+  const stars = relicStars(state, d.id);
+  const full = relicStatText(d, stars + 1);
+  const gain = cappedStatTotal({ ...state, [d.id]: (stars + 1) * RELIC_SHARDS_PER_STAR }, d.stat) - cappedStatTotal(state, d.stat);
+  if (gain <= 1e-9) return `${d.blurb} 상한 도달 · 효과 없음`;
+  if (gain < d.perStar - 1e-9) return `${relicStatValueText(d, gain)}만 더 (상한까지)`;
+  return full;
 }
 
 export function relicIconUrl(id: RelicId): string {
