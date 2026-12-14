@@ -8,8 +8,10 @@
 //     탄 모습(ride-*) = 엉덩이 아래를 잘라 앉히고 앞다리만 늘어뜨림, 걷기 = 대기 칸, 막기 4 = 무기를 비스듬히 앞에
 //   이미 있는 파일 이름 그대로 덮는다(팩 manifest 는 바꾸지 않는다): <ride-><동작>[-<무기>]-<캐릭터>.webp, 무기 꼬리 없는 파일 = 그 캐릭터의 제 무기(hero-weapons NATIVE).
 //   node scripts/retro/hero-steppe.mjs [캐릭터 ...]
+//   동료(ally-vendor.mjs, 2026-12-14)도 같은 몸 · 무기 · 동작 칸(cell)을 쓴다 — 아래 export. 명령줄로 돌릴 때만 주인공 파일을 굽는다.
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 sharp.cache(false);   // 같은 파일을 읽고(칸 수) 다시 쓴다 — 캐시가 파일을 붙잡으면 Windows 에서 쓰기 실패
 
@@ -20,7 +22,7 @@ const NATIVE = { obsidian: "sword", dawn: "sword", ember: "sword", frost: "spear
 const KINDS = ["sword", "spear", "bow", "staff"];
 const OL = [0x33, 0x19, 0x0c];
 
-const load = async (f) => { const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d: Uint8Array.from(data) }; };
+export const load = async (f) => { const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: info.width, h: info.height, d: Uint8Array.from(data) }; };
 const blank = (w, h) => ({ w, h, d: new Uint8Array(w * h * 4) });
 const px = (p, x, y) => (x < 0 || y < 0 || x >= p.w || y >= p.h ? null : p.d.subarray((y * p.w + x) * 4, (y * p.w + x) * 4 + 4));
 const solid = (p, x, y) => { const q = px(p, x, y); return !!q && q[3] > 0; };
@@ -28,7 +30,7 @@ const put = (p, x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 &
 const isSkin = (q) => { const [r, g, b] = q, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return r > g && g > b && r > 120 && (mx - mn) / mx > 0.22 && r - b > 45; };
 
 /** 몸 정보 — 상자 · 허리(50%) · 치맛단(82%) · 몸통 가운데 x(40~70% 줄 알파 중앙값) · 앞손(살색, 45~75% 줄 중 가장 앞) */
-function bodyInfo(p) {
+export function bodyInfo(p) {
   let x0 = p.w, x1 = -1, y0 = p.h, y1 = -1;
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (solid(p, x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const H = y1 - y0 + 1, xs = [];
@@ -134,7 +136,7 @@ const ATTACK = {
 };
 
 /** 한 칸 — 원본 몸(1배)을 자세대로 바꾸고 무기 · 덧그림을 얹어 칸(cw × 150)에 몸 가운데 · 발을 맞춘다 */
-function cell(src, I, mode, kind, f, ride) {
+export function cell(src, I, mode, kind, f, ride) {
   const P = 30, big = blank(src.w + P * 2, src.h + P * 2);   // 무기가 몸 밖으로 나갈 여백
   for (let y = 0; y < src.h; y++) big.d.set(src.d.subarray(y * src.w * 4, (y + 1) * src.w * 4), ((y + P) * big.w + P) * 4);
   const J = { ...I, x0: I.x0 + P, x1: I.x1 + P, y0: I.y0 + P, y1: I.y1 + P, waist: I.waist + P, hem: I.hem + P, cx: I.cx + P, hand: [I.hand[0] + P, I.hand[1] + P] };
@@ -162,6 +164,8 @@ function cell(src, I, mode, kind, f, ride) {
   return out;
 }
 
+export { KINDS, CW, CX, FOOT, HH, IDLE, WALK, ATTACK, outline };
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
 const chars = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(NATIVE);
 const FRAMES = { idle: 6, walk: 6, attack: 8, guard: 4 };
 /** 캐릭터마다 굽는 파일 28장 — 서기 3동작 × 무기 4 + 탄 4동작 × 무기 4. 무기 꼬리 없는 파일 = 제 무기 */
@@ -191,3 +195,4 @@ for (const ch of chars) {
   for (const [k, v] of Object.entries(m.hero)) if (k.endsWith("-" + twin)) { const nk = k.slice(0, -twin.length) + ch; if (!(nk in m.hero)) { m.hero[nk] = v.slice(0, -(twin.length + 5)) + ch + ".webp"; added++; } }
 }
 if (added) { writeFileSync(MF, JSON.stringify(m, null, 1) + "\n"); console.log("manifest 이름표 +" + added); }
+}

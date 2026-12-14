@@ -17,6 +17,7 @@
 | `allies/` | [Red Demons - Classic Hero Edit](https://opengameart.org/content/red-demons-animated-classic-hero-edit) | Umz | CC0 (demon-red · demon-trident) |
 | `allies/ninja-red.png` | [Ninja (black 32x32)](https://opengameart.org/content/ninja-animated-0) | morgan3d | CC0 |
 | `allies/dwarf.png` | [Dwarf Man](https://opengameart.org/content/dwarf-man) | bleddyuffles | CC BY 3.0 (표기 필수) |
+| `allies/` (메모) | 2026-12-14 부터 동료 그림에 쓰지 않는다 — ally-vendor.mjs 가 초원 그림(khan · nanobanana/hunter/reels)으로 바뀌었다. 되돌릴 때를 위해 원본만 둔다 | | |
 | `7soul1/` | [496 pixel art icons for medieval/fantasy RPG](https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg) | Henrique Lazarini (7Soul1) | CC0 (유물 아이콘 39종 · 재화 · 메뉴 아이콘) |
 | `ninja/SkillIcon/` | Ninja Adventure "Ui/Skill Icon" 35장 | pixel-boy · AAA | CC0 (스킬 아이콘, icons-vendor.mjs) |
 | `ninja/Character/` | Ninja Adventure "Actor/Character" 33명의 Walk · Attack 띠(SeparateAnim) | pixel-boy · AAA | CC0 (위에서 보는 사냥터 주인공 · 동료, topdown-sprites.mjs) |
@@ -28,6 +29,6 @@
 | `nanobanana/hunter/` | 직접 생성 — 사용자가 나노바나나 2(Google Gemini 이미지 모델)로 그린 시안 26장(2026-12-14)에서 덩어리로 잘라 배경 번짐을 알파로 풀고 [sprite-gen](https://github.com/aldegad/sprite-gen)(Apache-2.0) k-centroid 로 원본 2.4px = 1점 도트화 | 이 저장소 | 외부 묶음 아님 (사냥터 숫자 · 글자 그림 · 이펙트 · 상태 아이콘, nb-hunter.mjs) |
 | `nanobanana/hunter/hero/` | 직접 생성 — 같은 시안(나노바나나 2)의 활 · 지팡이 공격 칸과 달리기 칸을 칸째 잘라 바탕을 알파로 푼 것(빛 번짐은 바탕색을 빼 반투명으로). anchors.json = 발 x · 발 y · 머리띠 y | 이 저장소 | 외부 묶음 아님 (활 · 지팡이 주인공 시트, nb-hunter-hero.mjs) |
 | `nanobanana/hunter/ui/` | 직접 생성 — 같은 시안(나노바나나 2)의 황금 보물 상자를 잘라 4.7px = 1점으로 줄인 것(nb-hunter-chest.mjs 가 64² 아이콘으로 굽는다) | 이 저장소(받은 그림 아님) |
-| `nanobanana/hunter/reels/` | 직접 생성 — 같은 시안(나노바나나 2, 26 · 27 · 28 · 31 · 33 · 38 · 45)에서 초원전사키우기 릴스(scripts/reels)에 쓸 동료 · 펫 · 탈것 · 게르 · 신화 장비 · 훈장 · 유물 · 화살을 덩어리째 잘라 바탕을 알파로 뺀 것(줄이지 않은 원본 크기). 동작 칸은 prep-art.mjs 가 한 장에서 파생한다 | 이 저장소(받은 그림 아님) |
+| `nanobanana/hunter/reels/` | 직접 생성 — 같은 시안(나노바나나 2, 26 · 27 · 28 · 31 · 33 · 38 · 45)에서 초원전사키우기 릴스(scripts/reels)와 게임 동료 몸 여섯(ally-vendor.mjs — ally/ · pet/ 의 사수 · 기사 · 매 · 늑대 · 정령 · 빛)에 쓸 동료 · 펫 · 탈것 · 게르 · 신화 장비 · 훈장 · 유물 · 화살을 덩어리째 잘라 바탕을 알파로 뺀 것(줄이지 않은 원본 크기). 동작 칸은 prep-art.mjs 가 한 장에서 파생한다 | 이 저장소(받은 그림 아님) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.

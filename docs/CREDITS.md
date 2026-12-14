@@ -15,6 +15,7 @@
 | 위에서 보는 사냥터 활 · 지팡이 주인공 시트 (`src/ui/malgai-bow-v1.png` · `malgai-staff-v1.png`) | `hunter/hero/` (같은 시안의 활 · 지팡이 공격 칸, 달리기 칸) | `scripts/retro/nb-hunter-hero.mjs` — 검 시트(malgai-combat-v2)와 같은 4×4 칸 · 머리띠~발 키 · 발 자리로 엮음 |
 | 보물 상자 아이콘 — 상점 상자 카드 · 성문 방어 보상 상자 (`flat/ui/shop/chest-closed.png` · `flat/ui/attendance/event-chest.png`) | `hunter/ui/chest.png` (같은 시안 36 의 황금 상자) | `scripts/retro/nb-hunter-chest.mjs` — 원본 4.7px = 1점 k-centroid 로 줄여 둔 것에 아이콘 그림 문법(icon-style) |
 | 초원 전사 캐릭터 11종 (2026-12-14, 나노바나나 2 (Google Gemini)) — 위 보기 `chars3/khan-<id>.png` · 옆 보기 `hero/*-<id>.webp` | `heroes-steppe-1~3.webp` → `khan/<id>/` | `scripts/retro/chars-khan.mjs` · `scripts/retro/hero-steppe.mjs` — 무기는 칸 무기 넷을 손에 쥐여 그린다 |
+| 동료 77명 (2026-12-14, 나노바나나 2 (Google Gemini)) — `allies/<id>.webp` · `allies/portrait/<id>.webp` | 몸 21종 = 초원 전사 열하나(`khan/<id>/side3.png`, 동료마다 옷 색을 바꿈) · 사용자 시안에서 오린 여섯(`hunter/reels/` 소년 사수 · 지룡 기사 · 매 · 아기 늑대 · 텡그리 정령 · 텡그리 빛) | `scripts/retro/ally-vendor.mjs` — 주인공 칸(hero-steppe.mjs cell)을 그대로 쓰거나 한 장에서 동작을 파생, `build-allies.mjs` 로 굽는다 |
 | 몬스터 · 대장 원화 (2026-12-14, 나노바나나 2 (Google Gemini)) | `creatures-steppe-3.webp` · `-4.webp` | `scripts/retro/vendor-monsters.mjs` OWN · `own-rebake.mjs` |
 | 모험 카드 6장 `cards/*.webp` (2026-12-14, 나노바나나 2 (Google Gemini)) | `cards-steppe.webp` | `scripts/retro/cards-steppe.mjs` — 2:1 창 · 160 × 80 점 · 48색 |
 | 모험 일일 퀘스트 · 시즌 패스 아이콘 `flat/ui/idle/hub-*.png` (2026-12-14, 나노바나나 2 (Google Gemini)) | `hub-icons-steppe.webp` | 흰 배경 떼고 k-centroid 로 64 칸 |
@@ -66,6 +67,8 @@
 | Red Demons [Animated] - Classic Hero Edit (동료 꼬마 악마 · 삼지창 도깨비 몸) | Umz | CC0 | https://opengameart.org/content/red-demons-animated-classic-hero-edit |
 | Ninja [Animated] (black, 32x32) (동료 붉은 띠 닌자 몸) | morgan3d | CC0 | https://opengameart.org/content/ninja-animated-0 |
 | Dwarf Man (동료 드워프 몸) | bleddyuffles | CC BY 3.0 | https://opengameart.org/content/dwarf-man |
+
+위 표의 "동료 … 몸" 줄(2026-12-09 ~ 12-10 받은 도트 동료)은 2026-12-14 초원 동료로 바뀌어 게임에 들어가지 않는다. 원본은 `scripts/retro/vendor/allies/` 에 남아 있다.
 | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | CC0 | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg |
 | Resurrect 64 palette (유물 · 아이콘 색 맞춤, 색 목록만) | Kerrie Lake | 공개 팔레트 | https://lospec.com/palette-list/resurrect-64 |
 | Superpowers Asset Packs (RPG battle backgrounds 11 · 1-night — 초원 · 화산) | Pixel-boy (Sparklin Labs) | CC0 | https://github.com/sparklinlabs/superpowers-asset-packs |

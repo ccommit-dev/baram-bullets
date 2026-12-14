@@ -1,17 +1,18 @@
 // 동료 초상 — 목록 · 도감 칸용 (2026-12-10 사용자 "모두진행": 동료 · 유물 아이콘을 한 결로).
-//   팩의 동료 시트(allies/<id>.webp, 8 × 4 칸 · 점 2배) 대기 첫 칸에서 머리와 윗몸만 잘라 같은 배율로 키운다.
+//   팩의 동료 시트(allies/<id>.webp, 8 × 4 칸) 대기 첫 칸에서 머리와 윗몸만 잘라 같은 배율로 키운다.
+//   2026-12-14 초원 동료(ally-vendor.mjs)부터 시트는 점 1배 · 몸 키 약 80 점 — 창 64 점을 2배로. 옛 창(16 점 · 몸 키 약 20 점)처럼 몸의 8할이 들어가고 크기도 같은 128 × 128.
 //   머리 꼭대기는 실루엣 꼭대기가 아니다 — 칼 · 귀 · 장대가 위로 솟는다. 몸 가운데(발 무게중심) 근처에서
 //   불투명이 5점 넘게 이어지는 첫 줄을 머리 꼭대기로 본다. 그 2점 위부터 P × P 창을 자르고, 몸은 창 왼쪽 45% 에 둔다
 //   (아래는 잘려 칸 밖으로 이어진다 — 칸 아래쪽 · 왼쪽에 붙인 구도). 배율은 모두 같은 정수(Z)라 같은 작가 그림의 머리 크기가 같다.
-//   유난히 큰 몸(드워프 · 오우거)은 BODIES.portrait 로 창을 키워 머리를 다른 동료와 맞춘다.
+//   유난히 큰 몸은 BODIES.portrait 로 창을 키워 머리를 다른 동료와 맞출 수 있다(지금 초원 몸은 쓰지 않는다).
 //   게임 경로 titans/anim/allies/portrait/<id>.webp — 기본 그림(팩 꺼짐)에는 없다. UI 는 skinHasFile 로 확인하고 없으면 전신(AllyArt)을 쓴다.
 import sharp from "sharp";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { VENDOR_ALLIES } from "./ally-vendor.mjs";
 
-const COLS = 8, ROWS = 4, PIX = 2;   // 시트 칸 배치 · 점 크기
-export const P = 16, Z = 8;          // 창(원래 점) · 배율 → 128 × 128
+const COLS = 8, ROWS = 4, PIX = 1;   // 시트 칸 배치 · 점 크기
+export const P = 64, Z = 2;          // 창(원래 점) · 배율 → 128 × 128
 export const portraitPath = (id) => "titans/anim/allies/portrait/" + id + ".webp";
 
 /** 시트 버퍼 → 초상 sharp(PNG). 대기 첫 칸(0, 0) */
