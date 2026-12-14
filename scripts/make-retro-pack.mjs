@@ -89,7 +89,7 @@ for (const id of ids("titans/anim/monsters")) {
   const vend = VENDOR[id] && !id.startsWith("pet-");
   if (vend || def) {
     // 2026-12-07 3판: 몬스터 · 펫 = 굵은 외곽선 2D(creature-chibi.mjs, 같은 몸 디자인 · 같은 상자). 시트는 2배, 도감 썸네일은 1배로
-    const n = 96, bx = await boxOf(src), d = vend ? await vendorSheet(id, n, bx, flips.has(id), 2) : await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = vend ? await vendorSheet(id, n, bx, flips.has(id), 1) : await creatureChibi(def[1], n, bx, flips.has(id), 1); m.monsters[id] = await save(d, to);
+    const n = 96, bx = await boxOf(src), d = vend ? await vendorSheet(id, n, bx, flips.has(id), 2) : await creatureChibi(def[1], n, bx, flips.has(id), 2), dt = vend ? await vendorSheet(id, n, bx, false, 1) : await creatureChibi(def[1], n, bx, flips.has(id), 1); m.monsters[id] = await save(d, to);   // 도감 썸네일은 게임이 뒤집지 않는다 — 받은 도트 · 원화는 뒤집지 않고 구워 왼쪽을 보게(2026-12-14, 맹수 왕이 도감에서만 오른쪽을 봤다)
     if (existsSync(join(PUB, "titans/generated/monsters/thumbs/" + id + ".webp"))) { const t = new Dots(n, n); for (let y = 0; y < n; y += 1) dt.d.copy(t.d, y * n * 4, y * dt.w * 4, y * dt.w * 4 + n * 4); const b = t.bbox(), s = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 3, c = new Dots(s, s); c.blit(t, Math.round(-b.x0 + (s - (b.x1 - b.x0 + 1)) / 2), -b.y0 + s - 2 - (b.y1 - b.y0)); m.files["titans/generated/monsters/thumbs/" + id + ".webp"] = await save(c, "thumbs/" + id + ".webp"); }
   } else m.monsters[id] = await save(await fineFigure(src, id.startsWith("mount-") ? { cols: 6, rows: 4, cell: [120, 120], lift: 0 } : { cols: 4, rows: 4, cell: [96, 96], lift: 0 }), to);
 }
