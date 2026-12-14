@@ -64,6 +64,8 @@ type Props = {
   gear?: Dress;
   /** 사냥터 지역 id(지형지물 묶음) */
   area?: string;
+  /** 지금 층 — 짝수 층은 위에서 그린 지역 지도(topdown/bg), 홀수 층은 몽골 배경 시트 */
+  stage?: number;
   /** 주인공 머리 위(명패 · 시전 이름표 · 강화 칩) — 옆 보기에서 주인공 상자 안에 있던 것 */
   heroInfo?: ReactNode;
   /** 맞는 몬스터 위(이름 · 약점 · 상태) */
@@ -275,7 +277,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
-  if (reference) {
+  // 2026-12-14 사용자: 배경원화 세션이 그린 지역 지도(topdown/bg 5장)도 층마다 나오게 — 짝수 층은 그 지도, 홀수 층은 몽골 배경 시트
+  const mapStage = !!(bgE && bgIm) && (P.stage ?? 1) % 2 === 0;
+  if (mapStage) {
+    const k = Math.max(fw / bgE!.w, fh / bgE!.h), sw = fw / k, sh = fh / k;
+    g.drawImage(bgIm!, (bgE!.w - sw) / 2, (bgE!.h - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
+  } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
     const i = areaIndex[P.area ?? "meadow"] ?? 0;

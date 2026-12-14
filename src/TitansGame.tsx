@@ -4800,6 +4800,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             activeMount={character.activeMount}
             gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
             area={area.id}
+            stage={save.stage}
             heroInfo={<>{heroMarker}{heroCastTray}</>}
             targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}<span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-freeze")} alt="빙결" />}</span></>}
           />
