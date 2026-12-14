@@ -548,9 +548,10 @@
   },
   "sf-mushy": {
    "file": "topdown/m-sf-mushy.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 63,
+   "ch": 66,
+   "mode": "side",
+   "n": 4
   },
   "sf-cyclops": {
    "file": "topdown/m-sf-cyclops.png",
@@ -568,15 +569,17 @@
   },
   "goblin-shaman": {
    "file": "topdown/m-goblin-shaman.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 70,
+   "ch": 64,
+   "mode": "side",
+   "n": 4
   },
   "sf-eyeplant": {
    "file": "topdown/m-sf-eyeplant.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 59,
+   "ch": 68,
+   "mode": "side",
+   "n": 4
   },
   "sf-plant": {
    "file": "topdown/m-sf-plant.png",
@@ -587,15 +590,17 @@
   },
   "frost-wolf": {
    "file": "topdown/m-frost-wolf.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 100,
+   "ch": 72,
+   "mode": "side",
+   "n": 4
   },
   "shadow-wolf-clean": {
    "file": "topdown/m-shadow-wolf-clean.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 98,
+   "ch": 72,
+   "mode": "side",
+   "n": 4
   },
   "sf-bat": {
    "file": "topdown/m-sf-bat.png",
@@ -620,8 +625,8 @@
   },
   "stone-troll": {
    "file": "topdown/m-stone-troll.png",
-   "cw": 34,
-   "ch": 38,
+   "cw": 83,
+   "ch": 70,
    "mode": "side",
    "n": 4
   },
