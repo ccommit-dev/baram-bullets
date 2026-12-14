@@ -12,8 +12,11 @@ import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
-import bowSheetUrl from "../../ui/malgai-bow-v1.png";
-import staffSheetUrl from "../../ui/malgai-staff-v1.png";
+// 창 · 활 · 지팡이 — 나노바나나 2 통째 시트(scripts/retro/nb-hunter-sheet.mjs, 2026-12-14). 창은 예전엔 khan-base 옛 도트(철퇴 · 금 갑옷 칸)로 떨어졌고,
+//   활 · 지팡이 1판(nb-hunter-hero.mjs)은 달리기 칸에 무기가 없고 아래 공격 줄이 옆 공격을 그대로 썼다
+import bowSheetUrl from "../../ui/malgai-bow-v2.png";
+import staffSheetUrl from "../../ui/malgai-staff-v2.png";
+import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 import { formatGold } from "../model";
 import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
@@ -467,11 +470,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (mo.hurt && Math.floor(t * 30) % 2 === 0) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; redraw(); g.restore(); }
   };
   const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
-  // 활 · 지팡이도 같은 4×4 말가이 시트(나노바나나 시안 45 — scripts/retro/nb-hunter-hero.mjs). 창은 옛 khan-base 그대로, 말은 검 시트만 있다
+  // 창 · 활 · 지팡이도 검과 같은 4×4 말가이 시트(nb-hunter-sheet.mjs). 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
-  const combatUrl = wkind === "sword" ? combatSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
-  // 세 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
-  if (P.heroKey === "default") for (const u of [combatSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);
+  const combatUrl = wkind === "sword" ? combatSheetUrl : wkind === "spear" ? spearSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
+  // 네 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
+  if (P.heroKey === "default") for (const u of [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);
   const combatHero = P.heroKey === "default" && combatUrl ? generatedImage(combatUrl) : null;
   const horseHero = combatHero && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
