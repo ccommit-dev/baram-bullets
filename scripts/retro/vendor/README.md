@@ -29,5 +29,6 @@
 | `nanobanana/hunter/hero/` | 직접 생성 — 같은 시안(나노바나나 2)의 활 · 지팡이 공격 칸과 달리기 칸을 칸째 잘라 바탕을 알파로 푼 것(빛 번짐은 바탕색을 빼 반투명으로). anchors.json = 발 x · 발 y · 머리띠 y | 이 저장소 | 외부 묶음 아님 (활 · 지팡이 주인공 시트, nb-hunter-hero.mjs) |
 | `nanobanana/hunter/mon/` · `own/{sf-mushy,goblin-shaman,sf-eyeplant,armored-ogre,thorn-boar-king,wolf-king-clean,abyss-titan}/` | 직접 생성 — 같은 시안(나노바나나 2)의 몬스터 · 대장 일곱을 잘라 도트로 줄인 한 장(mon/)과, 그 한 장에서 점 단위로 파생한 대기 4 · 걷기 4 · 공격 3 칸(own/) | 이 저장소(받은 그림 아님) |
 | `nanobanana/hunter/ui/` | 직접 생성 — 같은 시안(나노바나나 2)의 황금 보물 상자를 잘라 4.7px = 1점으로 줄인 것(nb-hunter-chest.mjs 가 64² 아이콘으로 굽는다) | 이 저장소(받은 그림 아님) |
+| `nanobanana/hunter/reels/` | 직접 생성 — 같은 시안(나노바나나 2, 26 · 27 · 28 · 31 · 33 · 38 · 45)에서 초원전사키우기 릴스(scripts/reels)에 쓸 동료 · 펫 · 탈것 · 게르 · 신화 장비 · 훈장 · 유물 · 화살을 덩어리째 잘라 바탕을 알파로 뺀 것(줄이지 않은 원본 크기). 동작 칸은 prep-art.mjs 가 한 장에서 파생한다 | 이 저장소(받은 그림 아님) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.
