@@ -81,6 +81,9 @@ export const OWN = {
   "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("고글 두더지"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("촛불 유령"), "void-imp": own("외눈 박쥐구슬"),
   "moss-golem-clean": own("호박 기사"), "goblin-warlord": own("산호 게 기사"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
   minotaur: own("황금도끼 미노타우로스"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("그림자 마녀"), "bone-dragon": own("해골 용"),
+  // 6판(2026-12-14, 사용자 나노바나나 2 시안 30 · 26 — 받은 도트로 남은 자리만): 초원 셋 · 심연 하나 · 대장 셋. 시안 한 장 → 같은 방식으로 파생(vendor/own), 원본은 vendor/nanobanana/hunter/mon
+  "sf-mushy": own("초원 늑대"), "goblin-shaman": own("초원 사수"), "sf-eyeplant": own("게르 골렘"), "armored-ogre": own("마족 사냥꾼"),
+  "thorn-boar-king": own("맹수 왕"), "wolf-king-clean": own("고대 유적 수호자"), "abyss-titan": own("심연의 눈"),
   // 펫 — 시트만 이 표로 굽는다(위에서 보는 사냥터 시트는 만들지 않는다)
   "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
   "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),

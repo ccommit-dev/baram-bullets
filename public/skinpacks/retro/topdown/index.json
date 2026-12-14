@@ -548,9 +548,10 @@
   },
   "sf-mushy": {
    "file": "topdown/m-sf-mushy.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 74,
+   "ch": 63,
+   "mode": "side",
+   "n": 4
   },
   "sf-cyclops": {
    "file": "topdown/m-sf-cyclops.png",
@@ -568,15 +569,17 @@
   },
   "goblin-shaman": {
    "file": "topdown/m-goblin-shaman.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 64,
+   "ch": 76,
+   "mode": "side",
+   "n": 4
   },
   "sf-eyeplant": {
    "file": "topdown/m-sf-eyeplant.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 67,
+   "ch": 74,
+   "mode": "side",
+   "n": 4
   },
   "sf-plant": {
    "file": "topdown/m-sf-plant.png",
@@ -685,9 +688,10 @@
   },
   "armored-ogre": {
    "file": "topdown/m-armored-ogre.png",
-   "cw": 18,
-   "ch": 18,
-   "mode": "4dir"
+   "cw": 61,
+   "ch": 58,
+   "mode": "side",
+   "n": 4
   },
   "golden-lion-clean": {
    "file": "topdown/m-golden-lion-clean.png",
@@ -770,9 +774,9 @@
   },
   "thorn-boar-king": {
    "file": "topdown/m-thorn-boar-king.png",
-   "cw": 42,
-   "ch": 42,
-   "mode": "front",
+   "cw": 80,
+   "ch": 85,
+   "mode": "side",
    "n": 4
   },
   "goblin-warlord": {
@@ -805,9 +809,9 @@
   },
   "wolf-king-clean": {
    "file": "topdown/m-wolf-king-clean.png",
-   "cw": 62,
-   "ch": 62,
-   "mode": "front",
+   "cw": 105,
+   "ch": 85,
+   "mode": "side",
    "n": 4
   },
   "ruin-sentinel": {
@@ -847,9 +851,9 @@
   },
   "abyss-titan": {
    "file": "topdown/m-abyss-titan.png",
-   "cw": 64,
-   "ch": 54,
-   "mode": "front",
+   "cw": 76,
+   "ch": 68,
+   "mode": "side",
    "n": 4
   },
   "void-lich": {
