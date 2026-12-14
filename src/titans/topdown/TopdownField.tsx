@@ -337,6 +337,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, P, props, size, f
         const hx = Hh.x - m.x, hy = Hh.y - m.y, hd = Math.hypot(hx, hy) || 1, ux = hx / hd, uy = hy / hd;
         let ox = 0, oy = 0, sx = 1, sy = 1;
         if (m.dead === null) {
+          // 걸을 때는 걸음마다 살짝 뛰고, 서 있을 때는 숨 쉬듯 부푼다(마리마다 박자를 어긋나게)
+          if (m.mv) oy -= Math.abs(Math.sin(m.ph * Math.PI)) * (m.boss ? 4 : 3);
+          else { const b = Math.sin(t * 3.2 + m.id * 1.7); sx += b * 0.035; sy -= b * 0.05; }
           if (hd < (m.boss ? 110 : 74)) {
             const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
             if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }

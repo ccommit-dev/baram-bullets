@@ -36,6 +36,8 @@ export type Mon = {
   dead: number | null; hitT: number; enc: number;
   /** 그림 몸 반지름(px) — 그리는 쪽(TopdownField)이 시트 크기로 채운다. 없으면 20 */
   rad?: number;
+  /** 이번 틱에 걸었나 — 걷기 칸 · 숨쉬기 그림을 가른다 */
+  mv?: boolean;
 };
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
@@ -406,7 +408,8 @@ export function step(S: Sim, dtReal: number) {
     for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = ((m.rad ?? 20) + (o.rad ?? 20)) * 0.85; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
     { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey * (ey > 0 ? 1.33 : 1)), hr = 32 + mr; if (e < hr && e > 0) { mx += (ex / e) * (hr - e) * 4; my += (ey / e) * (hr - e) * 4; } }
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
-    m.dir = dirOf(dx, dy); m.ph += dt * 6;
+    // 2026-12-14: 고리에 서 있을 때도 걷기 칸이 돌아 제자리걸음으로 보였다 — 움직일 때만 칸을 넘기고, 선 몬스터는 그림 쪽에서 숨 쉰다
+    m.mv = Math.hypot(mx, my) > 12; m.dir = dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
   }
   // 알갱이
   for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.2, dt); }
