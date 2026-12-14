@@ -1,5 +1,5 @@
 /* 릴스 · 성문 방어 1 — 끌어서 주인공을 옮겨 세 줄로 내려오는 몬스터를 막는다. 활은 자동, 선 자리에서 위로만 쏜다. 성문이 0% 면 진다(game/world.ts 패배 = 방어막 붕괴 · 유일한 생명).
- * 1장 무대(bg:dam1)의 대장은 게르 골렘(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean — 릴스는 초원 그림 게르 골렘(시안 30)). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
+ * 1장 무대(bg:dam1)의 대장은 게르 골렘(game/stages.ts · draw.ts BOSS_SPRITE moss-golem-clean — 게임은 아직 옛 그림이라 릴스는 초원 그림 게르 골렘(시안 30)). 위쪽에 자리 잡고 마력탄을 쏘며, 깎이면 옆으로 튀어 자리를 바꾼다(game/arrows.ts).
  * 깨면 원정 인장 = 대장 +2(arrows.ts) · 상자 +1 · 방어막 90% 이상 +2(world.ts). 웨이브 수와 칸당 깎이는 양만 릴스 길이에 맞췄다(양은 숫자로 보이지 않는다) */
 window.RF_SCENE = (() => {
   const { LANE_X, GATE_Y, depth } = KIT;

@@ -1,5 +1,5 @@
 /* 릴스 · 유물 세트 — 3×3 뒤집힌 유물에서 불 계열 셋을 찾는다(릴스용 조작). 처음 1초만 보여 주고 덮는다. 틀리면 2초 깎이고, 시간이 다 되면 진다.
- * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 세트 이름 · 효과 값은 게임 그대로이고, 유물 그림 · 이름은 초원 그림에 맞춘 릴스 이름이다. 대장은 초원 그림 맹수 왕(thorn-boar-king).
+ * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 세트 이름 · 효과 값은 게임 그대로이고, 유물 그림 · 이름은 초원 그림에 맞춘 릴스 이름이다. 대장은 volcano 지역 대표 대장 flame-wyvern-clean(main 이 초원 그림 불꽃 와이번으로 다시 그렸다).
  * 셋 다 찾으면 세트 '화상' — 피해 20% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE). 게임처럼 준 피해의 20% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
 window.RF_SCENE = (() => {
   // 유물 그림은 초원전사 시안(28 태양 날개 · 번개 오라 · 고대 유물, 33 훈장)과 시안 상태 · 검기 칸. 이름은 그림대로 — 게임 유물 그림은 아직 옛 그림이라 릴스가 먼저 바꿨다
@@ -68,7 +68,7 @@ window.RF_SCENE = (() => {
     init() {
       const list = shuffled([...FIRE.map((f) => ({ ...f, fire: true, fam: '불', c: '#ff8a1f' })), ...OTHER]);
       K = { cards: list.map((c) => ({ ...c, up: false, f: 0, found: false, wrong: 0 })), mode: 'wait', st: 0, left: LIMIT, got: 0, pop: 0, chosen: false, setOn: false, dead: false, hp: 1, atk: 0, pool: 0, burnT: 0, botAt: 0, lit: 0, fire: 0, burnN: 0, blast: null,
-        hero: { id: 'hero', x: 70, y: 226, s: 0.62, mode: 'idle', mt: 0 }, boss: { id: 'thorn-boar-king', x: 284, y: 228, s: 0.56, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 70, y: 226, s: 0.62, mode: 'idle', mt: 0 }, boss: { id: 'flame-wyvern-clean', x: 284, y: 228, s: 0.56, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
       if (G.phase !== 'play') return true;
@@ -135,7 +135,7 @@ window.RF_SCENE = (() => {
     draw(G, ctx) {
       KIT.stage(G, ctx, 'bg:volcano');
       KIT.clock(G, K.left, LIMIT, 48, '남은 시간 ');
-      KIT.bossBar(G, '맹수 왕', K.hp, 72);
+      KIT.bossBar(G, '불꽃 와이번', K.hp, 72);
       if (!K.dead) {
         // 이 그림만 오른쪽을 보게 그려져 있다(game/draw.ts FLIP_RIGHT_FACING) — 뒤집어 왼쪽을 보게
         ctx.save(); ctx.translate(K.boss.x, 0); ctx.scale(-1, 1); KIT.unit(G, { ...K.boss, x: 0 }, G.t); ctx.restore();

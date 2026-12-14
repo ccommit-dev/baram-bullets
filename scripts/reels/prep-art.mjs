@@ -3,8 +3,8 @@
  *   node scripts/reels/prep-art.mjs   → art-gen/out/reels/art.json  { sprites: { key: { src, w, h } } }
  * 1판은 "origin/main 에 있으면 된다"였다. 그런데 main 의 도트 팩에는 옛 그림(꼬마 동료 · 탈것 · 펫 · 성문 배경 · 대장간 검 · 유물 · 곡 표지)이 남아 있어
  * 사용자가 "최신 리소스가 아니다, 초원전사키우기 리소스 기준으로만"이라고 했다. 그래서 출처를 허용 목록(ALLOW · STEPPE_IDS)으로 묶고, 밖을 읽으면 멈춘다.
- *   origin/main — 말가이 시트(src/ui/malgai-*) · public/mongol-px · mongol-reference-sheet(아이콘 칸) · 탑뷰 지역 지도 · 팩의 초원 짐승 여섯(e8f7dd98)
- *   HEAD(로컬 커밋) — 사용자 나노바나나 2 시안 26~45 를 오린 vendor/nanobanana/hunter/**(reels/ 는 이 릴스용) · 38888899 가 시안 그림으로 구운 팩 시트 넷
+ *   origin/main — 말가이 시트(src/ui/malgai-*) · public/mongol-px · mongol-reference-sheet(아이콘 칸) · 탑뷰 지역 지도 · 팩의 초원 짐승(creatures-steppe-1~4 로 다시 그린 id, vendor-monsters.mjs 6판)
+ *   HEAD(로컬 커밋) — 사용자 나노바나나 2 시안 26~45 를 오린 vendor/nanobanana/hunter/**(reels/ 는 이 릴스용)
  * 시안 한 장짜리 그림(동료 · 펫 · 탈것 · 게르 골렘 · 초원 늑대)은 own-derive.mjs 와 같은 방식(늘이기 · 기울이기 · 옮기기만)으로 동작 칸을 만든다.
  * 키 = <id>:<동작>:<칸>. 아군 · 탈것은 오른쪽, 몬스터 · 대장은 왼쪽, 펫은 장면이 뒤집어 그리므로(pet-hatch flip) 왼쪽으로 굽는다.
  */
@@ -23,23 +23,21 @@ const ALLOW = [
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
   /^scripts\/retro\/vendor\/nanobanana\/hunter\//,
 ];
-// 팩 시트는 초원 그림으로 바뀐 id 만 — 셋(sf-mushy · goblin-shaman · sf-eyeplant)은 main 과 로컬이 둘 다 바꿨고 main(사용자 쪽)을 따른다
-const STEPPE_IDS = {
-  [MAIN]: ["sf-mushy", "goblin-shaman", "sf-eyeplant", "frost-wolf", "shadow-wolf-clean", "stone-troll"],
-  [LOCAL]: ["armored-ogre", "thorn-boar-king", "wolf-king-clean", "abyss-titan"],
-};
+// 팩 시트는 main 에서 초원 짐승으로 다시 그린 id 만(릴스가 쓰는 것). 로컬 커밋이 같은 id 를 다르게 구운 것은 쓰지 않는다 — main(사용자 쪽)이 라이브 그림이다
+const STEPPE_IDS = ["sf-mushy", "goblin-shaman", "sf-eyeplant", "frost-wolf", "shadow-wolf-clean", "dragon", "golden-lion-clean", "thorn-boar-king", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan"];
+const BOSS_IDS = new Set(["thorn-boar-king", "wolf-king-clean", "flame-wyvern-clean", "abyss-titan"]);
+// 팩이 오른쪽을 보게 구운 종 — 게임이 그릴 때 뒤집는다(SpriteArt FLIP_MONSTERS · draw.ts FLIP_RIGHT_FACING). 릴스도 왼쪽을 보게 되돌린다
+const BAKED_MIRROR = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);
 /** ref 트리의 파일 — 허용 목록 밖이거나 없으면 멈춘다(옛 그림으로 대신하지 않는다) */
 function live(path, ref = MAIN, packOk = false) {
   if (!packOk && !ALLOW.some((re) => re.test(path))) throw new Error(`초원 그림 허용 목록 밖: ${path}`);
   used.add(`${ref === MAIN ? "main" : "local"}  ${path}`);
   return execFileSync("git", ["show", `${ref}:${path}`], { maxBuffer: 256 << 20 });
 }
-const MAN = { [MAIN]: JSON.parse(live("public/skinpacks/retro/manifest.json", MAIN)), [LOCAL]: JSON.parse(live("public/skinpacks/retro/manifest.json", LOCAL)) };
+const MAN = JSON.parse(live("public/skinpacks/retro/manifest.json"));
 function packSheet(id) {
-  const ref = STEPPE_IDS[MAIN].includes(id) ? MAIN : STEPPE_IDS[LOCAL].includes(id) ? LOCAL : null;
-  if (!ref) throw new Error(`초원 그림이 아닌 팩 id: ${id}`);
-  const f = MAN[ref].bosses?.[id] ?? MAN[ref].monsters[id];
-  return live(`public/skinpacks/retro/${f}`, ref, true);
+  if (!STEPPE_IDS.includes(id)) throw new Error(`초원 그림이 아닌 팩 id: ${id}`);
+  return live(`public/skinpacks/retro/${MAN.bosses?.[id] ?? MAN.monsters[id]}`, MAIN, true);
 }
 const HUNTER = "scripts/retro/vendor/nanobanana/hunter/";
 const cut = (rel) => live(HUNTER + rel, LOCAL);
@@ -58,7 +56,7 @@ async function cell(buf, cols, rows, c, r) {
   const R = Math.floor(((c + 1) * m.width) / cols), B = Math.floor(((r + 1) * m.height) / rows);
   return sharp(buf).extract({ left: L, top: T, width: R - L, height: B - T }).png().toBuffer();
 }
-/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.tint 금빛 입히기 */
+/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.flip 좌우 뒤집기 */
 async function framesToSprites(id, frames, height, o = {}) {
   const boxes = (await Promise.all(frames.map(([, , b]) => bbox(b)))).filter(Boolean);
   const u = boxes.reduce((m, b) => ({ x0: Math.min(m.x0, b.x0), x1: Math.max(m.x1, b.x1), y0: Math.min(m.y0, b.y0), y1: Math.max(m.y1, b.y1) }), { x0: 1e9, x1: -1, y0: 1e9, y1: -1 });
@@ -67,7 +65,7 @@ async function framesToSprites(id, frames, height, o = {}) {
   const kernel = height > ch ? "nearest" : "lanczos3";   // 도트는 키울 때 번지지 않게
   for (const [a, n, b] of frames) {
     let png = await sharp(b).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).resize(w, height, { kernel }).png().toBuffer();
-    if (o.tint) png = await sharp(png).modulate({ brightness: 1.12, saturation: 1.35 }).tint(o.tint).png().toBuffer();
+    if (o.flip) png = await sharp(png).flop().png().toBuffer();
     sprites[`${id}:${a}:${n}`] = { src: await uri(png), w, h: height };
   }
 }
@@ -139,14 +137,13 @@ function refEdge(cx, cy, dx, dy) {
   }
   return dx ? x : y;
 }
-async function refTile(cx, cy, cutBottom = 0) {
+async function refTile(cx, cy) {
   const L = refEdge(cx, cy, -1, 0), R = refEdge(cx, cy, 1, 0), T = refEdge(cx - 22, cy, 0, -1), B = refEdge(cx - 22, cy, 0, 1);
-  const h = B - T + 1;
-  return sharp(REF).extract({ left: L, top: T, width: R - L + 1, height: Math.round(h * (1 - cutBottom)) }).png().toBuffer();
+  return sharp(REF).extract({ left: L, top: T, width: R - L + 1, height: B - T + 1 }).png().toBuffer();
 }
 const RT = {   // 칸 가운데(1408×768 시트 좌표)
   sword1: [73, 558], sword2: [73, 630], helmet: [371, 630], armor: [443, 630], shoulder: [515, 630], gloves: [587, 630], boots: [659, 630],
-  redSword: [73, 702], fire: [371, 702], stone: [517, 360],
+  redSword: [73, 702], fire: [371, 702],
 };
 const range = (n) => [...Array(n).keys()];
 
@@ -157,13 +154,9 @@ await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...rang
 
 // ── 몬스터 · 대장 — 팩 시트 4×4(대기 · 준비 · 공격 · 피격). 왼쪽을 본다(팩이 그렇게 구웠다)
 const MONPLAN = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 2]), ...[0, 1].map((n) => ["hit", n, n, 3])];
-for (const id of STEPPE_IDS[MAIN]) await character(id, packSheet(id), 4, 4, MONPLAN, 130);
-for (const id of STEPPE_IDS[LOCAL]) await character(id, packSheet(id), 4, 4, MONPLAN, 200);
-// 황금 몬스터 — 초원 마멋에 금빛을 입힌다
-await character("golden-marmot", packSheet("sf-mushy"), 4, 4, MONPLAN, 130, { tint: { r: 255, g: 206, b: 72 } });
-// 시안 한 장 몬스터 — 게르 골렘(정면) · 초원 늑대(38888899 가 이미 왼쪽으로 뒤집어 둔 한 장)
+for (const id of STEPPE_IDS) await character(id, packSheet(id), 4, 4, MONPLAN, BOSS_IDS.has(id) ? 200 : 130, { flip: BAKED_MIRROR.has(id) });
+// 시안 한 장 몬스터 — 게르 골렘(정면). 성문 방어 대장(게임은 아직 옛 호박 기사)을 초원 그림으로 대신한다
 await single("ger-golem", cut("mon/ger-golem.png"), 200, "left", "left");
-await single("meadow-wolf", cut("mon/meadow-wolf.png"), 130, "left", "left");
 
 // ── 동료 — 시안 26 · 27 (오른쪽을 본다)
 for (const [id, file, h] of [["young-archer", "ally/young-archer", 120], ["earth-dragon-knight", "ally/earth-dragon-knight", 130], ["falcon", "pet/falcon", 96], ["falcon-fly", "pet/falcon-fly", 96], ["wolf-pup", "pet/wolf-pup", 92], ["tengri-cloud", "pet/tengri-cloud", 92], ["tengri-orb", "pet/tengri-orb", 96]]) {
@@ -180,7 +173,6 @@ await single("mount-white-horse", cut("reels/mount/white-horse.png"), 120, "righ
 await flat("acorn", live("public/mongol-px/icons/currencies/gold.png"), 64);   // 골드 = CurrencyIcon gold
 await flat("gem", live("public/mongol-px/icons/currencies/gem.png"), 48);
 await flat("chest", cut("ui/chest.png"), 90);
-await flat("stone", await refTile(...RT.stone, 0.42), 48);   // 강화석 칸 — 아래 글자 줄은 뺀다
 await flat("gear:bow-3", live("public/mongol-px/icons/weapons/bow.png"), 90);
 await flat("gear:spear-3", live("public/mongol-px/icons/weapons/spear.png"), 90);
 await flat("gear:staff-3", live("public/mongol-px/icons/weapons/staff.png"), 90);

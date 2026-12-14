@@ -1,5 +1,5 @@
 /* 릴스 · 전장의 북 1 — 박자에 맞춰 패드를 누르면 원정대가 싸운다. 규칙은 게임 그대로: 체력이 0칸이면 진다(beat/world.ts easy 8칸 · 놓치면 1칸, 0.45초 무적 · PERFECT 네 개마다 1칸 회복). 몬스터를 쓰러뜨리거나 곡 끝까지 살아남으면 클리어(BeatGame).
- * 곡은 beat/tracks.ts arcade-overdrive(128 BPM · 4비트 · easy — 곡 이름이 초원 콘셉트와 어긋나 화면엔 '북 장단'으로만 쓴다), 몬스터 그림은 초원 그림 게르 골렘(시안 30). 피해 = 줄 [14, 7, 6, 25] + 콤보 × 0.8(applyRaidReward).
+ * 곡은 beat/tracks.ts arcade-overdrive(128 BPM · 4비트 · easy — 곡 이름이 초원 콘셉트와 어긋나 화면엔 '북 장단'으로만 쓴다), 몬스터 그림은 초원 그림 늑대 왕(wolf-king-clean, main 이 다시 그린 대장). 피해 = 줄 [14, 7, 6, 25] + 콤보 × 0.8(applyRaidReward).
  * 몬스터 체력만 릴스 길이에 맞췄다(화면엔 막대만). kit 의 GOOD 은 게임의 GREAT · GOOD 을 합친 칸이라 회복 +1(게임 GREAT 값). 7할을 맞히면 대개 곡 끝까지 산다 */
 window.RF_SCENE = (() => {
   // 128BPM · 4비트 — 박 단위 [박, 줄]. 8박마다 한 박 쉰다
@@ -57,7 +57,7 @@ window.RF_SCENE = (() => {
     init(G) {
       K = { pulse: 0, dead: 0, blast: null, enemy: ENEMY, hp: HP_MAX, inv: 0, heal: 0, lostHeart: 0, done: false, firstHit: false, shield: 0, dodge: 0,
         hero: { id: 'hero', x: 116, y: 236, s: 0.62, mode: 'idle', mt: 0 }, mia: { id: 'falcon', x: 66, y: 242, s: 0.55, mode: 'idle', mt: 0, phase: 0.3 }, leon: { id: 'young-archer', x: 26, y: 240, s: 0.52, mode: 'idle', mt: 0, phase: 0.6 },
-        boss: { id: 'ger-golem', x: 286, y: 244, s: 0.66, mode: 'idle', mt: 0 } };
+        boss: { id: 'wolf-king-clean', x: 286, y: 244, s: 0.66, mode: 'idle', mt: 0 } };
       B = KIT.beat({ chart: CHART, bpm: 128, feverAt: 99999,
         onHit: (lane, j) => act(G, lane, j),
         onMiss: () => {

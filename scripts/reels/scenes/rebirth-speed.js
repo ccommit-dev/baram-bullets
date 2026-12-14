@@ -10,8 +10,8 @@ window.RF_SCENE = (() => {
     { to: 5, name: '', bg: 'bg:meadow', kinds: [['sf-mushy', 0.72], ['goblin-shaman', 0.72]] },
     { to: 10, name: '', bg: 'bg:forest', kinds: [['goblin-shaman', 0.72], ['shadow-wolf-clean', 0.74]] },
     { to: 15, name: '', bg: 'bg:ruins', kinds: [['shadow-wolf-clean', 0.74]] },
-    { to: 23, name: '', bg: 'bg:volcano', kinds: [['frost-wolf', 0.5]] },
-    { to: 9999, name: '', bg: 'bg:abyss', kinds: [['frost-wolf', 0.5], ['shadow-wolf-clean', 0.74]] },
+    { to: 23, name: '', bg: 'bg:volcano', kinds: [['dragon', 0.5]] },
+    { to: 9999, name: '', bg: 'bg:abyss', kinds: [['dragon', 0.5], ['shadow-wolf-clean', 0.74]] },
   ];
   const areaOf = (stage) => AREAS.find((a) => stage <= a.to);
   let K;
