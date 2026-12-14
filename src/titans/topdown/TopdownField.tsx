@@ -362,6 +362,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 활 · 지팡이도 같은 4×4 말가이 시트(나노바나나 시안 45 — scripts/retro/nb-hunter-hero.mjs). 창은 옛 khan-base 그대로, 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
   const combatUrl = wkind === "sword" ? combatSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
+  // 세 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
+  if (P.heroKey === "default") for (const u of [combatSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);
   const combatHero = P.heroKey === "default" && combatUrl ? generatedImage(combatUrl) : null;
   const horseHero = combatHero && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
