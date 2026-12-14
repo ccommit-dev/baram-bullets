@@ -15,7 +15,7 @@ import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import bowSheetUrl from "../../ui/malgai-bow-v1.png";
 import staffSheetUrl from "../../ui/malgai-staff-v1.png";
 import { formatGold } from "../model";
-import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike } from "./skillFx";
 import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
@@ -28,7 +28,8 @@ import "./topdown.css";
 export type TopdownHandle = {
   canAutoAttack(): boolean;
   defeatTarget(): void;
-  comboAttack(): void;
+  /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
+  comboAttack(): number;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -702,11 +703,18 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
     defeatTarget: () => killTarget(simRef.current),
-    comboAttack: () => { const s = simRef.current; const encounter = s.enc; s.queue.push({ at: s.t + 0.13, run: () => { if (s.enc === encounter && target(s)) heroAttack(s); } }); },
+    comboAttack: () => {
+      const s = simRef.current, encounter = s.enc, at = 0.13 + ATK_IMPACT;
+      // 이 한 방으로 쓰러질 몬스터는 두 번째 칼이 닿을 때까지 서 있는다(killTarget 이 impactAt 을 본다)
+      s.hero.impactAt = Math.max(s.hero.impactAt ?? -9, s.t + at);
+      s.queue.push({ at: s.t + 0.13, run: () => { if (s.enc === encounter && target(s)) heroAttack(s); } });
+      return Math.round(at * 1000);
+    },
     heroAttack: () => heroAttack(simRef.current),
     hit: (h0, delayMs) => {
       const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
-      if (delayMs && delayMs > 0) window.setTimeout(() => hit(simRef.current, h, formatGold), delayMs); else hit(simRef.current, h, formatGold);
+      // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)
+      if (delayMs && delayMs > 0) later(simRef.current, delayMs / 1000, () => hit(simRef.current, h, formatGold)); else hit(simRef.current, h, formatGold);
     },
     cast: (skill, el) => {
       castSkill(simRef.current, skill, el); sfxSkillCast(skill, el);

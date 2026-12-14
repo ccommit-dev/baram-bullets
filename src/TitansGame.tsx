@@ -2535,10 +2535,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           if (weaponTechRef.current >= tech.every) {
             weaponTechRef.current = 0;
             const mul = bossRef.current && tech.bossMul ? tech.bossMul : tech.mul;
-            if (weaponKindRef.current === "sword") topdownRef.current?.comboAttack();
+            // 검 기술 = 0.13초 뒤 두 번째 칼 — 기술 숫자는 그 칼이 닿을 때, 다른 무기는 평타가 닿은 바로 뒤에(위에서 보기, 2026-12-14 손맛)
+            const comboMs = weaponKindRef.current === "sword" ? topdownRef.current?.comboAttack() : undefined;
             if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
             else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-            applyDamage(computeTapHit().base * mul, true, { source: "hero", label: tech.name, delayMs: 120 });
+            applyDamage(computeTapHit().base * mul, true, { source: "hero", label: tech.name, delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
           }
           setTechCount(weaponTechRef.current);
         }
