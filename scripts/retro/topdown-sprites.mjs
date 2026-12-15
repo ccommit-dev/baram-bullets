@@ -5,7 +5,9 @@
 //   몬스터 = vendor-monsters VENDOR 그대로 — n4(Ninja 4방향 시트)는 4방향, x · o(옆모습)는 왼쪽 칸(게임이 뒤집어 오른쪽), nb(대장 띠)는 정면.
 //   모든 칸에 진갈색 1도트 외곽선(사용자 시안 "픽셀 캐릭터 엣지를 조금 더 살려서"), 확대는 게임이 정수배로 한다.
 //   node scripts/retro/topdown-sprites.mjs   → public/skinpacks/retro/topdown/*.png + index.json
-import { mkdirSync, writeFileSync } from "node:fs";
+//   node scripts/retro/topdown-sprites.mjs --monsters <id ...>   → 그 몬스터만 다시 굽고 index.json 의 그 항목만 바꾼다(다른 항목 · 순서는 그대로)
+//   own 몬스터에 nbatk-0..3.png(나노바나나 2 공격 4칸, nb-monster-walk.mjs apply --name nbatk)가 있으면 m-<id>-atk.png 를 같이 굽고 항목에 atk 를 단다
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -98,21 +100,26 @@ async function monsterSheet(id) {
   }
   const A = await rawFrames(id);
   const list = (A.move && A.move.length ? A.move : A.idle).slice(0, 4);
+  const atkP = [0, 1, 2, 3].map((i) => join(HERE, "vendor", "own", id, `nbatk-${i}.png`)), atk = v.t === "own" && atkP.every((p) => existsSync(p)) ? await Promise.all(atkP.map((p) => raw(p))) : null;
   const w = Math.max(...list.map((f) => f.w)), h = Math.max(...list.map((f) => f.h));
   const pad = (f) => { const d = Buffer.alloc(w * h * 4); const ox = Math.floor((w - f.w) / 2), oy = h - f.h; for (let y = 0; y < f.h; y += 1) f.d.copy(d, ((y + oy) * w + ox) * 4, y * f.w * 4, (y + 1) * f.w * 4); return { d, w, h }; };
-  return { ...(await sheet("m-" + id, [list.map(pad)])), mode: v.t === "nb" ? "front" : "side", n: list.length };
+  const out = { ...(await sheet("m-" + id, [list.map(pad)])), mode: v.t === "nb" ? "front" : "side", n: list.length };
+  // 공격 칸은 걷기 칸보다 크다(좌우 대칭 · 위로만 넓힘) — 게임은 칸 가운데 · 바닥에 그리니 발 · 가운데가 걷기 칸과 같다
+  if (atk) { const s2 = await sheet("m-" + id + "-atk", [atk]); out.atk = s2.file; out.acw = s2.cw; out.ach = s2.ch; }
+  return out;
 }
 
-const index = { format: 1, heroes: {}, allies: {}, monsters: {} };
+const ONLY = process.argv.includes("--monsters") ? process.argv.slice(process.argv.indexOf("--monsters") + 1) : null;
+const index = ONLY ? JSON.parse(readFileSync(join(OUT, "index.json"), "utf8")) : { format: 1, heroes: {}, allies: {}, monsters: {} };
 const made = new Map();
 const charOnce = async (key, name, look) => { if (!made.has(key)) made.set(key, await charSheet(key, name, look)); return made.get(key); };
-for (const [skin, name] of Object.entries(HERO)) index.heroes[skin] = await charOnce("h-" + skin, name);
-for (const [id, a] of Object.entries(VENDOR_ALLIES)) {
+if (!ONLY) for (const [skin, name] of Object.entries(HERO)) index.heroes[skin] = await charOnce("h-" + skin, name);
+for (const [id, a] of ONLY ? [] : Object.entries(VENDOR_ALLIES)) {
   const name = id === "hilda" ? HILDA_CHAR : BODY[a.bodyId];
   if (!name) { console.log("몸 없음", id, a.bodyId); continue; }
   index.allies[id] = await charOnce("a-" + id, name, a.look);
 }
-for (const id of Object.keys(VENDOR).filter((k) => !k.startsWith("pet-"))) {   // 펫은 위에서 보는 사냥터에 안 나온다
+for (const id of ONLY ?? Object.keys(VENDOR).filter((k) => !k.startsWith("pet-"))) {   // 펫은 위에서 보는 사냥터에 안 나온다
   try { index.monsters[id] = await monsterSheet(id); } catch (e) { console.log("몬스터 실패", id, String(e).slice(0, 120)); }
 }
 writeFileSync(join(OUT, "index.json"), JSON.stringify(index, null, 1).replace(/\n/g, "\r\n") + "\r\n");

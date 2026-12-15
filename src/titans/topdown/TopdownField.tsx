@@ -516,21 +516,24 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         // 몬스터 몸짓(2026-12-14) — 걷기 4칸만 돌아 주인공 곁에 서 있기만 하던 것을: 교전 고리에서 주기적으로 달려들고(예비 동작 → 돌진 → 복귀),
         //   맞으면 주인공 반대쪽으로 밀리며 찌그러지고, 쓰러질 때는 납작해지며 사라진다. 그림만 — 피해 · 판정은 그대로
         const hx = Hh.x - m.x, hy = Hh.y - m.y, hd = Math.hypot(hx, hy) || 1, ux = hx / hd, uy = hy / hd;
-        let ox = 0, oy = 0, sx = 1, sy = 1;
+        let ox = 0, oy = 0, sx = 1, sy = 1, af = -1;
         if (m.dead === null) {
           // 걸을 때는 걸음마다 살짝 뛰고, 서 있을 때는 숨 쉬듯 부푼다(마리마다 박자를 어긋나게)
           if (m.mv) oy -= Math.abs(Math.sin(m.ph * Math.PI)) * (m.boss ? 4 : 3);
           else { const b = Math.sin(t * 3.2 + m.id * 1.7); sx += b * 0.035; sy -= b * 0.05; }
           if (hd < (m.boss ? 110 : 74)) {
             const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
-            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }
-            else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; }
+            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; af = u < 0.09 ? 1 : 2; }
+            else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; af = 0; }
+            else if (u < 0.32) af = 3;
           }
           // 공격 예고(웅크림) — 이 몬스터가 칠 차례면 뒤로 몸을 당기며 낮춘다. 받아치기 타이밍이 몸으로 읽히게(2026-12-15)
           const prep = P.warn === "prepare" && m === tg;
+          if (prep) af = 0;
           if (prep) { const q = 0.7 + 0.3 * Math.sin(t * 22); ox -= ux * 5 * q; oy -= uy * 5 * q; sx += 0.1 * q; sy -= 0.1 * q; }
           // 덤벼 듦(주인공을 친 순간 heroHurt 가 atkT 를 찍는다) — 짧고 세게 들이받았다 돌아온다
           const ak = (t - (m.atkT ?? -9)) / 0.26;
+          if (ak >= 0 && ak < 1) af = ak < 0.35 ? 1 : ak < 0.7 ? 2 : 3;
           if (ak >= 0 && ak < 1) { const s2 = Math.sin(Math.PI * Math.min(1, ak * 1.6)) * (ak < 0.62 ? 1 : 1 - (ak - 0.62) / 0.38); ox += ux * s2 * (m.boss ? 22 : 16); oy += uy * s2 * (m.boss ? 22 : 16); sx -= 0.06 * s2; sy += 0.1 * s2; }
           // 히트스톱(세상이 멈춘 사이) 동안 맞은 몸이 바르르 떤다 — 멈춘 칸이 '박혔다'로 읽히게(2026-12-14)
           if (S.freeze > 0 && t - m.hitT < 0.06) ox += Math.sin(S.wall * 90) * 2.5;
@@ -548,11 +551,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         if (k > 0) g.globalAlpha = Math.max(0, k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45);
         else if (bk < 1) g.globalAlpha = Math.max(0, Math.min(1, bk * 1.6));
         g.translate(m.x + ox, m.y + oy); if (fall) g.rotate(fall); g.scale(sx, sy); g.translate(-m.x, -m.y);
-        const body = () => drawCell(g, im, e, col, row, m.x, m.y, D, flip);
+        // 대장 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
+        const ai = af >= 0 && e.atk && e.acw && e.ach ? tdImage(e.atk) : null, src = ai ?? im, e2 = ai ? { ...e, cw: e.acw!, ch: e.ach! } : e, c2 = ai ? af : col, r2 = ai ? 0 : row;
+        const body = () => drawCell(g, src, e2, c2, r2, m.x, m.y, D, flip);
         body();
         // 흰 실루엣 번쩍임(맞음 · 쓰러짐) · 붉은 기운(공격 예고)
         const fl = m.dead === null ? (t - m.hitT) / (0.05 + 0.08 * (m.hitP ?? 0.45)) : k / 0.25;
-        const bw = e.cw * D, bh = e.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
+        const bw = e2.cw * D, bh = e2.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
         if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", 0.92 * (1 - fl * fl), body);
         else if (m.dead === null && P.warn === "prepare" && m === tg) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
