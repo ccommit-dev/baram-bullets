@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -74,12 +74,12 @@ export type TopdownHandle = {
   rushMul(): number;
 };
 
-type AllyIn = { id: string; key: string; role: string; el: string };
+type AllyIn = { id: string; key: string; role: AllyRole; el: string };
 type Props = {
   fieldRef: RefObject<HTMLElement | null>;
   heroKey: string;
-  /** 2판부터 그리지 않는다(동료 공격은 allyPulse 로만 받는다) — 넘겨도 무시 */
-  allies?: AllyIn[];
+  /** 출전 동료 — 주인공 곁에서 같이 싸운다(2026-12-15 되살림) */
+  allies: AllyIn[];
   /** 새 몬스터마다 바뀌는 값(pack.seq · 대장) */
   encounterKey: string;
   monsterKeys: string[];
@@ -124,6 +124,8 @@ function generatedImage(url: string): HTMLImageElement | null {
 const MOUNT_STRIPS = import.meta.glob("../../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 type MountAnchor = { x: number; y: number; foot: number };
 const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
+/** 동료 시트 배율 — 몸 71~94점 → 57~75px(주인공 86px 보다 작게) */
+const ALLY_K = 0.8;
 const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
@@ -855,6 +857,26 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       if (t - Hh.hurtT < 0.12) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; drawCell(g, sheet, heroE, DIR_INDEX[Hh.dir], 0, Hh.x, Hh.y, DOT, false); g.restore(); }
     },
   });
+  // 동료(2026-12-15 되살림) — 옆 보기 · 초상과 같은 초원 전사 시트(allies/<이름>.webp, 8 × 4 칸 168 × 128: 대기 6 · 걷기 6 · 공격 8 · 맞음 4, 오른쪽 보기)를 좌우로 뒤집어 쓴다
+  for (const a of S.allies) {
+    const im = tdImage(`allies/${a.key}.webp`);
+    if (!im || !inView(a.x, a.y)) continue;
+    ents.push({
+      y: a.y,
+      shadow: () => pixShadow(g, a.x, a.y, 0.9),
+      draw: () => {
+        const at = t - a.atkT, atk = at >= 0 && at < ALLY_ATK_DUR, ht = (t - a.hurtT) / 0.3, hurt = !atk && ht >= 0 && ht < 1;
+        // 공격 8칸 — 치는 순간(근접 숫자 0.11초)에 넷째 칸이 오게 앞 세 칸을 빠르게
+        const row = atk ? 2 : hurt ? 3 : a.moving ? 1 : 0;
+        const col = atk ? (at < ALLY_ATK_IMPACT ? Math.floor((at / ALLY_ATK_IMPACT) * 3) : Math.min(7, 3 + Math.floor(((at - ALLY_ATK_IMPACT) / (ALLY_ATK_DUR - ALLY_ATK_IMPACT)) * 5))) : hurt ? Math.floor(ht * 4) : a.moving ? Math.floor(a.ph) % 6 : Math.floor(t * 5 + a.slot * 2.3) % 6;
+        const cx = row === 2 ? 67 : 84;
+        g.save(); g.translate(Math.round(a.x), Math.round(a.y)); if (a.face === "left") g.scale(-1, 1);
+        if (a.joinT !== undefined) g.globalAlpha = Math.min(1, 0.35 + (t - a.joinT) * 2);
+        g.drawImage(im, col * 168, row * 128, 168, 128, -cx * ALLY_K, -122 * ALLY_K, 168 * ALLY_K, 128 * ALLY_K);
+        g.restore();
+      },
+    });
+  }
   ents.sort((p, q) => p.y - q.y);
   for (const e of ents) e.shadow?.();
   // 발밑 고리 = 내 주인공 표시 + 집중 게이지(2026-12-15, 플레이 소감: "몸이 가려져 뭘 조종하는지 안 보인다" · "게이지는 좌상단 배지가 아니라 발밑 링으로")
@@ -869,7 +891,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 무리 뒤에 묻힌 주인공(2026-12-15 리포트 13번) — 앞(아래)에 선 몬스터 그림이 주인공 몸을 덮으면 주인공을 옅게 한 번 더 그려 실루엣이 비치게
   {
     const he = ents.find((e) => e.hero);
-    const hidden = he && S.mons.some((m) => m.dead === null && m.y > Hh.y + 2 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14);
+    const hidden = he && (S.mons.some((m) => m.dead === null && m.y > Hh.y + 2 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14) || S.allies.some((a) => a.y > Hh.y + 2 && a.y - 64 < Hh.y - 24 && Math.abs(a.x - Hh.x) < 26));
     if (he && hidden) { g.save(); g.globalAlpha = 0.42; he.draw(); g.restore(); }
   }
   // 집중 호는 몸들 위에 — 앞에 선 무리에 가려지지 않게
@@ -1082,16 +1104,18 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     const n = props.boss ? 1 : Math.min(props.lowFx ? 7 : 12, 4 + keys.length * 2);
     spawnEncounter(simRef.current, keys, n, props.boss);
   }, [props.combat, props.encounterKey, props.boss, props.lowFx]);
-  // 동료 공격 신호 → 주인공 장비 파츠 타격(너무 잦으면 0.12초에 한 번)
+  const allyKey = props.allies.map((a) => `${a.id}:${a.key}:${a.role}:${a.el}`).join(",");
+  useEffect(() => { setAllies(simRef.current, propsRef.current.allies); }, [allyKey]);
+  // 동료 공격 신호 → 그 동료가 친다. 장비 파츠 타격(2판)은 사이사이 0.45초에 한 번 — 동료가 다시 서서 예전 0.12초면 이펙트가 동료를 덮는다
   useEffect(() => {
     const prev = lastPulse.current;
     let fired = false;
-    for (const [id, n] of Object.entries(props.allyPulse)) if ((prev[id] ?? 0) < n && prev[id] !== undefined) fired = true;
-    lastPulse.current = { ...props.allyPulse };
     const S = simRef.current;
-    if (fired && S.t - lastStrike.current > 0.12) { lastStrike.current = S.t; const slot = gearStrike(S, propsRef.current.gear ?? {}); if (slot) sfxGearStrike(slot); }
+    for (const [id, n] of Object.entries(props.allyPulse)) if ((prev[id] ?? 0) < n && prev[id] !== undefined) { fired = true; allyAttack(S, id); }
+    lastPulse.current = { ...props.allyPulse };
+    if (fired && S.t - lastStrike.current > 0.45) { lastStrike.current = S.t; const slot = gearStrike(S, propsRef.current.gear ?? {}); if (slot) sfxGearStrike(slot); }
   }, [props.allyPulse]);
-  useEffect(() => { if (props.partyHit) heroHurt(simRef.current, props.partyHit.text, props.partyHit.boss); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (props.partyHit) { heroHurt(simRef.current, props.partyHit.text, props.partyHit.boss); allyFlinch(simRef.current, props.partyHit.id); } }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
   useEffect(() => {

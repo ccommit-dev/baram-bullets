@@ -10,7 +10,7 @@
  * 3판 (2026-12-15, 플레이 소감 "조작한 결과가 안 보이고 보상이 약하다")
  * ⑦ 누르기만으로는 수동이 아니다(끌어야 수동) · 빈 땅 탭은 아무 일 없음 · 몬스터 탭 = 그 몬스터를 노리고 한 방 · 집중은 손으로 싸운 만큼
  * 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방")
- * ⑥ 맵 넓이 = 놀이 칸 × 10 · 카메라가 주인공을 따라간다 · 작은 지도 · 동료는 맵에 없다 · 장비 파츠 타격 · 스킬 순서표 연출 · 손 무기
+ * ⑥ 맵 넓이 = 놀이 칸 × 10 · 카메라가 주인공을 따라간다 · 작은 지도 · 출전 동료가 주인공 곁에 서서 같이 친다(2026-12-15 되살림) · 장비 파츠 타격 · 스킬 순서표 연출 · 손 무기
  */
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
@@ -95,11 +95,25 @@ ok("적이 사방에서 온다(등장 표시 3면 이상)", sides.size >= 3, [..
 ok("처치 칸이면 무리가 다 쓰러진다", deathSeen > 0 && deathOk, `처치 칸 ${deathSeen}번 · ${deathOk}`);
 ok("맞은 숫자가 캔버스에 뜬다", numsSeen > 0, String(numsSeen));
 ok("몬스터가 여러 방향을 본다(상하좌우 칸)", mdirs.size >= 3, [...mdirs].join(","));
-// ── ⑥ 2판: 넓은 맵 · 동료 없음 · 장비 타격 · 스킬 연출 · 손 무기 ──
+// ── ⑥ 2판: 넓은 맵 · 동료 · 장비 타격 · 스킬 연출 · 손 무기 ──
 const w2 = await sim();
 const areaK = ((w2.rect.x1 - w2.rect.x0) * (w2.rect.y1 - w2.rect.y0)) / ((w2.view.x1 - w2.view.x0) * (w2.view.y1 - w2.view.y0));
 ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.toFixed(2)} · 맵 ${w2.rect.x1}×${w2.rect.y1}`);
-ok("동료는 맵에 서지 않는다", w2.allies === undefined && !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))), "");
+// 동료(2026-12-15 되살림) — 최대 12초(몬스터 사이를 걷는 동안은 아무도 안 친다): 넷 다 주인공 곁(화면 안) · 저마다 공격 · 서로 안 포개짐. 컷인은 여전히 숨긴다
+{
+  const far = {}, atk = {}; let n = 0, stack = 0, seen = 0;
+  for (let i = 0; i < 120 && (i < 30 || Object.values(atk).filter((v) => v.size > 1).length < 3); i += 1) {
+    const A = await page.evaluate(() => { const S = window.__topdown; return S.allies.map((a) => ({ id: a.id, d: Math.hypot(a.x - S.hero.x, a.y - S.hero.y), x: a.x, y: a.y, atkT: a.atkT })); });
+    n = A.length; seen += 1;
+    for (const a of A) { (far[a.id] ??= []).push(a.d); (atk[a.id] ??= new Set()).add(a.atkT); }
+    if (A.some((a, p) => A.some((b, q) => q > p && Math.hypot(a.x - b.x, (a.y - b.y) * 1.5) < 14))) stack += 1;
+    await sleep(100);
+  }
+  const med = Object.fromEntries(Object.entries(far).map(([k, v]) => [k, Math.round(v.sort((a, b) => a - b)[v.length >> 1])])), hits = Object.fromEntries(Object.entries(atk).map(([k, v]) => [k, v.size - 1]));
+  ok("출전 동료가 모두 주인공 곁에서 같이 싸운다", n === 4 && Object.values(med).every((d) => d < 150) && Object.values(hits).filter((h) => h > 0).length >= 3, `거리 ${JSON.stringify(med)} · 공격 ${JSON.stringify(hits)}`);
+  ok("동료 몸이 포개지지 않는다", stack <= seen * 0.15, `${stack}/${seen}`);
+  ok("동료 컷인은 숨긴다", !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))));
+}
 const GEAR_FX = ["spark", "dust", "claw", "smoke"].filter((f) => fxSeen.has(f)).concat([...fxSeen].filter((f) => /^(arc|cut)-/.test(f)));
 ok("동료 공격 신호가 장비 파츠 타격으로 그려진다(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
 // 시전 원은 2026-12-15부터 벡터 마법진(S.rings sigil) — 32px 도트 원(circle)을 150px 로 늘린 계단 덩어리를 걷어 냈다
@@ -196,7 +210,8 @@ const pickPoint = (want) => page.evaluate((b, want) => {
   // 대열이 다 선 뒤(formation) — 그 전엔 자동 공격처럼 탭 한 방도 쉰다
   const S = window.__topdown; if (!S || !document.querySelector(".titans-field")?.className.includes("phase-combat") || !window.__huntState?.().formation) return null;
   const z = b.w > b.h ? 0.8 : 0.68, alive = S.mons.filter((m) => m.dead === null && !m.boss);
-  const onScreen = (x, y) => (x - S.cam.x) * z > 30 && (x - S.cam.x) * z < b.w - 30 && (y - S.cam.y) * z > b.h * 0.3 && (y - S.cam.y) * z < b.h - 120;
+  const onScreen = (x, y) => (x - S.cam.x) * z > 30 && (x - S.cam.x) * z < b.w - 30 && (y - S.cam.y) * z > b.h * 0.3 && (y - S.cam.y) * z < b.h - 120
+    && !document.elementFromPoint(b.x + (x - S.cam.x) * z, b.y + (y - 22 - S.cam.y) * z)?.closest("button");   // 오른쪽 아이콘 줄(huntRail) 밑이면 단추가 탭을 받는다
   const scr = (x, y, id) => ({ id, x: b.x + (x - S.cam.x) * z, y: b.y + (y - S.cam.y) * z });
   if (want === "empty") {
     for (let gy = 0; gy < 8; gy += 1) for (let gx = 0; gx < 6; gx += 1) {
