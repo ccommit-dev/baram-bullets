@@ -20,10 +20,11 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ATK_DUR, ATK_IMPACT, DIR_INDEX, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroHurt, heroTag, hit, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
-import { castSkill, gearStrike } from "./skillFx";
-import { sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
+import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
+import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
+import { sfxCtl, sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
 import { placeBlocks, tilingFor } from "./bgObstacles";
@@ -39,8 +40,18 @@ export type TopdownHandle = {
   heroAttack(): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
   hit(h: HitIn, delayMs?: number): void;
-  /** 스킬 시전 연출 — 스킬 id · 원소 */
-  cast(skill: string, el: string): void;
+  /** 스킬 시전 연출 — 스킬 id(캐릭터 고유 스킬은 u:<캐릭터>) · 원소 · 손맛 조작 결과(sfx = 소리 갈래를 고를 스킬 id, text = 판정 글자) */
+  cast(skill: string, el: string, opt?: Omit<CastOpt, "el"> & { sfx?: string; text?: string }): void;
+  /** 박자 이어 치기 연출 */
+  followUp(skill: string, grade: Grade, text?: string): void;
+  /** 단추를 누르는 동안의 조작 미리보기(null = 끝). aim = 화면에서 끈 방향(단위) */
+  ctl(kind: CtlKind | null, aim?: { x: number; y: number } | null): void;
+  /** 조준 띠 · 돌진 길에 걸린 마릿수 */
+  laneCount(dir: { x: number; y: number } | null, kind: "aim" | "dash"): number;
+  /** 박자 고리 열기(id) · 닫기(null) */
+  beat(id: string | null): void;
+  /** 받아치기 — 몬스터의 이번 공격을 막았다 */
+  block(): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
   focusMul(): number;
 };
@@ -58,7 +69,7 @@ type Props = {
   combat: boolean;
   hpFrac: number;
   allyPulse: Record<string, number>;
-  partyHit: { id: string; text: string; key: number } | null;
+  partyHit: { id: string; text: string; key: number; boss?: boolean } | null;
   /** 몬스터 공격 예고 · 공격(TitansGame monsterAction) */
   warn: string;
   ground: string;
@@ -170,6 +181,69 @@ function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: nu
   else g.drawImage(im, col * e.cw, row * e.ch, e.cw, e.ch, dx, dy, w, h);
 }
 
+/** 스킬 조작 미리보기 — 맵 좌표(카메라 변환 안). 시각은 실제 시계(S.wall) */
+function drawCtl(g: CanvasRenderingContext2D, S: Sim, warn: string) {
+  const H = S.hero, c = S.ctl, now = S.wall;
+  g.save(); g.lineCap = "round"; g.lineJoin = "round";
+  if (c && c.kind === "charge") {
+    const ch = chargeAt(now - c.t0), col = ch.perfect ? "255,214,80" : ch.over ? "255,140,90" : "255,255,255", R0 = 30;
+    // 바닥 고리 — 차오르는 호 · 꽉 차면 금빛으로 맥박
+    g.save(); g.translate(H.x, H.y - 2); g.scale(1, 0.45);
+    g.strokeStyle = "rgba(10,6,20,.55)"; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, R0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = `rgba(${col},${ch.perfect ? 0.75 + 0.25 * Math.sin(now * 30) : 0.95})`; g.lineWidth = ch.perfect ? 6 : 4;
+    g.beginPath(); g.arc(0, 0, R0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ch.k); g.stroke();
+    if (ch.perfect) { g.strokeStyle = `rgba(255,236,160,${0.5 * (1 - ((now - c.t0 - CHARGE_FULL) / 0.3))})`; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R0 + 10 + (now - c.t0 - CHARGE_FULL) * 60, 0, Math.PI * 2); g.stroke(); }
+    g.restore();
+    // 몸 둘레로 빨려 드는 빛 알갱이(모으는 중)
+    if (!ch.over && Math.floor(now * 30) !== Math.floor((now - 1 / 60) * 30)) { const a = Math.random() * Math.PI * 2, r = 46 + Math.random() * 20; S.parts.push({ x: H.x + Math.cos(a) * r, y: H.y - 34 + Math.sin(a) * r * 0.6, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 1.8, t0: S.t, life: 0.3, rgb: ch.perfect ? "255,226,120" : "255,255,255", size: 3, g: 0, twinkle: true }); }
+  }
+  if (c && (c.kind === "aim" || c.kind === "dash")) {
+    const dash = c.kind === "dash", d = c.aim, len = dash ? DASH_LEN : AIM_LEN, half = dash ? 30 : AIM_HALF;
+    if (d) {
+      const lane = inLaneMons(S, d, len + (dash ? 30 : 0), half), ok = lane.length >= (dash ? 2 : 3), rgb = ok ? "255,214,80" : dash ? "140,210,255" : "255,255,255";
+      g.save(); g.translate(H.x, H.y - 18); g.rotate(Math.atan2(d.y, d.x));
+      const lg = g.createLinearGradient(0, 0, len, 0); lg.addColorStop(0, `rgba(${rgb},.32)`); lg.addColorStop(1, `rgba(${rgb},.06)`);
+      g.fillStyle = lg; g.fillRect(8, -half, len - 8, half * 2);
+      g.strokeStyle = `rgba(${rgb},.9)`; g.lineWidth = 2; g.setLineDash([8, 6]); g.lineDashOffset = -now * 60;
+      g.beginPath(); g.moveTo(8, -half); g.lineTo(len, -half); g.moveTo(8, half); g.lineTo(len, half); g.stroke(); g.setLineDash([]);
+      g.fillStyle = `rgba(${rgb},.95)`; g.beginPath(); g.moveTo(len + 18, 0); g.lineTo(len - 4, -half * 0.7); g.lineTo(len - 4, half * 0.7); g.closePath(); g.fill();
+      g.restore();
+      for (const m of lane) { g.strokeStyle = `rgba(${rgb},.95)`; g.lineWidth = 2.5; g.beginPath(); g.ellipse(m.x, m.y, (m.rad ?? 20) + 6, ((m.rad ?? 20) + 6) * 0.4, 0, 0, Math.PI * 2); g.stroke(); }
+      if (lane.length) { const ex = H.x + d.x * (len + 30), ey = H.y - 18 + d.y * (len + 30); g.font = "900 20px sans-serif"; g.textAlign = "center"; g.strokeStyle = OL; g.lineWidth = 5; g.strokeText(`×${lane.length}`, ex, ey); g.fillStyle = ok ? "#ffd650" : "#ffffff"; g.fillText(`×${lane.length}`, ex, ey); }
+    } else {
+      // 아직 끌지 않았다 — 끌라는 표시(주인공 둘레 네 방향 화살)
+      for (let i = 0; i < 4; i += 1) { const an = (i * Math.PI) / 2 + now * 0.8, r = 38 + Math.sin(now * 8) * 3; g.save(); g.translate(H.x + Math.cos(an) * r, H.y - 20 + Math.sin(an) * r * 0.6); g.rotate(an); g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.moveTo(8, 0); g.lineTo(-4, -6); g.lineTo(-4, 6); g.closePath(); g.fill(); g.restore(); }
+    }
+  }
+  if (c && c.kind === "parry") {
+    // 받아치기 — 웅크린(예고) 몬스터가 있으면 금빛, 아니면 흰 방패 고리
+    const now2 = warn === "prepare", rgb = now2 ? "255,214,80" : "255,255,255";
+    g.save(); g.translate(H.x, H.y - 30); g.strokeStyle = `rgba(${rgb},${now2 ? 0.7 + 0.3 * Math.sin(now * 30) : 0.6})`; g.lineWidth = now2 ? 4 : 2.5;
+    g.beginPath(); g.arc(0, 0, 36, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(0, 0, 36, Math.PI * 0.1, Math.PI * 0.9); g.stroke(); g.restore();
+  }
+  const b = S.beat;
+  if (b && !b.done && now <= b.end) {
+    // 박자 — 줄어드는 고리가 금빛 과녁에 겹칠 때 한 번 더(BEAT_PERFECT 가운데가 과녁 자리)
+    const u = now - b.t0, rAt = (s: number) => 92 - (92 - 22) * (s / BEAT_GOOD[1]), r = rAt(u), rT = rAt((BEAT_PERFECT[0] + BEAT_PERFECT[1]) / 2);
+    const inP = u >= BEAT_PERFECT[0] && u <= BEAT_PERFECT[1], inG = u >= BEAT_GOOD[0];
+    g.save(); g.translate(H.x, H.y - 4); g.scale(1, 0.45);
+    g.strokeStyle = "rgba(255,214,80,.9)"; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, rT, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = inP ? "rgba(255,240,150,1)" : inG ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.55)"; g.lineWidth = inP ? 7 : 3;
+    g.beginPath(); g.arc(0, 0, Math.max(4, r), 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+
+/** 실루엣 판 하나를 돌려 쓴다(작으면 키운다) */
+let tintCv: HTMLCanvasElement | null = null;
+function tintCanvas(w: number, h: number): HTMLCanvasElement {
+  if (!tintCv) tintCv = document.createElement("canvas");
+  if (tintCv.width < w) tintCv.width = Math.ceil(w / 64) * 64;
+  if (tintCv.height < h) tintCv.height = Math.ceil(h / 64) * 64;
+  return tintCv;
+}
+
 function pixShadow(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.fillStyle = "rgba(14,8,24,.42)";
   for (const [dy, w] of [[-4, 8], [-1, 14], [2, 8]] as const) g.fillRect(Math.round(x - w * 1.5 * s), Math.round(y + dy * s), Math.round(w * 3 * s), Math.max(2, Math.round(3 * s)));
@@ -272,8 +346,27 @@ function drawNumText(g: CanvasRenderingContext2D, HX: HunterIndex, tone: "gold" 
 }
 
 function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, size, floor: floorRef }: DrawCtx) {
-  const g = cv.getContext("2d");
-  if (!g) return;
+  const g0 = cv.getContext("2d");
+  if (!g0) return;
+  // let — tint() 가 몸 그리기를 잠깐 작은 판(tintCanvas)으로 돌려 실루엣을 뜬다(그리는 함수들이 g 를 그대로 쓰게)
+  let g: CanvasRenderingContext2D = g0;
+  /** 실루엣 색칠(2026-12-15, 사용자: "피격 애니메이션 이펙트") — box(맵 좌표) 안에 body 로 그린 몸 모양만 rgb 로 칠해 a 만큼 덮는다.
+   *  맞은 몬스터 = 흰 번쩍임, 맞은 주인공 = 붉은 깜빡임, 시전 = 원소 색. lighter 로 다시 그리면 어두운 그림은 거의 안 밝아졌다 */
+  const tint = (bx: number, by: number, bw: number, bh: number, rgb: string, a: number, body: () => void) => {
+    if (a <= 0.01) return;
+    const m = g.getTransform();
+    const cs = [m.transformPoint({ x: bx, y: by }), m.transformPoint({ x: bx + bw, y: by }), m.transformPoint({ x: bx, y: by + bh }), m.transformPoint({ x: bx + bw, y: by + bh })];
+    const x0 = Math.floor(Math.min(...cs.map((p) => p.x))), y0 = Math.floor(Math.min(...cs.map((p) => p.y)));
+    const w = Math.ceil(Math.max(...cs.map((p) => p.x))) - x0 + 2, h = Math.ceil(Math.max(...cs.map((p) => p.y))) - y0 + 2;
+    if (w <= 2 || h <= 2 || w > 1400 || h > 1400) return;
+    const tc = tintCanvas(w, h), c = tc.getContext("2d")!;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
+    c.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); c.imageSmoothingEnabled = false;
+    const keep = g; g = c;
+    try { body(); } finally { g = keep; }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-in"; c.fillStyle = `rgb(${rgb})`; c.fillRect(0, 0, w, h);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, a); g.drawImage(tc, 0, 0, w, h, x0, y0, w, h); g.restore();
+  };
   const { w: Wd, h: H0, dpr, font, zoom } = size, t = S.t, Hh = S.hero, R = S.rect;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = false;
@@ -340,6 +433,18 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   au.addColorStop(0, `rgba(${auc},${(gearLv >= 3 ? 0.42 : 0.26) * pulse})`); au.addColorStop(1, `rgba(${auc},0)`);
   g.fillStyle = au; g.fillRect(Hh.x - rr, Hh.y - rr - 10, rr * 2, rr * 2 + 10);
   for (const rg of S.rings) {
+    if (rg.sigil) {
+      // 시전 마법진 — 바깥 고리 · 도는 점선 안 고리 · 여섯 눈금. 빠르게 펼쳐졌다 돌며 옅어진다(도트 원을 늘린 계단 덩어리 대신)
+      const k = (t - rg.t0) / 0.5, open = 1 - Math.pow(1 - Math.min(1, k * 3.2), 3), R0 = (rg.big ? 62 : 44) * (0.55 + 0.45 * open), a = k < 0.6 ? 1 : Math.max(0, (1 - k) / 0.4), rot = k * 1.6;
+      g.save(); g.translate(rg.x, rg.y); g.scale(1, 0.42); g.lineCap = "round";
+      g.strokeStyle = `rgba(${rg.rgb},${0.28 * a})`; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, R0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = `rgba(255,255,255,${0.85 * a})`; g.lineWidth = 2.2; g.beginPath(); g.arc(0, 0, R0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = `rgba(${rg.rgb},${0.95 * a})`; g.lineWidth = 2; g.setLineDash([7, 6]); g.lineDashOffset = -rot * 40;
+      g.beginPath(); g.arc(0, 0, R0 * 0.72, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      for (let i = 0; i < 6; i += 1) { const an = rot + (i / 6) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(an) * R0 * 0.76, Math.sin(an) * R0 * 0.76); g.lineTo(Math.cos(an) * R0 * 0.96, Math.sin(an) * R0 * 0.96); g.stroke(); }
+      g.restore();
+      continue;
+    }
     const k = (t - rg.t0) / 0.5, rad = (rg.big ? 30 : 16) + k * (rg.big ? 90 : 50);
     g.strokeStyle = `rgba(${rg.rgb},${(1 - k) * 0.9})`; g.lineWidth = 3;
     g.beginPath(); g.ellipse(rg.x, rg.y, rad, rad * 0.7, 0, 0, Math.PI * 2); g.stroke();
@@ -354,6 +459,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.strokeStyle = `rgba(255,90,90,${0.55 + 0.35 * Math.sin(t * 18)})`; g.lineWidth = 2.5; g.setLineDash([5, 4]);
     g.beginPath(); g.ellipse(tg.x, tg.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
+  // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
+  drawCtl(g, S, P.warn);
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void };
   const ents: Ent[] = [];
@@ -417,16 +524,28 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
             if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; }
             else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; }
           }
+          // 공격 예고(웅크림) — 이 몬스터가 칠 차례면 뒤로 몸을 당기며 낮춘다. 받아치기 타이밍이 몸으로 읽히게(2026-12-15)
+          const prep = P.warn === "prepare" && m === tg;
+          if (prep) { const q = 0.7 + 0.3 * Math.sin(t * 22); ox -= ux * 5 * q; oy -= uy * 5 * q; sx += 0.1 * q; sy -= 0.1 * q; }
+          // 덤벼 듦(주인공을 친 순간 heroHurt 가 atkT 를 찍는다) — 짧고 세게 들이받았다 돌아온다
+          const ak = (t - (m.atkT ?? -9)) / 0.26;
+          if (ak >= 0 && ak < 1) { const s2 = Math.sin(Math.PI * Math.min(1, ak * 1.6)) * (ak < 0.62 ? 1 : 1 - (ak - 0.62) / 0.38); ox += ux * s2 * (m.boss ? 22 : 16); oy += uy * s2 * (m.boss ? 22 : 16); sx -= 0.06 * s2; sy += 0.1 * s2; }
           // 히트스톱(세상이 멈춘 사이) 동안 맞은 몸이 바르르 떤다 — 멈춘 칸이 '박혔다'로 읽히게(2026-12-14)
           if (S.freeze > 0 && t - m.hitT < 0.06) ox += Math.sin(S.wall * 90) * 2.5;
-          const hk = (t - m.hitT) / 0.16;
-          if (hk >= 0 && hk < 1) { const s2 = 1 - hk; ox -= ux * s2 * 7; oy -= uy * s2 * 7; sx += s2 * 0.22; sy -= s2 * 0.18; }
+          // 밀림 — 세기(hitP)만큼 멀리 · 길게. 맞은 자리에서 잠깐 버틴(¼) 뒤 돌아온다. 대장은 반만
+          const hp = m.hitP ?? 0.45, hk = (t - m.hitT) / (0.12 + 0.12 * hp), kb = (4 + 11 * hp) * (m.boss ? 0.5 : 1);
+          if (hk >= 0 && hk < 1) { const s2 = hk < 0.25 ? 1 : Math.pow(1 - (hk - 0.25) / 0.75, 2); ox -= ux * s2 * kb; oy -= uy * s2 * kb * 0.7; sx += s2 * (0.12 + 0.14 * hp); sy -= s2 * (0.1 + 0.12 * hp); }
         } else { sx += k * 0.45; sy -= k * 0.65; }
         g.save();
         if (k > 0) g.globalAlpha = Math.max(0, 1 - k * k);
         g.translate(m.x + ox, m.y + oy); g.scale(sx, sy); g.translate(-m.x, -m.y);
-        drawCell(g, im, e, col, row, m.x, m.y, D, flip);
-        if ((t - m.hitT < 0.08 && m.dead === null) || (m.dead !== null && k < 0.25)) { g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; drawCell(g, im, e, col, row, m.x, m.y, D, flip); }
+        const body = () => drawCell(g, im, e, col, row, m.x, m.y, D, flip);
+        body();
+        // 흰 실루엣 번쩍임(맞음 · 쓰러짐) · 붉은 기운(공격 예고)
+        const fl = m.dead === null ? (t - m.hitT) / (0.05 + 0.08 * (m.hitP ?? 0.45)) : k / 0.25;
+        const bw = e.cw * D, bh = e.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
+        if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", 0.92 * (1 - fl * fl), body);
+        else if (m.dead === null && P.warn === "prepare" && m === tg) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
       },
     });
@@ -439,8 +558,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   시전은 웅크려 모았다가(CI) 솟으며 터뜨리고, 돌진은 가는 쪽으로 숙였다가 멈출 때 반대로 버틴다
   const KI = ATK_IMPACT / ATK_DUR, CI = 0.22;
   const heroMotion = () => {
-    const ak = (t - Hh.atkT) / ATK_DUR, ck = (t - (Hh.castT ?? -9)) / 0.42, hk = (t - Hh.hurtT) / 0.18;
-    let dx = 0, dy = 0, sx = 1, sy = 1, lean = 0;
+    const ak = (t - Hh.atkT) / ATK_DUR, cdur = Hh.castDur ?? 0.42, ck = (t - (Hh.castT ?? -9)) / cdur, hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22);
+    let dx = 0, dy = 0, sx = 1, sy = 1, lean = 0, alpha = 1, spin: Dir | null = null;
     if (ak >= 0 && ak < 1) {
       const w = P.weaponKind ?? "sword", d = STEP[Hh.atkDir];
       const pre = ak < KI ? ak / KI : 0, post = ak >= KI ? Math.pow(1 - (ak - KI) / (1 - KI), 2) : 0;
@@ -450,20 +569,71 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       if (ak < KI) { sx += 0.04 * pre; sy -= 0.05 * pre; } else { sx -= 0.04 * post; sy += 0.05 * post; }
     }
     const cast = ck >= 0 && ck < 1 ? ck : -1;
-    if (cast >= 0) {
-      if (cast < CI) { const q = cast / CI; dy += 3 * q; sx += 0.05 * q; sy -= 0.07 * q; }
-      else { const q = Math.sin(Math.PI * (cast - CI) / (1 - CI)); dy -= q * 7; sy += 0.06 * q; sx -= 0.03 * q; }
+    // 시전 몸짓 — 스킬마다 다르게(skillFx pose → castKind, 2026-12-15, 사용자: "스킬에 따른 애니메이션 개별로 다르게")
+    const cd = Hh.castDir ?? { x: STEP[Hh.dir][0], y: STEP[Hh.dir][1] }, sgn = cd.x < -0.2 ? -1 : cd.x > 0.2 ? 1 : 0;
+    if (cast >= 0) switch (Hh.castKind ?? "raise") {
+      case "slash": {   // 웅크렸다가 앞으로 튀어 나가며 기울여 벤다
+        if (cast < 0.25) { const q = cast / 0.25; dx -= cd.x * 4 * q; dy -= cd.y * 3 * q; sx += 0.06 * q; sy -= 0.08 * q; }
+        else { const q = Math.sin(Math.PI * Math.min(1, (cast - 0.25) / 0.6)); dx += cd.x * 13 * q; dy += cd.y * 9 * q; lean = sgn * 0.2 * q; sx += 0.05 * q; sy -= 0.03 * q; }
+        break;
+      }
+      case "throw": {   // 뒤로 젖혔다(모음) 앞으로 내던진다
+        if (cast < 0.4) { const q = cast / 0.4; dx -= cd.x * 6 * q; dy -= cd.y * 4 * q; lean = -sgn * 0.14 * q; }
+        else { const q = Math.pow(1 - (cast - 0.4) / 0.6, 2); dx += cd.x * 7 * q; dy += cd.y * 5 * q; lean = sgn * 0.12 * q; }
+        break;
+      }
+      case "spin": {   // 제자리에서 팽이처럼 — 네 방향 칸을 빠르게 돌리고 살짝 뜬다
+        spin = (["down", "left", "up", "right"] as Dir[])[Math.floor(cast * 14) % 4];
+        dy -= Math.sin(Math.PI * cast) * 5; sx += 0.04 * Math.sin(Math.PI * cast);
+        break;
+      }
+      case "leap": {   // 웅크림 → 높이 뛰어 → 내려찍으며 납작
+        if (cast < 0.16) { const q = cast / 0.16; dy += 3 * q; sx += 0.08 * q; sy -= 0.12 * q; }
+        else if (cast < 0.55) { const q = (cast - 0.16) / 0.39; dy -= Math.sin(Math.PI * q) * 30; sy += 0.08 * Math.sin(Math.PI * q); sx -= 0.05 * Math.sin(Math.PI * q); }
+        else if (cast < 0.75) { const q = 1 - (cast - 0.55) / 0.2; sx += 0.2 * q; sy -= 0.18 * q; }
+        break;
+      }
+      case "dash": {   // 가는 쪽으로 깊이 숙이고 늘어난다(자리는 sim warp 가 옮긴다)
+        const q = cast < 0.7 ? 1 : 1 - (cast - 0.7) / 0.3; lean = sgn * 0.24 * q; sx += 0.12 * q; sy -= 0.07 * q;
+        break;
+      }
+      case "guard": {   // 낮게 버티고 넓게 — 버티는 동안 바르르
+        const q = cast < 0.2 ? cast / 0.2 : cast > 0.85 ? (1 - cast) / 0.15 : 1; dy += 4 * q; sx += 0.12 * q; sy -= 0.1 * q; dx += Math.sin(t * 70) * 0.9 * q;
+        break;
+      }
+      case "channel": {   // 떠올라 맴돌며 모은다
+        const q = cast < 0.25 ? cast / 0.25 : cast > 0.85 ? (1 - cast) / 0.15 : 1; dy -= 11 * q + Math.sin(t * 12) * 1.5 * q; sy += 0.05 * q; sx -= 0.03 * q;
+        break;
+      }
+      case "vanish": {   // 사라졌다(대상 곁으로 순간이동) 나타나 베고, 다시 사라져 제자리로
+        alpha = cast < 0.12 ? 1 - cast / 0.12 * 0.85 : cast < 0.24 ? 0.15 + (cast - 0.12) / 0.12 * 0.85 : cast > 0.72 && cast < 0.84 ? 1 - (cast - 0.72) / 0.12 * 0.85 : cast >= 0.84 ? 0.15 + (cast - 0.84) / 0.16 * 0.85 : 1;
+        if (cast >= 0.24 && cast < 0.5) { const q = Math.sin(Math.PI * (cast - 0.24) / 0.26); lean = sgn * 0.18 * q; dx += cd.x * 8 * q; }
+        break;
+      }
+      default: {   // raise — 웅크려 모았다가 솟으며 터뜨린다
+        if (cast < CI) { const q = cast / CI; dy += 3 * q; sx += 0.05 * q; sy -= 0.07 * q; }
+        else { const q = Math.sin(Math.PI * (cast - CI) / (1 - CI)); dy -= q * 7; sy += 0.06 * q; sx -= 0.03 * q; }
+      }
     }
-    if (hk >= 0 && hk < 1) { const s2 = (1 - hk) * 3, d = STEP[Hh.dir]; dx -= d[0] * s2; dy -= d[1] * s2; }
-    if (Hh.dashing) lean = Hh.dir === "left" ? -0.14 : Hh.dir === "right" ? 0.14 : 0;
-    else { const bk = (t - (Hh.brakeT ?? -9)) / 0.14; if (bk >= 0 && bk < 1) lean = (Hh.dir === "left" ? 0.08 : Hh.dir === "right" ? -0.08 : 0) * (1 - bk); }
-    return { dx, dy, sx, sy, lean, cast, hurt: hk >= 0 && hk < 0.78 };
+    // 맞음 — 친 몬스터 반대쪽으로 밀리며(대장이면 크게) 뒤로 젖혀진다. 맞은 자리에서 잠깐 버틴 뒤 돌아온다
+    if (hk >= 0 && hk < 1) {
+      const f = Hh.hurtFrom ?? { x: -STEP[Hh.dir][0], y: -STEP[Hh.dir][1] }, s2 = hk < 0.18 ? hk / 0.18 : Math.pow(1 - (hk - 0.18) / 0.82, 2), kb = Hh.hurtBig ? 13 : 8;
+      dx += f.x * kb * s2; dy += f.y * kb * 0.7 * s2; lean += (f.x < -0.2 ? -1 : f.x > 0.2 ? 1 : 0) * 0.12 * s2; sx -= 0.05 * s2; sy += 0.04 * s2;
+    }
+    if (Hh.dashing && (Hh.castKind !== "dash" || cast < 0)) lean = Hh.dir === "left" ? -0.14 : Hh.dir === "right" ? 0.14 : 0;
+    else if (!Hh.dashing) { const bk = (t - (Hh.brakeT ?? -9)) / 0.14; if (bk >= 0 && bk < 1) lean += (Hh.dir === "left" ? 0.08 : Hh.dir === "right" ? -0.08 : 0) * (1 - bk); }
+    return { dx, dy, sx, sy, lean, cast, alpha, spin, hurt: hk >= 0 && hk < 0.85 };
+  };
+  /** 팽이 시전 중이면 돌아가는 방향(평타 · 탈것 중엔 쓰지 않는다) */
+  const heroSpin = () => {
+    const ck = (t - (Hh.castT ?? -9)) / (Hh.castDur ?? 0.42);
+    return Hh.castKind === "spin" && ck >= 0 && ck < 1 ? (["down", "left", "up", "right"] as Dir[])[Math.floor(ck * 14) % 4] : null;
   };
   /** 공격 줄 네 칸 — 0 · 1 = 들기(치는 칸 전), 2 = 치는 칸(베기 띠 · 시위 놓기), 3 = 거두기 */
   const atkCol4 = (k: number) => (k < KI * 0.55 ? 0 : k < KI ? 1 : k < 0.62 ? 2 : 3);
   /** 몸 변형(발밑 기준 숙임 · 찌그러짐) 안에서 그린다 */
   const heroXf = (x: number, y: number, mo: ReturnType<typeof heroMotion>, f: () => void) => {
-    g.save(); g.translate(x, y); if (mo.lean) g.rotate(mo.lean); g.scale(mo.sx, mo.sy); g.translate(-x, -y); f(); g.restore();
+    g.save(); g.translate(x, y); if (mo.lean) g.rotate(mo.lean); g.scale(mo.sx, mo.sy); g.translate(-x, -y); if (mo.alpha < 1) g.globalAlpha *= mo.alpha; f(); g.restore();
   };
   /** 돌진 잔상 — 지난 자리 셋을 옅게 더해 그린다 */
   const ghosts = (draw: (p: { x: number; y: number; dir: Dir }) => void) => {
@@ -474,13 +644,18 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   };
   /** 시전 빛(발밑 고리 + 몸 둘레 빛) · 맞음 번쩍임 — 몸을 그린 뒤 같은 칸을 lighter 로 한 번 더 */
   const heroGlow = (mo: ReturnType<typeof heroMotion>, redraw: () => void) => {
+    // 실루엣 상자 — 탈것 · 손에 든 무기까지 넉넉히
+    const box = (rgb: string, a: number) => tint(Hh.x - 100, Hh.y - 190, 200, 214, rgb, a, redraw);
     if (mo.cast >= 0) {
-      const a = Math.sin(Math.PI * mo.cast);
-      g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = "rgba(255,226,120,1)"; g.lineWidth = 2;
-      g.beginPath(); g.ellipse(Hh.x, Hh.y - 2, 14 + mo.cast * 22, 5 + mo.cast * 8, 0, 0, Math.PI * 2); g.stroke();
-      g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.35 * a; redraw(); g.restore();
+      const a = Math.sin(Math.PI * mo.cast), rgb = EL_RGB[Hh.castEl ?? ""] ?? "255,226,120";
+      g.save(); g.globalAlpha = 0.55 * a; g.strokeStyle = `rgba(${rgb},1)`; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(Hh.x, Hh.y - 2, 14 + mo.cast * 22, 5 + mo.cast * 8, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+      box(rgb, 0.42 * a * mo.alpha);   // 시전 = 원소 색으로 몸이 물든다
     }
-    if (mo.hurt && Math.floor(t * 30) % 2 === 0) { g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.6; redraw(); g.restore(); }
+    // 모으는 중 — 차오를수록 금빛으로 물든다
+    if (S.ctl?.kind === "charge") { const ch = chargeAt(S.wall - S.ctl.t0); box(ch.perfect ? "255,226,120" : "255,255,255", ch.perfect ? 0.35 + 0.15 * Math.sin(S.wall * 30) : 0.22 * ch.k); }
+    // 맞음 — 붉게 깜빡(앞 0.3 은 짙게)
+    if (mo.hurt) { const hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22); box("255,52,52", (hk < 0.3 ? 0.75 : 0.45) * (Math.floor(t * 28) % 2 === 0 ? 1 : 0.35)); }
   };
   // 탈것(2026-12-14, 사용자: "캐릭터 모든 종류 + 무기 4종별 + 탑승 탈것 애니메이션") — 탈것 줄(나노바나나 2)을 발밑에 달리기 4칸으로 그리고,
   //   주인공은 평소 그림 그대로 엉덩이 점(hip)을 안장 자리로 옮겨 RIDE_F 배로 그린다. 안장 자리는 칸마다 잰 값이라 걸음 따라 오르내린다.
@@ -524,7 +699,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
       const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
-      const dir = atk ? Hh.atkDir : Hh.dir;
+      const dir = atk ? Hh.atkDir : heroSpin() ?? Hh.dir;
       const mounted = !!horseHero;
       // 검 장착 시 대기(idle) 포함 전 방향에서 동일한 말가이 시트를 유지 — 위/아래를 볼 때 다른 크기 시트로 튀던 문제 방지
       const useNew = mounted || !!combatHero;
@@ -575,7 +750,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     draw: () => {
       const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
       // 탄 채로는 옆모습만(위 · 아래로 가도 마지막으로 본 옆쪽)
-      const riding = !!mountIm, dir: Dir = riding ? sideOf(atk ? Hh.atkDir : Hh.dir) : atk ? Hh.atkDir : Hh.dir;
+      const riding = !!mountIm, dir: Dir = riding ? sideOf(atk ? Hh.atkDir : Hh.dir) : atk ? Hh.atkDir : heroSpin() ?? Hh.dir;
       if (riding) rideSide = dir === "left" ? "left" : "right";
       // 공격 0.2초 = 공격 줄 세 칸(들기 → 내려치기 → 거두기) · 맞으면 맞음 줄 · 서 있으면 대기 두 칸을 번갈아
       const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
@@ -678,7 +853,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
   for (const n of S.nums) {
     const k = (t - n.t0) / numLife(n);
-    const sz = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : 15;
+    const sz = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
     const pop = (n.kind === "big" || n.kind === "c" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
@@ -793,11 +968,30 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)
       if (delayMs && delayMs > 0) later(simRef.current, delayMs / 1000, () => hit(simRef.current, h, formatGold)); else hit(simRef.current, h, formatGold);
     },
-    cast: (skill, el) => {
-      castSkill(simRef.current, skill, el); sfxSkillCast(skill, el);
-      const e = (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[skill], b = e?.kind === "buff" ? e.buff : e?.kind === "hit" ? e.buff : undefined;
-      if (b && b !== "freeze" && b !== "burn") heroTag(simRef.current, "buff");
+    cast: (skill, el, opt) => {
+      const S = simRef.current, { sfx, text, ...ctl } = opt ?? {};
+      castSkill(S, skill, el, ctl); sfxSkillCast(sfx ?? skill, el);
+      if (ctl.grade === "perfect" || ctl.grade === "good") sfxCtl(ctl.grade);
+      if (text) later(S, 0.12, () => heroText(S, text));
+      const e = (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[sfx ?? skill], b = e?.kind === "buff" ? e.buff : e?.kind === "hit" ? e.buff : undefined;
+      if (b && b !== "freeze" && b !== "burn" && !text) heroTag(S, "buff");
     },
+    followUp: (skill, grade, text) => {
+      const S = simRef.current;
+      if (S.beat) S.beat.done = grade;
+      castFollowUp(S, skill, grade);
+      if (grade !== "none") { sfxSkillCast(skill, ""); sfxCtl(grade); }
+      if (text) heroText(S, text);
+    },
+    ctl: (kind, aim) => {
+      const S = simRef.current;
+      if (!kind) { S.ctl = null; return; }
+      if (S.ctl?.kind === kind) S.ctl.aim = aim ?? null;
+      else S.ctl = { kind, t0: performance.now() / 1000, aim: aim ?? null };
+    },
+    laneCount: (dir, kind) => laneCount(simRef.current, dir, kind),
+    beat: (id) => { const S = simRef.current, now = performance.now() / 1000; S.beat = id ? { id, t0: now, end: now + BEAT_GOOD[1] + 0.05 } : null; },
+    block: () => { heroBlock(simRef.current); sfxCtl("block"); },
     focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
   }), []);
 
@@ -823,7 +1017,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     const S = simRef.current;
     if (fired && S.t - lastStrike.current > 0.12) { lastStrike.current = S.t; const slot = gearStrike(S, propsRef.current.gear ?? {}); if (slot) sfxGearStrike(slot); }
   }, [props.allyPulse]);
-  useEffect(() => { if (props.partyHit) heroHurt(simRef.current, props.partyHit.text); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (props.partyHit) heroHurt(simRef.current, props.partyHit.text, props.partyHit.boss); }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
   useEffect(() => {
@@ -885,6 +1079,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       step(S, dt);
+      // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
+      if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
+      if (S.beat && S.wall > S.beat.end) S.beat = null;
       const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
       // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
       if (sceneRef.current.key !== sk) {

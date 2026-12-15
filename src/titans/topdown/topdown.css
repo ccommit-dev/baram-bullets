@@ -364,3 +364,22 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   .titans-layer:has(> .view-top) .titans-bottom-nav .content-icon,
   .titans-layer:has(> .view-top) .titans-bottom-nav .settings-gear { width: 22px !important; height: 22px !important; }
 }
+
+/* 스킬 손맛 조작(skillControl, 2026-12-15) — 단추를 꾹 누르거나 끌어도 화면이 밀리거나 길게 누름 메뉴가 뜨지 않게.
+   모서리 딱지 = 조작 종류(꾹 · 끌기 · 박자 · 돌진 · 막기). 박자 창 · 받아치기 순간엔 단추가 맥박 친다 */
+.titans-skill { position: relative; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.titans-skill .skill-ctl {
+  position: absolute; left: -5px; top: -7px; z-index: 2; pointer-events: none;
+  padding: 1px 3px; border-radius: 5px; border: 1px solid #33190c;
+  background: #ffe27a; color: #33190c; font: 900 11px/1 var(--font-cute, sans-serif); font-style: normal; white-space: nowrap;
+}
+.titans-skill .skill-ctl.ctl-parry { background: #ffb4a3; }
+.titans-skill .skill-ctl.ctl-rhythm { background: #c8f2ff; }
+.titans-skill:disabled .skill-ctl { opacity: .7; }
+.titans-skill-dock .titans-skill.beat-open.beat-open { opacity: 1; box-shadow: 0 0 0 3px #ffd650, 0 0 16px #ffd650; animation: td-skill-beat .13s ease-in-out infinite alternate; }
+.titans-skill-dock .titans-skill.beat-open.beat-open .skill-icon { filter: none; opacity: 1; }
+.titans-skill-dock .titans-skill.parry-now.parry-now { box-shadow: 0 0 0 3px #ff6a4d, 0 0 16px rgba(255, 106, 77, .95); animation: td-skill-beat .09s ease-in-out infinite alternate; }
+@keyframes td-skill-beat { from { transform: scale(1); } to { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .titans-skill-dock .titans-skill.beat-open.beat-open, .titans-skill-dock .titans-skill.parry-now.parry-now { animation: none; } }
+/* 탑뷰: 등급 폭발 띠(.tier-burst)는 레트로 팩 112px 칸을 전장 폭(×3.8)으로 늘려 보라 · 노랑 도트 덩어리가 화면 1/4 을 덮었다(2026-12-15 캡처). 캔버스가 스킬마다 시전 원 · 연출을 그리니 고리 · 빛줄기 · 컷인만 남긴다 */
+.titans-field.view-top .skill-tier-fx > .tier-burst { display: none; }

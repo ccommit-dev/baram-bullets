@@ -491,6 +491,8 @@ export function playerIdleDps(swordLevel: number): number {
 
 export function formatGold(value: number): string {
   // 반올림 경계 (2026-10-12, 사용자: "금액 잘림"): 999,950 은 "1000.0K" 가 아니라 "1.00M" — 자릿수가 한 칸 늘어 지갑 칩에서 잘렸다
+  // 1000T 부터는 전투력(ui/powerFormat)과 같은 지수 꼴 — toFixed 는 1e21 넘으면 "2.35e+24" 를 돌려 "2.350838…e+24T" 로 깨졌다(2026-12-15 캡처)
+  if (value >= 999.995e12) return value.toExponential(2).replace("e+", "e");
   if (value >= 999.5e9) return `${(value / 1e12).toFixed(2)}T`;
   if (value >= 999.5e6) return `${(value / 1e9).toFixed(2)}B`;
   if (value >= 999.95e3) return `${(value / 1e6).toFixed(2)}M`;

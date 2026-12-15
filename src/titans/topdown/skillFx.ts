@@ -3,129 +3,277 @@
 //   시전 원(발밑) → 탄 · 기둥 · 베기 → 명중(흔들림 · 번쩍임 · 배율 튀김 · 히트스톱), 큰 기술에만 번개. 히트스톱은 잡몹 0.03~0.05 · 마무리 0.18~0.25초.
 //   스킬마다 한 줄씩 — 같은 원소라도 모양이 다르게(불: 장작 타 = 베기 + 불꽃, 용암 숨결 = 불꽃 줄기, 유성우 = 떨어지는 바위 + 폭발).
 //   명중 숫자는 TitansGame 이 hit() 로 따로 넣는다(SHOT_TRAVEL_MS 뒤). 여기는 그림만.
-import { addFx, burst, cluster, juice, later, lightning, nearest, shoot, sparkle, target, type Mon, type Sim } from "./sim";
+import { EL_RGB, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, nearest, shoot, sparkle, spray, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
 import { tierRank, type Dress, type DressKind, type DressSlot } from "./gearDress";
+import { AIM_HALF, AIM_LEN, DASH_LEN, type Grade } from "./skillControl";
 
 type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
 const aim = (S: Sim): P => { const c = cluster(S) ?? target(S); return c ? { x: c.x, y: c.y - 14 } : { x: S.hero.x, y: S.hero.y - 120 }; };
 const spots = (S: Sim, n: number): P[] => { const ms = nearest(S, n); return ms.length ? ms.map((m) => ({ x: m.x, y: m.y - 14 })) : [aim(S)]; };
-/** 발밑 시전 원 — 원소 색 고리(흰 띠) + 반짝 원 */
-function castCircle(S: Sim, big: boolean) {
-  addFx(S, { f: "circle", x: S.hero.x, y: S.hero.y - 4, w: big ? 150 : 104, dur: 0.5, kind: "px", under: true });
-  if (big) addFx(S, { f: "ring", x: S.hero.x, y: S.hero.y - 4, w: 190, dur: 0.45, kind: "px", under: true });
+const unit = (x: number, y: number): P => { const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; };
+/** 시전 방향 — 조준이 있으면 그쪽, 없으면 무리(가운데) 쪽 */
+const dirTo = (S: Sim, o: CastOpt): P => o.aim ?? (() => { const p = aim(S); return unit(p.x - S.hero.x, p.y + 14 - S.hero.y); })();
+/** 조준 띠 끝(맵 좌표) — 띠 안의 몬스터가 있으면 마지막 몬스터 자리, 없으면 띠 끝 */
+const laneEnd = (S: Sim, d: P, len = AIM_LEN): P => ({ x: S.hero.x + d.x * len, y: S.hero.y - 20 + d.y * len });
+
+/** 조작 결과(TitansGame → TopdownField → 여기). 없으면 탭 · 자동 시전 */
+export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade };
+
+/** 시전 몸짓 — TopdownField 가 castKind 로 몸을 움직인다(스킬마다 다른 몸짓, 2026-12-15) */
+function pose(S: Sim, kind: CastKind, dur: number, d?: P, el = "blade") {
+  const H = S.hero;
+  H.castT = S.t; H.castKind = kind; H.castDur = dur; H.castEl = el;
+  if (d) { H.castDir = d; H.dir = dirOf(d.x, d.y); }
+}
+/** 발밑 시전 원 — 원소 색 벡터 마법진(도트 원을 늘리지 않는다) */
+function sigil(S: Sim, el: string, big: boolean) {
+  S.rings.push({ x: S.hero.x, y: S.hero.y - 4, t0: S.t, rgb: EL_RGB[el] ?? "255,230,160", big, sigil: true });
+}
+/** 완벽 판정 꽃 — 금빛 고리 · 반짝 · 짧은 멈춤(손맛 판정이 몸으로 느껴지게) */
+function perfectPop(S: Sim, p: P) {
+  S.rings.push({ x: p.x, y: p.y + 10, t0: S.t, rgb: "255,226,120", big: true });
+  sparkle(S, p.x, p.y, "255,236,160", 14, 70);
+  juice(S, { freeze: 0.06, punch: 0.05 });
+}
+/** 띠를 따라 점을 늘어놓는다(숨결 · 잔상 · 물길) */
+const along = (a: P, b: P, n: number) => Array.from({ length: n }, (_, i) => { const u = (i + 1) / n; return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; });
+/** 터진 자리 둘레(r) 몬스터가 맞은 몸짓을 한다(그림만 — 피해 숫자는 TitansGame hit) · 터진 쪽 반대로 파편 */
+function bump(S: Sim, p: P, r: number, rgb: string, hitP = 0.9) {
+  for (const m of S.mons) { if (m.dead !== null) continue; const dx = m.x - p.x, dy = m.y - 14 - p.y, d = Math.hypot(dx, dy); if (d > r) continue; m.hitT = S.t; m.hitP = Math.max(m.hitP ?? 0, hitP); const u = unit(dx || 1, dy); spray(S, m.x, m.y - 22, u.x, u.y, rgb, 4, 200); }
 }
 
-/** 스킬 id → 순서. el 은 스킬 원소(무기 · 바람 · 불 · 땅 · 빛) */
-const SEQ: Record<string, (S: Sim) => void> = {
-  strike: (S) => {   // 도토리 일격 — 큰 베기 한 번
-    castCircle(S, false);
-    later(S, 0.06, () => { const p = aim(S); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 150, dur: 0.36, kind: "px" }); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
+/** 스킬 id → 순서. 탭 · 자동은 o.aim · o.grade 가 없다 */
+const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
+  strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
+    const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
+    later(S, 0.08, () => { const p = aim(S); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 150, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
   },
-  pierce: (S) => {   // 통나무 관통 — 쿠나이 세 발이 줄지어
-    castCircle(S, false);
-    for (let i = 0; i < 3; i += 1) later(S, i * 0.07, () => { const m = target(S); if (m) shoot(S, heroAt(S), m, "kunai", 42, 760, { f: "thin-blade", w: 120, dur: 0.24, kind: "px" }); });
-    later(S, 0.22, () => juice(S, { shake: 5, punch: 0.04 }));
+  pierce: (S, o) => {   // 통나무 관통 — 뒤로 젖혔다 쿠나이 세 발을 조준한 줄로(완벽: 금빛 네 번째 + 꿰뚫는 빛줄기)
+    const d = dirTo(S, o); pose(S, "throw", 0.32, d, o.el); sigil(S, o.el, false);
+    const lane = o.aim ? inLaneMons(S, d, AIM_LEN, AIM_HALF) : [];
+    const n = o.grade === "perfect" ? 4 : 3;
+    for (let i = 0; i < n; i += 1) later(S, 0.1 + i * 0.06, () => {
+      const m = lane[i % Math.max(1, lane.length)] ?? (o.aim ? null : target(S)), to: Mon | P = m ?? laneEnd(S, d);
+      shoot(S, heroAt(S), to, "kunai", i === 3 ? 56 : 42, 820, { f: "thin-blade", w: i === 3 ? 150 : 120, dur: 0.24, kind: "px" });
+    });
+    if (o.aim) later(S, 0.16, () => { lightning(S, [heroAt(S), laneEnd(S, d)], o.grade === "perfect" ? "255,236,160" : "220,240,255", o.grade === "perfect" ? 3 : 1.5); lane.forEach((m, i) => later(S, 0.05 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.8; spray(S, m.x, m.y - 22, d.x, d.y, "220,240,255", 5, 220); })); });
+    later(S, 0.24, () => juice(S, { shake: 5, punch: 0.04 }));
   },
-  emberCut: (S) => {   // 불꽃 장작 타 — 불 베기 + 불꽃 셋
-    castCircle(S, false);
-    later(S, 0.05, () => { const p = aim(S); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 120, dur: 0.26, kind: "px" }); for (let i = 0; i < 3; i += 1) addFx(S, { f: "flam", x: p.x + (i - 1) * 30, y: p.y + (i % 2) * 10, w: 64, dur: 0.5, kind: "px", t0: S.t + i * 0.05 }); juice(S, { shake: 5, flash: ["255,140,60", 0.15] }); });
+  emberCut: (S, o) => {   // 불꽃 장작 타 — 손으로 쓰면 끈 쪽으로 불을 끌며 돌진해 지나간 몬스터를 벤다(자동은 제자리 불 베기 + 불꽃 셋)
+    const d = dirTo(S, o);
+    if (o.grade !== undefined) {
+      const H = S.hero, from = { x: H.x, y: H.y }, to = { x: H.x + d.x * DASH_LEN, y: H.y + d.y * DASH_LEN };
+      pose(S, "dash", 0.28, d, o.el); sigil(S, o.el, false);
+      const lane = inLaneMons(S, d, DASH_LEN + 30, 30);
+      addFx(S, { f: "smoke", x: H.x, y: H.y - 8, w: 60, dur: 0.34, kind: "px", under: true });
+      warpHero(S, to.x, to.y, 0.18);
+      along(from, to, 4).forEach((p, i) => later(S, 0.03 + i * 0.04, () => addFx(S, { f: "flam", x: p.x, y: p.y - 14, w: 52, dur: 0.5, kind: "px" })));
+      lane.forEach((m, i) => later(S, 0.06 + i * 0.04, () => { m.hitT = S.t; m.hitP = 1; addFx(S, { f: "curve-fire", x: m.x, y: m.y - 22, w: 110, dur: 0.26, kind: "px", flip: d.x < 0 }); spray(S, m.x, m.y - 22, d.x, d.y, "255,150,70", 7, 230); }));
+      later(S, 0.2, () => { addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 90, dur: 0.34, kind: "px", under: true }); juice(S, { shake: 4 + lane.length * 2, flash: ["255,140,60", 0.12 + 0.04 * lane.length], freeze: lane.length ? 0.05 : 0 }); });
+      return;
+    }
+    pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
+    later(S, 0.07, () => { const p = aim(S); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 120, dur: 0.26, kind: "px", flip: d.x < 0 }); for (let i = 0; i < 3; i += 1) addFx(S, { f: "flam", x: p.x + (i - 1) * 30, y: p.y + (i % 2) * 10, w: 64, dur: 0.5, kind: "px", t0: S.t + i * 0.05 }); juice(S, { shake: 5, flash: ["255,140,60", 0.15] }); });
   },
-  frostEdge: (S) => {   // 얼음 물방울 — 가까운 다섯에 얼음
-    castCircle(S, false);
-    spots(S, 5).forEach((p, i) => later(S, 0.05 + i * 0.05, () => addFx(S, { f: "ice", x: p.x, y: p.y, w: 84, dur: 0.6, kind: "px" })));
-    later(S, 0.1, () => juice(S, { flash: ["170,230,255", 0.22], shake: 4 }));
+  frostEdge: (S, o) => {   // 얼음 물방울 — 몸을 돌려 가까운 다섯에 얼음(받아치기: 막고 얼린다)
+    pose(S, "spin", 0.36, undefined, o.el); sigil(S, o.el, false);
+    later(S, 0.06, () => addFx(S, { f: "circ-ice", x: S.hero.x, y: S.hero.y - 24, w: 150, dur: 0.36, kind: "px" }));
+    spots(S, 5).forEach((p, i) => later(S, 0.1 + i * 0.05, () => addFx(S, { f: "ice", x: p.x, y: p.y, w: 84, dur: 0.6, kind: "px" })));
+    later(S, 0.12, () => juice(S, { flash: ["170,230,255", 0.22], shake: 4 }));
   },
-  crit: (S) => {   // 급소 노리기 — 몸에 기운 + 반짝
-    castCircle(S, false);
-    addFx(S, { f: "boost", x: S.hero.x, y: S.hero.y - 34, w: 130, dur: 0.6, kind: "px" });
-    sparkle(S, S.hero.x, S.hero.y - 40, "255,233,168", 14, 70);
+  crit: (S, o) => {   // 급소 노리기 — 숨을 모아 몸에 기운(모으기만큼 크게)
+    const k = o.power ?? 0; pose(S, "channel", 0.5, undefined, o.el); sigil(S, o.el, k > 0.9);
+    addFx(S, { f: "boost", x: S.hero.x, y: S.hero.y - 34, w: 130 + 40 * k, dur: 0.6, kind: "px" });
+    sparkle(S, S.hero.x, S.hero.y - 40, "255,233,168", 14 + Math.round(10 * k), 70);
+    later(S, 0.2, () => lightning(S, [heroAt(S, -50), ...spots(S, 1)], "255,233,168", 1.5 + k));
   },
-  waterStep: (S) => {   // 물수제비 스텝 — 발밑 물보라 + 먼지 고리
-    castCircle(S, false);
-    addFx(S, { f: "water", x: S.hero.x, y: S.hero.y - 18, w: 130, dur: 0.6, kind: "px" });
-    addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 140, dur: 0.45, kind: "px", under: true });
+  waterStep: (S, o) => {   // 물수제비 스텝 — 끈 쪽으로 몸을 날려 지나간 몬스터를 물살로 벤다
+    const d = dirTo(S, o), H = S.hero, from = { x: H.x, y: H.y };
+    pose(S, "dash", 0.26, d, o.el); sigil(S, o.el, false);
+    const lane = inLaneMons(S, d, DASH_LEN + 30, 30);
+    addFx(S, { f: "water", x: H.x, y: H.y - 18, w: 110, dur: 0.5, kind: "px" });
+    warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.2);
+    along(from, { x: from.x + d.x * DASH_LEN, y: from.y + d.y * DASH_LEN }, 3).forEach((p, i) => later(S, 0.05 * i, () => addFx(S, { f: "dust", x: p.x, y: p.y - 2, w: 80, dur: 0.4, kind: "px", under: true })));
+    lane.forEach((m, i) => later(S, 0.06 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; addFx(S, { f: "cut-ice", x: m.x, y: m.y - 22, w: 72, dur: 0.22, kind: "px", flip: d.x < 0 }); spray(S, m.x, m.y - 22, -d.y, d.x, "140,210,255", 6, 200); }));
+    later(S, 0.22, () => { addFx(S, { f: "water", x: S.hero.x, y: S.hero.y - 18, w: 130, dur: 0.6, kind: "px" }); juice(S, { shake: 4 + lane.length * 2 }); });
   },
-  stoneGuard: (S) => {   // 댐 방벽 함성 — 방패 + 둘레 바위 가시 넷
-    castCircle(S, true);
+  stoneGuard: (S, o) => {   // 댐 방벽 함성 — 낮게 버티며 방패 + 둘레 바위 가시 넷(받아치기)
+    pose(S, "guard", 0.5, undefined, o.el); sigil(S, o.el, true);
     addFx(S, { f: "shield", x: S.hero.x, y: S.hero.y - 34, w: 120, dur: 0.6, kind: "px" });
-    for (let i = 0; i < 4; i += 1) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; later(S, 0.05 * i, () => addFx(S, { f: "rockspike", x: S.hero.x + Math.cos(a) * 58, y: S.hero.y + Math.sin(a) * 40 - 20, w: 96, dur: 0.6, kind: "px" })); }
+    for (let i = 0; i < 4; i += 1) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; later(S, 0.08 + 0.05 * i, () => addFx(S, { f: "rockspike", x: S.hero.x + Math.cos(a) * 58, y: S.hero.y + Math.sin(a) * 40 - 20, w: 96, dur: 0.6, kind: "px" })); }
     later(S, 0.12, () => juice(S, { shake: 6 }));
   },
-  galeChain: (S) => {   // 급류 연타 — 둘레 회오리 베기 두 번
-    castCircle(S, false);
+  galeChain: (S, o) => {   // 급류 연타 — 팽이처럼 돌며 회오리 베기 두 번(박자: 세 번째)
+    pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     for (let i = 0; i < 2; i += 1) later(S, i * 0.14, () => addFx(S, { f: "circ", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px", flip: i === 1 }));
     later(S, 0.16, () => juice(S, { shake: 4 }));
   },
-  clone: (S) => {   // 불씨 분신 — 양옆 혼 둘 + 불꽃
-    castCircle(S, false);
-    for (const s of [-1, 1]) addFx(S, { f: "spirit", x: S.hero.x + s * 44, y: S.hero.y - 30, w: 84, dur: 0.6, kind: "px", flip: s > 0 });
+  clone: (S, o) => {   // 불씨 분신 — 모은 만큼 혼이 늘어난다(둘 → 완벽 넷)
+    const k = o.power ?? 0, n = o.grade === "perfect" ? 4 : 2; pose(S, "channel", 0.45, undefined, o.el); sigil(S, o.el, k > 0.9);
+    for (let i = 0; i < n; i += 1) { const s = i % 2 ? 1 : -1, r = 44 + Math.floor(i / 2) * 30; later(S, 0.06 * i, () => addFx(S, { f: "spirit", x: S.hero.x + s * r, y: S.hero.y - 30 - Math.floor(i / 2) * 14, w: 84, dur: 0.6, kind: "px", flip: s > 0 })); }
     addFx(S, { f: "flam", x: S.hero.x, y: S.hero.y - 30, w: 70, dur: 0.5, kind: "px" });
   },
-  thunderLink: (S) => {   // 번개 결속 — 무리를 잇는 번개 + 몬스터마다 벼락
-    castCircle(S, true);
-    later(S, 0.08, () => {
-      const ps = spots(S, 6);
-      lightning(S, [heroAt(S, -50), ...ps], "255,240,150", 3);
-      ps.forEach((p, i) => later(S, i * 0.04, () => addFx(S, { f: "thunder", x: p.x, y: p.y - 10, w: 70, dur: 0.4, kind: "px" })));
+  thunderLink: (S, o) => {   // 번개 결속 — 손을 들어 조준한 줄의 무리를 번개로 잇는다
+    const d = dirTo(S, o); pose(S, "raise", 0.42, o.aim ? d : undefined, o.el); sigil(S, o.el, true);
+    later(S, 0.1, () => {
+      const lane = o.aim ? inLaneMons(S, d, AIM_LEN, AIM_HALF + 10).slice(0, 6) : [];
+      const ps = lane.length ? lane.map((m) => ({ x: m.x, y: m.y - 14 })) : o.aim ? [laneEnd(S, d)] : spots(S, 6);
+      lightning(S, [heroAt(S, -50), ...ps], "255,240,150", o.grade === "perfect" ? 4 : 3);
+      ps.forEach((p, i) => later(S, i * 0.04, () => { addFx(S, { f: "thunder", x: p.x, y: p.y - 10, w: 70, dur: 0.4, kind: "px" }); bump(S, p, 30, "255,240,150", 0.8); }));
       juice(S, { flash: ["255,250,200", 0.35], shake: 8, freeze: 0.06 });
     });
   },
-  bloodMoon: (S) => {   // 붉은 달 연격 — 핏빛 회오리 + 큰 베기
-    castCircle(S, false);
+  bloodMoon: (S, o) => {   // 붉은 달 연격 — 한 바퀴 돌고 내리친다(박자: 핏빛 십자)
+    const d = dirTo(S, o); pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     addFx(S, { f: "circ-crimson", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px" });
-    later(S, 0.12, () => { const p = aim(S); addFx(S, { f: "big-crimson", x: p.x, y: p.y, w: 160, dur: 0.36, kind: "px" }); juice(S, { flash: ["255,60,90", 0.22], shake: 6 }); });
+    later(S, 0.2, () => { pose(S, "slash", 0.26, d, o.el); const p = aim(S); addFx(S, { f: "big-crimson", x: p.x, y: p.y, w: 160, dur: 0.36, kind: "px", flip: d.x < 0 }); juice(S, { flash: ["255,60,90", 0.22], shake: 6 }); });
   },
-  dragonBreath: (S) => {   // 용암 숨결 — 주인공에서 무리까지 불꽃 줄기
-    castCircle(S, false);
-    const a = heroAt(S), b = aim(S);
-    for (let i = 1; i <= 6; i += 1) later(S, i * 0.04, () => { const u = i / 6; addFx(S, { f: "flam", x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: 48 + i * 6, dur: 0.5, kind: "px" }); });
-    later(S, 0.26, () => { shoot(S, a, b, "fireball", 42, 520, { f: "explosion", w: 110, dur: 0.5, kind: "px" }); juice(S, { shake: 6, flash: ["255,120,40", 0.18] }); });
+  dragonBreath: (S, o) => {   // 용암 숨결 — 숨을 들이켰다(뒤로 젖힘) 조준한 쪽으로 불꽃 줄기
+    const d = dirTo(S, o); pose(S, "throw", 0.5, d, o.el); sigil(S, o.el, false);
+    const a = heroAt(S), b = o.aim ? laneEnd(S, d, AIM_LEN * 0.9) : aim(S);
+    for (let i = 1; i <= 7; i += 1) later(S, 0.12 + i * 0.035, () => { const u = i / 7; addFx(S, { f: "flam", x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, w: 44 + i * 7, dur: 0.5, kind: "px" }); });
+    if (o.aim) later(S, 0.2, () => inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, i * 0.05, () => { m.hitT = S.t; m.hitP = 0.7; spray(S, m.x, m.y - 22, d.x, d.y, "255,150,70", 6, 200); })));
+    later(S, 0.38, () => { shoot(S, a, b, "fireball", 42, 560, { f: "explosion", w: 110, dur: 0.5, kind: "px" }); juice(S, { shake: 6, flash: ["255,120,40", 0.18] }); });
   },
-  warcry: (S) => {   // 별빛 함성 일격(마무리) — 큰 원 · 번개 · 폭발 · 몬스터마다 반짝
-    castCircle(S, true);
-    addFx(S, { f: "spark", x: S.hero.x, y: S.hero.y - 50, w: 140, dur: 0.6, kind: "px" });
-    later(S, 0.12, () => {
-      const p = aim(S);
-      lightning(S, [{ x: p.x, y: p.y - 260 }, p], "255,250,210", 4);
-      addFx(S, { f: "explosion", x: p.x, y: p.y, w: 190, dur: 0.6, kind: "px" });
+  warcry: (S, o) => {   // 별빛 함성 일격(마무리) — 뛰어올라 내려찍는다. 내려찍는 순간 큰 원 · 번개 · 폭발
+    const k = o.power ?? 0; pose(S, "leap", 0.56, dirTo(S, o), o.el); sigil(S, o.el, true);
+    later(S, 0.3, () => {
+      const p = aim(S), H = S.hero;
+      S.rings.push({ x: H.x, y: H.y - 4, t0: S.t, rgb: "255,250,210", big: true });
+      addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 150, dur: 0.4, kind: "px", under: true });
+      lightning(S, [{ x: p.x, y: p.y - 260 }, p], "255,250,210", 4 + k);
+      addFx(S, { f: "explosion", x: p.x, y: p.y, w: 190 + 40 * k, dur: 0.6, kind: "px" });
       spots(S, 8).forEach((q) => addFx(S, { f: "spark", x: q.x, y: q.y - 10, w: 80, dur: 0.5, kind: "px" }));
       sparkle(S, p.x, p.y, "255,240,150", 24, 110);
       juice(S, { shake: 14, flash: ["255,250,220", 0.5], punch: 0.08, freeze: 0.18 });
     });
   },
-  meteor: (S) => {   // 도토리 유성우(마무리) — 바위 다섯이 차례로 떨어져 터진다
-    castCircle(S, true);
-    const c = aim(S);
-    for (let i = 0; i < 5; i += 1) {
-      const p = { x: c.x + (S.rnd() - 0.5) * 140, y: c.y + (S.rnd() - 0.5) * 90 };
-      later(S, 0.08 + i * 0.09, () => { addFx(S, { f: "rock", x: p.x, y: p.y - 20, w: 90, dur: 0.6, kind: "px" }); later(S, 0.22, () => { addFx(S, { f: "explosion", x: p.x, y: p.y, w: 130, dur: 0.55, kind: "px" }); burst(S, p.x, p.y, "255,170,80", 10, 240); juice(S, { shake: 7, flash: ["255,150,60", 0.2] }); }); });
+  meteor: (S, o) => {   // 도토리 유성우(마무리) — 두 손을 들어 부른 바위가 차례로 떨어져 터진다. 끌어 조준하면 그 줄을 따라 떨어진다(완벽: 다섯 → 일곱)
+    const d = dirTo(S, o); pose(S, "channel", 0.6, o.aim ? d : undefined, o.el); sigil(S, o.el, true);
+    const c = aim(S), n = o.grade === "perfect" ? 7 : 5;
+    for (let i = 0; i < n; i += 1) {
+      const u = 70 + ((AIM_LEN - 70) * i) / (n - 1);
+      const p = o.aim ? { x: S.hero.x + d.x * u + (S.rnd() - 0.5) * 30, y: S.hero.y - 14 + d.y * u + (S.rnd() - 0.5) * 24 } : { x: c.x + (S.rnd() - 0.5) * 140, y: c.y + (S.rnd() - 0.5) * 90 };
+      later(S, 0.14 + i * 0.08, () => { addFx(S, { f: "rock", x: p.x, y: p.y - 20, w: 90, dur: 0.6, kind: "px" }); later(S, 0.22, () => { addFx(S, { f: "explosion", x: p.x, y: p.y, w: 130, dur: 0.55, kind: "px" }); burst(S, p.x, p.y, "255,170,80", 10, 240); bump(S, p, 64, "255,170,80"); juice(S, { shake: 7, flash: ["255,150,60", 0.2] }); }); });
     }
-    later(S, 0.6, () => juice(S, { punch: 0.08, freeze: 0.2 }));
+    later(S, 0.66 + (n - 5) * 0.08, () => juice(S, { punch: 0.08, freeze: 0.2 }));
   },
-  tidalBurst: (S) => {   // 댐 수문 개방(마무리) — 몬스터마다 물기둥 + 큰 물보라
-    castCircle(S, true);
-    spots(S, 6).forEach((p, i) => later(S, 0.06 + i * 0.05, () => addFx(S, { f: "pillar", x: p.x, y: p.y - 30, w: 92, dur: 0.6, kind: "px" })));
-    later(S, 0.3, () => { const p = aim(S); addFx(S, { f: "water", x: p.x, y: p.y, w: 200, dur: 0.6, kind: "px" }); juice(S, { shake: 12, flash: ["140,220,255", 0.35], punch: 0.07, freeze: 0.18 }); });
+  tidalBurst: (S, o) => {   // 댐 수문 개방(마무리) — 발을 굴러 몬스터마다 물기둥 + 큰 물보라
+    pose(S, "leap", 0.42, undefined, o.el); sigil(S, o.el, true);
+    later(S, 0.22, () => addFx(S, { f: "water", x: S.hero.x, y: S.hero.y - 10, w: 120, dur: 0.5, kind: "px" }));
+    spots(S, 6).forEach((p, i) => later(S, 0.24 + i * 0.05, () => addFx(S, { f: "pillar", x: p.x, y: p.y - 30, w: 92 + 20 * (o.power ?? 0), dur: 0.6, kind: "px" })));
+    later(S, 0.46, () => { const p = aim(S); addFx(S, { f: "water", x: p.x, y: p.y, w: 200, dur: 0.6, kind: "px" }); juice(S, { shake: 12, flash: ["140,220,255", 0.35], punch: 0.07, freeze: 0.18 }); });
   },
-  voidFinish: (S) => {   // 가시덤불 처형(마무리) — 공허 큰 베기 · 바위 가시 · 폭발 · 보라 번개
-    castCircle(S, true);
-    later(S, 0.1, () => {
+  voidFinish: (S, o) => {   // 가시덤불 처형(마무리) — 사라졌다가 대상 곁에 나타나 공허 베기, 다시 제자리로
+    const H = S.hero, home = { x: H.x, y: H.y }, m = target(S);
+    pose(S, "vanish", 0.62, dirTo(S, o), o.el); sigil(S, o.el, true);
+    if (m) later(S, 0.06, () => { const side = m.x > H.x ? -1 : 1; warpHero(S, m.x + side * ((m.rad ?? 20) + 24), m.y + 4, 0.06); });
+    later(S, 0.16, () => {
       const p = aim(S);
       addFx(S, { f: "big-void", x: p.x, y: p.y, w: 220, dur: 0.4, kind: "px" });
-      later(S, 0.12, () => { addFx(S, { f: "rockspike", x: p.x, y: p.y - 10, w: 150, dur: 0.6, kind: "px" }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 160, dur: 0.55, kind: "px" }); lightning(S, [{ x: p.x - 40, y: p.y - 240 }, p], "200,150,255", 4); juice(S, { shake: 16, flash: ["190,140,255", 0.45], punch: 0.1, freeze: 0.25 }); });
+      later(S, 0.12, () => { bump(S, p, 90, "200,150,255", 1); addFx(S, { f: "rockspike", x: p.x, y: p.y - 10, w: 150, dur: 0.6, kind: "px" }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 160, dur: 0.55, kind: "px" }); lightning(S, [{ x: p.x - 40, y: p.y - 240 }, p], "200,150,255", 4); juice(S, { shake: 16, flash: ["190,140,255", 0.45], punch: 0.1, freeze: 0.25 }); });
     });
+    if (m) later(S, 0.5, () => warpHero(S, home.x, home.y, 0.1));
+  },
+
+  /* ── 캐릭터 고유 스킬(u:<캐릭터>) — 효과는 characterKit, 연출은 캐릭터마다 따로(2026-12-15. 전엔 look 슬롯 스킬 것을 빌렸다) ── */
+  "u:default": (S, o) => {   // 용기의 일격 — 한 걸음 내딛어 금빛 X 베기
+    const d = dirTo(S, o); pose(S, "slash", 0.36, d, o.el); sigil(S, o.el, false);
+    warpHero(S, S.hero.x + d.x * 22, S.hero.y + d.y * 22, 0.1);
+    later(S, 0.1, () => { const p = aim(S); addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 120, dur: 0.28, kind: "px" }); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px", flip: d.x < 0 }); sparkle(S, p.x, p.y, "255,236,160", 10, 60); juice(S, { shake: 6, freeze: 0.05 }); });
+  },
+  "u:obsidian": (S, o) => {   // 흑요 연참 — 가까운 셋 사이를 번갈아 순간이동하며 벤다
+    const H = S.hero, home = { x: H.x, y: H.y }, ms = nearest(S, 3);
+    pose(S, "vanish", 0.24 + ms.length * 0.12, dirTo(S, o), o.el); sigil(S, o.el, true);
+    ms.forEach((m, i) => later(S, 0.05 + i * 0.12, () => { const side = i % 2 ? 1 : -1; warpHero(S, m.x + side * ((m.rad ?? 20) + 20), m.y + 4, 0.05); later(S, 0.05, () => { addFx(S, { f: "cut-void", x: m.x, y: m.y - 22, w: 96, dur: 0.22, kind: "px", flip: side > 0 }); m.hitT = S.t; m.hitP = 1; spray(S, m.x, m.y - 22, -side, 0, "190,140,255", 6, 220); juice(S, { shake: 4, freeze: 0.03 }); }); }));
+    later(S, 0.1 + ms.length * 0.12, () => { warpHero(S, home.x, home.y, 0.08); if (ms[0]) lightning(S, ms.map((m) => ({ x: m.x, y: m.y - 22 })), "190,140,255", 2); });
+  },
+  "u:dawn": (S, o) => {   // 여명의 축복 — 두 손을 들면 하늘에서 빛기둥이 내려와 일행을 감싼다
+    pose(S, "channel", 0.6, undefined, o.el); sigil(S, o.el, true);
+    later(S, 0.14, () => { const H = S.hero; lightning(S, [{ x: H.x, y: H.y - 300 }, { x: H.x, y: H.y - 60 }], "255,240,170", 5); addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 120, dur: 0.6, kind: "px" }); S.rings.push({ x: H.x, y: H.y - 4, t0: S.t, rgb: "255,240,170", big: true }); sparkle(S, H.x, H.y - 60, "255,240,170", 20, 90); juice(S, { flash: ["255,246,210", 0.3] }); });
+  },
+  "u:ember": (S, o) => {   // 잔영 일섬 — 몬스터를 꿰뚫고 지나간 뒤 지나온 길에 불 베기가 늦게 터진다
+    const d = dirTo(S, o), H = S.hero, from = { x: H.x, y: H.y }, len = DASH_LEN + 30;
+    pose(S, "dash", 0.24, d, o.el); sigil(S, o.el, false);
+    const lane = inLaneMons(S, d, len, 34);
+    warpHero(S, H.x + d.x * len, H.y + d.y * len, 0.14);
+    along(from, { x: from.x + d.x * len, y: from.y + d.y * len }, 4).forEach((p, i) => later(S, 0.24 + i * 0.04, () => addFx(S, { f: "cut-fire", x: p.x, y: p.y - 22, w: 84, dur: 0.24, kind: "px", rot: Math.atan2(d.y, d.x) })));
+    later(S, 0.26, () => { lane.forEach((m) => { m.hitT = S.t; m.hitP = 1; spray(S, m.x, m.y - 22, d.x, d.y, "255,150,70", 7, 230); }); juice(S, { shake: 7, flash: ["255,140,60", 0.2], freeze: 0.06 }); });
+  },
+  "u:frost": (S, o) => {   // 서리 방패 — 버티고 서면 둘레에 얼음 여섯이 솟아 막아 준다
+    pose(S, "guard", 0.5, undefined, o.el); sigil(S, o.el, true);
+    addFx(S, { f: "shield", x: S.hero.x, y: S.hero.y - 34, w: 110, dur: 0.6, kind: "px" });
+    for (let i = 0; i < 6; i += 1) { const a = (i / 6) * Math.PI * 2; later(S, 0.06 + i * 0.04, () => addFx(S, { f: "ice", x: S.hero.x + Math.cos(a) * 62, y: S.hero.y + Math.sin(a) * 38 - 16, w: 72, dur: 0.6, kind: "px" })); }
+    later(S, 0.2, () => juice(S, { flash: ["170,230,255", 0.25], shake: 4 }));
+  },
+  "u:fox": (S, o) => {   // 여우비 화살 — 하늘로 쏘아 올린 화살이 비처럼 쏟아진다
+    pose(S, "throw", 0.38, { x: 0, y: -1 }, o.el); sigil(S, o.el, false);
+    for (let i = 0; i < 3; i += 1) later(S, 0.08 + i * 0.04, () => shoot(S, heroAt(S, -40), { x: S.hero.x + (i - 1) * 20, y: S.hero.y - 320 }, "arrow", 39, 900));
+    spots(S, 6).forEach((p, i) => later(S, 0.3 + i * 0.05, () => shoot(S, { x: p.x + 30, y: p.y - 260 }, p, "arrow", 39, 1100, { f: "cut-leaf", w: 56, dur: 0.2, kind: "px" })));
+    later(S, 0.62, () => juice(S, { shake: 5 }));
+  },
+  "u:crimson": (S, o) => {   // 진홍 돌격 — 붉은 몸으로 대상에게 들이받고 크게 터진다
+    const d = dirTo(S, o), m = target(S), H = S.hero;
+    pose(S, "dash", 0.34, d, o.el); sigil(S, o.el, true);
+    if (m) warpHero(S, m.x - d.x * ((m.rad ?? 20) + 18), m.y - d.y * ((m.rad ?? 20) + 18), 0.16); else warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.16);
+    later(S, 0.16, () => { const p = aim(S); addFx(S, { f: "big-crimson", x: p.x, y: p.y, w: 170, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 150, dur: 0.5, kind: "px" }); burst(S, p.x, p.y, "255,90,90", 14, 260); juice(S, { shake: 12, flash: ["255,60,90", 0.3], punch: 0.07, freeze: 0.12 }); });
+  },
+  "u:storm": (S, o) => {   // 뇌우 표창 — 부채꼴로 표창 넷, 꽂힌 자리마다 벼락
+    pose(S, "throw", 0.3, dirTo(S, o), o.el); sigil(S, o.el, false);
+    nearest(S, 4).forEach((m, i) => later(S, 0.08 + i * 0.05, () => { shoot(S, heroAt(S), m, "kunai", 42, 860, { f: "thunder", w: 70, dur: 0.4, kind: "px" }); }));
+    later(S, 0.34, () => juice(S, { flash: ["255,250,200", 0.25], shake: 6 }));
+  },
+  "u:shadow": (S, o) => {   // 그림자 처형 — 대상 등 뒤에 나타나 X 로 긋고 보라 번개
+    const H = S.hero, home = { x: H.x, y: H.y }, m = target(S);
+    pose(S, "vanish", 0.56, dirTo(S, o), o.el); sigil(S, o.el, true);
+    if (m) later(S, 0.05, () => { const side = m.x > H.x ? 1 : -1; warpHero(S, m.x + side * ((m.rad ?? 20) + 22), m.y - 6, 0.05); });
+    later(S, 0.14, () => { const p = aim(S); addFx(S, { f: "cutx-void", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px" }); lightning(S, [{ x: p.x + 30, y: p.y - 220 }, p], "190,140,255", 3); juice(S, { shake: 10, flash: ["160,110,240", 0.3], freeze: 0.1 }); });
+    if (m) later(S, 0.44, () => warpHero(S, home.x, home.y, 0.1));
+  },
+  "u:azure": (S, o) => {   // 청금 수호 — 물 고리가 일행을 감싸며 방패
+    pose(S, "guard", 0.5, undefined, o.el); sigil(S, o.el, true);
+    addFx(S, { f: "circ-ice", x: S.hero.x, y: S.hero.y - 24, w: 180, dur: 0.45, kind: "px" });
+    later(S, 0.12, () => { addFx(S, { f: "shield", x: S.hero.x, y: S.hero.y - 34, w: 120, dur: 0.6, kind: "px" }); addFx(S, { f: "water", x: S.hero.x, y: S.hero.y - 10, w: 150, dur: 0.6, kind: "px" }); juice(S, { shake: 5 }); });
+  },
+  "u:rose": (S, o) => {   // 장미 맹세 — 꽃잎이 둘레로 피어나고 혼 둘이 곁에 선다
+    pose(S, "channel", 0.5, undefined, o.el); sigil(S, o.el, false);
+    for (let i = 0; i < 6; i += 1) { const a = (i / 6) * Math.PI * 2 + 0.3; later(S, 0.05 * i, () => addFx(S, { f: "plant", x: S.hero.x + Math.cos(a) * 54, y: S.hero.y + Math.sin(a) * 34 - 14, w: 60, dur: 0.6, kind: "px" })); }
+    for (const s of [-1, 1]) later(S, 0.2, () => addFx(S, { f: "spirit", x: S.hero.x + s * 46, y: S.hero.y - 30, w: 84, dur: 0.6, kind: "px", flip: s > 0 }));
+    later(S, 0.22, () => sparkle(S, S.hero.x, S.hero.y - 40, "255,150,200", 18, 80));
+  },
+  "u:jade": (S, o) => {   // 비취 관통 — 큰 비취 창 한 자루가 줄지어 선 무리를 꿰뚫는다
+    const d = dirTo(S, o); pose(S, "throw", 0.34, d, o.el); sigil(S, o.el, false);
+    later(S, 0.12, () => { const end = laneEnd(S, d); shoot(S, heroAt(S), end, "kunai", 64, 900, { f: "thin-leaf", w: 160, dur: 0.26, kind: "px" }); lightning(S, [heroAt(S), end], "150,240,170", 2); inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, 0.04 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "150,240,170", 6, 230); })); juice(S, { shake: 6, freeze: 0.05 }); });
   },
 };
-/** 표에 없는 스킬(캐릭터 고유 스킬 · 새 스킬) — 원소로 */
+/** 표에 없는 스킬(새 스킬) — 원소로 */
 const BY_EL: Record<string, string> = { blade: "strike", fire: "emberCut", wind: "galeChain", earth: "stoneGuard", light: "thunderLink" };
 
-export function castSkill(S: Sim, skill: string, el: string) {
-  // 시전 자세(무기를 들어 올리고 빛난다 — TopdownField 가 castT 로 0.42초 그린다, 2026-12-14)
-  S.hero.castT = S.t;
-  // 웅크려 모은 뒤(0.09초) 솟는 순간 터뜨린다 — 몸짓(TopdownField CI)과 같은 칸
+export function castSkill(S: Sim, skill: string, el: string, ctl: Omit<CastOpt, "el"> = {}) {
+  const o: CastOpt = { ...ctl, el };
+  // 웅크려 모은 뒤(0.09초) 솟는 순간 터뜨린다 — 몸짓은 순서표마다 pose 가 정한다
   later(S, 0.09, () => { juice(S, { shake: 3 }); sparkle(S, S.hero.x, S.hero.y - 46, "255,236,170", 8, 60); });
-  (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S);
+  (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S, o);
+  if (o.grade === "perfect") later(S, 0.1, () => perfectPop(S, heroAt(S, -40)));
+}
+
+/** 박자 이어 치기(skillControl 박자) — 스킬마다 마무리 한 번. good 이면 작게 */
+export function castFollowUp(S: Sim, skill: string, grade: Grade) {
+  if (grade === "none") return;
+  const big = grade === "perfect", p = aim(S), d = unit(p.x - S.hero.x, p.y + 14 - S.hero.y), w = big ? 1.25 : 1;
+  if (skill === "galeChain") { pose(S, "spin", 0.3, undefined, "wind"); addFx(S, { f: "circ-leaf", x: S.hero.x, y: S.hero.y - 24, w: 190 * w, dur: 0.36, kind: "px" }); }
+  else if (skill === "bloodMoon") { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-crimson", x: p.x, y: p.y, w: 130 * w, dur: 0.28, kind: "px" }); }
+  else if (skill === "emberCut") { pose(S, "slash", 0.26, d, "fire"); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 130 * w, dur: 0.26, kind: "px", flip: d.x >= 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 90 * w, dur: 0.4, kind: "px" }); }
+  else { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 120 * w, dur: 0.26, kind: "px" }); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 140 * w, dur: 0.3, kind: "px", flip: d.x >= 0 }); }
+  juice(S, big ? { shake: 8, punch: 0.06, freeze: 0.07 } : { shake: 5, freeze: 0.03 });
+  if (big) perfectPop(S, heroAt(S, -40));
+}
+
+/** 조준 띠 · 돌진 길에 걸린 마릿수(판정용). dir 이 없으면 무리 쪽 */
+export function laneCount(S: Sim, dir: P | null, kind: "aim" | "dash"): number {
+  const d = dir ?? dirTo(S, { el: "" });
+  return kind === "dash" ? inLaneMons(S, d, DASH_LEN + 30, 30).length : inLaneMons(S, d, AIM_LEN, AIM_HALF).length;
 }
 
 /* ── 장비 파츠 타격 — 동료가 서던 자리를 주인공의 장비가 맡는다 ── */

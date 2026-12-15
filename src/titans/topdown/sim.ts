@@ -42,16 +42,27 @@ export type Mon = {
   mv?: boolean;
   /** 장애물에 막혀 못 간 시간(초) · 이 시각까지는 장애물을 지나간다 — 주인공과 장애물 양쪽에 갇혀 교전이 안 되는 일을 끊는다 */
   stk?: number; ghost?: number; side?: number;
+  /** 피격(2026-12-15, 사용자: "몬스터 피격 애니메이션 이펙트 추가") — 맞은 세기 0~1(평타 0.45 · 치명 0.75 · 스킬 1) · 주인공에게 덤빈 시각(그림만) */
+  hitP?: number; atkT?: number;
 };
+/** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
+export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
   /** 손맛(2026-12-14) — 이번 한 방이 닿는 시각 · 돌진 중인가 · 돌진 시작 · 멈춘 시각 · 잔상 자리 */
-  impactAt?: number; dashing?: boolean; dashT?: number; brakeT?: number; trail?: { x: number; y: number; dir: Dir }[]; trailT?: number };
+  impactAt?: number; dashing?: boolean; dashT?: number; brakeT?: number; trail?: { x: number; y: number; dir: Dir }[]; trailT?: number;
+  /** 시전 몸짓 종류 · 길이(초) · 방향(단위) */
+  castKind?: CastKind; castDur?: number; castDir?: { x: number; y: number }; castEl?: string;
+  /** 맞은 쪽(때린 몬스터 → 주인공, 단위) · 대장에게 맞았나 */
+  hurtFrom?: { x: number; y: number }; hurtBig?: boolean;
+  /** 몸 날리기(돌진 스킬 · 순간이동) — 이 시간 동안 from → to 로 옮긴다. 평소 이동은 쉰다 */
+  warp?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number } };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
 /** tag = 숫자 위 글자 그림(hunter.json type — critical · stun · buff). kind "tag" 는 숫자 없이 그림만(버프 시전 BUFF!) */
 export type Num = { x: number; y: number; text: string; kind: "n" | "c" | "s" | "big" | "hurt" | "tag"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
-export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean };
+/** sigil = 시전 원(벡터 마법진 — 32px 도트 원을 150px 로 늘리면 계단 덩어리로 보였다, 2026-12-15) */
+export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean; sigil?: boolean };
 export type Mark = { x: number; y: number; side: number; t0: number };
 /** 알갱이 — burst(터짐) · sparkle(떠오르며 깜빡임, 준카소 엔진과 같은 두 갈래) */
 export type Part = { x: number; y: number; vx: number; vy: number; t0: number; life: number; rgb: string; size: number; g: number; twinkle: boolean };
@@ -81,6 +92,9 @@ export type Sim = {
   roam: { x: number; y: number };
   /** 연출 — 흔들림(px) · 번쩍임 · 배율 튀김 · 히트스톱(초) · 느려짐 */
   shake: number; flash: { rgb: string; a: number }; punch: number; freeze: number; slow: number; slowUntil: number;
+  /** 스킬 손맛 조작(skillControl) — 지금 단추를 누르고 있는 미리보기(모으기 고리 · 조준 줄) · 박자 창(실제 시계 초) */
+  ctl: { kind: string; t0: number; aim: { x: number; y: number } | null; pinged?: boolean } | null;
+  beat: { id: string; t0: number; end: number; done?: "perfect" | "good" | "none" } | null;
   weapon: WeaponKind;
   lowFx: boolean;
   /** 지역 지도 위 장애물 발(bgObstacles) — 그리는 쪽이 지역 · 맵 크기가 바뀔 때 채운다. 비면 막힘 없음 */
@@ -106,7 +120,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), mons: [],
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, weapon: "sword", lowFx: false, blocks: [], stuck: 0, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, rnd,
   };
   snapCam(S);
   return S;
@@ -316,7 +330,13 @@ export type HitIn = { text: string; amount: number; crit: boolean; big: boolean;
 export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const m = target(S);
   const x = m ? m.x : S.hero.x, y = m ? m.y - (m.boss ? 86 : 54) : S.hero.y - 90;
-  if (m) m.hitT = S.t;
+  if (m) {
+    // 피격 몸짓 세기 — 그리는 쪽이 밀림 · 멈칫 · 흰 번쩍임 크기로 쓴다. 맞는 쪽(주인공 반대)으로 파편이 튄다(2026-12-15)
+    m.hitT = S.t; m.hitP = h.skill || h.big ? 1 : h.crit ? 0.75 : h.ally ? 0.3 : 0.45;
+    const ax = m.x - S.hero.x, ay = m.y - S.hero.y, ad = Math.hypot(ax, ay) || 1, rgb = EL_RGB[h.el] ?? "255,236,190";
+    spray(S, m.x - (ax / ad) * 8, m.y - (m.boss ? 40 : 22), ax / ad, ay / ad, rgb, h.skill || h.big ? 9 : h.crit ? 7 : 4, h.skill || h.big ? 260 : 190);
+    if (!h.skill && !h.ally && (!S.lowFx || S.fx.length < 8)) addFx(S, { f: "spark", x: m.x - (ax / ad) * 10, y: m.y - (m.boss ? 44 : 24), w: h.crit ? 56 : 38, dur: 0.24, kind: "px" });
+  }
   if (h.skill || h.big) {
     const c = h.skill ? cluster(S) ?? (m ? { x: m.x, y: m.y, n: 1 } : null) : null;
     const px = c ? c.x : x, py = c ? c.y - 12 : y + 30;
@@ -345,12 +365,62 @@ export function heroTag(S: Sim, tag: string) {
   S.nums.push({ x: S.hero.x, y: S.hero.y - 96, text: "", kind: "tag", t0: S.t, mon: null, total: 0, tag });
 }
 
-/** 맞은 숫자(동료 몫이던 것도 주인공 위) */
-export function heroHurt(S: Sim, text: string) {
+/** 글자 한 줄(손맛 판정 "완벽 모으기!" · "막음!") — 주인공 머리 위, 숫자 글꼴로 */
+export function heroText(S: Sim, text: string, kind: "tag" | "c" = "tag") {
+  S.nums.push({ x: S.hero.x, y: S.hero.y - 104, text, kind, t0: S.t, mon: null, total: 0 });
+}
+
+/** 맞은 숫자(동료 몫이던 것도 주인공 위).
+ *  피격(2026-12-15, 사용자: "캐릭터 피격 애니메이션 이펙트 추가") — 가장 가까운 몬스터가 덤벼 들고(그 몬스터 atkT), 주인공은 그 반대쪽으로 밀리며
+ *  붉게 깜빡이고, 맞은 자리에 할퀸 자국 · 붉은 파편이 튄다. 대장에게 맞으면 더 크게(잠깐 멈춤까지) */
+export function heroHurt(S: Sim, text: string, big = false) {
   const p = S.hero;
   p.hurtT = S.t;
+  const m = target(S) ?? nearest(S, 1)[0];   // 공격 예고 고리를 단 몬스터(target)가 친다
+  if (m) {
+    m.atkT = S.t;
+    const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1;
+    p.hurtFrom = { x: dx / d, y: dy / d };
+  } else p.hurtFrom = { x: 0, y: 1 };
+  p.hurtBig = big || !!m?.boss;
+  const hx = p.x - p.hurtFrom.x * 6, hy = p.y - 34;
+  addFx(S, { f: p.hurtBig ? "explosion" : "claw", x: hx, y: hy, w: p.hurtBig ? 84 : 54, dur: p.hurtBig ? 0.4 : 0.26, kind: "px", flip: p.hurtFrom.x < 0 });
+  spray(S, hx, hy, p.hurtFrom.x, p.hurtFrom.y, "255,90,80", p.hurtBig ? 10 : 6, p.hurtBig ? 230 : 170);
   S.nums.push({ x: p.x, y: p.y - 80, text, kind: "hurt", t0: S.t, mon: null, total: 0 });
-  juice(S, { shake: 5, flash: ["255,70,70", 0.18] });
+  juice(S, p.hurtBig ? { shake: 10, flash: ["255,60,60", 0.3], freeze: 0.05 } : { shake: 5, flash: ["255,70,70", 0.18] });
+}
+/** 막음(받아치기 완벽) — 덤빈 몬스터가 튕겨 나고 방패 번쩍 · 글자 */
+export function heroBlock(S: Sim) {
+  const p = S.hero, m = target(S) ?? nearest(S, 1)[0];
+  if (m) { m.atkT = S.t - 0.12; m.hitT = S.t; m.hitP = 1; }   // 덤벼 들다(반쯤 온 자리에서) 튕겨 난다
+  addFx(S, { f: "shield", x: p.x, y: p.y - 34, w: 96, dur: 0.4, kind: "px" });
+  S.rings.push({ x: p.x, y: p.y - 8, t0: S.t, rgb: "255,240,170", big: true });
+  sparkle(S, p.x, p.y - 40, "255,240,170", 12, 80);
+  heroText(S, "막음!");
+  juice(S, { shake: 6, flash: ["255,250,210", 0.25], freeze: 0.08, punch: 0.05 });
+}
+
+/** 한쪽으로 튀는 파편 — 맞은 몸에서 맞은 쪽(dx, dy 단위)으로 부채꼴 */
+export function spray(S: Sim, x: number, y: number, dx: number, dy: number, rgb: string, n: number, speed = 200) {
+  const k = S.lowFx ? Math.ceil(n / 3) : n, a0 = Math.atan2(dy, dx);
+  for (let i = 0; i < k; i += 1) { const a = a0 + (S.rnd() - 0.5) * 1.3, s = speed * (0.4 + S.rnd() * 0.7); S.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, t0: S.t, life: 0.3 + S.rnd() * 0.3, rgb, size: S.rnd() < 0.3 ? 4 : 3, g: 520, twinkle: false }); }
+  if (S.parts.length > 160) S.parts.splice(0, S.parts.length - 160);
+}
+
+/** 조준 띠(o 에서 dir 쪽 len · 반폭 half) 안의 산 몬스터 — 가까운 것부터 */
+export function inLaneMons(S: Sim, dir: { x: number; y: number }, len: number, half: number): Mon[] {
+  const o = { x: S.hero.x, y: S.hero.y };
+  return alive(S).filter((m) => {
+    const dx = m.x - o.x, dy = m.y - o.y, along = dx * dir.x + dy * dir.y;
+    return along >= -8 && along <= len && Math.abs(dx * dir.y - dy * dir.x) <= half + (m.rad ?? 20) * 0.5;
+  }).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
+}
+/** 몸 날리기 — dur 초 동안 (tx, ty) 로(장애물 · 맵 밖이면 그 앞에서 멈춘다) */
+export function warpHero(S: Sim, tx: number, ty: number, dur: number) {
+  const H = S.hero, r = S.rect;
+  let x = clamp(tx, r.x0 + 12, r.x1 - 12), y = clamp(ty, r.y0 + 40, r.y1 - 6);
+  if (blockedAt(S.blocks, x, y, HERO_FOOT)) { for (let k = 0.9; k > 0; k -= 0.1) { const qx = H.x + (x - H.x) * k, qy = H.y + (y - H.y) * k; if (!blockedAt(S.blocks, qx, qy, HERO_FOOT)) { x = qx; y = qy; break; } } }
+  H.warp = { fx: H.x, fy: H.y, tx: x, ty: y, t0: S.t, dur };
 }
 
 export const EL_RGB: Record<string, string> = { fire: "255,150,70", water: "120,200,255", earth: "240,190,90", wind: "120,240,200", light: "255,240,150", blade: "255,240,200", shadow: "190,140,255", ice: "170,230,255", poison: "170,240,110" };
@@ -444,8 +514,16 @@ export function step(S: Sim, dtReal: number) {
     }
   }
   const hx0 = H.x, hy0 = H.y;
-  H.x = clamp(H.x + vx * dt, r.x0 + 12, r.x1 - 12); H.y = clamp(H.y + vy * dt, r.y0 + 40, r.y1 - 6);
-  slide(S, H, vx, vy, dt, HERO_FOOT, r.x0 + 12, r.x1 - 12, r.y0 + 40, r.y1 - 6);
+  if (H.warp) {
+    // 몸 날리기(돌진 · 순간이동 스킬) — 걷기 대신 정해진 길을 빠르게(앞이 빠르고 끝에서 선다). 잔상은 아래 dashing 이 남긴다
+    const w = H.warp, k = Math.min(1, (t - w.t0) / w.dur), e = 1 - (1 - k) ** 3;
+    H.x = w.fx + (w.tx - w.fx) * e; H.y = w.fy + (w.ty - w.fy) * e;
+    vx = (w.tx - w.fx) / w.dur; vy = (w.ty - w.fy) / w.dur;
+    if (k >= 1) H.warp = undefined;
+  } else {
+    H.x = clamp(H.x + vx * dt, r.x0 + 12, r.x1 - 12); H.y = clamp(H.y + vy * dt, r.y0 + 40, r.y1 - 6);
+    slide(S, H, vx, vy, dt, HERO_FOOT, r.x0 + 12, r.x1 - 12, r.y0 + 40, r.y1 - 6);
+  }
   // 장애물 틈에 끼어 제자리면 — 돌아다니기는 다른 자리로(위 roam), 걷는 그림은 멈춘다
   const want = Math.hypot(vx, vy) * dt, got = Math.hypot(H.x - hx0, H.y - hy0), pinned = want > 0.5 && got < want * 0.25;
   S.stuck = pinned ? S.stuck + dt : 0;
@@ -455,13 +533,15 @@ export function step(S: Sim, dtReal: number) {
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
   if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9 * Math.min(1.8, Math.max(1, spd / HERO_AUTO_SP) ** 0.6); }
   // 돌진(근접 무기가 대상에게 달려드는 400) — 박차는 먼지 · 잔상 · 멈출 때 미끄럼 먼지(그림만, 2026-12-14)
-  const dashing = !S.manual && spd > HERO_AUTO_SP + 40;
+  const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP + 40;
   if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 50, dur: 0.34, kind: "px", under: true }); }
   if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
   H.dashing = dashing;
   if (dashing && t - (H.trailT ?? -9) > 0.035) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
   else if (!dashing && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
-  if (!H.moving && t - H.atkT > ATK_DUR) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
+  // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다
+  const casting = H.castT !== undefined && t - H.castT < (H.castDur ?? 0.42);
+  if (!H.moving && t - H.atkT > ATK_DUR && !casting) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
   // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;
@@ -489,7 +569,9 @@ export function step(S: Sim, dtReal: number) {
     const dx = H.x - m.x, dy = H.y - m.y, d = near(m) || 1, slot = order.indexOf(m);
     const mr = m.rad ?? 20, stop = m.boss ? 50 + mr : slot < ENGAGE ? 40 + mr : 100 + mr;
     let mx = 0, my = 0;
-    if (d > stop) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
+    // 맞은 직후엔 잠깐 멈칫한다(세게 맞을수록 길게, 0.05~0.12초) — 맞고도 그대로 걸어오면 맞은 게 안 읽혔다(2026-12-15)
+    const stun = t - m.hitT < 0.05 + 0.07 * (m.hitP ?? 0.45);
+    if (d > stop && !stun) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
     for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = ((m.rad ?? 20) + (o.rad ?? 20)) * 0.85; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
     { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey * (ey > 0 ? 1.33 : 1)), hr = 32 + mr; if (e < hr && e > 0) { mx += (ex / e) * (hr - e) * 4; my += (ey / e) * (hr - e) * 4; } }
     const mx0 = m.x, my0 = m.y;

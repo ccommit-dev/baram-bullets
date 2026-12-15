@@ -144,6 +144,17 @@ export function sfxGearStrike(slot: string): void {
   for (const [s, g, o] of GEAR_SND[slot]) snd(s, g, { rate: jitter(0.04), ...o });
 }
 
+/** 스킬 손맛 조작(titans/topdown/skillControl, 2026-12-15) — 모으기 꽉 참 '딩' · 완벽 · 좋음 · 받아치기 막음. 이미 받아 둔 소리만 겹친다 */
+const CTL_SND: Record<"full" | "perfect" | "good" | "block", Layer[]> = {
+  full: [[metalClang, 0.02, { rate: 1.9 }]],
+  perfect: [[metalClang, 0.032, { rate: 1.55 }], [staticBurst, 0.03, { at: 0.03, rate: 1.5 }]],
+  good: [[metalClang, 0.018, { rate: 1.35 }]],
+  block: [[metalClang, 0.05, { rate: 0.95 }], [hitHeavy, 0.024, { at: 0.02 }]],
+};
+export function sfxCtl(kind: "full" | "perfect" | "good" | "block"): void {
+  for (const [s, g, o] of CTL_SND[kind]) snd(s, g, o);
+}
+
 /** 몬스터 쓰러짐 — 대장은 8비트 폭발 */
 export function sfxMonsterDown(boss = false): void { if (boss) snd(explosionRetro, 0.25); else snd(enemyDie, 0.15, { rate: jitter(0.05) }); }
 /** 펫 덤빔 — 깡총 */

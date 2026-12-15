@@ -43,7 +43,7 @@ const sim = () => page.evaluate(() => {
   const S = window.__topdown; if (!S) return null;
   const f = document.querySelector(".titans-field");
   return { t: S.t, phase: f?.className.match(/phase-[a-z-]+/)?.[0] ?? "", hero: { x: S.hero.x, y: S.hero.y, dir: S.hero.dir, moving: S.hero.moving },
-    allies: S.allies, cam: { ...S.cam }, view: S.view, fx: S.fx.map((f) => f.f), projs: S.projs.map((p) => p.img), zaps: S.zaps.length, atkT: S.hero.atkT, weapon: S.weapon, alive: S.mons.filter((m) => m.dead === null).length, boss: S.mons.some((m) => m.boss && m.dead === null),
+    allies: S.allies, cam: { ...S.cam }, view: S.view, fx: S.fx.map((f) => f.f).concat(S.rings.some((r) => r.sigil) ? ["sigil"] : []), projs: S.projs.map((p) => p.img), zaps: S.zaps.length, atkT: S.hero.atkT, weapon: S.weapon, alive: S.mons.filter((m) => m.dead === null).length, boss: S.mons.some((m) => m.boss && m.dead === null),
     mdirs: S.mons.map((m) => m.dir), sides: S.marks.map((k) => k.side), enc: S.enc, nums: S.nums.length, manual: S.manual, focus: S.focus,
     stick: S.stick ? { p0: S.stick.p0, base: S.stick.base, knob: S.stick.knob, active: S.stick.active } : null, rect: S.rect };
 });
@@ -100,7 +100,8 @@ ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.t
 ok("동료는 맵에 서지 않는다", w2.allies === undefined && !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))), "");
 const GEAR_FX = ["spark", "dust", "claw", "smoke"].filter((f) => fxSeen.has(f)).concat([...fxSeen].filter((f) => /^(arc|cut)-/.test(f)));
 ok("동료 공격 신호가 장비 파츠 타격으로 그려진다(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
-ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그림)", fxSeen.has("circle") && ["big-blade", "cutx-blade", "shield", "rockspike", "rock", "explosion", "boost"].some((f) => fxSeen.has(f)), [...fxSeen].join(","));
+// 시전 원은 2026-12-15부터 벡터 마법진(S.rings sigil) — 32px 도트 원(circle)을 150px 로 늘린 계단 덩어리를 걷어 냈다
+ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그림)", fxSeen.has("sigil") && ["big-blade", "cutx-blade", "shield", "rockspike", "rock", "explosion", "boost"].some((f) => fxSeen.has(f)), [...fxSeen].join(","));
 ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);
 const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); return c ? getComputedStyle(c).display : "missing"; });
 ok("세로 전장의 중복 미니맵은 숨긴다", mini === "none", mini);

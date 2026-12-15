@@ -139,16 +139,19 @@ async function strip(id, frames, rotate = 0, keepRight = 1) {
     const { data } = await sharp(im.d, { raw: { width: im.w, height: im.h, channels: 4 } }).resize(w, h, { kernel: "nearest" }).raw().toBuffer({ resolveWithObject: true });
     const ox = fi * cw + Math.floor((cw - w) / 2), oy = Math.floor((ch - h) / 2);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (f.reveal !== undefined && x > w * f.reveal) continue;
+      // 드러남은 끝을 흐리게(폭 FEATHER) — 칸을 x 에서 딱 자르면 검기가 세로 직선으로 잘려 보였다(2026-12-15 캡처)
+      const r = f.reveal === undefined ? 1 : Math.max(0, Math.min(1, (w * f.reveal - x) / (w * FEATHER)));
+      if (r <= 0) continue;
       const i = (y * w + x) * 4, o = ((oy + y) * cw * n + ox + x) * 4;
-      d[o] = data[i]; d[o + 1] = data[i + 1]; d[o + 2] = data[i + 2]; d[o + 3] = Math.round(data[i + 3] * (f.alpha ?? 1));
+      d[o] = data[i]; d[o + 1] = data[i + 1]; d[o + 2] = data[i + 2]; d[o + 3] = Math.round(data[i + 3] * (f.alpha ?? 1) * r);
     }
   }
   const file = `topdown/hunter/fx/${id}-anim.png`;
   await save({ w: cw * n, h: ch, d }, `${OUT}/fx/${id}-anim.png`);
   return { file, cw, ch, n };
 }
-const SLASH = [{ reveal: 0.35 }, { reveal: 0.7 }, {}, { alpha: 0.55 }];
+const FEATHER = 0.3;
+const SLASH = [{ reveal: 0.55 }, { reveal: 0.95 }, {}, { alpha: 0.55 }];
 // 시안 검기는 볼록한 쪽이 오른쪽 위(약 35°) — 옛 curve-blade 처럼 오른쪽(+x)을 보게 돌린다(사냥터가 몬스터 쪽 각도로 다시 돌린다)
 const slash = { gold: await strip("slash-gold", SLASH, 35), blue: await strip("slash-blue", SLASH, 35), red: await strip("slash-red", SLASH, 35) };
 // 사냥터 이펙트 이름(world.json fx) → 이 띠로 덮는다. 검 휘두르기 · 칼날 원소 = 금, 불 · 핏빛 = 빨강, 얼음 = 파랑
