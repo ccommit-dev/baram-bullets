@@ -241,7 +241,7 @@ function kill(S: Sim, m: Mon) {
   }
 }
 
-/** 탭 — 맵 좌표 (x, y) 가까이 선 산 몬스터를 LOCK_SEC 동안 먼저 노린다(피해는 없다 — 2026-12-11 탭 공격 삭제는 그대로). 고른 몬스터 id, 없으면 null */
+/** 탭 — 맵 좌표 (x, y) 가까이 선 산 몬스터를 LOCK_SEC 동안 먼저 노린다(TopdownField 가 그 뒤 탭 한 방을 부른다 — 2026-12-15 되살림). 고른 몬스터 id, 없으면 null */
 export function lockAt(S: Sim, x: number, y: number): number | null {
   let best: Mon | null = null, bd = Infinity;
   for (const m of S.mons) {

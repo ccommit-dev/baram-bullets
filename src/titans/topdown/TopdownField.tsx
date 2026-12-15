@@ -91,6 +91,8 @@ type Props = {
   heroInfo?: ReactNode;
   /** 맞는 몬스터 위(이름 · 약점 · 상태) */
   targetInfo?: ReactNode;
+  /** 끌지 않고 몬스터를 누르면(그 몬스터를 노리게 된 뒤) — 탭 한 방(TitansGame tapMonster) */
+  onTapMonster?: () => void;
 };
 
 const OL = "#33190c";
@@ -990,6 +992,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const focusBar = useRef<HTMLElement>(null);
   const focusText = useRef<HTMLElement>(null);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
+  const tapMonRef = useRef(props.onTapMonster);
+  useEffect(() => { tapMonRef.current = props.onTapMonster; }, [props.onTapMonster]);
   const idxRef = useRef<TdIndex | null>(null);
   const c3Ref = useRef<Record<string, C3Entry> | null>(null);
   const worldRef = useRef<WorldIndex | null>(null);
@@ -1087,7 +1091,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     return () => ro.disconnect();
   }, []);
 
-  // 손가락 — 전장 어디든 닿은 자리에 스틱(단추 · 메뉴 위는 빼고). 누르기만 해서는 공격하지 않는다(2026-12-11 탭 공격 삭제)
+  // 손가락 — 전장 어디든 닿은 자리에 스틱(단추 · 메뉴 위는 빼고). 끌면 스틱, 끌지 않고 몬스터를 떼면 탭 한 방(2026-12-15 되살림) · 빈 땅 탭은 아무 일 없음
   useEffect(() => {
     const el = props.fieldRef.current;
     if (!el) return;
@@ -1105,11 +1109,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     };
     const move = (e: PointerEvent) => { if (e.pointerId !== pid) return; const p = pos(e); simRef.current.wall = performance.now() / 1000; stickMove(simRef.current, p.x, p.y); };
     const cancel = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current); };
-    // 끌지 않고 뗀 손가락 = 탭 — 그 자리 몬스터를 먼저 노린다(피해 없음). 빈 땅이면 아무 일도 없다
+    // 끌지 않고 뗀 손가락 = 탭 — 그 자리 몬스터를 먼저 노리고 한 방. 빈 땅이면 아무 일도 없다
     const up = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
       const S = simRef.current;
-      if (S.stick && !S.stick.dragged) { const p = pos(e), z = sizeRef.current.zoom; if (lockAt(S, S.cam.x + p.x / z, S.cam.y + p.y / z) !== null) haptic("tap"); }
+      if (S.stick && !S.stick.dragged) { const p = pos(e), z = sizeRef.current.zoom; if (lockAt(S, S.cam.x + p.x / z, S.cam.y + p.y / z) !== null) { haptic("tap"); tapMonRef.current?.(); } }
       cancel(e);
     };
     el.addEventListener("pointerdown", down);
@@ -1188,7 +1192,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
-      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 끌어서 움직이거나 몬스터를 눌러 고른 채 싸우면 차요(최대 +30%) · 다 차면 초원 질주">
+      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 끌어서 움직이거나 몬스터를 눌러 치면 차요(최대 +30%) · 다 차면 초원 질주">
         <b ref={modeRef}>자동</b>
         <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
         <small ref={focusText}>+0%</small>

@@ -8,7 +8,7 @@
  * ④ 손 떼고 5초 뒤 자동 · 집중은 스틱으로 움직인 시간만(탭 연타로는 0)
  * ⑤ 대장 · 설정 단추로 옆 보기 되돌리기 · 페이지 오류 없음
  * 3판 (2026-12-15, 플레이 소감 "조작한 결과가 안 보이고 보상이 약하다")
- * ⑦ 누르기만으로는 수동이 아니다(끌어야 수동) · 빈 땅 탭은 주인공을 세우지 않는다 · 몬스터 탭 = 그 몬스터를 먼저 노림(피해 없음) · 집중은 손으로 싸운 만큼
+ * ⑦ 누르기만으로는 수동이 아니다(끌어야 수동) · 빈 땅 탭은 아무 일 없음 · 몬스터 탭 = 그 몬스터를 노리고 한 방 · 집중은 손으로 싸운 만큼
  * 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방")
  * ⑥ 맵 넓이 = 놀이 칸 × 10 · 카메라가 주인공을 따라간다 · 작은 지도 · 동료는 맵에 없다 · 장비 파츠 타격 · 스킬 순서표 연출 · 손 무기
  */
@@ -167,8 +167,8 @@ for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110,
 ok("반지름 밖으로 끌면 받침이 따라온다(손잡이 거리 = 반지름 46)", Object.values(dirsSeen).every((d) => Math.abs(d.follow - 46) <= 1), JSON.stringify(Object.fromEntries(Object.entries(dirsSeen).map(([k, v]) => [k, v.follow]))));
 ok("카메라가 주인공을 따라간다(주인공 화면 자리가 놀이 칸 안)", camMoved > 15 && camIn, `카메라 이동 ${Math.round(camMoved)}px`);
 ok("주인공이 스틱 쪽으로 움직이고 그쪽을 본다(상하좌우)", dirsSeen.left.dx < -15 && dirsSeen.right.dx > 15 && dirsSeen.up.dy < -15 && dirsSeen.down.dy > 15 && Object.entries(dirsSeen).every(([k, v]) => v.dir === k), JSON.stringify(dirsSeen));
-await sleep(2500);   // 스틱을 쥔 채 서 있으면 몰려온 무리와 싸운다 — 손으로 싸운 한 방이 집중을 채운다
-st = await sim();
+// 스틱을 쥔 채 서 있으면 몰려온 무리와 싸운다 — 손으로 싸운 한 방이 집중을 채운다(무리가 오는 박자에 따라 몇 초)
+st = await sim(); for (let i = 0; i < 30 && st.focus <= 0.05; i += 1) { await sleep(200); st = await sim(); }
 // 2026-12-15: 집중은 움직인 시간이 아니라 손으로 싸운 만큼(스틱으로 움직이는 중 주인공 한 방 = 1/15)
 ok("스틱으로 싸우면 집중이 찬다", st.focus > 0.05, st.focus.toFixed(2));
 await page.touchscreen.touchEnd();
@@ -179,40 +179,56 @@ let back = null; while (Date.now() - upAt < 7000) { back = await sim(); if (!bac
 const backMs = Date.now() - upAt;
 ok("손 떼고 5초 뒤 자동으로 돌아간다", mid.manual && !back.manual && backMs >= 4800 && backMs <= 6200, `${(backMs / 1000).toFixed(1)}초`);
 
-// ── ④ 누르기는 공격이 아니다(사용자: "탭 누르면 공격하는 기능 삭제") · 집중도 안 채움 ──
+// ── ④ 탭 — 빈 땅은 아무 일 없음 · 몬스터는 그 몬스터를 노리고 한 방(2026-12-15 되살림, 12-11 "탭 누르면 공격하는 기능 삭제"를 뒤집음) ──
 await skipPick();
-let fz = await sim(); for (let i = 0; i < 40 && fz.focus > 0; i += 1) { await sleep(200); fz = await sim(); }
-// 전투 칸에서만 누른다 — 예전엔 여기서 탭 피해 숫자(.titans-float.src-tap)가 떴다. 저장의 탭 수(totalTaps)도 그대로여야 한다
-const taps0 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
-let tapHit = 0, taps = 0; const tapT0 = Date.now();
-while (Date.now() - tapT0 < 9000 && taps < 12) {
-  const inCombat = await page.evaluate(() => document.querySelector(".titans-field")?.className.includes("phase-combat"));
-  if (inCombat) { await page.touchscreen.tap(sx + (taps % 3) * 20, sy - 40); taps += 1; tapHit = Math.max(tapHit, await page.evaluate(() => document.querySelectorAll(".titans-float.src-tap").length)); }
-  await sleep(90);
+const savedTaps = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
+// 화면 위 점 고르기 — want "empty": 어느 산 몬스터와도 먼 땅 · "mon": 지금 대상이 아니고 홀로 선 몬스터
+const pickPoint = (want) => page.evaluate((b, want) => {
+  // 대열이 다 선 뒤(formation) — 그 전엔 자동 공격처럼 탭 한 방도 쉰다
+  const S = window.__topdown; if (!S || !document.querySelector(".titans-field")?.className.includes("phase-combat") || !window.__huntState?.().formation) return null;
+  const z = b.w > b.h ? 0.8 : 0.68, alive = S.mons.filter((m) => m.dead === null && !m.boss);
+  const onScreen = (x, y) => (x - S.cam.x) * z > 30 && (x - S.cam.x) * z < b.w - 30 && (y - S.cam.y) * z > b.h * 0.3 && (y - S.cam.y) * z < b.h - 120;
+  const scr = (x, y, id) => ({ id, x: b.x + (x - S.cam.x) * z, y: b.y + (y - S.cam.y) * z });
+  if (want === "empty") {
+    for (let gy = 0; gy < 8; gy += 1) for (let gx = 0; gx < 6; gx += 1) {
+      const x = S.cam.x + (b.w * (0.15 + gx * 0.14)) / z, y = S.cam.y + (b.h * (0.32 + gy * 0.06)) / z;
+      if (onScreen(x, y) && S.mons.every((m) => m.dead !== null || Math.hypot(m.x - x, m.y - 22 - y) > 110)) return scr(x, y, null);
+    }
+    return null;
+  }
+  let cur = null, bd = Infinity; for (const m of alive) { const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y); if (d < bd) { bd = d; cur = m; } }
+  const m = alive.find((q) => q !== cur && alive.every((o) => o === q || Math.hypot(o.x - q.x, o.y - q.y) > 36) && onScreen(q.x, q.y));
+  return m ? scr(m.x, m.y - 22, m.id) : null;
+}, box, want);
+let emptyRes = null;
+for (let tries = 0; tries < 30 && !emptyRes; tries += 1) {
+  const pt = await pickPoint("empty");
+  if (!pt) { await sleep(300); continue; }
+  const t0 = await savedTaps(), l0 = await page.evaluate(() => window.__topdown.lockId);
+  for (let k = 0; k < 4; k += 1) { await page.touchscreen.tap(pt.x, pt.y); await sleep(160); }
+  await sleep(1200);
+  const st2 = await sim(), l1 = await page.evaluate(() => window.__topdown.lockId);
+  emptyRes = { taps: `${t0}→${await savedTaps()}`, same: (await savedTaps()) === t0, lock: `${l0}→${l1}`, lockSame: l1 === l0, manual: st2.manual };
 }
-await sleep(1200);
-const taps1 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
-const afterTaps = await sim();
-ok("전장을 눌러도 공격하지 않는다(탭 피해 숫자 0 · 탭 수 그대로)", taps >= 3 && tapHit === 0 && taps1 === taps0, `탭 ${taps}번 · 숫자 ${tapHit} · 탭 수 ${taps0}→${taps1}`);
-ok("빈 땅을 눌러도 주인공이 서지 않는다(수동으로 바뀌지 않음)", !afterTaps.manual, `수동 ${afterTaps.manual}`);
-// 몬스터를 누르면 그 몬스터를 먼저 노린다 — 지금 대상이 아닌 산 몬스터 하나를 골라 화면 자리로 누른다
+ok("빈 땅을 눌러도 공격하지 않는다(탭 수 그대로 · 대상 그대로)", !!emptyRes && emptyRes.same && emptyRes.lockSame, JSON.stringify(emptyRes));
+ok("빈 땅을 눌러도 주인공이 서지 않는다(수동으로 바뀌지 않음)", !!emptyRes && !emptyRes.manual, `수동 ${emptyRes?.manual}`);
+// 몬스터를 누르면 그 몬스터를 노리고 한 방 — 주인공 큰 숫자(kind h)가 그 몬스터에 뜨고 저장의 탭 수가 오른다
+// 고르고 누르는 사이에 무리가 다 쓰러지면(전투 칸 끝) 한 방이 없는 게 맞다 — 손을 뗀 순간이 전투 중이었던 탭만 본다
+await page.evaluate(() => document.querySelector(".titans-field").addEventListener("pointerup", () => { const h = window.__huntState(); window.__tapLive = h.phase === "combat" && h.formation; }, true));
 let lockRes = null;
-for (let tries = 0; tries < 20 && !lockRes; tries += 1) {
-  const pick = await page.evaluate((b) => {
-    const S = window.__topdown; if (!S) return null;
-    const z = b.w > b.h ? 0.8 : 0.68, alive = S.mons.filter((m) => m.dead === null && !m.boss);
-    let cur = null, bd = Infinity; for (const m of alive) { const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y); if (d < bd) { bd = d; cur = m; } }
-    const m = alive.find((q) => q !== cur && alive.every((o) => o === q || Math.hypot(o.x - q.x, o.y - q.y) > 70) && (q.x - S.cam.x) * z > 30 && (q.x - S.cam.x) * z < b.w - 30 && (q.y - S.cam.y) * z > b.h * 0.3 && (q.y - S.cam.y) * z < b.h - 120);
-    return m ? { id: m.id, x: b.x + (m.x - S.cam.x) * z, y: b.y + (m.y - 22 - S.cam.y) * z } : null;
-  }, box);
-  if (pick) {
-    const nums0 = await page.evaluate(() => window.__topdown.nums.length);
-    await page.touchscreen.tap(pick.x, pick.y); await sleep(80);
-    lockRes = await page.evaluate((id) => { const S = window.__topdown; return { id, lock: S.lockId, manual: S.manual, nums: S.nums.length }; }, pick.id);
-    lockRes.nums0 = nums0;
-  } else await sleep(300);
+for (let tries = 0; tries < 30 && !lockRes; tries += 1) {
+  const pt = await pickPoint("mon");
+  if (!pt) { await sleep(300); continue; }
+  const t0 = await savedTaps();
+  await page.touchscreen.tap(pt.x, pt.y);
+  if (!(await page.evaluate(() => window.__tapLive))) { await sleep(300); continue; }
+  await sleep(80);
+  const lock = await page.evaluate(() => ({ lock: window.__topdown.lockId, manual: window.__topdown.manual }));
+  let num = false; for (let i = 0; i < 12 && !num; i += 1) { await sleep(60); num = await page.evaluate((id) => window.__topdown.nums.some((n) => (n.kind === "h" || n.kind === "c") && n.mon === id), pt.id); }
+  await sleep(1200);
+  lockRes = { id: pt.id, ...lock, num, taps: `${t0}→${await savedTaps()}`, more: (await savedTaps()) > t0 };
 }
-ok("몬스터를 누르면 그 몬스터를 먼저 노린다(피해 없음 · 수동 아님)", !!lockRes && lockRes.lock === lockRes.id && !lockRes.manual, JSON.stringify(lockRes));
+ok("몬스터를 누르면 그 몬스터를 노리고 한 방(대상 고정 · 주인공 숫자 · 탭 수 +)", !!lockRes && lockRes.lock === lockRes.id && !lockRes.manual && lockRes.num && lockRes.more, JSON.stringify(lockRes));
 
 // ── ⑤ 대장 ──
 let bossShown = false;

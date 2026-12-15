@@ -212,6 +212,9 @@ import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/pric
 import { weekKey as currentWeekKey } from "./events/shadowArena";
 import { TOWER_TICKET_MAX } from "./game/towerTickets";
 
+/** 위에서 보기 몬스터 탭 상한(2026-12-15) — 한 방 간격 · 한 방 크기(주인공 한 방의 몇 배) · 스킬 쿨 단축 간격 · 한 번에 깎는 쿨 */
+const TAP_HIT_GAP_MS = 150, TAP_DMG_MUL = 0.2, TAP_CD_GAP_MS = 1000, TAP_CD_CUT_SEC = 0.2;
+
 type TitansGameProps = {
   insets: SafeInsets;
   userHash: string;
@@ -1951,7 +1954,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     animResetRef.current = true;
     setAnimMode("attack");
     setFrameIdx(0);
-    topdownRef.current?.heroAttack();
+    return topdownRef.current?.heroAttack();
   };
 
   const applyDamageRef = useRef<((raw: number, crit: boolean, opts?: { source?: FloatSource; label?: string; skill?: TitanSkillId; chain?: boolean }) => void) | null>(null);
@@ -2037,7 +2040,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       };
       const fxDelay = opts?.delayMs || opts?.fxDelayMs;
-      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill, hero: opts?.source === "hero" }, fxDelay);
+      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill, hero: opts?.source === "hero" || opts?.source === "tap" }, fxDelay);
       // 늦춘 맞는 그림은 쏠 때의 몬스터가 아직 있을 때만 — 날아가는 사이 다음 몬스터로 바뀌면 빈 자리에 번쩍였다(2026-10-28 verify-walk-y 이펙트 자리)
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
@@ -2446,6 +2449,26 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const crit = forceCrit || Math.random() < critChance;
     return { dmg: base * hm.tapMul * clone * (crit ? 3.2 * hm.critDmgMul * khanFxRef.current.critDmgMul : 1), crit, base: base * hm.tapMul };
   }, [tapBaseNow]);
+
+  // 위에서 보기 몬스터 탭 = 그 몬스터를 노리고 한 방(2026-12-15, 사용자: 탭 피해 되살리기 — 12-11 "탭 누르면 공격하는 기능 삭제"를 뒤집음).
+  // 빈 땅 탭 · 옆 보기는 여전히 공격하지 않는다. 손으로 싸운 이득이 자동보다 30~50% 넘지 않게 상한 셋(집중 · 질주가 이미 평균 ×1.2~1.28 이라 남은 몫만):
+  // 한 방은 0.15초에 한 번(초당 ~6.7) · 크기는 주인공 한 방의 20%, 스킬 쿨 0.2초 단축은 1초에 한 번
+  const tapGateRef = useRef({ hit: 0, cd: 0 });
+  const tapMonster = () => {
+    if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
+    const gate = tapGateRef.current, tnow = performance.now();
+    if (tnow - gate.hit < TAP_HIT_GAP_MS) return;
+    gate.hit = tnow;
+    const { dmg, crit } = computeTapHit();
+    const impactMs = playAttackAnim();
+    setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
+    applyDamage(Math.max(1, dmg * TAP_DMG_MUL), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
+    if (tnow - gate.cd >= TAP_CD_GAP_MS) {
+      gate.cd = tnow;
+      setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - TAP_CD_CUT_SEC); return next; });
+    }
+  };
 
   // Player/ally auto attacks + boss timer. Damage lands with each visible attack.
   useEffect(() => {
@@ -4880,6 +4903,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             area={area.id}
             stage={save.stage}
             heroInfo={<>{heroMarker}{heroCastTray}</>}
+            onTapMonster={tapMonster}
             targetInfo={<><strong className="td-name">{label}</strong>{monsterStatus}{bossWeakBadge}<span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-freeze")} alt="빙결" />}</span></>}
           />
         )}
