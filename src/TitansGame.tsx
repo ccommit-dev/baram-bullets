@@ -2037,7 +2037,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       };
       const fxDelay = opts?.delayMs || opts?.fxDelayMs;
-      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill }, fxDelay);
+      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill, hero: opts?.source === "hero" }, fxDelay);
       // 늦춘 맞는 그림은 쏠 때의 몬스터가 아직 있을 때만 — 날아가는 사이 다음 몬스터로 바뀌면 빈 자리에 번쩍였다(2026-10-28 verify-walk-y 이펙트 자리)
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
@@ -2504,7 +2504,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
       if (battlePhaseRef.current === "combat" && formationReadyRef.current && document.visibilityState !== "hidden") {
         // 급류 연타(가속) — 영웅 자동 공격 간격 단축
-        const autoInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul;   // ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        const autoInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1);   // ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
         // 화상(불꽃 장작 타·용암 북 울림) — 0.5초 단위로 몰아서 넣어 피해 숫자 도배를 막는다
         if (now < buff.burnUntil && buff.burnPerSec > 0 && (!buff.burnBossOnly || bossRef.current)) {
           burnAcc.current += dt;

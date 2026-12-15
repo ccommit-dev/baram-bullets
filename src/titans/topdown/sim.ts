@@ -20,10 +20,21 @@ export const dirOf = (dx: number, dy: number): Dir => (Math.abs(dx) > Math.abs(d
 export const STICK_R = 46;
 /** 손을 떼고 이만큼 지나면 자동으로 돌아간다(ms) */
 export const AUTO_RETURN_MS = 5000;
-/** 수동 집중 최대 피해 배율(+30%, 가안) — 스틱으로 움직인 시간만 채운다. 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다 */
+/** 수동 집중 최대 피해 배율(+30%, 가안) — 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다
+ *  2026-12-15 (플레이 소감: "드래그를 4번 해도 +6~7%, 손 떼면 수 초 만에 식는다") — 움직인 시간 대신 손으로 싸운 만큼 찬다:
+ *  손으로 고른 대상을 치거나(탭 잠금) 스틱으로 움직이는 중에 주인공이 친 한 방 = 1/FOCUS_HITS, 스킬 명중 = FOCUS_SKILL.
+ *  2초 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
 export const FOCUS_MAX = 0.3;
-/** 집중이 다 차는 데 걸리는 움직인 시간(초) */
-export const FOCUS_FILL_SEC = 4;
+export const FOCUS_HITS = 15;
+export const FOCUS_SKILL = 0.1;
+export const FOCUS_DECAY_SEC = 12;
+export const RUSH_SEC = 5;
+/** 초원 질주 중 주인공 공격 간격 ÷ · 이동 속도 × */
+export const RUSH_ATK = 1.4, RUSH_MOVE = 1.5;
+/** 손가락을 이만큼(px) 끌어야 스틱(수동)이 된다 — 그보다 짧게 누르고 떼면 탭(대상 고르기) */
+export const DRAG_PX = 9;
+/** 탭으로 고른 대상을 먼저 노리는 시간(초) */
+export const LOCK_SEC = 4;
 /** 맵 넓이 = 화면 놀이 칸 넓이 × 이 값(가로 · 세로 각각 √10 배) */
 export const WORLD_AREA = 10;
 export const WORLD_SIDE = Math.sqrt(WORLD_AREA);
@@ -64,7 +75,7 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
 /** tag = 숫자 위 글자 그림(hunter.json type — critical · stun · buff). kind "tag" 는 숫자 없이 그림만(버프 시전 BUFF!) */
-export type Num = { x: number; y: number; text: string; kind: "n" | "c" | "s" | "big" | "hurt" | "tag"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
+export type Num = { x: number; y: number; text: string; kind: "n" | "h" | "c" | "s" | "big" | "hurt" | "tag"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
 /** sigil = 시전 원(벡터 마법진 — 32px 도트 원을 150px 로 늘리면 계단 덩어리로 보였다, 2026-12-15) */
 export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean; sigil?: boolean };
 export type Mark = { x: number; y: number; side: number; t0: number };
@@ -72,7 +83,7 @@ export type Mark = { x: number; y: number; side: number; t0: number };
 export type Part = { x: number; y: number; vx: number; vy: number; t0: number; life: number; rgb: string; size: number; g: number; twinkle: boolean };
 /** 갈라진 빛줄기 — 점을 이어 그린다(맵 좌표) */
 export type Zap = { pts: { x: number; y: number }[]; t0: number; rgb: string; w: number };
-export type Stick = { p0: { x: number; y: number }; base: { x: number; y: number }; knob: { x: number; y: number }; t0: number; active: boolean; upT: number };
+export type Stick = { p0: { x: number; y: number }; base: { x: number; y: number }; knob: { x: number; y: number }; t0: number; active: boolean; upT: number; /** DRAG_PX 넘게 끌었나 — 끌어야 수동 · 스틱이 보인다 */ dragged: boolean };
 
 export type Sim = {
   t: number; nid: number; enc: number;
@@ -90,6 +101,10 @@ export type Sim = {
   /** 늦춰 그릴 것(스킬 순서표) — 시각(S.t)이 되면 꺼내 부른다 */
   queue: { at: number; run: () => void }[];
   stick: Stick | null; manual: boolean; focus: number;
+  /** 집중이 마지막으로 찬 시각 · 초원 질주가 끝나는 시각(S.t) */
+  focusT: number; rushUntil: number;
+  /** 탭으로 고른 대상(몬스터 id)과 그 잠금이 풀리는 시각 */
+  lockId: number | null; lockUntil: number;
   /** 실제 시계(초) — 자동 복귀 5초는 사람이 느끼는 시간이라 프레임이 늦어도 늦어지지 않게 이걸로 잰다(그리는 쪽이 프레임마다 넣는다) */
   wall: number; lastTouch: number;
   /** 자동 이동 — 무리가 없을 때 걸어갈 맵 자리 */
@@ -123,7 +138,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
   const S: Sim = {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), mons: [],
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
-    stick: null, manual: false, focus: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
+    stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
     shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, rnd,
   };
   snapCam(S);
@@ -226,12 +241,38 @@ function kill(S: Sim, m: Mon) {
   }
 }
 
-/** 맞을 몬스터 — 주인공에 가장 가까운 산 것(대장이면 대장) */
+/** 탭 — 맵 좌표 (x, y) 가까이 선 산 몬스터를 LOCK_SEC 동안 먼저 노린다(피해는 없다 — 2026-12-11 탭 공격 삭제는 그대로). 고른 몬스터 id, 없으면 null */
+export function lockAt(S: Sim, x: number, y: number): number | null {
+  let best: Mon | null = null, bd = Infinity;
+  for (const m of S.mons) {
+    if (m.dead !== null) continue;
+    const r = (m.rad ?? 20) + 22, d = Math.hypot(m.x - x, (m.y - (m.boss ? 40 : 22)) - y);
+    if (d < r + 20 && d < bd) { bd = d; best = m; }
+  }
+  if (!best) return null;
+  S.lockId = best.id; S.lockUntil = S.t + LOCK_SEC;
+  S.rings.push({ x: best.x, y: best.y, t0: S.t, rgb: "255,90,90", big: false });
+  return best.id;
+}
+/** 손으로 싸운 만큼 집중을 채운다 — 다 차면 초원 질주 */
+export function gainFocus(S: Sim, amt: number) {
+  if (S.t < S.rushUntil || amt <= 0) return;
+  S.focus = Math.min(1, S.focus + amt); S.focusT = S.t;
+  if (S.focus >= 1) {
+    S.rushUntil = S.t + RUSH_SEC;
+    juice(S, { shake: 6, flash: ["255,214,90", 0.3], punch: 0.06 });
+    S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: "255,214,90", big: true });
+    S.nums.push({ x: S.hero.x, y: S.hero.y - 128, text: "초원 질주!", kind: "big", t0: S.t, mon: null, total: 0 });
+  }
+}
+export function rushing(S: Sim): boolean { return S.t < S.rushUntil; }
+
+/** 맞을 몬스터 — 탭으로 고른 것 → 대장 → 이번 만남의 앞 종 → 주인공에 가장 가까운 산 것 */
 export function target(S: Sim): Mon | null {
   let best: Mon | null = null, bd = Infinity;
   for (const m of S.mons) {
     if (m.dead !== null) continue;
-    const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y) - (m.boss ? 1e6 : 0) + (S.lead && m.key !== S.lead ? 1e4 : 0);
+    const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y) - (m.boss ? 1e6 : 0) + (S.lead && m.key !== S.lead ? 1e4 : 0) - (m.id === S.lockId && S.t < S.lockUntil ? 1e8 : 0);
     if (d < bd) { bd = d; best = m; }
   }
   return best;
@@ -330,7 +371,9 @@ export function heroAttack(S: Sim): number {
   return ms;
 }
 
-export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string };
+export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string;
+  /** 주인공 자신의 한 방(자동 공격 · 무기 기술) — 숫자를 크게 · 집중을 채운다 */
+  hero?: boolean };
 /** 맞은 숫자 · 번쩍임 — 평타는 같은 몬스터에서 0.6초 안이면 숫자 하나에 더한다(게임의 합산 숫자와 같은 규칙) */
 export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const m = target(S);
@@ -344,6 +387,10 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
     spray(S, m.x - (ax / ad) * 8, m.y - (m.boss ? 40 : 22), ax / ad, ay / ad, rgb, h.skill || h.big ? 9 : h.crit ? 7 : 4, h.skill || h.big ? 260 : 190);
     if (!h.skill && !h.ally && (!S.lowFx || S.fx.length < 8)) addFx(S, { f: "spark", x: m.x - (ax / ad) * 10, y: m.y - (m.boss ? 44 : 24), w: h.crit ? 56 : 38, dur: 0.24, kind: "px" });
   }
+  // 손으로 싸우는 중이면(스틱 · 탭 잠금) 주인공 한 방 · 스킬이 집중을 채운다. 밀림은 위 hitP 로 그림이 맡는다
+  const byHand = S.manual || (S.lockId !== null && S.t < S.lockUntil);
+  if (byHand && h.skill) gainFocus(S, FOCUS_SKILL);
+  else if (byHand && h.hero) gainFocus(S, 1 / FOCUS_HITS);
   if (h.skill || h.big) {
     const c = h.skill ? cluster(S) ?? (m ? { x: m.x, y: m.y, n: 1 } : null) : null;
     const px = c ? c.x : x, py = c ? c.y - 12 : body;
@@ -358,16 +405,16 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   } else {
     if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: body + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
     if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
-    const cur = S.nums.find((n) => n.mon === (m?.id ?? null) && (n.kind === "n" || n.kind === "s") && S.t - n.t0 < 0.6);
+    const nk = h.ally ? "s" : h.hero ? "h" : "n", cur = S.nums.find((n) => n.mon === (m?.id ?? null) && n.kind === nk && S.t - n.t0 < 0.6);
     if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; }
-    else S.nums.push({ x, y, text: h.text, kind: h.ally ? "s" : "n", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
+    else S.nums.push({ x, y, text: h.text, kind: nk, t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
   }
   const cap = S.lowFx ? 10 : 24;
   if (S.nums.length > cap) S.nums.splice(0, S.nums.length - cap);
 }
 
 /** 숫자가 떠 있는 시간(초) */
-export const numLife = (n: Num) => (n.kind === "big" ? 1.3 : n.kind === "tag" ? 1.1 : n.kind === "c" ? 0.95 : 0.75);
+export const numLife = (n: Num) => (n.kind === "big" ? 1.3 : n.kind === "tag" ? 1.1 : n.kind === "c" ? 0.95 : n.kind === "h" ? 0.9 : 0.75);
 
 /** 숫자 없는 글자 그림 하나(버프 시전 BUFF! — 주인공 머리 위) */
 export function heroTag(S: Sim, tag: string) {
@@ -436,14 +483,16 @@ export const EL_RGB: Record<string, string> = { fire: "255,150,70", water: "120,
 
 /** 손가락 — 닿은 자리에 받침, 반지름 밖으로 끌면 받침이 따라온다(화면 좌표) */
 export function stickDown(S: Sim, x: number, y: number) {
-  S.stick = { p0: { x, y }, base: { x, y }, knob: { x, y }, t0: S.t, active: true, upT: 0 };
-  S.manual = true; S.lastTouch = S.wall;
+  // 2026-12-15: 누르기만 해서는 수동이 되지 않는다 — 대장을 연타하다 대장이 쓰러지면 그 탭이 빈 땅 누르기가 되어 주인공이 5초 멈췄다. DRAG_PX 넘게 끌어야 수동
+  S.stick = { p0: { x, y }, base: { x, y }, knob: { x, y }, t0: S.t, active: true, upT: 0, dragged: false };
+  S.lastTouch = S.wall;
 }
 export function stickMove(S: Sim, x: number, y: number) {
   const st = S.stick; if (!st || !st.active) return;
   const dx = x - st.base.x, dy = y - st.base.y, d = Math.hypot(dx, dy);
   if (d > STICK_R) { st.base.x = x - (dx / d) * STICK_R; st.base.y = y - (dy / d) * STICK_R; }
   st.knob = { x, y }; S.lastTouch = S.wall;
+  if (!st.dragged && Math.hypot(x - st.p0.x, y - st.p0.y) > DRAG_PX) { st.dragged = true; S.manual = true; }
 }
 export function stickUp(S: Sim) { if (S.stick && S.stick.active) { S.stick.active = false; S.stick.upT = S.t; } S.lastTouch = S.wall; }
 /** 스틱 기울기(-1~1) — 손을 뗐으면 0 */
@@ -502,7 +551,7 @@ export function step(S: Sim, dtReal: number) {
   // 주인공 이동
   let vx = 0, vy = 0;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
-  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
+  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
     const m = target(S);
     if (m) {
@@ -510,7 +559,7 @@ export function step(S: Sim, dtReal: number) {
       const melee = S.weapon === "sword" || S.weapon === "spear";
       const stop = melee ? (m.boss ? 78 : 36 + (m.rad ?? 20)) : 110;
       if (d > stop) {
-        const speed = melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP;
+        const speed = (melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
         vx = (dx / d) * cappedSpeed; vy = (dy / d) * cappedSpeed;
       }
@@ -557,8 +606,9 @@ export function step(S: Sim, dtReal: number) {
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;
   // 집중 — 스틱으로 움직인 시간만 채운다
-  if (S.manual && tilt > 0.3) S.focus = Math.min(1, S.focus + dt / FOCUS_FILL_SEC);
-  else S.focus = Math.max(0, S.focus - dt / (S.manual ? 10 : 3));
+  // 집중 — 손으로 친 만큼 찬다(gainFocus). 2초 넘게 안 차면 천천히 식고, 질주가 끝나면 비운다
+  if (S.rushUntil && t >= S.rushUntil) { S.rushUntil = 0; S.focus = 0; }
+  else if (!rushing(S) && t - S.focusT > 2) S.focus = Math.max(0, S.focus - dt / FOCUS_DECAY_SEC);
   // 탄
   for (const p of S.projs.slice()) {
     const m = p.target != null ? S.mons.find((o) => o.id === p.target && o.dead === null) : null;

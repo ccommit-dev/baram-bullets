@@ -20,11 +20,12 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, makeSim, numLife, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
 import { sfxCtl, sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
+import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
 import { placeBlocks, tilingFor } from "./bgObstacles";
@@ -54,6 +55,8 @@ export type TopdownHandle = {
   block(): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
   focusMul(): number;
+  /** 초원 질주 중 주인공 공격 간격 나눗수(평소 1) */
+  rushMul(): number;
 };
 
 type AllyIn = { id: string; key: string; role: string; el: string };
@@ -461,6 +464,15 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.strokeStyle = `rgba(255,90,90,${0.55 + 0.35 * Math.sin(t * 18)})`; g.lineWidth = 2.5; g.setLineDash([5, 4]);
     g.beginPath(); g.ellipse(tg.x, tg.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
+  // 탭으로 고른 대상 — 발밑 붉은 겨눔 고리(잠금이 남은 동안)
+  const lk = S.lockId !== null && t < S.lockUntil ? S.mons.find((m) => m.id === S.lockId && m.dead === null) : undefined;
+  if (lk) {
+    const e = monsterEntry(idx, lk), rw = e ? (e.cw * dotsFor(e, lk.boss)) / 2 + 8 : 32, a = Math.min(1, (S.lockUntil - t) / 0.6);
+    g.save(); g.globalAlpha = a; g.strokeStyle = "#ff5a5a"; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(lk.x, lk.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke();
+    for (let q = 0; q < 4; q += 1) { const an = q * Math.PI / 2 + t * 2; g.beginPath(); g.moveTo(lk.x + Math.cos(an) * rw * 0.75, lk.y + Math.sin(an) * rw * 0.29); g.lineTo(lk.x + Math.cos(an) * rw * 1.2, lk.y + Math.sin(an) * rw * 0.46); g.stroke(); }
+    g.restore();
+  }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
   drawCtl(g, S, P.warn);
   // 그림자 · 몸 · 큰 지형지물(y 순)
@@ -827,14 +839,26 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   });
   ents.sort((p, q) => p.y - q.y);
   for (const e of ents) e.shadow?.();
-  g.save(); g.strokeStyle = "rgba(255,211,77,.85)"; g.lineWidth = 2; g.setLineDash([5, 4]);
-  g.beginPath(); g.ellipse(Math.round(Hh.x), Math.round(Hh.y - 1), 22, 8, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  // 발밑 고리 = 내 주인공 표시 + 집중 게이지(2026-12-15, 플레이 소감: "몸이 가려져 뭘 조종하는지 안 보인다" · "게이지는 좌상단 배지가 아니라 발밑 링으로")
+  //   옅은 점선 바탕 위에 집중만큼 금빛 호 — 초원 질주 중엔 고리 전체가 주황으로 맥박 친다
+  {
+    const fx0 = Math.round(Hh.x), fy0 = Math.round(Hh.y - 1);
+    g.save(); g.fillStyle = "rgba(255,211,77,.16)"; g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(255,211,77,.7)"; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+    g.restore();
+  }
   for (const e of ents) e.draw();
   // 무리 뒤에 묻힌 주인공(2026-12-15 리포트 13번) — 앞(아래)에 선 몬스터 그림이 주인공 몸을 덮으면 주인공을 옅게 한 번 더 그려 실루엣이 비치게
   {
     const he = ents.find((e) => e.hero);
     const hidden = he && S.mons.some((m) => m.dead === null && m.y > Hh.y + 2 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14);
     if (he && hidden) { g.save(); g.globalAlpha = 0.42; he.draw(); g.restore(); }
+  }
+  // 집중 호는 몸들 위에 — 앞에 선 무리에 가려지지 않게
+  if (rushing(S) || S.focus > 0.01) {
+    const rush = rushing(S);
+    g.save(); g.strokeStyle = rush ? `rgba(255,140,50,${0.75 + 0.25 * Math.sin(t * 18)})` : "#ffe14d"; g.lineWidth = rush ? 4 : 3;
+    g.beginPath(); g.ellipse(Math.round(Hh.x), Math.round(Hh.y - 1), 24, 9, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (rush ? 1 : S.focus)); g.stroke(); g.restore();
   }
   // 도트 이펙트 · 탄(덮어 그림)
   if (WI) {
@@ -879,18 +903,19 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
   for (const n of S.nums) {
     const k = (t - n.t0) / numLife(n);
-    const sz = n.kind === "big" ? 22 : n.kind === "c" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
+    // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
+    const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
-    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
-    const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "s" ? 0.8 : 1;
-    const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" ? "gold" : "silver", n.text, 0, 0, ns);
+    const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "h" ? 1.25 : n.kind === "s" ? 0.8 : 1;
+    const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
     if (!drew && n.text) {
       g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
-      g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : "#ffd34d";
+      g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : n.kind === "h" ? "#ffe14d" : "#f4d9a0";
       g.fillText(n.text, 0, 0);
     }
     let top = n.text ? -(drew ? HX!.num.gold.h * ns : sz) - 1 : 0;
@@ -919,7 +944,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   if (S.flash.a > 0) { g.fillStyle = `rgba(${S.flash.rgb},${S.flash.a})`; g.fillRect(0, 0, Wd, H0); }
   // 스틱 — 닿은 자리 물결 · 따라온 자취 · 받침 · 방향 · 손잡이
   const st = S.stick;
-  if (st) {
+  if (st && st.dragged) {
     const alpha = st.active ? 1 : Math.max(0, 1 - (t - st.upT) / 0.25);
     g.save(); g.globalAlpha = alpha;
     const rp = (t - st.t0) / 0.4;
@@ -992,7 +1017,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     hit: (h0, delayMs) => {
       const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
       // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)
-      if (delayMs && delayMs > 0) later(simRef.current, delayMs / 1000, () => hit(simRef.current, h, formatGold)); else hit(simRef.current, h, formatGold);
+      // 손으로 싸우는 중(스틱 · 탭 잠금) 주인공 치명 · 큰 한 방은 짧게 떨린다(햅틱 tap 8ms)
+      const run = () => { const S = simRef.current; hit(S, h, formatGold); if (h.hero && (h.crit || h.big) && (S.manual || (S.lockId !== null && S.t < S.lockUntil))) haptic("tap"); };
+      if (delayMs && delayMs > 0) later(simRef.current, delayMs / 1000, run); else run();
     },
     cast: (skill, el, opt) => {
       const S = simRef.current, { sfx, text, ...ctl } = opt ?? {};
@@ -1018,7 +1045,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     laneCount: (dir, kind) => laneCount(simRef.current, dir, kind),
     beat: (id) => { const S = simRef.current, now = performance.now() / 1000; S.beat = id ? { id, t0: now, end: now + BEAT_GOOD[1] + 0.05 } : null; },
     block: () => { heroBlock(simRef.current); sfxCtl("block"); },
-    focusMul: () => 1 + FOCUS_MAX * simRef.current.focus,
+    focusMul: () => 1 + FOCUS_MAX * (rushing(simRef.current) ? 1 : simRef.current.focus),
+    rushMul: () => (rushing(simRef.current) ? RUSH_ATK : 1),
   }), []);
 
   useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); void loadHunterIndex().then((x) => { hunterRef.current = x; }); }, []);
@@ -1076,18 +1104,25 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       try { el.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
     };
     const move = (e: PointerEvent) => { if (e.pointerId !== pid) return; const p = pos(e); simRef.current.wall = performance.now() / 1000; stickMove(simRef.current, p.x, p.y); };
-    const up = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current); };
+    const cancel = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current); };
+    // 끌지 않고 뗀 손가락 = 탭 — 그 자리 몬스터를 먼저 노린다(피해 없음). 빈 땅이면 아무 일도 없다
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      const S = simRef.current;
+      if (S.stick && !S.stick.dragged) { const p = pos(e), z = sizeRef.current.zoom; if (lockAt(S, S.cam.x + p.x / z, S.cam.y + p.y / z) !== null) haptic("tap"); }
+      cancel(e);
+    };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("lostpointercapture", up);
+    el.addEventListener("pointercancel", cancel);
+    el.addEventListener("lostpointercapture", cancel);
     return () => {
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
-      el.removeEventListener("lostpointercapture", up);
+      el.removeEventListener("pointercancel", cancel);
+      el.removeEventListener("lostpointercapture", cancel);
     };
   }, [props.fieldRef]);
 
@@ -1153,7 +1188,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
-      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 스틱으로 움직인 만큼 피해가 늘어요(최대 +30%)">
+      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 끌어서 움직이거나 몬스터를 눌러 고른 채 싸우면 차요(최대 +30%) · 다 차면 초원 질주">
         <b ref={modeRef}>자동</b>
         <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
         <small ref={focusText}>+0%</small>

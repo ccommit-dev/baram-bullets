@@ -7,6 +7,8 @@
  * ③ 스틱: 닿은 자리에 생김 · 반지름 밖으로 끌면 받침이 따라옴 · 주인공이 그쪽으로 · 상하좌우 걷기 칸 · 눌러도 공격하지 않는다(2026-12-11 탭 공격 삭제)
  * ④ 손 떼고 5초 뒤 자동 · 집중은 스틱으로 움직인 시간만(탭 연타로는 0)
  * ⑤ 대장 · 설정 단추로 옆 보기 되돌리기 · 페이지 오류 없음
+ * 3판 (2026-12-15, 플레이 소감 "조작한 결과가 안 보이고 보상이 약하다")
+ * ⑦ 누르기만으로는 수동이 아니다(끌어야 수동) · 빈 땅 탭은 주인공을 세우지 않는다 · 몬스터 탭 = 그 몬스터를 먼저 노림(피해 없음) · 집중은 손으로 싸운 만큼
  * 2판 (2026-12-11, 사용자: "맵 크기 10배로 키우고 동료 제거하고 장비 파츠랑 스킬 이펙트에 몰방")
  * ⑥ 맵 넓이 = 놀이 칸 × 10 · 카메라가 주인공을 따라간다 · 작은 지도 · 동료는 맵에 없다 · 장비 파츠 타격 · 스킬 순서표 연출 · 손 무기
  */
@@ -148,7 +150,8 @@ const sx = box.x + box.w * 0.5, sy = box.y + box.h * 0.62;
 await page.touchscreen.touchStart(sx, sy);
 await sleep(120);
 let st = await sim();
-ok("닿은 자리에 스틱이 생긴다", !!st.stick && Math.abs(st.stick.p0.x - (sx - box.x)) < 2 && Math.abs(st.stick.p0.y - (sy - box.y)) < 2 && st.manual, JSON.stringify(st.stick?.p0));
+// 2026-12-15: 누르기만 해서는 수동이 아니다 — 끌어야(DRAG_PX) 수동. 대장 연타 뒤 남은 탭이 주인공을 5초 세우던 문제
+ok("닿은 자리에 스틱이 생긴다(누르기만으로는 수동이 아니다)", !!st.stick && Math.abs(st.stick.p0.x - (sx - box.x)) < 2 && Math.abs(st.stick.p0.y - (sy - box.y)) < 2 && !st.manual, JSON.stringify(st.stick?.p0));
 const dirsSeen = {}; let camMoved = 0, camIn = true;
 for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110, 0], ["down", 0, 110]]) {
   const before = await sim();
@@ -164,8 +167,10 @@ for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110,
 ok("반지름 밖으로 끌면 받침이 따라온다(손잡이 거리 = 반지름 46)", Object.values(dirsSeen).every((d) => Math.abs(d.follow - 46) <= 1), JSON.stringify(Object.fromEntries(Object.entries(dirsSeen).map(([k, v]) => [k, v.follow]))));
 ok("카메라가 주인공을 따라간다(주인공 화면 자리가 놀이 칸 안)", camMoved > 15 && camIn, `카메라 이동 ${Math.round(camMoved)}px`);
 ok("주인공이 스틱 쪽으로 움직이고 그쪽을 본다(상하좌우)", dirsSeen.left.dx < -15 && dirsSeen.right.dx > 15 && dirsSeen.up.dy < -15 && dirsSeen.down.dy > 15 && Object.entries(dirsSeen).every(([k, v]) => v.dir === k), JSON.stringify(dirsSeen));
+await sleep(2500);   // 스틱을 쥔 채 서 있으면 몰려온 무리와 싸운다 — 손으로 싸운 한 방이 집중을 채운다
 st = await sim();
-ok("스틱으로 움직이면 집중이 찬다", st.focus > 0.2, st.focus.toFixed(2));
+// 2026-12-15: 집중은 움직인 시간이 아니라 손으로 싸운 만큼(스틱으로 움직이는 중 주인공 한 방 = 1/15)
+ok("스틱으로 싸우면 집중이 찬다", st.focus > 0.05, st.focus.toFixed(2));
 await page.touchscreen.touchEnd();
 const upAt = Date.now();
 await sleep(3800);
@@ -189,7 +194,25 @@ await sleep(1200);
 const taps1 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
 const afterTaps = await sim();
 ok("전장을 눌러도 공격하지 않는다(탭 피해 숫자 0 · 탭 수 그대로)", taps >= 3 && tapHit === 0 && taps1 === taps0, `탭 ${taps}번 · 숫자 ${tapHit} · 탭 수 ${taps0}→${taps1}`);
-ok("탭만으로는 집중이 차지 않는다", fz.focus === 0 && afterTaps.focus === 0, `${fz.focus} → ${afterTaps.focus}`);
+ok("빈 땅을 눌러도 주인공이 서지 않는다(수동으로 바뀌지 않음)", !afterTaps.manual, `수동 ${afterTaps.manual}`);
+// 몬스터를 누르면 그 몬스터를 먼저 노린다 — 지금 대상이 아닌 산 몬스터 하나를 골라 화면 자리로 누른다
+let lockRes = null;
+for (let tries = 0; tries < 20 && !lockRes; tries += 1) {
+  const pick = await page.evaluate((b) => {
+    const S = window.__topdown; if (!S) return null;
+    const z = b.w > b.h ? 0.8 : 0.68, alive = S.mons.filter((m) => m.dead === null && !m.boss);
+    let cur = null, bd = Infinity; for (const m of alive) { const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y); if (d < bd) { bd = d; cur = m; } }
+    const m = alive.find((q) => q !== cur && alive.every((o) => o === q || Math.hypot(o.x - q.x, o.y - q.y) > 70) && (q.x - S.cam.x) * z > 30 && (q.x - S.cam.x) * z < b.w - 30 && (q.y - S.cam.y) * z > b.h * 0.3 && (q.y - S.cam.y) * z < b.h - 120);
+    return m ? { id: m.id, x: b.x + (m.x - S.cam.x) * z, y: b.y + (m.y - 22 - S.cam.y) * z } : null;
+  }, box);
+  if (pick) {
+    const nums0 = await page.evaluate(() => window.__topdown.nums.length);
+    await page.touchscreen.tap(pick.x, pick.y); await sleep(80);
+    lockRes = await page.evaluate((id) => { const S = window.__topdown; return { id, lock: S.lockId, manual: S.manual, nums: S.nums.length }; }, pick.id);
+    lockRes.nums0 = nums0;
+  } else await sleep(300);
+}
+ok("몬스터를 누르면 그 몬스터를 먼저 노린다(피해 없음 · 수동 아님)", !!lockRes && lockRes.lock === lockRes.id && !lockRes.manual, JSON.stringify(lockRes));
 
 // ── ⑤ 대장 ──
 let bossShown = false;
