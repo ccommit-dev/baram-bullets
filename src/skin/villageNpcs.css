@@ -1,5 +1,6 @@
 /* 마을 주민 NPC (skin/VillageNpcs.tsx) — 배경 띠 높이 = 120점. 100cqh / 120 이 한 점 */
-.village-npcs { position: absolute; left: 0; right: 0; top: 0; height: var(--ground-top, 44%); container-type: size; z-index: 2; pointer-events: none; }
+/* 2026-12-15 — 14px 내려 길 뒤쪽 가장자리에 세운다(발이 지평선 위라 숲 띠에 떠 보였다). 대열이 못 넘는 줄도 같이 내린다(TitansGame npcGuard MARGIN) */
+.village-npcs { position: absolute; left: 0; right: 0; top: 14px; height: var(--ground-top, 44%); container-type: size; z-index: 2; pointer-events: none; }
 .village-npc { --dot: calc(100cqh / 120); position: absolute; left: calc(50% + var(--nx) * var(--dot)); bottom: calc((var(--ny) - 4) * var(--dot)); width: calc(40 * var(--dot)); height: calc(40 * var(--dot)); margin-left: calc(-20 * var(--dot)); animation: npc-stroll 9s steps(12) calc(var(--ni) * -2.7s) infinite alternate; }
 .village-npc.is-talking { animation-play-state: paused; z-index: 5; }
 html.skin-ui-dot #root .village-npc .npc-body { position: absolute; left: 14%; right: 14%; top: 24%; bottom: 4%; min-width: 0; min-height: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; pointer-events: auto; cursor: pointer; overflow: visible; }

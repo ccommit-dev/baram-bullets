@@ -162,7 +162,8 @@
 .titans-monster { transition: right var(--encounter-duration, 1.25s) linear, transform .08s ease, translate .85s ease-in-out; }
 /* 몬스터는 오른쪽 끝(전장 밖)에서 걸어 들어온다 (2026-10-20 사용자) — 들어오기 전엔 몸이 다 가려지는 자리에 전환 없이 놓고(높이 · 크기도 그때 바뀐다)
    등장(is-engaged) 순간부터 오른쪽 → 왼쪽 가로로만 걷는다. 예전 −7% 는 몸 대부분이 이미 화면 안이라 그 자리에서 나타났다 */
-.titans-field .titans-monster:not(.is-engaged) { right: -40%; transition: none; }
+/* 2026-12-15 (리포트 7번 "적은 안 보이는데 진행도만 오름") — −40% 는 걷는 시간의 앞 절반을 화면 밖에서 보냈다. 몸이 막 가려지는 −31% 에서 출발한다(걷는 시간 그대로) */
+.titans-field .titans-monster:not(.is-engaged) { right: -31%; transition: none; }
 /* 덤비기 모양은 겉 상자(.monster-temper)에 얹는다 — 안쪽 그림의 종별 공격(verify-anim B')은 그대로, 몸 전체가 뛰거나·내려찍거나·길게 돌진한다. lunge 는 종별 기본 그대로 */
 .monster-temper { transform-origin: 50% 90%; }
 .titans-monster.atk-leap.action-attack .monster-temper { animation: temper-leap .6s cubic-bezier(.3,.7,.3,1) both; }

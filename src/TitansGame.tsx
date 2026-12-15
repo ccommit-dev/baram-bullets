@@ -924,7 +924,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 새 자리로 옮길 때(만남 깊이 · 대열이 바뀔 때)는 그리기 전에 한 번 더 맞춰(useLayoutEffect) 걷는 도중 높이가 바뀌지 않게 한다.
   // 전장 높이 14% 까지. 주민이 없는 화면은 0(villageNpcs.css --npc-push)
   const npcGuard = useCallback(() => {
-    const MARGIN = 2, MAX = 0.14;
+    const MARGIN = 16, MAX = 0.14;   // 주민 발 = 지평선 아래 14px(villageNpcs.css)
     const field = fieldRef.current;
     if (!field) return;
     const ground = field.querySelector<HTMLElement>(".titans-ground");
@@ -1655,7 +1655,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const place = () => {
       const dock = skillDockRef.current, hero = document.querySelector(".titans-field .titans-hero");
       if (!dock || !hero) return;
-      if (topView) { dock.style.paddingLeft = ""; return; }   // 탑뷰는 AUTO · ×2 바로 옆 고정 배치(topdown.css)
+      if (topView) { dock.style.paddingLeft = ""; document.querySelector<HTMLElement>(".titans-field .hud-best-upgrade")?.style.removeProperty("margin-bottom"); return; }   // 탑뷰는 AUTO · ×2 바로 옆 고정 배치(topdown.css)
       if (skillDockLeft()) { dock.style.paddingLeft = "58px"; return; }   // 설정 — 엄지 쪽(AUTO · ×2 옆). 전환 중에 바꿔도 바로
       if (!formationReady) return;   // 주인공이 걷는 동안엔 재지 않는다
       const skills = [...dock.querySelectorAll<HTMLElement>(".titans-skill")];
@@ -1665,7 +1665,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 칸이 지금 그려진 자리에서 옮길 만큼만 — 왼쪽 AUTO 묶음 때문에 칸은 padding 만으로 계산한 자리보다 15px 오른쪽에 있다
       const a = skills[0].getBoundingClientRect(), z = skills[skills.length - 1].getBoundingClientRect();
       const shift = h.left + h.width / 2 - (a.left + z.right) / 2;
-      dock.style.paddingLeft = `${Math.round(Math.max(58, Math.min(d.width - width - 4, (Number.parseFloat(getComputedStyle(dock).paddingLeft) || 0) + shift)))}px`;
+      // 오른쪽 아래 ▲강화 단추를 덮지 않게(2026-12-15) — 그 왼쪽까지만 가고, 그래도 겹치면(칸이 많을 때) 단추를 스킬 줄 위로 올린다
+      const up = document.querySelector<HTMLElement>(".titans-field .hud-best-upgrade"), room = up ? up.getBoundingClientRect().left - d.left - width - 8 : d.width - width - 4;
+      dock.style.paddingLeft = `${Math.round(Math.max(58, Math.min(d.width - width - 4, room, (Number.parseFloat(getComputedStyle(dock).paddingLeft) || 0) + shift)))}px`;
+      if (up) up.style.marginBottom = room < 58 ? `${Math.round(d.height + 6)}px` : "";
     };
     place();
     // 준비 순간엔 주인공이 아직 걸어오는 중이다(29px 왼쪽) — 멈춘 뒤 한 번 더

@@ -4658,8 +4658,8 @@ button.wallet-gem { cursor: pointer; padding-right: 24px; }
 .equipment-training-card p { margin: 2px 0 0; font-size: 11px; line-height: 1.3; color: #e2cfae; }
 .equipment-training-card > button { min-width: 64px; min-height: 40px; padding: 6px 12px; border: 2px solid var(--arc-ink); border-radius: 14px; color: var(--arc-ink); background: linear-gradient(180deg, #bae6fd, var(--arc-sky) 60%, #38bdf8); box-shadow: 0 3px 0 #0c4a6e, inset 0 2px 0 rgba(255, 255, 255, .6); font-family: var(--font-ui); font-weight: 400; font-size: 14px; }
 .equipment-training-card > button:disabled { opacity: .5; }
-/* 넓은 화면: 패널·내비 폭을 720 으로 맞춰 줄 맞춤 */
-.titans-bottom-nav { width: min(720px, calc(100vw - 20px)); }
+/* 넓은 화면: 패널·내비 폭을 720 으로 맞춰 줄 맞춤 — 좁은 화면은 왼쪽 끝에 붙는 막대라 20px 을 빼면 오른쪽만 비었다(2026-12-15 옆 보기) */
+.titans-bottom-nav { width: min(720px, 100%); }
 @media (max-width: 600px) {
   .titans-layer:not(.is-management-page) .titans-shop { display: grid; grid-template-columns: 1fr; gap: 6px; }
 }

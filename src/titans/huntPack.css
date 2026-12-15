@@ -5,7 +5,7 @@
   /* 자리 = 앞 몬스터 기준, 몬스터 크기 배수(전장 높이 %로 두면 세로로 긴 모바일 전장에서 풀밭까지 올라갔다) */
   --pm-dx: .4; --pm-dy: .3; --pm-s: .8;
   position: absolute; z-index: 3; pointer-events: none;
-  right: -40%; bottom: calc(22% + var(--lane-r, 0%) + var(--monster-size, 112px) * var(--pm-dy));
+  right: -31%; bottom: calc(22% + var(--lane-r, 0%) + var(--monster-size, 112px) * var(--pm-dy));
   scale: calc(var(--pm-s) * min(1, 1 - var(--lane-rn, 0) / 60)); transform-origin: 50% 100%;
 }
 .titans-field .hunt-pack-mate.mate-1 { --pm-dx: -.1; --pm-dy: .6; --pm-s: .72; z-index: 2; }   /* 왼쪽 앞은 근접 동료가 달려드는 자리라 비우고 뒤(위)로 — 모바일 전장은 앞 몬스터가 오른쪽 끝이라 옆으로 벌릴 틈이 없다 */
