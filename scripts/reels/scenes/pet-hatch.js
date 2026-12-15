@@ -86,6 +86,8 @@ window.RF_SCENE = (() => {
     id: 'pet-hatch',
     canLose: true,
     introDur: 1.5,
+    climaxFx: 'light',
+    prize: () => { const e = EGGS[K && K.egg > 0 ? K.egg : 0]; return { k: `${e.pet}:idle`, anim: [0, 1, 2, 3], foot: true, flip: true, name: e.baby, tag: '부화', tone: 'green' }; },
     hook: ['1,000마리 잡으면', '아기가 태어난다'],
     raysAt: [180, 290],
     caption0: '키울 알을 하나 골라요',

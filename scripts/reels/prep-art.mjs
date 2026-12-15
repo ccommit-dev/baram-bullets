@@ -13,6 +13,7 @@
 import sharp from "sharp";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { pixelUi } from "./pixel-ui.mjs";
 
 const MAIN = "origin/main", LOCAL = "HEAD";
 const OUT = "art-gen/out/reels";
@@ -23,6 +24,7 @@ const used = new Set();
 const ALLOW = [
   /^src\/ui\/malgai-(combat|horse)-v2\.png$/, /^src\/ui\/malgai-bow-v1\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
+  /^public\/skinpacks\/retro\/topdown\/hunter\/fx\/boom-anim\.png$/,
   /^scripts\/retro\/vendor\/nanobanana\/hunter\//, /^public\/skinpacks\/retro\/allies\/[a-z0-9-]+\.webp$/,
 ];
 // 팩 시트는 main 에서 초원 짐승으로 다시 그린 id 만(릴스가 쓰는 것). 로컬 커밋이 같은 id 를 다르게 구운 것은 쓰지 않는다 — main(사용자 쪽)이 라이브 그림이다
@@ -70,7 +72,8 @@ async function cell(buf, cols, rows, c, r) {
   const R = Math.floor(((c + 1) * m.width) / cols), B = Math.floor(((r + 1) * m.height) / rows);
   return sharp(buf).extract({ left: L, top: T, width: R - L, height: B - T }).png().toBuffer();
 }
-/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.flip 좌우 뒤집기 · o.px = 배율: 도트를 줄이지 않고 그대로 넣고(무손실) 엔진이 최근접으로 그 배율만큼 키운다 */
+/** 칸 묶음 → 한 합집합 상자로 잘라 height 로. 발이 칸마다 흔들리지 않는다. o.flip 좌우 뒤집기 · o.px = 배율: 도트를 줄이지 않고 그대로 넣고(무손실) 엔진이 최근접으로 그 배율만큼 키운다
+ *  o.raw: 원본 크기 그대로 넣고 화면 높이만 height 로 적는다 — 'px' 는 엔진이 최근접(도트가 또렷), 'smooth' 는 부드럽게. 미리 height 로 줄이면 휴대폰(2~3배 화면)에서 번져 보였다(2026-12-15) */
 async function framesToSprites(id, frames, height, o = {}) {
   const boxes = (await Promise.all(frames.map(([, , b]) => bbox(b)))).filter(Boolean);
   const u = boxes.reduce((m, b) => ({ x0: Math.min(m.x0, b.x0), x1: Math.max(m.x1, b.x1), y0: Math.min(m.y0, b.y0), y1: Math.max(m.y1, b.y1) }), { x0: 1e9, x1: -1, y0: 1e9, y1: -1 });
@@ -80,6 +83,14 @@ async function framesToSprites(id, frames, height, o = {}) {
     return;
   }
   const w = Math.max(1, Math.round((cw / ch) * height));
+  if (o.raw) {
+    for (const [a, n, b] of frames) {
+      let png = await sharp(b).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).png().toBuffer();
+      if (o.flip) png = await sharp(png).flop().png().toBuffer();
+      sprites[`${id}:${a}:${n}`] = { src: await uri(png, o.raw === "px" ? 90 : 84), w, h: height, ...(o.raw === "px" ? { px: true } : {}) };
+    }
+    return;
+  }
   const kernel = height > ch ? "nearest" : "lanczos3";   // 도트는 키울 때 번지지 않게
   for (const [a, n, b] of frames) {
     let png = await sharp(b).extract({ left: u.x0, top: u.y0, width: cw, height: ch }).resize(w, height, { kernel }).png().toBuffer();
@@ -165,18 +176,18 @@ const RT = { fire: [371, 702] };   // 칸 가운데(1408×768 시트 좌표)
 const range = (n) => [...Array(n).keys()];
 
 // ── 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
-await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150);
+await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
 // 활 든 주인공 — 게임 탑뷰가 활을 장착했을 때 그리는 같은 4×4 말가이 시트(TopdownField bowSheetUrl, 220716d2 — 아직 이 브랜치에만 있어 HEAD 에서 읽는다). 성문 방어 두 편은 화살을 쏘니 이 시트를 쓴다
-await character("hero-bow", live("src/ui/malgai-bow-v1.png", LOCAL), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150);
+await character("hero-bow", live("src/ui/malgai-bow-v1.png", LOCAL), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
 // 말 탄 주인공 — 게임 탑뷰가 밤색 말(horse)을 탔을 때 그리는 그 시트(TopdownField horseHero). 대기는 게임처럼 첫 칸에 멈춘다
-await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...range(4).map((n) => ["idle", n, 0, 0]), ...range(4).map((n) => ["walk", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 1])], 190);
+await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...range(4).map((n) => ["idle", n, 0, 0]), ...range(4).map((n) => ["walk", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 1])], 190, { raw: "smooth" });
 
 // ── 몬스터 · 대장 — 팩 시트 4×4(대기 · 준비 · 공격 · 피격). 왼쪽을 본다(팩이 그렇게 구웠다)
-const MONPLAN = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 2]), ...[0, 1].map((n) => ["hit", n, n, 3])];
-for (const id of STEPPE_IDS) await character(id, packSheet(id), 4, 4, MONPLAN, BOSS_IDS.has(id) ? 200 : 130, { flip: BAKED_MIRROR.has(id) });
+const MONPLAN = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 2]), ...[0, 1].map((n) => ["hit", n, 0, 0])];   // 피격 = 대기 첫 칸. 팩의 피격 칸은 몸이 통째로 하얗게 칠해져 연타 · 조각 연출에서 흰 덩어리로 보였다. 번쩍임 · 찌그러짐은 엔진이 얹는다(2026-12-15)
+for (const id of STEPPE_IDS) await character(id, packSheet(id), 4, 4, MONPLAN, BOSS_IDS.has(id) ? 200 : 130, { flip: BAKED_MIRROR.has(id), raw: "px" });
 // 게임 팩 시트 — 성문 방어 1장 대장 호박 기사(draw.ts BOSS_SPRITE moss-golem-clean) · 펫 셋(pets.ts slime · goblin · wolf 의 아기). 왼쪽을 본다 — 펫은 장면이 뒤집어 그린다
-await character("moss-golem-clean", gameSheet("moss-golem-clean"), 4, 4, MONPLAN, 200);
-for (const id of ["pet-slime", "pet-goblin", "pet-wolf"]) await character(id, gameSheet(id), 4, 4, MONPLAN, 120);
+await character("moss-golem-clean", gameSheet("moss-golem-clean"), 4, 4, MONPLAN, 200, { raw: "px" });
+for (const id of ["pet-slime", "pet-goblin", "pet-wolf"]) await character(id, gameSheet(id), 4, 4, MONPLAN, 120, { raw: "px" });
 
 // ── 동료 — 게임 동료 시트 8 × 4 칸(대기 6 · 걷기 6 · 공격 8 · 피격 4, scripts/retro/ally-vendor.mjs). 몸 키 약 80 점을 1.5배로, 오른쪽을 본다. 이름 · 등급은 장면이 allies.ts 그대로 적는다
 const ALLY_PLAN = [...range(6).map((n) => ["idle", n, n, 0]), ...range(6).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n, 2]), ...range(4).map((n) => ["hit", n, n, 3])];
@@ -227,6 +238,43 @@ await backdrop("bg:beat", live("public/mongol-px/backgrounds/area4-karakoram/bac
     const camp = [await place(tent, 40, 92), await place(ger, 260, 120), await place(ger, 460, 120), await place(tent, 680, 92)];
     sprites[key] = { src: await uri(await sharp(base).composite(camp).png().toBuffer(), 72), w: W, h: H };
   }
+}
+// ── 우와 조각(2026-12-15) — 폭발 5칸 · 베기 호 3색 4칸(게임 탑뷰 사냥터 이펙트와 같은 그림) · 큰 보상 아이콘 · 도트 화면 조각(pixel-ui)
+{
+  const boom = live("public/skinpacks/retro/topdown/hunter/fx/boom-anim.png", LOCAL);
+  for (let n = 0; n < 5; n += 1) { const b = await cell(boom, 5, 1, n, 0), m = await sharp(b).metadata(); sprites[`fx:boom:${n}`] = { src: await uri(b, 100, true), w: m.width, h: m.height, px: true }; }
+  // 베기 호 — 왼쪽에서 오른쪽으로 드러난다. 끝을 칼같이 자르지 않고 폭의 30% 를 옅어지게 한다
+  const REVEAL = [[0.55, 1], [0.95, 1], [2, 1], [2, 0.5]];
+  for (const c of ["gold", "red", "blue"]) {
+    const { data, info } = await sharp(cut(`fx/slash-${c}.png`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (const [n, [rev, al]] of REVEAL.entries()) {
+      const d = Buffer.from(data);
+      for (let i = 0; i < info.width * info.height; i += 1) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * al * Math.max(0, Math.min(1, (rev - (i % info.width) / info.width) / 0.3)));
+      sprites[`fx:slash-${c}:${n}`] = { src: await uri(await sharp(d, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer(), 100, true), w: info.width, h: info.height, px: true };
+    }
+  }
+}
+// 큰 금화 더미 — 게임 골드 아이콘에서 테 · 남색 바탕을 걷고 금화만(액자에 다시 담으니 테가 두 겹이 됐다)
+{
+  const { data, info } = await sharp(live("public/mongol-px/icons/currencies/gold.png")).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const N = info.width, keep = new Uint8Array(N * N);
+  for (let y = 16; y < 80; y += 1) for (let x = 18; x < 88; x += 1) { const i = (y * N + x) * 4; if (data[i] - data[i + 2] > 10) keep[y * N + x] = 1; }
+  // 금화 사이 그늘은 남기고, 떨어진 티끌은 뺀다 — 이웃 여덟 칸 가운데 다섯 이상이 금화면 금화로
+  const fill = Uint8Array.from(keep);
+  for (let y = 1; y < N - 1; y += 1) for (let x = 1; x < N - 1; x += 1) { let n = 0; for (let a = -1; a < 2; a += 1) for (let b = -1; b < 2; b += 1) if (a || b) n += keep[(y + a) * N + x + b]; if (n >= 5) fill[y * N + x] = 1; if (n <= 2) fill[y * N + x] = 0; }
+  for (let i = 0; i < N * N; i += 1) data[i * 4 + 3] = fill[i] ? 255 : 0;
+  await flat("prize:gold", await sharp(data, { raw: { width: N, height: N, channels: 4 } }).png().toBuffer(), 90, { px: true });
+}
+/** 숫자 한 자 — 시안을 오릴 때 옆 글자 테두리가 한 줄 딸려 온 것(silver-2)은 빈 줄까지 잘라 낸다 */
+async function digit(set, n) {
+  const b = cut(`font/${set}-${n}.png`), { data, info } = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let left = 0;
+  for (let x = 1; x < 4; x += 1) { let solid = false; for (let y = 0; y < info.height; y += 1) if (data[(y * info.width + x) * 4 + 3] > 40) solid = true; if (!solid) left = x + 1; }
+  return sharp(b).extract({ left, top: 0, width: info.width - left, height: info.height }).png().toBuffer();
+}
+for (const [k, v] of Object.entries(await pixelUi(digit))) {
+  const m = await sharp(v.png).metadata();
+  sprites[k] = { src: await uri(v.png, 100, true), w: (m.width / m.height) * v.h, h: v.h, px: true };
 }
 // 로고 = 앱 아이콘
 await flat("logo", live("public/mongol-px/icons/app-icon.png"), 128, { trim: false });

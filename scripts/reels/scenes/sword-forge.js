@@ -68,8 +68,10 @@ window.RF_SCENE = (() => {
     id: 'sword-forge',
     canLose: true,
     popY: 384,
-    stampY: 190,
+    stampY: 158,
     introDur: 1.5,
+    climaxFx: 'light', show: [180, 318, 250],
+    prize: { k: 'drum:15', name: '초월자의 검', tag: '+15', tone: 'red' },
     hook: ['낡은 나무 검이', '초월자의 검이 되기까지'],
     climaxStamp: '초월자의 검!!', raysAt: [180, 210],
     caption0: '강화하기! 문 닫기 전에 +15 까지',
@@ -119,7 +121,7 @@ window.RF_SCENE = (() => {
       }
       if (K.lv >= 15) { ctx.save(); ctx.translate(180, 300); ctx.rotate(G.t * 0.4); for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.fillStyle = 'rgba(255,210,63,.16)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-24, -260); ctx.lineTo(24, -260); ctx.fill(); } ctx.restore(); }
       if (K.broken || K.fail) drawBroken(G, ctx, 1.25);
-      else G.sprite(`drum:${K.lv}`, 180, 382, { s: 1.25 * bounce * (1 + 0.42 * pull), flashA: K.flashT > 0 ? K.flashT * 1.5 : 0, flashC: '#fff6c4' });
+      else if (!G.showing) G.sprite(`drum:${K.lv}`, 180, 382, { s: 1.25 * bounce * (1 + 0.42 * pull), flashA: K.flashT > 0 ? K.flashT * 1.5 : 0, flashC: '#fff6c4' });
       // 망치가 닿은 자리 — 번쩍
       if (K.strikeT > 0) { const a = K.strikeT / 0.16, fx = ctx.createRadialGradient(190, 322, 4, 190, 322, 90); fx.addColorStop(0, `rgba(255,240,190,${a})`); fx.addColorStop(1, 'rgba(255,170,60,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = fx; ctx.fillRect(90, 222, 200, 200); ctx.restore(); }
       // 복구한 순간 — 보랏빛이 검을 감싼다
@@ -131,9 +133,7 @@ window.RF_SCENE = (() => {
         G.text('강화 중…', 180, 200, { size: 18, color: '#fff3d0', stroke: '#0e1730', sw: 4 });
       }
       // 제한 시간 · 단계
-      KIT.clock(G, K.left, LIMIT, 50, '문 닫기까지 ');
-      G.text(`+${K.lv}`, 180, 104, { size: 44, color: '#e4b657', stroke: '#0e1730', sw: 8 });
-      G.text(NAMES[K.lv], 180, 144, { size: 20, color: '#fff3d0', stroke: '#0e1730', sw: 5 });
+      if (!G.showing) { KIT.clock(G, K.left, LIMIT, 50, '문 닫기까지 '); G.num(`+${K.lv}`, 180, 106, 46); G.text(NAMES[K.lv], 180, 144, { size: 20, color: '#fff3d0', stroke: '#0e1730', sw: 5 }); }
       const nextLook = LOOKS.find((l) => l > K.lv);
       if (nextLook) G.text(`+${nextLook} 에서 새 모습`, 180, 170, { size: 13, color: '#f0cf86', stroke: '#0e1730', sw: 4 });
       // 고지 — 절정 줌(1.34)에 잘리지 않게 그때만 두 줄로
@@ -156,7 +156,7 @@ window.RF_SCENE = (() => {
       if (!maxed) G.text(`+${K.lv} → +${K.lv + 1}${pct >= 100 ? '' : K.tickets >= need ? ` · 실패하면 방지권 ${need}장으로 복구` : ` · 복구엔 방지권 ${need}장 · 보유 ${K.tickets}장`}`, 0, 16, { size: 13, color: '#1b294c' });
       ctx.restore();
       // +15 — 화면 전체를 덮는 금빛 폭발
-      if (K.goldT > 0) {
+      if (K.goldT > 0 && G.phase !== 'end') {
         const q = K.goldT / GOLD_SEC, R = 70 + (1 - q) * 700, gold = ctx.createRadialGradient(180, 290, 10, 180, 290, R);
         gold.addColorStop(0, `rgba(255,250,210,${Math.min(1, q * 1.5)})`); gold.addColorStop(0.55, `rgba(255,205,70,${0.85 * q})`); gold.addColorStop(1, 'rgba(255,170,30,0)');
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gold; ctx.fillRect(-40, -40, 440, 720); ctx.restore();
@@ -181,6 +181,7 @@ window.RF_SCENE = (() => {
         G.text(`조각 ${SHARDS[f.lv]}개 줍기 · 검은 +0으로 돌아갑니다`, 180, SCRAP.y + 47, { size: 13, color: '#d6d3d1' });
       }
     },
+    drawTop(G) { if (G.showing) G.num('+15', 180, 86, 50); },
     debug: () => ({ lv: K.lv, tries: K.tries, tickets: K.tickets, fail: !!K.fail, broken: K.broken, busy: +(K.busy + K.rest).toFixed(2), left: +K.left.toFixed(1) }),
     bot(G) {
       if (G.phase !== 'play' || G.over || K.broken || K.lv >= 15) return null;

@@ -95,6 +95,7 @@ window.RF_SCENE = (() => {
     canLose: true,
     popY: 214,
     introDur: 1.5,
+    prize: { k: 'abyss-titan:idle', anim: [0, 1, 2, 3], foot: true, name: '벽이던 대장', tag: '격파', tone: 'purple' },
     hook: ['대장에게 꽉 막혔다?', '환생하면 질주'],
     caption0: '대장을 눌러 봐요!',
     climaxStamp: '신기록!', raysAt: [200, 320],

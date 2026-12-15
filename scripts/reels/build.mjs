@@ -15,18 +15,22 @@ const scenes = ORDER.filter((id) => readdirSync(`${R}/scenes`).includes(`${id}.j
 
 function pickArt(src) {
   const want = new Set(["logo", "acorn"]);
-  const ids = new Set();
+  const ids = new Set(), slash = /slash: false/.test(src) ? null : (src.match(/slash: '(gold|red|blue)'/)?.[1] ?? "gold");
   for (const m of src.matchAll(/'([a-z-]+)'/g)) ids.add(m[1]);
   for (const m of src.matchAll(/id: '([a-z-]+)'/g)) ids.add(m[1]);
   for (const k of Object.keys(ART)) {
     const head = k.split(":")[0];
-    if (k.startsWith("drum:") && /drum:/.test(src)) want.add(k);
+    if (k.startsWith("fx:slash-")) { if (slash && k.startsWith(`fx:slash-${slash}:`)) want.add(k); }   // 베기는 그 편이 쓰는 색만
+    else if (/^(coin|ui|num|fx):/.test(k)) want.add(k);   // 엔진이 늘 쓰는 화면 조각
+    else if (k.startsWith("drum:") && /drum:/.test(src)) want.add(k);
     else if (k.startsWith("bg:") && src.includes(k)) want.add(k);
-    else if (/^(gear|arrow|skill|cover|relic):/.test(k) && (src.includes(k) || src.includes(head + ":$"))) want.add(k);
+    else if (/^(gear|arrow|skill|cover|relic|prize):/.test(k) && (src.includes(k) || src.includes(head + ":$"))) want.add(k);
     else if (/^(gem|chest|stone)$/.test(k) && src.includes(`'${k}'`)) want.add(k);
     else if (ids.has(head)) want.add(k);
   }
-  return Object.fromEntries([...want].filter((k) => ART[k]).map((k) => [k, ART[k]]));
+  // 같은 그림을 여러 이름으로 쓰는 칸(공격 8칸 = 그림 4장 등)은 한 번만 담고 나머지는 "@이름" 으로 가리킨다
+  const first = new Map();
+  return Object.fromEntries([...want].filter((k) => ART[k]).map((k) => { const at = first.get(ART[k].src); if (at) return [k, { ...ART[k], src: `@${at}` }]; first.set(ART[k].src, k); return [k, ART[k]]; }));
 }
 
 const page = (id, scene) => `<!doctype html>

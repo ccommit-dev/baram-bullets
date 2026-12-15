@@ -46,6 +46,8 @@ window.RF_SCENE = (() => {
     id: 'beat-shoulder',
     canLose: true,
     introDur: 1.5,
+    climaxFx: 'light', show: [180, 440, 190],
+    prize: { k: 'gear:shoulder-dragon', name: '용린 견갑', tag: '획득', tone: 'red' },
     hook: ['장 대장을 넘기면', '견갑이 떨어진다'],
     climaxStamp: '획득!!', raysAt: [180, 430], stampY: 306,
     caption0: '곡을 고르고 시작',
@@ -141,7 +143,7 @@ window.RF_SCENE = (() => {
       KIT.bossBar(G, `${ratio > 0.66 ? '접근' : ratio > 0.3 ? '교전' : 'DROP 결전'} · 장 대장`, ratio, 56);
       KIT.unit(G, K.leon, G.t); KIT.unit(G, K.hero, G.t);
       // 이 그림만 오른쪽을 보게 그려져 있다(game/draw.ts FLIP_RIGHT_FACING) — 뒤집어 왼쪽을 보게
-      if (K.dead < 0.5) { const d = K.dead; ctx.save(); ctx.translate(K.boss.x, 0); ctx.scale(-1, 1); KIT.unit(G, d > 0 ? { ...K.boss, x: 0, s: K.boss.s * (1 + d * 0.9), alpha: 1 - d * 2, flash: 1, flashC: '#fff' } : { ...K.boss, x: 0 }, G.t); ctx.restore(); }
+      if (K.dead < 0.5) { const d = K.dead; ctx.save(); ctx.translate(K.boss.x, 0); ctx.scale(-1, 1); KIT.unit(G, d > 0 ? { ...K.boss, x: 0, s: K.boss.s * (1 + d * 0.9), alpha: 1 - d * 2, flash: 0.5, flashC: '#ffe9b0' } : { ...K.boss, x: 0 }, G.t); ctx.restore(); }
       drawBlast(ctx, K.blast);
       if (K.mode === 'play') {
         // 체력 — hard 6칸
@@ -171,7 +173,7 @@ window.RF_SCENE = (() => {
       }
       const shake = !K.opened ? Math.sin(G.t * 30) * 3 : 0;
       if (!K.revealed) G.sprite('chest', 180 + shake, 470, { s: 1 + Math.min(0.3, K.chest * 0.5) });
-      else {
+      else if (!G.showing) {
         ctx.save(); ctx.translate(180, 430); ctx.rotate(G.t * 0.5);
         for (let i = 0; i < 10; i++) { ctx.rotate(Math.PI / 5); ctx.fillStyle = 'rgba(255,210,63,.16)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-20, -200); ctx.lineTo(20, -200); ctx.fill(); }
         ctx.restore();

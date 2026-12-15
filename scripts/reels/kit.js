@@ -22,11 +22,11 @@ window.KIT = (() => {
     }
     // 과장: 맞으면 찌그러지며 밀리고, 공격하면 앞으로 튀어 나간다
     const sq = u.squash || 0, lunge = u.lunge ? Math.sin(Math.PI * (1 - u.lunge)) * 20 * (u.s || 1) : 0;
-    G.sprite(key, u.x + (u.kb || 0) + lunge, u.y, { s: u.s || 1, sx: 1 + 0.24 * sq, sy: 1 - 0.2 * sq, flashA: u.flash || 0, flashC: u.flashC || '#fff', alpha: u.alpha ?? 1 });
+    G[u.shine ? 'shine' : 'sprite'](key, u.x + (u.kb || 0) + lunge, u.y, { s: u.s || 1, sx: (u.sx || 1) + 0.24 * sq, sy: (u.sy || 1) - 0.2 * sq, flashA: u.flash || 0, flashC: u.flashC || '#fff', alpha: u.alpha ?? 1 });
   }
   /** 공격 시작 */
   function attack(u, dur = 0.45) { u.mode = 'attack'; u.mt = 0; u.dur = dur; u.lunge = 1; u.lungeD = dur; }
-  function hit(u) { u.mode = 'hit'; u.mt = 0; u.dur = 0.24; u.flash = 1; u.squash = 1; u.kb = 13; if (window.G) window.G.spark(u.x, u.y - 62 * (u.s || 1)); }
+  function hit(u) { u.mode = 'hit'; u.mt = 0; u.dur = 0.24; u.flash = 0.5; u.squash = 1; u.kb = 13; const G = window.G; if (!G) return; const y = u.y - 62 * (u.s || 1); G.spark(u.x, y); if (kind(G, u.id) === 'mon') G.slash(u.x - 6, y, Math.max(0.6, u.s || 1)); }
   /** 동작 시간 진행 — 공격 · 피격이 끝나면 대기로 */
   function tick(u, dt) {
     u.mt = (u.mt || 0) + dt;
@@ -56,6 +56,7 @@ window.KIT = (() => {
     if (low && left > 0 && G.phase === 'play' && !G.over) G.vignette('#ef4444', 0.28 + Math.sin(G.t * 14) * 0.14);
     G.rr(60, y, 240, 22, 11, 'rgba(14,23,48,.85)', low ? '#fca5a5' : '#e4b657', 2);
     G.bar(66, y + 4, 228, 14, Math.max(0, left / total), low ? `rgba(239,68,68,${a})` : '#22c55e', 'rgba(0,0,0,.3)');
+    if (low && left > 0 && !G.over) G.twinkle(66 + 228 * Math.max(0, left / total), y + 11, 10, 8, 2);   // 다 타들어 가는 심지
     G.text(`${label}${Math.max(0, left).toFixed(1)}초`, 180, y + 11, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 });
   }
   const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
@@ -123,7 +124,7 @@ window.KIT = (() => {
       }
       if (B.judgeT > 0) {
         const c = B.judge === 'PERFECT' ? '#e4b657' : B.judge === 'GOOD' ? '#86efac' : '#fca5a5';
-        G.text(B.judge, 180, 330, { size: 30 * (0.9 + B.judgeT * 0.4), color: c, stroke: '#0e1730', sw: 6, alpha: Math.min(1, B.judgeT * 3) });
+        G.text(B.judge, 180, 330, { size: 32 * (0.9 + B.judgeT * 0.4), color: c, grad: B.judge === 'PERFECT', stroke: '#0e1730', sw: 8, alpha: Math.min(1, B.judgeT * 3) });
       }
       if (B.combo >= 2) G.text(`${B.combo} COMBO`, 180, 372, { size: 22, color: '#fff', stroke: '#0e1730', sw: 5 });
       if (B.fever) G.text('FEVER!', 300, 280, { size: 18, color: '#f0abfc', stroke: '#0e1730', sw: 5, alpha: 0.6 + Math.sin(B.t * 10) * 0.4 });

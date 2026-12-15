@@ -50,6 +50,7 @@ window.RF_SCENE = (() => {
     id: 'beat-combo',
     canLose: true,
     introDur: 1.5,
+    prize: { k: 'wolf-king-clean:idle', anim: [0, 1, 2, 3], foot: true, name: '북소리로 격파', tone: 'purple' },
     popY: 340,
     hook: ['박자에 맞춰 북을 치면', '칸의 원정대가 싸운다'],
     caption0: '노트가 노란 선에 닿을 때 패드!',
@@ -97,7 +98,7 @@ window.RF_SCENE = (() => {
       for (const u of [K.leon, K.mia, K.hero]) KIT.unit(G, { ...u, x: u.x + (K.dodge > 0 && u === K.hero ? -10 : 0) }, G.t);
       if (K.shield > 0) { ctx.save(); ctx.globalAlpha = K.shield * 2; ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(90, 210, 50, -1.2, 1.2); ctx.stroke(); ctx.restore(); }
       if (K.dead === 0) KIT.unit(G, K.boss, G.t);
-      else if (K.dead < 0.5) KIT.unit(G, { ...K.boss, s: K.boss.s * (1 + K.dead * 0.9), alpha: 1 - K.dead * 2, flash: 1, flashC: '#fff' }, G.t);
+      else if (K.dead < 0.5) KIT.unit(G, { ...K.boss, s: K.boss.s * (1 + K.dead * 0.9), alpha: 1 - K.dead * 2, flash: 0.5, flashC: '#ffe9b0' }, G.t);
       drawBlast(ctx, K.blast, '255,210,120', '192,132,252');
       // 판정 글자 · 콤보는 콤보가 쌓일수록 커진다 — kit 의 글자 대신 여기서 그린다
       const jt = B.judgeT, combo = B.combo, heat = Math.min(1, combo / 24);

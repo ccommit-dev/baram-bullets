@@ -14,7 +14,7 @@ window.RF_SCENE = (() => {
     K.mode = 'done'; K.mul = double ? 2 : 1;
     if (double) {
       K.fall = 0.01;
-      G.stamp('골드 ×2!!', '#e4b657', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.climax(); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#e4b657', 0.34); G.rays(180, 240, 3.2); G.vignette('#e4b657', 1); G.speed(1.8);
+      G.climax(); G.stamp('골드 ×2!!', '#e4b657', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#e4b657', 0.34); G.rays(180, 240, 3.2); G.vignette('#e4b657', 1); G.speed(1.8);
       for (let i = 0; i < 14; i++) G.after(i * 0.17, () => { G.coins(i % 2 ? 20 + Math.random() * 60 : 280 + Math.random() * 60, 120, 8); if (i % 3 === 0) G.ring(180, 240, '#e4b657', 150 + i * 16, 0.42); });
       G.caption('광고 한 번에 골드 2배');
     } else { G.coins(180, 300, 18); G.sfx('coin'); G.finish(1.8); G.caption('골드 그대로 — 광고면 2배였어요'); }
@@ -37,6 +37,8 @@ window.RF_SCENE = (() => {
   return {
     id: 'idle-wake',
     introDur: 1.5,
+    climaxFx: 'light',
+    prize: { k: 'prize:gold', name: '방치 보상', tone: 'gold' },
     hook: ['폰 내려놓고 8시간', '일어나 보니?'],
     caption0: '시계 바늘을 끌어 앞으로 돌려요',
     climaxStamp: '대박!!', raysAt: [180, 280], stampY: 470,

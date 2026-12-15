@@ -1,6 +1,6 @@
 /* 릴스 · 황금 몬스터 — 7초 안에 못 잡으면 도망간다(titans/huntMoments GOLDEN_ESCAPE_SEC). 연타하면 맞을 때마다 금화, 잡으면 골드 ×10. 황금은 달아나 자리를 옮긴다 */
 window.RF_SCENE = (() => {
-  const HITS = 20, ESCAPE = 7, SPOTS = [[250, 400], [120, 372], [270, 346], [170, 410]];
+  const HITS = 20, ESCAPE = 7, SPOTS = [[250, 408], [130, 366], [268, 346], [186, 410]];
   let K;
   /** 큰 폭발 빛 — { x, y, t, life, r } */
   function drawBlast(ctx, b, c1 = '255,180,60', c2 = '255,90,20') {
@@ -10,7 +10,6 @@ window.RF_SCENE = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(b.x - r, b.y - r, r * 2, r * 2); ctx.restore();
   }
   /** 카메라 · 흔들림을 빼고 그린다 — 큰 글자가 줌에 밀려 화면 밖으로 나가지 않게 */
-  function onScreen(ctx, fn) { ctx.save(); ctx.setTransform(ctx.canvas.width / 360, 0, 0, ctx.canvas.height / 640, 0, 0); fn(); ctx.restore(); }
   const near = (x, y) => Math.abs(x - K.gold.x) < 74 && y > K.gold.y - 150 && y < K.gold.y + 30;
   function hit(G, x, y) {
     if (K.dead || G.over || G.phase !== 'play' || K.enter > 0) return;
@@ -35,14 +34,15 @@ window.RF_SCENE = (() => {
     id: 'golden-monster',
     canLose: true,
     introDur: 1.5,
+    prize: { k: 'golden-lion-clean:idle', anim: [0, 1, 2, 3], foot: true, name: '황금 몬스터', tag: '×10', tone: 'gold' },
     hook: ['7초 안에 잡아라!', '황금 몬스터 골드 ×10'],
     caption0: '황금 몬스터를 마구 탭!',
     climaxStamp: '골드 ×10!!', raysAt: [270, 330],
     endLines: ['가끔 나타나는 황금 몬스터', '7초 안에 잡으면 골드 10배'],
     init() {
       K = { blast: null, hits: 0, combo: 0, dead: false, left: ESCAPE, enter: 0.6, goal: 0, shown: 0, jack: -1, opened: false, spot: 0, tx: SPOTS[0][0], ty: SPOTS[0][1], fled: 0,
-        hero: { id: 'hero', x: 72, y: 430, s: 0.8, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 26, y: 438, s: 0.62, mode: 'idle', mt: 0 },
-        gold: { id: 'golden-lion-clean', x: 420, y: SPOTS[0][1], s: 1.2, mode: 'idle', mt: 0 } };
+        hero: { id: 'hero', x: 104, y: 438, s: 0.9, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 42, y: 420, s: 0.6, mode: 'idle', mt: 0 }, hop: 0, drip: 0,
+        gold: { id: 'golden-lion-clean', x: 420, y: SPOTS[0][1], s: 1.3, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) { if (y > 56 && y < 580) hit(G, x, y); G.hint(null); return true; },
     onKey(G) { hit(G); },
@@ -61,30 +61,38 @@ window.RF_SCENE = (() => {
       }
       if (G.over) return;
       K.left = Math.max(0, K.left - dt);
+      // 약 올리기 — 가만두면 제자리에서 통통 뛰며 금화를 흘린다(그림만. 판정 · 시간은 그대로)
+      K.hop += dt; K.drip += dt;
+      if (K.drip > 0.34) { K.drip = 0; G.spill(K.gold.x + Math.random() * 70 - 35, K.gold.y - 70 - Math.random() * 40); }
       if (K.left <= 0) { K.fled = 0.01; G.lose('황금 몬스터가 도망갔어요!', [`${K.hits}/${HITS}번 때렸어요`, '7초 안에 더 빠르게 눌러 보세요']); return; }
       if (G.phase === 'play' && G.idle > 0.9) G.hint(K.gold.x, K.gold.y - 70); else G.hint(null);
     },
     draw(G, ctx) {
       KIT.stage(G, ctx, 'bg:meadow');
       KIT.clock(G, K.left, ESCAPE, 66, '도망까지 ');
-      if (!K.dead) G.text(`${KIT.fmt(K.shown)} G`, 180, 116, { size: 28 + (K.hits / HITS) * 10, color: '#ffe066', stroke: '#0e1730', sw: 6 });
+      if (!K.dead) G.num(`${KIT.fmt(K.shown)}G`, 180, 120, 34 + (K.hits / HITS) * 14, { max: 300 });
       KIT.unit(G, K.mia, G.t); KIT.unit(G, K.hero, G.t);
       if (!K.dead) {
-        // 황금 빛 + 그림
-        const g = ctx.createRadialGradient(K.gold.x, K.gold.y - 60, 8, K.gold.x, K.gold.y - 60, 92);
-        g.addColorStop(0, 'rgba(255,210,63,.55)'); g.addColorStop(1, 'rgba(255,210,63,0)');
-        ctx.fillStyle = g; ctx.fillRect(K.gold.x - 100, K.gold.y - 160, 200, 200);
-        KIT.unit(G, { ...K.gold, flash: Math.max(K.gold.flash || 0, 0.42), flashC: '#e4b657' }, G.t);
+        // 뒤에서 도는 빛살 + 둥근 빛 + 원래 털 무늬가 살아 있는 그림 + 훑고 지나가는 빛줄기 + 반짝이.
+        // 예전엔 노란 막을 42% 덮어 무늬가 사라지고 허옇게 떴다(2026-12-15)
+        const gx = K.gold.x, gy = K.gold.y - 72, h = (K.hop % 1.15) / 0.5, up = h < 1 && K.enter <= 0 ? Math.sin(h * Math.PI) : 0, land = h >= 1 && h < 1.3 ? (1.3 - h) / 0.3 : 0;
+        G.beams(gx, gy, 172, '#ffd24a', 0.55, 0.7, 10);
+        const g = ctx.createRadialGradient(gx, gy, 10, gx, gy, 118);
+        g.addColorStop(0, 'rgba(255,226,120,.75)'); g.addColorStop(0.5, 'rgba(255,176,46,.3)'); g.addColorStop(1, 'rgba(255,160,30,0)');
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(gx - 120, gy - 120, 240, 240); ctx.restore();
+        KIT.unit(G, { ...K.gold, y: K.gold.y - up * 20, sx: 1 + land * 0.1, sy: 1 - land * 0.1, flashC: '#fff3a0', shine: true }, G.t);
+        G.twinkle(gx, gy, 92, 78, 8);
       }
       drawBlast(ctx, K.blast, '255,220,90', '255,170,30');
-      // 큰 금액 — 줌에 밀리지 않게 화면 기준으로
-      if (K.dead) {
-        const s = `${KIT.fmt(K.shown)} G`, moving = Math.abs(K.goal - K.shown) > K.goal * 0.005, size = Math.min(62, 335 / (s.length * 0.56)) * (moving ? 1 + Math.sin(G.t * 34) * 0.05 : 1);
-        onScreen(ctx, () => G.text(s, 180, 262, { size, color: '#ffe066', stroke: '#0e1730', sw: 9 }));
-      }
       G.bar(40, 480, 280, 18, K.hits / HITS, '#e4b657');
       G.text(`${K.hits} / ${HITS} 연타`, 180, 489, { size: 13, color: '#fff', stroke: '#0e1730', sw: 4 });
       G.text('황금 몬스터를 직접 눌러요', 180, 540, { size: 17, color: '#fff3d0' });
+    },
+    // 큰 금액 — 줌에 밀리지 않고 빛살 · 금화에 묻히지 않게 맨 위 층에
+    drawTop(G) {
+      if (!K.dead) return;
+      const moving = Math.abs(K.goal - K.shown) > K.goal * 0.005;
+      G.num(`${KIT.fmt(K.shown)}G`, 180, 246, 60 * (moving ? 1 + Math.sin(G.t * 34) * 0.05 : 1), { max: 336 });
     },
     debug: () => ({ hits: K.hits, left: +K.left.toFixed(1), dead: K.dead }),
     bot(G) { if (G.phase !== 'play' || K.dead || K.enter > 0) return null; return { tap: [K.gold.x, K.gold.y - 60] }; },

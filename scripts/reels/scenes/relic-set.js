@@ -61,6 +61,8 @@ window.RF_SCENE = (() => {
     id: 'relic-set',
     canLose: true,
     introDur: 1.5,
+    prize: { ks: ['relic:ember-ring', 'relic:sun-core', 'relic:lava-heart'], name: '불 세트 · 화상', tag: '세트', tone: 'red' },
+    slash: 'red',
     hook: ['유물 세 개를 모으면', '세트 효과'],
     climaxStamp: '세트 완성!!', raysAt: [292, 170], stampY: 460, popY: 330,
     caption0: '불 계열 유물 자리를 기억해요!',

@@ -146,6 +146,8 @@ window.RF_SCENE = (() => {
     canLose: true,
     popY: 196,
     introDur: 1.5,
+    prize: { ks: ['gear:bow-3', 'gear:spear-3', 'gear:staff-3'], s: 1.36, spread: 0.32, name: '무기마다 다른 기술', tone: 'red' },
+    get slash() { return K && K.weapon !== 'sword' ? false : 'gold'; },
     hook: ['12초 안에 대장을!', '무기마다 다른 기술'],
     raysAt: [240, 320],
     caption0: '연타! 6번째 공격 = 연속 베기',

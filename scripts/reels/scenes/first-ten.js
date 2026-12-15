@@ -64,6 +64,8 @@ window.RF_SCENE = (() => {
   return {
     id: 'first-ten',
     introDur: 1.5,
+    climaxFx: 'light', show: [180, 446, 226],
+    prize: { k: 'ari:idle', anim: [0, 1, 2, 3, 4, 5], foot: true, name: '용기사 아리', tag: 'SSR', tone: 'purple' },
     hook: ['첫 10연차', '전설 확정'],
     climaxStamp: '전설!!', raysAt: [180, 420], stampY: 268,
     caption0: '10회 소환 단추를 눌러요',
@@ -211,7 +213,7 @@ window.RF_SCENE = (() => {
         beam.addColorStop(0, 'rgba(255,214,90,0)'); beam.addColorStop(0.5, 'rgba(255,240,170,.92)'); beam.addColorStop(1, 'rgba(255,214,90,0)');
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = beam; ctx.fillRect(bx - w, 0, w * 2, 640); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(bx - w * 0.1, 0, w * 0.2, 640); ctx.restore();
         // 용기사 아리 — 크게 쾅 내려앉는다
-        KIT.unit(G, { id: 'ari', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#e4b657' }, G.t);
+        if (!G.showing) KIT.unit(G, { id: 'ari', x: 180, y: 576, s: 3.1 - e * 1.5 + (k >= 1 ? Math.sin(G.t * 3) * 0.02 : 0), alpha: Math.min(1, K.rT / 0.1), mode: 'idle', mt: 0, flash: (1 - k) * 0.9, flashC: '#e4b657' }, G.t);
       }
     },
     debug: () => ({ summoned: K.summoned, opened: K.opened, last: K.last, rub: +K.rub.toFixed(2), ssr: K.ssr, quick: K.quick }),

@@ -60,6 +60,9 @@ window.RF_SCENE = (() => {
     id: 'gear-set',
     canLose: true,
     introDur: 1.5,
+    climaxFx: 'light',
+    prize: { ks: ['gear:set-sword-armor', 'gear:set-sword-helmet', 'gear:set-sword-shoulder'], name: '기사 세트', tag: '5/5', tone: 'blue' },
+    slash: 'blue',
     hook: ['같은 무기끼리', '세트 효과'],
     climaxStamp: '세트 완성!!', stampY: 112, raysAt: [HERO_X, 205], popY: 345,
     caption0: '검이니까 기사 파츠를 칸으로 끌어요',
@@ -104,7 +107,7 @@ window.RF_SCENE = (() => {
         if (f > 0.3 && !K.f1) { K.f1 = true; KIT.attack(K.hero, 0.3); G.speed(0.5); G.sfx('bolt'); }
         if (K.f1 && !K.f2) K.dash = Math.min(1, (f - 0.3) / 0.08);
         if (f > 0.38 && !K.f2) {
-          K.f2 = true; K.hp = 0; K.line = 0.4; G.impact(3.4, BOSS_X, FOOT - 70); G.flash('#fff', 0.28); G.sfx('win');
+          K.f2 = true; K.hp = 0; K.line = 0.4; G.impact(3.4, BOSS_X, FOOT - 70); G.boom(BOSS_X, FOOT - 70, 5); G.flash('#fff', 0.14); G.sfx('win');
           G.burst(BOSS_X, FOOT - 70, '#e4b657', 80, 420); G.burst(BOSS_X, FOOT - 70, '#ff8a1f', 60, 340); G.burst(BOSS_X, FOOT - 70, '#fff', 40, 280); G.coins(BOSS_X, FOOT - 70, 34); G.coinRain(1.6); G.vignette('#e4b657', 0.7);
           [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(BOSS_X, FOOT - 70, i === 1 ? '#e4b657' : '#fff', 190 + i * 80, 0.5)));
           G.zoom(1.42, BOSS_X - 50, 200, 0.5);

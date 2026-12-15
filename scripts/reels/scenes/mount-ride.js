@@ -86,8 +86,10 @@ window.RF_SCENE = (() => {
     id: 'mount-ride',
     canLose: true,
     introDur: 1.5,
+    climaxFx: 'light',
+    prize: { k: 'ride-horse:walk', anim: [0, 1, 2, 3], foot: true, s: 1.08, name: '밤색 말', tag: '탑승', tone: 'gold' },
     hook: ['걷지 말고', '타고 사냥하자'],
-    climaxStamp: '말 타고 돌격!!', raysAt: [150, 380], stampY: 300,
+    climaxStamp: '말 타고 돌격!!', raysAt: [150, 380], stampY: 214,
     caption0: '전장을 눌러 공격해요',
     endLines: ['탈것 15종 · 상점에서 붉은 보석으로', '강화석으로 Lv.10 · 밤색 말 사냥 골드 +5.6%'],
     init() {
@@ -129,7 +131,7 @@ window.RF_SCENE = (() => {
             m.gone = true;
             const gold = Math.round(100 * area().mul * 1.05);
             K.gold += gold; G.sfx('hit'); G.spark(m.x, m.y - 50, '#e4b657'); G.ring(m.x, m.y - 50, '#ff8a1f', 110, 0.3); G.coins(m.x, m.y - 60, 6); G.kick(7, -3);
-            G.float(`+${KIT.fmt(gold)}G`, Math.min(286, m.x) - Math.random() * 44, m.y - 96 - Math.random() * 56, '#e4b657', 25, 0.8);
+            G.float(`+${KIT.fmt(gold)}G`, Math.min(226, m.x) - Math.random() * 44, m.y - 70, '#e4b657', 20, 0.7);
             fling(m, 760 + Math.random() * 300, -640 - Math.random() * 300);
           }
           K.crowd = K.crowd.filter((m) => !m.gone);

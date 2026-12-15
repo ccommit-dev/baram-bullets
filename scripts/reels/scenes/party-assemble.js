@@ -63,6 +63,8 @@ window.RF_SCENE = (() => {
     id: 'party-assemble',
     canLose: true,
     introDur: 1.5,
+    prize: { k: 'flame-wyvern-clean:idle', anim: [0, 1, 2, 3], foot: true, name: '불꽃 와이번', tag: '격파', tone: 'red' },
+    slash: false,
     hook: ['혼자서는 못 이긴다', '약점에 맞는 동료!'],
     raysAt: [230, 340],
     caption0: '약점과 같은 속성 동료를 눌러요',
@@ -93,14 +95,14 @@ window.RF_SCENE = (() => {
         K.hero.x += ((K.boomed ? 150 : b.x - 126) - K.hero.x) * Math.min(1, dt * 7);
         if (f > 0.3 && !K.struck) { K.struck = true; KIT.attack(K.hero, 0.3); for (const u of K.units) KIT.attack(u, 0.3); G.sfx('hit'); }
         if (f > 0.36 && !K.boomed) {
-          K.boomed = true; K.units.forEach((u, i) => { u.tx = [56, 118, 184, 246][i]; u.y = [430, 452, 430, 452][i]; }); G.impact(3.4, cx, cy); G.flash('#fff', 0.3); G.sfx('bolt'); G.sfx('win'); G.vignette('#f97316', 0.8); G.coins(cx, cy, 40); G.coinRain(1.8);
+          K.boomed = true; K.units.forEach((u, i) => { u.tx = [56, 118, 184, 246][i]; u.y = [430, 452, 430, 452][i]; }); G.impact(3.4, cx, cy); G.flash('#ffd9a0', 0.16); G.sfx('bolt'); G.sfx('win'); G.vignette('#f97316', 0.8); G.coins(cx, cy, 40); G.coinRain(1.8);
           for (const c of ['#e4b657', '#f97316', '#ef4444', '#fff']) G.burst(cx, cy, c, 50, 440);
           [0, 0.1, 0.22].forEach((d, i) => G.after(d, () => G.ring(cx, cy, i === 1 ? '#f97316' : '#fff', 200 + i * 90, 0.55)));
           G.zoom(1.4, cx - 50, cy, 0.5);
           G.stamp(`${KIT.fmt(HP * 10)}!`, '#ff8a1f', 262, 1.5); G.stamp('불꽃 와이번 처치!!', '#e4b657', 344, 1.7);
           G.pop('약점 공략', '불꽃 와이번 처치!', `약점 명중 ${K.weakHits}번 · 같은 속성 ×1.6`, 'gold', 2.5); G.caption('약점이 뜨면 같은 속성 동료를 불러요');
         }
-        if (K.boomed) { K.boomT = (K.boomT || 0) + dt; b.alpha = Math.max(0, 1 - K.boomT / 0.32); b.flash = 1; }
+        if (K.boomed) { K.boomT = (K.boomT || 0) + dt; b.alpha = Math.max(0, 1 - K.boomT / 0.32); b.flash = 0.45; }
         return;
       }
       if (G.over || G.phase !== 'play') return;

@@ -31,6 +31,8 @@ window.RF_SCENE = (() => {
     id: 'dam-skill',
     canLose: true,
     introDur: 1.5,
+    prize: { k: 'skill:meteor', name: '스킬 무기 · 운석', tone: 'red' },
+    slash: false,
     hook: ['화살 한 줄로는', '못 막는다'],
     climaxStamp: '초원 수비!!', raysAt: [180, 200],
     caption0: '끌어서 주인공을 옮겨요',

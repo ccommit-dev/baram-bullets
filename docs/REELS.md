@@ -3,13 +3,21 @@
 초원전사키우기 유도 광고용 15~25초 플레이어블 16편. 2026-11-05 "플레이어블이 아닌 릴스 수정 · 최신 콘텐츠 반영 · 실제 콘텐츠와 다른 것 수정" 기준으로 만들었고, 2026-12-14 그림 · 화면 · 문구를 초원전사키우기로 바꿨다.
 
 - 소스: `scripts/reels/scenes/<id>.js`, 공용 `engine.js` · `kit.js`, 피드 `feed.html`
-- 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs` (결과 `art-gen/out/reels/site/`)
+- 만들기: `node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs && node scripts/reels/covers.mjs` (결과 `art-gen/out/reels/site/`. 표지 `<id>/cover.webp` 는 시작 화면을 찍은 그림이라 장면을 고치면 다시 찍는다)
 - 검사: `node scripts/reels/verify-reels.mjs [폴더] [--only id,id]`, `node scripts/reels/verify-feed.mjs`
 - 그림: 초원전사키우기 그림만, 게임과 같은 그림을 쓴다(2026-12-14). 게임 팩에 초원 그림이 있는 자리(동료 · 펫 · 탈것 · 유물 · 세트 파츠 · 무기 등급 아이콘 · 용린 견갑 · 성문 방어 1장 대장)는 HEAD 의 팩 파일을 그대로 읽는다(`prep-art` 의 `gameFile` · `gameSheet` · 동료 시트). 나머지는 `ALLOW` 목록(말가이 시트 · `public/mongol-px` · 참고 시트 · 탑뷰 지도 · `vendor/nanobanana/hunter`)과 `STEPPE_IDS`(main 이 초원 그림으로 바꾼 팩 id) 안에서만 읽고, 밖을 읽으면 멈춘다. 그림마다 읽은 ref 는 `art-gen/out/reels/sources.txt` 에 남는다
   - 주인공: `public/mongol-px` 의 `malgai-combat-v2`(대기 · 걷기 · 베기), 말 탄 모습은 `malgai-horse-v2`. 게임 탑뷰 사냥터와 같은 시트다. 성문 방어 두 편(dam-hold · dam-skill)은 화살을 쏘니 활을 장착했을 때의 `malgai-bow-v1` 을 쓴다
   - 동료 · 몬스터 · 대장 · 펫 · 탈것 · 유물 · 장비 · 화살 · 스킬 · 성문 배경 · 북 무대: retro 팩(`public/skinpacks/retro/manifest.json`)의 칸을 그대로 자른다. 팩이 거울로 구운 대장 넷과 왼쪽을 보는 탈것은 되돌려 그린다
   - 사냥터 배경 다섯: `public/mongol-px/area1-steppe` ~ `area5-tengri` 의 `backdrop.png`. 로고는 `mongol-px/icons/app-icon.png`
 - 화면: 남색 판(#182645 · #1b294c)과 금빛(#e4b657), 게임 `src/ui/mongolButtons.css` 와 같은 색. 끝 화면 단추는 `https://ccommit-dev.github.io/baram-bullets/game/`
+
+## 보이는 방식 (2026-12-15)
+
+- 시작 화면은 그 편에서 얻는 것을 크게 보여 준다. 장면이 `prize` 로 그림 · 이름 · 꼬리표 · 색을 알려 주고, 끝 화면은 같은 그림을 금 액자에 담는다. 진 판은 액자를 흐리게 그린다
+- 금화 · 반짝이 · 손가락 · 소리 단추 · 액자는 `pixel-ui.mjs` 가 도트로 굽는다. 숫자는 게임 숫자 글꼴이고, 글꼴에 없는 `×` `G` `%` 같은 글자만 같은 결로 그려 넣었다. 폭발은 게임 `boom-anim.png` 그대로다
+- 몬스터가 맞는 칸은 대기 칸에 색만 얹는다. 팩의 피격 칸은 몸이 통째로 하얘서 연타하면 흰 덩어리로 보였다
+- 절정은 두 가지다. 대장이 터지는 편은 불폭발, 얻는 편은 `climaxFx: 'light'`(반짝이)다. `show: [x, y, 크기]` 를 주면 얻은 그림을 맨 앞에 띄운다. 빛살 위에 얹을 숫자는 `drawTop` 에 그린다
+- 큰 글자 · 빛살 · 화면 어둠은 한 번 구워 쓴다(`bigText` · `baked`). 매 프레임 새로 칠하면 첫 화면이 3fps 까지 떨어졌다
 
 ## 플레이어블 기준
 

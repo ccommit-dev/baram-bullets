@@ -82,6 +82,7 @@ window.RF_SCENE = (() => {
     canLose: true,
     popY: 200,
     introDur: 1.5,
+    prize: { k: 'abyss-titan:idle', anim: [0, 1, 2, 3], foot: true, name: '대장 사다리 15칸', tag: '격파', tone: 'blue' },
     hook: ['더 높은 대장 잡으면', '영구 강화'],
     climaxStamp: '영구 강화!!', raysAt: [200, 330],
     caption0: '대장을 직접 눌러 공격!',

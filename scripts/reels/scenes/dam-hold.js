@@ -52,6 +52,8 @@ window.RF_SCENE = (() => {
     id: 'dam-hold',
     canLose: true,
     introDur: 1.5,
+    prize: { k: 'moss-golem-clean:idle', anim: [0, 1, 2, 3], foot: true, name: '대장 · 호박 기사', tag: '격파', tone: 'green' },
+    slash: false,
     hook: ['성문이 뚫리기 직전', '막아라!'],
     climaxStamp: '성문 사수!!', raysAt: [180, 220],
     caption0: '끌어서 주인공을 옮겨요 · 활은 자동',
