@@ -111,6 +111,8 @@ const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, que
 const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
 /** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
 let rideSide: "left" | "right" = "right";
+/** 이번 프레임 주인공 그림 키(px, 발에서 머리까지) — 명패 앵커를 머리 위에 둔다(2026-12-15: 96px 말가이 시트인데 54 로 재 명패가 얼굴 위에 떴다) */
+let heroTall = 54;
 let referenceSheet: HTMLImageElement | null = null;
 function fieldReference(): HTMLImageElement | null {
   if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
@@ -462,7 +464,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
   drawCtl(g, S, P.warn);
   // 그림자 · 몸 · 큰 지형지물(y 순)
-  type Ent = { y: number; draw: () => void; shadow?: () => void };
+  type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
   if (WI) for (const p of props) {
     if (p.flat || !inView(p.x, p.y, 200)) continue;
@@ -501,7 +503,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   for (const m of S.mons) {
     const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
-    m.rad = (e.cw * D) * 0.36;
+    m.rad = (e.cw * D) * 0.36; m.top = e.ch * D;
     ents.push({
       y: m.y,
       shadow: () => pixShadow(g, m.x, m.y, (e.cw * D) / 54),
@@ -535,10 +537,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
           // 밀림 — 세기(hitP)만큼 멀리 · 길게. 맞은 자리에서 잠깐 버틴(¼) 뒤 돌아온다. 대장은 반만
           const hp = m.hitP ?? 0.45, hk = (t - m.hitT) / (0.12 + 0.12 * hp), kb = (4 + 11 * hp) * (m.boss ? 0.5 : 1);
           if (hk >= 0 && hk < 1) { const s2 = hk < 0.25 ? 1 : Math.pow(1 - (hk - 0.25) / 0.75, 2); ox -= ux * s2 * kb; oy -= uy * s2 * kb * 0.7; sx += s2 * (0.12 + 0.14 * hp); sy -= s2 * (0.1 + 0.12 * hp); }
-        } else { sx += k * 0.45; sy -= k * 0.65; }
+        }
+        // 들어오기(2026-12-15 리포트: 스폰 연출이 없어 이미 서 있었다) — 0.3초(대장 0.6) 동안 위에서 떨어지듯 내려오며 짙어지고 닿을 때 살짝 눌린다
+        const bk = m.born != null ? (t - m.born) / (m.boss ? 0.6 : 0.3) : 1;
+        if (bk < 0) return;
+        if (bk < 1) { oy -= (1 - bk) * (1 - bk) * (m.boss ? 60 : 22); if (bk > 0.75) { const q = (bk - 0.75) / 0.25; sx += Math.sin(Math.PI * q) * 0.12; sy -= Math.sin(Math.PI * q) * 0.12; } }
+        // 쓰러짐(2026-12-15 리포트 10번: 쓰러지지 않고 사라졌다) — 주인공 반대쪽으로 발을 축 삼아 넘어진 뒤(앞 55%) 흐려진다
+        const fall = k > 0 ? (ux > 0 ? -1 : 1) * 1.35 * Math.pow(Math.min(1, k / 0.55), 0.6) : 0;
         g.save();
-        if (k > 0) g.globalAlpha = Math.max(0, 1 - k * k);
-        g.translate(m.x + ox, m.y + oy); g.scale(sx, sy); g.translate(-m.x, -m.y);
+        if (k > 0) g.globalAlpha = Math.max(0, k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45);
+        else if (bk < 1) g.globalAlpha = Math.max(0, Math.min(1, bk * 1.6));
+        g.translate(m.x + ox, m.y + oy); if (fall) g.rotate(fall); g.scale(sx, sy); g.translate(-m.x, -m.y);
         const body = () => drawCell(g, im, e, col, row, m.x, m.y, D, flip);
         body();
         // 흰 실루엣 번쩍임(맞음 · 쓰러짐) · 붉은 기운(공격 예고)
@@ -662,7 +671,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   허리 아래는 잘라 내고(뒤쪽 망토는 비스듬히 조금 더) 앞다리만 안장 옆에 남긴다. 검 + 밤색 말은 따로 그린 말 탄 시트(malgai-horse-v2)를 쓴다
   const mountSrc = P.activeMount && MOUNT_ANCHORS[P.activeMount] ? mountStripUrl(P.activeMount) : undefined;
   const mountIm = mountSrc ? generatedImage(mountSrc) : null;
-  const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : rideSide);
+  const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : Hh.face ?? rideSide);
+  /** 옆모습 시트를 왼쪽으로 뒤집나 — 위 · 아래로 갈 때도 마지막으로 본 옆쪽(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
+  const faceL = (d: Dir) => sideOf(d) === "left";
   /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
   const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
     const A = MOUNT_ANCHORS[P.activeMount!], fr = Hh.moving ? Math.floor(Hh.ph) % 4 : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
@@ -695,7 +706,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   const ridingMalgai = !!combatHero && !horseHero && !!mountIm;
   if (mongolHero || combatHero) ents.push({
-    y: Hh.y + 0.5,
+    y: Hh.y + 0.5, hero: true,
     shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
       const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
@@ -714,7 +725,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const col = atk ? atkCol4(atkK) : casting ? 1 : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
-        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (d === "left") g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        heroTall = riding || mounted ? 120 : size * 0.9;
+        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
         if (riding) {
           // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
@@ -739,13 +751,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const SKILL_COLS = [0, 2, 3, 3];
       const col = row === 4 ? SKILL_COLS[Math.min(3, Math.floor((atk ? atkK : mo.cast) * 4))] : atk ? Math.min(row === 2 ? 2 : 3, atkCol4(atkK)) : Hh.moving ? (dir === "up" ? 2 : dir === "down" ? 0 : 1) : Math.floor(t * 5) % 4;
       if (!mongolHero) return;
-      const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (dir === "left") g.scale(-1, 1); g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72); g.restore(); };
+      heroTall = 68;
+      const body = () => { g.save(); g.translate(Hh.x + mo.dx, Hh.y + mo.dy); if (faceL(dir)) g.scale(-1, 1); g.drawImage(mongolHero, col * 64, row * 64, 64, 64, -36, -72, 72, 72); g.restore(); };
       body(); heroGlow(mo, body);
     },
   });
   const c3e = mongolHero || combatHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
-    y: Hh.y + 0.5,
+    y: Hh.y + 0.5, hero: true,
     shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
     draw: () => {
       const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
@@ -766,6 +779,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const bx = Hh.x + mo.dx, by = Hh.y + mo.dy;
       const hx = bx - (c3e.cw * D3) / 2 + hp[0] * D3, hy = by - foot * D3 + hp[1] * D3;
       const wk = P.weaponKind ?? "sword", own = c3e.weapons?.[wk], wd = own ? D3 : DOT;
+      heroTall = riding ? 120 : (foot - c3e.zones.head[0]) * D3 + 4;
       if (riding) {
         // 엉덩이 = 허리띠 바로 아래(발 줄 위 15칸) · 손에 든 무기는 자르지 않는다
         const side = dir === "left" ? "left" : "right", u = ((foot - c3e.zones.head[0]) * D3) / 62;
@@ -792,10 +806,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const heroE = mongolHero || combatHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
   const heroIm = heroE ? tdImage(heroE.file) : null;
   if (heroE) ents.push({
-    y: Hh.y + 0.5,
+    y: Hh.y + 0.5, hero: true,
     shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
     draw: () => {
       if (!heroIm) return;
+      heroTall = 54;
       const sheet = dressedHero(heroIm, heroE, P.heroKey, P.gear ?? {});
       const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       const wk = P.weaponKind ?? "sword";
@@ -810,6 +825,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.save(); g.strokeStyle = "rgba(255,211,77,.85)"; g.lineWidth = 2; g.setLineDash([5, 4]);
   g.beginPath(); g.ellipse(Math.round(Hh.x), Math.round(Hh.y - 1), 22, 8, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   for (const e of ents) e.draw();
+  // 무리 뒤에 묻힌 주인공(2026-12-15 리포트 13번) — 앞(아래)에 선 몬스터 그림이 주인공 몸을 덮으면 주인공을 옅게 한 번 더 그려 실루엣이 비치게
+  {
+    const he = ents.find((e) => e.hero);
+    const hidden = he && S.mons.some((m) => m.dead === null && m.y > Hh.y + 2 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14);
+    if (he && hidden) { g.save(); g.globalAlpha = 0.42; he.draw(); g.restore(); }
+  }
   // 도트 이펙트 · 탄(덮어 그림)
   if (WI) {
     const A = HX?.fxa;   // 나노바나나 시안 검기 · 폭발 · 장막 · 마법구가 같은 이름을 덮는다(nb-hunter.mjs)
@@ -1094,13 +1115,22 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;
-      const tall = c3Ref.current?.[P.heroKey] ? 80 : 54;   // 3판 몸은 32칸 × 2 — 명패를 머리 위로
-      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${Math.round((H.x - cx) * zoom - 27)}px, ${Math.round((H.y - cy - tall) * zoom)}px, 0)`;
+      const hx = Math.round((H.x - cx) * zoom), hy = Math.round((H.y - cy - heroTall) * zoom);
+      if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${hx - 27}px, ${hy}px, 0)`;
+      let near = false;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
-        if (tg && e) { const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D; targetAnchor.current.style.cssText = `transform:translate3d(${Math.round((tg.x - cx - w / 2) * zoom)}px,${Math.round((tg.y - cy - h + D * 2) * zoom)}px,0);width:${w * zoom}px;height:${h * zoom}px;opacity:1`; }
+        if (tg && e) {
+          const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D;
+          // 대장 같은 큰 몸은 맵 위쪽에 서면 이름표가 위 HUD(스테이지 줄 · 체력 막대) 뒤로 숨었다 — 놀이 칸 위 끝 아래로 붙든다
+          const ty = Math.max(Math.round(S.view.y0 * zoom) + 18, Math.round((tg.y - cy - h + D * 2) * zoom)), tx = Math.round((tg.x - cx) * zoom);
+          targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tx - (w * zoom) / 2)}px,${ty}px,0);width:${w * zoom}px;height:${h * zoom}px;opacity:1`;
+          // 주인공 명패와 대상 이름표가 겹치면(붙어 싸울 때) 명패를 접는다 — 이름표 둘이 포개져 읽히지 않았다(2026-12-15 리포트 5번)
+          near = Math.abs(tx - hx) < 84 && Math.abs(ty - hy) < 30;
+        }
         else targetAnchor.current.style.opacity = "0";
       }
+      if (heroAnchor.current && (heroAnchor.current.dataset.near === "1") !== near) heroAnchor.current.dataset.near = near ? "1" : "0";
       const left = autoLeft(S);
       const mt = S.manual ? (left > 0 ? `수동 ${Math.ceil(left)}` : "수동") : "자동";   // 손 떼면 남은 초(5초 뒤 자동)
       if (mt !== modeTxt && modeRef.current) { modeTxt = mt; modeRef.current.textContent = mt; modeRef.current.parentElement!.dataset.mode = S.manual ? "manual" : "auto"; }

@@ -669,6 +669,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 온보딩(§8) 개방 연출 — 방금 열린 단계 번호 */
   // 개방 연출 — 2026-12-08: 해금 사다리 칸이 열릴 때만(예전 온보딩 단계 배너는 사다리와 어긋나 "대장간 개방"을 14층보다 먼저 띄웠다)
   const [unlockBanner, setUnlockBanner] = useState<{ title: string; desc: string } | null>(null);
+  /** 해금 띠가 떠 있는 동안(이 시각까지) 보상 팝업은 줄에서 기다린다 — 같은 자리에 "새 몬스터 발견"과 "성문 방어 열림"이 포개졌다(2026-12-15 리포트 6번) */
+  const unlockUntilRef = useRef(0);
   /** 동료 탭 역할 필터 (점검표 #4) */
   const [allyFilter, setAllyFilter] = useState<"all" | "melee" | "ranged" | "tank" | "healer">("all");
   const [allyPage, setAllyPage] = useState(0);   // 보유 동료 쪽(6장씩)
@@ -697,6 +699,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [climbOpen, setClimbOpen] = useState(false);
   /** 전환 띠 글자 — 특수 대결이 시작될 때 · 끝날 때 "STAGE CLEAR" 대신 */
   const [specialBanner, setSpecialBanner] = useState<string | null>(null);
+  /** 층을 실제로 넘긴 처치인가 — 위에서 보기는 무리가 맵에 남아 싸우는 중이라, 한 마리 잡을 때마다 STAGE CLEAR 띠를 띄우면 전투 중에 "깼다"가 겹쳐 보였다(2026-12-15 애니메이션 리포트 6번) */
+  const [realClear, setRealClear] = useState(false);
   /** 콘텐츠 선택 카드 "최고점수" — 비트 기록은 비트 저장소에 있어 팝업을 열 때 읽는다 */
   const [beatBestScore, setBeatBestScore] = useState(0);
   const onboardHintShownRef = useRef(false);
@@ -1159,6 +1163,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     specialRef.current = special;
     setSpecialFight(special);
     if (!special) setSpecialBanner(null);
+    setRealClear(false);
     chestRef.current = isChest;
     hpRef.current = mhp;
     bossLeftRef.current = fightSec;
@@ -1522,7 +1527,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 보상 팝업은 줄을 세운다 — 환영 선물 위로 첫 처치 발견이 바로 덮어 쓰던 것(2026-10-22). 밀리면 오래된 발견부터 버린다
   const pumpRewardPop = () => {
     // 10연 결과 윗줄 카드 3장을 가렸다 — 뽑기 연출이 닫힌 뒤에 차례로 띄운다
-    if (gachaOpenRef.current || bossPickOpenRef.current) { rewardBusyRef.current = true; setRewardPop(null); window.setTimeout(pumpRewardPop, 300); return; }
+    if (gachaOpenRef.current || bossPickOpenRef.current || Date.now() < unlockUntilRef.current) { rewardBusyRef.current = true; setRewardPop(null); window.setTimeout(pumpRewardPop, 300); return; }
     const next = rewardQueueRef.current.shift();
     if (!next) { rewardBusyRef.current = false; setRewardPop(null); return; }
     rewardBusyRef.current = true;
@@ -2163,7 +2168,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       );
       // 돈 들어오는 연출 (2026-12-09, ui/coinFly.ts) — 몬스터 발밑에 동전이 흩어졌다가 지갑 금화로 들어간다. 저사양이면 반만
       {
-        const art = fieldRef.current?.querySelector(".titans-monster .titan-monster-art")?.getBoundingClientRect();
+        // 위에서 보기는 옛 배우(.titans-monster)가 자리만 지킨 채 숨어 있다 — 동전은 캔버스에서 쓰러지는 몬스터 자리(대상 앵커)에서 튄다(2026-12-15 리포트 10번)
+        const art = (fieldRef.current?.querySelector(".td-target-anchor") ?? fieldRef.current?.querySelector(".titans-monster .titan-monster-art"))?.getBoundingClientRect();
         const wallet = document.querySelector(".titans-wallet .titans-gold > :first-child");
         if (art && goldGain > 0) {
           const n = wasBoss ? 12 : 4;
@@ -2315,6 +2321,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           return;
         }
 
+        setRealClear(true);
         flash(`STAGE ${s.stage} CLEAR! +${formatGold(goldGain)}G`);
         // 첫 5분 대본(§8) — 첫 보스 클리어 직후 방치 개념을 1회 안내
         if (characterRef.current.onboardingStep < 4 && !onboardHintShownRef.current) {
@@ -4287,6 +4294,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   useEffect(() => () => setHuntBgm("field"), []);
   const monsterRanged = kind === "dragon" || (boss && (faceArea.id === "volcano" || faceArea.id === "abyss"));
   const label = face?.name ?? monsterLabel(kind, chesterson, faceStage);
+  // 대장 등장 알림(위에서 보기, 2026-12-15 리포트 9번) — 대장이 맵 위쪽에 말없이 서 있기만 했다. 대장 무리마다 한 번, 위쪽 띠에 이름과 함께
+  const bossStampSeqRef = useRef(-1);
+  useEffect(() => {
+    if (!topView || !boss || battlePhase !== "combat" || bossStampSeqRef.current === pack.seq) return;
+    bossStampSeqRef.current = pack.seq;
+    showHuntStamp("대장 등장!", label, "record");
+  }, [topView, boss, battlePhase, pack.seq]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 편성(§2) — 출전 동료만 DPS·필드 렌더에 반영한다
   const partySlots = partySlotCount(character.towerBestFloor, character.partyCap);
   const synergy = useMemo(() => partySynergies(fieldedParty(character.partyIds, stageCeilingFor(character.pioneeredArea), character.claimedRewards)), [character.partyIds, character.pioneeredArea, character.claimedRewards]);
@@ -4380,6 +4394,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (c) => ({ ...c, ladderSeen: ladderCount(Math.max(c.titanBestStage, huntBest)) })).then(setCharacter);
     if (opened.length) {
       sfxSlotUnlock();
+      unlockUntilRef.current = Date.now() + 3200;
       setUnlockBanner({ title: `${opened.map((s) => s.name).join(" · ")} 열림`, desc: `얻는 것: ${opened[opened.length - 1].gives}` });
       window.setTimeout(() => setUnlockBanner(null), 3200);
     }
@@ -5021,7 +5036,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           );
         })}
 
-        {(battlePhase === "stage-clear" || battlePhase === "stage-exit") && (
+        {(battlePhase === "stage-clear" || battlePhase === "stage-exit") && (!topView || realClear || specialBanner) && (
           <div className="titans-clear-banner">{specialBanner ?? "STAGE CLEAR"}</div>
         )}
         {(battlePhase === "stage-clear" || battlePhase === "stage-exit" || battlePhase === "stage-enter") && (
@@ -6732,7 +6747,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         />
       )}
       {toast && <div className="titans-toast">{toast}</div>}
-      {rewardPop && !gachaSummoning && !gachaReveal && (
+      {rewardPop && !gachaSummoning && !gachaReveal && !unlockBanner && (
         <div key={rewardPop.key} className={`reward-pop tone-${rewardPop.tone}`} role="status">
           {rewardPop.icon && <img className="reward-pop-icon" src={assetUrl(rewardPop.icon)} alt="" aria-hidden="true" />}
           <small>{rewardPop.kicker}</small>

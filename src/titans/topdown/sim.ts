@@ -44,6 +44,8 @@ export type Mon = {
   stk?: number; ghost?: number; side?: number;
   /** 피격(2026-12-15, 사용자: "몬스터 피격 애니메이션 이펙트 추가") — 맞은 세기 0~1(평타 0.45 · 치명 0.75 · 스킬 1) · 주인공에게 덤빈 시각(그림만) */
   hitP?: number; atkT?: number;
+  /** 그림 키(px, 발에서 머리까지 — TopdownField 가 시트 크기로 채운다) · 나타난 시각(초, 들어오는 그림) */
+  top?: number; born?: number;
 };
 /** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
 export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
@@ -55,7 +57,9 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
   /** 맞은 쪽(때린 몬스터 → 주인공, 단위) · 대장에게 맞았나 */
   hurtFrom?: { x: number; y: number }; hurtBig?: boolean;
   /** 몸 날리기(돌진 스킬 · 순간이동) — 이 시간 동안 from → to 로 옮긴다. 평소 이동은 쉰다 */
-  warp?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number } };
+  warp?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number }
+  /** 마지막으로 본 옆쪽 — 위 · 아래로 갈 때 옆모습 그림을 이쪽으로 그린다(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
+  face?: "left" | "right" };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
@@ -170,7 +174,7 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
   if (boss) {
     // 대장은 위쪽 가장자리에서 걸어 내려온다 — 큰 사건: 번개 · 흔들림 · 잠깐 멈춤
     const x = clamp(S.hero.x, r.x0 + w * 0.25, r.x1 - w * 0.25);
-    S.mons.push({ id: S.nid++, key: keys[0], x, y: r.y0 + 6, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc });
+    S.mons.push({ id: S.nid++, key: keys[0], x, y: r.y0 + 6, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc, born: S.t });
     S.marks.push({ x, y: r.y0 - 8, side: 0, t0: S.t });
     lightning(S, [{ x, y: r.y0 - 80 }, { x, y: r.y0 + 20 }], "255,120,120");
     juice(S, { shake: 12, flash: ["255,90,90", 0.35], freeze: 0.18 });
@@ -184,7 +188,7 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
     // 가장자리 바로 안쪽 — 처음 프레임부터 보이게(만남이 1~3초라 밖에서 걸어 들어오면 다 오기 전에 끝난다)
     const x = side === 1 ? r.x1 - 4 : side === 3 ? r.x0 + 4 : r.x0 + w * u;
     const y = side === 0 ? r.y0 + 4 : side === 2 ? r.y1 - 2 : r.y0 + h * u;
-    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 58 + S.rnd() * 26, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc });
+    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 58 + S.rnd() * 26, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03 });
     if (i < 8) S.marks.push({ x: side === 1 ? r.x1 + 10 : side === 3 ? r.x0 - 10 : x, y: side === 0 ? r.y0 - 10 : side === 2 ? r.y1 + 10 : y, side, t0: S.t + i * 0.03 });
   }
 }
@@ -317,8 +321,9 @@ export function heroAttack(S: Sim): number {
     if (w === "bow") shoot(S, { x: sx, y: sy }, mm, "arrow", 39, 640, { f: "cut-leaf", w: 54, dur: 0.22, kind: "px" });
     else if (w === "staff") shoot(S, { x: sx, y: sy }, mm, "orb", 36, 420, { f: "ring", w: 58, dur: 0.26, kind: "px" });
     else {
-      const reach = w === "spear" ? 0.75 : 0.55;
-      addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + (mm.x - sx) * reach, y: sy + (mm.y - 22 - sy) * reach, w: w === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : 0) });
+      // 베기 띠는 칼 끝에(2026-12-15 리포트 3번) — 예전엔 대상까지 거리의 55%(창 75%) 자리라, 대상이 멀면 주인공과 떨어진 허공에 띠만 남았다. 주인공 앞 한 뼘까지만
+      const reach = Math.min(Math.hypot(mm.x - sx, mm.y - 22 - sy) * (w === "spear" ? 0.75 : 0.55), w === "spear" ? 52 : 38), ca = Math.cos(ang), sa = Math.sin(ang);
+      addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + ca * reach, y: sy + sa * reach, w: w === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : 0) });
       juice(S, { shake: 2 });
     }
   });
@@ -329,7 +334,9 @@ export type HitIn = { text: string; amount: number; crit: boolean; big: boolean;
 /** 맞은 숫자 · 번쩍임 — 평타는 같은 몬스터에서 0.6초 안이면 숫자 하나에 더한다(게임의 합산 숫자와 같은 규칙) */
 export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const m = target(S);
-  const x = m ? m.x : S.hero.x, y = m ? m.y - (m.boss ? 86 : 54) : S.hero.y - 90;
+  // 숫자는 맞은 몸 머리 위, 맞은 빛은 몸에(2026-12-15 리포트 4번) — 예전엔 발에서 54px(대장 86) 고정이라 큰 대장은 몸 한가운데, 무리 숫자는 무리 가운데 허공에 떴다
+  const headY = (o: Mon) => o.y - (o.top ?? (o.boss ? 150 : 56)) - 4;
+  const x = m ? m.x : S.hero.x, y = m ? headY(m) : S.hero.y - 90, body = m ? m.y - (m.top ?? 56) * 0.45 : y + 30;
   if (m) {
     // 피격 몸짓 세기 — 그리는 쪽이 밀림 · 멈칫 · 흰 번쩍임 크기로 쓴다. 맞는 쪽(주인공 반대)으로 파편이 튄다(2026-12-15)
     m.hitT = S.t; m.hitP = h.skill || h.big ? 1 : h.crit ? 0.75 : h.ally ? 0.3 : 0.45;
@@ -339,15 +346,17 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   }
   if (h.skill || h.big) {
     const c = h.skill ? cluster(S) ?? (m ? { x: m.x, y: m.y, n: 1 } : null) : null;
-    const px = c ? c.x : x, py = c ? c.y - 12 : y + 30;
+    const px = c ? c.x : x, py = c ? c.y - 12 : body;
+    // 스킬 숫자는 무리 가운데에 가장 가까운 몸 위에
+    const cm = c ? alive(S).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? m : m;
     // 스킬 명중 그림은 순서표(cast)가 이미 그렸다 — 여기서는 빛 번짐 한 겹 + 숫자
     addFx(S, { f: h.skill ? `burst-${h.el}` : "impact-crit", x: px, y: py, w: h.skill ? 120 : 84, dur: 0.42, kind: "glow" });
     if (h.skill) S.rings.push({ x: px, y: py + 14, t0: S.t, rgb: EL_RGB[h.el] ?? "255,230,160", big: true });
     juice(S, h.skill ? { shake: 6, punch: 0.05, freeze: 0.05 } : { shake: 4, punch: 0.04, freeze: 0.04 });
     if (!h.skill) burst(S, px, py, "255,200,90", 8, 200);
-    S.nums.push({ x: c ? c.x : x, y: (c ? c.y - 70 : y) - 10, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label, tag: h.tag ?? (h.crit && !h.skill ? "critical" : undefined) });
+    S.nums.push({ x: cm ? cm.x : x, y: (cm ? headY(cm) : y) - 6, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: cm?.id ?? null, total: h.amount, label: h.label, tag: h.tag ?? (h.crit && !h.skill ? "critical" : undefined) });
   } else {
-    if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: y + 28 + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
+    if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: body + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
     if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
     const cur = S.nums.find((n) => n.mon === (m?.id ?? null) && (n.kind === "n" || n.kind === "s") && S.t - n.t0 < 0.6);
     if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; }
@@ -542,6 +551,8 @@ export function step(S: Sim, dtReal: number) {
   // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다
   const casting = H.castT !== undefined && t - H.castT < (H.castDur ?? 0.42);
   if (!H.moving && t - H.atkT > ATK_DUR && !casting) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
+  // 옆쪽 — 옆으로 움직이면 그쪽, 서 있으면 대상 쪽, 공격 중이면 친 쪽(그림이 위 · 아래 칸이 없는 옆모습 시트라 이걸로 뒤집는다)
+  { const m = target(S), cx = casting && H.castDir ? H.castDir.x * 100 : 0, ax = t - H.atkT < ATK_DUR && m ? m.x - H.x : 0, fx = Math.abs(cx) > 20 ? cx : Math.abs(ax) > 6 ? ax : Math.abs(vx) > 6 ? vx : !H.moving && m ? m.x - H.x : 0; if (Math.abs(fx) > 6) H.face = fx < 0 ? "left" : "right"; }
   // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;

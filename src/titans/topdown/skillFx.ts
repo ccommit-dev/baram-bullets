@@ -9,7 +9,10 @@ import { AIM_HALF, AIM_LEN, DASH_LEN, type Grade } from "./skillControl";
 
 type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
-const aim = (S: Sim): P => { const c = cluster(S) ?? target(S); return c ? { x: c.x, y: c.y - 14 } : { x: S.hero.x, y: S.hero.y - 120 }; };
+// 조준 = 무리 가운데에 가장 가까운 몸(2026-12-15 리포트 3번) — 무리 평균 좌표는 몬스터 사이 빈 땅일 때가 많아 스킬이 허공에 터졌다
+const aim = (S: Sim): P => { const c = cluster(S) ?? target(S); if (!c) return { x: S.hero.x, y: S.hero.y - 120 }; const m = nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? c; return { x: m.x, y: m.y - 14 }; };
+/** 주인공에서 p 쪽으로 최대 reach 만큼 — 칼을 휘두르는 그림은 칼 끝에 */
+const fromHero = (S: Sim, p: P, reach: number): P => { const x0 = S.hero.x, y0 = S.hero.y - 30, d = Math.hypot(p.x - x0, p.y - y0) || 1, k = Math.min(1, reach / d); return { x: x0 + (p.x - x0) * k, y: y0 + (p.y - y0) * k }; };
 const spots = (S: Sim, n: number): P[] => { const ms = nearest(S, n); return ms.length ? ms.map((m) => ({ x: m.x, y: m.y - 14 })) : [aim(S)]; };
 const unit = (x: number, y: number): P => { const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; };
 /** 시전 방향 — 조준이 있으면 그쪽, 없으면 무리(가운데) 쪽 */
@@ -47,7 +50,7 @@ function bump(S: Sim, p: P, r: number, rgb: string, hitP = 0.9) {
 const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
     const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
-    later(S, 0.08, () => { const p = aim(S); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 150, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
+    later(S, 0.08, () => { const p = aim(S), b = fromHero(S, p, 70); addFx(S, { f: "big-blade", x: b.x, y: b.y, w: 150, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
   },
   pierce: (S, o) => {   // 통나무 관통 — 뒤로 젖혔다 쿠나이 세 발을 조준한 줄로(완벽: 금빛 네 번째 + 꿰뚫는 빛줄기)
     const d = dirTo(S, o); pose(S, "throw", 0.32, d, o.el); sigil(S, o.el, false);
