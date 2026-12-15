@@ -11,6 +11,7 @@
 // DOM 없이 돌아서 노드에서 그대로 검사할 수 있다.
 
 import { blockedAt, pushOut, type Block } from "./bgObstacles.ts";
+import { clear, flowFrom, openNear, pathDist, pushOutWater, towardGoal, towardHero, walkable, type Walk } from "./walkGrid.ts";
 
 export type Dir = "down" | "up" | "left" | "right";
 export const DIR_INDEX: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
@@ -51,8 +52,8 @@ export type Mon = {
   rad?: number;
   /** 이번 틱에 걸었나 — 걷기 칸 · 숨쉬기 그림을 가른다 */
   mv?: boolean;
-  /** 장애물에 막혀 못 간 시간(초) · 이 시각까지는 장애물을 지나간다 — 주인공과 장애물 양쪽에 갇혀 교전이 안 되는 일을 끊는다 */
-  stk?: number; ghost?: number; side?: number;
+  /** 장애물에 부딪혀 돌던 쪽 · 이 시각까지는 길 거리 지도를 따라 돌아간다(걷기 칸) */
+  side?: number; pathT?: number;
   /** 피격(2026-12-15, 사용자: "몬스터 피격 애니메이션 이펙트 추가") — 맞은 세기 0~1(평타 0.45 · 치명 0.75 · 스킬 1) · 주인공에게 덤빈 시각(그림만) */
   hitP?: number; atkT?: number;
   /** 그림 키(px, 발에서 머리까지 — TopdownField 가 시트 크기로 채운다) · 나타난 시각(초, 들어오는 그림) */
@@ -120,6 +121,8 @@ export type Sim = {
   blocks: Block[];
   /** 움직이려는데 못 움직인 시간(초) — 돌아다니다 장애물 틈에 끼면 다른 자리로 */
   stuck: number;
+  /** 걷기 칸(물 · 장애물 · 다리 · 길 거리) — 그리는 쪽이 bg 지도를 깔 때 setWalk 로 채운다. null 이면 예전처럼 곧장 걷는다 */
+  walk: Walk | null;
   rnd: () => number;
 };
 
@@ -139,7 +142,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), mons: [],
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, rnd,
   };
   snapCam(S);
   return S;
@@ -175,6 +178,30 @@ function snapCam(S: Sim) { S.cam = camGoal(S, { x: 0, y: 0 }); }
 
 const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 
+/** 걷기 칸을 깐다(2026-12-14) — 물 · 막힌 칸에 선 주인공 · 몬스터는 가장 가까운 걸을 칸으로 옮기고 길 거리를 잰다 */
+export function setWalk(S: Sim, W: Walk | null) {
+  S.walk = W;
+  if (!W) return;
+  for (const p of [S.hero, ...S.mons]) if (!walkable(W, p.x, p.y)) { const q = openNear(W, p.x, p.y); if (q) { p.x = q.x; p.y = q.y; } }
+  flowFrom(W, S.hero.x, S.hero.y, S.t, true);
+  S.roam = { x: S.hero.x, y: S.hero.y };
+}
+/** 몬스터가 들어올 자리 — 물이 아니고, 길로 돌아가는 거리가 곧은 거리의 1.6배(+120) 안인 곳. 아니면 보이는 칸에서 다시 고르고, 끝내 없으면 주인공 곁 */
+function spawnSpot(S: Sim, x: number, y: number, r: Rect): { x: number; y: number } {
+  const W = S.walk;
+  if (!W) return { x, y };
+  const H = S.hero, ok = (px: number, py: number) => walkable(W, px, py) && pathDist(W, px, py) <= Math.hypot(px - H.x, py - H.y) * 1.6 + 120;
+  if (ok(x, y)) return { x, y };
+  for (let k = 0; k < 24; k += 1) {
+    const edge = k < 16, side = Math.floor(S.rnd() * 4), u = 0.1 + S.rnd() * 0.8, w = r.x1 - r.x0, h = r.y1 - r.y0;
+    const px = edge ? (side === 1 ? r.x1 - 6 : side === 3 ? r.x0 + 6 : r.x0 + w * u) : r.x0 + w * (0.1 + S.rnd() * 0.8);
+    const py = edge ? (side === 0 ? r.y0 + 6 : side === 2 ? r.y1 - 4 : r.y0 + h * u) : r.y0 + h * (0.1 + S.rnd() * 0.8);
+    if (ok(px, py)) return { x: px, y: py };
+  }
+  const a = S.rnd() * Math.PI * 2;
+  return openNear(W, H.x + Math.cos(a) * 90, H.y + Math.sin(a) * 60, 20) ?? { x: H.x, y: H.y };
+}
+
 /** 새 만남 — 무리를 카메라가 비추는 칸의 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
 export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean) {
   S.enc += 1;
@@ -188,21 +215,24 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
   if (boss) {
     // 대장은 위쪽 가장자리에서 걸어 내려온다 — 큰 사건: 번개 · 흔들림 · 잠깐 멈춤
-    const x = clamp(S.hero.x, r.x0 + w * 0.25, r.x1 - w * 0.25);
-    S.mons.push({ id: S.nid++, key: keys[0], x, y: r.y0 + 6, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc, born: S.t });
+    if (S.walk) flowFrom(S.walk, S.hero.x, S.hero.y, S.t, true);
+    const at = spawnSpot(S, clamp(S.hero.x, r.x0 + w * 0.25, r.x1 - w * 0.25), r.y0 + 6, r), x = at.x;
+    S.mons.push({ id: S.nid++, key: keys[0], x, y: at.y, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc, born: S.t });
     S.marks.push({ x, y: r.y0 - 8, side: 0, t0: S.t });
     lightning(S, [{ x, y: r.y0 - 80 }, { x, y: r.y0 + 20 }], "255,120,120");
     juice(S, { shake: 12, flash: ["255,90,90", 0.35], freeze: 0.18 });
     return;
   }
+  if (S.walk) flowFrom(S.walk, S.hero.x, S.hero.y, S.t, true);
   const side0 = Math.floor(S.rnd() * 4);
   // 2026-12-14: 남은 무리만으로 칸이 차면 앞 몬스터 종이 하나도 없어, 이름표(앞 몬스터 이름)가 다른 종(토끼에 "외눈 픽셀잎") 위에 떴다 — 앞 종은 꼭 하나 들인다
   const needed = Math.max(alive(S).some((m) => m.key === keys[0]) ? 0 : 1, n - alive(S).length);
   for (let i = 0; i < needed; i += 1) {
     const side = (side0 + i) % 4, u = 0.12 + S.rnd() * 0.76;
     // 가장자리 바로 안쪽 — 처음 프레임부터 보이게(만남이 1~3초라 밖에서 걸어 들어오면 다 오기 전에 끝난다)
-    const x = side === 1 ? r.x1 - 4 : side === 3 ? r.x0 + 4 : r.x0 + w * u;
-    const y = side === 0 ? r.y0 + 4 : side === 2 ? r.y1 - 2 : r.y0 + h * u;
+    // 2026-12-14: 강 · 허공 위나 강 건너 먼 곳에 나오지 않게 — 걸을 칸이고 길로 너무 돌지 않는 자리(spawnSpot)
+    const at = spawnSpot(S, side === 1 ? r.x1 - 4 : side === 3 ? r.x0 + 4 : r.x0 + w * u, side === 0 ? r.y0 + 4 : side === 2 ? r.y1 - 2 : r.y0 + h * u, r);
+    const x = at.x, y = at.y;
     S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 58 + S.rnd() * 26, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03 });
     if (i < 8) S.marks.push({ x: side === 1 ? r.x1 + 10 : side === 3 ? r.x0 - 10 : x, y: side === 0 ? r.y0 - 10 : side === 2 ? r.y1 + 10 : y, side, t0: S.t + i * 0.03 });
   }
@@ -272,7 +302,10 @@ export function target(S: Sim): Mon | null {
   let best: Mon | null = null, bd = Infinity;
   for (const m of S.mons) {
     if (m.dead !== null) continue;
-    const d = Math.hypot(m.x - S.hero.x, m.y - S.hero.y) - (m.boss ? 1e6 : 0) + (S.lead && m.key !== S.lead ? 1e4 : 0) - (m.id === S.lockId && S.t < S.lockUntil ? 1e8 : 0);
+    // 강 건너 몬스터는 다리로 돌아가는 길 거리로 — 곧은 거리만 보면 건너편을 골라 강가에서 맴돈다
+    let base = Math.hypot(m.x - S.hero.x, m.y - S.hero.y);
+    if (S.walk) { const pd = pathDist(S.walk, m.x, m.y); base = isFinite(pd) ? Math.max(base, pd) : base + 3000; }
+    const d = base - (m.boss ? 1e6 : 0) + (S.lead && m.key !== S.lead ? 1e4 : 0) - (m.id === S.lockId && S.t < S.lockUntil ? 1e8 : 0);
     if (d < bd) { bd = d; best = m; }
   }
   return best;
@@ -282,7 +315,8 @@ export function canHeroAutoAttack(S: Sim): boolean {
   const m = target(S);
   if (!m) return false;
   if (S.weapon === "bow" || S.weapon === "staff") return true;
-  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? 88 : 46 + (m.rad ?? 20));
+  // 근접은 물 건너로 치지 않는다(2026-12-14) — 강가에서 건너편을 베면 막힌 것처럼 안 보인다
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? 88 : 46 + (m.rad ?? 20)) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
 }
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
@@ -471,13 +505,19 @@ export function inLaneMons(S: Sim, dir: { x: number; y: number }, len: number, h
     return along >= -8 && along <= len && Math.abs(dx * dir.y - dy * dir.x) <= half + (m.rad ?? 20) * 0.5;
   }).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y));
 }
-/** 몸 날리기 — dur 초 동안 (tx, ty) 로(장애물 · 맵 밖이면 그 앞에서 멈춘다) */
+/** 주인공이 설 수 있는 자리인가 — 장애물 발도 물 칸도 아닌 곳 */
+const heroFree = (S: Sim, x: number, y: number) => !blockedAt(S.blocks, x, y, 3) && (!S.walk || clear(S.walk, x, y, x, y, true));
+/** 몸 날리기 — dur 초 동안 (tx, ty) 로. 돌진(0.12초 이상)은 물 · 장애물 앞에서 멈추고, 순간이동은 건너가되 설 수 있는 자리에만 내린다 */
 export function warpHero(S: Sim, tx: number, ty: number, dur: number) {
   const H = S.hero, r = S.rect;
-  let x = clamp(tx, r.x0 + 12, r.x1 - 12), y = clamp(ty, r.y0 + 40, r.y1 - 6);
-  if (blockedAt(S.blocks, x, y, HERO_FOOT)) { for (let k = 0.9; k > 0; k -= 0.1) { const qx = H.x + (x - H.x) * k, qy = H.y + (y - H.y) * k; if (!blockedAt(S.blocks, qx, qy, HERO_FOOT)) { x = qx; y = qy; break; } } }
-  H.warp = { fx: H.x, fy: H.y, tx: x, ty: y, t0: S.t, dur };
+  const x = clamp(tx, r.x0 + 12, r.x1 - 12), y = clamp(ty, r.y0 + 40, r.y1 - 6), n = Math.max(1, Math.ceil(Math.hypot(x - H.x, y - H.y) / 4));
+  let k = 0;
+  if (dur >= 0.12) { while (k < n && heroFree(S, H.x + ((x - H.x) * (k + 1)) / n, H.y + ((y - H.y) * (k + 1)) / n)) k += 1; }
+  else { k = n; while (k > 0 && !heroFree(S, H.x + ((x - H.x) * k) / n, H.y + ((y - H.y) * k) / n)) k -= 1; }
+  H.warp = { fx: H.x, fy: H.y, tx: H.x + ((x - H.x) * k) / n, ty: H.y + ((y - H.y) * k) / n, t0: S.t, dur };
 }
+/** 한 발 내딛기(장화 파츠) — 설 수 있는 자리일 때만 */
+export function stepHero(S: Sim, dx: number, dy: number) { const H = S.hero; if (heroFree(S, H.x + dx, H.y + dy)) { H.x += dx; H.y += dy; } }
 
 export const EL_RGB: Record<string, string> = { fire: "255,150,70", water: "120,200,255", earth: "240,190,90", wind: "120,240,200", light: "255,240,150", blade: "255,240,200", shadow: "190,140,255", ice: "170,230,255", poison: "170,240,110" };
 
@@ -506,20 +546,32 @@ export function autoLeft(S: Sim): number { return S.manual && !(S.stick?.active)
 const HERO_FOOT = 10;
 
 /** 장애물 발에서 밀어내고, 곧장 들이받았으면 옆으로 돌아 걷게 한다(길 찾기 없이 — 둥근 발이라 돌다 보면 빠져나간다) */
+/** 물가에서 띄우는 발 반지름 — 다리(너비 24px)를 큰 몬스터도 건너게 몸집과 따로 둔다 */
+const WATER_FOOT = 6;
 function slide(S: Sim, p: { x: number; y: number; side?: number }, vx: number, vy: number, dt: number, rad: number, x0: number, x1: number, y0: number, y1: number) {
-  if (!S.blocks.length) return;
-  const lim = { x0, x1, y0, y1 };
-  const n = pushOut(S.blocks, p, rad, lim);
+  if (!S.blocks.length && !S.walk) return;
+  const lim = { x0, x1, y0, y1 }, nx = p.x, ny = p.y, ox = nx - vx * dt, oy = ny - vy * dt;
+  // 장애물 발(타원 · 네모) 다음 물 칸(2026-12-14) — 둘 다 민다
+  const nb = S.blocks.length ? pushOut(S.blocks, p, rad, lim) : null, nw = S.walk ? pushOutWater(S.walk, p, Math.min(rad, WATER_FOOT)) : null;
+  const n = nb ?? nw;
   if (!n) return;
-  const sp = Math.hypot(vx, vy);
-  if (sp > 1 && (vx * n.nx + vy * n.ny) / sp < -0.3) {
+  const sp = Math.hypot(vx, vy), byHand = S.manual && p === S.hero;
+  // 스틱으로 밀 때는 옆으로 돌리지 않는다 — 강둑에 대고 위로 밀면 손과 달리 옆으로 흘렀다(비스듬히 밀면 민 만큼은 저절로 미끄러진다)
+  if (!byHand && sp > 1 && (vx * n.nx + vy * n.ny) / sp < -0.3) {
     // 정면으로 들이받으면(옆 성분이 거의 없으면) 지난번에 돌던 쪽을 그대로 — 좌우를 오가며 떨지 않게
     const tx = -n.ny, ty = n.nx, dot = vx * tx + vy * ty, sg = Math.abs(dot) > sp * 0.15 ? Math.sign(dot) : (p.side ?? 1);
     p.side = sg;
     p.x = clamp(p.x + tx * sg * sp * dt * 0.9, x0, x1); p.y = clamp(p.y + ty * sg * sp * dt * 0.9, y0, y1);
-    pushOut(S.blocks, p, rad, lim);
+    if (S.blocks.length) pushOut(S.blocks, p, rad, lim);
+    if (S.walk) pushOutWater(S.walk, p, Math.min(rad, WATER_FOOT));
   }
   p.x = clamp(p.x, x0, x1); p.y = clamp(p.y, y0, y1);
+  // 겹친 장애물(벼랑 · 건물 줄) 안쪽에서 밀리면 반대편 끝까지 100px 넘게 건너뛴다 — 한 걸음보다 멀리 밀렸거나 바위가 물로 밀어 넣었으면 가로만 · 세로만 · 제자리 순으로
+  const W = S.walk;
+  if (W && (Math.hypot(p.x - ox, p.y - oy) > Math.hypot(vx, vy) * dt * 2 + 8 || !clear(W, p.x, p.y, p.x, p.y, true))) {
+    const free = (x: number, y: number) => clear(W, x, y, x, y, true) && !blockedAt(S.blocks, x, y);
+    if (free(nx, oy)) { p.x = nx; p.y = oy; } else if (free(ox, ny)) { p.x = ox; p.y = ny; } else if (free(ox, oy)) { p.x = ox; p.y = oy; }
+  }
 }
 
 /** 돌아다닐 다음 자리 — 장애물 발 안은 피한다 */
@@ -528,7 +580,7 @@ function roamPoint(S: Sim): { x: number; y: number } {
   let q = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
   for (let k = 0; k < 10; k += 1) {
     q = { x: r.x0 + 60 + S.rnd() * (r.x1 - r.x0 - 120), y: r.y0 + 80 + S.rnd() * (r.y1 - r.y0 - 140) };
-    if (!blockedAt(S.blocks, q.x, q.y, 24)) break;
+    if (S.walk ? walkable(S.walk, q.x, q.y) && isFinite(pathDist(S.walk, q.x, q.y)) : !blockedAt(S.blocks, q.x, q.y, 24)) break;
   }
   return q;
 }
@@ -548,18 +600,24 @@ export function step(S: Sim, dtReal: number) {
   if (S.manual && !(S.stick?.active) && S.wall - S.lastTouch > AUTO_RETURN_MS / 1000) S.manual = false;
   // 늦춘 연출
   if (S.queue.length) { const due = S.queue.filter((q) => q.at <= t); S.queue = S.queue.filter((q) => q.at > t); for (const q of due) q.run(); }
-  // 주인공 이동
-  let vx = 0, vy = 0;
+  // 주인공 이동 — 길 거리 지도는 주인공 칸이 바뀌면 다시 잰다(몬스터 · 주인공이 강 · 장애물을 돌아간다)
+  if (S.walk) flowFrom(S.walk, H.x, H.y, t);
+  let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
   if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
     const m = target(S);
     if (m) {
-      const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy);
+      // 곧게 안 보이면(강 · 바위 너머) 길을 따라 다음 자리로 — 멈출 거리는 곧게 보일 때만
+      const seen = !S.walk || clear(S.walk, H.x, H.y, m.x, m.y);
+      if (S.walk) S.walk.far = !seen && pathDist(S.walk, m.x, m.y) > 1000;
+      const wp = seen ? null : towardGoal(S.walk!, H.x, H.y, m.x, m.y);
+      const gx = wp ? wp.x : m.x, gy = wp ? wp.y : m.y; onPath = !!wp;
+      const dx = gx - H.x, dy = gy - H.y, d = Math.hypot(dx, dy);
       const melee = S.weapon === "sword" || S.weapon === "spear";
-      const stop = melee ? (m.boss ? 78 : 36 + (m.rad ?? 20)) : 110;
-      if (d > stop) {
-        const speed = (melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
+      const stop = wp ? 0 : melee ? (m.boss ? 78 : 36 + (m.rad ?? 20)) : 110;
+      if (d > stop && d > 0.5) {
+        const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
         vx = (dx / d) * cappedSpeed; vy = (dy / d) * cappedSpeed;
       }
@@ -568,6 +626,7 @@ export function step(S: Sim, dtReal: number) {
       // 무리가 없으면 넓은 맵을 돌아다닌다 — 닿으면 다음 자리
       let dx = S.roam.x - H.x, dy = S.roam.y - H.y, d = Math.hypot(dx, dy);
       if (d < 12 || S.stuck > 1) { S.roam = roamPoint(S); S.stuck = 0; dx = S.roam.x - H.x; dy = S.roam.y - H.y; d = Math.hypot(dx, dy) || 1; }
+      if (S.walk && !clear(S.walk, H.x, H.y, S.roam.x, S.roam.y)) { const wp = towardGoal(S.walk, H.x, H.y, S.roam.x, S.roam.y); if (wp) { onPath = true; dx = wp.x - H.x; dy = wp.y - H.y; d = Math.hypot(dx, dy) || 1; } }
       vx = (dx / d) * ROAM_SP; vy = (dy / d) * ROAM_SP;
     }
   }
@@ -580,7 +639,7 @@ export function step(S: Sim, dtReal: number) {
     if (k >= 1) H.warp = undefined;
   } else {
     H.x = clamp(H.x + vx * dt, r.x0 + 12, r.x1 - 12); H.y = clamp(H.y + vy * dt, r.y0 + 40, r.y1 - 6);
-    slide(S, H, vx, vy, dt, HERO_FOOT, r.x0 + 12, r.x1 - 12, r.y0 + 40, r.y1 - 6);
+    slide(S, H, vx, vy, dt, onPath ? 4 : HERO_FOOT, r.x0 + 12, r.x1 - 12, r.y0 + 40, r.y1 - 6);
   }
   // 장애물 틈에 끼어 제자리면 — 돌아다니기는 다른 자리로(위 roam), 걷는 그림은 멈춘다
   const want = Math.hypot(vx, vy) * dt, got = Math.hypot(H.x - hx0, H.y - hy0), pinned = want > 0.5 && got < want * 0.25;
@@ -632,15 +691,19 @@ export function step(S: Sim, dtReal: number) {
     let mx = 0, my = 0;
     // 맞은 직후엔 잠깐 멈칫한다(세게 맞을수록 길게, 0.05~0.12초) — 맞고도 그대로 걸어오면 맞은 게 안 읽혔다(2026-12-15)
     const stun = t - m.hitT < 0.05 + 0.07 * (m.hitP ?? 0.45);
-    if (d > stop && !stun) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
+    // 곧게 안 보이면 길 거리 지도를 내려가 강은 다리로, 바위는 돌아서 온다(2026-12-14)
+    if (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y)) m.pathT = t + 0.5; // 모서리를 스칠 때 곧장/돌기가 번갈아 바뀌지 않게 잠깐 이어 간다
+    const wp = S.walk && (m.pathT ?? -9) > t ? towardHero(S.walk, m.x, m.y) : null;
+    if (stun) { /* 멈칫 */ }
+    else if (wp) { const ex = wp.x - m.x, ey = wp.y - m.y, l = Math.hypot(ex, ey) || 1; mx = (ex / l) * m.sp; my = (ey / l) * m.sp; }
+    else if (d > stop) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
     for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = ((m.rad ?? 20) + (o.rad ?? 20)) * 0.85; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
     { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey * (ey > 0 ? 1.33 : 1)), hr = 32 + mr; if (e < hr && e > 0) { mx += (ex / e) * (hr - e) * 4; my += (ey / e) * (hr - e) * 4; } }
-    const mx0 = m.x, my0 = m.y;
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
-    if (!(m.ghost && m.ghost > t)) slide(S, m, mx, my, dt, Math.min(16, mr * 0.5), r.x0 - 6, r.x1 + 6, r.y0, r.y1 + 4);
-    { const mw = Math.hypot(mx, my) * dt, mg = Math.hypot(m.x - mx0, m.y - my0); m.stk = d > stop && mw > 0.3 && mg < mw * 0.3 ? (m.stk ?? 0) + dt : 0; if (m.stk > 0.8) { m.ghost = t + 1.5; m.stk = 0; } }
+    // 2026-12-14: 막히면 1.5초 장애물을 뚫고 지나가던 것(ghost)을 뺐다 — 사용자 "몬스터도 못가는게 맞는거같은데". 길은 위 길 거리 지도가 찾는다
+    slide(S, m, mx, my, dt, wp ? 4 : Math.min(16, mr * 0.5), r.x0 - 6, r.x1 + 6, r.y0, r.y1 + 4);
     // 2026-12-14: 고리에 서 있을 때도 걷기 칸이 돌아 제자리걸음으로 보였다 — 움직일 때만 칸을 넘기고, 선 몬스터는 그림 쪽에서 숨 쉰다
-    m.mv = Math.hypot(mx, my) > 12; m.dir = dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
+    m.mv = Math.hypot(mx, my) > 12; m.dir = wp && m.mv ? dirOf(mx, my) : dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
   }
   // 알갱이
   for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.2, dt); }

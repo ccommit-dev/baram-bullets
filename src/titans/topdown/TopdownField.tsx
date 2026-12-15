@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setView, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -29,6 +29,21 @@ import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
 import { placeBlocks, tilingFor } from "./bgObstacles";
+import { buildWalk, type Bridge, type WaterMask } from "./walkGrid";
+import waterMasks from "./waterMasks.json";
+
+/** 다리(2026-12-14) — 걷기 칸(walkGrid)이 강으로 끊긴 땅을 잇는 자리. 판자를 가로로 깔고 양쪽에 밧줄 난간 · 끝 말뚝 */
+function drawBridge(g: CanvasRenderingContext2D, b: Bridge) {
+  const len = Math.hypot(b.x1 - b.x0, b.y1 - b.y0), w = 22;
+  g.save();
+  g.translate(b.x0, b.y0); g.rotate(Math.atan2(b.y1 - b.y0, b.x1 - b.x0));
+  g.fillStyle = "rgba(20,30,40,.28)"; g.fillRect(2, -w / 2 + 4, len, w);
+  g.fillStyle = "#3a2414"; g.fillRect(0, -w / 2 - 1, len, w + 2);
+  for (let x = 1, k = 0; x < len - 1; x += 5, k += 1) { g.fillStyle = k % 3 === 1 ? "#a8743f" : k % 3 === 2 ? "#8c5d31" : "#9b6837"; g.fillRect(x, -w / 2, Math.min(4, len - 1 - x), w); g.fillStyle = "rgba(255,230,180,.25)"; g.fillRect(x, -w / 2, Math.min(4, len - 1 - x), 1); }
+  g.fillStyle = "#5c3a1d"; g.fillRect(0, -w / 2 - 3, len, 2); g.fillRect(0, w / 2 + 1, len, 2);
+  g.fillStyle = "#2e1c0e"; for (const x of [0, len - 4]) { g.fillRect(x, -w / 2 - 5, 4, 5); g.fillRect(x, w / 2 + 1, 4, 5); }
+  g.restore();
+}
 import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WeaponArt, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
 
@@ -407,6 +422,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       g.drawImage(bgIm, 0, 0, bgE.w, bgE.h, 0, 0, Math.ceil(tw) + 1, Math.ceil(th) + 1);
       g.restore();
     }
+    for (const b of S.walk?.bridges ?? []) if (inView((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.hypot(b.x1 - b.x0, b.y1 - b.y0))) drawBridge(g, b);
   } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
@@ -1153,7 +1169,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         sceneRef.current = { key: sk, props: hasBg ? [] : scatterProps(area, S.rect) };
         // 지도에 그려진 장애물의 발 — 이동을 막는다(sim). 지도가 없으면(흩뿌린 지형지물만) 막힘 없음
         const bgE = worldRef.current?.bg?.[area];
-        S.blocks = bgE ? placeBlocks(area, S.rect, tilingFor(S.rect, DOT, bgE.w, bgE.h)) : [];
+        const T = bgE ? tilingFor(S.rect, DOT, bgE.w, bgE.h) : null;
+        S.blocks = bgE && T ? placeBlocks(area, S.rect, T) : [];
+        // 물(강 · 허공)과 장애물 발을 칸으로 — 강이 끊은 땅은 다리로 잇고, 주인공 · 몬스터가 길로 돌아간다(2026-12-14)
+        setWalk(S, bgE && T ? buildWalk(area, (waterMasks as Record<string, WaterMask>)[area], S.rect, T, S.blocks) : null);
       }
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, HX: hunterRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
       if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);

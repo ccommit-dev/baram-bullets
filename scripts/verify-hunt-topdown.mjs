@@ -145,6 +145,15 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
+// 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다
+await page.evaluate(() => {
+  const S = window.__topdown, W = S.walk; if (!W) return;
+  for (let cy = 20; cy < W.ny - 20; cy += 2) for (let cx = 20; cx < W.nx - 20; cx += 2) {
+    let free = true;
+    for (let y = cy - 20; y <= cy + 20 && free; y += 1) for (let x = cx - 20; x <= cx + 20; x += 1) if (W.cell[y * W.nx + x]) { free = false; break; }
+    if (free) { S.hero.x = W.x0 + cx * 8; S.hero.y = W.y0 + cy * 8; return; }
+  }
+});
 const box = await canvasBox();
 const sx = box.x + box.w * 0.5, sy = box.y + box.h * 0.62;
 await page.touchscreen.touchStart(sx, sy);

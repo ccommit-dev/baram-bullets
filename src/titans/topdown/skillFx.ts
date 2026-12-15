@@ -3,7 +3,7 @@
 //   시전 원(발밑) → 탄 · 기둥 · 베기 → 명중(흔들림 · 번쩍임 · 배율 튀김 · 히트스톱), 큰 기술에만 번개. 히트스톱은 잡몹 0.03~0.05 · 마무리 0.18~0.25초.
 //   스킬마다 한 줄씩 — 같은 원소라도 모양이 다르게(불: 장작 타 = 베기 + 불꽃, 용암 숨결 = 불꽃 줄기, 유성우 = 떨어지는 바위 + 폭발).
 //   명중 숫자는 TitansGame 이 hit() 로 따로 넣는다(SHOT_TRAVEL_MS 뒤). 여기는 그림만.
-import { EL_RGB, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, nearest, shoot, sparkle, spray, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
+import { EL_RGB, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
 import { tierRank, type Dress, type DressKind, type DressSlot } from "./gearDress";
 import { AIM_HALF, AIM_LEN, DASH_LEN, type Grade } from "./skillControl";
 
@@ -307,7 +307,7 @@ export function gearStrike(S: Sim, dress: Dress): DressSlot | null {
   } else if (slot === "boots") {
     // 돌진 — 몬스터 쪽으로 한 발 내딛고, 뒤에 먼지. 스틱을 쥐고 있으면 발을 빼앗지 않는다(그림만)
     addFx(S, { f: "smoke", x: H.x, y: H.y - 8, w: 60, dur: 0.4, kind: "px" });
-    if (!S.manual) { const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1, step = Math.min(20, Math.max(0, d - 48)); H.x += (dx / d) * step; H.y += (dy / d) * step; }
+    if (!S.manual) { const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1, step = Math.min(20, Math.max(0, d - 48)); stepHero(S, (dx / d) * step, (dy / d) * step); }
     addFx(S, { f: `arc-${tone}`, x: p.x, y: p.y, w: hi ? 110 : 84, dur: 0.3, kind: "px" });
   } else {
     for (const s of [-1, 1]) shoot(S, { x: H.x + s * 18, y: H.y - 44 }, m, "kunai", 36, 700, { f: `cut-${tone}`, w: 56, dur: 0.2, kind: "px" });
