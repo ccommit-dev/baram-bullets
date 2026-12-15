@@ -1,0 +1,231 @@
+{
+ "dot": 2.4,
+ "num": {
+  "gold": {
+   "file": "topdown/hunter/num-gold.png",
+   "h": 20,
+   "glyphs": {
+    "0": [
+     0,
+     14
+    ],
+    "1": [
+     15,
+     9
+    ],
+    "2": [
+     25,
+     14
+    ],
+    "3": [
+     40,
+     14
+    ],
+    "4": [
+     55,
+     14
+    ],
+    "5": [
+     70,
+     14
+    ],
+    "6": [
+     85,
+     13
+    ],
+    "7": [
+     99,
+     13
+    ],
+    "8": [
+     113,
+     14
+    ],
+    "9": [
+     128,
+     13
+    ],
+    ".": [
+     142,
+     6
+    ],
+    ",": [
+     149,
+     6
+    ],
+    "K": [
+     156,
+     13
+    ],
+    "M": [
+     170,
+     15
+    ],
+    "B": [
+     186,
+     13
+    ],
+    "T": [
+     200,
+     13
+    ]
+   }
+  },
+  "silver": {
+   "file": "topdown/hunter/num-silver.png",
+   "h": 20,
+   "glyphs": {
+    "0": [
+     0,
+     14
+    ],
+    "1": [
+     15,
+     10
+    ],
+    "2": [
+     26,
+     13
+    ],
+    "3": [
+     40,
+     14
+    ],
+    "4": [
+     55,
+     14
+    ],
+    "5": [
+     70,
+     14
+    ],
+    "6": [
+     85,
+     13
+    ],
+    "7": [
+     99,
+     13
+    ],
+    "8": [
+     113,
+     14
+    ],
+    "9": [
+     128,
+     13
+    ],
+    ".": [
+     142,
+     6
+    ],
+    ",": [
+     149,
+     6
+    ],
+    "K": [
+     156,
+     13
+    ],
+    "M": [
+     170,
+     15
+    ],
+    "B": [
+     186,
+     13
+    ],
+    "T": [
+     200,
+     13
+    ]
+   }
+  }
+ },
+ "type": {
+  "buff": {
+   "file": "topdown/hunter/type/buff.png",
+   "w": 101,
+   "h": 67
+  },
+  "critical": {
+   "file": "topdown/hunter/type/critical.png",
+   "w": 88,
+   "h": 65
+  },
+  "stun": {
+   "file": "topdown/hunter/type/stun.png",
+   "w": 79,
+   "h": 62
+  }
+ },
+ "fx": {},
+ "status": {
+  "st-burn": {
+   "file": "topdown/hunter/status/st-burn.png",
+   "w": 48,
+   "h": 48
+  },
+  "st-freeze": {
+   "file": "topdown/hunter/status/st-freeze.png",
+   "w": 49,
+   "h": 48
+  }
+ },
+ "fxa": {
+  "curve-blade": {
+   "file": "topdown/hunter/fx/slash-gold-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "curve-light": {
+   "file": "topdown/hunter/fx/slash-gold-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "curve-earth": {
+   "file": "topdown/hunter/fx/slash-gold-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "curve-fire": {
+   "file": "topdown/hunter/fx/slash-red-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "curve-crimson": {
+   "file": "topdown/hunter/fx/slash-red-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "curve-ice": {
+   "file": "topdown/hunter/fx/slash-blue-anim.png",
+   "cw": 67,
+   "ch": 49,
+   "n": 4
+  },
+  "explosion": {
+   "file": "topdown/hunter/fx/boom-anim.png",
+   "cw": 85,
+   "ch": 73,
+   "n": 5
+  },
+  "shield": {
+   "file": "topdown/hunter/fx/barrier-anim.png",
+   "cw": 77,
+   "ch": 66,
+   "n": 5
+  },
+  "orb": {
+   "file": "topdown/hunter/fx/orb-anim.png",
+   "cw": 50,
+   "ch": 70,
+   "n": 1
+  }
+ }
+}
