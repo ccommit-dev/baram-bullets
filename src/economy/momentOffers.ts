@@ -35,7 +35,7 @@ export const MOMENT_OFFERS: Record<MomentOfferKind, MomentOfferDef> = {
 /** 창이 열려 있는(만료 전) 제안 — 상품별 1개 */
 export function activeMomentOffers(progress: CharacterProgress, now: number = Date.now()): Array<{ productId: string } & MomentOfferState> {
   return Object.entries(progress.momentOffers ?? {})
-    .filter(([, s]) => s.until > now && s.kind in MOMENT_OFFERS)
+    .filter(([productId, s]) => s.until > now && s.kind in MOMENT_OFFERS && STORE_PRODUCTS.find((p) => p.id === productId)?.visible !== false)   // 진열하지 않는 상품(동료 제외 중 벽 · 환생 세트)의 열린 창은 숨긴다
     .map(([productId, s]) => ({ productId, ...s, kind: s.kind as MomentOfferKind }))
     .sort((a, b) => b.openedAt - a.openedAt);
 }
@@ -52,6 +52,7 @@ export function openMomentOffer(progress: CharacterProgress, kind: MomentOfferKi
   const def = MOMENT_OFFERS[kind];
   const product = STORE_PRODUCTS.find((p) => p.id === def.productId);
   if (!product) return progress;
+  if (!product.visible) return progress;   // 진열하지 않는 상품은 제안하지 않는다(2026-12-17 동료 콘텐츠 제외 — 벽 · 환생 세트)
   if (product.trigger && packagePurchased(progress, def.productId)) return progress;
   const existing = progress.momentOffers?.[def.productId];
   if (existing && existing.until > now) return progress;

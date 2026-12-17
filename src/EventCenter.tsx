@@ -33,6 +33,7 @@ import { weeklyChallenges, weeklyRewardLabel } from "./events/weekly";
 import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
+import { ALLIES_ON } from "./progression/contentCut";
 
 /**
  * 해금된 슬롯을 전부 장착한 것으로 간주한 맵.
@@ -221,7 +222,7 @@ export function EventCenter({
       return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
     });
     onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp(current, SEASON.xp.rift)));
-    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · EXP +${base.exp.toLocaleString()} · 강화석 +${materials} · 동료 조각 +${base.shards}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
+    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · EXP +${base.exp.toLocaleString()} · 강화석 +${materials}${ALLIES_ON ? ` · 동료 조각 +${base.shards}` : ""}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
   };
   const enterRift = () => {
     riftChainRef.current = riftChainRef.current.then(enterRiftOnce).catch(() => undefined);
@@ -489,10 +490,10 @@ export function EventCenter({
                 <span>강화석</span>
                 <strong>{Math.floor(riftYield.materials * weekdayRift().matMult * (riftEventFor()?.mult ?? 1) * climbRiftMult(climb))}</strong>
               </div>
-              <div>
+              {ALLIES_ON && <div>
                 <span>동료 조각</span>
                 <strong>{Math.round(weekdayRift().shards * (riftEventFor()?.mult ?? 1))}</strong>
-              </div>
+              </div>}
             </div>
             {riftMessage && <p className="shop-toast">{riftMessage}</p>}
             <button
@@ -851,7 +852,7 @@ function DuelOverlay({ duel, progress, onClose }: { duel: { name: string; title:
         <b className="duel-vs">{done ? (duel.win ? "승리" : "패배") : "VS"}</b>
         <div className="duel-side foe"><b>{duel.name}</b><i className="duel-bar foe"><em style={{ width: `${(foeHp / foeMax) * 100}%` }} /></i><span>{Math.floor(duel.opponentRoll).toLocaleString()}</span></div>
       </div>
-      {done && <small className="duel-result">{duel.win ? `주간 보너스 +${duel.bonus.toFixed(2)} · 은화·견갑 조각·동료 조각 획득` : "전투력을 올려 다시 도전하세요 — 장비 강화·동료 성급이 전투력을 올립니다"}</small>}
+      {done && <small className="duel-result">{duel.win ? `주간 보너스 +${duel.bonus.toFixed(2)} · 은화·견갑 조각${ALLIES_ON ? "·동료 조각" : ""} 획득` : ALLIES_ON ? "전투력을 올려 다시 도전하세요 — 장비 강화·동료 성급이 전투력을 올립니다" : "전투력을 올려 다시 도전하세요 — 장비 강화가 전투력을 올립니다"}</small>}
     </div>
   );
 }

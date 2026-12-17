@@ -472,14 +472,17 @@ export * as pay from "${root}/src/payments/store";`);
   })();
   const t0 = 1_800_000_000_000;
   const p0 = prog.normalizeCharacterProgress({ ...base, redGems: 0, attendanceStreak: 3 }); // 유료 게이트 통과
-  const p1 = mo.openMomentOffer(p0, "wall", t0);
-  ok("순간 제안 열기: pack-wall 15분 창 · 보너스 3", p1.momentOffers["pack-wall"]?.kind === "wall" && p1.momentOffers["pack-wall"].until === t0 + 15 * 60000 && mo.momentBonusGems(p1, "pack-wall", t0 + 1000) === 3);
-  ok("순간 제안 중복 열기 무시 · 만료 후 0", mo.openMomentOffer(p1, "wall", t0 + 1000) === p1 && mo.momentBonusGems(p1, "pack-wall", t0 + 16 * 60000) === 0 && mo.activeMomentOffers(p1, t0 + 16 * 60000).length === 0);
-  const bought = mo.pay.applyPurchase(p1, "pack-wall", "tx-1", t0 + 5000);
-  ok("창 안 구매 → 보석 10 + 보너스 3 · 제안 제거", bought.applied && bought.bonus === 3 && bought.progress.redGems === 13 && !bought.progress.momentOffers["pack-wall"]);
-  ok("구매한 트리거 팩은 다시 열리지 않음", mo.openMomentOffer(bought.progress, "wall", t0 + 6000) === bought.progress);
-  const late = mo.pay.applyPurchase(p1, "pack-wall", "tx-2", t0 + 20 * 60000);
-  ok("창 밖 구매 → 보너스 0 (정가 구성)", late.applied && late.bonus === 0 && late.progress.redGems === 10);
+  // 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 중엔 벽 · 환생 세트를 팔지 않는다 — 같은 제안 구조를 보스 실패 제안(모험가 스타터, 보석 8 · 보너스 2)으로 본다
+  const OFFER = cut.ALLIES_ON ? "wall" : "boss-fail", PID = mo.MOMENT_OFFERS[OFFER].productId, BON = mo.MOMENT_OFFERS[OFFER].bonusGems, GEM = cut.ALLIES_ON ? 10 : 8;
+  const p1 = mo.openMomentOffer(p0, OFFER, t0);
+  ok(`순간 제안 열기: ${PID} 15분 창 · 보너스 ${BON}`, p1.momentOffers[PID]?.kind === OFFER && p1.momentOffers[PID].until === t0 + 15 * 60000 && mo.momentBonusGems(p1, PID, t0 + 1000) === BON);
+  ok("순간 제안 중복 열기 무시 · 만료 후 0", mo.openMomentOffer(p1, OFFER, t0 + 1000) === p1 && mo.momentBonusGems(p1, PID, t0 + 16 * 60000) === 0 && mo.activeMomentOffers(p1, t0 + 16 * 60000).length === 0);
+  const bought = mo.pay.applyPurchase(p1, PID, "tx-1", t0 + 5000);
+  ok(`창 안 구매 → 보석 ${GEM} + 보너스 ${BON} · 제안 제거`, bought.applied && bought.bonus === BON && bought.progress.redGems === GEM + BON && !bought.progress.momentOffers[PID]);
+  if (cut.ALLIES_ON) ok("구매한 트리거 팩은 다시 열리지 않음", mo.openMomentOffer(bought.progress, "wall", t0 + 6000) === bought.progress);
+  else ok("동료 제외 중: 벽 · 환생 세트는 진열하지 않고 제안도 열리지 않는다", ["pack-wall", "pack-rebirth"].every((id) => product.STORE_PRODUCTS.find((p) => p.id === id)?.visible === false) && mo.openMomentOffer(p0, "wall", t0) === p0 && mo.openMomentOffer(p0, "rebirth", t0) === p0);
+  const late = mo.pay.applyPurchase(p1, PID, "tx-2", t0 + 20 * 60000);
+  ok("창 밖 구매 → 보너스 0 (정가 구성)", late.applied && late.bonus === 0 && late.progress.redGems === GEM);
   ok("유료 게이트 전(출석<3·Lv<20)엔 제안이 열리지 않음", mo.openMomentOffer(prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }), "wall", t0) === prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }) || Object.keys(mo.openMomentOffer(prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }), "wall", t0).momentOffers).length === 0);
   // retention-3 정산 모달 후원 미리보기: 9h 복귀·캡 8h(버림 1h) → 추가 1h 골드, 후원 중이거나 8h 미만이면 null
   const pv = mo.patronPreview({ patronUntil: 0, attendanceStreak: 3, level: 5 }, 9 * 3600, 3600, 80000, 8 * 3600, t0);
@@ -494,7 +497,7 @@ export * as pay from "${root}/src/payments/store";`);
   ok("주말 보급: 평일 weekday · 토요일 available → 산 뒤 그 주 bought · 다음 주 available · 가속 24h", product.dealState(p0, "weekend-pack", mon) === "weekday" && product.dealState(p0, "weekend-pack", sat) === "available" && (() => { const b = mo.pay.applyPurchase(p0, "weekend-pack", "qa-w1", sat); return b.applied && b.progress.redGems === 30 && b.progress.idleBoostUntil === sat + 24 * 3600000 && product.dealState(b.progress, "weekend-pack", sat + 86400000) === "bought" && product.dealState(b.progress, "weekend-pack", sat + 7 * 86400000) === "available"; })());
   ok("패키지 묶음 6개(광고 제거가 맨 위) · 묶음 id 는 모두 카탈로그에 있다", product.PAID_GROUPS.length === 6 && product.PAID_GROUPS[0].id === "adfree" && product.PAID_GROUPS.every((g) => g.ids.every((id) => product.STORE_PRODUCTS.some((p) => p.id === id))));
   const reb = mo.openMomentOffer(p0, "rebirth", t0);
-  ok("환생 축하 제안: pack-rebirth 30분 창 · 보너스 6 · 구매 시 보석 40+6·코어 10", reb.momentOffers["pack-rebirth"]?.bonusGems === 6 && (() => { const r = mo.pay.applyPurchase(reb, "pack-rebirth", "tx-r", t0 + 1000); return r.applied && r.bonus === 6 && r.progress.redGems === 46 && r.cores === 10; })());
+  if (cut.ALLIES_ON) ok("환생 축하 제안: pack-rebirth 30분 창 · 보너스 6 · 구매 시 보석 40+6·코어 10", reb.momentOffers["pack-rebirth"]?.bonusGems === 6 && (() => { const r = mo.pay.applyPurchase(reb, "pack-rebirth", "tx-r", t0 + 1000); return r.applied && r.bonus === 6 && r.progress.redGems === 46 && r.cores === 10; })());
   // retention-5: 픽업 D-2 제안 — 창은 회전 종료 시각과 정의 창(2일) 중 이른 쪽, 첫 구매 2배 + 보너스 150
   const pk = mo.openMomentOffer(p0, "pickup", t0, t0 + 36 * 3600000);
   ok("픽업 제안: gems-1200 창 = 회전 종료(36h) · 보너스 15", pk.momentOffers["gems-1200"]?.kind === "pickup" && pk.momentOffers["gems-1200"].until === t0 + 36 * 3600000 && pk.momentOffers["gems-1200"].bonusGems === 15);
@@ -1612,7 +1615,8 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const r = chests.openChest(g, () => 0.1, () => null);   // 0.1 → 강화석
   ok("열기: 강화석 +20 · 포인트 90+10=100 → 상자 1 환급(포인트 0) · 연 횟수 1", r.drop?.kind === "materials" && r.progress.enhancementMaterials === 20 && r.progress.chests === 1 && r.bonusChest && r.progress.chestPoints === 0 && r.progress.chestsOpened === 1);
   const r2 = chests.openChest({ ...g, chestPoints: 0 }, () => 0.99, () => "mia");
-  ok("조각 드랍은 고른 동료에게 +3", r2.drop?.kind === "shards" && r2.progress.allyShards.mia === 3);
+  if (!cut.ALLIES_ON) ok("동료 제외 중: 상자에 동료 조각 칸이 없고 강화석 56 · 인장 44(원래 45:35 비율) · 끝 칸은 인장", !chests.CHEST_TABLE.some((d) => d.kind === "shards") && chests.CHEST_TABLE.map((d) => d.percent).join() === "56,44" && r2.drop?.kind === "seals", chests.CHEST_TABLE.map((d) => `${d.label} ${d.percent}`).join(" · "));
+  else ok("조각 드랍은 고른 동료에게 +3", r2.drop?.kind === "shards" && r2.progress.allyShards.mia === 3);
   ok("저장 정규화: chests·chestPoints 기본 0", prog.normalizeCharacterProgress({ ...p0, chests: undefined }).chests === 0);
   const sample = perks.PERKS ?? [];
   const arcaneCards = sample.filter((p) => perks.buildWeight(p, "arcane") === 2), swordCards = sample.filter((p) => perks.buildWeight(p, "swordmaster") === 2), guardCards = sample.filter((p) => perks.buildWeight(p, "guardian") === 2);

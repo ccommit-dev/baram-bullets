@@ -59,6 +59,7 @@ import { weaponHuntLevel } from "./titans/weapons";
 import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
+import { ALLIES_ON } from "./progression/contentCut";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
@@ -74,7 +75,8 @@ type CharacterStatusProps = {
 };
 
 export type CodexSub = "monster" | "ally" | "relic" | "pet";
-const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = [["monster", "몬스터"], ["ally", "동료"], ["relic", "유물"], ["pet", "펫"]];
+// 동료 도감은 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다
+const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = ([["monster", "몬스터"], ["ally", "동료"], ["relic", "유물"], ["pet", "펫"]] as const).filter(([k]) => ALLIES_ON || k !== "ally");
 
 export function CharacterStatus({
   insets,
@@ -91,7 +93,7 @@ export function CharacterStatus({
   const [forge, setForge] = useState<ForgeSave>(() => defaultForgeSave());
   const [mypageTab, setMypageTab] = useState<"character" | "codex" | "badge">(initialCodex ? "codex" : "character");
   // 도감 일원화 (2026-11-03) — 몬스터 · 동료 · 유물 · 펫을 도감 안의 탭으로. 펫은 같은 내용의 위 칸을 없애고 여기로 옮겼다
-  const [codexSub, setCodexSub] = useState<CodexSub>(initialCodex ?? "monster");
+  const [codexSub, setCodexSub] = useState<CodexSub>(initialCodex && (ALLIES_ON || initialCodex !== "ally") ? initialCodex : "monster");
   const [ownFilter, setOwnFilter] = useState<OwnFilter>("all");
   const [titans, setTitans] = useState<TitansSave>(() => defaultTitansSave());
   const [previewFrame, setPreviewFrame] = useState(0);

@@ -1,3 +1,4 @@
+import { ALLIES_ON } from "../progression/contentCut";
 /**
  * 요일 균열 (CRUMBLE_GAP §5) — 차원 균열의 보상이 요일마다 다른 축을 민다.
  *
@@ -25,8 +26,12 @@ const RIFTS: Record<number, WeekdayRift> = {
   6: { name: "각암 균열", desc: "강화석 3배", goldMult: 1, shards: 2, matMult: 3 },
 };
 
+/** 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 조각 균열(화 · 금)은 다음 날과 같은 각암 · 황금 균열로 돈다 */
+const CUT_SWAP: Record<number, number> = { 2: 3, 5: 4 };
+
 export function weekdayRift(day: number = new Date().getDay()): WeekdayRift {
-  return RIFTS[((day % 7) + 7) % 7];
+  const d = ((day % 7) + 7) % 7;
+  return RIFTS[!ALLIES_ON && d in CUT_SWAP ? CUT_SWAP[d] : d];
 }
 
 /* ───────── 기간 한정 이벤트 균열 — 요일 테이블 위의 배율 레이어 ───────── */

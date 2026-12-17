@@ -2103,7 +2103,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             for (let i = 0; i < rw.shards; i += 1) { const t = randomOwnedAlly(saveRef.current.heroes, Math.random, cur.partyIds, cur.allyStars); shards[t] = (shards[t] ?? 0) + 1; }
             return { ...cur, climb, enhancementMaterials: cur.enhancementMaterials + rw.stones, redGems: cur.redGems + rw.gems, allyShards: shards };
           }).then((next) => { setCharacter(next); setRedGems(next.redGems); });
-          later(() => showRewardPop("ladder", "균열 계단", `제 ${floor}단 돌파`, [`강화석 +${rw.stones}`, rw.gems ? `보석 +${rw.gems}` : "", rw.shards ? `동료 조각 +${rw.shards}` : "", floor <= 15 ? "균열 정산 +2%" : ""].filter(Boolean).join(" · "), bestiaryThumb(climbFace(floor).art)), 500);
+          later(() => showRewardPop("ladder", "균열 계단", `제 ${floor}단 돌파`, [`강화석 +${rw.stones}`, rw.gems ? `보석 +${rw.gems}` : "", ALLIES_ON && rw.shards ? `동료 조각 +${rw.shards}` : "", floor <= 15 ? "균열 정산 +2%" : ""].filter(Boolean).join(" · "), bestiaryThumb(climbFace(floor).art)), 500);
         }
         setSpecialBanner(specialWon.kind === "urgent" ? "현상범 처치!" : specialWon.kind === "promotion" ? "승급 성공!" : `제 ${specialWon.floor}단 돌파!`);
         pendingStageRef.current = s.stage;
@@ -6253,7 +6253,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     });
                   }}>{character.chests > 0 ? "열기" : "없음"}</button>
                 </div>
-                <p className="shop-chest-note">상자는 성벽 10층 · 균열 3회 완료 · 동료 10연에서 얻어요. 열 때마다 포인트 {CHEST_POINTS_PER_OPEN}, {CHEST_POINTS_FOR_CHEST}점이면 상자 1개.</p>
+                <p className="shop-chest-note">상자는 성벽 10층 · 균열 3회 완료{ALLIES_ON ? " · 동료 10연" : ""}에서 얻어요. 열 때마다 포인트 {CHEST_POINTS_PER_OPEN}, {CHEST_POINTS_FOR_CHEST}점이면 상자 1개.</p>
               </section>
             )}
             {/* 유물 뽑기 (2026-10-26 보석 → 조각 · 10-27 재화별 · 뽑기 화면) · 3판 2026-10-28 (사용자: "유물도 … 등급을 동료처럼") —
