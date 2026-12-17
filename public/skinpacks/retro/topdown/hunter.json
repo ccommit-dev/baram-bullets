@@ -226,6 +226,48 @@
    "cw": 50,
    "ch": 70,
    "n": 1
+  },
+  "speed-lines": {
+   "file": "topdown/hunter/fx/speed-lines.png",
+   "cw": 73,
+   "ch": 44,
+   "n": 4
+  },
+  "rush-aura": {
+   "file": "topdown/hunter/fx/rush-aura.png",
+   "cw": 66,
+   "ch": 61,
+   "n": 4
+  },
+  "warn-mark": {
+   "file": "topdown/hunter/fx/warn-mark.png",
+   "cw": 75,
+   "ch": 76,
+   "n": 4
+  },
+  "charge-aura": {
+   "file": "topdown/hunter/fx/charge-aura.png",
+   "cw": 65,
+   "ch": 65,
+   "n": 4
+  },
+  "parry-flash": {
+   "file": "topdown/hunter/fx/parry-flash.png",
+   "cw": 74,
+   "ch": 75,
+   "n": 4
+  },
+  "step-dust": {
+   "file": "topdown/hunter/fx/step-dust.png",
+   "cw": 77,
+   "ch": 64,
+   "n": 4
+  },
+  "smoke-poof": {
+   "file": "topdown/hunter/fx/smoke-poof.png",
+   "cw": 155,
+   "ch": 106,
+   "n": 4
   }
  }
 }

@@ -477,6 +477,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.restore();
   // 발밑 이펙트(시전 원 · 먼지)
   if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, HX?.fxa);
+  // 초원 질주 기운 · 모으기 빛 — 몸 뒤에서 도는 고리(나노바나나 3 띠, 2026-12-17 리뷰). 띠가 없으면 drawPx 가 그냥 건너뛴다
+  if (WI && rushing(S)) drawPx(g, WI, "rush-aura", Hh.x, Hh.y - 10, 66, (t * 1.8) % 1, 0, false, HX?.fxa);
+  if (WI && S.ctl?.kind === "charge") drawPx(g, WI, "charge-aura", Hh.x, Hh.y - 30, 74, Math.min(0.999, (S.wall - S.ctl.t0) / 0.9), 0, false, HX?.fxa);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
   const tg = target(S);
   if (tg && P.warn === "prepare") {
@@ -668,6 +671,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     if (Hh.dashing && (Hh.castKind !== "dash" || cast < 0)) lean = Hh.dir === "left" ? -0.14 : Hh.dir === "right" ? 0.14 : 0;
     else if (!Hh.dashing) { const bk = (t - (Hh.brakeT ?? -9)) / 0.14; if (bk >= 0 && bk < 1) lean += (Hh.dir === "left" ? 0.08 : Hh.dir === "right" ? -0.08 : 0) * (1 - bk); }
+    // 손으로 움직이는 동안 가는 쪽으로 살짝 숙인다(질주면 더) — 배경만 흐르던 이동을 몸으로 보인다(2026-12-17 리뷰). 치거나 시전 중엔 그 몸짓이 이긴다
+    if (S.manual && Hh.moving && !Hh.dashing && cast < 0 && !(ak >= 0 && ak < 1)) lean += (Hh.dir === "left" ? -1 : Hh.dir === "right" ? 1 : 0) * (rushing(S) ? 0.11 : 0.06);
     return { dx, dy, sx, sy, lean, cast, alpha, spin, hurt: hk >= 0 && hk < 0.85 };
   };
   /** 팽이 시전 중이면 돌아가는 방향(평타 · 탈것 중엔 쓰지 않는다) */
@@ -910,6 +915,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       // 화살 · 쿠나이 그림은 위를 본다(-y), 구슬은 돌려도 같다
       drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2, false, A);
     }
+    // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
+    if (tg && P.warn === "prepare") drawPx(g, WI, "warn-mark", tg.x + (tg.boss ? 46 : 24), tg.y - (tg.top ?? (tg.boss ? 150 : 56)) + 6, tg.boss ? 44 : 30, (t * 2.4) % 1, 0, false, A);
   }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();

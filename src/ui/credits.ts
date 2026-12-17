@@ -44,6 +44,8 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "나노바나나 (Google Gemini 이미지 모델)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "사냥터 스킬 아이콘 20 · 재화 아이콘 5 · 위에서 보는 사냥터 지역 배경 5 · 사냥터 피해 숫자와 CRITICAL! 같은 전투 글자 그림 · 활 · 지팡이 주인공 — 도트로 줄여 씀" },
   // 2026-12-14 사용자: "캐릭터도 초원전사 관련 칼/창/활/지팡이 관련 캐릭터 리소스" — 캐릭터 열하나와 몬스터 · 대장 그림도 같은 모델로 직접 생성
   { title: "나노바나나 2 (Google Gemini)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "초원 전사 캐릭터 11종(옆 · 위 보기 시트) · 몬스터 · 대장 원화 · 동료 77명(초원 전사 몸에 색 바꿈 · 사용자 시안에서 오린 소년 사수 · 지룡 기사 · 매 · 아기 늑대 · 텡그리 정령 · 텡그리 빛) · 모험 카드 6장 · 일일 퀘스트 · 시즌 패스 아이콘 · 위 보기 주인공 창 · 활 · 지팡이 동작 시트 · 초원 전사 11종 × 무기 4종 위 보기 동작 시트 · 위 보기 탈것 15종 달리기 줄 · 몬스터 · 대장 49종 걷기 4칸 — 도트로 줄여 씀" },
+  // 2026-12-17 손맛 리뷰 — 위에서 보는 사냥터 효과 띠를 같은 계열 새 모델로 직접 생성(원본 scripts/retro/vendor/nanobanana/hunter/fx2)
+  { title: "나노바나나 3 (Google Gemini)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "위에서 보는 사냥터 효과 7종 — 이동 먼지 · 질주 속도선 · 초원 질주 불꽃 고리 · 공격 예고 표 · 모으기 빛 · 받아치기 번쩍임 · 몬스터 쓰러짐 연기, 4칸씩 도트로 줄여 씀" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
   { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },

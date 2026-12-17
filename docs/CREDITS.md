@@ -23,6 +23,7 @@
 | 몬스터 · 대장 원화 (2026-12-14, 나노바나나 2 (Google Gemini)) | `creatures-steppe-3.webp` · `-4.webp` | `scripts/retro/vendor-monsters.mjs` OWN · `own-rebake.mjs` |
 | 모험 카드 6장 `cards/*.webp` (2026-12-14, 나노바나나 2 (Google Gemini)) | `cards-steppe.webp` | `scripts/retro/cards-steppe.mjs` — 2:1 창 · 160 × 80 점 · 48색 |
 | 모험 일일 퀘스트 · 시즌 패스 아이콘 `flat/ui/idle/hub-*.png` (2026-12-14, 나노바나나 2 (Google Gemini)) | `hub-icons-steppe.webp` | 흰 배경 떼고 k-centroid 로 64 칸 |
+| 위에서 보는 사냥터 효과 7종 (2026-12-17, 나노바나나 3 (Google Gemini)) — 이동 먼지 · 질주 속도선 · 초원 질주 불꽃 고리 · 공격 예고 표 · 모으기 빛 · 받아치기 번쩍임 · 몬스터 쓰러짐 연기 (`topdown/hunter/fx/*.png`) | `hunter/fx2/sheet-glow.webp`(검은 바탕) · `sheet-dust.webp`(자홍 바탕) | `scripts/retro/nb-fx2.mjs` — 줄마다 4칸, 1/3 로 줄임 → `nb-hunter.mjs` 가 팩으로 |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 
