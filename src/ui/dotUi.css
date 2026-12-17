@@ -36,6 +36,8 @@ html.skin-ui-dot #root :is(
 }
 /* 원래 테두리가 없던 것 — solid 를 주면 기본 굵기(3px)가 생겨 자리가 밀린다. 굵기 0 이어도 9칸 그림은 안쪽에 그려진다 */
 html.skin-ui-dot #root :is(.inbox-btn, .equip-info, .hub-sheet-title, .hub-sheet-switch, .hub-core-line, .wallet-item, .hud-score, .hud-coins, .hud-hint, .titans-tabs.titans-growth-tabs) { border-width: 0 !important; }
+/* 테두리 그림은 안쪽 6px 에 그려진다 — 안여백 1px 이던 시트 제목(동료 · 캐릭터 …)은 글자 윗부분이 테두리에 덮였다(2026-12-17 자체평가 "글자 잘림") */
+html.skin-ui-dot #root .hub-sheet-title { padding: 7px 12px 5px !important; line-height: 1.15; }
 /* 바탕이 그라데이션인 것만 걷는다(그림이 든 카드는 그대로) */
 html.skin-ui-dot #root :is(.titans-wallet, .titans-bottom-nav, .hub-sheet, .titans-tabs button, .titans-bottom-nav button.on, .hub-sheet-switch button, .equip-sort, .equip-merge-toggle, .equip-forge-link, .quest-panel, .quest-bonus, .quest-buy, .exp-menu-tabs button, .chapter-tab, .action-btn, .battle-toggle, .skill-slot, .skill-dock-auto, .hud-score, .overlay-content, .titans-shop, .titans-tabs.titans-growth-tabs, .hero-marker b, .equip-window, .party-stage, .titans-skill, .header-rebirth-go, .settings-menu) { background-image: none !important; }
 

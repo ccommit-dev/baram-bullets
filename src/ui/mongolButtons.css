@@ -10,6 +10,17 @@ html body #root .titans-growth-tabs > button.on {
   text-shadow: 0 1px 2px #081022 !important;
 }
 html body #root .titans-bottom-nav > button.on span { color: #fff3ce !important; }
+/* 도트 UI 는 고른 탭 바탕이 놋쇠 그림(dotUi.css --dot-gold)이라 위 크림 글자가 1.6:1 로 묻혔다(2026-12-17 자체평가) — 진갈색 글자로 */
+html.skin-ui-dot body #root :is(.titans-bottom-nav, .titans-growth-tabs) > button.on,
+html.skin-ui-dot body #root .titans-bottom-nav > button.on span { color: #2a1606 !important; text-shadow: none !important; }
+/* 놋쇠 판은 테두리 그림이라 늦게 뜨면 진갈색 글자가 남색 위에 놓인다 — 글자 뒤(안쪽 칸)에만 같은 색을 깐다 */
+html.skin-ui-dot body #root :is(.titans-bottom-nav, .titans-growth-tabs) > button.on { background: #f2b632 content-box !important; }
+/* 하단 메뉴 글자 13 → 15px · 베이지(오른쪽 아이콘 줄과 같은 색) · 칸 높이 +10% (2026-12-17 자체평가 "작고 흐리다") */
+html body #root .titans-bottom-nav > button:not(.on) span { color: #f4e3b5 !important; }
+@media (orientation: portrait) {
+  html body #root .titans-bottom-nav > button > span { font-size: 15px !important; font-weight: 700; }
+  html body #root .titans-growth-tabs > button { font-size: clamp(14px, 3.65vw, 15px) !important; }
+}
 html body #root .titans-growth-tabs > button:not(.on):not(.growth-drawer-close) {
   color: #fff !important;
   border-color: transparent !important;

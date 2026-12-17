@@ -42,6 +42,9 @@ body:has(.reward-pop) .titans-layer .battle-alert.goal { visibility: hidden; }
 /* 탭을 가리키는 안내(소환 · 훈련)는 아래 탭 줄을 덮었다(12-09 자체평가 그림 3) — 하늘 빈자리로 올리고 꼬리를 뗀다. 누르면 그 탭으로 간다 */
 .coach-bubble:not(.coach-field) { bottom: auto; top: max(190px, 22%); }
 .coach-bubble:not(.coach-field)::after { display: none; }
+/* 옆 보기는 하늘 아래 끝에 마을 주민이 서 있어 두 줄 말풍선이 머리를 덮었다(2026-12-17 자체평가) — 한 줄로 펴고, 키 큰 폰은 다음 동료 줄 바로 아래로 올린다 */
+.titans-layer:not(:has(> .view-top)) .coach-bubble:not(.coach-field) { width: max-content; max-width: calc(100% - 24px); }
+@media (min-height: 700px) { .titans-layer:not(:has(> .view-top)) .coach-bubble:not(.coach-field) { top: max(176px, 19%); } }
 /* 대장 실패 · 첫 구매 같은 순간 제안 카드는 몇 분 떠 있다 — 자동 사냥 줄 · 전투력 · 다음 목표 줄이 그 위로 엇갈려 그려졌다(12-09). 카드를 맨 위로, 보상 팝업은 카드 아래로 */
 .titans-field .moment-offer { z-index: 24; }
 body:has(.titans-field .moment-offer) .reward-pop { top: calc(30% + env(safe-area-inset-top)); }

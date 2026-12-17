@@ -56,7 +56,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   /* ── 전체 세로 플렉스: 상단 네비 · 전장 · 하단 네비 사이 여백 0px ── */
   .titans-layer:has(> .view-top) {
     --td-head-h: 40px;
-    --td-nav-h: 54px;
+    --td-nav-h: clamp(54px, 7vh, 60px);   /* 54 → 60px(키 큰 폰), 짧은 폰은 그대로 (2026-12-17 자체평가 탭 높이 +10%) */
     padding: env(safe-area-inset-top, 0px) 0 calc(var(--td-nav-h) + env(safe-area-inset-bottom, 0px)) 0 !important;
   }
   .titans-layer:not(.is-management-page):has(> .view-top) {
@@ -135,12 +135,12 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   }
   .titans-layer:has(> .view-top) > .titans-header .titans-wallet strong { font-size: 12.5px !important; }
   .titans-layer:has(> .view-top) > .titans-header .titans-wallet .wallet-qa-tag {
-    top: -1px;
-    bottom: auto;
+    top: auto;
+    bottom: -5px;   /* 숫자 위가 아니라 아래 빈자리 — 위에 두면 보석 숫자를 덮는다(2026-12-17) */
     right: 2px;
     padding: 0 4px;
-    font-size: 8.5px !important;
-    line-height: 11px;
+    font-size: 11px !important;
+    line-height: 13px;
     border-radius: 2px;
   }
 
@@ -241,10 +241,12 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
     min-width: 50px !important;
     height: 22px !important;
     min-height: 22px !important;
-    padding: 0 4px !important;
-    font-size: 11px !important;
+    padding: 0 4px 4px !important;
+    font-size: 12px !important;
     line-height: 1 !important;
   }
+  /* 켬 · 끔 막대(ui/switches.css)가 22px 단추에선 글자 아랫부분을 덮었다(2026-12-17) — 바닥에 붙인다 */
+  .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn::before { bottom: 0; height: 3px; }
   .titans-field.view-top .titans-skill-dock .titans-skill {
     width: 46px !important;
     height: 46px !important;

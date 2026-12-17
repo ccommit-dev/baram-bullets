@@ -58,7 +58,7 @@
     border-radius: 6px !important;
     box-shadow: 0 0 0 2px #0b1020, inset 0 1px 0 rgba(255, 220, 140, .35), 0 3px 0 #0b1020 !important;
     color: #f4e3b5 !important;
-    font: 800 10px/1 "Jua", system-ui, sans-serif !important;
+    font: 800 12px/1 "Jua", system-ui, sans-serif !important;   /* 10 → 12px (2026-12-17 자체평가 · 11px 미만 금지 규칙) */
     letter-spacing: 0 !important;
     text-shadow: 0 1px 0 #000 !important;
     white-space: nowrap;
@@ -72,7 +72,7 @@
   html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > button.tab-locked { filter: grayscale(.85) brightness(.75); }
   html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > .growth-drawer-close { display: none !important; }
   html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label[data-short] { font-size: 0; }
-  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label[data-short]::after { content: attr(data-short); font-size: 10px; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label[data-short]::after { content: attr(data-short); font-size: 12px; }
   html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .tab-dot {
     position: absolute !important;
     top: -4px !important;
@@ -88,8 +88,8 @@
   html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .rail-icon {
     display: block;
     flex: 0 0 auto;
-    width: calc(var(--rail-btn) - 20px);
-    height: calc(var(--rail-btn) - 20px);
+    width: calc(var(--rail-btn) - 22px);
+    height: calc(var(--rail-btn) - 22px);
     background: center / contain no-repeat;
     image-rendering: auto;
     filter: drop-shadow(0 1px 0 #000);
@@ -120,6 +120,7 @@
     top: var(--rail-top) !important;
     right: 6px !important;
     left: auto !important;
+    overflow: visible !important;   /* 폰에선 huntFocus.css 가 hidden 이라 개수 딱지가 잘렸다(2026-12-17) */
     width: 50px !important;
     height: var(--rail-btn) !important;
     display: flex !important;
@@ -134,11 +135,11 @@
     border-radius: 6px !important;
     box-shadow: 0 0 0 2px #0b1020, inset 0 1px 0 rgba(255, 220, 140, .35), 0 3px 0 #0b1020 !important;
     color: #f4e3b5 !important;
-    font: 800 10px/1 "Jua", system-ui, sans-serif !important;
+    font: 800 12px/1 "Jua", system-ui, sans-serif !important;
     text-shadow: 0 1px 0 #000;
     z-index: 23;
   }
-  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn .inbox-glyph { width: calc(var(--rail-btn) - 20px); height: calc(var(--rail-btn) - 22px); background: url("./rail-icons/mail.png") center / contain no-repeat !important; filter: drop-shadow(0 1px 0 #000); }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn .inbox-glyph { width: calc(var(--rail-btn) - 22px); height: calc(var(--rail-btn) - 24px); background: url("./rail-icons/mail.png") center / contain no-repeat !important; filter: drop-shadow(0 1px 0 #000); }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn::after { content: "우편"; }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn:has(> .inbox-urgent)::after { content: none; }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > b {
@@ -150,7 +151,7 @@
     font-size: 11px !important;
     box-shadow: 0 0 0 2px #1a0d0d;
   }
-  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > .inbox-urgent { font-size: 10px !important; color: #ffd36b !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > .inbox-urgent { font-size: 12px !important; color: #ffd36b !important; }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn > .inbox-urgent.is-last { color: #ff6b5b !important; }
   /* 자동 사냥 칩은 우편함 자리를 비워 두지 않고 왼쪽 끝에 */
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:has(> .inbox-btn) > .idle-status-strip { left: 6px !important; }

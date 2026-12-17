@@ -5071,6 +5071,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             스킵
           </button>
         )}
+        {/* 옆 보기는 쓰러진 몬스터가 사라지고 다음 몬스터가 화면 밖에서 걸어 들어올 때까지 1초 남짓 빈다(2026-12-17 자체평가) — 그 자리에 알린다. 위에서 보기는 무리가 끊이지 않아 필요 없다 */}
+        {!topView && !boss && !realClear && !specialBanner && (battlePhase === "stage-exit" || battlePhase === "stage-enter") && <span className="next-monster-hint" aria-hidden="true">다음 몬스터 등장 중…</span>}
 
         {/* 스킬 투사체·빛줄기·명중·연결선·오라 — 영웅 위치에서 출발 (2026-10-06) */}
         {shots.map((s) => (

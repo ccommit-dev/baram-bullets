@@ -1,6 +1,7 @@
 // 사냥터 보기 — 위에서(탑뷰 난전) / 옆에서(예전 대열) (2026-12-11)
 //   위에서 보기는 도트 스킨 팩(retro)의 탑뷰 시트(public/skinpacks/retro/topdown, scripts/retro/topdown-sprites.mjs)가 있을 때만.
-//   기본은 위에서. 자동 브라우저(navigator.webdriver — puppeteer · playwright 검사)는 옆에서가 기본이라 예전 대열 검사가 그대로 돈다.
+//   기본은 위에서. 개발 서버의 자동 브라우저(navigator.webdriver — puppeteer · playwright 검사)만 옆에서가 기본이라 예전 대열 검사가 그대로 돈다.
+//   공개 사이트 · 앱은 자동 브라우저에도 이용자와 같은 화면을 준다 — 매일 도는 자동 플레이 평가가 아무도 안 보는 옆 보기를 채점했다(2026-12-17).
 //   localStorage "hunt-view" 가 있으면 그 값이 이긴다(설정 단추 · 탑뷰 검사 scripts/verify-hunt-topdown.mjs).
 import { useEffect, useState } from "react";
 import { activeSkinPack } from "../../skin/skinPack";
@@ -17,7 +18,7 @@ function pref(): HuntView | null {
 
 export function huntView(): HuntView {
   if (!topdownAvailable()) return "side";
-  return pref() ?? (typeof navigator !== "undefined" && navigator.webdriver ? "side" : "top");
+  return pref() ?? (import.meta.env.DEV && typeof navigator !== "undefined" && navigator.webdriver ? "side" : "top");
 }
 
 export function setHuntView(v: HuntView): void {

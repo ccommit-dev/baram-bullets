@@ -11,13 +11,19 @@
 
 /* 무기 기술까지 남은 탭 — AUTO 단추 위 */
 .titans-field .tech-gauge { position: absolute; left: 12px; bottom: 112px; z-index: 12; display: grid; gap: 2px; padding: 3px 7px 4px; border-radius: 10px; background: #2b1b10; color: #fff3da; pointer-events: none; }
-.tech-gauge > small { font-size: 13px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+/* 도트 UI 는 6px 테두리 그림이 안쪽에 덧그려져 이름 윗부분을 덮었다(2026-12-17) — 그만큼 안여백을 준다 */
+html.skin-ui-dot #root .titans-field .tech-gauge { padding: 7px 9px 8px; gap: 3px; }
+.tech-gauge > small { font-size: 14px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
 .tech-gauge > span { display: flex; gap: 2px; }
 .tech-gauge > span > i { flex: 1 0 auto; width: 9px; height: 6px; border-radius: 2px; background: #6b5240; }
 .tech-gauge > span > i.on { background: #fbbf24; }
 .tech-gauge.is-ready { box-shadow: 0 0 0 2px #fde047, 0 0 10px rgba(253, 224, 71, .8); animation: tech-ready .5s ease-in-out infinite alternate; }
 .tech-gauge.is-ready > small { color: #fde047; }
 @keyframes tech-ready { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+/* 옆 보기 — 다음 몬스터가 걸어 들어오는 자리 */
+.titans-field .next-monster-hint { position: absolute; right: 12px; bottom: 40%; z-index: 12; padding: 3px 10px; border-radius: 10px; background: rgba(43, 27, 16, .82); color: #fff3da; font-size: 14px; font-weight: 800; line-height: 1.3; white-space: nowrap; pointer-events: none; animation: next-monster-in .18s ease-out both; }
+@keyframes next-monster-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* 크게 찍히는 글자 */
 .titans-field .hunt-stamp { position: absolute; left: 50%; top: 56%; z-index: 21; translate: -50% 0; display: grid; justify-items: center; gap: 2px; pointer-events: none; text-align: center; white-space: nowrap; animation: hunt-stamp 1.5s cubic-bezier(.2, 1.3, .4, 1) forwards; }
