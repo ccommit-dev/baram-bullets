@@ -118,6 +118,7 @@ import {
   updateCharacterProgress,
 } from "./progression/storage";
 import { activeMomentOffers, MOMENT_OFFERS, momentTimeLeft, paidOffersUnlocked } from "./economy/momentOffers";
+import { ALLIES_ON } from "./progression/contentCut";
 import { STORE_PRODUCTS } from "./economy/productCatalog";
 import { claimGateFundTier, gemValueRatio, GATE_FUND_TOTAL_GEMS } from "./economy/gateFund";
 import { paidStoreNote, paidStoreVisible, purchaseInFlight, purchaseProduct } from "./payments/store";
@@ -1323,7 +1324,7 @@ function App() {
                     claimedRewards: [...current.claimedRewards, "dodge-stars-12"],
                   };
                 });
-                setShoulderDrop("성문 전 별 12개 달성 · 보석 +6 · 동료 조각 +10");
+                setShoulderDrop(`성문 전 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
               }
             }
 
@@ -2444,7 +2445,7 @@ function App() {
                         <span><small>방치 배율</small><b>+{(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}</b></span>
                       </div>
                       <ul className="tower-brief-rewards">
-                        <li>10층마다 비버 상자 1개 · 동료 조각 +1</li>
+                        <li>10층마다 비버 상자 1개{ALLIES_ON ? " · 동료 조각 +1" : ""}</li>
                         <li>최고 기록 100층마다 방치 배율 +0.05</li>
                         {progress.towerBestFloor < 100 && <li>최고 {progress.towerBestFloor < 50 ? 50 : 100}층 첫 도달 · 동료 출전 자리 +1</li>}
                       </ul>

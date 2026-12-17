@@ -6,19 +6,29 @@
  * 새 저장: chests · chestPoints · chestsOpened (CharacterProgress)
  */
 import type { CharacterProgress } from "../progression/model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export const CHEST_POINTS_PER_OPEN = 10;
 export const CHEST_POINTS_FOR_CHEST = 100;
 export type ChestDrop = { kind: "shards" | "materials" | "seals"; amount: number; label: string; percent: number };
-/** 확률 공시 — 합 100 */
-export const CHEST_TABLE: ChestDrop[] = [
+const FULL_TABLE: ChestDrop[] = [
   { kind: "materials", amount: 20, label: "강화석 20", percent: 45 },
   { kind: "seals", amount: 8, label: "인장 8", percent: 35 },
   { kind: "shards", amount: 3, label: "동료 조각 3 (보유 동료 무작위)", percent: 20 },
 ];
+/** 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안은 동료 조각 칸을 빼고 남은 칸을 원래 비율대로 100 에 맞춘다(45:35 → 56:44) */
+function withoutShards(table: ChestDrop[]): ChestDrop[] {
+  const kept = table.filter((d) => d.kind !== "shards");
+  const sum = kept.reduce((s, d) => s + d.percent, 0);
+  const out = kept.map((d) => ({ ...d, percent: Math.round((d.percent * 100) / sum) }));
+  out[0].percent += 100 - out.reduce((s, d) => s + d.percent, 0);
+  return out;
+}
+/** 확률 공시 — 합 100 */
+export const CHEST_TABLE: ChestDrop[] = ALLIES_ON ? FULL_TABLE : withoutShards(FULL_TABLE);
 
 export type ChestSource = "tower10" | "rift3" | "pull10";
-export const CHEST_SOURCE_LABEL: Record<ChestSource, string> = { tower10: "성벽 10층", rift3: "균열 3회 완료", pull10: "10연 소환" };
+export const CHEST_SOURCE_LABEL: Record<ChestSource, string> = { tower10: "성벽 10층", rift3: "균열 3회 완료", pull10: ALLIES_ON ? "10연 소환" : "10연 뽑기" };
 
 /** 상자 1개 지급 */
 export function grantChest(p: CharacterProgress, n = 1): CharacterProgress {

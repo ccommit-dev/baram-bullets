@@ -10,6 +10,7 @@ import { HEROES, RETIRED_ALLY_IDS, type TitanHeroId } from "./model";
 import { NEW_ALLIES, NEW_ALLY_IDS, type Tier } from "./allyRoster";
 import { TIER_COLOR, TIER_LABEL } from "./summonLevel";
 import { qaUnlockOpen } from "../progression/qaUnlock";
+import { ALLIES_ON } from "../progression/contentCut";
 
 const fromNew = <V,>(f: (d: (typeof NEW_ALLIES)[number]) => V) => Object.fromEntries(NEW_ALLIES.map((d) => [d.id, f(d)])) as Record<(typeof NEW_ALLY_IDS)[number], V>;
 
@@ -171,6 +172,7 @@ export function partySynergies(party: TitanHeroId[]): { list: Synergy[]; effects
  * 힐러: 축복 — 스킬 쿨타임 −10%/명 (최대 2명)
  */
 export function partyRoleEffects(party: TitanHeroId[]): { bossTimeBonus: number; cooldownMult: number; tanks: number; healers: number } {
+  if (!ALLIES_ON) party = [];   // 동료 콘텐츠 제외(progression/contentCut) — 탱커 · 힐러 효과도 없다
   const tanks = Math.min(2, party.filter((id) => ALLY_ROLE[id] === "tank").length);
   const healers = Math.min(2, party.filter((id) => ALLY_ROLE[id] === "healer").length);
   return { bossTimeBonus: tanks * 5, cooldownMult: Math.pow(0.9, healers), tanks, healers };
@@ -193,7 +195,7 @@ export function fieldedParty(partyIds: readonly TitanHeroId[], stageCeiling: num
 export function canFieldAlly(_id: TitanHeroId, _unlockStage: number, _stageCeiling: number, _passes?: readonly string[]): boolean {
   void _id; void _unlockStage; void _stageCeiling; void _passes;   // 부르는 쪽과 맞추려 남긴 인자(2026-10-28 부터 안 쓴다)
   // 2026-10-28 (사용자: "동료 도감에 스테이지별 해금 삭제") — 가진 동료는 언제나 출전한다. 예전엔 개척 상한 밖 동료가 출전 허가(field-pass) 없이는 못 나갔다
-  return true;
+  return ALLIES_ON;   // 동료 콘텐츠 제외(2026-12-17, progression/contentCut) — 가진 동료도 출전하지 않는다. 편성 효과 · 전장 그림이 모두 이 판정을 따른다
 }
 
 /* ───────────────────────── 파견 (CRUMBLE_GAP §3 · 길드 대체) ───────────────────────── */

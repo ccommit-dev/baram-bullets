@@ -15,6 +15,7 @@ import { RELICS, relicUpgradable } from "../titans/relics";
 import { canMergeGear } from "../equipment/gearSets";
 import { canChallengeRank, nextHeroRank } from "../titans/promotion";
 import { ladderOpen, type LadderId } from "./ladder";
+import { ALLIES_ON } from "./contentCut";
 
 /** 추천은 해금 사다리를 따른다(2026-12-08) — 예전엔 1층부터 잠긴 "대장간 강화 +0"을 권했다 */
 const opened = (id: LadderId, progress: CharacterProgress, titans: TitansSave) => ladderOpen(id, Math.max(progress.titanBestStage ?? 0, titans.bestStage ?? 0));
@@ -50,7 +51,7 @@ export type WallInfo = {
  */
 export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, titans: TitansSave): { text: string; action: RecommendAction } {
   const need = Math.max(1, 1 / Math.max(0.05, wall.ratio));
-  const party = progress.partyIds.filter((id) => titans.heroes[id] > 0);
+  const party = ALLIES_ON ? progress.partyIds.filter((id) => titans.heroes[id] > 0) : [];   // 동료 콘텐츠 제외(progression/contentCut) — 동료 대신 아래 유물 · 장비 · 무기 숙련으로
   const dpsOf = (id: TitanHeroId, level: number) => {
     const def = HEROES.find((h) => h.id === id)!;
     return heroDps(def, level) * starMultiplier(effectiveStars(progress.allyStars[id], level));
@@ -58,7 +59,7 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
   const levels: Record<string, number> = {};
   party.forEach((id) => { levels[id] = titans.heroes[id]; });
   const base = party.reduce((s, id) => s + dpsOf(id, levels[id]), 0);
-  if (base <= 0) return { text: "동료를 먼저 소환하세요", action: { kind: "tab", tab: "heroes" } };
+  if (base <= 0 && ALLIES_ON) return { text: "동료를 먼저 소환하세요", action: { kind: "tab", tab: "heroes" } };
   let gold = titans.gold;
   let total = base;
   let spent = 0;
@@ -83,7 +84,7 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
     levels[best] += 1;
     bought[best] = (bought[best] ?? 0) + 1;
   }
-  if (total >= base * need) {
+  if (base > 0 && total >= base * need) {
     const parts = Object.entries(bought).map(([id, n]) => `${HEROES.find((h) => h.id === id)?.name} +${n}`);
     return { text: `${parts.join(" · ")} (${Math.round(spent).toLocaleString()}G) → 벽 돌파 예상`, action: { kind: "tab", tab: "heroes" } };
   }
@@ -111,7 +112,7 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
       return { text: `무기 숙련 +${n} — 탭 피해 ×${(to / Math.max(1, from)).toFixed(2)}`, action: { kind: "tab", tab: "sword" } };
     }
   }
-  if (!opened("forge", progress, titans)) return { text: "골드를 모아 무기 숙련 · 동료 레벨을 올리고 다시", action: { kind: "tab", tab: "sword" } };
+  if (!opened("forge", progress, titans)) return { text: ALLIES_ON ? "골드를 모아 무기 숙련 · 동료 레벨을 올리고 다시" : "골드를 모아 무기 숙련을 올리고 다시", action: { kind: "tab", tab: "sword" } };
   if (progress.bestForgeLevel >= 15) return { text: "무한 재련으로 배율을 올리세요 (+0.02/회)", action: { kind: "content", content: "forge" } };
   return { text: `대장간 강화 +${progress.bestForgeLevel} → 배율을 올리고 다시`, action: { kind: "content", content: "forge" } };
 }
@@ -125,7 +126,7 @@ export function recommendNext(
   const now = extra.now ?? Date.now();
   // 1. 수령 가능
   const expeditionDone = progress.expeditions.filter((e) => e.endsAt <= now).length;
-  if (expeditionDone > 0) {
+  if (expeditionDone > 0 && ALLIES_ON) {
     return { id: "expedition", tone: "claim", title: `파견 ${expeditionDone}건 귀환`, desc: "동료 조각·강화석이 도착했습니다", cta: "받기", action: { kind: "tab", tab: "expedition" } };
   }
   const journal = JOURNAL_ENTRIES.find((e) => { const p = e.progressOf(progress); return p.current >= p.goal && !progress.journalClaimed.includes(e.id); });
@@ -133,7 +134,7 @@ export function recommendNext(
     return { id: `journal-${journal.id}`, tone: "claim", title: `모험 일지 「${journal.title}」 달성`, desc: journal.desc, cta: "보상 받기", action: { kind: "events", tab: "journal" } };
   }
   const starUp = ALLY_IDS.find((id) => {
-    if (titans.heroes[id] <= 0) return false;
+    if (!ALLIES_ON || titans.heroes[id] <= 0) return false;
     const cost = shardCostToNext(id, effectiveStars(progress.allyStars[id], titans.heroes[id]));
     return cost !== null && (progress.allyShards[id] ?? 0) >= cost;
   });

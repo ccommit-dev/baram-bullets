@@ -7,6 +7,7 @@
  */
 
 import type { WeaponKind } from "../titans/weapons";
+import { KHAN_ON } from "./contentCut";
 
 export type KhanStatId = "atk" | "critChance" | "critDmg" | "atkSpeed" | "bossDmg" | "goldGain";
 export type KhanTraitId =
@@ -317,6 +318,8 @@ export type KhanEffects = {
 };
 
 export function computeKhanEffects(save: KhanGrowthSave): KhanEffects {
+  // 칸 성장 콘텐츠 제외(2026-12-17, progression/contentCut) — 올려 둔 능력치 · 특성 · 각성은 저장에 남고 배율만 1
+  if (!KHAN_ON) return { atkMul: 1, critChanceAdd: 0, critDmgMul: 1, bossMul: 1, goldMul: 1 };
   const aw = awakeningDef(save.awakening);
   const statAtk = 1 + save.stats.atk * 0.08 + save.stats.atkSpeed * 0.02;
   const traitAtk = 1 + save.traits.khanFury * 0.06 + save.traits.tengriRadiance * 0.05;

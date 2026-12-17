@@ -1,4 +1,5 @@
 import { skinTable } from "../skin/skinPack";
+import { ALLIES_ON } from "../progression/contentCut";
 export type ProductKind = "consumable" | "bundle" | "entitlement";
 
 /** 진행도 트리거 패키지 (H) — 조건을 만족한 뒤에만 1회 노출·구매 */
@@ -57,8 +58,8 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   // 과금 점검: 20/일(600)은 ₩9.17/보석으로 1,200팩(₩12.50)을 무의미하게 만들었다 → 15/일(450, ₩12.2/보석) + 편의 효과
   { id: "patron-30d", kind: "bundle", name: "원정 후원 계약 30일", description: "매일 보석 1~2(30일 45) · 방치 캡 +2h · 균열 +1회", displayPrice: "₩5,500", badge: "월정액", contents: ["일일 보석 1~2", "방치 캡 +2h", "차원 균열 +1회/일"], visible: true },
   // ── 순간 제안 패키지 (벽·환생) — 감정 고점에서 1회. 개척 축하는 뺐다 (오늘의 보급과 겹침, 2026-10-08) ──
-  { id: "pack-wall", kind: "bundle", name: "벽 돌파 세트", description: "DPS 벽을 만났을 때 1회 — 조각과 가속으로 넘는다", displayPrice: "₩5,900", badge: "1회", contents: ["출전 동료 조각 ×30", "방치 가속 24h", "보석 ×10"], visible: true, trigger: "wall" },
-  { id: "pack-rebirth", kind: "bundle", name: "환생 세트", description: "첫 환생 후 1회 — 재시작을 빠르게", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×40", "스킬 코어 ×10", "출전 동료 조각 ×40"], visible: true, trigger: "rebirth" },
+  { id: "pack-wall", kind: "bundle", name: "벽 돌파 세트", description: "DPS 벽을 만났을 때 1회 — 조각과 가속으로 넘는다", displayPrice: "₩5,900", badge: "1회", contents: ["출전 동료 조각 ×30", "방치 가속 24h", "보석 ×10"], visible: ALLIES_ON, trigger: "wall" },   // 동료 조각이 주 내용 — 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 팔지 않는다
+  { id: "pack-rebirth", kind: "bundle", name: "환생 세트", description: "첫 환생 후 1회 — 재시작을 빠르게", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×40", "스킬 코어 ×10", "출전 동료 조각 ×40"], visible: ALLIES_ON, trigger: "rebirth" },   // 같은 이유로 동료 제외 중엔 팔지 않는다
   // 성문 원정 기금 (2026-10-02) — 한 번 사면 성문을 깰 때마다 보석. 수비 보급(소모성)은 BM 간결화로 뺐다 (2026-10-08)
   // 성문 방어 ×3 배속 (2026-10-12, 사용자: "댐원정 X3 유료 결제 아이템") — 영구. 시간 절약형(가이드 3.6 플레이 효율), 밸런스는 그대로
   { id: "dodge-x3", kind: "entitlement", name: "성문 방어 ×3 배속", description: "성문 방어 전투 속도 ×3 — 한 판이 1/3 시간", displayPrice: "₩2,900", badge: "영구", contents: ["성문 방어 ×3 배속 버튼"], visible: true },
