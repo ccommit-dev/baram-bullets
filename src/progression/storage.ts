@@ -251,6 +251,7 @@ export const QA_GEMS_AMOUNT = 999_999;
 /**
  * 돈 무제한 (2026-12-03) — 테스트 단계면 은화 · 강화석 · 인장 · 조각 · 코인 · 표까지 저장할 때마다 이만큼으로 채운다(사냥터 골드는 TitansGame 이 채운다).
  * 개발 서버는 기본 꺼짐 — 브라우저 검사들이 은화 · 골드가 줄어드는지 본다("dodgebullets:qa-money"="1" 로 켠다). 출시 빌드는 늘 꺼짐
+ * 공개 사이트(QA 빌드)도 12-17부터 기본 꺼짐 — 12-09 · 12-16 · 12-17 평가가 "상단 재화가 테스트 값에 고정, 써도 안 준다"를 지적했다. 설정의 테스트 · 돈 무제한으로 켠다
  */
 export const QA_MONEY_KEY = "dodgebullets:qa-money";
 export const QA_GOLD_AMOUNT = 999e12;
@@ -258,7 +259,7 @@ export function qaMoneyEnabled(): boolean {
   if (!QA_BUILD || !qaGemsEnabled()) return false;
   try {
     const v = localStorage.getItem(QA_MONEY_KEY);
-    return v === "1" || (v !== "0" && !import.meta.env.DEV);
+    return v === "1";
   } catch { return false; }
 }
 const QA_PURSE = { sharedCoins: 99_000_000, enhancementMaterials: 999_000, shoulderShards: 99_000, expeditionSeals: 999_000, eventCoins: 999_000, skillPoints: 9_999, towerTickets: 99, beatTicketsBought: 99 } as const;
