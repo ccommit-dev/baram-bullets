@@ -196,6 +196,16 @@ export const TEST_PHASE = QA_BUILD;
 /** localStorage `dodgebullets:test-phase` = "0" 이면 테스트 단계를 끈다 — 검증 하니스가 실제 경제(보석 차감·구매 게이트)를 볼 때 쓴다 */
 export const TEST_PHASE_KEY = "dodgebullets:test-phase";
 /**
+ * 주소로 테스트 단계 켜고 끄기 (2026-12-17, 사용자: "테스트 모드는 URL 파라미터나 개발용 토글로만 켜지게") — 공개 사이트 · 디버그 APK 에서
+ * 주소 끝에 ?test=1 이면 켜고 ?test=0 이면 끈다. 한 번 열면 이 기기에 남는다(설정의 테스트 모드 단추와 같은 키). 출시 빌드에는 없다
+ */
+if (QA_BUILD && typeof location !== "undefined") {
+  try {
+    const v = new URLSearchParams(location.search).get("test");
+    if (v === "1" || v === "0") localStorage.setItem(TEST_PHASE_KEY, v);
+  } catch { /* 저장 불가 환경 — 기본값으로 */ }
+}
+/**
  * 신규 유저로 보기 (2026-11-13, 사용자 목표 "설계한 흐름을 직접 볼 길이 없다") — QA 빌드에서 "fresh" 면 빈 저장(`<hash>:fresh`)으로
  * 들어가고 테스트 모드(전부 해금 · 보석 ∞)를 끈다. 원래 QA 저장은 그대로 남아 끄면 돌아간다. 출시 빌드에는 없다
  */
@@ -209,19 +219,22 @@ export function profileHash(hash: string): string {
   return freshProfileActive() ? `${hash}:fresh` : hash;
 }
 /**
- * 테스트 단계 켜짐? — "1" 켬 · "0" 끔 · 없으면 **QA 빌드면 켜짐**(2026-12-03, 사용자: "테스트니 모든 콘텐츠 해금해줘 · 돈도 우선은 무제한으로").
- * 공개 사이트 · 디버그 APK 도 처음부터 전부 열린다. 2026-11-13 에는 설계한 해금 흐름을 보려고 개발 서버만 켰었다 — 그 흐름은
- * 설정의 "신규 유저로 보기" 나 테스트 모드 끔("0")으로 본다. 출시 빌드는 TEST_PHASE 가 false 라 늘 꺼짐
+ * 테스트 단계 켜짐? — "1" 켬 · "0" 끔 · 없으면 **개발 서버만 켜짐**(2026-12-17, 사용자: "신규 유저 기본값에서 보석 자동 충전과 테스트 문구를 끄고,
+ * 테스트 모드는 URL 파라미터나 개발용 토글로만"). 공개 사이트 · 디버그 APK 는 처음부터 실제 경제(보석 충전 없음 · 해금 순서대로)로 시작하고,
+ * 설정의 테스트 모드 단추나 주소 ?test=1 로 켠다. 12-03 ~ 12-17 에는 QA 빌드면 기본으로 켜졌었다("테스트니 모든 콘텐츠 해금해줘").
+ * TODO(2026-12-17): 그 기간 공개 사이트 · 디버그 APK 저장에는 자동 충전된 보석(999,999 근처)이 남아 있다. 초기화할지 유지할지는 사용자 결정 전이라
+ * 지우지 않는다 — 정하면 불러올 때(normalizeCharacterProgress) 한 번만 고친다.
+ * 출시 빌드는 TEST_PHASE 가 false 라 늘 꺼짐
  */
 export function testPhaseActive(): boolean {
   if (!TEST_PHASE || freshProfileActive()) return false;
   try {
-    if (typeof localStorage === "undefined") return true;
+    if (typeof localStorage === "undefined") return import.meta.env.DEV;
     const v = localStorage.getItem(TEST_PHASE_KEY);
     if (v === "0") return false;
     if (v === "1") return true;
-    return true;
-  } catch { return true; }
+    return import.meta.env.DEV;
+  } catch { return import.meta.env.DEV; }
 }
 export function testModeEnabled(): boolean {
   if (!QA_BUILD) return false;

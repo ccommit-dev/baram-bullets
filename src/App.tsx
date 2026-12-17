@@ -518,8 +518,10 @@ function App() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   /** 첫 접속 게임 가이드 (ui/GameGuide, 2026-10-26) — 처음 온 사람에게만 · 한 번 닫으면 끝 · 설정 메뉴에서 다시 연다 */
   const [guideOpen, setGuideOpen] = useState(false);
-  /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로 */
-  const [titleOpen, setTitleOpen] = useState<null | "new" | "again">(null);
+  /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로.
+   *  undefined = 아직 판단 전 · null = 띄우지 않음(또는 눌러서 닫음). 사냥터(TitansGame)는 null 일 때만 띄운다 —
+   *  첫 화면 뒤에서 전투 · 골드 · 퀘스트 · 안내가 먼저 돌던 문제(2026-12-17 평가: 20초에 골드 0 → 52 · STAGE 2/10 → 8/10) */
+  const [titleOpen, setTitleOpen] = useState<undefined | null | "new" | "again">(undefined);
   /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
   const [coachOpen, setCoachOpen] = useState(false);
   const guideCheckedRef = useRef(false);
@@ -651,9 +653,13 @@ function App() {
   useEffect(() => {
     if (!bootReady || guideCheckedRef.current) return;
     guideCheckedRef.current = true;
-    if (guideSeen()) { if (isNativePlatform()) setTitleOpen("again"); return; }
-    if (isNewPlayer(progress)) setTitleOpen("new");   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
-    else { markGuideSeen(); if (isNativePlatform()) setTitleOpen("again"); }
+    // 어느 길이든 한 번은 값을 정한다 — undefined 로 남으면 사냥터가 뜨지 않는다
+    let next: null | "new" | "again" = isNativePlatform() ? "again" : null;
+    if (!guideSeen()) {
+      if (isNewPlayer(progress)) next = "new";   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
+      else markGuideSeen();
+    }
+    setTitleOpen(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootReady]);
 
@@ -2259,7 +2265,7 @@ function App() {
         </LazyBoundary>
       )}
 
-      {bootReady && appMode === "titans" && (
+      {bootReady && appMode === "titans" && titleOpen === null && (
         <TitansGame
           initialTab={titansStartTab}
           settingsNode={settingsNode}

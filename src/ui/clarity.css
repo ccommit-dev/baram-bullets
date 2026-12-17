@@ -2,8 +2,9 @@
    색은 셋으로 줄인다: 크림 판(--flat-cream) · 진갈색 글자/테두리(--flat-ink) · 강조 하나(금). 단추는 게임 공통 초록 하나.
    여러 파일(idle.css · App.css · ui-polish.css)에 겹겹이 쌓인 규칙을 덮으므로 App.tsx 에서 맨 뒤에 불러온다. 위치 · 크기는 건드리지 않고 모양만 */
 
-/* ── 모달이 떠 있으면 첫 60초 안내 말풍선을 숨긴다 — 귀환 정산 창의 유물 칸을 가렸다 ── */
-body:has(.exit-modal, .idle-modal, .attendance-modal, .relic-draw-modal, .gacha-reveal, .rebalance-modal) .coach-bubble { display: none !important; }
+/* ── 모달이 떠 있으면 첫 60초 안내 말풍선을 숨긴다 — 귀환 정산 창의 유물 칸을 가렸다.
+   진행법(.game-guide-modal) · 버튼 안내(.home-coach)도 같다(2026-12-17 평가: 시작 직후 안내가 가려진 채 떠 있었다) — 둘이 끝나면 가리는 것 없이 뜬다 ── */
+body:has(.exit-modal, .idle-modal, .attendance-modal, .relic-draw-modal, .gacha-reveal, .rebalance-modal, .game-guide-modal, .home-coach) .coach-bubble { display: none !important; }
 
 /* ── 귀환 정산 ── */
 /* 모든 칸 같은 모양 — 흰 칸 · 연한 갈색 테두리. 희귀(유물 조각 · 스킬 카드)는 보라 판 대신 금 테두리 한 줄만 */
