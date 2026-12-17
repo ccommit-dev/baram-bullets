@@ -2773,6 +2773,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setMonsterAction("prepare");
       later(() => setMonsterAction("attack"), prep);
       later(() => {
+        // 전면 창이 떠 있으면 닿지 않는다 — 이 고리는 전투 100ms 고리와 따로 돌아, 대장전 중 창 뒤에서 원정대 체력을 깎아 질 수 있었다(2026-12-17 리뷰 2번)
+        if (huntBlocked()) return;
         // 받아치기(예고 중에 방어 · 빙결 스킬을 손으로 썼다) — 이번 한 번은 맞지 않는다. 대장 체력 깎임도 없다
         //   대장 피해는 지난 공격부터 흐른 시간(gap)에 비례하니 막은 순간도 '지난 공격'으로 친다 — 아니면 다음 한 방이 막은 몫까지 몰아 친다
         if (performance.now() < parryUntilRef.current) { parryUntilRef.current = 0; if (bossRef.current) lastBossHitLeftRef.current = bossLeftRef.current; topdownRef.current?.block(); return; }
@@ -2815,6 +2817,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       strike(200);
     };
     const cycle = () => {
+      if (huntBlocked()) { later(cycle, 300); return; }   // 전면 창 동안은 덤비지 않고 기다린다
       let busy: number;
       if (Math.random() < temper.feint) {
         // 헛손질 — 웅크렸다가 안 친다(다음 공격 타이밍을 못 읽게)
