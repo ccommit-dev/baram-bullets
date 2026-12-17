@@ -1,4 +1,5 @@
 import { assetUrl } from "../asset";
+import { freshProfileActive } from "../progression/storage";
 
 /**
  * 첫 접속 게임 가이드 (2026-10-26, 사용자: "맨 처음 어떤 게임인지 가이드가 필요할 듯 — 맨 처음 접속 시에만 어떻게 진행하는지 가이드 alert").
@@ -6,9 +7,11 @@ import { assetUrl } from "../asset";
  * 한 번 닫으면 다시 뜨지 않는다(GUIDE_KEY). 설정 메뉴 "게임 가이드"로 언제든 다시 연다.
  */
 export const GUIDE_KEY = "dodgebullets:guide-seen:v1";
+/** 신규 유저로 보기(QA)는 따로 센다 — 빈 저장으로 들어가면 첫 화면 · 진행법부터 다시 본다(2026-12-17 리뷰: 켜도 온보딩이 처음부터 안 나왔다) */
+function guideKey(): string { return freshProfileActive() ? `${GUIDE_KEY}:fresh` : GUIDE_KEY; }
 
 export function guideSeen(): boolean {
-  try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return true; }
+  try { return localStorage.getItem(guideKey()) === "1"; } catch { return true; }
 }
 
 /** 첫 접속 — 사냥터 세션이 1번 이하이고 온보딩(첫 5분 대본)을 아직 끝내지 않았다 */
@@ -17,7 +20,7 @@ export function isNewPlayer(progress: { sessionCount: number; onboardingStep: nu
 }
 
 export function markGuideSeen(): void {
-  try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* 저장 불가 환경 — 이번 세션만 닫힌다 */ }
+  try { localStorage.setItem(guideKey(), "1"); } catch { /* 저장 불가 환경 — 이번 세션만 닫힌다 */ }
 }
 
 const STEPS: { icon: string; title: string; text: string }[] = [

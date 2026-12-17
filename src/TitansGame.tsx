@@ -88,6 +88,7 @@ import {
 } from "./progression/idle";
 import { SKILL_LABEL } from "./beat/rpg";
 import { IdleReturnModal } from "./IdleReturnModal";
+import { huntBlocked } from "./titans/huntPause";
 import { AreaGateModal } from "./AreaGateModal";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
 import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
@@ -420,6 +421,10 @@ const RUNE_GLYPH: Record<RuneId, string> = { flame: "불", gale: "풍", earth: "
 /** 대장 앞 강화 3택 (2026-12-07 추가 · 2026-12-11 사용자 요청으로 끔) */
 const BOSS_PICK_ON = false;
 
+/** 닫은 순간 제안 · 알림 — TitansGame 이 다시 그려져도(모험 · 다른 화면에서 돌아옴) 이번 실행 동안은 다시 띄우지 않는다.
+ *  2026-12-17 리뷰: 보스 실패 뒤 벽 돌파 세트 제안과 "벽 도달" 알림이 닫아도 돌아오면 다시 떴다(useState 라 다시 그릴 때 비었다) */
+const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], alerts: [] };
+
 export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenCodex, onOpenEvents, settingsNode, initialTab }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
@@ -682,7 +687,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 이벤트 저장(균열·토벌령·주간) — 루틴 보드·추천 엔진이 읽는다 */
   const [events, setEvents] = useState<EventSave>(() => emptyEventSave());
   const [navPopup, setNavPopup] = useState<"content" | "adventure" | null>(null);
-  const [dismissedAlerts, setDismissedAlerts] = useState<string[]>([]);
+  const [dismissedAlerts, setDismissedAlerts] = useState<string[]>(() => sessionDismissed.alerts);
+  useEffect(() => { sessionDismissed.alerts = dismissedAlerts; }, [dismissedAlerts]);
   /** 벽 미터 — 마지막 보스 실패의 정량 정보 (RETENTION D) */
   const [wallInfo, setWallInfo] = useState<WallInfo | null>(null);
   /** 첫 보스 실패 직후 무료 +10초 카드 (세션 1회) — 두 번째 실패부터는 순간 제안(초급 세트) */
@@ -690,7 +696,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const freeRetryUsedRef = useRef(false);
   const sessionBossFailsRef = useRef(0);
   /** 이번 세션에서 '나중에'를 누른 순간 제안 (상품 id) */
-  const [dismissedOffers, setDismissedOffers] = useState<string[]>([]);
+  const [dismissedOffers, setDismissedOffers] = useState<string[]>(() => sessionDismissed.offers);
+  useEffect(() => { sessionDismissed.offers = dismissedOffers; }, [dismissedOffers]);
   const openOffer = (kind: MomentOfferKind) => {
     void updateCharacterProgress(userHash, (current) => openMomentOffer(current, kind)).then((next) => { setCharacter(next); });
   };
@@ -1990,7 +1997,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (opts?.skill) mul *= WEAPON_EFFECTS[weaponKindRef.current].skillDmgMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).skillDmgMul;   // 지팡이 — 스킬 피해 (2026-10-27)
       // 수동 집중(위에서 보기 · 스틱으로 움직인 시간, 최대 FOCUS_MAX) — 지금 손으로 싸우는 피해에만. 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
       if (topdownRef.current) mul *= topdownRef.current.focusMul();
-      const dealt = Math.floor(raw * mul);
+      // 맞힌 한 방은 적어도 1 — 1 보다 작은 피해(낮은 레벨 동료 · 배율 1 미만 대장)를 내림해 "-0 약점!" 이 떴다(2026-12-17 리뷰)
+      const dealt = Math.max(1, Math.floor(raw * mul));
       if (import.meta.env.DEV) {
         // 탭 · 자동(주인공 자동 공격) · 기술(무기 기술) · 동료 · 스킬(스킬 · 화상 · 번개)
         const k = opts?.fromAlly && opts.fromAlly !== "tap" ? "ally" : opts?.source === "hero" ? (opts?.fromAlly === "tap" ? "auto" : "tech") : opts?.source === "skill" ? "skill" : "tap";
@@ -2480,6 +2488,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     let last = performance.now();
     const id = window.setInterval(() => {
       const now = performance.now();
+      // 전면 창(귀환 정산 · 진행법 · 출석 …)이 떠 있으면 이 틱을 통째로 쉰다 — 자동 공격 · 스킬 · 보스 시간 · 쿨 · 퀘스트 골드 모두(titans/huntPause).
+      // last 를 지금으로 당겨 창을 닫은 첫 틱에 밀린 시간이 한꺼번에 흐르지 않게 한다
+      if (huntBlocked()) { last = now; return; }
       // 배속(QoL)은 공격·보스 타이머·쿨타임에 대칭 적용 — 보스 1초당 DPS가
       // 변하지 않아 벽 판정이 그대로다. 빨라지는 건 체감 진행 속도뿐이다.
       const dt = Math.min(0.25, (now - last) / 1000) * saveRef.current.battleSpeed;
@@ -4213,7 +4224,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   useEffect(() => {
     if (!bossReady || boss || bossPick || specialFight) return;
     const iv = window.setInterval(() => {
-      if (battlePhaseRef.current !== "combat") return;
+      if (battlePhaseRef.current !== "combat" || huntBlocked()) return;   // 창 뒤에서 대장전이 저절로 시작되지 않게
       const f = autoBossFailRef.current, now = Date.now(), since = now - bossReadyAtRef.current;
       if (!f ? since < 2500 : powerNowRef.current >= f.power * 1.1 ? since < 1200 : now < f.at + 60_000) return;
       window.clearInterval(iv);
@@ -4644,6 +4655,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (ALLIES_ON && save.heroes.mia <= 0 && ladderOpen("allies", huntBest)) return { id: "summon", text: "동료 탭에서 스카우트 미아를 소환하세요", target: "heroes" as const };
     return null;
   }, [character.onboardingStep, save.heroes.mia, save.equipmentTraining.weaponMastery, huntBest]);
+  // 안내 말풍선은 15초 뒤 손가락만 남기고 접는다(누르면 그대로 안내) — 같은 문장이 5분 내내 전투 위를 덮었다(2026-12-17 리뷰). 탭을 바꾸면 다시 펼친다
+  const [coachMini, setCoachMini] = useState(false);
+  const coachId = coach?.id ?? null;
+  useEffect(() => {
+    setCoachMini(false);
+    if (!coachId) return;
+    const t = window.setTimeout(() => setCoachMini(true), 15_000);
+    return () => window.clearTimeout(t);
+  }, [coachId, tab, growthOpen]);
 
   const pad = {
     paddingTop: Math.max(12, insets.top),
@@ -7125,7 +7145,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {coach && (
         <button
           type="button"
-          className={`coach-bubble coach-${coach.target}`}
+          className={`coach-bubble coach-${coach.target}${coachMini ? " coach-mini" : ""}`}
           onClick={() => {
             // 2026-10-07: 이미 그 탭에 있으면(탭 전환이 아무것도 안 했다) 대상 요소로 스크롤하고 2.4초 강조한다
             const pulse = (sel: string) => {

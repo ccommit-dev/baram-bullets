@@ -57,7 +57,7 @@ import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
 import { activeSkinPack, cycleSkinPack, skinPixelated } from "./skin/skinPack";
-import { huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
+import { SIDE_VIEW_OPEN, huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
@@ -737,14 +737,18 @@ function App() {
       ]);
       if (cancelled) return;
 
-      userHashRef.current = profileHash(key.hash);   // 신규 유저로 보기면 따로 둔 빈 저장 (QA 빌드)
+      // 신규 유저로 보기면 따로 둔 빈 저장 (QA 빌드). App 쪽 저장(진행도 · 코인 · 출석)도 같은 식별값으로 읽는다 —
+      // 예전엔 사냥터만 빈 저장이고 App 은 진짜 저장을 읽어 첫 화면 · 진행법이 안 뜨고 보석 · 진행도가 섞였다(2026-12-17 리뷰).
+      // 스토어 정산(reconcileStore)만 진짜 식별값 그대로 — 결제는 계정 것이다
+      const hash = profileHash(key.hash);
+      userHashRef.current = hash;
       setUserKeySource(key.source);
       applyInsets(safe);
       const [best, savedCoins, levels, character] = await Promise.all([
-        loadHighScore(key.hash),
-        loadCoins(key.hash),
-        loadShopLevels(key.hash),
-        loadCharacterProgress(key.hash),
+        loadHighScore(hash),
+        loadCoins(hash),
+        loadShopLevels(hash),
+        loadCharacterProgress(hash),
       ]);
       if (cancelled) return;
       setHighScore(best);
@@ -753,7 +757,7 @@ function App() {
       const wallet = Math.max(savedCoins, character.sharedCoins);
       setCoins(wallet);
       coinsRef.current = wallet;
-      if (wallet !== savedCoins) void saveCoins(key.hash, wallet);
+      if (wallet !== savedCoins) void saveCoins(hash, wallet);
       // 보급소 삭제 — 저장된 구매 레벨과 성장 파생 레벨 중 높은 쪽 (기존 구매 손실 없음)
       const mergedLevels = mergeShopLevels(levels, derivedShopLevels(character));
       setShopLevels(mergedLevels);
@@ -767,8 +771,8 @@ function App() {
       setHp(1 + stats.extraLives);
       setBootReady(true);
       // 끝없는 성벽 등반권 — 날짜가 바뀌었으면 무료분(3장)까지 채운다
-      if (refillTowerTickets(character) !== character) void updateCharacterProgress(key.hash, (c) => refillTowerTickets(c)).then(setProgress);
-      void Promise.all([readAttendanceDone(key.hash), readAttendanceClaimedToday(key.hash)]).then(([done, claimedToday]) => {
+      if (refillTowerTickets(character) !== character) void updateCharacterProgress(hash, (c) => refillTowerTickets(c)).then(setProgress);
+      void Promise.all([readAttendanceDone(hash), readAttendanceClaimedToday(hash)]).then(([done, claimedToday]) => {
         setAttendanceDone(done);
         // 자동으로 띄우는 건 부팅 때 이미 이벤트 칸(사다리)이 열린 저장만 — 첫 세션 6층에서 싸우는 도중 튀어나오지 않게. 테스트 모드도 실제 층으로 판단
         if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) setAttendanceOpen(true);
@@ -784,7 +788,7 @@ function App() {
         const detail = { ...r, handled: false };
         window.dispatchEvent(new CustomEvent("dodgebullets:store-reconciled", { detail }));
         // 스킬 코어는 진행도의 pendingSkillCores 로 쌓였다 — 사냥터가 준비되면 옮긴다 (TitansGame)
-        setProgress(await loadCharacterProgress(key.hash));
+        setProgress(await loadCharacterProgress(hash));   // 화면은 지금 보는 저장(신규 유저로 보기면 빈 저장)
       };
       void reconcileStore(key.hash).then(applyReconcile).catch(() => undefined);
       // 복귀 정산 — 대기 중이던 플레이 결제가 승인됐으면 다음 실행까지 기다리지 않는다. 결제 시트에서 돌아오는 순간에는
@@ -1964,7 +1968,7 @@ function App() {
                   <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
                 </button>
                 {/* 사냥터 보기 (2026-12-11) — 위에서(스틱으로 움직이는 탑뷰 난전 · 기본) / 옆에서(예전 대열). 도트 팩에만 탑뷰 그림이 있다(titans/topdown) */}
-                {topdownAvailable() && (
+                {topdownAvailable() && SIDE_VIEW_OPEN && (
                   <button
                     type="button"
                     role="menuitem"

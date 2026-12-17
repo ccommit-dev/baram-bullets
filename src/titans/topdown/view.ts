@@ -12,12 +12,20 @@ export type HuntView = "top" | "side";
 
 export function topdownAvailable(): boolean { return activeSkinPack()?.id === "retro"; }
 
+/**
+ * 옆에서 보기를 고를 수 있나 — 개발 서버만(검사 스크립트가 예전 대열을 본다).
+ * 2026-12-17 리뷰: 세로 휴대폰에서 옆 보기 구도가 깨졌다(사냥터 3/5 가 빈 흙바닥 · 몬스터가 사냥터 오른쪽 밖 · 큰 베기 그림이 몸을 덮음).
+ * 고치기 전까지 공개 사이트 · 앱은 설정 단추를 숨기고, 예전에 옆 보기로 저장한 사람도 위에서 본다
+ */
+export const SIDE_VIEW_OPEN: boolean = import.meta.env.DEV;
+
 function pref(): HuntView | null {
   try { const v = localStorage.getItem(KEY); return v === "top" || v === "side" ? v : null; } catch { return null; }
 }
 
 export function huntView(): HuntView {
   if (!topdownAvailable()) return "side";
+  if (!SIDE_VIEW_OPEN) return "top";
   return pref() ?? (import.meta.env.DEV && typeof navigator !== "undefined" && navigator.webdriver ? "side" : "top");
 }
 

@@ -948,7 +948,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
     const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
-    const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
+    // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
+    const ta = n.tag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
+    const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
+    // 이름표가 붙은 대상(앵커 = target, 위 공격 예고와 같은 몸)의 숫자는 이름표(대장은 약점 배지까지) 위로 — 머리 위 같은 자리에 포개져 읽히지 않았다
+    const lift = tg && n.mon === tg.id ? (tg.boss ? 42 : 20) / zoom : 0;
+    // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
+    const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
     const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "h" ? 1.25 : n.kind === "s" ? 0.8 : 1;
@@ -960,9 +966,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     let top = n.text ? -(drew ? HX!.num.gold.h * ns : sz) - 1 : 0;
     // 글자 그림(CRITICAL! · STUN · BUFF!) — 숫자 바로 위, 숫자 없는 tag 는 그 자리 가운데
-    const ta = n.tag ? HX?.type[n.tag] : undefined, tim = ta ? tdImage(ta.file) : null;
+    const tim = ta ? tdImage(ta.file) : null;
     if (ta && tim) {
-      const ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75, tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
+      const tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
       const ty = n.kind === "tag" ? -Math.round(th / 2) : top - th + 6;
       g.drawImage(tim, -Math.round(tw / 2), ty, tw, th);
       top = ty;
