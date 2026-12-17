@@ -11,22 +11,36 @@ const COACH_KEY = "dodgebullets:home-coach:v1";
 function markCoachSeen(): void { try { localStorage.setItem(COACH_KEY, "1"); } catch { /* 저장 불가 — 이번만 */ } }
 
 type Step = { sel: string; title: string; text: string };
-const STEPS: Step[] = [
-  { sel: ".titans-bottom-nav button:nth-child(1)", title: "사냥터", text: "기사가 자동으로 싸우는 곳이에요. 다른 화면에 있다가도 여기로 돌아와요" },
+// 옆 보기(예전 대열) 화면 — 하단 메뉴가 사냥터 · 모험 · 캐릭터 · 상점 · 설정
+const SIDE_STEPS: Step[] = [
+  { sel: ".titans-bottom-nav .nav-hunt", title: "사냥터", text: "기사가 자동으로 싸우는 곳이에요. 다른 화면에 있다가도 여기로 돌아와요" },
   { sel: ".hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나 — 누르면 바로 올려요" },
   { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
   { sel: ".titans-tabs", title: "성장 탭", text: "퀘스트 · 장비 성장 · 스킬 · 유물. 자물쇠 칸은 STAGE 가 오르면 열려요" },
-  { sel: ".titans-bottom-nav button:nth-child(2)", title: "모험", text: "성문 방어 · 비트 수련 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
-  { sel: ".titans-bottom-nav button:nth-child(3)", title: "캐릭터", text: "기사 외형 · 칭호 · 도감(몬스터 · 동료 · 유물 · 펫)" },
-  { sel: ".titans-bottom-nav button:nth-child(4)", title: "동료", text: "함께 싸울 동료를 편성하고 키워요" },
-  { sel: ".titans-bottom-nav button:nth-child(5)", title: "상점", text: "뽑기 · 패키지 · 꾸미기" },
-  { sel: ".titans-bottom-nav button:nth-child(6), .settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
+  { sel: ".titans-bottom-nav .nav-hub", title: "모험", text: "성문 방어 · 비트 수련 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
+  { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "기사 외형 · 칭호 · 도감(몬스터 · 유물 · 펫)" },
+  { sel: ".titans-bottom-nav .nav-shop", title: "상점", text: "뽑기 · 패키지 · 꾸미기" },
+  { sel: ".settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
+];
+// 위에서 보기 화면 (2026-12-17, 사용자: "하단 네비에는 장비/스킬/캐릭터/유물만 · 모험을 우측 상단 아이콘으로") — 하단 넷 + 오른쪽 아이콘 줄
+const TOP_STEPS: Step[] = [
+  { sel: ".hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나 — 누르면 바로 올려요" },
+  { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
+  { sel: ".titans-bottom-nav .nav-sword", title: "장비", text: "무기 숙련과 장비 파츠를 키워요. 공격력이 바로 올라요" },
+  { sel: ".titans-bottom-nav .nav-skills", title: "스킬", text: "사냥터에서 쓰는 스킬을 배우고 끼워요. 자물쇠 칸은 STAGE 가 오르면 열려요" },
+  { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "기사 외형 · 칭호 · 도감(몬스터 · 유물 · 펫)" },
+  { sel: ".titans-bottom-nav .nav-relic", title: "유물", text: "모은 유물을 올려 사냥터 능력치를 영구히 올려요" },
+  { sel: ".titans-growth-tabs .rail-hub", title: "모험", text: "성문 방어 · 비트 수련 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
+  { sel: ".titans-growth-tabs .rail-quest", title: "퀘스트", text: "시간마다 골드가 들어와요" },
+  { sel: ".titans-growth-tabs .rail-shop", title: "상점", text: "뽑기 · 패키지 · 꾸미기" },
+  { sel: ".settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
 ];
 
 const visible = (el: Element | null): el is HTMLElement => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < window.innerHeight; };
 
 export function HomeCoach({ onDone }: { onDone: () => void }) {
-  const steps = STEPS;
+  // 안내를 여는 순간의 사냥터 보기로 고른다 — 화면에 없는 칸은 아래에서 건너뛴다
+  const [steps] = useState(() => (document.querySelector(".titans-field.view-top") ? TOP_STEPS : SIDE_STEPS));
   const [i, setI] = useState(0);
   const [box, setBox] = useState<DOMRect | null>(null);
   // 지금 칸의 버튼 자리 — 없으면 다음 칸으로

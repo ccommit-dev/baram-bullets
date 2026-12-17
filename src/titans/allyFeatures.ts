@@ -6,6 +6,7 @@
  * (카인·아이리스는 은퇴했으므로 치명 연계는 녹스, 빙결 결박은 루나가 맡는다)
  */
 import type { TitanHeroId } from "./model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export type AllyFeatureId = "leon" | "pyro" | "nox" | "orion" | "luna";
 
@@ -31,6 +32,7 @@ export type AllyFeatureEffects = {
 };
 
 export function allyFeatureEffects(party: TitanHeroId[]): AllyFeatureEffects {
+  if (!ALLIES_ON) party = [];   // 동료 콘텐츠 제외(progression/contentCut)
   const has = (id: AllyFeatureId) => party.includes(id as TitanHeroId);
   const active = (Object.keys(ALLY_FEATURES) as AllyFeatureId[]).filter(has);
   return {

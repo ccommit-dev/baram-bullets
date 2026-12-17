@@ -7,6 +7,7 @@ import { heroRankAtkMul } from "../titans/promotion";
 import { gearSetEffects } from "../equipment/gearSets";
 import { WEAPON_EFFECTS, weaponForgeBonus } from "../titans/weapons";
 import { characterPassiveTotals } from "../titans/characterKit";
+import { ALLIES_ON } from "../progression/contentCut";
 
 /**
  * 전투력 표시 단위 (2026-11-18, 사용자 /goal "수치는 낮은게 핵심" → 고른 안 "전투력 표시만 줄인다").
@@ -43,7 +44,8 @@ export function powerParts(progress: CharacterProgress, heroes: Partial<Record<T
     * tapDamage(Math.max(0, weaponMastery) + forge)
     * ladder.tapMul * perm.tapMul * heroRankAtkMul(progress.heroRank ?? 0) * (1 + chars.tapDmg);
   const shoulder = 1 + (progress.armorLevel ?? 0) * 0.02;
-  const allyRaw = progress.partyIds.reduce((sum, id) => {
+  const allyRaw = (ALLIES_ON ? progress.partyIds : []).reduce(   // 동료 콘텐츠 제외(progression/contentCut) — 싸우지 않는 동료는 전투력에도 없다
+    (sum, id) => {
     const level = heroes[id] ?? 0;
     const def = HEROES.find((h) => h.id === id);
     if (!def || level <= 0) return sum;

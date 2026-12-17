@@ -10,6 +10,7 @@ import { contentUnlocked, unlockInfo, type UnlockInfo } from "../progression/onb
 import { dateKey, riftAttemptsFor, type EventSave } from "../events/eventSave";
 import { EXPEDITION_MAX } from "./allies";
 import { NAMES } from "../ui/names";
+import { ALLIES_ON } from "../progression/contentCut";
 import { ladderLockHint, ladderOpen, ladderStep, type LadderId } from "../progression/ladder";
 
 export type HubCardId = "dodge" | "beat" | "tower" | "rift" | "forge" | "expedition";
@@ -82,6 +83,8 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
       dot: activeExpeditions < EXPEDITION_MAX, locked: false, go: { kind: "tab", tab: "expedition" },
     },
   ];
+  // 파견은 동료를 보내는 콘텐츠 — 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 카드를 뺀다
+  if (!ALLIES_ON) cards.splice(cards.findIndex((c) => c.id === "expedition"), 1);
   // 해금 계단 (2026-11-13) — 사냥터 층이 모자라면 잠근다(예전 온보딩 잠금과 둘 다). 카드마다 '얻는 것'
   const huntBest = opts.huntBest ?? progress.titanBestStage;
   const LADDER_OF: Record<HubCardId, LadderId> = { dodge: "dodge", beat: "beat", tower: "tower", rift: "rift", forge: "forge", expedition: "expedition" };
