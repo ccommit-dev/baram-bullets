@@ -21,6 +21,8 @@
 2. **[사람]** 플레이 콘솔 → 앱 무결성 → **플레이 앱 서명** 사용(업로드 키는 위 키스토어).
 3. 출시마다 `npm version patch` (또는 minor) — versionCode 는 package.json 버전에서 계산된다(`major*10000 + minor*100 + patch`). 같은 versionCode 는 다시 올릴 수 없다.
 4. Secrets 를 넣은 뒤 main 에 푸시하면 Actions → Android Build → `release-aab` 아티팩트에 서명된 AAB 가 생긴다.
+5. **플레이에 바로 올리기 (2026-12-17)** — 첫 AAB(100, 0.1.0)는 콘솔에서 손으로 올렸다. 그 뒤로는 Actions → Android Build → **Run workflow** 에서 `play_track`(비공개 테스트 = `alpha`)과 출시 노트를 고르면 서명 AAB 를 그 트랙에 **임시 버전**으로 올린다(`scripts/play-upload.mjs`). 심사로 보내는 것은 콘솔 › 게시 개요에서 사람이 한다. 버전을 올리지 않은 빌드는 versionCode 가 겹쳐 실패한다.
+   - **[사람]** 한 번만: Google Cloud 프로젝트에서 *Google Play Android Developer API* 사용 설정 → 서비스 계정 만들기 → JSON 키 받기 → 플레이 콘솔 › 사용자 및 권한 › 그 서비스 계정 이메일 초대(이 앱의 "테스트 트랙에 출시" · "프로덕션에 출시" 권한) → JSON 전체를 GitHub Secret `PLAY_SERVICE_ACCOUNT_JSON` 에 넣는다. Secret 이 없으면 업로드 단계는 건너뛴다.
 
 ## 3. 플레이 콘솔 — 앱 콘텐츠
 
