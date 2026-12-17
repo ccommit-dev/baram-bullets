@@ -67,10 +67,11 @@ writeFileSync(entry, [
   `export * as orientation from "${root}/src/ui/orientation";`,
   `export * as fullscreen from "${root}/src/ui/fullscreen";`,
   `export * as onboarding from "${root}/src/progression/onboarding";`,
+  `export * as cut from "${root}/src/progression/contentCut";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { limitedAllies, kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { cut, limitedAllies, kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -151,9 +152,10 @@ ok("골드 효율(baseDps/baseCost)이 해금 스테이지 순으로 단조 증�
 ok("엠버 효율 > 미아 효율 ×2.5", eff(model.HEROES.find((h) => h.id === "ember")) > eff(model.HEROES.find((h) => h.id === "mia")) * 2.5);
 ok("상점 동료(볼트 SR) 효율 > 무료 동시대(파이로) 효율", eff(model.HEROES.find((h) => h.id === "volt")) > eff(model.HEROES.find((h) => h.id === "pyro")));
 const role = allies.partyRoleEffects(["garen", "terra", "bronn", "luna"]);
-ok("역할 효과: 탱커 3 → 상한 2 → +10초 · 힐러 1 → 쿨 ×0.9", role.bossTimeBonus === 10 && Math.abs(role.cooldownMult - 0.9) < 1e-9, JSON.stringify(role));
+// 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 중엔 역할 효과 · 출전 · 특성 · 전투력 · 파견 카드 · 동료 상품이 모두 빠졌는지를 본다
+ok(cut.ALLIES_ON ? "역할 효과: 탱커 3 → 상한 2 → +10초 · 힐러 1 → 쿨 ×0.9" : "역할 효과: 동료 제외 중엔 탱커 · 힐러 효과 없음", cut.ALLIES_ON ? role.bossTimeBonus === 10 && Math.abs(role.cooldownMult - 0.9) < 1e-9 : role.bossTimeBonus === 0 && role.cooldownMult === 1 && role.tanks === 0, JSON.stringify(role));
 // 2026-10-28 스테이지 해금 없음 — 가진 동료는 언제나 출전
-ok("출전 제한 없음: ember(48)도 지역4 상한(23)에서 출전 · 상점 동료 luna 도", allies.canFieldAlly("ember", 48, 23) && allies.canFieldAlly("luna", 9999, 5) && allies.canFieldAlly("ari", 16, 23));
+ok(cut.ALLIES_ON ? "출전 제한 없음: ember(48)도 지역4 상한(23)에서 출전 · 상점 동료 luna 도" : "동료 제외 중엔 가진 동료도 출전하지 않는다", cut.ALLIES_ON ? allies.canFieldAlly("ember", 48, 23) && allies.canFieldAlly("luna", 9999, 5) && allies.canFieldAlly("ari", 16, 23) : !allies.canFieldAlly("ember", 48, 23) && !allies.canFieldAlly("luna", 9999, 5) && allies.fieldedParty(["mia", "leon"], 23).length === 0);
 {
   // 조각 드랍 대상: 출전 동료 70% — 1만 회 표본에서 편성 2명이 65~75%를 받는다
   const heroes = { ...allies.emptyAllyRecord(), mia: 5, leon: 3, sera: 2, garen: 1 };
@@ -520,7 +522,10 @@ const eventShop = await (async () => {
 })();
 // 2026-10-22: 이벤트 탭 끝에 코인 교환 3종(보석 0 · 이벤트 코인 가격) · 2026-11-16 월간 한정 전용 장비 1(창 안에서만 진열 — visible)
 const gemProducts = eventShop.shop.EVENT_PRODUCTS.filter((p) => !p.coinCost);
-ok("이벤트 상점 보석 상품 14종 · 이벤트 탭 4종(인장 묶음 포함)+코인 교환 3종 · 특별 탭 10종(등반권 2 · 신화/초월 특가 동료 2 · 비트 시도권 2 · 신화·초월 상자 1 포함, 2026-10-28) · 전부 가격·주간 한도", gemProducts.length === 14 && eventShop.shop.eventProductsFor("event-shop").filter((p) => !p.coinCost).length === 4 && eventShop.shop.eventProductsFor("event-shop").filter((p) => p.coinCost && !p.visible).length === 3 && eventShop.shop.EVENT_PRODUCTS.some((p) => p.id === "coin-limited-gear" && p.coinCost > 0 && !!p.visible) && eventShop.shop.eventProductsFor("event-shop2").length === 10 && gemProducts.every((p) => p.gemCost > 0 && p.weeklyLimit >= 1) && eventShop.shop.EVENT_PRODUCTS.every((p) => (p.gemCost > 0 || (p.coinCost ?? 0) > 0) && p.weeklyLimit >= 1));
+if (!cut.ALLIES_ON) {
+  const shown = [...eventShop.shop.eventProductsFor("event-shop", base), ...eventShop.shop.eventProductsFor("event-shop2", base)];
+  ok("동료 제외 중: 상품 목록(14종)은 그대로 · 진열에는 동료 주는 상품(특가 동료 · 동료 조각 · 신화 · 초월 조각 · 합류)이 없다", gemProducts.length === 14 && shown.length > 0 && shown.every((p) => !p.ally && !p.grant(base).allyShards && !p.grant(base).topTierShards && !p.grant(base).allyUnlock), shown.map((p) => p.id).join());
+} else ok("이벤트 상점 보석 상품 14종 · 이벤트 탭 4종(인장 묶음 포함)+코인 교환 3종 · 특별 탭 10종(등반권 2 · 신화/초월 특가 동료 2 · 비트 시도권 2 · 신화·초월 상자 1 포함, 2026-10-28) · 전부 가격·주간 한도", gemProducts.length === 14 && eventShop.shop.eventProductsFor("event-shop").filter((p) => !p.coinCost).length === 4 && eventShop.shop.eventProductsFor("event-shop").filter((p) => p.coinCost && !p.visible).length === 3 && eventShop.shop.EVENT_PRODUCTS.some((p) => p.id === "coin-limited-gear" && p.coinCost > 0 && !!p.visible) && eventShop.shop.eventProductsFor("event-shop2").length === 10 && gemProducts.every((p) => p.gemCost > 0 && p.weeklyLimit >= 1) && eventShop.shop.EVENT_PRODUCTS.every((p) => (p.gemCost > 0 || (p.coinCost ?? 0) > 0) && p.weeklyLimit >= 1));
 // 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 11층
 { const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 11층부터 시도권 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => ids(11).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
 ok("이벤트 상점 수량이 진행도 비례 (Stage 30 골드 > Stage 5)", eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 30 }).gold > eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 5 }).gold);
@@ -1509,7 +1514,8 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   ok("약점 동료: 속성이 같은 동료만 (pyro=fire · mia=wind) · 편성 안 상성 수", titansWeak.allyHitsWeak(fireWeak, "pyro", 100) && !titansWeak.allyHitsWeak(fireWeak, "mia", 100) && titansWeak.partyWeakMatches(["pyro", "mia", "garen", "ari"], "fire") === 2);
   const fx = allyFeatures.allyFeatureEffects(["leon", "pyro", "nox", "orion", "luna"]);
   const none = allyFeatures.allyFeatureEffects(["mia"]);
-  ok("동료 특성 실효과: 레온 +2초 · 파이로 화상 ×1.5 · 녹스 연쇄 .3 · 오리온 보스 ×1.15 · 루나 빙결 ×1.3 · 없으면 중립", fx.weakWindowMs === 2000 && fx.burnMul === 1.5 && fx.critChain === 0.3 && fx.bossMul === 1.15 && fx.freezeMul === 1.3 && fx.active.length === 5 && none.burnMul === 1 && none.active.length === 0);
+  if (!cut.ALLIES_ON) ok("동료 제외 중엔 동료 특성 효과 없음(중립)", fx.weakWindowMs === 0 && fx.burnMul === 1 && fx.critChain === 0 && fx.bossMul === 1 && fx.freezeMul === 1 && fx.active.length === 0);
+  else ok("동료 특성 실효과: 레온 +2초 · 파이로 화상 ×1.5 · 녹스 연쇄 .3 · 오리온 보스 ×1.15 · 루나 빙결 ×1.3 · 없으면 중립", fx.weakWindowMs === 2000 && fx.burnMul === 1.5 && fx.critChain === 0.3 && fx.bossMul === 1.15 && fx.freezeMul === 1.3 && fx.active.length === 5 && none.burnMul === 1 && none.active.length === 0);
   ok("특성 5명이 현역 동료다 (leon·pyro·nox·orion·luna)", ["leon", "pyro", "nox", "orion", "luna"].every((id) => model.HEROES.some((h) => h.id === id)));
   const offerA = beatPerks.beatPerkOffer("track-1", "2026-10-08"), offerB = beatPerks.beatPerkOffer("track-1", "2026-10-08");
   ok("비트 출격 강화: 3장 · 서로 다름 · 같은 곡·날은 같은 3장", offerA.length === 3 && new Set(offerA).size === 3 && offerA.join() === offerB.join() && offerA.every((id) => beatPerks.BEAT_PERK_BY_ID[id]), offerA.join());
@@ -1525,7 +1531,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p0 = { ...prog.emptyCharacterProgress(), onboardingStep: 4, towerOpen: false, towerTickets: 3, towerBestFloor: 0, dodgeBestStage: 3, enhancementMaterials: 40, expeditions: [], patronUntil: 0 };
   const ev = events.emptyEventSave();
   const cards = hub.hubCards(p0, ev, { beatBest: 0, now: Date.now() });
-  ok("허브 카드 5장 · 순서 성문→비트→균열→대장간→파견 (성벽 카드는 2026-12-07 뺌)", cards.map((c) => c.id).join() === "dodge,beat,rift,forge,expedition");
+  ok(cut.ALLIES_ON ? "허브 카드 5장 · 순서 성문→비트→균열→대장간→파견 (성벽 카드는 2026-12-07 뺌)" : "허브 카드 4장 · 성문→비트→균열→대장간 (파견은 동료 제외 중 뺌)", cards.map((c) => c.id).join() === (cut.ALLIES_ON ? "dodge,beat,rift,forge,expedition" : "dodge,beat,rift,forge"));
   ok("빨간 점은 최대 HUB_DOT_MAX(1)개", cards.filter((c) => c.dot).length <= hub.HUB_DOT_MAX);
   ok("카드마다 남은 횟수와 오늘 재화가 있다", cards.every((c) => c.remaining.length > 0 && c.feeds.length > 0));
   const open = hub.hubCards({ ...p0, towerOpen: true, towerTickets: 0 }, ev, {});
@@ -1545,7 +1551,9 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const heroes = Object.fromEntries(model.HEROES.map((h) => [h.id, 0])); heroes.mia = 40; heroes.leon = 40; heroes.sera = 60;
   const P = (p, h = heroes, m = 60) => power.unifiedPower(p, h, m);
   const b0 = P(base);
-  ok("전투력: 동료 성급 · 대장간 · 승급전 · 견갑 · 숙련 · 동료 레벨이 모두 올린다", P({ ...base, allyStars: { mia: 3 } }) > b0 && P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P({ ...base, armorLevel: 5 }) > b0 && P(base, heroes, 70) > b0 && P(base, { ...heroes, mia: 50 }) > b0);
+  // 동료 제외 중엔 동료 몫(레벨 · 성급 · 견갑 배율)이 0 — 견갑 강화는 동료 피해 배율이라 전투엔 효과가 없다(사용자 결정 대기, 2026-12-17). 진행 전투력 바닥(combatPower)엔 성급 · 견갑 단계가 조금 남는다
+  if (!cut.ALLIES_ON) ok("전투력: 대장간 · 승급전 · 숙련은 올리고, 동료 제외 중엔 동료 몫이 0", P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P(base, heroes, 70) > b0 && power.powerParts({ ...base, allyStars: { mia: 3 }, armorLevel: 5 }, { ...heroes, mia: 50 }, 60).allies === 0);
+  else ok("전투력: 동료 성급 · 대장간 · 승급전 · 견갑 · 숙련 · 동료 레벨이 모두 올린다", P({ ...base, allyStars: { mia: 3 } }) > b0 && P({ ...base, bestForgeLevel: 9 }) > b0 && P({ ...base, heroRank: 1 }) > b0 && P({ ...base, armorLevel: 5 }) > b0 && P(base, heroes, 70) > b0 && P(base, { ...heroes, mia: 50 }) > b0);
   ok("전투력: 편성 안 한 동료(벤치) 레벨은 세지 않는다", P(base, { ...heroes, sera: 90 }) === b0);
 }
 // ── 열충격 조합 (2026-12-07, 성장 검토 P1) — 얼음 물방울은 연계 A 칸, 옛 저장의 시동기 칸은 옮긴다 ──
