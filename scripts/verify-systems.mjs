@@ -62,6 +62,7 @@ writeFileSync(entry, [
   `export * as beatPerks from "${root}/src/beat/beatPerks";`,
   `export * as dodgeWeak from "${root}/src/game/bossWeak";`,
   `export * as allySig from "${root}/src/titans/allySignature";`,
+  `export * as limitedAllies from "${root}/src/titans/limitedAllies";`,
   `export * as parts from "${root}/src/equipment/parts";`,
   `export * as orientation from "${root}/src/ui/orientation";`,
   `export * as fullscreen from "${root}/src/ui/fullscreen";`,
@@ -69,7 +70,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { limitedAllies, kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -86,8 +87,8 @@ ok("풀 확률 합 = 1", Math.abs(p1.entries.reduce((s, e) => s + e.rate, 0) - 1
   ok("픽업 가중 2배 (같은 등급 띠 안에서)", !!pk && Math.abs(p1.entries.find((e) => e.id === pk).rate - (p1.bandRate[band[0].rarity] * 2) / w) < 1e-9, pk); }
 const p12 = gacha.gachaPool(12, 3);
 ok("풀 stage12/지역3: 상점 동료 제외", p12.entries.every((e) => allies.SHOP_ALLY_GEM_COST[e.id] === undefined));
-// 2026-10-28 (사용자: "스테이지별 해금 삭제하고 등급별 뽑기 확률만") — 풀은 상점 전용을 뺀 동료 전부, 픽업은 전설 이상 2명
-ok("풀 = 상점 전용을 뺀 동료 전부(스테이지와 무관) · 픽업 = 전설 이상 2명", p12.entries.length === model.HEROES.filter((h) => allies.SHOP_ALLY_GEM_COST[h.id] === undefined && h.unlockStage < 9999).length && gacha.gachaPool(1, 1).entries.length === p12.entries.length && p12.pickups.length === 2 && p12.pickups.every((id) => RANK[allies.ALLY_RARITY[id]] >= RANK.SSR), `${p12.entries.length}명 · ${p12.pickups.join()}`);
+// 2026-10-28 (사용자: "스테이지별 해금 삭제하고 등급별 뽑기 확률만") — 풀은 상점 전용을 뺀 동료 전부, 픽업은 전설 이상 2명 · 월간 한정은 창이 열린 동안만(2026-12-16 창이 닫히자 이 단언이 깨져 푸시가 막혔다)
+ok("풀 = 상점 전용을 뺀 동료 전부(스테이지와 무관) · 픽업 = 전설 이상 2명", p12.entries.length === model.HEROES.filter((h) => allies.SHOP_ALLY_GEM_COST[h.id] === undefined && h.unlockStage < 9999 && limitedAllies.limitedInPool(h.id)).length && gacha.gachaPool(1, 1).entries.length === p12.entries.length && p12.pickups.length === 2 && p12.pickups.every((id) => RANK[allies.ALLY_RARITY[id]] >= RANK.SSR), `${p12.entries.length}명 · ${p12.pickups.join()}`);
 const p30 = gacha.gachaPool(30, 5);
 { const lv1 = summon.tierRates(1); const present = summon.TIERS.filter((t) => p30.entries.some((e) => e.rarity === t)); const sum = present.reduce((t, r) => t + lv1[r], 0);
   ok("등급 확률 = 뽑기 Lv1 표를 풀에 있는 등급으로 정규화", present.every((t) => Math.abs(p30.bandRate[t] - lv1[t] / sum) < 1e-9), JSON.stringify(p30.bandRate)); }
