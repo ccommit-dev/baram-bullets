@@ -224,6 +224,8 @@ export function profileHash(hash: string): string {
  * 설정의 테스트 모드 단추나 주소 ?test=1 로 켠다. 12-03 ~ 12-17 에는 QA 빌드면 기본으로 켜졌었다("테스트니 모든 콘텐츠 해금해줘").
  * TODO(2026-12-17): 그 기간 공개 사이트 · 디버그 APK 저장에는 자동 충전된 보석(999,999 근처)이 남아 있다. 초기화할지 유지할지는 사용자 결정 전이라
  * 지우지 않는다 — 정하면 불러올 때(normalizeCharacterProgress) 한 번만 고친다.
+ *   같은 처지: 돈 무제한(qa-money)을 켰던 저장의 사냥터 골드 999e12(QA_GOLD_AMOUNT, 화면 999.00T — TitansGame 이 Math.max 로 채워 끈 뒤에도 남는다)와
+ *   QA_PURSE 값(은화 9,900만 · 강화석 99.9만 …). 12-17 손맛 리뷰의 "골드 999.00T" 가 이것이다. 고칠 때 셋을 같이 본다.
  * 출시 빌드는 TEST_PHASE 가 false 라 늘 꺼짐
  */
 export function testPhaseActive(): boolean {

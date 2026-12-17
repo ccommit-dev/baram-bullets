@@ -4658,11 +4658,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 안내 말풍선은 15초 뒤 손가락만 남기고 접는다(누르면 그대로 안내) — 같은 문장이 5분 내내 전투 위를 덮었다(2026-12-17 리뷰). 탭을 바꾸면 다시 펼친다
   const [coachMini, setCoachMini] = useState(false);
   const coachId = coach?.id ?? null;
+  const coachRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setCoachMini(false);
     if (!coachId) return;
-    const t = window.setTimeout(() => setCoachMini(true), 15_000);
-    return () => window.clearTimeout(t);
+    // 보인 시간만 센다 — 가이드 · 정산 창에 가려진 동안(display none)도 흘려보냈더니 창을 늦게 닫으면 문장 없이 접힌 점만 보였다
+    let shown = 0;
+    const t = window.setInterval(() => {
+      if (!coachRef.current?.getClientRects().length) return;
+      shown += 0.5;
+      if (shown >= 15) { setCoachMini(true); window.clearInterval(t); }
+    }, 500);
+    return () => window.clearInterval(t);
   }, [coachId, tab, growthOpen]);
 
   const pad = {
@@ -7144,6 +7151,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       {coach && (
         <button
+          ref={coachRef}
           type="button"
           className={`coach-bubble coach-${coach.target}${coachMini ? " coach-mini" : ""}`}
           onClick={() => {
