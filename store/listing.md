@@ -44,8 +44,8 @@
 | 자료 | 규격 | 상태 |
 |---|---|---|
 | 앱 아이콘 | 512×512 PNG | `icon-512.png` (말 탄 초원전사, `assets/icon.png` 1024 원본에서 줄임). 런처 아이콘도 같은 그림(12-14 사용자 결정) |
-| 그래픽 이미지 | 1024×500 PNG | `feature-graphic.png` 는 옛 DODGE LAB 그림, 다시 만들어야 함 |
-| 휴대전화 스크린샷 | 세로 1080×1920, 2~8장 | `screenshots/` 는 12-02 비버 그림, 다시 찍어야 함 |
+| 그래픽 이미지 | 1024×500 PNG | `feature-graphic.png` (앱 아이콘 원화 + 첫 화면 제목 글꼴). 다시 만들기: `npm run build:web && node scripts/store-feature-graphic.mjs` |
+| 휴대전화 스크린샷 | 세로 1080×1920, 2~8장 | `screenshots/` 7장, 출시 빌드의 실제 화면. 다시 찍기: `npm run build:web && node scripts/store-screenshots.mjs` |
 
 ## 앱 콘텐츠 답변
 

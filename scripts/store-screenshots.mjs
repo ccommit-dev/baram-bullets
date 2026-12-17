@@ -1,156 +1,61 @@
 /**
- * 스토어 스크린샷 자동 촬영 — store/listing.md의 촬영 가이드 6장면.
+ * 스토어 스크린샷 촬영 (2026-12-17, 초원전사키우기 판) — 출시 빌드를 그대로 띄워 실제 앱 화면만 찍는다(합성 · 테스트 모드 없음).
  *
- *   node scripts/store-screenshots.mjs   (vite dev 서버가 5173에 떠 있어야 한다)
+ *   npm run build:web && node scripts/store-screenshots.mjs [폴더=store/screenshots]
  *
- * Play Console 규격: 세로 1080×1920 (CSS 360×640 × 3배율).
- * 오버레이 장면(정산·개척)은 dev 전용 QA 패널(?qa=1)로 띄운다 — 실제 컴포넌트를
- * 그대로 렌더하므로 합성이 아니라 진짜 앱 화면이다.
+ * Play Console 규격: 세로 1080×1920 (CSS 432×768 × 2.5배율). 자동 브라우저는 옆 보기가 기본이라 휴대폰 기본인 위에서 보기를 직접 켠다.
  */
 import { mkdirSync } from "node:fs";
+import { preview } from "vite";
 import { launchBrowser } from "./launch-browser.mjs";
 
-const BASE = "http://localhost:5173";
-const OUT = "store/screenshots";
+const OUT = process.argv[2] ?? "store/screenshots", PORT = 5195, BASE = `http://localhost:${PORT}`, H = "mock-local-dev";
 mkdirSync(OUT, { recursive: true });
-
-const H = "mock-local-dev";
-const now = Date.now();
-
-/** 볼만한 진행 상태 — 동료 4인, Stage 22, 강화 +15, 성벽 250층 */
-const progress = {
-  version: 5, level: 58, exp: 320000, sharedCoins: 8_420_000, redGems: 12,
-  enhancementMaterials: 143, equippedWeaponLevel: 15, bestForgeLevel: 15, reforgeRank: 6,
-  equippedShoulder: "dragon", ownedShoulders: ["scout", "shadow", "ogre", "dragon"],
-  shoulderShards: 40, pioneeredArea: 4, dodgeBestStage: 3, dodgeBestScore: 18740,
-  towerBestFloor: 250, titanBestStage: 22,
-  beatSkills: { kick: 32, hat: 18, snare: 12, fire: 8, throat: 5 }, skillPoints: 14,
-  claimedRewards: [], claimedBadges: [], equippedBadges: [],
-  rebirthCount: 0, inheritanceCrystals: 0, evolutionPoints: 0, evolutionPath: "novice",
-  attendanceStreak: 6, idleClaimedAt: now, lastContent: "titans", updatedAt: now,
-};
-const titans = {
-  gold: 1_260_000, stage: 22, bestStage: 22, swordLevel: 40,
-  equipmentTraining: { weaponMastery: 42, shoulderMastery: 12 },
-  skillInventory: {
-    learned: ["strike", "crit", "clone", "warcry"],
-    levels: { strike: 4, crit: 3, clone: 2, warcry: 1, steel: 0 },
-    equipped: { starter: "strike", linkA: "crit", linkB: "clone", finisher: "warcry" },
-    skillCores: 3,
-  },
-  heroes: { mia: 24, leon: 18, sera: 12, garen: 6, ari: 2, nox: 0 },
-  totalKills: 4820, totalTaps: 1200, lastActiveAt: now,
-};
-const forge = {
-  gold: 0, goldMigrated: true, level: 15, tickets: 4, shards: 62,
-  bestLevel: 15, totalAttempts: 240, pendingFailure: false, reforgeAttempts: 12,
-};
-const attendance = {
-  lastClaimDate: new Date().toLocaleDateString("sv-SE"),
-  lastClaimTimestamp: now, consecutiveDays: 6, boardIndex: 6, totalDays: 6,
-};
-
-async function seed(page) {
-  await page.evaluate((s) => {
-    localStorage.clear();
-    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-  }, {
-    [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress),
-    [`dodgebullets:titans:${H}`]: JSON.stringify(titans),
-    [`dodgebullets:forge:${H}`]: JSON.stringify(forge),
-    [`dodgebullets:attendance:v1:${H}`]: JSON.stringify(attendance),
-    "dodge-bullets:soundEnabled": "0",
-  });
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function clickText(page, selector, text) {
-  return page.evaluate(({ selector, text }) => {
-    const el = [...document.querySelectorAll(selector)].find((b) => b.textContent.trim().includes(text));
-    if (el) el.click();
-    return !!el;
-  }, { selector, text });
-}
-
-async function closeBootModals(page) {
-  // 출석 모달(부팅 시 항상 열림) 닫기
-  for (let i = 0; i < 3; i += 1) {
-    const closed = await clickText(page, ".attendance-card .cta", "닫기");
-    if (closed) break;
-    await sleep(600);
-  }
-  await sleep(400);
-}
-
-async function shot(page, name) {
-  await page.screenshot({ path: `${OUT}/${name}.png` });
-  console.log("shot:", name);
-}
-
-const browser = await launchBrowser({ args: ["--force-device-scale-factor=3"] });
+const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: "error" });
+const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
-await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+const errors = []; page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
+await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
 
-// ── 1. 사냥터 전투 ──
-await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-await seed(page);
-await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-await sleep(2500);
-await closeBootModals(page);
-await sleep(2200); // 동료 공격 모션이 도는 순간
-await shot(page, "01-hunt-battle");
+/** 중반 진행 상태 — 4지역 · 26층, 모든 콘텐츠가 열린 계정 */
+const seed = async (stage = 26) => {
+  const now = Date.now(), today = new Date().toLocaleDateString("sv-SE");
+  await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
+  await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, {
+    "hunt-view": "top", "dodge-bullets:soundEnabled": "0",
+    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, unitRev: 3, onboardingStep: 4, level: 42, sharedCoins: 48200, redGems: 320, enhancementMaterials: 86, equippedWeaponLevel: 12, bestForgeLevel: 12, pioneeredArea: 4, dodgeBestStage: 18, towerBestFloor: 40, titanBestStage: stage, skillPoints: 6, beatSkills: { kick: 12, hat: 9, snare: 8, fire: 6, throat: 5 }, partyIds: ["mia", "leon", "sera", "garen"], partyCap: 4, sessionCount: 12, idleClaimedAt: now, updatedAt: now, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
+    [`dodgebullets:titans:${H}`]: JSON.stringify({ goldUnit: 2, gemUnit: 1, gold: 284000, stage, bestStage: stage, swordLevel: 60, equipmentTraining: { weaponMastery: 40, shoulderMastery: 18, helmetMastery: 18, armorMastery: 18, glovesMastery: 14, bootsMastery: 14 }, skillInventory: { learned: ["strike", "emberCut", "crit", "clone", "meteor"], levels: { strike: 8, emberCut: 6, crit: 5, clone: 4, meteor: 3 }, equipped: { starter: "strike", linkA: "emberCut", linkB: "clone", finisher: "meteor" }, skillCores: 2, loadouts: {}, loadoutKind: "sword", copies: {} }, heroes: { mia: 60, leon: 52, sera: 48, garen: 44, ari: 30, nox: 22, toto: 18, kiki: 18, luna: 12, pyro: 8 }, lastActiveAt: now }),
+    [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: today, lastClaimTimestamp: now, consecutiveDays: 6, boardIndex: 6, totalDays: 6 }),
+    [`dodgebullets:beatUnlock:${H}`]: "v2:8", "dodgebullets:beat:calibrationMs": "0",
+  });
+};
+const click = (sel, re) => page.evaluate(({ sel, re }) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && new RegExp(re).test(x.textContent)); e?.click(); return !!e; }, { sel, re });
+const boot = async (stage) => {
+  await seed(stage); await page.goto(BASE, { waitUntil: "networkidle2", timeout: 60000 }); await sleep(2500);
+  await click(".title-start", "시작"); await sleep(1200);
+  for (let i = 0; i < 5; i += 1) { await click("button, .idle-claim", "^(닫기|확인|나중에|받기|×)$"); await sleep(350); }
+};
+const shot = async (name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); console.log("shot", name); };
+const nav = async (re) => { const r = await click(".titans-bottom-nav button, nav button, .rail-shop", re); await sleep(1400); if (!r) console.log("못 찾음:", re); };
+const only = process.argv[3]?.split(",");
+const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.startsWith(o))) return; await boot(stage); await fn(); await shot(name); };
 
-// ── 2·4. QA 패널 장면 (귀환 정산 · 개척 연출) ──
-await page.goto(`${BASE}/?qa=1`, { waitUntil: "networkidle0" });
-await sleep(2500);
-await closeBootModals(page);
-await clickText(page, ".qa-row button", "정산 · 최대치");
-await sleep(1400);
-await page.evaluate(() => { document.querySelector(".qa-panel")?.style.setProperty("display", "none"); });
-await shot(page, "02-idle-report");
-await page.evaluate(() => { document.querySelector(".qa-panel")?.style.removeProperty("display"); });
-await clickText(page, ".idle-card .cta", "보상 수령");
-await sleep(700);
-
-// 지역 선택 3(용암 협곡) → 개척 연출
-await page.evaluate(() => {
-  const picks = [...document.querySelectorAll(".qa-area-pick button")];
-  picks[3]?.click();
+await scene("01-hunt", 6, async () => { await sleep(5000); });
+await scene("02-hunt-fortress", 26, async () => { await sleep(5000); });
+await scene("03-defense", 26, async () => {
+  await nav("모험"); await click(".hub-card", "초원 수비전"); await sleep(2500);
+  await click("button", "^1-5"); await sleep(1200); await click("button", "^(출전|도전|시작|▶)"); await sleep(130000);   // 3웨이브 끝의 대장전
 });
-await sleep(300);
-await clickText(page, ".qa-row button", "개척 연출");
-await sleep(1900); // phase-reveal 구간 (성문 열린 뒤)
-await page.evaluate(() => { document.querySelector(".qa-panel")?.style.setProperty("display", "none"); });
-await shot(page, "04-area-unlock");
-
-// ── 3. 성문 방어 인게임 ──
-await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-await sleep(2200);
-await closeBootModals(page);
-await clickText(page, "button", "성문 방어");
-await sleep(1400);
-await clickText(page, ".cta", "스테이지 1-1 시작");
-await sleep(5200); // 인트로 자동 시작 + 화살이 깔리는 시점
-await shot(page, "03-dodge-action");
-
-// ── 5. 대장간 무한 재련 ──
-await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-await sleep(2200);
-await closeBootModals(page);
-await clickText(page, "button", "대장간");
-await sleep(2400);
-await page.evaluate(() => { document.querySelector(".reforge-panel")?.scrollIntoView({ block: "center" }); });
-await sleep(500);
-await shot(page, "05-forge-reforge");
-
-// ── 6. 비트 수련 허브 ──
-await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
-await sleep(2200);
-await closeBootModals(page);
-await clickText(page, "button", "비트 수련");
-await sleep(2600);
-await shot(page, "06-beat-hub");
-
-await browser.close();
-console.log("done →", OUT);
+await scene("04-beat", 26, async () => {
+  await nav("모험"); await click(".hub-card", "전장의 북"); await sleep(2500);
+  await page.evaluate(() => document.querySelector('.beat-song-chip[data-track="arcade-overdrive"]')?.click()); await sleep(500);
+  await click(".schedule-play", "시작"); await sleep(600); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click()); 
+  // 네 방향 키를 번갈아 눌러 실제로 연주한다(입력이 없으면 MISS 만 찍힌다)
+  for (const t = Date.now(); Date.now() - t < 13500;) { for (const k of ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"]) await page.keyboard.press(k); await sleep(55); }
+});
+await scene("05-ally", 26, async () => { await nav("동료"); });
+await scene("06-character", 26, async () => { await nav("캐릭터"); });
+await scene("07-hub", 26, async () => { await nav("모험"); });
+if (errors.length) console.log("페이지 오류", errors);
+await browser.close(); await server.close(); process.exit(0);
