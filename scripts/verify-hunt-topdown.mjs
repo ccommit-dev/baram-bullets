@@ -81,18 +81,36 @@ ok("전장은 손가락 끌기를 스크롤로 뺏기지 않는다(touch-action 
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-auto.png` });
 
 // ── ② 무리 · 사방 · 처치 ──
-const sides = new Set(), mdirs = new Set(), fxSeen = new Set(), projSeen = new Set(); let zapSeen = 0, atkSeen = 0; let maxAlive = 0, deathOk = true, deathSeen = 0, numsSeen = 0, encs = new Set();
+const sides = new Set(), mdirs = new Set(), fxSeen = new Set(), projSeen = new Set(); let zapSeen = 0, atkSeen = 0; let maxAlive = 0, numsSeen = 0, encs = new Set();
+// 처치 한 번에 한 마리(2026-12-14 규칙) — 처치 칸이 시작된 뒤 다음 만남 전까지 쓰러진 마리 수를 화면 칸마다 센다
+await page.evaluate(() => {
+  const K = window.__kills = { runs: [], stop: false }; let cur = null, was = "";
+  // 체력이 0 이 되는 칸과 처치 칸(phase)은 한 프레임 어긋날 수 있어 만남(enc)마다 센다
+  const fresh = (S) => ({ enc: S.enc, ids: new Set(), dead: new Set(), boss: false, kill: false });
+  const f = () => {
+    const S = window.__topdown, ph = document.querySelector(".titans-field")?.className.match(/phase-[a-z-]+/)?.[0] ?? "";
+    if (S) {
+      if (cur && cur.enc !== S.enc) { if (cur.kill && cur.whole) K.runs.push(cur); cur = null; }
+      if (!cur) { cur = fresh(S); cur.whole = was !== ""; }
+      for (const m of S.mons) { if (m.dead === null) { cur.ids.add(m.id); if (m.boss) cur.boss = true; } else if (cur.ids.has(m.id)) cur.dead.add(m.id); }
+      if (ph === "phase-monster-death" && was !== ph) cur.kill = true;
+      was = ph;
+    }
+    if (!K.stop) requestAnimationFrame(f);
+  };
+  f();
+});
 const t0 = Date.now();
-while (Date.now() - t0 < 14000) {
+while (Date.now() - t0 < 14000 || (sides.size < 3 && Date.now() - t0 < 30000)) {   // 만남마다 한두 마리만 새로 들어와 14초에 두 면뿐일 때가 있다
   const s = await sim(); if (!s) break;
   s.sides.forEach((x) => sides.add(x)); s.mdirs.forEach((d) => mdirs.add(d)); s.fx.forEach((f) => fxSeen.add(f)); s.projs.forEach((f) => projSeen.add(f)); zapSeen += s.zaps; if (s.t - s.atkT < 0.25) atkSeen += 1; encs.add(s.enc);
   maxAlive = Math.max(maxAlive, s.alive); numsSeen = Math.max(numsSeen, s.nums);
-  if (s.phase === "phase-monster-death" || s.phase === "phase-stage-clear") { deathSeen += 1; await sleep(120); const s2 = await sim(); if (s2 && s2.phase !== "phase-combat" && s2.alive > 0) deathOk = false; }
   await sleep(90);
 }
 ok("한 만남이 여러 마리 무리로(≥ 4)", maxAlive >= 4, `최대 ${maxAlive}마리 · 만남 ${encs.size}번`);
 ok("적이 사방에서 온다(등장 표시 3면 이상)", sides.size >= 3, [...sides].join(","));
-ok("처치 칸이면 무리가 다 쓰러진다", deathSeen > 0 && deathOk, `처치 칸 ${deathSeen}번 · ${deathOk}`);
+const kills = await page.evaluate(() => { const K = window.__kills; K.stop = true; return K.runs.map((r) => ({ down: r.dead.size, before: r.ids.size, boss: r.boss })); });
+ok("처치 한 번에 한 마리만 쓰러지고 나머지는 남는다", kills.length > 0 && kills.every((k) => k.down === 1), kills.map((k) => `${k.boss ? "대장 " : ""}${k.before}→${k.before - k.down}`).join(" · "));
 ok("맞은 숫자가 캔버스에 뜬다", numsSeen > 0, String(numsSeen));
 ok("몬스터가 여러 방향을 본다(상하좌우 칸)", mdirs.size >= 3, [...mdirs].join(","));
 // ── ⑥ 2판: 넓은 맵 · 동료 · 장비 타격 · 스킬 연출 · 손 무기 ──
@@ -102,7 +120,8 @@ ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.t
 // 동료(2026-12-15 되살림) — 최대 12초(몬스터 사이를 걷는 동안은 아무도 안 친다): 넷 다 주인공 곁(화면 안) · 저마다 공격 · 서로 안 포개짐. 컷인은 여전히 숨긴다
 {
   const far = {}, atk = {}; let n = 0, stack = 0, seen = 0;
-  for (let i = 0; i < 120 && (i < 30 || Object.values(atk).filter((v) => v.size > 1).length < 3); i += 1) {
+  for (let i = 0; i < 120 && (i < 90 ||   // 3초만 재면 동료 둘이 스쳐 지나가는 한 번에 흔들린다(전체로는 2~3%)
+    Object.values(atk).filter((v) => v.size > 1).length < 3); i += 1) {
     const A = await page.evaluate(() => { const S = window.__topdown; return S.allies.map((a) => ({ id: a.id, d: Math.hypot(a.x - S.hero.x, a.y - S.hero.y), x: a.x, y: a.y, atkT: a.atkT })); });
     n = A.length; seen += 1;
     for (const a of A) { (far[a.id] ??= []).push(a.d); (atk[a.id] ??= new Set()).add(a.atkT); }
@@ -159,15 +178,23 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
-// 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다
-await page.evaluate(() => {
+// 자동으로 나간 돌진 스킬은 스틱과 달리 스킬 쪽을 보고 몸을 날린다(의도) — 스틱만 재게 자동 스킬을 끄고, 나가던 돌진이 끝나길 기다린다
+const autoSkill = (on) => page.evaluate((on) => { const b = [...document.querySelectorAll(".qol-btn[aria-pressed]")].find((x) => x.textContent.includes("AUTO")); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, on);
+ok("자동 스킬 단추가 있다", await autoSkill(false));
+await sleep(900);
+// 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다 — 지도 가운데에 가장 가까운 곳(가장자리면 카메라가 더 못 간다). 방향마다 여기서 다시 시작한다(걷다가 바위에 닿으면 멈춰 서서 몬스터를 본다)
+const toOpen = () => page.evaluate(() => {
   const S = window.__topdown, W = S.walk; if (!W) return;
+  let best = null, bd = Infinity;
   for (let cy = 20; cy < W.ny - 20; cy += 2) for (let cx = 20; cx < W.nx - 20; cx += 2) {
     let free = true;
     for (let y = cy - 20; y <= cy + 20 && free; y += 1) for (let x = cx - 20; x <= cx + 20; x += 1) if (W.cell[y * W.nx + x]) { free = false; break; }
-    if (free) { S.hero.x = W.x0 + cx * 8; S.hero.y = W.y0 + cy * 8; return; }
+    const d = Math.hypot(cx - W.nx / 2, cy - W.ny / 2);
+    if (free && d < bd) { bd = d; best = { x: W.x0 + cx * 8, y: W.y0 + cy * 8 }; }
   }
+  if (best) { S.hero.x = best.x; S.hero.y = best.y; }
 });
+await toOpen();
 const box = await canvasBox();
 const sx = box.x + box.w * 0.5, sy = box.y + box.h * 0.62;
 await page.touchscreen.touchStart(sx, sy);
@@ -177,9 +204,12 @@ let st = await sim();
 ok("닿은 자리에 스틱이 생긴다(누르기만으로는 수동이 아니다)", !!st.stick && Math.abs(st.stick.p0.x - (sx - box.x)) < 2 && Math.abs(st.stick.p0.y - (sy - box.y)) < 2 && !st.manual, JSON.stringify(st.stick?.p0));
 const dirsSeen = {}; let camMoved = 0, camIn = true;
 for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110, 0], ["down", 0, 110]]) {
+  await toOpen(); await sleep(350);
   const before = await sim();
   for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx + (dx * k) / 6, sy + (dy * k) / 6); await sleep(16); }
   await sleep(500);
+  // 캐릭터 고유 스킬은 자동 스킬을 꺼도 나간다 — 몸을 날리는 중이면 끝난 뒤에 잰다
+  for (let k = 0; k < 15 && await page.evaluate(() => { const S = window.__topdown, H = S.hero; return !!H.warp || (H.castT !== undefined && S.t - H.castT < 0.6); }); k += 1) await sleep(80);
   const after = await sim();
   camMoved = Math.max(camMoved, Math.hypot(after.cam.x - before.cam.x, after.cam.y - before.cam.y));
   { const hx = after.hero.x - after.cam.x, hy = after.hero.y - after.cam.y; if (hx < after.view.x0 - 4 || hx > after.view.x1 + 4 || hy < after.view.y0 - 4 || hy > after.view.y1 + 8) camIn = false; }
@@ -190,6 +220,7 @@ for (const [name, dx, dy] of [["left", -110, 0], ["up", 0, -110], ["right", 110,
 ok("반지름 밖으로 끌면 받침이 따라온다(손잡이 거리 = 반지름 46)", Object.values(dirsSeen).every((d) => Math.abs(d.follow - 46) <= 1), JSON.stringify(Object.fromEntries(Object.entries(dirsSeen).map(([k, v]) => [k, v.follow]))));
 ok("카메라가 주인공을 따라간다(주인공 화면 자리가 놀이 칸 안)", camMoved > 15 && camIn, `카메라 이동 ${Math.round(camMoved)}px`);
 ok("주인공이 스틱 쪽으로 움직이고 그쪽을 본다(상하좌우)", dirsSeen.left.dx < -15 && dirsSeen.right.dx > 15 && dirsSeen.up.dy < -15 && dirsSeen.down.dy > 15 && Object.entries(dirsSeen).every(([k, v]) => v.dir === k), JSON.stringify(dirsSeen));
+await autoSkill(true);
 // 스틱을 쥔 채 서 있으면 몰려온 무리와 싸운다 — 손으로 싸운 한 방이 집중을 채운다(무리가 오는 박자에 따라 몇 초)
 st = await sim(); for (let i = 0; i < 30 && st.focus <= 0.05; i += 1) { await sleep(200); st = await sim(); }
 // 2026-12-15: 집중은 움직인 시간이 아니라 손으로 싸운 만큼(스틱으로 움직이는 중 주인공 한 방 = 1/15)
@@ -239,6 +270,8 @@ ok("빈 땅을 눌러도 주인공이 서지 않는다(수동으로 바뀌지 �
 // 몬스터를 누르면 그 몬스터를 노리고 한 방 — 주인공 큰 숫자(kind h)가 그 몬스터에 뜨고 저장의 탭 수가 오른다
 // 고르고 누르는 사이에 무리가 다 쓰러지면(전투 칸 끝) 한 방이 없는 게 맞다 — 손을 뗀 순간이 전투 중이었던 탭만 본다
 await page.evaluate(() => document.querySelector(".titans-field").addEventListener("pointerup", () => { const h = window.__huntState(); window.__tapLive = h.phase === "combat" && h.formation; }, true));
+// 자리를 고르고 누르는 사이에도 몬스터는 걷는다 — 손을 뗀 순간 그 점에 닿는 몬스터들 중 하나를 고르면 맞다
+await page.evaluate((b) => document.querySelector(".titans-field").addEventListener("pointerup", (e) => { const S = window.__topdown, z = b.w > b.h ? 0.8 : 0.68, x = S.cam.x + (e.clientX - b.x) / z, y = S.cam.y + (e.clientY - b.y) / z; window.__tapNear = S.mons.filter((m) => m.dead === null && Math.hypot(m.x - x, m.y - (m.boss ? 40 : 22) - y) < (m.rad ?? 20) + 42).map((m) => m.id); }, true), box);
 let lockRes = null;
 for (let tries = 0; tries < 30 && !lockRes; tries += 1) {
   const pt = await pickPoint("mon");
@@ -247,12 +280,12 @@ for (let tries = 0; tries < 30 && !lockRes; tries += 1) {
   await page.touchscreen.tap(pt.x, pt.y);
   if (!(await page.evaluate(() => window.__tapLive))) { await sleep(300); continue; }
   await sleep(80);
-  const lock = await page.evaluate(() => ({ lock: window.__topdown.lockId, manual: window.__topdown.manual }));
-  let num = false; for (let i = 0; i < 12 && !num; i += 1) { await sleep(60); num = await page.evaluate((id) => window.__topdown.nums.some((n) => (n.kind === "h" || n.kind === "c") && n.mon === id), pt.id); }
+  const lock = await page.evaluate(() => ({ lock: window.__topdown.lockId, near: window.__tapNear, manual: window.__topdown.manual }));
+  let num = false; for (let i = 0; i < 12 && !num; i += 1) { await sleep(60); num = await page.evaluate((id) => window.__topdown.nums.some((n) => (n.kind === "h" || n.kind === "c") && n.mon === id), lock.lock); }
   await sleep(1200);
   lockRes = { id: pt.id, ...lock, num, taps: `${t0}→${await savedTaps()}`, more: (await savedTaps()) > t0 };
 }
-ok("몬스터를 누르면 그 몬스터를 노리고 한 방(대상 고정 · 주인공 숫자 · 탭 수 +)", !!lockRes && lockRes.lock === lockRes.id && !lockRes.manual && lockRes.num && lockRes.more, JSON.stringify(lockRes));
+ok("몬스터를 누르면 그 몬스터를 노리고 한 방(대상 고정 · 주인공 숫자 · 탭 수 +)", !!lockRes && lockRes.near.includes(lockRes.lock) && !lockRes.manual && lockRes.num && lockRes.more, JSON.stringify(lockRes));
 
 // ── ⑤ 대장 ──
 let bossShown = false;

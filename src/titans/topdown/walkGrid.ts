@@ -188,10 +188,12 @@ export function pathDist(W: Walk, x: number, y: number): number { const i = near
 
 /** 거리 지도를 거꾸로 내려가는 한 칸(주인공 쪽) */
 function downhill(W: Walk, i: number): number {
-  const { nx, ny, dist } = W, x0 = i % nx, y0 = Math.floor(i / nx);
+  const { nx, ny, dist, cell } = W, x0 = i % nx, y0 = Math.floor(i / nx);
   let best = -1, bd = dist[i];
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
     const x1 = x0 + dx, y1 = y0 + dy; if ((!dx && !dy) || x1 < 0 || y1 < 0 || x1 >= nx || y1 >= ny) continue;
+    // 대각은 flowFrom 처럼 양옆이 다 트였을 때만 — 깎으면 바위 모서리에 밀려 제자리에 선다(2026-12-17)
+    if (dx && dy && !(passable(cell[i + dx]) && passable(cell[i + dy * nx]))) continue;
     const j = y1 * nx + x1; if (dist[j] < bd) { bd = dist[j]; best = j; }
   }
   return best;

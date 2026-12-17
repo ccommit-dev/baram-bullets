@@ -127,6 +127,8 @@ export type Sim = {
   stuck: number;
   /** 걷기 칸(물 · 장애물 · 다리 · 길 거리) — 그리는 쪽이 bg 지도를 깔 때 setWalk 로 채운다. null 이면 예전처럼 곧장 걷는다 */
   walk: Walk | null;
+  /** 이때까지는 길 거리를 지도 전체로 잰다(멀리 남은 몬스터) */
+  farT?: number;
   rnd: () => number;
 };
 
@@ -182,10 +184,30 @@ function snapCam(S: Sim) { S.cam = camGoal(S, { x: 0, y: 0 }); }
 
 const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 
+/** 주인공 자리에서 가장 가까운 트인 자리 — 둘레(가로 170 · 위 190 · 아래 130px)에 나무 · 천막 · 바위 그림과 물이 걸리지 않는 곳. 그런 곳이 없으면 걸리는 것이 가장 적은 곳 */
+function openGround(S: Sim, W: Walk): { x: number; y: number } {
+  const r = S.rect, H = S.hero;
+  const clutter = (x: number, y: number) => {
+    const x0 = x - 170, x1 = x + 170, y0 = y - 190, y1 = y + 130; let n = 0;
+    for (const b of S.blocks) { const w = Math.min(x1, b.box.x1) - Math.max(x0, b.box.x0), h = Math.min(y1, b.box.y1) - Math.max(y0, b.box.y0); if (w > 0 && h > 0) n += w * h; }
+    for (let gy = y0; gy <= y1; gy += 32) for (let gx = x0; gx <= x1; gx += 34) if (!clear(W, gx, gy, gx, gy, true)) n += 32 * 34;
+    return n;
+  };
+  let best = { x: H.x, y: H.y }, bs = Infinity;
+  for (let y = r.y0 + 200; y <= r.y1 - 140; y += 40) for (let x = r.x0 + 180; x <= r.x1 - 180; x += 40) {
+    if (!walkable(W, x, y)) continue;
+    const s = clutter(x, y) + Math.hypot(x - H.x, y - H.y) * 10;
+    if (s < bs) { bs = s; best = { x, y }; }
+  }
+  return best;
+}
 /** 걷기 칸을 깐다(2026-12-14) — 물 · 막힌 칸에 선 주인공 · 몬스터는 가장 가까운 걸을 칸으로 옮기고 길 거리를 잰다 */
 export function setWalk(S: Sim, W: Walk | null) {
   S.walk = W;
   if (!W) return;
+  // 지도를 새로 깔 때 주인공을 트인 자리에 세운다(2026-12-17) — 맵 한가운데는 거울 이음매라 설원은 나무 · 천막이, 사막은 벼랑이 무리를 통째로 가렸다
+  const q0 = openGround(S, W), dx = q0.x - S.hero.x, dy = q0.y - S.hero.y;
+  if (dx || dy) { S.hero.warp = undefined; for (const p of [S.hero, ...S.mons, ...S.allies]) { p.x += dx; p.y += dy; } snapCam(S); }
   for (const p of [S.hero, ...S.mons, ...S.allies]) if (!walkable(W, p.x, p.y)) { const q = openNear(W, p.x, p.y); if (q) { p.x = q.x; p.y = q.y; } }
   flowFrom(W, S.hero.x, S.hero.y, S.t, true);
   S.roam = { x: S.hero.x, y: S.hero.y };
@@ -702,7 +724,8 @@ export function step(S: Sim, dtReal: number) {
   // 늦춘 연출
   if (S.queue.length) { const due = S.queue.filter((q) => q.at <= t); S.queue = S.queue.filter((q) => q.at > t); for (const q of due) q.run(); }
   // 주인공 이동 — 길 거리 지도는 주인공 칸이 바뀌면 다시 잰다(몬스터 · 주인공이 강 · 장애물을 돌아간다)
-  if (S.walk) flowFrom(S.walk, H.x, H.y, t);
+  //   길이 900px 을 넘는 몬스터가 남아 있으면 지도 전체를 잰다 — 1000px 밖은 길을 몰라 강둑으로 곧장 걸어가 그대로 멈췄다(2026-12-17)
+  if (S.walk) { if (t < (S.farT ?? -9)) S.walk.far = true; flowFrom(S.walk, H.x, H.y, t); }
   let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
   if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
@@ -795,6 +818,7 @@ export function step(S: Sim, dtReal: number) {
     const stun = t - m.hitT < 0.05 + 0.07 * (m.hitP ?? 0.45);
     // 곧게 안 보이면 길 거리 지도를 내려가 강은 다리로, 바위는 돌아서 온다(2026-12-14)
     if (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y)) m.pathT = t + 0.5; // 모서리를 스칠 때 곧장/돌기가 번갈아 바뀌지 않게 잠깐 이어 간다
+    if (S.walk && (m.pathT ?? -9) > t && pathDist(S.walk, m.x, m.y) > 900) S.farT = t + 1.5;
     const wp = S.walk && (m.pathT ?? -9) > t ? towardHero(S.walk, m.x, m.y) : null;
     if (stun) { /* 멈칫 */ }
     else if (wp) { const ex = wp.x - m.x, ey = wp.y - m.y, l = Math.hypot(ex, ey) || 1; mx = (ex / l) * m.sp; my = (ey / l) * m.sp; }
