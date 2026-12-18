@@ -26,7 +26,7 @@ export function rollSecretMerchant(kind: string | undefined, rng: () => number =
   return kind === "secret" && rng() < SECRET_MERCHANT_CHANCE;
 }
 
-export const secretCostLabel = (o: SecretOffer): string => (o.cost.gems ? `보석 ${o.cost.gems}` : `성문 인장 ${o.cost.seals}`);
+export const secretCostLabel = (o: SecretOffer): string => (o.cost.gems ? `보석 ${o.cost.gems}` : `수비전 인장 ${o.cost.seals}`);
 export const canAffordSecret = (p: CharacterProgress, o: SecretOffer): boolean => p.redGems >= (o.cost.gems ?? 0) && p.expeditionSeals >= (o.cost.seals ?? 0);
 
 /** 산다 — 값이 모자라면 그대로(got 빈 글자). updateCharacterProgress 안에서 부른다 */

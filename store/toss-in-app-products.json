@@ -21,7 +21,7 @@
       "sku": "gems-1200",
       "type": "소모성",
       "name": "붉은 보석 120",
-      "description": "보너스 20개 포함",
+      "description": "보너스 40개 포함",
       "price": 15000,
       "currency": "KRW"
     },
@@ -84,7 +84,7 @@
     {
       "sku": "patron-30d",
       "type": "소모성",
-      "name": "원정 후원 계약 30일",
+      "name": "초원 후원 계약 30일",
       "description": "매일 보석 1~2(30일 45) · 방치 캡 +2h · 균열 +1회",
       "price": 5500,
       "currency": "KRW"
@@ -132,7 +132,7 @@
     {
       "sku": "gate-fund",
       "type": "영구(일회성)",
-      "name": "성문 원정 기금",
+      "name": "수비전 기금",
       "description": "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다",
       "price": 9900,
       "currency": "KRW"

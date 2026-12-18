@@ -133,6 +133,12 @@ ok("H 보석팩 3종에 첫 구매 2배 배지", r.badges === 3, String(r.badges
 r = await page.evaluate(() => ({ heads: [...document.querySelectorAll(".package-filter button")].slice(1).map((h) => h.textContent.trim()), names: [...document.querySelectorAll(".premium-product-card strong")].map((s) => s.textContent) }));
 ok("패키지 탭 6묶음(광고 제거/매일·주말/보석/패스·영구/1회 한정/캐릭터·코스튬) · 중급·고급 모험가 세트 없음", r.heads.length === 7 && r.heads[6] === "특별" && r.heads[0] === "광고 제거" && r.heads[1] === "매일·주말" && !r.names.some((n) => /중급 모험가|고급 모험가/.test(n)), r.heads.join("/"));
 
+// 든 것 줄(2026-12-18 사용자 상품 표) — 카드마다 그림 + 수량, 그림이 다 뜬다. 성문 원정 기금은 실제 지급 총량(170, 예전 카드 글자 1,700)
+r = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".premium-product-card[data-product]")].map((c) => [c.dataset.product, [...c.querySelectorAll(".paid-content")].map((x) => ({ kind: x.dataset.kind, text: x.textContent, img: !!x.querySelector("img")?.naturalWidth }))])));
+ok("패키지 카드 든 것 줄: 오늘의 보급 보석 4 · 강화석 15 · 은화 300 · 후원 계약 3칸 · 기금 총 170 · 그림 모두 뜸",
+  JSON.stringify(r["daily-deal"]?.map((x) => x.kind + x.text)) === JSON.stringify(["gems4", "materials15", "silver300"]) && r["patron-30d"]?.length === 3 && r["gate-fund"]?.[0]?.text === "총 170" && Object.values(r).flat().every((x) => x.img),
+  JSON.stringify(r));
+
 // ── G. 시즌 패스: 모험 팝업 진입 · 수령 · 유료 트랙 구매(QA) ──
 // 현재 시즌 번호 — 0 으로 고정하면 시즌이 넘어간 날(2026-10-05~) 저장이 새 시즌으로 초기화돼 0/30단이 된다
 const SEASON_NOW = Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 8, 7)) / (28 * 86400000)));   // seasonPass.ts SEASON_EPOCH · SEASON.days

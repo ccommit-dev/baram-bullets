@@ -129,7 +129,7 @@ export function IdleQaPanel({ userHash }: { userHash: string }) {
                 게이트 직전
               </button>
               <button type="button" onClick={() => seed(userHash, { dodgeBestStage: 4, pioneeredArea: 5, towerBestFloor: 250 }, {}, {})}>
-                성벽 해금
+                천탑 해금
               </button>
             </div>
             <div className="qa-row">

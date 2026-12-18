@@ -81,7 +81,7 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `
 export const EVENT_PRODUCTS: EventProduct[] = [
   // ── 이벤트 상점: 원정 시즌 보급 ──
   {
-    id: "ev-pioneer-pack", tab: "event-shop", name: "성문 개척 패키지", desc: "성문 방어 강화석 · 골드 · 가진 동료 모두 조각", badge: "인기", icon: "dodge", gemCost: 15, weeklyLimit: 2,
+    id: "ev-pioneer-pack", tab: "event-shop", name: "수비전 개척 패키지", desc: "초원 수비전 강화석 · 골드 · 가진 동료 모두 조각", badge: "인기", icon: "dodge", gemCost: 15, weeklyLimit: 2,
     grant: (p) => ({ materials: 60, gold: bossGold(p, 1500), allyShards: 3 }),
     summary: (p) => `강화석 60 · 골드 ${fmt(bossGold(p, 1500))} · 가진 동료 모두 조각 3`,
   },
@@ -98,9 +98,9 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   },
   // ── 루프 ⑤ 메타 상품 (2026-10-08, docs/LOOP_2026-10-08.md): 빌드를 바꾸는 유일한 보석 상품 — 재화 탭에도 같이 보인다 ──
   {
-    id: "gem-seal-pack", tab: "event-shop", name: "성문 인장 묶음", desc: "성문 방어 칩·스킬 무기를 올리는 인장", badge: "성문", icon: "dodge", gemCost: 9, weeklyLimit: 3,
+    id: "gem-seal-pack", tab: "event-shop", name: "수비전 인장 묶음", desc: "초원 수비전 칩·스킬 무기를 올리는 인장", badge: "수비전", icon: "dodge", gemCost: 9, weeklyLimit: 3,
     grant: () => ({ seals: 20 }),
-    summary: () => "성문 인장 20 (주 3회)",
+    summary: () => "수비전 인장 20 (주 3회)",
   },
   // ── 코인 교환 (2026-10-22 아처 키우기 8번) — 사냥 중 몬스터가 떨어뜨린 이벤트 코인으로 산다 ──
   {
@@ -143,15 +143,15 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   },
   // ── 끝없는 성벽 등반권 (2026-10-02) — 하루 무료 3장 위로 더 오르고 싶을 때. 인장으로도 산다(원정 보급창) ──
   {
-    id: "ev-tower-ticket", tab: "event-shop2", name: "성벽 등반권", desc: "끝없는 성벽을 한 번 더 오른다", badge: "등반", icon: "dodge", art: "ui/idle/tower.png", gemCost: 3, weeklyLimit: 10,
+    id: "ev-tower-ticket", tab: "event-shop2", name: "천탑 등반권", desc: "끝없는 천탑을 한 번 더 오른다", badge: "등반", icon: "dodge", art: "ui/idle/tower.png", gemCost: 3, weeklyLimit: 10,
     grant: () => ({ towerTickets: 1 }),
-    summary: () => "성벽 등반권 1장",
+    summary: () => "천탑 등반권 1장",
     visible: (p) => ladderOpen("tower", p.titanBestStage),
   },
   {
     id: "ev-tower-ticket-5", tab: "event-shop2", name: "등반권 묶음", desc: "등반권 5장 — 1장씩보다 20% 싸다", badge: "묶음 −20%", icon: "dodge", art: "ui/idle/tower.png", gemCost: 12, weeklyLimit: 2,
     grant: () => ({ towerTickets: 5 }),
-    summary: () => "성벽 등반권 5장",
+    summary: () => "천탑 등반권 5장",
     visible: (p) => ladderOpen("tower", p.titanBestStage),
   },
 ];

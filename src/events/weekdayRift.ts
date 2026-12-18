@@ -18,12 +18,13 @@ export type WeekdayRift = {
 
 const RIFTS: Record<number, WeekdayRift> = {
   0: { name: "무지개 균열", desc: "모든 보상 1.5배", goldMult: 1.5, shards: 3, matMult: 1.5 },
-  1: { name: "황금 균열", desc: "골드 3배", goldMult: 3, shards: 2, matMult: 1 },
+  // 2026-12-18 QA 평가 — 균열의 goldMult 는 사냥터 골드가 아니라 은화(sharedCoins)를 곱한다. 이름 · 설명을 실제 보상에 맞춘다("골드 3배"인데 골드가 없다)
+  1: { name: "은화 균열", desc: "은화 3배", goldMult: 3, shards: 2, matMult: 1 },
   2: { name: "조각 균열", desc: "동료 조각 6개", goldMult: 1, shards: 6, matMult: 1 },
-  3: { name: "각암 균열", desc: "강화석 3배", goldMult: 1, shards: 2, matMult: 3 },
-  4: { name: "황금 균열", desc: "골드 3배", goldMult: 3, shards: 2, matMult: 1 },
+  3: { name: "강화석 균열", desc: "강화석 3배", goldMult: 1, shards: 2, matMult: 3 },   // 예전 이름 "각암" — 설명 없는 낯선 말(QA 평가)
+  4: { name: "은화 균열", desc: "은화 3배", goldMult: 3, shards: 2, matMult: 1 },
   5: { name: "조각 균열", desc: "동료 조각 6개", goldMult: 1, shards: 6, matMult: 1 },
-  6: { name: "각암 균열", desc: "강화석 3배", goldMult: 1, shards: 2, matMult: 3 },
+  6: { name: "강화석 균열", desc: "강화석 3배", goldMult: 1, shards: 2, matMult: 3 },
 };
 
 /** 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 조각 균열(화 · 금)은 다음 날과 같은 각암 · 황금 균열로 돈다 */
@@ -78,5 +79,6 @@ const DAY_LABEL = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function weekdayRiftSchedule(): { day: string; rift: WeekdayRift; today: boolean }[] {
   const today = new Date().getDay();
-  return [1, 2, 3, 4, 5, 6, 0].map((d) => ({ day: DAY_LABEL[d], rift: RIFTS[d], today: d === today }));
+  // 요일표도 제목과 같은 weekdayRift(동료 제외 중 바꿔 도는 날 포함) — 예전엔 표만 원래 표(RIFTS)를 읽어 금요일 표는 조각, 제목은 황금이었다(2026-12-18 QA 평가)
+  return [1, 2, 3, 4, 5, 6, 0].map((d) => ({ day: DAY_LABEL[d], rift: weekdayRift(d), today: d === today }));
 }

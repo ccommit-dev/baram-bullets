@@ -59,20 +59,20 @@ type ForgeView = "forge" | "exchange" | "armor" | "weapons" | "gear";
 type ForgePhase = "idle" | "forging" | "success" | "failure" | "sold";
 
 const MATERIAL_GUIDE = [
-  ["철광석", "검", "성문 방어 · 일반 화살 검격", "32%"],
-  ["정제 철편", "검", "성문 방어 · 분열 화살 2단", "18%"],
-  ["바람 깃", "검", "성문 방어 · 완벽 회피", "14%"],
-  ["저격수 렌즈", "검", "성문 방어 · 붉은 조준선 반격", "9%"],
-  ["폭발 촉매", "검", "성문 방어 · 폭발 화살 파괴", "8%"],
-  ["왕실 강철", "검", "성문 방어 · 정예 상자", "5%"],
-  ["보스 화살촉", "검", "성문 방어 · 보스 화살 절단", "100%"],
+  ["철광석", "검", "초원 수비전 · 일반 화살 검격", "32%"],
+  ["정제 철편", "검", "초원 수비전 · 분열 화살 2단", "18%"],
+  ["바람 깃", "검", "초원 수비전 · 완벽 회피", "14%"],
+  ["저격수 렌즈", "검", "초원 수비전 · 붉은 조준선 반격", "9%"],
+  ["폭발 촉매", "검", "초원 수비전 · 폭발 화살 파괴", "8%"],
+  ["왕실 강철", "검", "초원 수비전 · 정예 상자", "5%"],
+  ["보스 화살촉", "검", "초원 수비전 · 보스 화살 절단", "100%"],
   ["공명 가루", "견갑", "비트 수련 · 곡 클리어", "70%"],
   ["박자 결정", "견갑", "비트 수련 · PERFECT", "16%/노트"],
   ["콤보 코어", "견갑", "비트 수련 · 30 COMBO", "35%"],
   ["피버 프리즘", "견갑", "비트 수련 · 피버 ×3 이상", "45%"],
   ["DROP 심장", "견갑", "비트 수련 · 보스곡 클리어", "100%"],
   ["별빛 현", "공용", "비트 수련 · FULL COMBO", "12%"],
-  ["성문 인장", "공용", "성문 방어 · 노히트 탈출", "100%"],
+  ["수비전 인장", "공용", "초원 수비전 · 노히트 탈출", "100%"],
 ] as const;
 
 export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
@@ -635,14 +635,14 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
               <section className="forge-mastery" data-mastery-rank={m.rank} data-mastery-points={m.points}>
                 <div className="forge-mastery-head">
                   <b>장인 {m.rank + 1}등급</b>
-                  <small>{m.points}점 · 다음 {m.next.kind === "gold" ? "은화" : m.next.kind === "pick" ? "특성 선택" : "승급"}까지 {m.next.left}점</small>
+                  <small>{m.points}점 · {m.next.kind === "gold" ? "은화 보상" : m.next.kind === "pick" ? "특성 선택" : "승급"}까지 {m.next.left}점 남음</small>
                 </div>
                 <i className="forge-mastery-bar" aria-hidden="true"><b style={{ width: `${m.within * 10}%` }} /><em className="m-gold" /><em className="m-pick" /></i>
                 <div className="forge-mastery-actions">
                   {m.goldPending > 0 && <button type="button" className="mastery-claim-gold" onClick={() => void claimGold()}>은화 +{m.goldPendingAmount.toLocaleString()} 받기</button>}
                   {m.picksPending > 0 && <button type="button" className="mastery-pick" onClick={() => setPickOpen(true)}>영구 특성 고르기 ({m.picksPending})</button>}
                   {talents.length > 0 && <span className="forge-talents">{talents.map((t) => <em key={t} title={TALENT_BY_ID[t].desc}>{TALENT_BY_ID[t].name}</em>)}</span>}
-                  {m.goldPending === 0 && m.picksPending === 0 && talents.length === 0 && <small>북, 보호구, 성문 무기를 강화하면 은화와 영구 특성을 받습니다</small>}
+                  {m.goldPending === 0 && m.picksPending === 0 && talents.length === 0 && <small>무기와 보호구를 강화해 점수를 모으면 은화와 영구 특성을 받습니다</small>}
                 </div>
                 {pickOpen && (
                   <div className="forge-pick" role="dialog" aria-label="영구 특성 선택">
@@ -747,7 +747,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                 </div>
 
                 <p className="forge-note">
-                  원정 재료 {materials}개 {materials > 0 ? "· 이번 강화 성공률 +8%" : "· 성문 방어에서 획득"}
+                  원정 재료 {materials}개 {materials > 0 ? "· 이번 강화 성공률 +8%" : "· 초원 수비전에서 획득"}
                 </p>
                 <p className="forge-note forge-refine-note">세부 재료는 얻는 즉시 <b>강화석으로 정제</b>되어 여기 더해집니다.</p>
 
@@ -937,11 +937,11 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                 </button>
               </article>
               <article className="forge-shop-card">
-                <div><strong>성문 방어 강화석</strong><p>성문 방어에서 얻고, 무기와 보호구 강화에 씁니다.</p></div>
+                <div><strong>초원 수비전 강화석</strong><p>초원 수비전에서 얻고, 무기와 보호구 강화에 씁니다.</p></div>
                 <span>보유 {materials}</span>
               </article>
               <article className="forge-shop-card">
-                <div><strong>공명 견갑 조각</strong><p>{BEAT_ON ? "비트 수련 보상으로" : "성문 방어, 출석, 이벤트 보상으로"} 얻습니다. 보호구 +5부터 필요합니다.</p></div>
+                <div><strong>공명 견갑 조각</strong><p>{BEAT_ON ? "비트 수련 보상으로" : "초원 수비전, 출석, 이벤트 보상으로"} 얻습니다. 보호구 +5부터 필요합니다.</p></div>
                 <span>보유 {shoulderShards}</span>
               </article>
               <section className="forge-material-guide">
@@ -990,7 +990,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                   <div><span>방지권</span><strong>{save.tickets}장</strong></div>
                 </div>
                 <p className="forge-note">보유 강화석 {materials}개, 견갑 조각 {shoulderShards}개. 실패하면 방지권 1장을 쓰고, 없으면 단계가 내려가거나 파괴(+0)됩니다.</p>
-                <p className="forge-note forge-refine-note">{BEAT_ON ? "비트 수련에서 견갑 조각을, 성문 방어에서 강화석을 획득합니다." : "성문 방어에서 강화석과 견갑 조각을 획득합니다."}</p>
+                <p className="forge-note forge-refine-note">{BEAT_ON ? "비트 수련에서 견갑 조각을, 초원 수비전에서 강화석을 획득합니다." : "초원 수비전에서 강화석과 견갑 조각을 획득합니다."}</p>
                 <button type="button" className="forge-button" disabled={!equippedShoulder || save.armorLevel >= 15 || coins < armorCost || materials < armorMaterialNeed || shoulderShards < armorBeatNeed || phase !== "idle"} onClick={() => void enhanceArmor()}>
                   {save.armorLevel >= 15 ? "최고 단계 달성" : phase === "forging" ? "두드리는 중…" : !equippedShoulder ? "견갑을 먼저 장착하세요" : "강화하기"}
                 </button>

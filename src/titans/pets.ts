@@ -77,6 +77,12 @@ export function petEffect(id: PetId, level: number): number {
   return def.base + def.perLevel * (Math.min(PET_MAX_LEVEL, level) - 1);
 }
 
+/** 펫 효과 표기(+5% · +3.0초 · +1.0h · +0.05) */
+export function petEffectLabel(id: PetId, level: number): string {
+  const v = petEffect(id, level), u = PET_DEFS[id].unit;
+  return u === "%" ? `+${Math.round(v * 100)}%` : u === "초" ? `+${v.toFixed(1)}초` : u === "시간" ? `+${v.toFixed(1)}h` : `+${v.toFixed(2)}`;
+}
+
 /** 장착 펫의 특정 패시브 값 — 장착 펫이 그 패시브가 아니면 0 */
 export function activePetEffect(
   pets: Record<PetId, number>,
@@ -93,6 +99,19 @@ export function activePetEffect(
 export function petFeedCost(level: number): number | null {
   if (level >= PET_MAX_LEVEL) return null;
   return level * 20;
+}
+/** 간식 한 번 — 강화석을 내고 1레벨. 미부화 · 최대 · 강화석 모자람이면 그대로 돌려준다(도감 · 펫 시트가 같이 쓴다) */
+export function feedPet<T extends { pets: Record<PetId, number>; enhancementMaterials: number }>(c: T, id: PetId): T {
+  const cur = c.pets[id] ?? 0, need = petFeedCost(cur);
+  if (cur <= 0 || need === null || c.enhancementMaterials < need) return c;
+  return { ...c, enhancementMaterials: c.enhancementMaterials - need, pets: { ...c.pets, [id]: cur + 1 } };
+}
+
+/** 위에서 보기 사냥터에 그리는 펫 → 사냥터 시트 이름 pet-<id> (2026-12-18 설계 메모 "펫 기능 추가"). 공격 4칸 띠(나노바나나 3)만 쓴다.
+ *  레트로 팩 펫 그림(등불 해파리 · 방울 코기 · 천사 고양이 …)을 참조로 나노바나나 3 에 같은 4칸을 받아 m-pet-<id>-atk 로 구웠다
+ *  (scripts/retro/vendor/nanobanana/pets-attack). 팩 이름표와 그림이 같은 아이다 — 예전처럼 짝 몬스터(그림자 늑대 …)를 그리지 않는다 */
+export function petFieldArt(id: string, level: number): string | null {
+  return level > 0 && (PET_IDS as string[]).includes(id) ? "pet-" + id : null;
 }
 
 /** 킬 수 기준으로 새로 부화해야 하는 펫 목록 */

@@ -1,3 +1,4 @@
+import { formatPower } from "./ui/powerFormat";
 import { CloseX } from "./ui/CloseX";
 import { HERO_ATTACK_IMPACT, heroFrames } from "./titans/spriteAnim";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -139,7 +140,7 @@ export function EventCenter({
     const did = (k: keyof CharacterProgress["firstClearDates"]) => (progress.firstClearDates[k] === today ? 1 : 0);
     return [
       { id: "hunt", title: "오늘 보스 처치", desc: "사냥터 보스 1마리", axis: "S", icon: "hunt" as ContentIconName, value: did("hunt"), goal: 1 },
-      { id: "pioneer", title: "오늘 성문 방어", desc: "성문 방어 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
+      { id: "pioneer", title: "오늘 초원 수비전", desc: "초원 수비전 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
       { id: "forge", title: "오늘 장비 강화", desc: "대장간 강화 1회 성공", axis: "M", icon: "forge" as ContentIconName, value: did("forge"), goal: 1 },
       { id: "beat", title: "오늘 비트 수련", desc: "1곡 클리어", axis: "R", icon: "beat" as ContentIconName, value: did("beat"), goal: 1 },
     ].filter((m) => BEAT_ON || m.id !== "beat");   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
@@ -404,6 +405,14 @@ export function EventCenter({
             </button>
           ))}
         </div>
+        {/* 다섯 탭이 모두 기간형 보상이라 역할이 겹쳐 보였다(2026-12-18 QA 평가) — 탭마다 주기 · 하는 일 · 대표 보상을 한 줄로 */}
+        <p className="event-role-line" data-tab={tab}>{({
+          daily: "매일: 토벌 목표를 다 채우면 보석, 핫타임엔 보석과 강화석",
+          rift: `매일 ${riftAttemptsFor(progress.patronUntil)}회 20초 막기: 요일마다 은화나 강화석 3배`,
+          weekly: "매주 그림자 대전: 이기면 은화, 견갑 조각, 주간 보너스",
+          season: "시즌 XP 단계마다 보상. 시즌이 끝나면 안 받은 보상은 사라집니다",
+          journal: "리셋 없는 누적 기록. 칸을 채울 때마다 보상",
+        } as Record<EventTab, string>)[tab]}</p>
 
         {tab === "daily" && (
           <div className="event-list">
@@ -582,7 +591,7 @@ export function EventCenter({
               실제 유저와의 대전이 아닙니다. 주차마다 고정되는 <b>그림자 상대</b> 3인과 전투력을 겨룹니다.
             </p>
             <p className="shadow-power">
-              내 전투력 <strong>{power.toLocaleString()}</strong> · 주간 보너스 +
+              내 전투력 <strong>{formatPower(power)}</strong> · 주간 보너스 +
               {save.shadowBonus.toFixed(2)}
             </p>
             <div className="shadow-list">
@@ -598,7 +607,7 @@ export function EventCenter({
                       <small>{opponent.title}</small>
                       <b>{opponent.name}</b>
                       <span>
-                        전투력 {opponent.power.toLocaleString()} · 승리 시 +{opponent.bonus.toFixed(2)}
+                        전투력 {formatPower(opponent.power)} · 승리 시 +{opponent.bonus.toFixed(2)}
                       </span>
                       {log && <em className={log.win ? "win" : "lose"}>{log.text}</em>}
                     </div>
@@ -810,7 +819,7 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
         <RewardChip kind="silver" label={`은화 +${formatGold(run.gold)}`} />
         <RewardChip kind="seasonXp" label={`EXP +${run.exp.toLocaleString()}`} />
         <RewardChip kind="materials" label={`강화석 +${run.materials}`} />
-        <RewardChip kind="shards" label={`조각 +${run.shards}`} />
+        {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${run.shards}`} />}
         {run.mult > 1 && <small>이벤트 ×{run.mult}</small>}
       </div>
     </div>

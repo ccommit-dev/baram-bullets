@@ -1,0 +1,69 @@
+/* 게르 캠프 로비 (ui/GerCamp.tsx, 2026-12-18) — 모험 시트 안 그림 한 장 위에 다섯 곳. 그림은 9:16 이라 시트 높이에 맞춰 폭을 정한다 */
+.ger-camp { display: grid; gap: 8px; }
+.ger-camp .camp-scene, .ger-camp .camp-map { position: relative; width: min(100%, calc((100svh - 230px) * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; border: 3px solid #1d1426; border-radius: 6px; overflow: hidden; background-color: #6f9a4a; background-image: var(--camp-art); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
+/* 지도는 다른 변수 — 위 줄을 한 묶음(background)으로 쓰면 없는 변수 하나에 묶음 전체가 버려져 그림이 원래 크기로 깔린다 */
+.ger-camp .camp-map { background-image: var(--map-art); background-color: #b99a63; }
+
+/* 누르는 자리 — 그림 위 투명 상자 · 이름표만 보인다 */
+.ger-camp .camp-spot { position: absolute; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; cursor: pointer; }
+.ger-camp .camp-spot:focus-visible, .ger-camp .camp-spot.on { outline: 3px solid #ffd24a; outline-offset: -3px; background: rgba(255, 220, 120, .14); }
+.ger-camp .camp-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; white-space: nowrap; font-size: 13px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3b2415; border: 2px solid #1d1426; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); animation: camp-plate 2.4s steps(2) infinite; }
+.ger-camp .spot-banner .camp-plate { background: #b4321e; }
+.ger-camp .spot-ger .camp-plate { bottom: 6px; }
+.ger-camp .camp-plate .hub-dot { width: 8px; height: 8px; }
+@keyframes camp-plate { 50% { transform: translate(-50%, -2px); } }
+
+/* 곳을 누르면 그림 아래쪽에 뜨는 말 상자 */
+.ger-camp .camp-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px 12px 12px; color: #3b2415; text-align: left; background: #fff6d6; border: 3px solid #1d1426; border-radius: 8px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); animation: camp-pop .16s steps(3); z-index: 3; }
+.ger-camp .camp-panel.at-banner, .ger-camp .camp-panel.at-herald { bottom: auto; top: 8px; }
+.ger-camp .camp-panel > b { font-size: 15px; color: #8a3a1c; }
+.ger-camp .camp-panel > p { margin: 0; font-size: 13px; line-height: 1.4; }
+.ger-camp .camp-panel > button, .ger-camp .camp-banner-row > button { min-height: 38px; padding: 4px 10px; font-size: 14px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3f8a3a; border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 #1d1426; }
+.ger-camp .camp-panel button.tab-locked { background: #9b8f7a; }
+.ger-camp .camp-banner-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ger-camp .camp-banner-row > button { min-height: 34px; padding: 2px 4px; font-size: 12px; background: #2563eb; }
+.ger-camp .camp-banner-row > button.tab-locked { background: #9b8f7a; }
+.ger-camp .camp-panel .hub-routine { margin: 0; }
+.ger-camp .camp-depart { background: #b4321e !important; font-size: 15px !important; }
+@keyframes camp-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* 단계 화면 머리 — 뒤로 · 제목 · 캠프로 */
+.ger-camp .camp-step-head { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 6px; }
+.ger-camp .camp-step-head h3 { margin: 0; font-size: 16px; font-weight: 900; color: #3b2415; text-align: center; }
+.ger-camp .camp-back, .ger-camp .camp-home { min-height: 34px; padding: 0 10px; font-size: 16px; font-weight: 900; color: #3b2415; background: #fff6d6; border: 2px solid #1d1426; border-radius: 8px; }
+.ger-camp .camp-home { font-size: 13px; }
+
+/* 정복 지도 — 지역 빈터 위 표지 */
+.ger-camp .camp-node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; min-width: 0; min-height: 0; padding: 4px 8px 5px; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: rgba(29, 20, 38, .78); border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.ger-camp .camp-node i { display: grid; place-items: center; width: 22px; height: 22px; font-style: normal; font-size: 13px; font-weight: 900; border-radius: 50%; background: #6b5a45; border: 2px solid #1d1426; }
+#root .ger-camp .camp-node b { font-size: 13px; white-space: nowrap; color: #fffdf0; }
+#root .ger-camp .camp-node small { font-size: 11px; white-space: nowrap; color: #f3e6c4; }
+.ger-camp .camp-node.is-done i { background: #3f8a3a; }
+.ger-camp .camp-node.is-here { background: rgba(180, 50, 30, .92); animation: camp-here 1.6s steps(2) infinite; }
+.ger-camp .camp-node.is-here i { background: #ffd24a; color: #3b2415; text-shadow: none; }
+.ger-camp .camp-node.is-next i { background: #2563eb; }
+.ger-camp .camp-node.is-locked { filter: grayscale(.7); opacity: .82; }
+@keyframes camp-here { 50% { transform: translate(-50%, calc(-50% - 2px)); } }
+
+/* 던전 고르기 — 모험 카드와 같은 모양(hub-card)에 사냥터 한 장을 앞에 */
+.ger-camp .camp-hunt { --card-art: none; }
+
+/* 준비 확인 */
+.ger-camp .camp-ready { display: grid; gap: 10px; }
+.ger-camp .camp-ready-target { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 10px 12px; background: #fff6d6; border: 2px solid #1d1426; border-radius: 10px; }
+.ger-camp .camp-ready-target .content-icon, .ger-camp .camp-ready-target img { width: 44px; height: 44px; }
+.ger-camp .camp-ready-target span { display: grid; gap: 2px; }
+.ger-camp .camp-ready-target b { font-size: 16px; color: #3b2415; }
+.ger-camp .camp-ready-target small { font-size: 13px; color: #6b5338; line-height: 1.35; }
+.ger-camp .camp-ready-rows { display: grid; gap: 6px; margin: 0; }
+.ger-camp .camp-ready-rows > div { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; background: #fffdf3; border: 2px solid #c9b48c; border-radius: 10px; }
+.ger-camp .camp-ready-rows dt { font-size: 13px; font-weight: 800; color: #6b5338; }
+.ger-camp .camp-ready-rows dd { margin: 0; font-size: 14px; color: #3b2415; }
+.ger-camp .camp-ready-rows .is-soon dd { color: #9b8f7a; font-weight: 700; }
+.ger-camp .camp-ready-skills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ger-camp .camp-ready-skills > span { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #1d1426; border-radius: 6px; background: #3b2415; }
+.ger-camp .camp-ready-skills > span.empty { background: #d8ccb2; border-style: dashed; }
+.ger-camp .camp-ready-skills > button { margin-left: auto; min-height: 30px; padding: 0 10px; font-size: 13px; font-weight: 900; color: #fffdf0; background: #2563eb; border: 2px solid #1d1426; border-radius: 8px; }
+.ger-camp .camp-ready .camp-depart { min-height: 48px; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; border: 2px solid #1d1426; border-radius: 10px; box-shadow: 0 3px 0 #1d1426; font-weight: 900; }
+
+@media (prefers-reduced-motion: reduce) { .ger-camp .camp-plate, .ger-camp .camp-panel, .ger-camp .camp-node.is-here { animation: none; } }

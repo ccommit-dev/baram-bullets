@@ -80,8 +80,8 @@ export const TITLES: Record<string, TitleDef> = {
     gemCost: 15,
   },
   "title-wall": {
-    name: "성벽의 정복자",
-    desc: "끝없는 성벽을 오르는 자",
+    name: "천탑의 정복자",
+    desc: "끝없는 천탑을 오르는 자",
     color: "#c4b5fd",
     gemCost: 15,
   },

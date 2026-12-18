@@ -1,19 +1,21 @@
-# ElevenLabs Music — asset record (배경 음악 2판)
+# ElevenLabs Music — asset record (배경 음악 3판 · 초원)
 
-- Source pages: https://elevenlabs.io/ko/music/crafting · /medieval · /orchestra · /children (same library as `../LICENSE-cybernetic-overload.md`)
-- Downloaded: 2026-10-28 (사용자 승인: "7곡 모두 받기")
-- Source page statement at download time: pre-generated samples are royalty-free; "copyright-free use in any project" (gaming page FAQ — commercial use).
+- Source pages: https://elevenlabs.io/music/percussion · /adventure · /african · /solo-percussion (same library as `../LICENSE-cybernetic-overload.md` and the 2판 record this replaces)
+- Downloaded: 2026-12-18 (사용자 요청: "초원 몽골 스러운 박진감 넘치는, 아니면 스톤에이지 bgm 느낌으로 사운드 받아서 수정")
+- Source page statement at download time: pre-generated samples are royalty-free and copyright-free for creators ("Free … Music MP3 Download – Royalty-Free & No Copyright").
 - Governing terms: https://elevenlabs.io/music-terms
-- Processing: loudness normalized (ffmpeg loudnorm I=-16 LUFS, TP -1.5) and re-encoded to 80 kbps MP3 (44.1 kHz stereo). Original SHA-256 below is of the downloaded file.
+- Processing: trailing silence trimmed (so the loop does not gap), loudness normalized (ffmpeg loudnorm I=-16 LUFS, TP -1.5), re-encoded to 80 kbps MP3 (44.1 kHz stereo). Original SHA-256 below is of the downloaded file.
 
 | File | Title | Original URL | Original SHA-256 | Scene |
 | --- | --- | --- | --- | --- |
-| whispering-grove.mp3 | The Whispering Grove | https://eleven-public-cdn.elevenlabs.io/payloadcms/8wmk8vdpf9a.mp3 | 26efe3d001ec931186bae7457e74a743e81b8ed57dc66402fbb945d91790e279 | 사냥터 (앞 지역) |
-| market-day-revel.mp3 | Market Day Revel | https://eleven-public-cdn.elevenlabs.io/payloadcms/n3jobk54s8.mp3 | 66df3d9ef0819da6139a05e010a3b21b9a025cc3d3179c5a49fb9c135bee37c6 | 사냥터 (뒤 지역) |
-| overture-final-battle.mp3 | Overture to the Final Battle | https://eleven-public-cdn.elevenlabs.io/payloadcms/t5yu50yekbg.mp3 | cbf0bf7ac97e866ac563fddf4ca669095d497b21a5fd3e4a7e028d312db7e949 | 대장전 |
-| siege-engines.mp3 | Siege Engines | https://eleven-public-cdn.elevenlabs.io/payloadcms/6u5yu4l1nu5.mp3 | 97f9299d2fbd536f7fc4326de3b8794544029e1601a1982d1eb8de634b63f227 | 성문 방어 |
-| alchemists-chamber.mp3 | The Alchemist's Chamber | https://eleven-public-cdn.elevenlabs.io/payloadcms/szsmk1y9w7.mp3 | 4098da33f6058c0ec76ef29b50ad3bb8a57fbe9a0568cf48060259a13c4b3216 | 대장간 |
-| toy-box-tune.mp3 | Toy Box Tune | https://eleven-public-cdn.elevenlabs.io/payloadcms/58jmgkz2jq3.mp3 | 5dac845ad4f90099f121a5420a32b2c04c7c4e1d252d8696de99913d601e3fee | 메뉴 · 마이페이지 |
-| glockenspiel-garden.mp3 | Glockenspiel Garden | https://eleven-public-cdn.elevenlabs.io/payloadcms/hfb89lnk6hf.mp3 | 0b6062b2188bf4b0326616aeb312905872f3dabb1c6281309ccb2f783fbd8029 | 뽑기 · 상점 |
+| steppe-nomad-journey.mp3 | Nomad's Journey | https://eleven-public-cdn.elevenlabs.io/payloadcms/2zgtc0yflbw.mp3 | 90ff060d0d55e8694aa88249e1a7322fd3be7414365427d0acdc98d2cdcf3705 | 사냥터 (앞 지역) |
+| steppe-caravan-chase.mp3 | Desert Caravan Chase | https://eleven-public-cdn.elevenlabs.io/payloadcms/dh4llyvuwnl.mp3 | b4af958c49a45b75be2fd6718f93256827a61fb015fa30b1eedffc52aeb9d0eb | 사냥터 (뒤 지역) |
+| steppe-sands-of-fury.mp3 | Sands of Fury | https://eleven-public-cdn.elevenlabs.io/payloadcms/bb2oquzbdg5.mp3 | a509e168ef793a25dcad424581a13b7e913b3a3156f94abc9dff5b36cd5108b6 | 대장전 |
+| steppe-primal-force.mp3 | Primal Force | https://eleven-public-cdn.elevenlabs.io/payloadcms/mw25fn4vkb.mp3 | 36dc3b370700ea34084c848fd3d24cc28a03748e3d92d5c8ea39adda44361097 | 성문 방어 |
+| steppe-desert-drums.mp3 | Desert Drums | https://eleven-public-cdn.elevenlabs.io/payloadcms/y6r4rxl3tkh.mp3 | 0e8ebd59c5198a01d69965335580349e56b4ab28a5973a09a130e00242d063c1 | 대장간 |
+| steppe-wooden-echoes.mp3 | Wooden Echoes | https://eleven-public-cdn.elevenlabs.io/payloadcms/9otn7nwukhw.mp3 | d0837b3ef3ad2a559fad0377d6629edb337940d792c4fbaaf5569e4c67af6173 | 메뉴 · 마이페이지 |
+| steppe-tribal-pulse.mp3 | Tribal Pulse | https://eleven-public-cdn.elevenlabs.io/payloadcms/yfj8zfneu2j.mp3 | 7caf2d1a2836330687315699a991ea689c8c42ac3364e0b2d1dcd7c650991e22 | 뽑기 · 상점 |
+
+The 2판 files (whispering-grove, market-day-revel, overture-final-battle, siege-engines, alchemists-chamber, toy-box-tune, glockenspiel-garden) were removed on 2026-12-18; their record is in git history.
 
 Keep this record with the repository and re-check the linked terms before a commercial store release.

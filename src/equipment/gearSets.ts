@@ -7,6 +7,7 @@
  */
 import type { WeaponKind } from "../titans/weapons";
 import { LIMITED_GEAR_BOSS_BONUS, type LimitedGearId } from "../titans/limitedAllies";
+import { josa } from "../ui/josa";
 import type { Tier } from "../titans/allyRoster";
 
 export type GearSetSlot = "helmet" | "armor" | "gloves" | "boots" | "shoulder";
@@ -22,7 +23,8 @@ export type GearItemId = `${WeaponKind}-${GearSetSlot}` | LimitedGearId;
 
 export const GEAR_SLOT_LABEL: Record<GearSetSlot, string> = { helmet: "투구", armor: "갑옷", gloves: "장갑", boots: "신발", shoulder: "견갑" };
 /** 세트 이름 — 장비창 칸은 좁아 이 이름만 쓴다 */
-export const GEAR_SET_NAME: Record<WeaponKind, string> = { sword: "기사", spear: "창기병", bow: "숲 사수", staff: "현자" };
+// 2026-12-18 QA 평가("꾸미기에 기사 · 숲 · 현자 옛 이름") — 초원 테마 이름으로. id(sword-helmet …)와 그림은 그대로
+export const GEAR_SET_NAME: Record<WeaponKind, string> = { sword: "초원 무사", spear: "창기병", bow: "초원 사수", staff: "주술사" };
 const STAT_LABEL: Record<WeaponKind, string> = { sword: "탭 피해", spear: "대장 피해", bow: "자동 공격 속도", staff: "스킬 피해" };
 
 /** 한 부위당 · 다섯 부위를 다 모으면 더 — 소수(0.03 = +3%) */
@@ -51,7 +53,7 @@ export function gearItemIconPath(id: GearItemId, tier: Tier = "N"): string {
   const step = isLimitedGear(id) ? 1 : tier === "UR" || tier === "LR" ? 3 : tier === "SR" || tier === "SSR" ? 2 : 1;
   return `titans/gear/set-${id}${step > 1 ? `-${step}` : ""}.png`;
 }
-export function gearItemEffectText(id: GearItemId, level = 0, tier: Tier = "N"): string { if (isLimitedGear(id)) return `${LIMITED_GEAR[id].allyName} 출전 중이면 대장 피해 +${pct(LIMITED_GEAR_BOSS_BONUS)}%`; const k = gearItemKind(id); return `${WEAPON_NAME[k]}을 들면 ${STAT_LABEL[k]} +${pct(gearItemPieceBonus(id, level, tier))}%`; }
+export function gearItemEffectText(id: GearItemId, level = 0, tier: Tier = "N"): string { if (isLimitedGear(id)) return `${LIMITED_GEAR[id].allyName} 출전 중이면 대장 피해 +${pct(LIMITED_GEAR_BOSS_BONUS)}%`; const k = gearItemKind(id); return `${josa(WEAPON_NAME[k], "을/를")} 들면 ${STAT_LABEL[k]} +${pct(gearItemPieceBonus(id, level, tier))}%`; }
 const WEAPON_NAME: Record<WeaponKind, string> = { sword: "검", spear: "창", bow: "활", staff: "지팡이" };
 const pct = (v: number) => (Math.round(v * 1000) / 10).toString();
 

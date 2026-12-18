@@ -77,7 +77,7 @@ export function purchaseAdvice(progress: CharacterProgress, save: Pick<TitansSav
       push({ id: `learn:${def.id}`, title: `${def.weapon} 배우기`, reason: "장착하면 다음 판부터 함께 쏩니다", currency: "seals", priority: 92,
         cost: [{ currency: "seals", amount: c.seals }, { currency: "gold", amount: c.gold }], action: { kind: "content", content: "dodge" } });
     } else if (progress.expeditionLoadout.includes(def.id as never)) {
-      push({ id: `skill:${def.id}`, title: `${def.weapon} Lv.${lv} → ${lv + 1}`, reason: "장착 중이라 성문 방어 피해가 바로 오릅니다", currency: "gold", priority: 84 - lv,
+      push({ id: `skill:${def.id}`, title: `${def.weapon} Lv.${lv} → ${lv + 1}`, reason: "장착 중이라 초원 수비전 피해가 바로 오릅니다", currency: "gold", priority: 84 - lv,
         cost: [{ currency: "gold", amount: c.gold }, { currency: "shards", amount: c.shards }], action: { kind: "content", content: "dodge" } }, progress.expeditionShards[def.id as ExpeditionSkillId] ?? 0);
     }
   }
@@ -111,7 +111,7 @@ export function purchaseAdvice(progress: CharacterProgress, save: Pick<TitansSav
 
   // ── 붉은 보석 — 능력치로 바로 바뀌는 것만 ──
   if (progress.towerOpen && progress.towerTickets <= 0) {
-    push({ id: "gems:tower", title: "끝없는 성벽 등반권 1장", reason: `오늘 등반권 소진: 보석 3 또는 인장 ${TOWER_TICKET_SEALS}`, currency: "gems", priority: 64,
+    push({ id: "gems:tower", title: "끝없는 천탑 등반권 1장", reason: `오늘 등반권 소진: 보석 3 또는 인장 ${TOWER_TICKET_SEALS}`, currency: "gems", priority: 64,
       cost: [{ currency: "gems", amount: 3 }], action: { kind: "tab", tab: "event-shop2" } });
   }
   const nextForgeStones = weaponForgeCost(Math.min(forge.bow, forge.staff)).stones;

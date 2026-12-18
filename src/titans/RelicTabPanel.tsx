@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { RelicIcon } from "./RelicIcon";
+import { OWN_FILTERS, RelicCodex, type OwnFilter } from "./CodexPanels";
 import { assetUrl } from "../asset";
 import "./relicGacha.css";
 import {
@@ -12,6 +14,7 @@ import { TIERS, TIER_LABEL } from "./summonLevel";
  * 사냥터 성장 서랍 · 유물 탭 (2026-10-27, 사용자: "유물 탭에 퀘스트 UI 처럼 수정").
  * 퀘스트 탭과 같은 줄 모양(.quest-row 판) — [아이콘 · ★] [이름 · 조각 막대 · 효과] [강화]. 계열마다 세트 칩.
  * 2026-11-03: 전체 목록(보유 · 미보유)은 마이페이지 도감 → 유물.
+ * 2026-12-18 QA 평가("유물 '도감' 단추가 마이페이지 도감으로 가 맥락이 끊긴다") — 도감은 이 탭 안에서 연다(같은 RelicCodex). "‹ 유물" 로 돌아온다.
  * 2026-11-09 (사용자: "유물 조각제가 너무 이상함 — 단순하게 갖으면 업그레이드 가능하게, 업그레이드 재료로") — 조각은 강화 재료 하나뿐.
  *   막대 = 가진 조각 / 강화에 드는 조각(3), 단추 = 강화(★0 이면 획득). 조각이 모자라면 단추가 꺼져 있고 몇 개 남았는지 보인다.
  *   예전에는 막대("2/3")와 상자("조각 5")가 둘 다 '이미 넣은 조각'이고 초록 '소진' 단추만 남은 조각이라, 같은 카드에 조각 수가 세 가지였다.
@@ -26,8 +29,6 @@ type Props = {
   onUpgradeAll: () => void;
   /** 다시 잡은 대장 조각 확률(0~1) */
   chance: number;
-  /** 도감(마이페이지 → 도감 → 유물) — 보유 · 미보유를 거기서 나눠 본다 */
-  onCodex: () => void;
   /** 상점 → 뽑기 → 유물 (2026-11-23 빈 화면 단추) — 없으면 단추를 숨긴다 */
   onShop?: () => void;
 };
@@ -36,18 +37,31 @@ const EMPTY_SHOWCASE: RelicId[] = ["sun-core", "king-scepter", "world-seed"];
 
 const NEED = RELIC_SHARDS_PER_STAR;
 
-export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, onCodex, onShop }: Props) {
+export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, onShop }: Props) {
+  const [dex, setDex] = useState(false);
+  const [filter, setFilter] = useState<OwnFilter>("all");
   const owned = RELICS.filter((r) => relicStars(relics, r.id) >= 1).length;
   const can = (id: RelicId) => relicUpgradable(relics, spare, id);
   const shown = (id: RelicId) => relicStars(relics, id) >= 1 || can(id);
   const ready = RELICS.filter((r) => can(r.id)).length;
   const collecting = RELICS.filter((r) => relicStars(relics, r.id) < 1 && !can(r.id) && (spare[r.id] ?? 0) > 0).length;
+  if (dex) return (
+    <div className="quest-panel relic-tab-panel relic-tab-dexview">
+      <header className="quest-head relic-tab-head">
+        <button type="button" className="relic-tab-dex" onClick={() => setDex(false)}><b>‹ 유물</b></button>
+        <nav className="codex-own" aria-label="보유 구분">
+          {OWN_FILTERS.map(([k, label]) => <button key={k} type="button" className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{label}</button>)}
+        </nav>
+      </header>
+      <RelicCodex relics={relics} filter={filter} />
+    </div>
+  );
   return (
     <div className="quest-panel relic-tab-panel">
       <header className="quest-head relic-tab-head">
         <b>유물</b>
         <span>보유 {owned}/{RELICS.length}</span>
-        <button type="button" className="relic-tab-dex" onClick={onCodex}>
+        <button type="button" className="relic-tab-dex" onClick={() => setDex(true)}>
           <b>도감 ›</b>
         </button>
         <small>조각 {NEED}개 = ★ 한 단계 강화{ready > 0 ? <b className="relic-spare-total"> · 강화 가능 {ready}개</b> : null}{collecting > 0 ? ` · 모으는 중 ${collecting}종` : ""} · 대장 다시 잡기 {Math.round(chance * 100)}% · 환생해도 유지</small>

@@ -155,8 +155,9 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
       <div className="attendance-pages" role="tablist">
         {[0, 1].map((p) => <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>DAY {p * 15 + 1}~{p * 15 + 15}</button>)}
       </div>
-      <div className="attendance-grid">{ATTENDANCE_REWARDS.slice(page * 15, page * 15 + 15).map((base, k) => { const i = page * 15 + k; const reward = i === 0 && newAccount && day === 0 ? WELCOME_DAY1 : base; return <div key={`${reward.name}-${i}`} className={`${i === day && !finished ? "today" : ""} ${i < day ? "done" : ""} rarity-${reward.rarity}`}>
-        <b>DAY {i + 1}</b>
+      <div className="attendance-grid">{ATTENDANCE_REWARDS.slice(page * 15, page * 15 + 15).map((base, k) => { const i = page * 15 + k; const welcome = i === 0 && newAccount && day === 0; const reward = welcome ? WELCOME_DAY1 : base; return <div key={`${reward.name}-${i}`} className={`${i === day && !finished ? "today" : ""} ${i < day ? "done" : ""} rarity-${reward.rarity}${welcome ? " welcome" : ""}`}>
+        {/* 새 계정 첫날 보석 100 은 출석 곡선이 아니라 환영 선물이다 — DAY 1 100 → DAY 4 2 로 급락해 보였다(2026-12-18 QA 평가). 칸에 따로 적는다 */}
+        <b>{welcome ? "환영 선물" : `DAY ${i + 1}`}</b>
         <span className="attendance-reward-art"><img src={assetUrl(`ui/attendance/${reward.icon}.png`)} alt={reward.name} /></span>
         <span>{reward.name} ×{reward.amount}</span>
       </div>; })}</div>
@@ -167,13 +168,16 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
         )}
       </p>
       {message && <p className="shop-toast">{message}</p>}
-      <button type="button" className="cta" disabled={claimed || claiming || finished} onClick={() => void claim()}>
-        {finished ? "30일 출석 완료" : claimed ? "오늘 출석 완료" : claiming ? "수령 중…" : `DAY ${day + 1} 보상 받기`}
-      </button>
       {claimed && !message && !finished && (
         <p className="attendance-next">오늘 보상은 이미 받았습니다. 내일 0시에 DAY {day + 1} 보상이 열립니다</p>
       )}
-      <button type="button" className="cta cta-ghost" onClick={onClose}>닫기</button>
+      {/* 받기 · 닫기를 한 줄에 — 창 높이를 화면 60% 아래로(2026-12-18 리뷰: 들어오자마자 화면 78% 를 덮었다) */}
+      <div className="attendance-actions">
+        <button type="button" className="cta" disabled={claimed || claiming || finished} onClick={() => void claim()}>
+          {finished ? "30일 출석 완료" : claimed ? "오늘 출석 완료" : claiming ? "수령 중…" : `DAY ${day + 1} 보상 받기`}
+        </button>
+        <button type="button" className="cta cta-ghost" onClick={onClose}>닫기</button>
+      </div>
     </div>
   </div>;
 }

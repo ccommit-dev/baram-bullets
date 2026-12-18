@@ -10,6 +10,7 @@ import "./firstRun.css";
  * 누르면 다음 장면, "건너뛰기"로 바로 끝. 한 번 본 뒤에는 설정 → 게임 가이드로 다시 본다.
  */
 export const PROLOGUE_KEY = "dodgebullets:prologue-seen:v1";
+export function prologueSeen(): boolean { try { return localStorage.getItem(PROLOGUE_KEY) === "1"; } catch { return true; } }
 export function markPrologueSeen(): void { try { localStorage.setItem(PROLOGUE_KEY, "1"); } catch { /* 저장 불가 — 이번만 */ } }
 
 const SCENES: { img: string; title: string; text: string }[] = [

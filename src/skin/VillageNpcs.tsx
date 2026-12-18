@@ -19,7 +19,7 @@ const NPC: Record<NpcId, { name: string; go: NpcGo; label: string; lines: string
   hog: { name: "부족 전령", go: "quest", label: "퀘스트 보기", lines: ["칸께서 맡기신 일이 있습니다! 하나만 해 주시죠.", "심부름이 쌓이면 상을 더 내리신답니다."] },
   crane: { name: "텡그리 무당", go: "skills", label: "스킬 보기", lines: ["푸른 하늘이 그대에게 새 기술을 내리셨소.", "북소리 하나에 기술 하나, 익혀 보겠소?"] },
   mole: { name: "유물 감정 노인", go: "relic", label: "유물 보기", lines: ["흠, 옛 칸의 무덤에서 나온 물건이로군.", "제대로 닦으면 잠든 힘이 깨어난다네."] },
-  frog: { name: "성문 수비대장", go: "dodge", label: "성문 방어 가기", lines: ["적의 화살이 성벽으로 쏟아진다!", "함께 성문을 지켜 주면 든든하겠소."] },
+  frog: { name: "성문 수비대장", go: "dodge", label: "초원 수비전 가기", lines: ["적의 화살이 성벽으로 쏟아진다!", "함께 성문을 지켜 주면 든든하겠소."] },
 };
 /** 지역마다 셋 — [주민, 배경 점 x(가운데 88), 발 y, 왼쪽을 보나] */
 const PLACES: Record<string, [NpcId, number, number, boolean][]> = {

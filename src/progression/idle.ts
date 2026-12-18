@@ -385,7 +385,7 @@ export function idleBottleneck(
     return {
       variable: "S",
       title: `${area ?? "다음 지역"} 앞에서 막혀 있습니다`,
-      hint: `성문 방어 ${chapterStageLabel(requiredDodgeStage(pioneeredArea) ?? DODGE_STAGE_COUNT)} 클리어 → 길이 열립니다`,
+      hint: `초원 수비전 ${chapterStageLabel(requiredDodgeStage(pioneeredArea) ?? DODGE_STAGE_COUNT)} 클리어 → 길이 열립니다`,
       content: "dodge",
     };
   }

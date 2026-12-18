@@ -26,7 +26,7 @@ import {
   computeIdleYield,
   idleCapHours,
 } from "./progression/idle";
-import { HUNTING_AREAS, huntingArea } from "./titans/model";
+import { HUNTING_AREAS, formatGold, huntingArea } from "./titans/model";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
 import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
@@ -39,8 +39,10 @@ import {
   PET_DEFS,
   PET_HATCH_KILLS,
   PET_IDS,
+  SHOP_PET_IDS,
   isShopPet,
-  petEffect,
+  feedPet as feedPetOnce,
+  petEffectLabel,
   petFeedCost,
   type PetId,
 } from "./titans/pets";
@@ -155,7 +157,7 @@ export function CharacterStatus({
   const heroWeaponKind = progress.equippedWeaponKind ?? "sword";
   const recommendation =
     progress.enhancementMaterials < 8
-      ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
+      ? { title: "초원 수비전에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
         ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
         : BEAT_ON && summary.mastery < progress.level * 3
@@ -218,16 +220,7 @@ export function CharacterStatus({
     const level = progress.pets[id] ?? 0;
     const cost = petFeedCost(level);
     if (level <= 0 || cost === null || progress.enhancementMaterials < cost) return;
-    const next = await updateCharacterProgress(userHash, (current) => {
-      const cur = current.pets[id] ?? 0;
-      const need = petFeedCost(cur);
-      if (cur <= 0 || need === null || current.enhancementMaterials < need) return current;
-      return {
-        ...current,
-        enhancementMaterials: current.enhancementMaterials - need,
-        pets: { ...current.pets, [id]: cur + 1 },
-      };
-    });
+    const next = await updateCharacterProgress(userHash, (current) => feedPetOnce(current, id));
     onProgressChange(next);
     setGrowthMessage(`${PET_DEFS[id].name} Lv.${next.pets[id]}: ${PET_DEFS[id].desc} 강화`);
   };
@@ -319,8 +312,8 @@ export function CharacterStatus({
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
-          <span><b>{progress.sharedCoins.toLocaleString()}</b> 은화</span>
-          <span><b>{loaded ? titans.gold.toLocaleString() : "…"}</b> 골드</span>
+          <span><b>{formatGold(progress.sharedCoins)}</b> 은화</span>
+          <span><b>{loaded ? formatGold(titans.gold) : "…"}</b> 골드</span>
           <span><b>{progress.skillPoints}</b> 스킬 포인트</span>
         </div>
         {/* 방치 수급 — 전에는 허브 전장 위 카드에 있었다. 전투 화면이 아니라 성장 수치를 보는 곳에 둔다 (2026-09-21) */}
@@ -350,6 +343,13 @@ export function CharacterStatus({
         <div className="legacy-heading"><div><small>CHARACTER</small><strong>플레이어블 캐릭터</strong></div><span>{1 + progress.ownedCharacters.length}종 보유</span></div>
         <CharacterPicker progress={progress} userHash={userHash} onChange={onProgressChange} onMessage={setGrowthMessage} />
 
+        {/* 칭호가 없으면 칸째 숨어 '캐릭터·칭호' 탭에 칭호가 없어 보였다(2026-12-18 QA 평가) — 제목과 얻는 길은 늘 */}
+        {progress.ownedTitles.length === 0 && (
+          <>
+            <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>0/{Object.keys(TITLES).length}종</span></div>
+            <p className="title-empty-note">아직 칭호가 없어요. 상점 › 꾸미기 › 칭호에서 얻어요</p>
+          </>
+        )}
         {progress.ownedTitles.length > 0 && (
           <>
             <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>{progress.ownedTitles.length}종 보유</span></div>
@@ -450,7 +450,7 @@ export function CharacterStatus({
         </div>
         <p className="pet-note">
           같은 몬스터를 {PET_HATCH_KILLS.toLocaleString()}마리 잡으면 그 아기 펫이 부화합니다. 부화하면 전투력 +30, 장착한 1마리는 패시브도 붙습니다.
-          고양이, 개구리, 여우, 펭귄은 상점 › 펫에서 데려옵니다.
+          {SHOP_PET_IDS.map((id) => PET_DEFS[id].name).join(", ")}은(는) 상점 › 펫에서 데려옵니다.
         </p>
         <div className="pet-grid">
           {PET_IDS.map((id) => {
@@ -460,15 +460,7 @@ export function CharacterStatus({
             const shopOnly = isShopPet(id);   // 상점 펫(2026-11-24) — 처치로는 안 나온다
             const kills = shopOnly ? 0 : progress.monsterKills[id] ?? 0;
             const cost = petFeedCost(level);
-            const value = petEffect(id, level);
-            const effectLabel =
-              def.unit === "%"
-                ? `+${Math.round(value * 100)}%`
-                : def.unit === "초"
-                  ? `+${value.toFixed(1)}초`
-                  : def.unit === "시간"
-                    ? `+${value.toFixed(1)}h`
-                    : `+${value.toFixed(2)}`;
+            const effectLabel = petEffectLabel(id, level);
             const active = progress.activePet === id;
             return (
               <div key={id} className={`pet-chip ${hatched ? "hatched" : "egg"} ${active ? "active" : ""}`}>
@@ -593,11 +585,11 @@ export function CharacterStatus({
         <button type="button" className="status-card status-wealth" onClick={() => onOpenContent("dodge")}>
           <ContentIcon name="dodge" className="status-icon" />
           <span className="status-copy">
-            <small>성문 방어</small>
+            <small>초원 수비전</small>
             <strong>은화 {progress.sharedCoins.toLocaleString()}</strong>
             <em>재료 {progress.enhancementMaterials} · 최고 점수 {Math.max(highScore, progress.dodgeBestScore).toLocaleString()}</em>
           </span>
-          <span className="status-enter">출전하기 ›</span>
+          <span className="status-enter">모험에서 ›</span>
         </button>
 
         <button type="button" className="status-card status-hunt" onClick={() => onOpenContent("titans")}>
