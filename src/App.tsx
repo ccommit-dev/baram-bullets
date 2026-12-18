@@ -534,8 +534,6 @@ function App() {
   const [coachOpen, setCoachOpen] = useState(false);
   /** 시작 이야기(ui/Prologue, 2026-12-18) — 첫 화면 다음 · 진행법 앞. 설정 → 게임 가이드도 이야기부터 */
   const [prologueOpen, setPrologueOpen] = useState(false);
-  /** 이야기 뒤에 진행법(GameGuide)을 이어 띄울지 — 새 저장 · 설정에서 연 때만. 이미 하던 저장은 이야기만 */
-  const guideAfterStoryRef = useRef(true);
   const guideCheckedRef = useRef(false);
   const [attendanceDone, setAttendanceDone] = useState(false);
   // 설정 메뉴로 연 출석 — 테스트 모드에선 신규(step<4)도 메뉴로 열 수 있다. 부팅 자동 열림은 그대로 step 4 부터 (2026-10-16)
@@ -670,15 +668,13 @@ function App() {
     guideCheckedRef.current = true;
     // 어느 길이든 한 번은 값을 정한다 — undefined 로 남으면 사냥터가 뜨지 않는다
     let next: null | "new" | "again" = isNativePlatform() ? "again" : null;
-    const returning = guideSeen();
-    if (!returning) {
+    if (!guideSeen()) {
       if (isNewPlayer(progress)) next = "new";   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
       else markGuideSeen();
     }
     setTitleOpen(next);
-    // 이미 하던 저장도 시작 이야기는 한 번 본다(2026-12-18 사용자 "초반 시나리오 가이드는 아직 적용이 안된듯") — 진행법 · 버튼 안내는 새 저장만.
-    //   첫 화면이 있으면(앱) 누른 뒤에, 없으면(웹) 바로. 진행법을 이미 본(지난번에도 온) 저장만 — 검사가 심는 빈 저장은 그대로 사냥터부터
-    if (returning && !prologueSeen()) { guideAfterStoryRef.current = false; if (next === null) setPrologueOpen(true); }
+    // 시작 이야기는 맨 처음 접속한 새 저장에만 저절로 뜬다(2026-12-18 사용자: "게임 시나리오는 맨처음 로그인시에만 나오게").
+    //   이미 하던 저장에 한 번 띄우던 길은 뺐다. 다시 보기는 설정 → 게임 가이드
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootReady]);
 
@@ -2884,8 +2880,8 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh || !guideAfterStoryRef.current) setPrologueOpen(true); }} />}
-      {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); if (guideAfterStoryRef.current) setGuideOpen(true); guideAfterStoryRef.current = true; }} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) setGuideOpen(true); else setPrologueOpen(true); } }} />}
+      {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
