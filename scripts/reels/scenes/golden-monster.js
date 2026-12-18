@@ -14,7 +14,7 @@ window.RF_SCENE = (() => {
   function hit(G, x, y) {
     if (K.dead || G.over || G.phase !== 'play' || K.enter > 0) return;
     if (x != null && !near(x, y)) { G.float('빗나감', x, y, '#cbd5e1', 15, 0.5); K.combo = 0; G.sfx('tap'); return; }
-    K.hits += 1; K.combo += 1; KIT.attack(K.hero, 0.3); KIT.attack(K.mia, 0.35); KIT.hit(K.gold);
+    K.hits += 1; K.combo += 1; KIT.attack(K.hero, 0.3); KIT.hit(K.gold);
     const g = 1200 + K.hits * 900 + Math.round(Math.random() * 400);
     const heat = K.hits / HITS;
     K.goal += g; G.coins(K.gold.x, K.gold.y - 70, 3 + Math.floor(heat * 6)); G.sfx('coin'); G.punch(0.02);
@@ -41,13 +41,13 @@ window.RF_SCENE = (() => {
     endLines: ['가끔 나타나는 황금 몬스터', '7초 안에 잡으면 골드 10배'],
     init() {
       K = { blast: null, hits: 0, combo: 0, dead: false, left: ESCAPE, enter: 0.6, goal: 0, shown: 0, jack: -1, opened: false, spot: 0, tx: SPOTS[0][0], ty: SPOTS[0][1], fled: 0,
-        hero: { id: 'hero', x: 104, y: 438, s: 0.9, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 42, y: 420, s: 0.6, mode: 'idle', mt: 0 }, hop: 0, drip: 0,
+        hero: { id: 'hero', x: 104, y: 438, s: 0.9, mode: 'idle', mt: 0 }, hop: 0, drip: 0,
         gold: { id: 'golden-lion-clean', x: 420, y: SPOTS[0][1], s: 1.3, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) { if (y > 56 && y < 580) hit(G, x, y); G.hint(null); return true; },
     onKey(G) { hit(G); },
     update(G, dt) {
-      for (const u of [K.hero, K.mia, K.gold]) KIT.tick(u, dt);
+      for (const u of [K.hero, K.gold]) KIT.tick(u, dt);
       if (K.blast) K.blast.t += dt;
       // 처치 뒤엔 금액이 눈앞에서 치솟는다
       K.shown += (K.goal - K.shown) * Math.min(1, dt * (K.dead ? 2.6 : 7));
@@ -71,7 +71,7 @@ window.RF_SCENE = (() => {
       KIT.stage(G, ctx, 'bg:meadow');
       KIT.clock(G, K.left, ESCAPE, 66, '도망까지 ');
       if (!K.dead) G.num(`${KIT.fmt(K.shown)}G`, 180, 120, 34 + (K.hits / HITS) * 14, { max: 300 });
-      KIT.unit(G, K.mia, G.t); KIT.unit(G, K.hero, G.t);
+      KIT.unit(G, K.hero, G.t);
       if (!K.dead) {
         // 뒤에서 도는 빛살 + 둥근 빛 + 원래 털 무늬가 살아 있는 그림 + 훑고 지나가는 빛줄기 + 반짝이.
         // 예전엔 노란 막을 42% 덮어 무늬가 사라지고 허옇게 떴다(2026-12-15)

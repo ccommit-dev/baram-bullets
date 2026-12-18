@@ -1,34 +1,34 @@
-/* 릴스 · 자고 일어났더니 — 시계 바늘을 끌어 밤 11시에서 앞으로 돌린다. 돌린 만큼 보상이 쌓이고 동료들이 사냥한다. 8시간(progression/idle.ts hoursBase)에서 멈추고, 성문 방어 · 출석으로 키운 듯 '방치 시간 늘리기' 를 누르면 14시간(hoursCap)까지.
- * 끝나면 '그냥 받기' / '광고 보고 2배'(ads/rewarded.ts idleDouble · 2배는 골드만, TitansGame claimIdle goldMult). 질 수 없는 편 — 6초 손을 안 대면 그때까지 쌓인 만큼 그냥 받기로 끝난다.
- * 보상 칸 이름은 computeIdleYield 그대로(골드 · EXP · 강화석 · 동료 조각). 양은 스테이지마다 달라 금액을 지어내지 않고 '몇 시간치' 로만 말한다 */
+/* 릴스 · 자고 일어났더니 — 시계 바늘을 끌어 밤 11시에서 앞으로 돌린다. 돌린 만큼 보상이 쌓이고 초원기사가 혼자 사냥한다. 8시간(progression/idle.ts hoursBase)에서 멈추고, 성문 방어 · 출석으로 키운 듯 '방치 시간 늘리기' 를 누르면 14시간(CAP)까지 간다.
+ * 끝나면 '받기' 하나(앱에 광고가 없다 — 2026-12-18 광고 2배 단추를 뺐다). 질 수 없는 편 — 6초 손을 안 대면 그때까지 쌓인 만큼 받기로 끝난다.
+ * 보상 칸 이름은 computeIdleYield 그대로(골드 · EXP · 강화석. 동료 조각은 동료를 끈 판에서 숨는다). 양은 스테이지마다 달라 금액을 지어내지 않고 '몇 시간치' 로만 말한다 */
 window.RF_SCENE = (() => {
   const BASE_H = 8, CAP_H = 14, RATE = 1.6, LEAD = 1.5, IDLE_END = 6;   // RATE = 바늘이 초당 따라가는 시간 · LEAD = 손가락이 앞설 수 있는 한도 — 한 번 휙 돌리고 놓으면 곧 멈춘다
   const CX = 180, CY = 204, R = 86;
   const EXT = { x: 50, y: 504, w: 260, h: 68 };
-  const X2 = { x: 30, y: 470, w: 180, h: 66 }, ONE = { x: 220, y: 470, w: 110, h: 66 };
+  const X2 = { x: 70, y: 470, w: 220, h: 66 };
   const inR = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   const handAt = (h) => -Math.PI / 2 + ((23 + h) * Math.PI) / 6;
   let K;
-  function take(G, double) {
+  function take(G) {
     if (K.mode !== 'card' || K.ct < 0.5) return;
-    K.mode = 'done'; K.mul = double ? 2 : 1;
-    if (double) {
+    K.mode = 'done'; K.mul = 1;
+    {
       K.fall = 0.01;
-      G.climax(); G.stamp('골드 ×2!!', '#e4b657', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#e4b657', 0.34); G.rays(180, 240, 3.2); G.vignette('#e4b657', 1); G.speed(1.8);
+      G.climax(); G.stamp('방치 보상!!', '#e4b657', 396, 1.5); G.impact(2.4, 180, 240); G.coins(50, 470, 24); G.coins(310, 470, 24); G.sfx('legend'); G.finish(3.6); G.zoom(1.14, 180, 240, 1.3); G.coinRain(3.5); G.flash('#e4b657', 0.34); G.rays(180, 240, 3.2); G.vignette('#e4b657', 1); G.speed(1.8);
       for (let i = 0; i < 14; i++) G.after(i * 0.17, () => { G.coins(i % 2 ? 20 + Math.random() * 60 : 280 + Math.random() * 60, 120, 8); if (i % 3 === 0) G.ring(180, 240, '#e4b657', 150 + i * 16, 0.42); });
-      G.caption('광고 한 번에 골드 2배');
-    } else { G.coins(180, 300, 18); G.sfx('coin'); G.finish(1.8); G.caption('골드 그대로 — 광고면 2배였어요'); }
+      G.caption('자는 동안 쌓인 보상을 한 번에');
+    }
   }
   /** 6초 손을 안 대면 — 가장 약한 결과. 쌓인 만큼만 그냥 받기 */
   function giveUp(G) {
     K.mode = 'done'; K.quit = true; K.mul = 1; G.hint(null);
-    if (K.h > 0.05) { G.coins(180, 300, 8); G.sfx('coin'); G.pop('그냥 받기', `${K.h.toFixed(1)}시간치 보상`, '광고 2배는 안 봄', 'green', 1.3); G.caption('그냥 받기로 끝'); }
+    if (K.h > 0.05) { G.coins(180, 300, 8); G.sfx('coin'); G.pop('받기', `${K.h.toFixed(1)}시간치 보상`, '더 돌렸으면 더 쌓였어요', 'green', 1.3); G.caption('쌓인 만큼 받기로 끝'); }
     else { G.pop('아직 밤 11시', '쌓인 보상 없음', '바늘을 돌려야 시간이 가요', 'purple', 1.3); G.caption('바늘을 안 돌렸어요'); }
     G.finish(1.3);
   }
   function hunt(G, step) {
     const much = K.h / CAP_H, tip = handAt(K.h);
-    KIT.attack(K.mia, 0.4); KIT.attack(K.leon, 0.4); KIT.hit(K.mob); G.coins(K.mob.x, K.mob.y - 40, 2 + Math.floor(much * 8));
+    KIT.attack(K.hero, 0.4); KIT.hit(K.mob); G.coins(K.mob.x, K.mob.y - 40, 2 + Math.floor(much * 8));
     G.coins(CX + Math.cos(tip) * (R - 24), CY + Math.sin(tip) * (R - 24), 1 + Math.floor(much * 4));
     // 한 시간마다 시계가 울린다 — 시계를 중심으로 당겨 돌리는 손이 어긋나지 않는다
     if (step % 2 === 0) { G.ring(CX, CY, '#e4b657', R + 30 + much * 50, 0.34); G.zoom(1.03 + much * 0.05, CX, CY, 0.12); G.vignette('#e4b657', 0.1 + much * 0.35); }
@@ -42,10 +42,10 @@ window.RF_SCENE = (() => {
     hook: ['폰 내려놓고 8시간', '일어나 보니?'],
     caption0: '시계 바늘을 끌어 앞으로 돌려요',
     climaxStamp: '대박!!', raysAt: [180, 280], stampY: 470,
-    endLines: ['꺼 둬도 칸의 원정대는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
+    endLines: ['꺼 둬도 초원기사는 사냥 중', '방치 보상 기본 8시간 · 키우면 14시간까지'],
     init() {
       K = { fall: 0, heap: 0, mode: 'wind', cap: BASE_H, h: 0, target: 0, ang: null, mul: 1, ct: 0, mt: 0, zz: 0, step: 0, chosen: false, capped: false, quit: false, botA: 0, wob: 0,
-        hero: { id: 'hero', x: 52, y: 450, s: 0.72, mode: 'idle', mt: 0 }, mia: { id: 'mia', x: 136, y: 452, s: 0.66, mode: 'idle', mt: 0 }, leon: { id: 'leon', x: 206, y: 454, s: 0.62, mode: 'idle', mt: 0, phase: 0.4 },
+        hero: { id: 'hero', x: 150, y: 452, s: 0.74, mode: 'idle', mt: 0 },
         mob: { id: 'sf-mushy', x: 300, y: 452, s: 0.68, mode: 'idle', mt: 0 } };
     },
     onTap(G, x, y) {
@@ -59,8 +59,7 @@ window.RF_SCENE = (() => {
         return Math.hypot(x - CX, y - CY) < R + 50;
       }
       if (K.mode === 'card') {
-        if (inR(X2, x, y)) take(G, true);
-        else if (inR(ONE, x, y)) take(G, false);
+        if (inR(X2, x, y)) take(G);
         G.hint(null); return true;
       }
       return true;
@@ -84,9 +83,9 @@ window.RF_SCENE = (() => {
       return true;
     },
     onRelease() { K.ang = null; },
-    onKey(G) { if (K.mode === 'card') take(G, true); },
+    onKey(G) { if (K.mode === 'card') take(G); },
     update(G, dt) {
-      for (const u of [K.hero, K.mia, K.leon, K.mob]) KIT.tick(u, dt);
+      for (const u of [K.hero, K.mob]) KIT.tick(u, dt);
       K.zz += dt; K.wob = Math.max(0, K.wob - dt);
       if (K.fall > 0) { K.fall += dt; K.heap = Math.min(1, K.heap + dt * 0.55); }
       if (K.mode === 'done' || G.phase !== 'play' || G.over) return;
@@ -109,7 +108,7 @@ window.RF_SCENE = (() => {
         } else G.hint(null);
         return;
       }
-      if (K.mode === 'morning') { K.mt += dt; if (K.mt > 0.7) { K.mode = 'card'; K.ct = 0; G.caption('광고 보고 2배? 그냥 받기?'); } return; }
+      if (K.mode === 'morning') { K.mt += dt; if (K.mt > 0.7) { K.mode = 'card'; K.ct = 0; G.caption('쌓인 보상을 받아요'); } return; }
       if (K.mode === 'card') {
         K.ct += dt;
         if (K.ct > 0.5 && G.idle > 1) G.hint(X2.x + X2.w / 2, X2.y + 36); else G.hint(null);
@@ -148,10 +147,8 @@ window.RF_SCENE = (() => {
         ctx.beginPath(); ctx.arc(tipX, tipY, 12 + Math.sin(G.t * 6) * 1.5, 0, Math.PI * 2); ctx.fillStyle = '#e4b657'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b294c'; ctx.stroke();
         G.text(`💰 ${K.h.toFixed(1)}시간치 쌓임`, 180, 314, { size: 24, color: '#ffe066', stroke: '#0e1730', sw: 6 });
       }
-      // 원정대 — 주인공은 자고(Zzz) 동료가 사냥
-      KIT.unit(G, K.hero, G.t * (night ? 0.4 : 1));
-      if (night) for (let i = 0; i < 3; i++) { const k = (K.zz * 0.8 + i / 3) % 1; G.text('Z', 66 + k * 26, 372 - k * 40, { size: 14 + i * 5, color: '#dbeafe', alpha: 1 - k }); }
-      KIT.unit(G, K.mia, G.t); KIT.unit(G, K.leon, G.t); KIT.unit(G, K.mob, G.t);
+      // 사냥터 — 앱을 꺼 둔 동안에도 초원기사가 사냥한다
+      KIT.unit(G, K.hero, G.t); KIT.unit(G, K.mob, G.t);
       // 아래 판
       if (windMode) {
         G.bar(30, 472, 300, 24, K.h / K.cap, K.h >= K.cap ? '#ef4444' : '#e4b657');
@@ -180,17 +177,16 @@ window.RF_SCENE = (() => {
         ctx.save(); ctx.translate(180, 230 + (1 - k) * 200); ctx.globalAlpha = k;
         G.rr(-150, -120, 300, 228, 22, '#fff3d6', '#1b294c', 4);
         G.text(`방치 보상 · ${hours}시간`, 0, -94, { size: 18, color: '#92400e' });
-        G.text(`💰 골드 ${hours}시간치${K.mul > 1 ? ' ×2' : ''}`, 0, -56, { size: 25, color: K.mul > 1 ? '#c2410c' : '#1b294c' });
-        ['EXP', '강화석', '동료 조각'].forEach((n, i) => { G.rr(-130, -28 + i * 36, 260, 30, 10, '#ffe7a3'); G.text(n, -116, -13 + i * 36, { size: 15, color: '#6b4a2f', align: 'left' }); G.text('✔', 116, -13 + i * 36, { size: 17, color: '#15803d', align: 'right' }); });
-        G.text('광고 2배는 골드에만 붙어요', 0, 92, { size: 13, color: '#92400e' });
+        G.text(`💰 골드 ${hours}시간치`, 0, -56, { size: 25, color: K.mul > 1 ? '#c2410c' : '#1b294c' });
+        ['EXP', '강화석'].forEach((n, i) => { G.rr(-130, -28 + i * 36, 260, 30, 10, '#ffe7a3'); G.text(n, -116, -13 + i * 36, { size: 15, color: '#6b4a2f', align: 'left' }); G.text('✔', 116, -13 + i * 36, { size: 17, color: '#15803d', align: 'right' }); });
+        G.text('앱을 꺼 둔 시간만큼 쌓여요', 0, 92, { size: 13, color: '#92400e' });
         ctx.restore();
       }
       if (K.mode === 'card') {
         const p = 1 + Math.sin(G.t * 6) * 0.05;
         ctx.save(); ctx.translate(X2.x + X2.w / 2, X2.y + X2.h / 2); ctx.scale(p, p);
-        G.rr(-X2.w / 2, -X2.h / 2, X2.w, X2.h, 18, '#e4b657', '#1b294c', 4); G.text('▶ 광고 보고 2배', 0, -9, { size: 19, color: '#14203d' }); G.text('골드 ×2', 0, 17, { size: 13, color: '#1b294c' });
+        G.rr(-X2.w / 2, -X2.h / 2, X2.w, X2.h, 18, '#e4b657', '#1b294c', 4); G.text('받기', 0, -9, { size: 22, color: '#14203d' }); G.text('골드 · EXP · 강화석', 0, 17, { size: 13, color: '#1b294c' });
         ctx.restore();
-        G.rr(ONE.x, ONE.y, ONE.w, ONE.h, 18, 'rgba(255,255,255,.1)', 'rgba(255,255,255,.4)', 2); G.text('그냥 받기', ONE.x + ONE.w / 2, ONE.y + ONE.h / 2, { size: 17, color: '#fff' });
       }
     },
     debug: () => ({ mode: K.mode, h: +K.h.toFixed(2), cap: K.cap, capped: K.capped, mul: K.mul }),

@@ -1,5 +1,5 @@
 /**
- * 초원전사키우기 릴스 사이트 조립 (2026-10-23 · 2026-12-14 초원전사키우기로) — art-gen/out/reels/site/ 에 피드(index.html) + 장면마다 <id>/index.html(한 파일 · 그림 내장).
+ * 초원기사키우기 릴스 사이트 조립 (2026-10-23 · 2026-12-14 초원기사키우기로) — art-gen/out/reels/site/ 에 피드(index.html) + 장면마다 <id>/index.html(한 파일 · 그림 내장).
  *   node scripts/reels/prep-art.mjs && node scripts/reels/build.mjs
  * 장면 파일이 쓰는 그림 키만 골라 넣는다(장면 소스에서 'id:' · 'drum:' · 'bg:' 같은 문자열을 찾아서).
  */
@@ -10,7 +10,7 @@ const OUT = "art-gen/out/reels/site";
 const ART = JSON.parse(readFileSync("art-gen/out/reels/art.json", "utf8")).sprites;
 const engine = readFileSync(`${R}/engine.js`, "utf8");
 const kit = readFileSync(`${R}/kit.js`, "utf8");
-const ORDER = ["golden-monster", "mount-ride", "first-ten", "pet-hatch", "dam-skill", "gear-set", "sword-forge", "beat-combo", "weapon-tech", "dam-hold", "party-assemble", "boss-ladder", "relic-set", "beat-shoulder", "rebirth-speed", "idle-wake"];
+const ORDER = ["golden-monster", "mount-ride", "pet-hatch", "dam-skill", "gear-set", "sword-forge", "weapon-tech", "dam-hold", "boss-ladder", "relic-set", "rebirth-speed", "idle-wake"];   // 2026-12-18 동료 · 비트를 끈 판 — first-ten · party-assemble · beat-combo · beat-shoulder 를 뺐다
 const scenes = ORDER.filter((id) => readdirSync(`${R}/scenes`).includes(`${id}.js`));
 
 function pickArt(src) {
@@ -35,7 +35,7 @@ function pickArt(src) {
 
 const page = (id, scene) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>초원전사키우기 · ${id}</title>
+<title>초원기사키우기 · ${id}</title>
 <style>html,body{margin:0;height:100%;background:#0b1226;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{position:absolute;display:block}</style>
 </head><body>
 <script>window.RF_ART=${JSON.stringify({ sprites: pickArt(scene) })};</script>
