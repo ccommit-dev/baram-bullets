@@ -147,30 +147,33 @@ const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
 const ALLY_K = 0.8;
 const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
 /** 멈춰 선 탈것 칸 — 달리기 4칸 중 발밑 24점 띠가 가장 좁은(다리가 몸 아래로 모인) 칸. 늘 첫 칸(다리를 쭉 뻗은 칸)을 써서
- *  서 있어도 달리는 자세였다(2026-12-18, 사용자: "탈것 애니메이션 다리가 어색함"). 그림을 다시 그려도 맞게 처음 그릴 때 한 번 잰다 */
-const mountStand = new Map<HTMLImageElement, number>();
-function mountStandFrame(im: HTMLImageElement): number {
-  let fr = mountStand.get(im);
-  if (fr !== undefined) return fr;
-  fr = 0;
+ *  서 있어도 달리는 자세였다(2026-12-18, 사용자: "탈것 애니메이션 다리가 어색함"). 그림을 다시 그려도 맞게 처음 그릴 때 한 번 잰다.
+ *  lunge = 띠가 가장 넓은(앞뒤 다리를 쭉 뻗은) 칸 — 탄 채로 베기 · 돌진 · 도약 스킬을 쓰면 탈것도 이 칸으로 덮친다 */
+const mountPose = new Map<HTMLImageElement, { stand: number; lunge: number }>();
+function mountPoseFrames(im: HTMLImageElement): { stand: number; lunge: number } {
+  const had = mountPose.get(im);
+  if (had) return had;
+  let fr = 0, wide = 0;
   try {
     const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const g = c.getContext("2d", { willReadFrequently: true });
     if (g) {
       g.drawImage(im, 0, 0);
       const cw = Math.floor(c.width / 4), d = g.getImageData(0, 0, c.width, c.height).data;
-      let best = Infinity;
+      let best = Infinity, most = -1;
       for (let k = 0; k < 4; k++) {
         let bot = 0;
         for (let y = 0; y < c.height; y++) for (let x = 0; x < cw; x++) if (d[(y * c.width + k * cw + x) * 4 + 3] > 128) bot = y;
         let x0 = cw, x1 = -1;
         for (let y = Math.max(0, bot - 24); y <= bot; y++) for (let x = 0; x < cw; x++) if (d[(y * c.width + k * cw + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
         if (x1 - x0 < best) { best = x1 - x0; fr = k; }
+        if (x1 - x0 > most) { most = x1 - x0; wide = k; }
       }
     }
   } catch { /* 읽을 수 없는 그림 — 첫 칸 */ }
-  mountStand.set(im, fr);
-  return fr;
+  const pose = { stand: fr, lunge: wide };
+  mountPose.set(im, pose);
+  return pose;
 }
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
@@ -827,9 +830,27 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : Hh.face ?? rideSide);
   /** 옆모습 시트를 왼쪽으로 뒤집나 — 위 · 아래로 갈 때도 마지막으로 본 옆쪽(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
   const faceL = (d: Dir) => sideOf(d) === "left";
+  /** 탄 채로 쓰는 몸짓은 탈것과 탄 사람이 한 덩어리로 — 예전엔 탄 사람만 웅크리고 · 뛰고 · 기울어(발이 안장 아래라 발 기준 변형이 몸을 들어 올렸다)
+   *  탈것 등 위에 서 있는 것처럼 보였다(2026-12-18, 사용자: "탑승후에 캐릭터랑 같이 모션 스킬 애니메이션이 어색한점"). 발밑(x, y)을 축으로 덩어리째 옮기고 기울인다.
+   *  도약만 높이 뛰고, 떠오르기(모으기 · 들어 올리기)는 탈것이 뜨면 이상해 앞발을 드는 정도(뒤로 젖힘)로 바꾼다 */
+  const rideGroup = (x: number, y: number, mo: ReturnType<typeof heroMotion>, f: () => void) => {
+    const kind = mo.cast >= 0 ? Hh.castKind ?? "raise" : null, sgn = (Hh.castDir?.x ?? 0) < -0.2 ? -1 : (Hh.castDir?.x ?? 0) > 0.2 ? 1 : 0;
+    let dy = mo.dy, lean = mo.lean * 0.7;
+    if (kind !== "leap" && dy < 0) { if (kind === "channel" || kind === "raise") lean -= sgn * 0.12 * Math.min(1, -dy / 7); dy = Math.max(dy, -3); }
+    g.save(); g.translate(x + mo.dx, y + dy); if (lean) g.rotate(lean); g.scale(1 + (mo.sx - 1) * 0.6, 1 + (mo.sy - 1) * 0.6); g.translate(-x, -y); f(); g.restore();
+  };
+  /** 탈것이 덮치는 칸을 쓸 때 — 베기 · 돌진 · 도약 시전의 앞쪽 절반, 평타 치는 칸 */
+  const rideLunge = () => {
+    const ak = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), ck = (t - (Hh.castT ?? -9)) / (Hh.castDur ?? 0.42);
+    const k = Hh.castKind;
+    return (ck >= 0.15 && ck < 0.7 && (k === "slash" || k === "dash" || k === "leap")) || (ak >= KI * 0.55 && ak < 0.62);
+  };
+  /** 탄 사람 몸에는 몸짓을 따로 주지 않는다(덩어리가 받는다) — 사라지기(vanish) 투명도만 */
+  const still = (mo: ReturnType<typeof heroMotion>): ReturnType<typeof heroMotion> => ({ ...mo, dx: 0, dy: 0, sx: 1, sy: 1, lean: 0 });
   /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
   const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
-    const A = MOUNT_ANCHORS[P.activeMount!], fr = Hh.moving ? Math.floor(Hh.ph) % 4 : mountIm ? mountStandFrame(mountIm) : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
+    const pose = mountIm ? mountPoseFrames(mountIm) : null;
+    const A = MOUNT_ANCHORS[P.activeMount!], fr = pose && rideLunge() ? pose.lunge : Hh.moving ? Math.floor(Hh.ph) % 4 : pose ? pose.stand : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
     const foot = Math.max(...A.map((q) => q.foot));
     if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
     return { x: x + sg * (a.x - 156) * m, y: y - MOUNT_LIFT + (a.y + 6 - foot) * m };
@@ -883,13 +904,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const size = mounted ? 116 : 96;
         heroTall = riding || mounted ? 120 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
-        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         if (riding) {
           // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
-          const rideAt = (x: number, y: number, s: "left" | "right", mountToo = true) => {
-            riderAt(mountAt(x, y, s, mountToo), s, hipOf(x, y, s), 1, () => one1(x + mo.dx, y + mo.dy, s));
-          };
+          const sm = still(mo);
+          const rideAt = (x: number, y: number, s: "left" | "right", mountToo = true) => rideGroup(x, y, mo, () => {
+            riderAt(mountAt(x, y, s, mountToo), s, hipOf(x, y, s), 1, () => one1(x, y, s, sm));
+          });
           ghosts((p) => rideAt(p.x, p.y, sideOf(p.dir)));
           rideAt(Hh.x, Hh.y, side);
           heroGlow(mo, () => rideAt(Hh.x, Hh.y, side, false));
@@ -940,13 +962,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       if (riding) {
         // 엉덩이 = 허리띠 바로 아래(발 줄 위 15칸) · 손에 든 무기는 자르지 않는다
         const side = dir === "left" ? "left" : "right", u = ((foot - c3e.zones.head[0]) * D3) / 62;
-        const rideAt = (x: number, y: number, paint = true) => {
-          const ox = x + mo.dx, oy = y + mo.dy;
+        const sm = still(mo);
+        const rideAt = (x: number, y: number, paint = true) => rideGroup(x, y, mo, () => {
+          const ox = x, oy = y;
           const wx = ox - (c3e.cw * D3) / 2 + hp[0] * D3, wy = oy - foot * D3 + hp[1] * D3;
-          const weapon = (behind: boolean) => () => heroXf(ox, oy, mo, () => { if (WI && !!HAND[side].behind === behind) drawWeapon(g, WI, wk, wx, wy, side, atk ? atkK : -1, own, wd); });
+          const weapon = (behind: boolean) => () => heroXf(ox, oy, sm, () => { if (WI && !!HAND[side].behind === behind) drawWeapon(g, WI, wk, wx, wy, side, atk ? atkK : -1, own, wd); });
           riderAt(mountAt(x, y, side, paint), side, { x, y: y - 15 * D3 }, u,
-            () => heroXf(ox, oy, mo, () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[side], row, ox, oy, D3, false)), weapon(true), weapon(false));
-        };
+            () => heroXf(ox, oy, sm, () => drawCell(g, sheet, { ...c3e, foot }, DIR_INDEX[side], row, ox, oy, D3, false)), weapon(true), weapon(false));
+        });
         ghosts((p) => rideAt(p.x, p.y));
         rideAt(Hh.x, Hh.y);
         heroGlow(mo, () => rideAt(Hh.x, Hh.y, false));
