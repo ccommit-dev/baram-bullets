@@ -5,10 +5,13 @@
 //   · 박자(rhythm)    — 연속 베기 기술. 시전 뒤 줄어드는 고리가 표시에 닿을 때 한 번 더 누르면 이어 친다
 //   · 돌진(dash)      — 발 기술. 끌어서 방향을 잡으면 그쪽으로 몸을 날려 지나간 마릿수만큼
 //   · 받아치기(parry) — 방어 · 빙결 기술. 몬스터가 웅크린(공격 예고) 순간 쓰면 그 공격을 막는다
+//   · 반격(counter)   — 활 · 지팡이를 든 주인공의 돌진 자리(2026-12-18, 사용자: "원거리 일때는 대시공격이 아닌 추가 반격기 같은 스킬" ·
+//                       "몽골 옆으로 쏘는 화살에 영감"). 끌어서 쏠 쪽을 잡으면 그 줄에서 옆으로 비켜 서며(잠깐 맞지 않는다) 그 줄로 화살 부채를 쏜다.
+//                       대장 예고 · 몬스터 웅크림 중에 쓰면 완벽(반격). 근접 무기는 그대로 돌진
 //   보상은 그 한 번만, 최대 +30%(CTL_MAX, 가안 — 수동 집중 FOCUS_MAX 와 같은 크기). 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다.
 //   DOM · 캔버스 없이 돌아서 노드에서 그대로 검사한다.
 
-export type CtlKind = "charge" | "aim" | "rhythm" | "dash" | "parry";
+export type CtlKind = "charge" | "aim" | "rhythm" | "dash" | "parry" | "counter";
 export type Grade = "perfect" | "good" | "none";
 
 /** 스킬 → 조작. 표에 없는 스킬(패시브 · 새 스킬)은 탭만 */
@@ -28,7 +31,16 @@ export const CTL_LABEL: Record<CtlKind, { badge: string; hint: string }> = {
   rhythm: { badge: "박자", hint: "쓰고 나서 고리가 금빛일 때 한 번 더" },
   dash: { badge: "돌진", hint: "끌어서 그쪽으로 몸을 날린다" },
   parry: { badge: "막기", hint: "몬스터가 웅크릴 때 쓰면 공격을 막는다" },
+  counter: { badge: "반격", hint: "끌어서 쏠 쪽을 잡으면 옆으로 비켜 서며 쏜다 · 공격 예고 중이면 완벽" },
 };
+
+/** 이 스킬을 이 무기로 쓸 때의 조작 — 돌진 스킬은 활 · 지팡이면 반격(멀리서 쏘는 주인공이 적에게 달려들지 않게) */
+export function ctlFor(id: string, weapon?: string): CtlKind | undefined {
+  const k = SKILL_CTL[id];
+  return k === "dash" && (weapon === "bow" || weapon === "staff") ? "counter" : k;
+}
+/** 반격 — 옆으로 비켜 서는 거리(맵 px) · 맞지 않는 시간(초) */
+export const COUNTER_STEP = 96, COUNTER_IFRAME = 0.42;
 
 /** 손맛 보상 상한(+30%, 가안) */
 export const CTL_MAX = 0.3;
@@ -57,10 +69,10 @@ export function chargeAt(hold: number): { k: number; perfect: boolean; over: boo
 }
 
 /** 조준 · 돌진 판정 — n = 그 줄(또는 지나간 길)에 걸린 마릿수 */
-export function gradeLine(n: number, kind: "aim" | "dash"): CtlResult {
+export function gradeLine(n: number, kind: "aim" | "dash" | "counter"): CtlResult {
   if (n <= 0) return NONE;
-  const need = kind === "dash" ? 2 : 3;   // 돌진은 둘, 조준은 셋을 꿰면 완벽
-  if (n >= need) return { grade: "perfect", mult: 1 + CTL_MAX, text: `${n}마리 관통!` };
+  const need = kind === "aim" ? 3 : 2;   // 돌진 · 반격은 둘, 조준은 셋을 꿰면 완벽
+  if (n >= need) return { grade: "perfect", mult: 1 + CTL_MAX, text: kind === "counter" ? `${n}마리 반격!` : `${n}마리 관통!` };
   return { grade: "good", mult: 1 + CTL_MAX * (n / need) * 0.6, text: `${n}마리` };
 }
 

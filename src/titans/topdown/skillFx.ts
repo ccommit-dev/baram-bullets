@@ -5,7 +5,7 @@
 //   명중 숫자는 TitansGame 이 hit() 로 따로 넣는다(SHOT_TRAVEL_MS 뒤). 여기는 그림만.
 import { EL_RGB, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
 import { tierRank, type Dress, type DressKind, type DressSlot } from "./gearDress";
-import { AIM_HALF, AIM_LEN, DASH_LEN, type Grade } from "./skillControl";
+import { AIM_HALF, AIM_LEN, COUNTER_IFRAME, COUNTER_STEP, DASH_LEN, type Grade } from "./skillControl";
 
 type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
@@ -25,7 +25,8 @@ const dirTo = (S: Sim, o: CastOpt): P => o.aim ?? (() => { const p = aim(S); ret
 const laneEnd = (S: Sim, d: P, len = AIM_LEN): P => ({ x: S.hero.x + d.x * len, y: S.hero.y - 20 + d.y * len });
 
 /** 조작 결과(TitansGame → TopdownField → 여기). 없으면 탭 · 자동 시전 */
-export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade };
+/** manual = 손으로 누른 시전(자동 · 키보드는 없다) — 반격처럼 주인공을 옮기는 기술은 손으로 쓸 때만 몸을 옮긴다 */
+export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade; manual?: boolean };
 
 /** 시전 몸짓 — TopdownField 가 castKind 로 몸을 움직인다(스킬마다 다른 몸짓, 2026-12-15) */
 function pose(S: Sim, kind: CastKind, dur: number, d?: P, el = "blade") {
@@ -50,6 +51,42 @@ function bump(S: Sim, p: P, r: number, rgb: string, hitP = 0.9) {
   for (const m of S.mons) { if (m.dead !== null) continue; const dx = m.x - p.x, dy = m.y - 14 - p.y, d = Math.hypot(dx, dy); if (d > r) continue; m.hitT = S.t; m.hitP = Math.max(m.hitP ?? 0, hitP); const u = unit(dx || 1, dy); spray(S, m.x, m.y - 22, u.x, u.y, rgb, 4, 200); }
 }
 
+const ranged = (S: Sim) => S.weapon === "bow" || S.weapon === "staff";
+/** 반격(활 · 지팡이를 든 주인공의 돌진 자리, 2026-12-18 사용자: "원거리 일때는 대시공격이 아닌 추가 반격기 같은 스킬" · "몽골 옆으로 쏘는 화살에 영감") —
+ *  몽골 기마 궁수가 물러나며 돌아 쏘던 사법. 쏠 줄(d)은 그대로 보고, 그 줄에서 옆 뒤로 비켜 서며(COUNTER_IFRAME 동안 맞지 않는다) 그 줄로 화살 부채를 쏜다.
+ *  비켜 설 쪽은 몬스터 · 대장 예고가 적은 옆. 자동 시전은 몸을 옮기지 않고 무리에 불화살 셋. 지팡이는 화살 대신 불덩이 */
+function counterShot(S: Sim, o: CastOpt, d: P) {
+  const H = S.hero, perfect = o.grade === "perfect", img = S.weapon === "staff" ? "fireball" : "arrow";
+  const hitFx = { f: "cut-fire", w: 70, dur: 0.22, kind: "px" as const };
+  pose(S, "throw", 0.42, d, o.el); sigil(S, o.el, perfect);
+  if (!o.manual) {
+    spots(S, 3).forEach((p, i) => later(S, 0.1 + i * 0.06, () => shoot(S, heroAt(S), p, img, 42, 760, hitFx)));
+    return;
+  }
+  const B = S.bossAtk && !S.bossAtk.done ? S.bossAtk : null;
+  const crowd = (sx: number, sy: number) => {
+    const x = H.x + sx * COUNTER_STEP, y = H.y + sy * COUNTER_STEP;
+    let k = 0;
+    for (const m of S.mons) if (m.dead === null && Math.hypot(m.x - x, m.y - y) < 70) k += 1;
+    if (B && Math.hypot(B.x - x, B.y - y) < B.r + 24) k += 3;
+    return k;
+  };
+  let px = -d.y, py = d.x;
+  if (crowd(-px, -py) < crowd(px, py)) { px = -px; py = -py; }
+  const step = unit(px * 0.85 - d.x * 0.5, py * 0.85 - d.y * 0.5);   // 옆으로, 조금 물러나며
+  addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 56, dur: 0.34, kind: "px", under: true });
+  warpHero(S, H.x + step.x * COUNTER_STEP, H.y + step.y * COUNTER_STEP * 0.8, 0.16);
+  H.iUntil = Math.max(H.iUntil ?? -9, S.t + COUNTER_IFRAME);
+  const lane = inLaneMons(S, d, AIM_LEN, AIM_HALF), n = perfect ? 5 : 3;
+  for (let i = 0; i < n; i += 1) later(S, 0.1 + i * 0.05, () => {
+    const a = (i - (n - 1) / 2) * 0.1, c = Math.cos(a), sn = Math.sin(a), dd = { x: d.x * c - d.y * sn, y: d.x * sn + d.y * c };
+    const m = lane[i];
+    shoot(S, heroAt(S), m && m.dead === null ? m : laneEnd(S, dd), img, i === (n - 1) / 2 ? 50 : 42, 820, hitFx);
+  });
+  lane.forEach((m, i) => later(S, 0.24 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "255,150,70", 6, 220); }));
+  later(S, 0.22, () => juice(S, { shake: 3 + lane.length, flash: perfect ? ["255,170,80", 0.12] : undefined }));
+}
+
 /** 스킬 id → 순서. 탭 · 자동은 o.aim · o.grade 가 없다 */
 const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
@@ -69,6 +106,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   },
   emberCut: (S, o) => {   // 불꽃 장작 타 — 손으로 쓰면 끈 쪽으로 불을 끌며 돌진해 지나간 몬스터를 벤다(자동은 제자리 불 베기 + 불꽃 셋)
     const d = dirTo(S, o);
+    if (ranged(S)) { counterShot(S, o, d); return; }   // 활 · 지팡이 — 달려들지 않고 비켜 서며 쏜다
     if (o.grade !== undefined) {
       const H = S.hero, from = { x: H.x, y: H.y }, to = { x: H.x + d.x * DASH_LEN, y: H.y + d.y * DASH_LEN };
       pose(S, "dash", 0.28, d, o.el); sigil(S, o.el, false);
@@ -282,7 +320,7 @@ export function castFollowUp(S: Sim, skill: string, grade: Grade) {
 }
 
 /** 조준 띠 · 돌진 길에 걸린 마릿수(판정용). dir 이 없으면 무리 쪽 */
-export function laneCount(S: Sim, dir: P | null, kind: "aim" | "dash"): number {
+export function laneCount(S: Sim, dir: P | null, kind: "aim" | "dash" | "counter"): number {
   const d = dir ?? dirTo(S, { el: "" });
   return kind === "dash" ? inLaneMons(S, d, DASH_LEN + 30, 30).length : inLaneMons(S, d, AIM_LEN, AIM_HALF).length;
 }

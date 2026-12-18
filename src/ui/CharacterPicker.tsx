@@ -4,7 +4,8 @@
  * 테스트 모드(QA 빌드 · 전부 해금)는 안 산 캐릭터도 입어 본다 — 소유는 주지 않아 패시브는 산 것만(progression/idle.ts).
  */
 import { useState, type CSSProperties } from "react";
-import { CHARACTER_ACQUIRE, CHARACTER_LABEL, CHARACTER_SKINS, sheetFor, type CharacterSkinId } from "../titans/anim";
+import { CHARACTER_ACQUIRE, CHARACTER_LABEL, CHARACTER_SKINS, type CharacterSkinId } from "../titans/anim";
+import { cardSheetFor } from "./charCard";
 import { heroFrames } from "../titans/spriteAnim";
 import type { CharacterProgress } from "../progression/model";
 import { updateCharacterProgress } from "../progression/storage";
@@ -26,14 +27,14 @@ type Props = {
 
 /** 캐릭터 썸네일 — 대기 시트 1프레임. 판(정사각)에 시트를 바로 깔면 옆 칸이 비쳐(도트 주인공은 칸 끝까지 그림) 칸 하나 크기 틀을 안에 둔다 */
 function Thumb({ skin }: { skin: CharacterSkinId }) {
-  const style: CSSProperties = { backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${heroFrames("idle") * 100}% 100%` };
+  const style: CSSProperties = { backgroundImage: `url(${cardSheetFor(skin)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%` };
   return <i className="skin-thumb" aria-hidden="true"><i className="skin-thumb-cell" style={style} /></i>;
 }
 
 /** 뽑기 판 캐릭터 — 아이콘 상자 없이 온몸 도트가 대기 동작으로 숨 쉰다(2026-12-11, 사용자 피드백 5 "캐릭터 아이콘은 없애고 · 애니메이션") */
 function Figure({ skin }: { skin: CharacterSkinId }) {
   const n = heroFrames("idle");
-  const style = { backgroundImage: `url(${sheetFor(skin, "idle")})`, backgroundSize: `${n * 100}% 100%`, "--cg-n": String(n) } as CSSProperties;
+  const style = { backgroundImage: `url(${cardSheetFor(skin)})`, backgroundSize: `${n * 100}% 100%`, "--cg-n": String(n) } as CSSProperties;
   return <i className="cg-figure" aria-hidden="true"><i style={style} /></i>;
 }
 
