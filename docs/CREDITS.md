@@ -9,6 +9,7 @@
 | 쓰는 곳 | 원본 | 변환 |
 |---|---|---|
 | 사냥터 스킬 아이콘 20 (`icons/titans-*.png`) | `skills.webp` · `skills2.webp` | `scripts/retro/icons-nb.mjs` — 42점 · 팔레트 · 외곽선(icon-style) |
+| 부드러운 유물 28 · 사냥터 스킬 20 · 성문 방어 스킬 16 (`icons/relics-*` · `titans-*` · `skills-*`, 2026-12-18, 나노바나나 3 (Google Gemini)) — 위 두 줄과 유물 도트 판을 갈음 | `soft-icons/<id>.webp` (시트 5장에서 자름) | `scripts/retro/nb-soft-icons.mjs` — 바탕 알파 · lanczos · 스킬 타일은 원소 색 테 |
 | 재화 아이콘 5 (금화 · 은화 · 보석 · 강화석 · 원정 인장) | `currency.webp` | 같은 모듈 — 32점 |
 | 위에서 보는 사냥터 지역 배경 5 (`topdown/bg/*.png`) | `bg-<지역>.webp` | `scripts/retro/topdown-world.mjs` — 폭 412점 · 64색 |
 | 사냥터 전투 표현 — 도트 숫자(금 · 은) · CRITICAL! · STUN · BUFF! 글자 그림 · 검기 · 마법구 · 폭발 · 장막 · 상태 아이콘 (`topdown/hunter/*`) | `hunter/` (2026-12-14 사용자가 나노바나나 2 로 그린 시안 26장에서 잘라 냄) | `scripts/retro/nb-hunter.mjs` — 원본 2.4px = 1점 k-centroid. 쉼표 · 점 · K · M · B · T 는 숫자 색 결로 직접 그림 |

@@ -55,6 +55,7 @@ import "./ui/huntRail.css";   // 2026-12-14 사냥터 오른쪽 아이콘 줄(�
 import "./ui/khanPixel.css";   // 2026-12-18 칸 성장 창 도트 판 · 특성 · 각성 아이콘 칸 · 닫기 단추 (맨 뒤)
 import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바나나 3 → nb-ui-icons.mjs) — 메뉴 · 아이콘 줄 · 알림 줄 · 강화 단추 (맨 뒤)
 import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/CloseX) — 맨 뒤
+import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
