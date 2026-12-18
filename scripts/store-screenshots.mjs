@@ -8,6 +8,10 @@
 import { mkdirSync } from "node:fs";
 import { preview } from "vite";
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+// 꺼진 콘텐츠는 찍지 않는다(2026-12-18) — 스토어에 없는 콘텐츠를 보여 주면 "오해 소지" 정책에 걸린다
+const on = (file, name) => new RegExp(`${name} = true`).test(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8"));
+const BEAT_ON = on("beat/beatOn.ts", "BEAT_ON"), ALLIES_ON = on("progression/contentCut.ts", "ALLIES_ON");
 
 const OUT = process.argv[2] ?? "store/screenshots", PORT = 5195, BASE = `http://localhost:${PORT}`, H = "mock-local-dev";
 mkdirSync(OUT, { recursive: true });
@@ -37,7 +41,7 @@ const boot = async (stage) => {
   for (let i = 0; i < 5; i += 1) { await click("button, .idle-claim", "^(닫기|확인|나중에|받기|×)$"); await sleep(350); }
 };
 const shot = async (name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); console.log("shot", name); };
-const nav = async (re) => { const r = await click(".titans-bottom-nav button, nav button, .rail-shop", re); await sleep(1400); if (!r) console.log("못 찾음:", re); };
+const nav = async (re) => { const r = await click(".titans-bottom-nav button, nav button, .rail-shop, .rail-hub", re); await sleep(1400); if (!r) console.log("못 찾음:", re); };
 const only = process.argv[3]?.split(",");
 const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.startsWith(o))) return; await boot(stage); await fn(); await shot(name); };
 
@@ -47,15 +51,16 @@ await scene("03-defense", 26, async () => {
   await nav("모험"); await click(".hub-card", "초원 수비전"); await sleep(2500);
   await click("button", "^1-5"); await sleep(1200); await click("button", "^(출전|도전|시작|▶)"); await sleep(130000);   // 3웨이브 끝의 대장전
 });
-await scene("04-beat", 26, async () => {
+if (BEAT_ON) await scene("04-beat", 26, async () => {
   await nav("모험"); await click(".hub-card", "전장의 북"); await sleep(2500);
   await page.evaluate(() => document.querySelector('.beat-song-chip[data-track="arcade-overdrive"]')?.click()); await sleep(500);
   await click(".schedule-play", "시작"); await sleep(600); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click()); 
   // 네 방향 키를 번갈아 눌러 실제로 연주한다(입력이 없으면 MISS 만 찍힌다)
   for (const t = Date.now(); Date.now() - t < 13500;) { for (const k of ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"]) await page.keyboard.press(k); await sleep(55); }
 });
-await scene("05-ally", 26, async () => { await nav("동료"); });
+if (ALLIES_ON) await scene("05-ally", 26, async () => { await nav("동료"); });
 await scene("06-character", 26, async () => { await nav("캐릭터"); });
 await scene("07-hub", 26, async () => { await nav("모험"); });
+await scene("08-gacha", 26, async () => { await nav("상점"); await click("button", "^뽑기$"); await sleep(1200); });
 if (errors.length) console.log("페이지 오류", errors);
 await browser.close(); await server.close(); process.exit(0);
