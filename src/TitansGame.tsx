@@ -589,7 +589,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 고른 무기(저장) — 2026-10-28 (사용자: "아이템 탈부착은 다음 스테이지에 반영되게") 사냥터 모습 · 공격은 appliedLook(지금 스테이지에 들고 들어온 장비) */
   const wantedWeaponKind: WeaponKind = character.equippedWeaponKind ?? "sword";
   // 고른 무기를 든 시트를 미리 받는다 — 다음 몬스터에서 바꿔 들 때 깜빡이지 않게 (2026-12-09)
-  useEffect(() => { preloadHeroLook(character.activeCharacter ?? "default", wantedWeaponKind); }, [character.activeCharacter, wantedWeaponKind]);
+  const wantedMounted = isMountId(character.activeMount);
+  useEffect(() => { preloadHeroLook(character.activeCharacter ?? "default", wantedWeaponKind, wantedMounted); }, [character.activeCharacter, wantedWeaponKind, wantedMounted]);
   const [appliedLook, setAppliedLook] = useState<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
   /** 고른 장비(아래에서 매 렌더 채운다) — spawn 이 다음 몬스터를 부를 때 꺼내 든다 */
   const lookWantedRef = useRef<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
