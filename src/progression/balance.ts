@@ -19,10 +19,24 @@ export const PROGRESSION_BALANCE = {
   },
 } as const;
 
-export function dodgeClearReward(stageIndex: number, maxCombo: number) {
+/**
+ * 손으로 한 판의 경험치를 "그 계정 최고 사냥 층의 방치 N분 치"에 묶는다 (2026-12-18 점검 6/7) — 방치 경험치는 층 × 0.0015/초(idle.ts expPerStageSecond)라
+ * 30층 방치 한 시간이 162 인데 비트 한 판은 늘 2 · 대장간 성공 1.2~4.2 · 성문 1-1 은 4 였다. 레벨이 전투력에 ×20 으로 들어가도 손으로 한 판은 숫자를 못 움직였다.
+ * 비트 = 방치 10분 · 대장간 성공 = 3분 · 성문 클리어 = 15분(지금 값보다 작으면 지금 값)
+ */
+const IDLE_EXP_PER_STAGE_MINUTE = 0.0015 * 60;
+const bestOf = (titanBestStage: number) => Math.max(1, Math.floor(titanBestStage || 1));
+export function beatClearExp(titanBestStage: number): number {
+  return Math.round(PROGRESSION_BALANCE.beat.clearExp + bestOf(titanBestStage) * IDLE_EXP_PER_STAGE_MINUTE * 10);
+}
+export function forgeSuccessExp(nextLevel: number, titanBestStage: number): number {
+  return Math.max(1, Math.round(PROGRESSION_BALANCE.forge.successExp + nextLevel * PROGRESSION_BALANCE.forge.successExpPerLevel + bestOf(titanBestStage) * IDLE_EXP_PER_STAGE_MINUTE * 3));
+}
+
+export function dodgeClearReward(stageIndex: number, maxCombo: number, titanBestStage = 0) {
   const stage = Math.max(0, Math.floor(stageIndex));
   return {
-    exp: Math.round(PROGRESSION_BALANCE.dodge.clearExpBase + stage * PROGRESSION_BALANCE.dodge.clearExpPerStage),
+    exp: Math.max(Math.round(PROGRESSION_BALANCE.dodge.clearExpBase + stage * PROGRESSION_BALANCE.dodge.clearExpPerStage), Math.round(bestOf(titanBestStage) * IDLE_EXP_PER_STAGE_MINUTE * 15)),
     materials:
       PROGRESSION_BALANCE.dodge.materialBase + stage * 2 + Math.min(8, Math.floor(maxCombo / 5)),
   };

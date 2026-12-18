@@ -1177,7 +1177,7 @@ function App() {
             );
             coinsRef.current = nextCoins;
             setCoins(nextCoins);
-            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo);
+            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);
             const branch = branchOf(world.stageIndex);
             let nextProgress = await grantCharacterReward(
               userHashRef.current,
@@ -1810,7 +1810,7 @@ function App() {
     const stage = getStage(world.stageIndex);
     const survivalRatio = Math.min(1, world.stageElapsedMs / stage.durationMs);
     const reward = extractCoinValue(world, progress.talents);
-    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
+    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
     soundRef.current.stopBgm();
     soundRef.current.playCoin();
     clearKeys(inputRef.current);
