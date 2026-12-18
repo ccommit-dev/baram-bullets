@@ -31,7 +31,7 @@ export const CTL_LABEL: Record<CtlKind, { badge: string; hint: string }> = {
   rhythm: { badge: "박자", hint: "쓰고 나서 고리가 금빛일 때 한 번 더" },
   dash: { badge: "돌진", hint: "끌어서 그쪽으로 몸을 날린다" },
   parry: { badge: "막기", hint: "몬스터가 웅크릴 때 쓰면 공격을 막는다" },
-  counter: { badge: "반격", hint: "끌어서 쏠 쪽을 잡으면 옆으로 비켜 서며 쏜다 · 공격 예고 중이면 완벽" },
+  counter: { badge: "반격", hint: "끌어서 쏠 쪽을 잡으면 옆으로 비켜 서며 쏜다. 공격 예고 중이면 완벽" },
 };
 
 /** 이 스킬을 이 무기로 쓸 때의 조작 — 돌진 스킬은 활 · 지팡이면 반격(멀리서 쏘는 주인공이 적에게 달려들지 않게) */

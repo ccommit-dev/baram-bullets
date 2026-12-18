@@ -12,7 +12,7 @@ export function AllySigInfo({ hero, compact = false }: { hero: TitanHeroDef; com
   return (
     <span className={`ally-sig fx-${sig.fx}${compact ? " compact" : ""}`} style={{ "--sig-hue": hero.hue } as CSSProperties} data-sig={sig.move}>
       <b className="ally-sig-name"><i aria-hidden="true" />{sig.move}</b>
-      <small className="ally-sig-rhythm">{signatureRhythm(sig)}{compact ? "" : ` — ${sig.desc}`}</small>
+      <small className="ally-sig-rhythm">{signatureRhythm(sig)}{compact ? "" : ` / ${sig.desc}`}</small>
       {!compact && (
         <span className="ally-sig-bars" aria-label={`공속 ${bars.speed}/5 · 한방 ${bars.burst}/5`}>
           <span><em>공속</em>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= bars.speed ? "on" : ""} />)}</span>

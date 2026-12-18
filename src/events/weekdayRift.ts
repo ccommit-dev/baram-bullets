@@ -52,7 +52,7 @@ const DATED_EVENTS: Array<RiftEvent & { from: string; to: string }> = [
   {
     id: "launch-festival",
     name: "개장 축제 균열",
-    desc: "출시 기념 — 모든 균열 보상 3배",
+    desc: "모든 균열 보상 3배",
     mult: 3,
     from: "2026-09-14",
     to: "2026-09-20",
@@ -69,7 +69,7 @@ export function riftEventFor(date: Date = new Date()): RiftEvent | null {
   if (dated) return dated;
   const day = date.getDay();
   if (day === 0 || day === 6) {
-    return { id: "weekend-double", name: "주말 2배 균열", desc: "토·일 상시 — 균열 보상 2배", mult: 2 };
+    return { id: "weekend-double", name: "주말 2배 균열", desc: "토·일 균열 보상 2배", mult: 2 };
   }
   return null;
 }

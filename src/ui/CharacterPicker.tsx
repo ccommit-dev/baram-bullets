@@ -72,14 +72,14 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
       }).then((next) => { onChange(next); onMessage(next.ownedCharacters.includes(skin) ? `${name} 해금 · 장착!` : `${u.label} 를 채우면 받습니다`); });
       return;
     }
-    if (qa) { equip(skin, `${name} 입어 보기 (테스트 모드 — 얻는 길: ${sourceLine(skin, progress)})`); return; }
-    if (u) { onMessage(`${name} — ${u.label}에서 해금 (${u.have}/${u.need}) · ${kitLine(skin)}`); return; }
-    if (a.kind === "gacha") { onMessage(`${name} — 캐릭터 뽑기에서 ${gachaRate(skin)}% 확률로 나옵니다 · ${kitLine(skin)}`); return; }
-    if (a.kind === "paid") { onMessage(`${name} — 상점 · 캐릭터·코스튬 상품입니다 · ${kitLine(skin)}`); onOpenShop?.(); return; }
+    if (qa) { equip(skin, `${name} 입어 보기 (테스트 모드, 얻는 길: ${sourceLine(skin, progress)})`); return; }
+    if (u) { onMessage(`${name}: ${u.label}에서 해금 (${u.have}/${u.need}) / ${kitLine(skin)}`); return; }
+    if (a.kind === "gacha") { onMessage(`${name}: 캐릭터 뽑기 ${gachaRate(skin)}% / ${kitLine(skin)}`); return; }
+    if (a.kind === "paid") { onMessage(`${name}: 상점의 캐릭터·코스튬 상품 / ${kitLine(skin)}`); onOpenShop?.(); return; }
     if (a.kind !== "gems") return;
     const gemCost = a.cost;
     if (progress.redGems < gemCost) { onMessage(`보석 ${gemCost}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
-    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${name} — 보석 ${gemCost}개 · ${kitLine(skin)}. 한 번 더 누르면 구매합니다`); return; }
+    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${name}: 보석 ${gemCost}개 / ${kitLine(skin)}. 한 번 더 누르면 구매합니다`); return; }
     setConfirmChar(null);
     void updateCharacterProgress(userHash, (current) =>
       current.ownedCharacters.includes(skin) || current.redGems < gemCost ? current : { ...current, redGems: current.redGems - gemCost, ownedCharacters: [...current.ownedCharacters, skin], activeCharacter: skin },
@@ -118,7 +118,7 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
       .then((next) => {
         onChange(next);
         setLast((prev) => ({ id: pick, dup, n: (prev?.n ?? 0) + 1 }));
-        onMessage(dup ? `${CHARACTER_LABEL[pick]} — 이미 가진 캐릭터, 보석 ${CHARACTER_GACHA_REFUND} 돌려받음` : `새 캐릭터! ${CHARACTER_LABEL[pick]} — 눌러서 장착하세요`);
+        onMessage(dup ? `${CHARACTER_LABEL[pick]}: 이미 가진 캐릭터라 보석 ${CHARACTER_GACHA_REFUND}개를 돌려받았습니다` : `새 캐릭터 ${CHARACTER_LABEL[pick]}! 눌러서 장착하세요`);
       })
       .finally(() => setBusy(false));
   };

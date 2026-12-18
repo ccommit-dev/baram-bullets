@@ -134,9 +134,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
       {merging && onMerge && (
         <div className="equip-merge" role="group" aria-label="합성 — 같은 파츠 3개를 합치면 한 등급 위">
           {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{TIER_LABEL[merged.tier]}</small></button>}
-          <div className="equip-merge-head"><span>같은 파츠 <b>3개</b> → 한 등급 위 · 강화 · 룬은 그대로</span>
+          <div className="equip-merge-head"><span>같은 파츠 <b>3개</b>를 합치면 한 등급 올라요. 강화와 룬은 그대로예요.</span>
             <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(mergeRows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
-          {mergeRows.length === 0 && <p className="equip-empty">여분 파츠가 없어요 — 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
+          {mergeRows.length === 0 && <p className="equip-empty">여분 파츠가 없어요. 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
           {mergeRows.map((it) => {
             const have = it.copies ?? 0;
             return (

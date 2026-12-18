@@ -121,7 +121,7 @@ export function patronDailyGems(now: number): number {
 export const PAID_GROUPS: ReadonlyArray<{ id: string; label: string; note: string; ids: readonly string[] }> = [
   // 광고 제거를 맨 위 묶음으로 (2026-11-02, 사용자: "실 유저가 광고 제거를 결제하기 위한 BM") — 예전엔 패스·영구 묶음 둘째 칸이라 찾기 어려웠다
   { id: "adfree", label: "광고 제거", note: "한 번 사면 영구 · 보상을 광고 없이 바로", ids: ["remove-ads"] },
-  { id: "daily", label: "매일·주말", note: "커피 한 잔 값 · 하루 1회 · 주말 1회", ids: ["daily-deal", "weekend-pack"] },
+  { id: "daily", label: "매일·주말", note: "하루 1회 · 주말 1회", ids: ["daily-deal", "weekend-pack"] },
   { id: "gems", label: "붉은 보석", note: "팩마다 첫 구매 2배", ids: ["gems-80", "gems-450", "gems-1200"] },
   { id: "pass", label: "패스·영구", note: "한 번 사면 계속", ids: ["patron-30d", "dodge-x3", "gate-fund"] },
   { id: "once", label: "1회 한정", note: "지금 이 순간에만", ids: ["adventurer-starter", "pack-wall", "pack-rebirth"] },

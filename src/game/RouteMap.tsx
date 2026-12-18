@@ -102,7 +102,7 @@ export function RouteMap({ chapter, best, stars, branchStars, claimed, treasureL
                     data-branch={node.id}
                     className={`route-node route-${node.kind} ${bs > 0 ? "cleared" : ""} ${open ? "" : "locked"}`}
                     onClick={() => onStart(node.index)}
-                    title={open ? node.name : "앞 칸을 깨면 열린다"}
+                    title={open ? node.name : "앞 칸을 깨면 열립니다"}
                     aria-label={open ? `${KIND_LABEL[node.kind]} ${node.name}` : `${KIND_LABEL[node.kind]} 잠김`}
                   >
                     <small>{KIND_SHORT[node.kind]}{node.kind === "elite" ? (node.id.endsWith("E1") ? "①" : "②") : ""}</small>

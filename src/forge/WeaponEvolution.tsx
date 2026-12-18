@@ -23,7 +23,7 @@ export function WeaponEvolution({ kind, level, max = 15 }: { kind: WeaponKind; l
           </li>
         ))}
       </ol>
-      <p>{next === null ? "마지막 모습까지 왔어요!" : <><b>+{next}</b> 에 새 모습 — {next - level}번 더 성공하면 만나요</>}</p>
+      <p>{next === null ? "마지막 모습까지 왔어요!" : <>{next - level}번 더 성공하면 <b>+{next}</b> 에서 새 모습이 나와요</>}</p>
     </section>
   );
 }

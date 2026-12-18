@@ -53,10 +53,10 @@ const toast = () => page.evaluate(() => [...(window.__toastLog ?? []), document.
   const p = await load([buyS0, sm.SEASON_CORE_REFUND_KEY, sm.SEASON_CORE_REFUND_PAST_KEY], 10);
   const excess = sm.seasonCoreRefundExcess(p, Date.now());
   let r = await read(), seen = "";
-  for (let i = 0; i < 40; i += 1) { await sleep(150); r = await read(); seen ||= /돌려받았어요/.test(await toast()) ? await toast() : ""; if (r.p.claimedRewards.includes(sm.SEASON_CORE_REFUND_FIX_KEY) && r.t.skillInventory.skillCores === 10 - excess) break; }
+  for (let i = 0; i < 40; i += 1) { await sleep(150); r = await read(); seen ||= /돌려받았습니다/.test(await toast()) ? await toast() : ""; if (r.p.claimedRewards.includes(sm.SEASON_CORE_REFUND_FIX_KEY) && r.t.skillInventory.skillCores === 10 - excess) break; }
   ok(`1판 받은 저장: 넘친 코어 ${excess}개를 안 쓴 코어에서 뺀다(10 → ${10 - excess}) · 정리 표시(v3)`, excess > 0 && r.t.skillInventory.skillCores === 10 - excess && r.p.claimedRewards.includes(sm.SEASON_CORE_REFUND_FIX_KEY), `코어 ${r.t.skillInventory.skillCores} · 넘침 ${excess}`);
-  for (let i = 0; i < 10 && !seen; i += 1) { await sleep(150); const t = await toast(); if (/돌려받았어요/.test(t)) seen = t; }
-  ok("안내: 넘치게 드린 코어를 돌려받았다는 문구", /돌려받았어요/.test(seen), seen);
+  for (let i = 0; i < 10 && !seen; i += 1) { await sleep(150); const t = await toast(); if (/돌려받았습니다/.test(t)) seen = t; }
+  ok("안내: 넘치게 드린 코어를 돌려받았다는 문구", /돌려받았습니다/.test(seen), seen);
   // 다시 들어와도 또 빼지 않는다
   await page.reload({ waitUntil: "networkidle0" }); await sleep(2500);
   const r2 = await read();

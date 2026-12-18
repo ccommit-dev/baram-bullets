@@ -781,7 +781,7 @@ export function BeatGame({
                 const slotLv = slotLevelFromMastery(masteryLv);
                 const toNextSlot = masteryToNextSlotLevel(masteryLv);
                 setRpgGain(
-                  `${SKILL_LABEL[primarySkill]} 숙련 Lv.${masteryLv} → 사냥터 [${SLOT_LABEL[slotId] ?? slotId}] 슬롯 Lv.${slotLv}${toNextSlot !== null ? ` (다음 숙련 +${toNextSlot})` : " (MAX)"} · 장착하면 방치 효율 +${(IDLE.ratePerSlotLevel * 100).toFixed(1)}%p/Lv · SP +${session.isSpar ? 3 : 2} (남은 ${updated.skillPoints})`,
+                  `${SKILL_LABEL[primarySkill]} 숙련 Lv.${masteryLv} → 사냥터 [${SLOT_LABEL[slotId] ?? slotId}] 슬롯 Lv.${slotLv}${toNextSlot !== null ? ` (다음 숙련 +${toNextSlot})` : " (MAX)"} / 장착 시 방치 효율 +${(IDLE.ratePerSlotLevel * 100).toFixed(1)}%p/Lv / SP +${session.isSpar ? 3 : 2} (남은 ${updated.skillPoints})`,
                 );
               }
             })();
@@ -859,7 +859,7 @@ export function BeatGame({
       let ok = false;
       const after = await updateCharacterProgress(userHash, (current) => { const n = spendBeatTicket(current); ok = !!n; return n ?? current; });
       setCharProg(after);
-      if (!ok) { dropPrimed(); setHubMsg(`오늘 시도권을 다 썼어요 · 내일 ${BEAT_DAILY_TICKETS}장 다시 · 사냥터 상점 '특별'에서 살 수 있어요`); return; }
+      if (!ok) { dropPrimed(); setHubMsg(`오늘 시도권을 다 썼습니다. 내일 ${BEAT_DAILY_TICKETS}장이 다시 생기고 상점 '특별'에서도 살 수 있습니다`); return; }
     }
     if (useFree) { try { localStorage.setItem(freeRetryKey(slot.track.id), "1"); } catch { /* 저장 불가 */ } }
     const spent = useFree ? rpgRef.current : spendStamina(rpgRef.current, slot.staminaCost);
@@ -1007,7 +1007,7 @@ export function BeatGame({
               <div className="beat-first-guide" role="note">
                 <div>
                   <b>첫 수련 안내</b>
-                  <p>노트가 아래 판정선에 닿을 때 4방향 패드를 누르세요. 클리어하면 숙련도와 SP가 올라 사냥터 스킬 슬롯이 열리고, 장착하면 방치 효율이 오릅니다.</p>
+                  <p>노트가 판정선에 닿을 때 4방향 패드를 누르세요. 클리어하면 SP가 올라 사냥터 스킬 슬롯이 열립니다.</p>
                 </div>
                 <button type="button" onClick={() => setGuideDismissed(true)} aria-label="안내 닫기">확인</button>
               </div>
@@ -1017,7 +1017,7 @@ export function BeatGame({
               <div className="beat-ticket-bar" aria-label={`시도권 ${t.total}장`}>
                 <b>오늘 시도권</b>
                 <span className="beat-ticket-dots">{Array.from({ length: BEAT_DAILY_TICKETS }, (_, i) => <i key={i} className={i < t.free ? "on" : ""} />)}</span>
-                <small>{t.free}/{BEAT_DAILY_TICKETS}{t.bought > 0 ? ` · 산 시도권 ${t.bought}` : ""} · 매일 다시 · 상점 '특별'에서 구매</small>
+                <small>{t.free}/{BEAT_DAILY_TICKETS}{t.bought > 0 ? ` · 산 시도권 ${t.bought}` : ""} / 매일 충전 / 상점 '특별'에서 구매</small>
               </div>
             ); })()}
             {/* 고른 곡 카드 하나 (2026-11-09) — 칩 격자 위. 칩을 누르면 이 카드가 그 곡으로 바뀌고 화면에 들어온다 */}
@@ -1075,7 +1075,7 @@ export function BeatGame({
                       </span>
                       {perkPick?.trackId === slot.track.id && (
                         <span className="perk-pick" role="group" aria-label="출격 강화 하나 고르기" onClick={(e) => e.stopPropagation()}>
-                          <b className="perk-pick-title">이번 판 출격 강화 — 하나를 고르면 시작</b>
+                          <b className="perk-pick-title">출격 강화를 하나 고르면 시작합니다</b>
                           {perkPick.offer.map((id) => { const d = BEAT_PERK_BY_ID[id]; return (
                             <button key={id} type="button" className={`perk-pick-card icon-${d.icon}`} data-perk={id} onClick={(e) => { e.stopPropagation(); void startSlot(slot, { perk: id }); }}>
                               <strong>{d.label}</strong><small>{d.desc}</small>
@@ -1092,7 +1092,7 @@ export function BeatGame({
             {/* 곡 전부 한눈에 (2026-10-28, 사용자: "시작 UI 에 곡 종류가 모두 나오고") — 난도 칸은 첫 클리어(✓). 같은 날 "선택한 음악으로 게임진행" — 누르면 그 곡으로 바로 시작 → 2026-11-09 누르면 위 카드에서 고르고 ▶ 시작 */}
             <div className="beat-song-grid" aria-label={`곡 ${slots.length}개`}>
               {slots.map((slot) => (
-                <button key={slot.track.id} type="button" className={`beat-song-chip ${slot.track.id === pickedId ? "on" : ""}`} data-track={slot.track.id} aria-pressed={slot.track.id === pickedId} onClick={() => { setPickedTrack(slot.track.id); requestAnimationFrame(() => pickedCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })); }} title={`${slot.title} — 위 카드에서 난도 · 출격 강화를 고르고 시작`}>
+                <button key={slot.track.id} type="button" className={`beat-song-chip ${slot.track.id === pickedId ? "on" : ""}`} data-track={slot.track.id} aria-pressed={slot.track.id === pickedId} onClick={() => { setPickedTrack(slot.track.id); requestAnimationFrame(() => pickedCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })); }} title={`${slot.title}: 위 카드에서 난도와 출격 강화를 고르고 시작`}>
                   <img src={assetUrl(`beat/covers/${slot.track.id}.png`)} alt="" aria-hidden="true" />
                   <b>{slot.title}</b>
                   <small>Lv.{slot.track.level} · {slot.track.bpm}BPM</small>
@@ -1132,12 +1132,12 @@ export function BeatGame({
                     </span>
                   ))}
                   {rk.myRank > 5 && <span className="me"><em>{rk.myRank}위</em><i className="rank-avatar is-me" style={{ backgroundImage: `url(${heroPortrait()})`, backgroundSize: "cover", backgroundPosition: "center" }} aria-hidden="true" />나<strong>{rk.myScore.toLocaleString()}</strong></span>}
-                  <small className="beat-rank-next">{rk.myScore === 0 ? "한 곡을 수련하면 내 최고 기록이 오릅니다 · 이 기기 기록 기준" : rk.nextTarget ? `다음 목표까지 ${(rk.nextTarget - rk.myScore).toLocaleString()}점 · 이 기기 기록 기준` : "모든 목표를 넘었어요 · 라이벌은 매주 바뀝니다"}</small>
+                  <small className="beat-rank-next">{rk.myScore === 0 ? "한 곡을 수련하면 내 최고 기록이 오릅니다 · 이 기기 기록 기준" : rk.nextTarget ? `다음 목표까지 ${(rk.nextTarget - rk.myScore).toLocaleString()}점 · 이 기기 기록 기준` : "모든 목표를 넘었습니다. 라이벌은 매주 바뀝니다"}</small>
                 </div>
               );
             })()}
             {/* 노트 종류 안내 — 손 게임 기준 (펌프의 발판 노트를 4레인 손 입력으로) */}
-            <p className="beat-note-legend"><b>탭</b> 한 번 · <b>홀드</b> 꼬리까지 누르기 · <b>점프</b> 두 레인 동시 · <b>홀드 점프</b> 두 레인 동시 홀드 · <b>롤</b> 두 레인 교대 연타</p>
+            <p className="beat-note-legend"><b>탭</b> 한 번 / <b>홀드</b> 꼬리까지 누르기 / <b>점프</b> 두 레인 동시 / <b>홀드 점프</b> 두 레인 동시 홀드 / <b>롤</b> 두 레인 교대 연타</p>
             {/* 박자 보정 (2026-11-11) — 기기마다 소리가 늦게 들리는 만큼. 설정 성격이라 메뉴 맨 아래에 */}
             <div className="beat-sync-bar" role="group" aria-label="박자 보정">
               <span>박자 보정 <b>{calibrationMs > 0 ? `+${calibrationMs}` : calibrationMs}ms</b> <small>{calibrationMs === 0 ? "늦으면 + · 이르면 −" : calibrationMs > 0 ? "늦게 들리는 기기" : "일찍 들리는 기기"}</small></span>
@@ -1241,7 +1241,7 @@ export function BeatGame({
                 </span>
               </div>
             )}
-            {firstReward && <p className="beat-first-reward">{firstReward.diff} 첫 클리어 보상 — {beatRewardText(firstReward.reward)}</p>}
+            {firstReward && <p className="beat-first-reward">{firstReward.diff} 첫 클리어 보상: {beatRewardText(firstReward.reward)}</p>}
             {(adDouble === "ad" || adDouble === "free" || adDouble === "busy") && coinGain > 0 && (
               <button type="button" className="cta idle-claim-ad" disabled={adDouble === "busy"} onClick={() => void doubleBeatReward()}>
                 {adDouble === "busy" ? "광고 재생 중…" : adDouble === "free" ? "광고 제거 보유 · 은화 ×2" : "광고 보고 은화 ×2"}

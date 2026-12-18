@@ -96,12 +96,12 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
   if (starUp) return { text: `${HEROES.find((h) => h.id === starUp)?.name} ★승급 가능 — 조각이 모였습니다`, action: { kind: "tab", tab: "heroes" } };
   // 동료 말고도 지금 바로 올릴 수 있는 곳 (2026-12-07, 성장 검토 P0 "추천이 동료 · 성급 · 대장간만 본다") — 재료가 이미 있는 순서로
   const relicUp = opened("relic", progress, titans) ? RELICS.find((d) => relicUpgradable(progress.relics, progress.relicSpare, d.id)) : undefined;
-  if (relicUp) return { text: `유물 「${relicUp.name}」 ★올리기 가능 — 남은 조각으로`, action: { kind: "tab", tab: "relic" } };
+  if (relicUp) return { text: `남은 조각으로 유물 「${relicUp.name}」 ★올리기 가능`, action: { kind: "tab", tab: "relic" } };
   const mergeable = progress.ownedGear.find((id) => canMergeGear(id, progress.ownedGear, progress.gearTiers, progress.gearCopies));
-  if (mergeable) return { text: "장비 합성 가능 — 같은 파츠 셋이면 한 등급 위", action: { kind: "tab", tab: "sword" } };
+  if (mergeable) return { text: "장비 합성 가능: 같은 파츠 3개로 한 등급 위", action: { kind: "tab", tab: "sword" } };
   if (canChallengeRank(progress.heroRank ?? 0, progress.titanBestStage)) {
     const next = nextHeroRank(progress.heroRank ?? 0);
-    if (next) return { text: `승급전 「${next.title}」 도전 가능 — 주인공 공격 +${Math.round(next.atkBonus * 100)}%`, action: { kind: "none" } };
+    if (next) return { text: `승급전 「${next.title}」 도전 가능, 주인공 공격 +${Math.round(next.atkBonus * 100)}%`, action: { kind: "none" } };
   }
   // 무기 숙련 — 남은 골드로 몇 칸 오르고 탭 피해가 얼마나 느는지
   {
@@ -109,12 +109,12 @@ export function cheapestWallFix(wall: WallInfo, progress: CharacterProgress, tit
     while (n < 50 && equipmentTrainingCost("weapon", lv) <= g) { g -= equipmentTrainingCost("weapon", lv); lv += 1; n += 1; }
     if (n > 0) {
       const from = tapDamage(titans.equipmentTraining.weaponMastery), to = tapDamage(lv);
-      return { text: `무기 숙련 +${n} — 탭 피해 ×${(to / Math.max(1, from)).toFixed(2)}`, action: { kind: "tab", tab: "sword" } };
+      return { text: `무기 숙련 +${n}: 탭 피해 ×${(to / Math.max(1, from)).toFixed(2)}`, action: { kind: "tab", tab: "sword" } };
     }
   }
   if (!opened("forge", progress, titans)) return { text: ALLIES_ON ? "골드를 모아 무기 숙련 · 동료 레벨을 올리고 다시" : "골드를 모아 무기 숙련을 올리고 다시", action: { kind: "tab", tab: "sword" } };
   if (progress.bestForgeLevel >= 15) return { text: "무한 재련으로 배율을 올리세요 (+0.02/회)", action: { kind: "content", content: "forge" } };
-  return { text: `대장간 강화 +${progress.bestForgeLevel} → 배율을 올리고 다시`, action: { kind: "content", content: "forge" } };
+  return { text: `대장간 강화(+${progress.bestForgeLevel})로 배율을 올리고 다시`, action: { kind: "content", content: "forge" } };
 }
 
 export function recommendNext(
@@ -164,7 +164,7 @@ export function recommendNext(
     return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "성문 방어를 클리어하면 사냥터가 열립니다", cta: "출전", action: { kind: "content", content: "dodge" } };
   }
   if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && mult < IDLE.multCap) {
-    return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)} — 강화 1단계당 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };
+    return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)}, 강화 1단계마다 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };
   }
   if (opened("beat", progress, titans) && rate < IDLE.rateCap) {
     return { id: "beat", tone: "grow", title: `방치 효율 ${(rate * 100).toFixed(0)}%`, desc: "비트 수련으로 스킬 슬롯을 해금하세요", cta: "비트 수련", action: { kind: "content", content: "beat" } };

@@ -52,14 +52,14 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
   const locked = !!later && gate !== null && later.stageFrom > stageCeilingFor(progress.pioneeredArea);
   const gateLabel = gate !== null ? chapterStageLabel(gate) : "";
   const next = ready
-    ? "조건을 채웠어요 — 지금 환생할 수 있어요"
+    ? "조건을 채웠습니다. 지금 환생할 수 있습니다"
     : !progress.wallAreas.includes(here.id)
       ? `지금 ${here.name}(Stage ${Math.max(1, stage)})에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 벽 ${have + 1}/${need}`
       : locked && later
-        ? `${here.name}은 기록했어요 — ${NAMES.dodge} ${gateLabel} 클리어로 다음 지역(${later.name})을 먼저 여세요`
+        ? `${here.name} 기록 완료. ${NAMES.dodge} ${gateLabel} 클리어로 다음 지역(${later.name})을 여세요`
         : later
-        ? `${here.name}은 기록했어요 — ${later.name}(Stage ${later.stageFrom}~)까지 올라가 대장에게 ${WALL_BOSS_LOSSES}번 연속 지기`
-        : `${here.name}은 기록했어요 — 아직 기록 안 한 지역에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지기`;
+        ? `${here.name} 기록 완료. ${later.name}(Stage ${later.stageFrom}~) 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 됩니다`
+        : `${here.name} 기록 완료. 기록 안 한 지역에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 됩니다`;
   // 사냥터 요약용 짧은 문구 (2026-11-04, 사용자: "환생 팝업 글자 축약 짧게")
   const nextShort = ready
     ? "조건 완료 — 환생할 수 있어요"
@@ -73,7 +73,7 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
   return {
     need, have, ready, areas, next, nextShort,
     ruleShort: `대장 ${WALL_BOSS_LOSSES}연패한 지역 ${need}곳`,
-    rule: `한 지역에서 스테이지 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 그 지역이 벽으로 기록돼요(지역마다 처음 한 번 · 보석 +3).`,
+    rule: `대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 그 지역이 벽으로 기록됩니다. 첫 기록마다 보석 +3.`,
     needText: need > 1 ? `서로 다른 지역 ${need}곳` : "지역 1곳",
   };
 }

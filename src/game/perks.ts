@@ -72,7 +72,7 @@ const armed = (w: GameWorld) => (w.rangedWeapon ?? "none") !== "none";
  */
 const convert = (id: Exclude<keyof GameWorld["skillLevels"], "ultimate">, name: string): PerkDef => ({
   id: ("convert" + id[0].toUpperCase() + id.slice(1)) as PerkId,
-  rarity: "rare", label: `원소 전환 · ${name}`, desc: `기본 화살이 ${name} 속성이 된다 — 피해 +20% · ${name}의 상성`,
+  rarity: "rare", label: `원소 전환 · ${name}`, desc: `기본 화살에 ${name} 속성과 상성 부여 · 피해 +20%`,
   needs: [id, "basic"],
   available: (w) => has(w, id) && armed(w) && !w.runMods.convert,
   apply: (w) => { w.runMods.convert = id; },
@@ -192,7 +192,7 @@ export const PERKS: PerkDef[] = [
     apply: (w) => { w.runMods.evolutions.bolt = "chain"; },
   },
   {
-    id: "evoSmite", rarity: "epic", needs: ["bolt"], label: "진화 · 낙뢰", desc: "대장 · 조준 화살부터 두 마리에 2.2배 · 재사용 +15%", evolution: true,
+    id: "evoSmite", rarity: "epic", needs: ["bolt"], label: "진화 · 낙뢰", desc: "대장, 조준 화살부터 두 마리에 2.2배 · 재사용 +15%", evolution: true,
     available: (w) => has(w, "bolt") && !w.runMods.evolutions.bolt,
     apply: (w) => { w.runMods.evolutions.bolt = "smite"; },
   },
@@ -222,7 +222,7 @@ export const PERKS: PerkDef[] = [
     apply: (w) => { w.runMods.evolutions.holy = "sanctum"; },
   },
   {
-    id: "evoJudgment", rarity: "epic", needs: ["holy"], label: "진화 · 심판", desc: "한 마리에 1.7배 · 재사용 +20% · 수리 절반", evolution: true,
+    id: "evoJudgment", rarity: "epic", needs: ["holy"], label: "진화 · 심판", desc: "한 마리에 1.7배 · 재사용 +20%, 수리 절반", evolution: true,
     available: (w) => has(w, "holy") && !w.runMods.evolutions.holy,
     apply: (w) => { w.runMods.evolutions.holy = "judgment"; },
   },
@@ -242,7 +242,7 @@ export const PERKS: PerkDef[] = [
     apply: (w) => { w.runMods.evolutions.meteor = "shower"; },
   },
   {
-    id: "evoTitan", rarity: "epic", needs: ["meteor"], label: "진화 · 거대 운석", desc: "폭발 반경 1.4배 · 피해 1.15배 · 재사용 +40%", evolution: true,
+    id: "evoTitan", rarity: "epic", needs: ["meteor"], label: "진화 · 거대 운석", desc: "폭발 반경 1.4배, 피해 1.15배 · 재사용 +40%", evolution: true,
     available: (w) => has(w, "meteor") && !w.runMods.evolutions.meteor,
     apply: (w) => { w.runMods.evolutions.meteor = "titan"; },
   },

@@ -22,7 +22,7 @@ const FX_OF: Record<AllyRole, SigFx> = { melee: "slash", ranged: "arrow", tank: 
 const RAW: Record<TitanHeroId, { move: string; desc: string; fx?: SigFx; every?: number; mul?: number }> = {
   // 빠른 연타형(0.7초 안쪽): 5타마다 ×2.4 — 드물지만 크게 · 느린 중량형(1.3초 이상): 3타마다 ×1.6 — 자주 · 나머지 4타 ×1.9
   mia: { move: "쌍단검 난무", desc: "2연격 끝에 X자 베기", every: 5, mul: 2.4 },
-  leon: { move: "약점 표식 화살", desc: "꿰뚫는 한 발 — 보스 약점 창을 늘린다" },
+  leon: { move: "약점 표식 화살", desc: "꿰뚫는 한 발로 보스 약점 창을 늘린다" },
   sera: { move: "마력탄 폭발", desc: "마력탄이 터지며 범위 피해", fx: "bolt", every: 3, mul: 1.6 },
   garen: { move: "대검 내려찍기", desc: "땅을 울려 대장을 비틀거리게", every: 3, mul: 1.6 },
   ari: { move: "화염 돌진창", desc: "창끝 불꽃으로 꿰뚫는 돌진" },
@@ -39,7 +39,7 @@ const RAW: Record<TitanHeroId, { move: string; desc: string; fx?: SigFx; every?:
   iris: { move: "빙결 창", desc: "얼음 창이 박히며 적을 느리게", fx: "bolt" },
   cain: { move: "뇌광 발도", desc: "번개처럼 뽑는 한 칼 — 치명 연쇄", every: 5, mul: 2.4 },
   sylph: { move: "정령 질풍", desc: "바람 정령이 파티의 기술을 재촉한다" },
-  orion: { move: "성창 낙하", desc: "하늘에서 성창이 떨어진다 — 보스 특화", fx: "bolt" },
+  orion: { move: "성창 낙하", desc: "보스에게 강한 성창이 하늘에서 떨어진다", fx: "bolt" },
   ember: { move: "불사조 강하", desc: "불사조가 내려꽂혀 전장을 태운다", fx: "bolt", every: 3, mul: 1.6 },
   // 동료 3배 (2026-10-27) — 느린 중량형(1.3초 이상)은 3타마다 ×1.6, 빠른 연타형(0.85초 안쪽)은 5타마다 ×2.4
   ...Object.fromEntries(NEW_ALLIES.map((d) => [d.id, { move: d.move, desc: d.desc, fx: d.fx, ...(d.attackInterval >= 1.3 ? { every: 3, mul: 1.6 } : d.attackInterval <= 0.85 ? { every: 5, mul: 2.4 } : {}) }])),

@@ -78,5 +78,5 @@ export function nextLadder(huntBest: number): LadderStep | null {
 /** 잠긴 진입점을 눌렀을 때 — "무엇을 하면 열리는지" 한 줄 */
 export function ladderLockHint(id: LadderId): string {
   const s = ladderStep(id);
-  return `${s.name} — 사냥터 STAGE ${s.stage}에서 열림 · 얻는 것: ${s.gives}`;
+  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림. 얻는 것: ${s.gives}`;
 }

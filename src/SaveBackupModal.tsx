@@ -27,8 +27,8 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
       const copied = await copyToClipboard(text);
       setMessage(
         copied
-          ? `클립보드에 복사했습니다 (${(text.length / 1024).toFixed(1)}KB) · 메모장 등 안전한 곳에 붙여넣어 보관하세요`
-          : "복사에 실패했습니다 · 아래 텍스트를 길게 눌러 직접 복사하세요",
+          ? `클립보드에 복사했습니다(${(text.length / 1024).toFixed(1)}KB). 메모장 같은 곳에 붙여 넣어 두세요`
+          : "복사에 실패했습니다. 아래 글을 길게 눌러 복사하세요",
       );
     } finally {
       setBusy(false);
@@ -38,7 +38,7 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
   const doImport = async () => {
     if (!confirming) {
       setConfirming(true);
-      setMessage("가져오면 이 기기의 현재 세이브를 전부 덮어씁니다. 한 번 더 누르면 진행합니다.");
+      setMessage("이 기기의 세이브를 덮어씁니다. 한 번 더 누르면 가져옵니다.");
       return;
     }
     setBusy(true);
@@ -46,10 +46,10 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
       const result = await importSave(userHash, pasted);
       if (!result.ok) {
         setConfirming(false);
-        setMessage(`가져오기 실패 — ${result.reason}`);
+        setMessage(`가져오기 실패: ${result.reason}`);
         return;
       }
-      setMessage(`복원 완료 (${result.restoredKeys}개 항목) · 적용을 위해 다시 시작합니다…`);
+      setMessage(`복원 완료(${result.restoredKeys}개 항목). 다시 시작합니다…`);
       window.setTimeout(() => window.location.reload(), 1200);
     } finally {
       setBusy(false);
@@ -63,8 +63,8 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
         <p className="brand">저장 백업</p>
         <h2 className="exit-title">세이브 백업</h2>
         <p className="backup-note">
-          저장은 이 기기에만 남습니다. 기기를 바꾸거나 앱을 지우기 전에 내보내기로 보관하고,
-          새 기기에서 가져오기 하세요. 앱인토스판 ↔ 앱 간 이어하기에도 쓸 수 있습니다.
+          저장은 이 기기에만 남으니 기기를 바꾸거나 앱을 지우기 전에 내보내 두세요.
+          새 기기나 토스판, 앱에서 가져오기로 이어 할 수 있습니다.
         </p>
 
         <div className="event-tabs backup-tabs">

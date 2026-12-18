@@ -94,7 +94,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   {
     id: "ev-boss-supply", tab: "event-shop", name: "보스 토벌 보급품", desc: "강화 방지권 · 강화석 · 골드", badge: "한정", icon: "forge", gemCost: 9, weeklyLimit: 3,
     grant: (p) => ({ forgeTickets: 2, materials: 30, gold: bossGold(p, 600) }),
-    summary: (p) => `방지권 2 · 강화석 30 · 골드 ${fmt(bossGold(p, 600))}`,
+    summary: (p) => `방지권 2 / 강화석 30 / 골드 ${fmt(bossGold(p, 600))}`,
   },
   // ── 루프 ⑤ 메타 상품 (2026-10-08, docs/LOOP_2026-10-08.md): 빌드를 바꾸는 유일한 보석 상품 — 재화 탭에도 같이 보인다 ──
   {
@@ -139,7 +139,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
   {
     id: "sp-abyss-gear", tab: "event-shop2", name: "심연 장비 완성팩", desc: "무기·견갑 강화 재료를 한 번에", badge: "완성팩", icon: "forge", art: "ui/idle/anvil.png", gemCost: 18, weeklyLimit: 1,
     grant: (p) => ({ materials: 120, shoulderShards: 60, forgeTickets: 3, gold: bossGold(p, 2000) }),
-    summary: (p) => `강화석 120 · 견갑 조각 60 · 방지권 3 · 골드 ${fmt(bossGold(p, 2000))}`,
+    summary: (p) => `강화석 120 / 견갑 조각 60 / 방지권 3 / 골드 ${fmt(bossGold(p, 2000))}`,
   },
   // ── 끝없는 성벽 등반권 (2026-10-02) — 하루 무료 3장 위로 더 오르고 싶을 때. 인장으로도 산다(원정 보급창) ──
   {

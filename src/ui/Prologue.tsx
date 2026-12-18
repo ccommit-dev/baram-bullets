@@ -13,9 +13,9 @@ export const PROLOGUE_KEY = "dodgebullets:prologue-seen:v1";
 export function markPrologueSeen(): void { try { localStorage.setItem(PROLOGUE_KEY, "1"); } catch { /* 저장 불가 — 이번만 */ } }
 
 const SCENES: { img: string; title: string; text: string }[] = [
-  { img: "ui/prologue/p1.webp", title: "푸른 초원의 어린 목동", text: "부모님의 게르 곁에서 양 떼를 몰며 바람과 함께 자랐습니다." },
-  { img: "ui/prologue/p2.webp", title: "검은 폭풍의 밤", text: "적장 카라부란의 기병이 들이닥쳐 게르를 불태우고 부모님을 끌고 갔습니다." },
-  { img: "ui/prologue/p3.webp", title: "돌무지 앞의 맹세", text: "새벽, 목동은 오보(돌무지) 앞에서 아버지의 곡도를 들었습니다. 하늘이 희미한 빛으로 답했습니다." },
+  { img: "ui/prologue/p1.webp", title: "푸른 초원의 어린 목동", text: "부모님의 게르 곁에서 양 떼를 몰며 자랐습니다." },
+  { img: "ui/prologue/p2.webp", title: "검은 폭풍의 밤", text: "적장 카라부란의 기병이 게르를 불태우고 부모님을 끌고 갔습니다." },
+  { img: "ui/prologue/p3.webp", title: "돌무지 앞의 맹세", text: "새벽, 목동은 돌무지 앞에서 아버지의 곡도를 들었습니다. 하늘이 희미한 빛으로 답했습니다." },
   { img: "ui/prologue/p4.webp", title: "초원의 기사가 되어", text: "부모님은 먹구름 너머 카라부란의 진영에 있습니다. 다섯 땅을 지나 부모님을 구하세요." },
 ];
 

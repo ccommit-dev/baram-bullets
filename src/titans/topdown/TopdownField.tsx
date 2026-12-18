@@ -1411,7 +1411,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
-      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 끌어서 움직이거나 몬스터를 눌러 치면 차요(최대 +30%) · 다 차면 초원 질주">
+      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
         <b ref={modeRef}>자동</b>
         <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
         <small ref={focusText}>+0%</small>

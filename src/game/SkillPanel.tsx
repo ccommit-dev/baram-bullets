@@ -157,7 +157,7 @@ export function SkillPanel({
             <section className="exp-store">
               <b>성문 보급소 <small>결제 상품</small></b>
               {!shop.visible ? <p className="exp-store-note">{shop.note}</p>
-                : !shop.unlocked ? <p className="exp-store-note">출석 3일차(또는 Lv.20)부터 열립니다 — 먼저 성문 방어를 충분히 즐겨 보세요.</p>
+                : !shop.unlocked ? <p className="exp-store-note">출석 3일차나 Lv.20부터 열립니다.</p>
                 : (<>
                   {shop.onSale("gate-fund") && (() => {
                     const ready = gateFundReadyGems({ gateFund: shop.fund, dodgeStars: shop.stars });
@@ -226,7 +226,7 @@ export function SkillPanel({
                   <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
                   <span>
                     <b>성벽 등반권 <i>×{towerTickets}</i></b>
-                    <em>끝없는 성벽을 한 번 더 오른다 · 매일 {TOWER_DAILY_TICKETS}장 무료</em>
+                    <em>끝없는 성벽 한 번 더 오르기 · 매일 {TOWER_DAILY_TICKETS}장 무료</em>
                   </span>
                   <button type="button" disabled={towerTickets >= TOWER_TICKET_MAX || seals < TOWER_TICKET_SEALS} onClick={onBuyTowerTicket}>
                     {towerTickets >= TOWER_TICKET_MAX ? "가득" : `인장 ${TOWER_TICKET_SEALS}`}
@@ -321,13 +321,13 @@ export function SkillPanel({
             );
           })}
         </ul>
-        {pickSlot !== null && <p className="exp-chip-hint">{pickSlot + 1}번 슬롯에 끼울 칩을 고르세요 — 슬롯을 다시 누르면 취소</p>}
+        {pickSlot !== null && <p className="exp-chip-hint">{pickSlot + 1}번 슬롯에 끼울 칩을 고르세요. 슬롯을 다시 누르면 취소합니다</p>}
       </div>
       </>)}
       {tab === "upgrade" && (<>
       {/* 무기 탈착 — 캐릭터는 그대로, 활/지팡이만 바꿔 끼운다 (사용자 지시 2026-09-28) */}
       <div className="exp-weapon-row">
-        <b>무기 · 활 · 지팡이</b>
+        <b>무기: 활, 지팡이</b>
         <div>
           {RANGED_WEAPONS.filter((w) => (GATE_WEAPONS as readonly string[]).includes(w.id)).map((w) => {
             const unlocked = weaponUnlocked(w, dodgeBestStage);
@@ -372,7 +372,7 @@ export function SkillPanel({
                   <span className="exp-support-face" style={allyAnimStyle(a.sheetId, "idle")} aria-hidden="true" />
                   <span>
                     <b>{a.name}</b>
-                    <em>{SUPPORT_ELEMENT_KO[a.element] ?? a.element} 화살 · {SUPPORT_COOLDOWN_SEC}초마다 · 대장은 못 깎는다</em>
+                    <em>{SUPPORT_ELEMENT_KO[a.element] ?? a.element} 화살 / {SUPPORT_COOLDOWN_SEC}초마다 / 대장에겐 피해 없음</em>
                   </span>
                   <i>{on ? "출격 중" : "출격"}</i>
                 </button>
@@ -389,7 +389,7 @@ export function SkillPanel({
           <img src={assetUrl(`dodge/skills-tile/basic-${weapon}.png`)} alt="" aria-hidden="true" />
           <span>
             <b>{weapon === "staff" ? "마력탄" : weapon === "sword" ? "검기" : weapon === "spear" ? "찌르기" : "기본 사격"} · {WEAPON_BY_ID[weapon]?.name ?? "무기"} +{basicLevel}</b>
-            <em>피해 ×{basicDamageMul(basicLevel).toFixed(2)} · {(BASIC_SHOT_COOLDOWN * basicCooldownMul(basicLevel)).toFixed(2)}초마다 1발 · 강화는 대장간</em>
+            <em>피해 ×{basicDamageMul(basicLevel).toFixed(2)} / {(BASIC_SHOT_COOLDOWN * basicCooldownMul(basicLevel)).toFixed(2)}초마다 1발 / 강화는 대장간</em>
           </span>
         </div>
       )}
@@ -549,7 +549,7 @@ export function SkillPanel({
                 const full = !on && loadout.length >= LOADOUT_MAX;
                 return (
                   <button type="button" className={`exp-skill-equip ${on ? "on" : ""}`} disabled={full} onClick={() => onToggleLoadout(open.id as SkillWeaponId)}>
-                    {on ? "장착 해제" : full ? `장착은 ${LOADOUT_MAX}개까지 — 먼저 하나를 해제` : "장착 (이번 판부터 쏜다)"}
+                    {on ? "장착 해제" : full ? `장착은 ${LOADOUT_MAX}개까지, 먼저 하나를 해제하세요` : "장착 (이번 판부터)"}
                   </button>
                 );
               })()}

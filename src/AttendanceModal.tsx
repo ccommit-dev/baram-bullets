@@ -150,10 +150,10 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
     <div className="exit-card attendance-card attendance-30">
       <CloseX onClose={onClose} />
       <p className="brand">매일 출석</p><h2 className="exit-title">30일 출석 보상</h2>
-      <p className="attendance-progress">{Math.min(day, ATTENDANCE_DAYS)} / {ATTENDANCE_DAYS}일 · 7·14·21·28일 큰 보상 · 30일째 용린 견갑</p>
+      <p className="attendance-progress">{Math.min(day, ATTENDANCE_DAYS)} / {ATTENDANCE_DAYS}일 / 7, 14, 21, 28일 큰 보상 / 30일째 용린 견갑</p>
       {/* 30칸을 한 판에 깔면 스크롤이 생겼다 — 15일씩 두 쪽, 오늘이 있는 쪽을 먼저 (2026-10-08 사용자: "스크롤 없이, 페이지를 추가하더라도 가독성") */}
       <div className="attendance-pages" role="tablist">
-        {[0, 1].map((p) => <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>DAY {p * 15 + 1}–{p * 15 + 15}</button>)}
+        {[0, 1].map((p) => <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>DAY {p * 15 + 1}~{p * 15 + 15}</button>)}
       </div>
       <div className="attendance-grid">{ATTENDANCE_REWARDS.slice(page * 15, page * 15 + 15).map((base, k) => { const i = page * 15 + k; const reward = i === 0 && newAccount && day === 0 ? WELCOME_DAY1 : base; return <div key={`${reward.name}-${i}`} className={`${i === day && !finished ? "today" : ""} ${i < day ? "done" : ""} rarity-${reward.rarity}`}>
         <b>DAY {i + 1}</b>
@@ -171,7 +171,7 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
         {finished ? "30일 출석 완료" : claimed ? "오늘 출석 완료" : claiming ? "수령 중…" : `DAY ${day + 1} 보상 받기`}
       </button>
       {claimed && !message && !finished && (
-        <p className="attendance-next">오늘 보상은 이미 받았어요 · 내일 0시 이후 DAY {day + 1} 보상이 열립니다</p>
+        <p className="attendance-next">오늘 보상은 이미 받았습니다. 내일 0시에 DAY {day + 1} 보상이 열립니다</p>
       )}
       <button type="button" className="cta cta-ghost" onClick={onClose}>닫기</button>
     </div>

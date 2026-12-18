@@ -93,7 +93,7 @@ export function OnlineDock({ online }: { online: Online }) {
                         <span className="dbo-rk">{i + 1}</span><span className="dbo-nm">{r.name}</span><span className="dbo-val">{fmt(key, r.value)}</span>
                       </li>
                     ))}
-                    {!b.rows.length && <li className="dbo-empty">아직 기록이 없어요 — 첫 번째가 되어 보세요</li>}
+                    {!b.rows.length && <li className="dbo-empty">아직 기록이 없어요. 첫 번째가 되어 보세요</li>}
                   </ol>
                 </div>
               );

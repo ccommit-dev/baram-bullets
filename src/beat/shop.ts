@@ -17,7 +17,7 @@ export type BeatShopItem =
 
 export const BEAT_SHOP_ITEMS: BeatShopItem[] = [
   { kind: "ring", id: "neon", name: "훈련 네온 레일", desc: "판정 레일을 청록 네온으로 — 기본", cost: 0 },
-  { kind: "ring", id: "gold", name: "황금 전진 레일", desc: "레일·패드·판정 고리가 황금빛으로", cost: 8 },
+  { kind: "ring", id: "gold", name: "황금 전진 레일", desc: "레일, 패드, 판정 고리가 황금빛으로", cost: 8 },
   { kind: "ring", id: "magenta", name: "공명 자홍 레일", desc: "선명한 자홍빛 공명 레일", cost: 10 },
   { kind: "ring", id: "ice", name: "빙결 수호 레일", desc: "서리 낀 하늘색 레일과 차가운 고리", cost: 12 },
   { kind: "ring", id: "ember", name: "용화염 레일", desc: "불꽃처럼 타오르는 주황 레일", cost: 14 },

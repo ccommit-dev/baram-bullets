@@ -262,7 +262,7 @@ export function KhanGrowthPanel({
                 {bestStage < nextAw.reqStage
                   ? `STAGE ${nextAw.reqStage} 도달 필요 (현재 ${bestStage})`
                   : growth.feathers < nextAw.featherCost
-                    ? `각성 깃털 부족 (${growth.feathers}/${nextAw.featherCost} — 칸의 시련/5단위 보스 수급)`
+                    ? `각성 깃털 부족 ${growth.feathers}/${nextAw.featherCost} (칸의 시련, 5단위 보스에서 획득)`
                     : <>{formatGold(nextAw.goldCost)}G + <Feather /> {nextAw.featherCost}</>}
               </span>
             </button>

@@ -306,11 +306,11 @@ export function EventCenter({
     if (import.meta.env.DEV || testModeEnabled()) { onUpdated((await grantPurchase(userHash, SEASON.productId, `qa-${Date.now()}`)).progress); return; }
     if (paymentsConfigured()) {
       const result = await buyWithStore(userHash, SEASON.productId);
-      if (result.status === "pending") { setRiftMessage("결제 확인 중입니다 — 확인되면 앱을 다시 열 때 자동으로 지급됩니다"); return; }
+      if (result.status === "pending") { setRiftMessage("결제 확인 중입니다. 확인되면 앱을 다시 열 때 지급됩니다"); return; }
       if ((result.status === "granted" || result.status === "duplicate") && result.progress) onUpdated(result.progress);
       return;
     }
-    setRiftMessage("이 환경에서는 결제할 수 없습니다 — 토스 앱 또는 안드로이드 앱에서 구매해 주세요");
+    setRiftMessage("여기서는 결제할 수 없습니다. 토스 앱이나 안드로이드 앱에서 구매해 주세요");
   };
 
   const claimJournal = async (entryId: string) => {
@@ -484,9 +484,9 @@ export function EventCenter({
               </div>
             )}
             <p>
-              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 두드려 막을수록 보상이 커져요(최대 ×1.3).
+              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 많이 막을수록 보상이 커집니다(최대 ×1.3).
               <br />
-              기본 보상 = 방치 {formatDuration(RIFT_SECONDS)}치 · 현재 효율 {(riftYield.rate * 100).toFixed(0)}% · 배율 ×{riftYield.multiplier.toFixed(2)} 기준
+              기본 보상: 방치 {formatDuration(RIFT_SECONDS)}치 / 효율 {(riftYield.rate * 100).toFixed(0)}% / 배율 ×{riftYield.multiplier.toFixed(2)}
             </p>
             <div className="rift-week" aria-label="요일 균열 일정">
               {weekdayRiftSchedule().map((slot) => (
@@ -550,7 +550,7 @@ export function EventCenter({
         {tab === "weekly" && (
           <section className="journal-event weekly-challenge">
             <h3>주간 도전</h3>
-            <p className="journal-note">이번 주({save.week}) 3가지 — 요일 균열과 함께 돌아갑니다. 월요일에 새 목표로 바뀝니다.</p>
+            <p className="journal-note">이번 주({save.week}) 목표 3가지입니다. 월요일에 새 목표로 바뀝니다.</p>
             <div className="event-list journal-list">
               {weeklyChallenges(save.week).map((ch) => {
                 const current = ch.progressOf(save);
@@ -625,7 +625,7 @@ export function EventCenter({
                   <small>SEASON {sp.season + 1} · D-{daysLeft}{daysLeft <= 3 ? " · 미수령 보상은 시즌 종료 시 소멸" : ""}</small>
                   <b>{tierNow}/{SEASON.tiers}단</b>
                   <i className="season-xp"><em style={{ width: `${Math.min(100, ((sp.xp % SEASON.xpPerTier) / SEASON.xpPerTier) * 100)}%` }} /></i>
-                  <span>다음 단까지 {SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier)} XP · 루틴 {SEASON.xp.routine} · 토벌 완주 {SEASON.xp.missionsAll} · 주간 도전 {SEASON.xp.weeklyChallenge} · 균열 {SEASON.xp.rift}</span>
+                  <span>다음 단까지 {SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier)} XP / 루틴 {SEASON.xp.routine}, 토벌 완주 {SEASON.xp.missionsAll}, 주간 도전 {SEASON.xp.weeklyChallenge}, 균열 {SEASON.xp.rift}</span>
                 </div>
                 {sp.paid ? <span className="season-paid-badge">유료 트랙 활성</span> : !(paidStoreVisible() && productOnSale(SEASON.productId)) ? <span className="season-paid-badge">{paidStoreNote()}</span> : (
                   <button type="button" className="cta season-buy" onClick={() => void buySeasonPass()}>유료 트랙 {priceLabel({ id: SEASON.productId, displayPrice: SEASON.paidPriceLabel })}<small>보석 {paidGemTotal(sp.season)} · 조각 선택 3 · 시즌 스킨 · 무기 이펙트</small><span className="season-perks"><RewardIcon kind="gems" size={18} /><RewardIcon kind="shards" size={18} /><RewardIcon kind="allySkin" size={18} /><RewardIcon kind="weaponFx" size={18} /></span></button>
@@ -870,7 +870,7 @@ function DuelOverlay({ duel, progress, onClose }: { duel: { name: string; title:
         <b className="duel-vs">{done ? (duel.win ? "승리" : "패배") : "VS"}</b>
         <div className="duel-side foe"><b>{duel.name}</b><i className="duel-bar foe"><em style={{ width: `${(foeHp / foeMax) * 100}%` }} /></i><span>{Math.floor(duel.opponentRoll).toLocaleString()}</span></div>
       </div>
-      {done && <small className="duel-result">{duel.win ? `주간 보너스 +${duel.bonus.toFixed(2)} · 은화·견갑 조각${ALLIES_ON ? "·동료 조각" : ""} 획득` : ALLIES_ON ? "전투력을 올려 다시 도전하세요 — 장비 강화·동료 성급이 전투력을 올립니다" : "전투력을 올려 다시 도전하세요 — 장비 강화가 전투력을 올립니다"}</small>}
+      {done && <small className="duel-result">{duel.win ? `주간 보너스 +${duel.bonus.toFixed(2)} · 은화·견갑 조각${ALLIES_ON ? "·동료 조각" : ""} 획득` : ALLIES_ON ? "장비 강화와 동료 성급으로 전투력을 올리고 다시 도전하세요" : "장비를 강화해 전투력을 올리고 다시 도전하세요"}</small>}
     </div>
   );
 }

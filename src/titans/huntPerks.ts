@@ -99,14 +99,14 @@ export const HUNT_PERKS: HuntPerkDef[] = skinTable<HuntPerkDef[]>([
   { id: "quickCast", rarity: "common", label: "빠른 박자", desc: "스킬 재사용 −8%", available: (m) => m.cooldownMul > 0.6, apply: (m) => { m.cooldownMul *= 0.92; } },
   // ── 레어 — 장착한 스킬이 눈에 띄게 달라진다
   { id: "burnDeep", rarity: "rare", needs: BURN, label: "장작 더 넣기", desc: "화상 틱 피해 +40%", available: (m, c) => hasAny(c, BURN) && m.burnMul < 3, apply: (m) => { m.burnMul *= 1.4; } },
-  { id: "freezeLong", rarity: "rare", needs: FREEZE, label: "깊은 얼음", desc: "빙결 지속 +30% — 보스 시계가 더 오래 멈춘다", available: (m, c) => hasAny(c, FREEZE) && m.freezeMul < 2.2, apply: (m) => { m.freezeMul *= 1.3; } },
+  { id: "freezeLong", rarity: "rare", needs: FREEZE, label: "깊은 얼음", desc: "빙결 지속 +30%", available: (m, c) => hasAny(c, FREEZE) && m.freezeMul < 2.2, apply: (m) => { m.freezeMul *= 1.3; } },
   { id: "critEdge", rarity: "rare", needs: CRIT, label: "날 선 앞니", desc: "치명 피해 +25%", available: (m, c) => hasAny(c, CRIT) && m.critDmgMul < 2.5, apply: (m) => { m.critDmgMul *= 1.25; } },
   { id: "weakWide", rarity: "rare", label: "약점 관찰", desc: "보스 약점 창 +2초", available: (m) => m.weakWindowMs < 6000, apply: (m) => { m.weakWindowMs += 2000; } },
   { id: "weakSharp", rarity: "rare", label: "약점 찌르기", desc: "약점 명중 피해 +40%p", available: (m) => m.weakBonus < 1.6, apply: (m) => { m.weakBonus += 0.4; } },
   // ── 에픽 — 빌드 방향이 바뀐다. 콤보는 두 요소가 맞물릴 때만
   { id: "overdrive", rarity: "epic", label: "북 폭주", desc: "스킬 재사용 −20% · 탭 피해 +20%", available: (m) => m.cooldownMul > 0.5, apply: (m) => { m.cooldownMul *= 0.8; m.tapMul *= 1.2; } },
   { id: "weakHunt", rarity: "epic", combo: true, label: "약점 사냥", desc: "약점을 맞힐 때마다 보스 제한시간 +1초", available: (m) => !m.weakHunt, apply: (m) => { m.weakHunt = true; } },
-  { id: "thermalShock", rarity: "epic", combo: true, needs: [...BURN, ...FREEZE], label: "열충격 강화", desc: "열충격(화상 + 빙결) 폭발이 탭 피해 ×6 → ×9", available: (m, c) => hasAny(c, BURN) && hasAny(c, FREEZE) && !m.thermalShock, apply: (m) => { m.thermalShock = true; } },
+  { id: "thermalShock", rarity: "epic", combo: true, needs: [...BURN, ...FREEZE], label: "열충격 강화", desc: "열충격(화상 + 빙결) 폭발 탭 피해 ×6에서 ×9로 상승", available: (m, c) => hasAny(c, BURN) && hasAny(c, FREEZE) && !m.thermalShock, apply: (m) => { m.thermalShock = true; } },
   { id: "chainLightning", rarity: "epic", combo: true, needs: CRIT, label: "연쇄 번개", desc: "치명 스킬 명중 뒤 30% 추가 타가 한 번 더", available: (m, c) => hasAny(c, CRIT) && !m.chainLightning, apply: (m) => { m.chainLightning = true; } },
 ]);
 

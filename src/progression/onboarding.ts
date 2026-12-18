@@ -50,12 +50,12 @@ export function unlockInfo(content: OnboardContent | "tower", p: Pick<CharacterP
   const FINAL: Record<OnboardContent, string> = { dodge: "사냥터 STAGE 5", forge: "성문 방어로 첫 지역 개척", beat: "사냥터 STAGE 10", events: "첫 방치 보상 정산" };
   const need = CONTENT_UNLOCK_STEP[content];
   const first = (lbl: string) => (step + 1 < need ? `먼저 ${lbl} → ${FINAL[content]}` : lbl);
-  const tail = ` — ${NAME[content]}은(는) ${FINAL[content]} 때 열립니다`;
+  const tail = `. ${NAME[content]} 열림 조건: ${FINAL[content]}`;
   // 막힌 첫 단계부터 안내
   if (step < 1) return { done: false, label: first("사냥터 STAGE 5"), now: Math.min(5, p.titanBestStage), goal: 5, unit: "Stage", hint: `지금 사냥터 STAGE ${p.titanBestStage} / 5${tail}` };
-  if (step < 2) return { done: false, label: first("첫 지역 개척"), now: Math.min(10, p.dodgeBestStage), goal: 10, unit: "S", hint: `성문 방어 1장 대장(S10)을 깨면 첫 지역이 개척됩니다 · 지금 S${p.dodgeBestStage}${tail}` };
+  if (step < 2) return { done: false, label: first("첫 지역 개척"), now: Math.min(10, p.dodgeBestStage), goal: 10, unit: "S", hint: `성문 방어 S10 대장을 깨면 첫 지역이 열립니다 (지금 S${p.dodgeBestStage})${tail}` };
   if (step < 3) return { done: false, label: first("사냥터 STAGE 10"), now: Math.min(10, p.titanBestStage), goal: 10, unit: "Stage", hint: `지금 사냥터 STAGE ${p.titanBestStage} / 10${tail}` };
-  return { done: false, label: "첫 방치 보상 정산", now: 0, goal: 1, unit: "", hint: `사냥터 방치 보상을 한 번 받으면 열립니다${tail}` };
+  return { done: false, label: "첫 방치 보상 정산", now: 0, goal: 1, unit: "", hint: `사냥터 방치 보상을 한 번 받으세요${tail}` };
 }
 
 /**
