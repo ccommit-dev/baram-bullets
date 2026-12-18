@@ -268,6 +268,108 @@
    "cw": 155,
    "ch": 106,
    "n": 4
+  },
+  "big-blade": {
+   "file": "topdown/hunter/fx/big-blade.png",
+   "cw": 72,
+   "ch": 49,
+   "n": 4
+  },
+  "big-crimson": {
+   "file": "topdown/hunter/fx/big-crimson.png",
+   "cw": 72,
+   "ch": 49,
+   "n": 4
+  },
+  "big-void": {
+   "file": "topdown/hunter/fx/big-void.png",
+   "cw": 72,
+   "ch": 49,
+   "n": 4
+  },
+  "cutx-blade": {
+   "file": "topdown/hunter/fx/cutx-blade.png",
+   "cw": 55,
+   "ch": 55,
+   "n": 4
+  },
+  "cutx-void": {
+   "file": "topdown/hunter/fx/cutx-void.png",
+   "cw": 55,
+   "ch": 55,
+   "n": 4
+  },
+  "cutx-light": {
+   "file": "topdown/hunter/fx/cutx-light.png",
+   "cw": 55,
+   "ch": 55,
+   "n": 4
+  },
+  "cutx-crimson": {
+   "file": "topdown/hunter/fx/cutx-crimson.png",
+   "cw": 55,
+   "ch": 55,
+   "n": 4
+  },
+  "cut-blade": {
+   "file": "topdown/hunter/fx/cut-blade.png",
+   "cw": 56,
+   "ch": 55,
+   "n": 4
+  },
+  "cut-fire": {
+   "file": "topdown/hunter/fx/cut-fire.png",
+   "cw": 56,
+   "ch": 55,
+   "n": 4
+  },
+  "cut-ice": {
+   "file": "topdown/hunter/fx/cut-ice.png",
+   "cw": 56,
+   "ch": 55,
+   "n": 4
+  },
+  "cut-void": {
+   "file": "topdown/hunter/fx/cut-void.png",
+   "cw": 56,
+   "ch": 55,
+   "n": 4
+  },
+  "cut-leaf": {
+   "file": "topdown/hunter/fx/cut-leaf.png",
+   "cw": 56,
+   "ch": 55,
+   "n": 4
+  },
+  "circ": {
+   "file": "topdown/hunter/fx/circ.png",
+   "cw": 79,
+   "ch": 36,
+   "n": 4
+  },
+  "circ-ice": {
+   "file": "topdown/hunter/fx/circ-ice.png",
+   "cw": 79,
+   "ch": 36,
+   "n": 4
+  },
+  "circ-leaf": {
+   "file": "topdown/hunter/fx/circ-leaf.png",
+   "cw": 79,
+   "ch": 36,
+   "n": 4
+  },
+  "circ-crimson": {
+   "file": "topdown/hunter/fx/circ-crimson.png",
+   "cw": 79,
+   "ch": 36,
+   "n": 4
+  },
+  "flam": {
+   "file": "topdown/hunter/fx/flam.png",
+   "cw": 82,
+   "ch": 53,
+   "n": 4
   }
  }
 }

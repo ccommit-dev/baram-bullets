@@ -616,6 +616,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 타이밍 · 스킬 타이밍 손맛") — 평타는 들기(물러섬 · 웅크림) → 치는 칸(앞으로 튀어 나가며 늘어남) → 거두기,
   //   시전은 웅크려 모았다가(CI) 솟으며 터뜨리고, 돌진은 가는 쪽으로 숙였다가 멈출 때 반대로 버틴다
   const KI = ATK_IMPACT / ATK_DUR, CI = 0.22;
+  const castCol = (k: number) => {
+    switch (Hh.castKind) {
+      case "slash": return k < 0.25 ? 1 : k < 0.62 ? 2 : 3;   // heroMotion 의 웅크림(0.25) 뒤 튀어 나가며 벤다
+      case "throw": return k < 0.4 ? 1 : k < 0.72 ? 2 : 3;
+      case "dash": return k < 0.7 ? 2 : 3;   // 미끄러지는 동안 치는 칸 — 지나가며 벤다
+      case "vanish": return k >= 0.24 && k < 0.5 ? 2 : k >= 0.5 && k < 0.72 ? 3 : 1;   // 대상 곁에 나타난 동안만 벤다
+      case "spin": return 2;
+      default: return 1;
+    }
+  };
   const heroMotion = () => {
     const ak = (t - Hh.atkT) / ATK_DUR, cdur = Hh.castDur ?? 0.42, ck = (t - (Hh.castT ?? -9)) / cdur, hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22);
     let dx = 0, dy = 0, sx = 1, sy = 1, lean = 0, alpha = 1, spin: Dir | null = null;
@@ -773,9 +783,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         // 탄 채로는 옆모습만 — 공격 · 시전은 옆 공격 줄, 나머지는 대기 줄(달리는 다리 칸은 안장 위에서 어색하다)
         const riding = ridingMalgai, side = sideOf(dir);
         if (riding) rideSide = side;
-        // 시전 중엔 공격 줄 두 칸째(칼을 들어 올린 칸)에 멈춘다
+        // 시전 = 공격 줄. 베기 · 던지기 · 돌진은 들기(1) → 치기(2) → 거두기(3)로 넘기고, 나머지는 칼을 들어 올린 칸(1)에 멈춘다
+        //   (2026-12-18, 사용자: "대시나 공격 스킬 이펙트가 부자연스럽지 않게" — 돌진 내내 칼을 머리 위로 든 채 미끄러졌다)
         const row = mounted ? (atk || casting ? 1 : 0) : riding ? (atk || casting ? 2 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
-        const col = atk ? atkCol4(atkK) : casting ? 1 : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
+        const col = atk ? atkCol4(atkK) : casting ? castCol(mo.cast) : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         heroTall = riding || mounted ? 120 : size * 0.9;

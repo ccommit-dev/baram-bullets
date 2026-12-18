@@ -779,7 +779,7 @@ export function step(S: Sim, dtReal: number) {
   if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9 * Math.min(1.8, Math.max(1, spd / HERO_AUTO_SP) ** 0.6); }
   // 돌진(근접 무기가 대상에게 달려드는 400) — 박차는 먼지 · 잔상 · 멈출 때 미끄럼 먼지(그림만, 2026-12-14)
   const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP + 40;
-  if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 50, dur: 0.34, kind: "px", under: true }); }
+  if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "step-dust", x: H.x, y: H.y - 12, w: 56, dur: 0.34, kind: "px", under: true }); }
   if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
   H.dashing = dashing;
   // 손으로 움직일 때 발 뒤 먼지 · 초원 질주 속도선(2026-12-17 리뷰: 카메라가 따라가 배경만 흘러 어느 쪽으로 가는지 몸으로 안 보였다).

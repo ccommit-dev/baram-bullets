@@ -9,6 +9,8 @@ const SRC = "scripts/retro/vendor/nanobanana/hunter/fx2";
 const SHEETS = [
   { file: "sheet-glow.webp", mode: "glow", rows: ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash"] },
   { file: "sheet-dust.webp", mode: "key", rows: ["step-dust", "smoke-poof"] },
+  // 베기 · 돌진 효과(2026-12-18, 사용자: "대시나 공격 스킬 이펙트가 부자연스럽지 않게") — 흰 빛으로 받아 아래 VARIANTS 가 원소 색을 입힌다
+  { file: "sheet-slash.webp", mode: "glow", rows: ["slash-arc", "slash-x", "slash-cut", "slash-ring", "flame-trail"] },
 ];
 const FACTOR = 3, T = 0.16, KEY = [255, 0, 255];
 
@@ -69,5 +71,41 @@ for (const sh of SHEETS) {
     }
     await sharp(out, { raw: { width: fw * 4, height: fh, channels: 4 } }).png({ compressionLevel: 9 }).toFile(`${SRC}/${name}.png`);
     console.log(`${name}: ${fw}x${fh} × 4`);
+  }
+}
+
+// 원소 색 · 방향 — 옛 도트(world.json big · cutx · cut · circ · flam, Ninja Adventure)를 같은 이름으로 덮는다. 부르는 쪽 각도 약속을 그대로 지키게
+//   big = 볼록한 쪽이 오른쪽(옛 도트는 아래) — 사냥터가 휘두르는 쪽 각도로 돌린다(skillFx arc). cut = 왼쪽 아래 → 오른쪽 위 대각(시안 가로 줄 → -45°)
+//   색은 알파로 — 빛 띠는 색이 거의 흰색이고 밝기가 알파에 있다. 옅은 가장자리는 원소 색, 진한 심은 흰색.
+//   밝은 풀밭 위에서 옅은 빛이 묻혀(첫 캡처) 베기 · 고리는 알파를 a^0.65 × 1.1 로 올린다. 불꽃은 그대로
+const EL = { blade: [110, 170, 255], crimson: [255, 60, 90], void: [175, 100, 255], light: [255, 215, 90], fire: [255, 130, 40], ice: [120, 210, 255], leaf: [120, 230, 110] };
+const VARIANTS = [["slash-arc", "big", 0, ["blade", "crimson", "void"]], ["slash-x", "cutx", 0, ["blade", "void", "light", "crimson"]], ["slash-cut", "cut", -45, ["blade", "fire", "ice", "void", "leaf"]], ["slash-ring", "circ", 0, [null, "ice", "leaf", "crimson"]], ["flame-trail", "flam", 0, [null]]];
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+for (const [src, base, deg, els] of VARIANTS) {
+  const m = await sharp(`${SRC}/${src}.png`).metadata(), cw = m.width / 4, ch = m.height;
+  const frames = [];
+  for (let i = 0; i < 4; i++) {
+    let im = sharp(`${SRC}/${src}.png`).extract({ left: i * cw, top: 0, width: cw, height: ch });
+    if (deg) im = sharp(await im.png().toBuffer()).rotate(deg, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
+    frames.push(await im.ensureAlpha().raw().toBuffer({ resolveWithObject: true }));
+  }
+  // 돌린 칸은 커지니 네 칸을 합친 그림 상자로 자른다(여백 2)
+  const fw = frames[0].info.width, fh = frames[0].info.height;
+  let x0 = fw, x1 = 0, y0 = fh, y1 = 0;
+  for (const { data } of frames) for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (data[(y * fw + x) * 4 + 3] > 12) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(fw - 1, x1 + 2); y1 = Math.min(fh - 1, y1 + 2);
+  const ow = x1 - x0 + 1, oh = y1 - y0 + 1;
+  for (const el of els) {
+    const out = Buffer.alloc(ow * 4 * oh * 4), c = el && EL[el];
+    for (const [fi, { data }] of frames.entries()) for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+      const i = ((y + y0) * fw + x + x0) * 4, o = (y * ow * 4 + fi * ow + x) * 4, a0 = data[i + 3] / 255, a = base === "flam" ? a0 : Math.min(1, Math.pow(a0, 0.65) * 1.1);
+      if (!a0) continue;
+      const w = c ? smooth(0.55, 0.95, a) : 1;
+      for (let k = 0; k < 3; k++) out[o + k] = c ? Math.round(c[k] + (255 - c[k]) * w) : data[i + k];
+      out[o + 3] = Math.round(a * 255);
+    }
+    const name = el ? `${base}-${el}` : base;
+    await sharp(out, { raw: { width: ow * 4, height: oh, channels: 4 } }).png({ compressionLevel: 9 }).toFile(`${SRC}/${name}.png`);
+    console.log(`${name}: ${ow}x${oh} × 4`);
   }
 }

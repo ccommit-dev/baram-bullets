@@ -11,8 +11,11 @@ type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
 // 조준 = 무리 가운데에 가장 가까운 몸(2026-12-15 리포트 3번) — 무리 평균 좌표는 몬스터 사이 빈 땅일 때가 많아 스킬이 허공에 터졌다
 const aim = (S: Sim): P => { const c = cluster(S) ?? target(S); if (!c) return { x: S.hero.x, y: S.hero.y - 120 }; const m = nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? c; return { x: m.x, y: m.y - 14 }; };
-/** 주인공에서 p 쪽으로 최대 reach 만큼 — 칼을 휘두르는 그림은 칼 끝에 */
-const fromHero = (S: Sim, p: P, reach: number): P => { const x0 = S.hero.x, y0 = S.hero.y - 30, d = Math.hypot(p.x - x0, p.y - y0) || 1, k = Math.min(1, reach / d); return { x: x0 + (p.x - x0) * k, y: y0 + (p.y - y0) * k }; };
+/** 큰 베기 초승달 — 휘두르는 쪽 d 로 볼록한 쪽을 돌리고, 꼬리가 주인공 가슴에 닿게 그 앞에 둔다(2026-12-18, 사용자: "공격 스킬 이펙트가 부자연스럽지 않게".
+ *  전엔 아래로 볼록한 옛 도트를 좌우로만 뒤집어 무리 자리(aim)에 띄워, 조준한 쪽으로 휘두르는 칼과도 몬스터와도 떨어진 그림이 됐다) */
+/** 순간이동해 나타난 자리에서 p 를 보게 — 움직이는 동안은 가는 쪽을 보니, 대상 등 뒤에 나타나면 등을 돌린 채 벴다(2026-12-18) */
+const face = (S: Sim, p: P): P => { const d = unit(p.x - S.hero.x, p.y + 14 - S.hero.y); S.hero.castDir = d; S.hero.dir = dirOf(d.x, d.y); return d; };
+const arc = (S: Sim, f: string, d: P, w: number, dur: number) => addFx(S, { f, x: S.hero.x + d.x * w * 0.38, y: S.hero.y - 30 + d.y * w * 0.38, w, dur, kind: "px", rot: Math.atan2(d.y, d.x) });
 const spots = (S: Sim, n: number): P[] => { const ms = nearest(S, n); return ms.length ? ms.map((m) => ({ x: m.x, y: m.y - 14 })) : [aim(S)]; };
 const unit = (x: number, y: number): P => { const d = Math.hypot(x, y) || 1; return { x: x / d, y: y / d }; };
 /** 시전 방향 — 조준이 있으면 그쪽, 없으면 무리(가운데) 쪽 */
@@ -50,7 +53,7 @@ function bump(S: Sim, p: P, r: number, rgb: string, hitP = 0.9) {
 const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
     const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
-    later(S, 0.08, () => { const p = aim(S), b = fromHero(S, p, 70); addFx(S, { f: "big-blade", x: b.x, y: b.y, w: 150, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
+    later(S, 0.08, () => { const p = aim(S); arc(S, "big-blade", d, 170, 0.36); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
   },
   pierce: (S, o) => {   // 통나무 관통 — 뒤로 젖혔다 쿠나이 세 발을 조준한 줄로(완벽: 금빛 네 번째 + 꿰뚫는 빛줄기)
     const d = dirTo(S, o); pose(S, "throw", 0.32, d, o.el); sigil(S, o.el, false);
@@ -69,9 +72,9 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
       const H = S.hero, from = { x: H.x, y: H.y }, to = { x: H.x + d.x * DASH_LEN, y: H.y + d.y * DASH_LEN };
       pose(S, "dash", 0.28, d, o.el); sigil(S, o.el, false);
       const lane = inLaneMons(S, d, DASH_LEN + 30, 30);
-      addFx(S, { f: "smoke", x: H.x, y: H.y - 8, w: 60, dur: 0.34, kind: "px", under: true });
+      addFx(S, { f: "step-dust", x: H.x, y: H.y - 14, w: 64, dur: 0.34, kind: "px", under: true });
       warpHero(S, to.x, to.y, 0.18);
-      along(from, to, 4).forEach((p, i) => later(S, 0.03 + i * 0.04, () => addFx(S, { f: "flam", x: p.x, y: p.y - 14, w: 52, dur: 0.5, kind: "px" })));
+      along(from, to, 4).forEach((p, i) => later(S, 0.03 + i * 0.04, () => addFx(S, { f: "flam", x: p.x, y: p.y - 18, w: 60, dur: 0.42, kind: "px" })));
       lane.forEach((m, i) => later(S, 0.06 + i * 0.04, () => { m.hitT = S.t; m.hitP = 1; addFx(S, { f: "curve-fire", x: m.x, y: m.y - 22, w: 110, dur: 0.26, kind: "px", flip: d.x < 0 }); spray(S, m.x, m.y - 22, d.x, d.y, "255,150,70", 7, 230); }));
       later(S, 0.2, () => { addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 90, dur: 0.34, kind: "px", under: true }); juice(S, { shake: 4 + lane.length * 2, flash: ["255,140,60", 0.12 + 0.04 * lane.length], freeze: lane.length ? 0.05 : 0 }); });
       return;
@@ -130,7 +133,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   bloodMoon: (S, o) => {   // 붉은 달 연격 — 한 바퀴 돌고 내리친다(박자: 핏빛 십자)
     const d = dirTo(S, o); pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     addFx(S, { f: "circ-crimson", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px" });
-    later(S, 0.2, () => { pose(S, "slash", 0.26, d, o.el); const p = aim(S); addFx(S, { f: "big-crimson", x: p.x, y: p.y, w: 160, dur: 0.36, kind: "px", flip: d.x < 0 }); juice(S, { flash: ["255,60,90", 0.22], shake: 6 }); });
+    later(S, 0.2, () => { pose(S, "slash", 0.26, d, o.el); arc(S, "big-crimson", d, 180, 0.36); juice(S, { flash: ["255,60,90", 0.22], shake: 6 }); });
   },
   dragonBreath: (S, o) => {   // 용암 숨결 — 숨을 들이켰다(뒤로 젖힘) 조준한 쪽으로 불꽃 줄기
     const d = dirTo(S, o); pose(S, "throw", 0.5, d, o.el); sigil(S, o.el, false);
@@ -173,8 +176,8 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     pose(S, "vanish", 0.62, dirTo(S, o), o.el); sigil(S, o.el, true);
     if (m) later(S, 0.06, () => { const side = m.x > H.x ? -1 : 1; warpHero(S, m.x + side * ((m.rad ?? 20) + 24), m.y + 4, 0.06); });
     later(S, 0.16, () => {
-      const p = aim(S);
-      addFx(S, { f: "big-void", x: p.x, y: p.y, w: 220, dur: 0.4, kind: "px" });
+      const p = m ? { x: m.x, y: m.y - 14 } : aim(S);
+      arc(S, "big-void", face(S, p), 220, 0.4);
       later(S, 0.12, () => { bump(S, p, 90, "200,150,255", 1); addFx(S, { f: "rockspike", x: p.x, y: p.y - 10, w: 150, dur: 0.6, kind: "px" }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 160, dur: 0.55, kind: "px" }); lightning(S, [{ x: p.x - 40, y: p.y - 240 }, p], "200,150,255", 4); juice(S, { shake: 16, flash: ["190,140,255", 0.45], punch: 0.1, freeze: 0.25 }); });
     });
     if (m) later(S, 0.5, () => warpHero(S, home.x, home.y, 0.1));
@@ -184,7 +187,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   "u:default": (S, o) => {   // 용기의 일격 — 한 걸음 내딛어 금빛 X 베기
     const d = dirTo(S, o); pose(S, "slash", 0.36, d, o.el); sigil(S, o.el, false);
     warpHero(S, S.hero.x + d.x * 22, S.hero.y + d.y * 22, 0.1);
-    later(S, 0.1, () => { const p = aim(S); addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 120, dur: 0.28, kind: "px" }); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px", flip: d.x < 0 }); sparkle(S, p.x, p.y, "255,236,160", 10, 60); juice(S, { shake: 6, freeze: 0.05 }); });
+    later(S, 0.1, () => { const p = aim(S); addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 120, dur: 0.28, kind: "px" }); arc(S, "big-blade", d, 160, 0.3); sparkle(S, p.x, p.y, "255,236,160", 10, 60); juice(S, { shake: 6, freeze: 0.05 }); });
   },
   "u:obsidian": (S, o) => {   // 흑요 연참 — 가까운 셋 사이를 번갈아 순간이동하며 벤다
     const H = S.hero, home = { x: H.x, y: H.y }, ms = nearest(S, 3);
@@ -217,10 +220,12 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     later(S, 0.62, () => juice(S, { shake: 5 }));
   },
   "u:crimson": (S, o) => {   // 진홍 돌격 — 붉은 몸으로 대상에게 들이받고 크게 터진다
-    const d = dirTo(S, o), m = target(S), H = S.hero;
+    // 조준하면 그 줄의 가장 가까운 몬스터, 아니면 가장 가까운 몬스터 쪽으로 — 달리는 쪽 · 칼 · 베기가 한 쪽을 보게(2026-12-18.
+    //   전엔 조준과 상관없이 가장 가까운 몬스터로 달려, 몸은 뒤를 보고 베기는 조준한 쪽에 떴다)
+    const H = S.hero, m = o.aim ? inLaneMons(S, o.aim, AIM_LEN, AIM_HALF)[0] ?? null : target(S), d = m && !o.aim ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
     pose(S, "dash", 0.34, d, o.el); sigil(S, o.el, true);
     if (m) warpHero(S, m.x - d.x * ((m.rad ?? 20) + 18), m.y - d.y * ((m.rad ?? 20) + 18), 0.16); else warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.16);
-    later(S, 0.16, () => { const p = aim(S); addFx(S, { f: "big-crimson", x: p.x, y: p.y, w: 170, dur: 0.36, kind: "px", flip: d.x < 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 150, dur: 0.5, kind: "px" }); burst(S, p.x, p.y, "255,90,90", 14, 260); juice(S, { shake: 12, flash: ["255,60,90", 0.3], punch: 0.07, freeze: 0.12 }); });
+    later(S, 0.16, () => { const p = m ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 60, y: S.hero.y - 30 + d.y * 60 }; arc(S, "big-crimson", d, 190, 0.36); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 150, dur: 0.5, kind: "px" }); burst(S, p.x, p.y, "255,90,90", 14, 260); juice(S, { shake: 12, flash: ["255,60,90", 0.2], punch: 0.07, freeze: 0.12 }); });
   },
   "u:storm": (S, o) => {   // 뇌우 표창 — 부채꼴로 표창 넷, 꽂힌 자리마다 벼락
     pose(S, "throw", 0.3, dirTo(S, o), o.el); sigil(S, o.el, false);
@@ -231,7 +236,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     const H = S.hero, home = { x: H.x, y: H.y }, m = target(S);
     pose(S, "vanish", 0.56, dirTo(S, o), o.el); sigil(S, o.el, true);
     if (m) later(S, 0.05, () => { const side = m.x > H.x ? 1 : -1; warpHero(S, m.x + side * ((m.rad ?? 20) + 22), m.y - 6, 0.05); });
-    later(S, 0.14, () => { const p = aim(S); addFx(S, { f: "cutx-void", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px" }); lightning(S, [{ x: p.x + 30, y: p.y - 220 }, p], "190,140,255", 3); juice(S, { shake: 10, flash: ["160,110,240", 0.3], freeze: 0.1 }); });
+    later(S, 0.14, () => { const p = m ? { x: m.x, y: m.y - 14 } : aim(S); face(S, p); addFx(S, { f: "cutx-void", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px" }); lightning(S, [{ x: p.x + 30, y: p.y - 220 }, p], "190,140,255", 3); juice(S, { shake: 10, flash: ["160,110,240", 0.3], freeze: 0.1 }); });
     if (m) later(S, 0.44, () => warpHero(S, home.x, home.y, 0.1));
   },
   "u:azure": (S, o) => {   // 청금 수호 — 물 고리가 일행을 감싸며 방패
@@ -268,7 +273,7 @@ export function castFollowUp(S: Sim, skill: string, grade: Grade) {
   if (skill === "galeChain") { pose(S, "spin", 0.3, undefined, "wind"); addFx(S, { f: "circ-leaf", x: S.hero.x, y: S.hero.y - 24, w: 190 * w, dur: 0.36, kind: "px" }); }
   else if (skill === "bloodMoon") { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-crimson", x: p.x, y: p.y, w: 130 * w, dur: 0.28, kind: "px" }); }
   else if (skill === "emberCut") { pose(S, "slash", 0.26, d, "fire"); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 130 * w, dur: 0.26, kind: "px", flip: d.x >= 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 90 * w, dur: 0.4, kind: "px" }); }
-  else { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 120 * w, dur: 0.26, kind: "px" }); addFx(S, { f: "big-blade", x: p.x, y: p.y, w: 140 * w, dur: 0.3, kind: "px", flip: d.x >= 0 }); }
+  else { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 120 * w, dur: 0.26, kind: "px" }); arc(S, "big-blade", d, 160 * w, 0.3); }
   juice(S, big ? { shake: 8, punch: 0.06, freeze: 0.07 } : { shake: 5, freeze: 0.03 });
   if (big) perfectPop(S, heroAt(S, -40));
 }

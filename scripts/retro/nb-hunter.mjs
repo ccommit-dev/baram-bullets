@@ -164,7 +164,9 @@ meta.fxa = {
 };
 // 나노바나나 3 효과 띠(2026-12-17 손맛 리뷰) — 시안이 처음부터 4칸이라 칸을 만들지 않고 그대로 옮긴다.
 //   vendor fx2/sheet-*.webp(원본 시트) → scripts/retro/nb-fx2.mjs 가 칸을 잘라 fx2/<이름>.png 띠로 둔다. 쓰는 곳은 titans/topdown(sim · TopdownField)
-for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash", "step-dust", "smoke-poof"]) {
+//   2026-12-18 베기 · 돌진 효과(sheet-slash) — 원소 색을 입힌 옛 도트 이름(big · cutx · cut · circ · flam)을 덮는다
+const SLASH_FX = ["big-blade", "big-crimson", "big-void", "cutx-blade", "cutx-void", "cutx-light", "cutx-crimson", "cut-blade", "cut-fire", "cut-ice", "cut-void", "cut-leaf", "circ", "circ-ice", "circ-leaf", "circ-crimson", "flam"];
+for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash", "step-dust", "smoke-poof", ...SLASH_FX]) {
   const m = await sharp(`${SRC}/fx2/${id}.png`).metadata();
   fs.copyFileSync(`${SRC}/fx2/${id}.png`, `${OUT}/fx/${id}.png`);
   meta.fxa[id] = { file: `topdown/hunter/fx/${id}.png`, cw: m.width / 4, ch: m.height, n: 4 };
