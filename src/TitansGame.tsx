@@ -61,7 +61,7 @@ import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
 import { GachaFx } from "./ui/GachaFx";
 import { BOSS_ATTACK_GAP_MS, BOSS_HIT_MIN_FRAC, BOSS_TELE_HIT_MUL, MOB_ATTACK_GAP_MS, bossHitFraction, bossPace, partyMaxHpLabel } from "./titans/bossPressure";
 import { AllyArt, MonsterArt, PetArt, allyIdleCell, formationCells, monsterAssetFor, monsterVisibleMargin } from "./titans/SpriteArt";
-import { AllyIcon, TierStars } from "./titans/AllyIcon";
+import { AllyIcon, TierStars, allyPortraitPath } from "./titans/AllyIcon";
 import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
@@ -184,7 +184,7 @@ import { WalletBar, formatWallet } from "./ui/WalletBar";
 import { bestiaryThumb, huntMonsterVariant, monsterArtKey } from "./titans/bestiary";
 import { BEAT_SHOP_ITEMS, beatItemIcon, equipBeatItem, equippedBeatItem, grantBeatItem, ownsBeatItem, type BeatShopItem } from "./beat/shop";
 import { CURRENCY_LABEL, closestGoal, purchaseAdvice, shortfallLabel, topAffordable, type AdviceAction, type PurchaseAdvice } from "./economy/purchaseAdvice";
-import { SkillIcon } from "./ui/SkillIcon";
+import { SkillIcon, skillIconUrl } from "./ui/SkillIcon";
 import { LockIcon } from "./ui/LockIcon";
 import { ElementGlyph } from "./ui/ElementGlyph";
 import { formatPower, formatPowerChange, formatPowerPair, unifiedPower } from "./ui/powerFormat";
@@ -4503,7 +4503,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const nextSkill = SKILLS.find((sk) => !save.skillInventory.learned.includes(sk.id));
     const ceiling = stageCeilingFor(character.pioneeredArea);
     const areaName = nextAreaName(character.pioneeredArea);
-    const goals: { id: string; label: string; value: string; ratio: number; done: boolean; onClick: () => void; lock?: LadderId }[] = [];
+    const goals: { id: string; label: string; value: string; ratio: number; done: boolean; onClick: () => void; lock?: LadderId; art?: string }[] = [];
     if (nextAlly) {
       const reachable = save.gold >= heroUpgradeCost(nextAlly, 0);
       goals.push({
@@ -4514,6 +4514,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         done: reachable,
         onClick: () => setTab("heroes"),
         lock: "allies",
+        art: allyPortraitPath(nextAlly.id) ?? undefined,
       });
     }
     if (nextSkill) {
@@ -4526,6 +4527,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         done: ok,
         onClick: () => setTab("skills"),
         lock: "skills",
+        art: `__skill:${nextSkill.id}`,
       });
     }
     if (areaName) {
@@ -4580,11 +4582,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const nextLine = (() => {
     const open = nextGoals.filter((g) => !dismissedAlerts.includes(`goal:${g.id}:${g.value}`) && (!g.lock || ladderOpen(g.lock, huntBest)));
     const now = open.find((g) => g.done);
-    if (now) return { small: now.label, text: now.value, cls: `battle-alert goal done goal-${now.id}`, run: () => { dismiss(`goal:${now.id}:${now.value}`); now.onClick(); } };
+    if (now) return { art: now.art, small: now.label, text: now.value, cls: `battle-alert goal done goal-${now.id}`, run: () => { dismiss(`goal:${now.id}:${now.value}`); now.onClick(); } };
     const step = nextLadder(huntBest);
-    if (step) return { small: "다음 열림", text: `STAGE ${step.stage} · ${step.name} — ${step.gives}`, cls: "battle-alert goal ladder-goal", run: () => flash(ladderLockHint(step.id), 2600) };
+    if (step) return { art: undefined as string | undefined, small: "다음 열림", text: `STAGE ${step.stage} · ${step.name} — ${step.gives}`, cls: "battle-alert goal ladder-goal", run: () => flash(ladderLockHint(step.id), 2600) };
     const g = open[0];
-    return g ? { small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
+    return g ? { art: g.art, small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
   })();
   const runAdvice = (a: AdviceAction) => {
     setAdviceOpen(false);
@@ -5283,9 +5285,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <button type="button" className="hud-best-upgrade" data-best-upgrade disabled={!bestUpgrade} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); doBestUpgrade(); }}
             title={bestUpgrade ? `${bestUpgrade.name} +1 · ${formatGold(bestUpgrade.cost)} 골드` : "골드가 모이면 켜집니다"}>
             {/* 2026-12-09 자체평가 — "+10.8%" 는 매번 기준이 바뀌어 늘었는지 줄었는지 몰랐다. 무엇이 몇 레벨로 · 실제 값 전 → 후 · 값 */}
-            <b><i className="bu-icon" aria-hidden="true" />▲ {bestUpgrade ? `${bestUpgrade.name} Lv.${bestUpgrade.level + 1}` : "강화"}</b>
+            <b>{bestUpgrade ? <img className="bu-icon bu-art" src={assetUrl(bestUpgrade.kind === "ally" && bestUpgrade.id ? allyPortraitPath(bestUpgrade.id) ?? weaponBadgePath(weaponKind, forgedWeaponLevel) : weaponBadgePath(weaponKind, forgedWeaponLevel))} alt="" aria-hidden="true" /> : <i className="bu-icon" aria-hidden="true" />}▲ {bestUpgrade ? `${bestUpgrade.name} Lv.${bestUpgrade.level + 1}` : "강화"}</b>
             {bestUpgrade && <small className="bu-stat">{bestUpgrade.stat}</small>}
-            <small>{bestUpgrade ? `${formatGold(bestUpgrade.cost)} 골드` : "골드 모으는 중"}</small>
+            <small>{bestUpgrade ? <><img className="bu-coin" src={assetUrl("ui/attendance/gold.png")} alt="" aria-hidden="true" />{formatGold(bestUpgrade.cost)} 골드</> : "골드 모으는 중"}</small>
           </button>
         )}
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
@@ -5402,7 +5404,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {/* 다음 목표 한 줄 — 알림 줄 자리에 하나만 */}
         <div className="battle-alert-stack" onPointerDown={(event) => event.stopPropagation()}>
           {nextLine && !specialFight && (
-            <button type="button" className={nextLine.cls} onClick={nextLine.run}>
+            <button type="button" className={`${nextLine.cls}${nextLine.art ? " has-art" : ""}`} onClick={nextLine.run}>
+              {/* 2026-12-18 "추천하는거에 아이템 리소스를 보여서" — 부를 동료 초상 · 배울 스킬 그림 */}
+              {nextLine.art && <img className="goal-art" src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" />}
               <small>{nextLine.small}</small><b>{nextLine.text}</b><i>›</i>
             </button>
           )}

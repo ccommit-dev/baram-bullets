@@ -360,8 +360,9 @@ function drawStageBackground(ctx: CanvasRenderingContext2D, world: GameWorld): v
     // 옛 세로 그림은 어둡게 눌렀다 — 납작한 가로 띠는 밝은 그대로, 위쪽만 살짝 눌러 HUD 가 읽히게
     const dim = ctx.createLinearGradient(0, 0, 0, floorY);
     // 2026-11-23 (리소스 피드백 ①): 굵은 선 · 밝은 성문 그림이 적과 시선을 다퉜다 → 가로 띠도 한 단 더 눌러 적 · 화살이 앞으로 나오게(위 .26 · 아래 .12). 캔버스 filter 는 폰에서 비싸 그러데이션으로만
-    dim.addColorStop(0, wide ? "rgba(8, 14, 28, 0.26)" : "rgba(8, 14, 28, 0.48)");
-    dim.addColorStop(1, wide ? "rgba(8, 14, 28, 0.12)" : "rgba(8, 14, 28, 0.48)");
+    // 2026-12-18: 초원 수비전 성문 그림을 해 질 녘 초원 원화(나노바나나 3)로 바꿨다 — 그림이 이미 어두워 세로 그림 누름을 .48 → .30 으로
+    dim.addColorStop(0, wide ? "rgba(8, 14, 28, 0.26)" : "rgba(8, 14, 28, 0.30)");
+    dim.addColorStop(1, wide ? "rgba(8, 14, 28, 0.12)" : "rgba(8, 14, 28, 0.30)");
     ctx.fillStyle = dim;
     ctx.fillRect(0, 0, width, floorY);
     ctx.restore();

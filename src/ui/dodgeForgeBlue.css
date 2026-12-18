@@ -29,11 +29,19 @@
 }
 .exp-menu-content .pioneer-row.stage-boss .pioneer-face, .exp-menu-content .pioneer-row.stage-midboss .pioneer-face { background: radial-gradient(circle at 50% 40%, #fff3c4, #ffc94d); }
 .exp-menu-content .pioneer-row.far .pioneer-face { filter: grayscale(.5) opacity(.75); }
-.exp-menu-content .day-event-row, .exp-menu-content .sweep-row { background: #fff !important; color: var(--df-ink) !important; border-color: var(--df-ink) !important; }
-.exp-menu-content .day-event-row b, .exp-menu-content .sweep-row b { color: var(--df-ink) !important; }
-.exp-menu-content .day-event-choices > button { background: var(--df-sky) !important; color: var(--df-ink) !important; border-color: var(--df-ink) !important; }
+/* 2026-12-18 (사용자: "초원수비전 맵 UI 화풍 안맞는거 모두 수정") — 위 칸 목록은 스킨에서 크림 판 · 금 테 · 진갈색 번호가 됐는데 아래 두 판만 흰 판 남색으로 남았다.
+ *  같은 크림 · 진갈색으로 맞추고, 칸 줄을 낮춰 · 시작 단추를 판 아래에 붙여(스크롤 없이 보이게) 둔다 */
+:root { --df-cream: #f4ebd6; --df-cream2: #fbf5e6; --df-brown: #3b2415; --df-gold: #e0ba66; }
+.exp-menu-content .day-event-row, .exp-menu-content .sweep-row { background: var(--df-cream) !important; color: var(--df-brown) !important; border-color: var(--df-gold) !important; }
+.exp-menu-content .day-event-row b, .exp-menu-content .sweep-row b { color: var(--df-brown) !important; }
+.exp-menu-content .day-event-choices > button { background: var(--df-cream2) !important; color: var(--df-brown) !important; border-color: var(--df-brown) !important; }
 .exp-menu-content .day-event-choices > button.on { background: linear-gradient(180deg, #ffe066, #f5b400) !important; }
-.exp-menu-content .day-event-choices > button :is(b, small) { color: var(--df-ink) !important; }
+.exp-menu-content .day-event-choices > button :is(b, small) { color: var(--df-brown) !important; }
+.exp-menu-content .sweep-buttons button:disabled { background: #e8dcc0 !important; color: #8a7056 !important; }
+.exp-menu-content .route-map.route-list .route-row .pioneer-row { min-height: 31px !important; padding-top: 2px !important; padding-bottom: 2px !important; }
+.exp-menu-content .route-list .pioneer-row .pioneer-face { width: 24px; height: 24px; flex-basis: 24px; }
+.exp-menu-content .route-list .route-row { margin-bottom: 0; }
+.game-overlay .overlay-content.exp-menu-content > .cta:not(.cta-tower):not(.cta-ghost) { position: sticky; bottom: 6px; z-index: 5; box-shadow: 0 4px 0 var(--df-ink), 0 -8px 18px rgba(8, 16, 40, .6) !important; }
 .exp-menu-content .cta { border-color: var(--df-ink) !important; }
 .game-root .sound-toggle, .game-root .exit-toggle { background: var(--df-ink) !important; color: #fff !important; border-color: #4a6db0 !important; }
 
