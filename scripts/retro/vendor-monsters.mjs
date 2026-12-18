@@ -79,8 +79,8 @@ const own = (name) => ({ t: "own", name });
 export const OWN = {
   slime: own("새싹 슬라임"), "sf-cyclops": own("가시꼬리 토끼"), goblin: own("등불 고블린"), "sf-plant": own("수정 딱정벌레"), "sf-bat": own("큰귀 박쥐"),
   "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("고글 두더지"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("촛불 유령"), "void-imp": own("외눈 박쥐구슬"),
-  "moss-golem-clean": own("호박 기사"), "goblin-warlord": own("산호 게 기사"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
-  minotaur: own("황금도끼 미노타우로스"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("그림자 마녀"), "bone-dragon": own("해골 용"),
+  "moss-golem-clean": own("돌무지 수호령"), "goblin-warlord": own("철갑 야크 대장"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
+  minotaur: own("사슴돌 거인"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("검은 무당"), "bone-dragon": own("해골 용"),
   // 6판(2026-12-14, 사용자: "초원전사키우기 관점에서 어색한거 모두 재생성"): 1 · 2 지역의 18px 받은 도트(버섯 · 물방울 · 늑대) 다섯과 3 지역 돌 꼬마를 초원 짐승으로.
   //   원본 = 나노바나나 2 한 장(vendor/nanobanana/creatures-steppe-1.webp, 위 원화 넷을 참조로 같은 그림결), 칸 = own-derive.mjs, 팩 = own-rebake.mjs + topdown-sprites.mjs
   "sf-mushy": own("초원 마멋"), "goblin-shaman": own("풀뭉치 정령"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),

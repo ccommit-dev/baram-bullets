@@ -786,13 +786,13 @@
   },
   "moss-golem-clean": {
    "file": "topdown/m-moss-golem-clean.png",
-   "cw": 112,
-   "ch": 77,
+   "cw": 114,
+   "ch": 109,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-moss-golem-clean-atk.png",
-   "acw": 178,
-   "ach": 122
+   "acw": 182,
+   "ach": 173
   },
   "thorn-boar-king": {
    "file": "topdown/m-thorn-boar-king.png",
@@ -806,13 +806,13 @@
   },
   "goblin-warlord": {
    "file": "topdown/m-goblin-warlord.png",
-   "cw": 111,
-   "ch": 76,
+   "cw": 119,
+   "ch": 97,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-goblin-warlord-atk.png",
-   "acw": 177,
-   "ach": 120
+   "acw": 189,
+   "ach": 154
   },
   "moon-wolf-king-clean": {
    "file": "topdown/m-moon-wolf-king-clean.png",
@@ -866,13 +866,13 @@
   },
   "minotaur": {
    "file": "topdown/m-minotaur.png",
-   "cw": 105,
-   "ch": 77,
+   "cw": 107,
+   "ch": 109,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-minotaur-atk.png",
-   "acw": 167,
-   "ach": 122
+   "acw": 171,
+   "ach": 173
   },
   "flame-wyvern-clean": {
    "file": "topdown/m-flame-wyvern-clean.png",
@@ -913,13 +913,13 @@
   },
   "void-lich": {
    "file": "topdown/m-void-lich.png",
-   "cw": 107,
-   "ch": 77,
+   "cw": 97,
+   "ch": 109,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-void-lich-atk.png",
-   "acw": 171,
-   "ach": 122
+   "acw": 155,
+   "ach": 173
   },
   "bone-dragon": {
    "file": "topdown/m-bone-dragon.png",
