@@ -97,7 +97,8 @@ import {
 } from "./progression/idle";
 import { SKILL_LABEL } from "./beat/rpg";
 import { IdleReturnModal } from "./IdleReturnModal";
-import { huntBlocked } from "./titans/huntPause";
+import { huntBlocked, whenScreenFree } from "./titans/huntPause";
+import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
 import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
@@ -649,6 +650,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     /** 희귀 드랍 (2026-10-29) — 정산 화면을 열 때 정해 보여 주고, 받을 때 남은 조각(relicSpare) · 스킬 카드(copies)로 들어간다 */
     drops: { relics: RelicId[]; skills: TitanSkillId[] };
   } | null>(null);
+  /** 귀환 정산을 띄울 차례를 기다리는 중이면 취소 함수(titans/huntPause whenScreenFree) */
+  const idleGateRef = useRef<(() => void) | null>(null);
+  /** 사냥터 오른쪽 아이콘 줄을 접었나(위에서 보기 · 세로) — 저장해 다음에도 */
+  const [railFolded, setRailFolded] = useState(() => { try { return localStorage.getItem("hunt-rail-folded") === "1"; } catch { return false; } });
+  useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
   const [battlePhase, setBattlePhase] = useState<BattlePhase>("combat");
@@ -1400,7 +1406,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const force = import.meta.env.DEV ? (window as unknown as { __idleRareForce?: { relicShards: number; skillCards: number } }).__idleRareForce : undefined;
         const rare = force ?? rollIdleRareDrops(result.seconds);
         trackEvent("idle_offer", { duration: Math.round(result.seconds) });
-        setIdleReport({
+        const report = {
           result,
           stage,
           bottleneck: idleBottleneck(progress, result, resumeStage, progress.pioneeredArea, loaded.skillInventory.equipped),
@@ -1408,7 +1414,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             relics: drawRelicShards(relicMerged(progress.relics, progress.relicSpare), rare.relicShards, Math.random, "gold").got,
             skills: drawSkillCopies(loaded.skillInventory, rare.skillCards, "gold").got,
           },
-        });
+        };
+        // 전투 화면을 먼저 보이고, 다른 창(출석 …)과 겹치지 않게 차례로 연다(titans/huntPause, 2026-12-18 리뷰)
+        idleGateRef.current?.();
+        idleGateRef.current = whenScreenFree(() => setIdleReport(report));
       }
 
       spawn(resumeStage, 1, false);
@@ -1706,13 +1715,51 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, [formationReady, topView]);
   // 한 번뿐인 안내(hold)는 떠 있는 동안 흔한 안내(황금 몬스터 등)가 덮지 못한다 — 번개 환급 안내가 1초 만에 지워졌다(2026-10-28)
   const toastHoldUntil = useRef(0);
-  const flash = (msg: string, ms = 1400, hold = false) => {
+  const showToast = (msg: string, ms: number, hold: boolean) => {
     if (!hold && Date.now() < toastHoldUntil.current) return;
     if (hold) toastHoldUntil.current = Date.now() + ms;
     setToast(msg);
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(""), ms);
   };
+  // 전면 창(aria-modal)이 떠 있는 동안 온 안내는 줄에 두었다가 창이 닫힌 뒤 하나씩 띄운다 — 창과 안내가 같이 떠 시선이 갈렸다(2026-12-18 리뷰).
+  // 패널(장비 · 캐릭터)은 창이 아니라 거기서 누른 결과 안내는 바로 뜬다
+  const toastQueue = useRef<{ msg: string; ms: number; hold: boolean }[]>([]);
+  const toastDrain = useRef(0);
+  const modalUp = () => [...document.querySelectorAll('[aria-modal="true"]')].some((e) => e.getClientRects().length > 0);
+  const drainToasts = () => {
+    toastDrain.current = 0;
+    const q = toastQueue.current;
+    if (!q.length) return;
+    if (modalUp()) { toastDrain.current = window.setTimeout(drainToasts, 400); return; }
+    const n = q.shift()!;
+    showToast(n.msg, n.ms, n.hold);
+    if (q.length) toastDrain.current = window.setTimeout(drainToasts, n.ms + 150);
+  };
+  const flash = (msg: string, ms = 1400, hold = false) => {
+    if (modalUp()) {
+      const q = toastQueue.current;
+      if (!q.some((x) => x.msg === msg)) q.push({ msg, ms, hold });
+      if (q.length > 3) q.shift();
+      if (!toastDrain.current) toastDrain.current = window.setTimeout(drainToasts, 400);
+      return;
+    }
+    showToast(msg, ms, hold);
+  };
+  useEffect(() => () => window.clearTimeout(toastDrain.current), []);
+  // 사냥터 알림은 동시에 둘까지(ui/attentionBudget) — 위에서 보기 사냥터에서만
+  useAttentionBudget(topView && ready);
+  // 안내 한 칸의 자리 — 상단 바(체력 · STAGE 줄) 바로 아래. CSS(ui/focusPass.css)의 --hud-slot-top 이 이 값을 쓴다
+  useEffect(() => {
+    const place = () => {
+      const r = document.querySelector(".titans-field .titans-hp")?.getBoundingClientRect();
+      if (r && r.height > 0) document.documentElement.style.setProperty("--hud-slot-top", `${Math.round(r.bottom + 6)}px`);
+    };
+    place();
+    const t = window.setInterval(place, 1500);
+    window.addEventListener("resize", place);
+    return () => { window.clearInterval(t); window.removeEventListener("resize", place); };
+  }, []);
   // 강화가 사냥터에 반영됐다고 알린다 (2026-11-17, 사용자: "아이템이 업그레이드 될 때마다 성능이 게임에 반영") — 대장간은 다른 화면이라
   // 돌아오면 이 화면이 새로 그려진다. 지난번 본 무기 눈금 · 견갑 단계보다 오르면 오른 수치를 한 번 띄우고 주인공을 반짝인다.
   // 검 단계는 돌아온 뒤 조금 늦게 들어오기도 해서(App 의 옛 저장 이전) 값이 바뀔 때마다 다시 본다
@@ -2495,12 +2542,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // Player/ally auto attacks + boss timer. Damage lands with each visible attack.
   useEffect(() => {
     if (!ready) return;
-    let last = performance.now();
+    let last = performance.now(), pausedAt = 0;
     const id = window.setInterval(() => {
       const now = performance.now();
-      // 전면 창(귀환 정산 · 진행법 · 출석 …)이 떠 있으면 이 틱을 통째로 쉰다 — 자동 공격 · 스킬 · 보스 시간 · 쿨 · 퀘스트 골드 모두(titans/huntPause).
+      // 전면 창(귀환 정산 · 진행법 · 출석 …)이나 패널이 떠 있으면 이 틱을 통째로 쉰다 — 자동 공격 · 스킬 · 보스 시간 · 쿨 · 퀘스트 골드 모두(titans/huntPause).
       // last 를 지금으로 당겨 창을 닫은 첫 틱에 밀린 시간이 한꺼번에 흐르지 않게 한다
-      if (huntBlocked()) { last = now; return; }
+      if (huntBlocked()) { if (!pausedAt) pausedAt = now; last = now; return; }
+      // 워밍업(골드 ×2 5분)은 벽시계라 창 뒤에서도 줄었다 — 멈춘 만큼 뒤로 민다(2026-12-18 리뷰)
+      if (pausedAt) {
+        const ms = now - pausedAt;
+        pausedAt = 0;
+        if (ms >= 1000 && characterRef.current.warmupUntil > Date.now() - ms) void updateCharacterProgress(userHash, (c) => (c.warmupUntil > Date.now() - ms ? { ...c, warmupUntil: c.warmupUntil + ms } : c)).then(setCharacter);
+      }
       // 배속(QoL)은 공격·보스 타이머·쿨타임에 대칭 적용 — 보스 1초당 DPS가
       // 변하지 않아 벽 판정이 그대로다. 빨라지는 건 체감 진행 속도뿐이다.
       const dt = Math.min(0.25, (now - last) / 1000) * saveRef.current.battleSpeed;
@@ -4917,7 +4970,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   );
 
   return (
-    <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""}`} style={pad}>
+    <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""} ${railFolded ? "rail-folded" : ""}`} style={pad}>
       {walletSheet && (() => {
         const sum = (o: Partial<Record<string, number>> | undefined) => Object.values(o ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
         const rows: { name: string; amount: number; gets: string; uses: string }[] = [
@@ -5491,7 +5544,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
 
       {/* 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: 성장 탭 아이콘이 겹친다 → 던전 화면 우측 중간 위 아이콘으로) — 위에서 보는 사냥터에서만 세로 아이콘 줄(ui/huntRail.css), 옆 보기 · 가로는 예전 탭 줄 */}
-      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop)")) revealGrowthPanel(); }}>
+      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
+        {/* 접기 (2026-12-18 리뷰: 오른쪽 세로 단추들이 전투 영역 안쪽을 늘 차지한다) — 접으면 이 단추만 남고, 숨은 칸에 알림이 있으면 빨간 점 */}
+        {topView && <button type="button" className="rail-fold" aria-expanded={!railFolded} aria-label={railFolded ? "아이콘 줄 펴기" : "아이콘 줄 접기"} onClick={() => setRailFolded((f) => { try { localStorage.setItem("hunt-rail-folded", f ? "0" : "1"); } catch { /* 이번 실행만 */ } return !f; })}>{railFolded ? "‹" : "›"}</button>}
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
         {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><RailIcon k="hub" /><span className="gt-label">캠프</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
@@ -5569,7 +5624,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 관리 페이지(동료·뽑기·상점)는 전장을 가리는 전체 페이지가 아니라 하단 바 위로 올라오는 시트다 (사용자 지시: 하단 UI) */}
       {MANAGEMENT_PAGE_COPY[tab] && <div className={`hub-sheet-backdrop ${sheetClosing ? "closing" : ""}`} onClick={closeSheet} aria-hidden="true" />}
       {/* 장비 성장·스킬은 전장 아래 인라인, 관리 페이지(동료·뽑기·상점)는 같은 섹션을 시트로 띄운다 */}
-      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
+      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView) ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
         {MANAGEMENT_PAGE_COPY[tab] && <button type="button" className="hub-sheet-handle" onClick={closeSheet} aria-label="닫기 · 아래로 밀어도 닫힌다" onPointerDown={(e) => { sheetDragY.current = e.clientY; }} onPointerMove={(e) => { if (sheetDragY.current !== null && e.clientY - sheetDragY.current > 36) { sheetDragY.current = null; closeSheet(); } }} onPointerUp={() => { sheetDragY.current = null; }}><i /></button>}
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
@@ -7407,9 +7462,12 @@ function GoldDelta({ value }: { value: number }) {
       timer.current = 0;
       const n = Math.round(acc.current);
       acc.current = 0;
-      // 지갑 줄은 overflow hidden — 금화 칸 바로 아래에 body 로 띄운다(숫자를 가리지 않게)
+      // 사냥터에선 상단 바(체력 · STAGE 줄) 바로 아래 가운데 한 칸에 — 금화 칸 아래에 띄우면 STAGE 글자를 가렸다(2026-12-18 리뷰).
+      // 사냥터 줄이 안 보이면 예전처럼 금화 칸 바로 아래(지갑 줄은 overflow hidden 이라 body 로 띄운다)
+      const hp = document.querySelector(".titans-field .titans-hp")?.getBoundingClientRect();
       const r = anchor.current?.parentElement?.getBoundingClientRect();
-      if (n !== 0 && r) setPop({ n, key: Date.now(), x: r.left + r.width / 2, y: r.bottom + 4 });
+      if (n !== 0 && hp && hp.height > 0) setPop({ n, key: Date.now(), x: hp.left + hp.width / 2, y: hp.bottom + 6 });
+      else if (n !== 0 && r) setPop({ n, key: Date.now(), x: r.left + r.width / 2, y: r.bottom + 4 });
     }, 600);
   }, [value]);
   useEffect(() => () => window.clearTimeout(timer.current), []);

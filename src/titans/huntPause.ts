@@ -1,11 +1,38 @@
 /**
- * 사냥터가 기다려야 하나 — 화면 위에 전면 창(role="dialog" aria-modal="true")이 떠 있다.
+ * 사냥터가 기다려야 하나 — 화면 위에 전면 창(role="dialog" aria-modal="true")이나 전장을 덮는 패널([data-hunt-pause])이 떠 있다.
  * 2026-12-17 리뷰: 귀환 정산 · 진행법 같은 창 뒤에서 전투 · 보스 시간 · 퀘스트 골드가 계속 돌아 창을 닫으면 층이 2~6칸 지나 있었다.
+ * 2026-12-18 리뷰: 장비 · 캐릭터 같은 패널(화면 82%)을 열고 12초 읽는 동안에도 STAGE 4/10 → 6/10 으로 흘렀다 — 패널도 같이 멈춘다.
  * 창마다 상태를 TitansGame 으로 끌어오지 않고 화면에 보이는 창으로 판단한다 — App 쪽 창(출석 · 이벤트 · 성벽 안내)도 같이 잡힌다.
  * 전장 위 작은 카드(순간 제안 .moment-offer)는 aria-modal 이 없어 멈추지 않는다
  */
 export function huntBlocked(): boolean {
   if (typeof document === "undefined") return false;
-  for (const el of document.querySelectorAll('[aria-modal="true"]')) if (el.getClientRects().length > 0) return true;
+  // 패널 틀(.hub-inline)은 display: contents 라 제 상자가 없다 — 그땐 자식 상자로 본다
+  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause]')) if (el.getClientRects().length > 0 || [...el.children].some((c) => c.getClientRects().length > 0)) return true;
   return false;
+}
+
+/**
+ * 들어올 때 뜨는 창(귀환 정산 · 출석 …)을 한 번에 하나씩 — 2026-12-18 리뷰: 들어오자마자 출석(화면 78%)과 귀환 정산이 겹쳐 떠
+ * 전투를 보기 전에 창 둘을 치워야 했다.
+ * 처음 firstDelayMs 동안은 전투 화면을 먼저 보이고, 그 뒤엔 다른 창이 없는 상태가 0.6초 이어질 때 연다.
+ * 먼저 부른 쪽이 먼저 열린다(같은 순간이면 등록 순서). 돌려준 함수로 취소한다
+ */
+const queue: { at: number; open: () => void }[] = [];
+let timer = 0, freeSince = 0;
+function pump(): void {
+  timer = 0;
+  if (!queue.length) return;
+  const now = Date.now();
+  if (huntBlocked()) freeSince = 0;
+  else if (!freeSince) freeSince = now;
+  const head = queue[0];
+  if (now >= head.at && freeSince && now - freeSince >= 600) { queue.shift(); freeSince = 0; head.open(); }
+  if (queue.length) timer = window.setTimeout(pump, 200);
+}
+export function whenScreenFree(open: () => void, firstDelayMs = 1200): () => void {
+  const item = { at: Date.now() + firstDelayMs, open };
+  queue.push(item);
+  if (!timer) timer = window.setTimeout(pump, 200);
+  return () => { const i = queue.indexOf(item); if (i >= 0) queue.splice(i, 1); };
 }

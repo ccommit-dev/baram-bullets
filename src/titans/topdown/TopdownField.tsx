@@ -47,6 +47,7 @@ function drawBridge(g: CanvasRenderingContext2D, b: Bridge) {
 }
 import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WeaponArt, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
+import { huntBlocked } from "../huntPause";
 
 export type TopdownHandle = {
   canAutoAttack(): boolean;
@@ -1027,7 +1028,6 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   {
     const fx0 = Math.round(Hh.x), fy0 = Math.round(Hh.y - 1);
     g.save(); g.fillStyle = "rgba(255,211,77,.16)"; g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(255,211,77,.7)"; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
     g.restore();
   }
   // 구르는 동안(무적) 주인공이 깜빡인다
@@ -1049,6 +1049,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const he = ents.find((e) => e.hero);
     const hidden = he && (S.mons.some((m) => m.dead === null && m.y > Hh.y - 10 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14) || S.allies.some((a) => a.y > Hh.y + 2 && a.y - 64 < Hh.y - 24 && Math.abs(a.x - Hh.x) < 26));
     if (he && hidden) { g.save(); g.globalAlpha = 0.42; he.draw(); g.restore(); }
+  }
+  // 주인공 표시는 몸들 위에(2026-12-18 리뷰: "몬스터 무리에 묻혀 망토 일부만 보이고, 이름표는 몬스터에 붙어 주인공 위치를 오인") —
+  //   발밑 점선 고리를 어두운 테두리와 함께 맨 위에 다시 긋는다("나" 표는 아래, 체력 막대 다음)
+  {
+    const fx0 = Math.round(Hh.x), fy0 = Math.round(Hh.y - 1);
+    g.save();
+    g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2);
+    g.strokeStyle = "rgba(30,18,8,.55)"; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = "rgba(255,211,77,.95)"; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+    g.restore();
   }
   // 집중 호는 몸들 위에 — 앞에 선 무리에 가려지지 않게
   if (rushing(S) || S.focus > 0.01) {
@@ -1107,6 +1117,15 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.fillStyle = "#3a1a16"; g.fillRect(bx, by, bw, bh);
     g.fillStyle = hurtFlash ? "#ffffff" : `hsl(${hue},85%,50%)`; g.fillRect(bx, by, Math.max(hpK > 0 ? 1 : 0, Math.round(bw * hpK)), bh);
     g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(bx, by, Math.round(bw * hpK), 2);
+    g.restore();
+  }
+  // "나" 표(2026-12-18 리뷰: 무리 속에서 주인공 위치를 오인) — 몸 · 효과보다 위, 발밑 고리 바로 아래.
+  //   머리 위는 옆에 붙은 몬스터 이름표(DOM, 캔버스보다 위)와 같은 높이라 가려졌다
+  {
+    const tx = Math.round(Hh.x) - 11, ty = Math.round(Hh.y) + 10;
+    g.save(); g.fillStyle = "#ffd34d"; g.strokeStyle = "#3b2415"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(tx, ty, 22, 14, 4); g.fill(); g.stroke();
+    g.fillStyle = "#3b2415"; g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("나", tx + 11, ty + 7.5);
     g.restore();
   }
   // 피해 숫자
@@ -1368,7 +1387,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   // 그리기 루프 — 화면에 있을 때만
   useEffect(() => {
     const cv = canvasRef.current!;
-    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", fno = 0;
+    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", fno = 0, blockN = 0, blocked = false;
     const io = new IntersectionObserver(([en]) => { shown = en.isIntersecting; });
     io.observe(cv);
     const frame = (now: number) => {
@@ -1376,6 +1395,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const dt = Math.min(0.1, (now - last) / 1000);   // 늦은 프레임도 10fps 까지는 제 시간대로
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
+      // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다
+      if (++blockN % 6 === 0) blocked = huntBlocked();
+      if (blocked) return;
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       step(S, dt);
