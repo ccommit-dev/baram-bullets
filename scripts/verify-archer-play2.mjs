@@ -135,10 +135,11 @@ await seed(baseProgress({ redGems: 100, claimedRewards: ["dodge-tutorial", "welc
 await closeModals();
 for (let i = 0; i < 120 && !(await page.$(".titans-boss-challenge")); i += 1) await sleep(250);
 await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
-for (let i = 0; i < 120 && !pops.some((t) => /깜짝 선물/.test(t)); i += 1) await sleep(250);
+// 2026-12-18 부터 깜짝 선물 카드는 띄우지 않는다(사용자: "불필요한 팝업") — 받음 기록으로 기다린다
+for (let i = 0; i < 120 && !((await prog()).claimedRewards ?? []).includes("surprise-gift"); i += 1) await sleep(250);
 await sleep(600);
 p = await prog();
-ok("첫 대장 처치 → '깜짝 선물 · 붉은 보석 +50' · 받음 기록", pops.some((t) => /깜짝 선물/.test(t) && /(^|\D)50(\D|$)/.test(t)) && p.redGems >= 60 && (p.claimedRewards ?? []).includes("surprise-gift"), `보석 ${p.redGems}`);
+ok("첫 대장 처치 → 깜짝 선물 붉은 보석 +50 · 받음 기록 · 카드 없음", !pops.some((t) => /깜짝 선물/.test(t)) && p.redGems >= 60 && (p.claimedRewards ?? []).includes("surprise-gift"), `보석 ${p.redGems}`);
 
 // ── 7'. 자동 환생 — 마이페이지 스위치 → 사냥터로 돌아오면 조건을 채운 채라 바로 환생 ──
 await seed(baseProgress({ rebirthCount: 1, wallAreas: ["meadow"], titanBestStage: 30, autoRebirth: false, inheritanceCrystals: 0 }), { gold: 500, stage: 3, bestStage: 30, totalKills: 400, heroes: { mia: 40, leon: 40 }, lastActiveAt: now, acorns: { grid: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allyAmmo: { mia: 4 }, best: 4, acc: 0 } });

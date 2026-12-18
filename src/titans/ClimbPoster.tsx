@@ -1,6 +1,7 @@
 /**
  * 균열 계단 전단 (2026-11-11) — 긴급 의뢰 · 승급전 전단과 같은 판(urgent.css). 이번 단 · 대장 · 보상 · 오늘 남은 단.
  */
+import { CloseX } from "../ui/CloseX";
 import { assetUrl } from "../asset";
 import { bestiaryThumb } from "./bestiary";
 import { formatGold } from "./model";
@@ -30,6 +31,7 @@ export function ClimbPoster({
   return (
     <div className="urgent-backdrop" role="presentation" onPointerDown={(event) => event.stopPropagation()} onClick={onClose}>
       <div className="urgent-poster promo-poster climb-poster" role="dialog" aria-modal="true" aria-label="균열 계단" data-climb="poster" onClick={(event) => event.stopPropagation()}>
+        <CloseX onClose={onClose} />
         <small className="urgent-kicker">균열 계단 · 오늘 {clearsToday}/{CLIMB_DAILY_CLEARS}단</small>
         <h2 className="promo-title climb-title">제 {state.floor}단</h2>
         <div className="urgent-portrait"><img src={assetUrl(bestiaryThumb(floorArt))} alt="" /></div>

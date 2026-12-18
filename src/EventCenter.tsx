@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { HERO_ATTACK_IMPACT, heroFrames } from "./titans/spriteAnim";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { combatPower, type CharacterProgress } from "./progression/model";
@@ -385,6 +386,7 @@ export function EventCenter({
   return (
     <div className="exit-modal event-modal" role="dialog" aria-modal="true">
       <div className="exit-card event-card">
+        <CloseX className="screen-x" onClose={onClose} />
         <p className="brand">모험 이벤트</p>
         <h2 className="exit-title">모험가 이벤트</h2>
         <div className="event-tabs">

@@ -121,7 +121,8 @@ if (freshTop.length > 0) {
   await sleep(300);
   ok("소개 화면 닫힘(한 번 누르기 / 모두 넘기기)", await page.evaluate(() => !document.querySelector(".ally-showcase")));
 } else ok("새 영웅 이상이 없으면 소개 화면 없음", await page.evaluate(() => !document.querySelector(".ally-showcase")));
-if (newNames > 0) { await page.waitForSelector(".reward-pop", { timeout: 2000 }).catch(() => null); ok("닫은 뒤 발견 토스트가 차례로 뜬다", await page.evaluate(() => /새 동료 합류/.test(document.querySelector(".reward-pop")?.textContent ?? ""))); }
+// 발견 카드는 2026-12-18 부터 띄우지 않는다(사용자: "불필요한 팝업") — 닫은 뒤에도 뜨지 않는다
+if (newNames > 0) { await sleep(1500); ok("닫은 뒤에도 발견 카드가 뜨지 않는다", await page.evaluate(() => !document.querySelector(".reward-pop.tone-discovery"))); }
 // 편성 게이트: 상한 밖 동료를 강제로 heroes에 넣고 출전 시도 → 거부 토스트
 // 심기와 reload 를 한 evaluate 안에서 · 심은 엠버가 reload 뒤에도 남았는지 확인하고 덮였으면 다시(최대 3번) — 떠 있던 사냥터가 떠나며
 // 옛 저장을 써서 엠버가 사라지면 도감에 엠버 카드가 없어 '(안내 없음)' 으로 가끔 실패했다(2026-10-29)

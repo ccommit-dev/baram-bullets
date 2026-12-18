@@ -3,6 +3,7 @@
  * 누르면 말풍선과 바로 가기 단추가 뜬다. 자리는 배경 그림(높이 120점)의 점 좌표 — 배경이 높이에 맞춰 가운데로 깔리므로 cqh 로 환산한다(ui/villageNpcs.css).
  * 대장전에는 숨는다(제한 시간 중에 잘못 눌러 화면이 넘어가지 않게).
  */
+import { CloseX } from "../ui/CloseX";
 import { useEffect, useState, type CSSProperties } from "react";
 import { skinNpcUrl } from "./skinPack";
 import "./villageNpcs.css";
@@ -47,6 +48,7 @@ export function VillageNpcs({ area, hidden, onGo }: { area: string; hidden: bool
             {!open && <span className="npc-mark" aria-hidden="true">…</span>}
             {open && (
               <div className="npc-bubble" role="dialog" aria-label={n.name}>
+                <CloseX onClose={() => setTalk(null)} />
                 <b>{n.name}</b><p>{n.lines[talk.line]}</p>
                 <button type="button" onClick={() => { setTalk(null); onGo(n.go); }}>{n.label} ›</button>
               </div>

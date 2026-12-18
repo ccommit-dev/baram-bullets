@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { useState } from "react";
 import { copyToClipboard, exportSave, importSave } from "./game/backup";
 
@@ -58,6 +59,7 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
   return (
     <div className="exit-modal backup-modal" role="dialog" aria-modal="true">
       <div className="exit-card backup-card">
+        <CloseX onClose={onClose} />
         <p className="brand">저장 백업</p>
         <h2 className="exit-title">세이브 백업</h2>
         <p className="backup-note">

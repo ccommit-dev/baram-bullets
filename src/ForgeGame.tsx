@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { partEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { GEAR_ENHANCE_MAX, GEAR_PARTS, GEAR_PART_DEF, emptyGearLevels, gearEnhanceCost, gearTierOfEnhance, type GearLevels, type GearPart } from "./equipment/parts";
 import { WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_GRADE_LEVELS, weaponBadgePath, weaponGradeBadge, weaponStatText, type WeaponKind } from "./titans/weapons";
@@ -590,6 +591,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
   return (
     <div className="forge-layer" style={forgeStyle}>
       <header className="forge-header">
+        <CloseX className="screen-x" onClose={() => void returnToHub()} />
         <button type="button" className="forge-back" onClick={() => void returnToHub()}>
           <img className="ui-back-icon" src={assetUrl("ui/content-icons/ui-back.png")} alt="" aria-hidden="true" /> 사냥터
         </button>
@@ -644,6 +646,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                 </div>
                 {pickOpen && (
                   <div className="forge-pick" role="dialog" aria-label="영구 특성 선택">
+                    <CloseX onClose={() => setPickOpen(false)} />
                     {TALENTS.filter((t) => !talents.includes(t.id)).map((t) => (
                       <button key={t.id} type="button" data-talent={t.id} onClick={() => void pickTalent(t.id)}><b>{t.name}</b><small>{t.desc}</small></button>
                     ))}

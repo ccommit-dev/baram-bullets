@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { MOUNT_DEFS, isMountId, mountSeatShift } from "./titans/mounts";
 import { mountAnimStyle } from "./titans/spriteAnim";
 import { heroFrameMs, heroFrames } from "./titans/spriteAnim";
@@ -292,6 +293,7 @@ export function CharacterStatus({
         <button type="button" className="character-back" onClick={onBack}>
           사냥터로
         </button>
+        <CloseX className="screen-x" onClose={onBack} />
       </header>
 
       <section className="character-hero-card">
