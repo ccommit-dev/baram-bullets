@@ -133,16 +133,17 @@ export function SkillPanel({
     <div className="exp-skill-panel">
       <div className="exp-skill-banner compact">
         {/* 배너의 숫자는 실제로 걸리는 효과다 — 한 줄 알약으로 (예전 큰 보라 판) */}
+        {/* 재사용 대기를 줄이는 이로운 값인데 "−0.3%" 로 써 벌칙처럼 읽혔다(2026-12-18 QA 평가) — "단축"으로 쓴다 */}
         <b>수집 보너스</b>
-        <strong>−{summary.bonusPct}%</strong>
-        <small>화살 재사용 · 누적 {summary.totalLevels}레벨</small>
+        <strong>재사용 {summary.bonusPct}% 단축</strong>
+        <small>스킬 누적 {summary.totalLevels}레벨</small>
       </div>
 
       <div className="exp-sub-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "upgrade"}
           className={tab === "upgrade" ? "on" : ""} onClick={() => setTab("upgrade")}>스킬</button>
         <button type="button" role="tab" aria-selected={tab === "chips"}
-          className={tab === "chips" ? "on" : ""} onClick={() => setTab("chips")}>칩 <small>{equippedChips.filter(Boolean).length}/{chipSlots}</small></button>
+          className={tab === "chips" ? "on" : ""} onClick={() => setTab("chips")}>칩 <small>장착 {equippedChips.filter(Boolean).length}/{chipSlots}</small></button>
         <button type="button" role="tab" aria-selected={tab === "supply"}
           className={tab === "supply" ? "on" : ""} onClick={() => setTab("supply")}>
           보급 · 임무
@@ -269,7 +270,7 @@ export function SkillPanel({
       {/* 성문 칩 — 가이드의 영구 성장 2순위. 랜덤에 좌우되지 않는 고정 패시브이고,
           스킬과 **같은 인장**을 쓰므로 "지금 무엇에 먼저 쓸까"라는 선택이 생긴다 (2026-09-28) */}
       <div className="exp-chip-row">
-        <b>수비전 칩 <small>슬롯 {chipSlots}/3</small></b>
+        <b>수비전 칩 <small>열린 칸 {chipSlots}/3 · 장착 {equippedChips.filter(Boolean).length}</small></b>
         <div className="exp-chip-slots">
           {[0, 1, 2].map((i) => {
             const open = i < chipSlots;

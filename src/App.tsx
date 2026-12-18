@@ -1450,7 +1450,7 @@ function App() {
     if (!bootReady) return;
     setBranchNote("");
     setSecretMerchant(null);
-    await unlockAudio();
+    void unlockAudio();   // 소리 준비를 기다리지 않는다 — 소리가 막힌 환경에서 출전이 멈췄다(2026-12-18 QA 평가, game/sound ensureContext)
     dodgeRunIdRef.current = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     trackEvent("arrow_expedition_start", { stage: fromStage + 1, player_power: progress.equippedWeaponLevel });
     perkStageRef.current = -1;
@@ -2176,7 +2176,7 @@ function App() {
               className="sound-toggle"
               onClick={() => void toggleSound()}
               aria-pressed={soundOn}
-              aria-label={soundOn ? "사운드 끄기" : "사운드 켜기"}
+              aria-label="사운드"
             >
               사운드 <SwitchTag on={soundOn} />
             </button>}

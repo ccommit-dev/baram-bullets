@@ -1,7 +1,7 @@
 Product ID,Published State,Purchase Type,Auto Translate,Locale; Title; Description,Auto Fill Prices,Price,Pricing Template ID
 gems_80,published,managed_by_android,false,ko_KR; 붉은 보석 8; 성장 선택권과 외형 구매에 사용,true,1500000000,
 gems_450,published,managed_by_android,false,ko_KR; 붉은 보석 45; 보너스 5개 포함,true,7500000000,
-gems_1200,published,managed_by_android,false,ko_KR; 붉은 보석 120; 보너스 20개 포함,true,15000000000,
+gems_1200,published,managed_by_android,false,ko_KR; 붉은 보석 120; 보너스 40개 포함,true,15000000000,
 adventurer_starter,published,managed_by_android,false,ko_KR; 초급 모험가 세트; 초반 성장 시간을 줄이는 입문 패키지,true,3900000000,
 adventurer_mid,published,managed_by_android,false,ko_KR; 중급 모험가 세트; 스킬과 견갑 성장을 위한 패키지,true,12000000000,
 adventurer_advanced,published,managed_by_android,false,ko_KR; 고급 모험가 세트; 후반 장비와 스킬 성장을 위한 패키지,true,29000000000,

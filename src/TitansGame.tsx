@@ -208,6 +208,7 @@ import "./ui/shop-style.css";   // 2026-11-09 꾸미기 진열 · 특별 탭 —
 import "./ui/mount-show.css";   // 2026-11-09 탈것 진열(달리는 모습 · 종 배경) · 전장 등급 빛
 import "./ui/creatureTiers.css";   // 2026-12-11 탈것 · 펫 등급 특색(새 종 포함) — 도트 입자 · 외곽 빛
 import "./ui/petPanel.css";   // 2026-12-18 펫 시트 · 아이콘 줄 펫 단추
+import "./ui/qaFixes.css";   // 2026-12-18 QA 평가 고침의 작은 규칙들
 import "./ui/powerDelta.css";   // 2026-12-07 전투력 A → B 알림
 import "./ui/expeditionTidy.css";   // 2026-12-07 파견 화면 정리 — 맨 뒤
 import "./titans/huntPack.css";   // 2026-12-10 몬스터 무리(함께 나온 몬스터)
@@ -449,7 +450,7 @@ const BOSS_PICK_ON = false;
  *  2026-12-17 리뷰: 보스 실패 뒤 벽 돌파 세트 제안과 "벽 도달" 알림이 닫아도 돌아오면 다시 떴다(useState 라 다시 그릴 때 비었다) */
 const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], alerts: [] };
 
-export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenCodex, onOpenEvents, settingsNode, initialTab }: TitansGameProps) {
+export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, settingsNode, initialTab }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
   const [ready, setReady] = useState(false);
@@ -5046,7 +5047,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const wall = rebirthWallStatus(character, save.stage), gains = rebirthGains(character, save.bestStage);
           // 환생 단추는 의미가 생길 때만(2026-11-13 정리 목표 7) — 벽에 막혀 본 적이 있거나 · 환생해 봤거나 · 사냥터 26층 이상. 초반엔 늘 0/2 였다
           // 2026-12-18 조건 없는 환생 — 이번 판이 보상 층에 닿으면 바로 보인다 · 단추 숫자는 이번 판 층
-          if (!(wall.have > 0 || character.rebirthCount > 0 || huntBest >= 26 || gains.rewarded || qaOpen)) return null;
+          // 환생 입구는 마이페이지 '계승'과 이 머리 단추 둘이다 — QA 빌드에서 늘 보이던 `|| qaOpen` 은 뺐다(2026-12-18 QA 평가: 입구 중복 · 보상 없는데 환생하기)
+          if (!(wall.have > 0 || character.rebirthCount > 0 || huntBest >= 26 || gains.rewarded)) return null;
           return (
             <div ref={rebirthTipRef} className={`header-rebirth ${gains.rewarded ? "ready" : ""} ${rebirthTip ? "open" : ""}`}>
               <button type="button" className="header-rebirth-btn" aria-expanded={rebirthTip} aria-label={`환생 · 이번 판 ${gains.runBest}층`} onClick={() => { setRebirthTip((v) => !v); setRebirthArm(false); }}>
@@ -5060,7 +5062,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p className="gain">{gains.rewarded ? `골드 ${formatGold(gains.startGold)} · 강화석 +${gains.stones} · 결정 +${gains.crystals}` : `${gains.rewardFrom}층부터 보상 — 지금은 받는 것 없음`}</p>
                 <p className="next">1층부터 다시 · 자동 환생 {wall.ruleShort} {wall.have}/{wall.need}</p>
                 <button type="button" className={`header-rebirth-go ${rebirthArm ? "armed" : ""}`} onClick={() => { if (!rebirthArm) { setRebirthArm(true); return; } setRebirthTip(false); setRebirthArm(false); void autoRebirthRef.current(true); }}>
-                  {rebirthArm ? "정말 환생하기 (사냥터 초기화)" : "환생하기"}
+                  {/* 보상이 없는 층에서도 "환생하기" 로 같았다(2026-12-18 QA 평가) — 마이페이지 계승과 같은 말로, 누르면 한 번 더 묻는다 */}
+                  {rebirthArm ? (gains.rewarded ? "정말 환생하기 (사냥터 초기화)" : "보상 없이 1층부터 — 정말 할까요?") : gains.rewarded ? "환생하기" : "1층부터 다시 (보상 없음)"}
                 </button>
               </div>
             </div>
@@ -5567,7 +5570,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </button>}
         {/* 2×2 (2026-10-26, 사용자: "퀘스트를 왼쪽으로 · 4번째 유물") — 장비 성장 · 스킬 / 퀘스트 · 유물 */}
         {/* 퀘스트가 맨 왼쪽 (2026-11-04, 사용자) */}
-        <button type="button" className={`rail-quest${tab === "quest" ? " on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "quest"} onClick={() => { if (topView && ladderOpen("quest", huntBest) && !(growthOpen && tab === "quest") && runQuestAuto()) return; toggleGrowth("quest"); }}>
+        <button type="button" className={`rail-quest${tab === "quest" ? " on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "quest"} onClick={() => toggleGrowth("quest")}>
           <RailIcon k="quest" /><span className="gt-label">퀘스트</span>{(QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) || (questBonusLeftMs(save.quests, Date.now()) === 0 && questBonusAmount(save.quests, goldDeflator(save.stage)) > 0)) && <i className="tab-dot" aria-label="올릴 수 있는 퀘스트" />}
         </button>
         {/* 유물 (2026-10-26, 사용자: "4번째에는 유물 추가") — 마이페이지에만 있던 유물 판을 성장 서랍으로 · 뽑기는 상점 */}
@@ -5675,10 +5678,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {!MANAGEMENT_PAGE_COPY[tab] && growthOpen && <CloseX className="growth-x" onClose={() => setGrowthOpen(false)} />}
         {/* 구매 추천 줄은 뺐다(2026-12-18 사용자: "상점에 구매추천 삭제") */}
         {tab === "relic" && (
-          <RelicTabPanel relics={character.relics} spare={character.relicSpare} onUpgrade={(id) => void upgradeRelics(id)} onUpgradeAll={() => void upgradeRelics("all")} chance={perm.relicChance} onCodex={() => onOpenCodex?.("relic")} onShop={() => { setPremiumCategory("relic"); setTab("premium"); }} />
+          <RelicTabPanel relics={character.relics} spare={character.relicSpare} onUpgrade={(id) => void upgradeRelics(id)} onUpgradeAll={() => void upgradeRelics("all")} chance={perm.relicChance} onShop={() => { setPremiumCategory("relic"); setTab("premium"); }} />
         )}
         {tab === "quest" && (
           <QuestPanel
+            onAuto={() => { if (!runQuestAuto()) flash("지금은 받을 보너스도, 골드로 올릴 단계도 없어요"); }}
             key={questDone?.key ?? 0}
             state={save.quests}
             gold={save.gold}

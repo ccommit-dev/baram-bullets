@@ -635,14 +635,14 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
               <section className="forge-mastery" data-mastery-rank={m.rank} data-mastery-points={m.points}>
                 <div className="forge-mastery-head">
                   <b>장인 {m.rank + 1}등급</b>
-                  <small>{m.points}점 · 다음 {m.next.kind === "gold" ? "은화" : m.next.kind === "pick" ? "특성 선택" : "승급"}까지 {m.next.left}점</small>
+                  <small>{m.points}점 · {m.next.kind === "gold" ? "은화 보상" : m.next.kind === "pick" ? "특성 선택" : "승급"}까지 {m.next.left}점 남음</small>
                 </div>
                 <i className="forge-mastery-bar" aria-hidden="true"><b style={{ width: `${m.within * 10}%` }} /><em className="m-gold" /><em className="m-pick" /></i>
                 <div className="forge-mastery-actions">
                   {m.goldPending > 0 && <button type="button" className="mastery-claim-gold" onClick={() => void claimGold()}>은화 +{m.goldPendingAmount.toLocaleString()} 받기</button>}
                   {m.picksPending > 0 && <button type="button" className="mastery-pick" onClick={() => setPickOpen(true)}>영구 특성 고르기 ({m.picksPending})</button>}
                   {talents.length > 0 && <span className="forge-talents">{talents.map((t) => <em key={t} title={TALENT_BY_ID[t].desc}>{TALENT_BY_ID[t].name}</em>)}</span>}
-                  {m.goldPending === 0 && m.picksPending === 0 && talents.length === 0 && <small>북·보호구·수비전 무기 강화 점수를 모으면 은화와 영구 특성</small>}
+                  {m.goldPending === 0 && m.picksPending === 0 && talents.length === 0 && <small>무기 · 보호구를 강화해 점수를 모으면 은화와 영구 특성을 받아요</small>}
                 </div>
                 {pickOpen && (
                   <div className="forge-pick" role="dialog" aria-label="영구 특성 선택">

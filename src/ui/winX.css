@@ -1,6 +1,6 @@
 /* 창마다 오른쪽 위 닫기 X (2026-12-18, 사용자: "아이콘 ui 창마다 우측 상단에 x icon 생성해서 닫기 버튼 명시적으로 모든 창마다 추가") — ui/CloseX.tsx.
    창 상자 오른쪽 위 구석에 붙인다(붙는 상자는 position 을 가진다). 모험 · 상점 시트의 X 와 같은 남색 네모 · 흰 × · 손가락 크기 34px. App.tsx 의 CSS 맨 뒤 */
-.win-x { position: absolute; top: 6px; right: 6px; z-index: 60; width: 34px; height: 34px; min-width: 34px; padding: 0 !important; margin: 0; display: grid; place-items: center;
+.win-x { pointer-events: auto; position: absolute; top: 6px; right: 6px; z-index: 60; width: 34px; height: 34px; min-width: 34px; padding: 0 !important; margin: 0; display: grid; place-items: center;
   border: 2px solid #f3e3b5; border-radius: 6px; background: #1b2338; color: #fff7e0; font: 900 22px/1 system-ui, sans-serif; text-shadow: none;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .win-x > span { display: block; transform: translateY(-1px); pointer-events: none; }
@@ -12,6 +12,8 @@ html.skin-ui-dot #root .win-x { border-style: solid; border-width: 0 !important;
 .win-x.screen-x { position: fixed; top: calc(var(--safe-top, 0px) + 8px); right: calc(var(--safe-right, 0px) + 8px); z-index: 90; }
 /* 그 자리에 있던 머리줄 단추(사냥터로 · 은화)가 X 밑에 깔리지 않게 비운다 */
 .forge-layer .forge-header { padding-right: 50px !important; }
+/* 대장간 — 내리면 탭 줄이 고정 X 밑으로 지나가 X 가 탭을 덮었다(2026-12-18 QA 평가). 머리줄을 위에 붙여 그 밑으로만 지나가게 한다 */
+.forge-layer > .forge-header { position: sticky; top: 0; z-index: 6; background: linear-gradient(180deg, #0d0908 78%, rgba(13, 9, 8, 0)); }
 .character-page .character-header { padding-right: 94px !important; }   /* X + 설정 톱니 두 칸 */
 /* 장비 · 스킬 · 유물 서랍 — 판(.titans-shop)이 fixed 에 스크롤까지 해서, 판 맨 위 줄 오른쪽에 붙여 스크롤해도 남게 한다 */
 .win-x.growth-x { position: sticky; top: 0; margin: 0 0 6px auto; }

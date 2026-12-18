@@ -26,7 +26,7 @@ import {
   computeIdleYield,
   idleCapHours,
 } from "./progression/idle";
-import { HUNTING_AREAS, huntingArea } from "./titans/model";
+import { HUNTING_AREAS, formatGold, huntingArea } from "./titans/model";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
 import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
@@ -312,8 +312,8 @@ export function CharacterStatus({
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
-          <span><b>{progress.sharedCoins.toLocaleString()}</b> 은화</span>
-          <span><b>{loaded ? titans.gold.toLocaleString() : "…"}</b> 골드</span>
+          <span><b>{formatGold(progress.sharedCoins)}</b> 은화</span>
+          <span><b>{loaded ? formatGold(titans.gold) : "…"}</b> 골드</span>
           <span><b>{progress.skillPoints}</b> 스킬 포인트</span>
         </div>
         {/* 방치 수급 — 전에는 허브 전장 위 카드에 있었다. 전투 화면이 아니라 성장 수치를 보는 곳에 둔다 (2026-09-21) */}
@@ -583,7 +583,7 @@ export function CharacterStatus({
             <strong>은화 {progress.sharedCoins.toLocaleString()}</strong>
             <em>재료 {progress.enhancementMaterials} · 최고 점수 {Math.max(highScore, progress.dodgeBestScore).toLocaleString()}</em>
           </span>
-          <span className="status-enter">출전하기 ›</span>
+          <span className="status-enter">모험에서 ›</span>
         </button>
 
         <button type="button" className="status-card status-hunt" onClick={() => onOpenContent("titans")}>

@@ -1,3 +1,4 @@
+import { formatPower } from "./ui/powerFormat";
 import { CloseX } from "./ui/CloseX";
 import { HERO_ATTACK_IMPACT, heroFrames } from "./titans/spriteAnim";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -582,7 +583,7 @@ export function EventCenter({
               실제 유저와의 대전이 아닙니다. 주차마다 고정되는 <b>그림자 상대</b> 3인과 전투력을 겨룹니다.
             </p>
             <p className="shadow-power">
-              내 전투력 <strong>{power.toLocaleString()}</strong> · 주간 보너스 +
+              내 전투력 <strong>{formatPower(power)}</strong> · 주간 보너스 +
               {save.shadowBonus.toFixed(2)}
             </p>
             <div className="shadow-list">
@@ -598,7 +599,7 @@ export function EventCenter({
                       <small>{opponent.title}</small>
                       <b>{opponent.name}</b>
                       <span>
-                        전투력 {opponent.power.toLocaleString()} · 승리 시 +{opponent.bonus.toFixed(2)}
+                        전투력 {formatPower(opponent.power)} · 승리 시 +{opponent.bonus.toFixed(2)}
                       </span>
                       {log && <em className={log.win ? "win" : "lose"}>{log.text}</em>}
                     </div>
