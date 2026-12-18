@@ -2,6 +2,7 @@
  * 긴급 의뢰 화면 조각 (2026-11-11) — 전장 왼쪽의 수배 딱지와, 누르면 뜨는 수배 전단.
  * 알림 알약 줄(battle-alert-stack)에 넣지 않는다 — 그 줄은 맨 앞 하나만 보여서 15분 동안 다른 알림을 가린다.
  */
+import { CloseX } from "../ui/CloseX";
 import { assetUrl } from "../asset";
 import { CurrencyIcon } from "../ui/CurrencyIcon";
 import { bestiaryThumb, type MonsterArtDef } from "./bestiary";
@@ -45,6 +46,7 @@ export function UrgentPoster({
   return (
     <div className="urgent-backdrop" role="presentation" onPointerDown={(event) => event.stopPropagation()} onClick={onClose}>
       <div className="urgent-poster" role="dialog" aria-modal="true" aria-label="긴급 의뢰" data-urgent="poster" onClick={(event) => event.stopPropagation()}>
+        <CloseX onClose={onClose} />
         <small className="urgent-kicker">긴급 의뢰 · {URGENT_LABEL[kind]}</small>
         <h2>현상범</h2>
         <div className="urgent-portrait"><img src={assetUrl(bestiaryThumb(face.art))} alt="" /></div>

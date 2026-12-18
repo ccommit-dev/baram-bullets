@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초원기사키우기 확률 정보</title>
+<!-- scripts/export-rates-page.mjs 가 게임 코드에서 만든다 — 손으로 고치지 말 것 -->
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0 auto; max-width: 860px; padding: 48px 20px 96px;
+    font-family: "Pretendard", "Noto Sans KR", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 15.5px; line-height: 1.7;
+    background: #f6f8fa; color: #1b2430;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0e141b; color: #e6edf5; }
+    .muted { color: #92a1b4; }
+    th, td { border-color: rgba(160,176,192,.25); }
+  }
+  h1 { font-size: 26px; line-height: 1.35; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 38px 0 6px; }
+  h3 { font-size: 15.5px; margin: 20px 0 6px; }
+  .muted { color: #5b6878; font-size: 13.5px; font-weight: normal; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 14px; }
+  th, td { border-bottom: 1px solid rgba(128,144,160,.3); padding: 6px 8px; text-align: left; vertical-align: top; }
+  thead th { font-size: 13px; color: #5b6878; }
+  td.names { font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>초원기사키우기 확률 정보</h1>
+<p class="muted">게임산업진흥법에 따른 확률형 아이템 정보 공개입니다. 게임 안 각 뽑기 화면의 "확률 정보"에서도 같은 내용을 볼 수 있습니다. 확률이 바뀌면 이 페이지도 함께 바뀝니다.</p>
+<h2>스킬 뽑기</h2>
+<h3>골드 스킬 뽑기 <span class="muted">골드(스킬 레벨에 따라 값이 오른다)</span></h3>
+<table><thead><tr><th>등급</th><th>등급 확률</th><th>1종당</th><th>나오는 것</th></tr></thead><tbody>
+<tr><th>영웅</th><td>12%</td><td>2종 · 각 6%</td><td class="names">서리 칼날, 칸의 함성</td></tr>
+<tr><th>희귀</th><td>33%</td><td>2종 · 각 16.5%</td><td class="names">불꽃 베기, 급소 노리기</td></tr>
+<tr><th>일반</th><td>55%</td><td>2종 · 각 27.5%</td><td class="names">초원 일격, 단련된 팔</td></tr>
+</tbody></table>
+<h3>보석 스킬 뽑기 <span class="muted">보석 8 / 10회 72</span></h3>
+<table><thead><tr><th>등급</th><th>등급 확률</th><th>1종당</th><th>나오는 것</th></tr></thead><tbody>
+<tr><th>초월</th><td>7%</td><td>2종 · 각 3.5%</td><td class="names">칸의 처형, 초원의 공명</td></tr>
+<tr><th>신화</th><td>18%</td><td>2종 · 각 9%</td><td class="names">번개 결속, 텡그리 유성우</td></tr>
+<tr><th>전설</th><td>33%</td><td>2종 · 각 16.5%</td><td class="names">잔상 분신 공격, 수호 전사의 혼</td></tr>
+<tr><th>영웅</th><td>42%</td><td>2종 · 각 21%</td><td class="names">서리 칼날, 칸의 함성</td></tr>
+</tbody></table>
+<p class="muted">최대 레벨까지 채울 카드를 이미 가진 스킬은 뽑기에서 빠지고, 그 몫은 같은 등급의 남은 스킬에 나뉜다. 한 등급을 모두 채우면 그 등급 확률은 남은 등급에 비례해 나뉜다.</p>
+<h2>유물 뽑기</h2>
+<h3>골드 유물 뽑기 <span class="muted">골드(지금 층에 따라 값이 오른다)</span></h3>
+<table><thead><tr><th>등급</th><th>등급 확률</th><th>1종당</th><th>나오는 것</th></tr></thead><tbody>
+<tr><th>영웅</th><td>8%</td><td>4종 · 각 2%</td><td class="names">눈꽃 결정, 깃털 부채, 혜성 조각, 산호 왕관</td></tr>
+<tr><th>희귀</th><td>30%</td><td>7종 · 각 4.286%</td><td class="names">불씨 반지, 서리 뿔피리, 행운 동전, 바람개비, 청동 삽, 별똥 화살, 물총새 깃</td></tr>
+<tr><th>일반</th><td>62%</td><td>7종 · 각 8.857%</td><td class="names">불씨 부싯돌, 서리 조약돌, 구리 동전, 바람 잎사귀, 강가 돌, 별 모래, 물방울 구슬</td></tr>
+</tbody></table>
+<h3>강화석 유물 뽑기 <span class="muted">강화석 30 / 10회 270</span></h3>
+<table><thead><tr><th>등급</th><th>등급 확률</th><th>1종당</th><th>나오는 것</th></tr></thead><tbody>
+<tr><th>신화</th><td>5%</td><td>4종 · 각 1.25%</td><td class="names">빙하 방패, 구름 날개, 은하 진주, 인어 하프</td></tr>
+<tr><th>전설</th><td>15%</td><td>3종 · 각 5%</td><td class="names">용암 심장, 칸의 왕관, 산의 심장</td></tr>
+<tr><th>영웅</th><td>35%</td><td>4종 · 각 8.75%</td><td class="names">눈꽃 결정, 깃털 부채, 혜성 조각, 산호 왕관</td></tr>
+<tr><th>희귀</th><td>45%</td><td>7종 · 각 6.429%</td><td class="names">불씨 반지, 서리 뿔피리, 행운 동전, 바람개비, 청동 삽, 별똥 화살, 물총새 깃</td></tr>
+</tbody></table>
+<h3>보석 유물 뽑기 <span class="muted">보석 6 / 10회 54</span></h3>
+<table><thead><tr><th>등급</th><th>등급 확률</th><th>1종당</th><th>나오는 것</th></tr></thead><tbody>
+<tr><th>초월</th><td>7%</td><td>3종 · 각 2.333%</td><td class="names">태양의 핵, 왕의 홀, 세계수 씨앗</td></tr>
+<tr><th>신화</th><td>19%</td><td>4종 · 각 4.75%</td><td class="names">빙하 방패, 구름 날개, 은하 진주, 인어 하프</td></tr>
+<tr><th>전설</th><td>34%</td><td>3종 · 각 11.333%</td><td class="names">용암 심장, 칸의 왕관, 산의 심장</td></tr>
+<tr><th>영웅</th><td>40%</td><td>4종 · 각 10%</td><td class="names">눈꽃 결정, 깃털 부채, 혜성 조각, 산호 왕관</td></tr>
+</tbody></table>
+<p class="muted">같은 등급 안에서는 조각을 1~2개 모은(아직 ★1 전) 유물이 다른 유물보다 3배 잘 나온다. 그래서 "1종당" 값은 아무것도 모으지 않았을 때의 기준이다. 다 모은 유물은 빠지고, 다 모은 등급의 확률은 남은 등급에 비례해 나뉜다. 지금 내 상태의 정확한 확률은 게임 안 "확률 정보"에서 볼 수 있다.</p>
+<h2>캐릭터 뽑기</h2>
+<h3>캐릭터 뽑기 <span class="muted">보석 30 · 가진 캐릭터가 나오면 보석 10 돌려받음</span></h3>
+<table><thead><tr><th>등급</th><th>캐릭터</th><th>확률</th></tr></thead><tbody>
+<tr><th>희귀</th><td>잿빛 늑대 전사</td><td>30%</td></tr>
+<tr><th>희귀</th><td>하늘 무녀</td><td>25%</td></tr>
+<tr><th>영웅</th><td>장미 방패 여전사</td><td>18%</td></tr>
+<tr><th>영웅</th><td>진홍 장군</td><td>12%</td></tr>
+<tr><th>전설</th><td>여우털 궁수</td><td>8%</td></tr>
+<tr><th>전설</th><td>천둥 무당</td><td>5%</td></tr>
+<tr><th>신화</th><td>비취 매 궁수</td><td>2%</td></tr>
+</tbody></table>
+<p class="muted" style="margin-top:40px"><a href="privacy.html">개인정보처리방침</a></p>
+</body>
+</html>

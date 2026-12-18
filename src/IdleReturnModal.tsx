@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "./asset";
 import { formatGold } from "./titans/model";
@@ -92,6 +93,7 @@ export function IdleReturnModal({ result, drops, stage, onClaim, adOption = null
   return (
     <div className={`exit-modal idle-modal idle-simple ${claiming ? "is-claiming" : ""}`} role="dialog" aria-modal="true">
       <div className="exit-card idle-card">
+        <CloseX onClose={claim} />
         <h2 className="exit-title">귀환 정산</h2>
         <p className="idle-sub">
           {formatDuration(result.seconds)} 사냥{result.endStage > stage ? ` · Stage ${stage} → ${result.endStage}` : ` · Stage ${stage}`}

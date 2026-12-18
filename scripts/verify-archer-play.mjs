@@ -41,10 +41,11 @@ for (let i = 0; i < 120 && !(await page.$(".titans-boss-challenge")); i += 1) aw
 const hint = await page.evaluate(() => document.querySelector(".titans-boss-challenge .boss-ladder-hint")?.textContent ?? "");
 ok("보스 도전 단추에 '처치 시 동료 피해 영구 +'", /동료 피해 영구/.test(hint), hint);
 await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
-for (let i = 0; i < 160 && !pops.some((t) => /대장 사다리/.test(t)); i += 1) await sleep(250);
+// 2026-12-18 부터 사다리 카드는 띄우지 않는다(사용자: "불필요한 팝업") — 저장의 사다리 칸으로 기다린다
+for (let i = 0; i < 160 && !((await prog()).bossLadder?.top >= 1); i += 1) await sleep(250);
 await sleep(800);
 const p4 = await prog();
-ok("대장 처치 → '대장 사다리 Lv.1 · 동료 피해 영구 상승' 팝업 · 저장 top 1 · ally 1", pops.some((t) => /대장 사다리 Lv\.1/.test(t) && /0% → 3%/.test(t)) && p4.bossLadder?.top === 1 && p4.bossLadder?.ranks?.ally === 1, `${pops.filter((t) => /사다리/.test(t)).join(" | ")} · ${JSON.stringify(p4.bossLadder)}`);
+ok("대장 처치 → 사다리 카드 없이 저장 top 1 · ally 1", !pops.some((t) => /대장 사다리/.test(t)) && p4.bossLadder?.top === 1 && p4.bossLadder?.ranks?.ally === 1, `${pops.filter((t) => /사다리/.test(t)).join(" | ")} · ${JSON.stringify(p4.bossLadder)}`);
 
 // 강화 전후 수치 — 무기 숙련 카드
 await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비"))?.click()); await sleep(500);

@@ -1,6 +1,7 @@
 /**
  * 승급전 전단 (2026-11-11) — 긴급 의뢰 전단과 같은 판(urgent.css). 다음 등급 · 수호자 · 보상 · 등급 사다리 세 줄.
  */
+import { CloseX } from "../ui/CloseX";
 import { assetUrl } from "../asset";
 import { bestiaryThumb } from "./bestiary";
 import { formatGold } from "./model";
@@ -25,6 +26,7 @@ export function PromotionPoster({
   return (
     <div className="urgent-backdrop" role="presentation" onPointerDown={(event) => event.stopPropagation()} onClick={onClose}>
       <div className="urgent-poster promo-poster" role="dialog" aria-modal="true" aria-label="승급전" data-promo="poster" onClick={(event) => event.stopPropagation()}>
+        <CloseX onClose={onClose} />
         <small className="urgent-kicker">승급전 · 등급 {next.rank}/{HERO_RANKS.length - 1}</small>
         <h2 className="promo-title" style={{ color: next.color }}>{next.title}</h2>
         <div className="urgent-portrait"><img src={assetUrl(bestiaryThumb(guardianArt))} alt="" /></div>

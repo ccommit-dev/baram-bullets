@@ -71,7 +71,9 @@ await closeIdle(); await sleep(300);
 // 2) 메뉴 항목 반응
 await tap(".settings-toggle", "설정"); await sleep(400);
 const topMenu = (await state()).menu;
-ok("설정 첫 화면 = 마이페이지 · 사운드 · 더 보기만(2026-11-05)", topMenu.some((m) => m.includes("마이페이지")) && topMenu.some((m) => m.includes("사운드")) && topMenu.some((m) => m.includes("더 보기")) && !topMenu.some((m) => /게임 종료|세이브 백업|화면 방향|이펙트|테스트/.test(m)), topMenu.join(" | "));
+// 2026-12-18 테스트 스위치 둘(전부 해금 · 재화 무제한)은 QA 빌드에서 사운드 아래(더 보기 밖)에 둔다 — 사용자 요청. 그 둘만 빼고 본다
+const topRest = topMenu.filter((m) => !/^테스트 · (전부 해금|재화 무제한)/.test(m));
+ok("설정 첫 화면 = 마이페이지 · 사운드 · (QA) 테스트 스위치 둘 · 더 보기만(2026-11-05 · 12-18)", topMenu.some((m) => m.includes("마이페이지")) && topMenu.some((m) => m.includes("사운드")) && topMenu.some((m) => m.includes("더 보기")) && topMenu.filter((m) => /^테스트 · (전부 해금|재화 무제한)/.test(m)).length === 2 && !topRest.some((m) => /게임 종료|세이브 백업|화면 방향|이펙트|테스트/.test(m)), topMenu.join(" | "));
 await openMenu();
 s = await state();
 const menuBox = await page.evaluate(() => { const e = document.querySelector(".settings-menu"), r = e.getBoundingClientRect(); return { top: Math.round(r.top), scroll: e.scrollHeight > e.clientHeight, over: getComputedStyle(e).overflowY }; });

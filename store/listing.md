@@ -40,6 +40,7 @@
 - 이메일: 판매자 상태 선언에 넣은 공개 이메일과 같은 주소
 - 웹사이트: https://ccommit-dev.github.io/baram-bullets/
 - 개인정보처리방침: https://ccommit-dev.github.io/baram-bullets/privacy.html
+- 확률 정보(게임산업법 공시): https://ccommit-dev.github.io/baram-bullets/rates.html — `node scripts/export-rates-page.mjs` 가 게임 뽑기 표에서 만든다
 
 ## 그래픽 자료
 

@@ -1,3 +1,4 @@
+import { CloseX } from "./CloseX";
 import { assetUrl } from "../asset";
 import { freshProfileActive } from "../progression/storage";
 
@@ -35,6 +36,7 @@ export function GameGuide({ onClose }: { onClose: () => void }) {
   return (
     <div className="game-guide-modal" role="dialog" aria-modal="true" aria-label="게임 가이드">
       <div className="game-guide-card">
+        <CloseX onClose={() => { markGuideSeen(); onClose(); }} />
         <small className="game-guide-kicker">처음 오셨나요?</small>
         <b className="game-guide-title">초원기사키우기 진행법</b>
         <ol className="game-guide-steps">

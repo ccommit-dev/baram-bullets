@@ -7,7 +7,7 @@ import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageB
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
 import { ladderOpen, ladderStep } from "./progression/ladder";
-import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, TEST_PHASE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
+import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
 import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -54,6 +54,7 @@ import "./ui/mongolButtons.css";
 import "./ui/huntRail.css";   // 2026-12-14 사냥터 오른쪽 아이콘 줄(성장 탭 · 상점) · 하단 메뉴 네 칸 — 맨 뒤
 import "./ui/khanPixel.css";   // 2026-12-18 칸 성장 창 도트 판 · 특성 · 각성 아이콘 칸 · 닫기 단추 (맨 뒤)
 import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바나나 3 → nb-ui-icons.mjs) — 메뉴 · 아이콘 줄 · 알림 줄 · 강화 단추 (맨 뒤)
+import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/CloseX) — 맨 뒤
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -68,6 +69,7 @@ import { TitleScreen } from "./ui/TitleScreen";
 import { HomeCoach } from "./ui/HomeCoach";
 import { Prologue } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
+import { CloseX } from "./ui/CloseX";
 import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
@@ -478,7 +480,7 @@ function App() {
     try { if (next) localStorage.setItem(QA_MODE_KEY, "1"); else { localStorage.setItem(QA_MODE_KEY, "0"); localStorage.removeItem(QA_GEMS_KEY); } } catch { /* 저장 불가 환경 */ }
     setTestMode(next);
     setQaUnlockOpen(next);
-    setSettingsToast(next ? "테스트 모드 ON — 콘텐츠·스킬 칸 전부 열림 · 돈 무제한" : "테스트 모드 OFF — 해금 규칙이 다시 걸립니다");
+    setSettingsToast(next ? "테스트 · 전부 해금 켬 — 콘텐츠 · 스킬 칸 전부 열림" : "테스트 · 전부 해금 끔 — 해금 규칙이 다시 걸립니다");   // 재화 무제한은 따로(설정 줄, 2026-12-18)
     window.setTimeout(() => setSettingsToast(""), 2200);
   };
   const [insets, setInsets] = useState<SafeInsets>(() => normalizeInsets(null));
@@ -599,7 +601,8 @@ function App() {
         // ① 열린 시트·창(구매 추천 · 상점 시트 · 설정 등 '닫기' 버튼)부터 닫는다
         const sheet = document.querySelector<HTMLElement>(".advice-backdrop");
         if (sheet) { sheet.click(); return true; }
-        const close = [...document.querySelectorAll<HTMLButtonElement>('.hub-sheet-close, .modal-close, button[aria-label="닫기"]')].find((b) => b.offsetParent !== null);
+        // 2026-12-18 창마다 X(ui/CloseX) 가 붙어 겹친 창이 생긴다 — 맨 나중에 그려진(맨 위) 창부터 닫는다
+        const close = [...document.querySelectorAll<HTMLButtonElement>('.hub-sheet-close, .modal-close, button[aria-label="닫기"]')].filter((b) => b.offsetParent !== null).pop();
         if (close) { close.click(); return true; }
         // ② 성문 방어 전투 중이면 일시정지, 일시정지면 이어 하기 — 판을 버리지 않는다
         if (appModeRef.current === "dodge" && (stateRef.current === "playing" || stateRef.current === "paused")) {
@@ -1948,24 +1951,20 @@ function App() {
                   <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
                 </button>
                 {soundOn && <VolumeSliders />}
-                {/* 테스트 모드 켜고 끄기는 더 보기 밖에 (2026-12-18, 사용자: "테스트를 위해 모든 콘텐츠 해금 · on/off 테스트 모드로 스위치") — 더 보기를 펼쳐야
-                    맨 아래에 보여 못 찾았다. QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 켜면 콘텐츠 계단 · 스킬 칸 · 지역 문이 다 열린다 */}
+                {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
+                    QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 공개 사이트 · APK 는 둘 다 켜진 채 시작하고(progression/storage), 줄마다 따로 끈다. 바꾸면 다시 불러온다 */}
                 {QA_BUILD && (
                   <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
-                    onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
+                    onClick={() => { try { localStorage.setItem(QA_MODE_KEY, testMode ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
+                    <span>테스트 · 전부 해금</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>콘텐츠 · 스킬 칸 · 지역 문을 모두 연다</small>
                   </button>
                 )}
-                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && testMode && <button
-                  type="button"
-                  role="menuitem"
-                  className="settings-qa-money"
-                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
-                  aria-pressed={qaMoneyEnabled()}
-                >
-                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
-                </button>}
+                {QA_BUILD && (
+                  <button type="button" role="menuitem" className="settings-qa-money" disabled={freshProfileActive()} aria-pressed={qaMoneyEnabled()}
+                    onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
+                    <span>테스트 · 재화 무제한</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={qaMoneyEnabled()} />}<small>골드 · 보석 · 은화 · 강화석을 늘 가득 · 유료 상품은 결제 없이</small>
+                  </button>
+                )}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
                 <button type="button" role="menuitem" className="settings-more" aria-expanded={settingsMore} onClick={() => setSettingsMore((v) => !v)}>
                   <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>
@@ -2217,6 +2216,7 @@ function App() {
             >
               사냥터로
             </button>}
+            {!(gameState === "playing" || gameState === "paused" || gameState === "perk") && <CloseX className="screen-x" onClose={handleBackToHub} />}
           </>
         )}
       </div>
@@ -2450,6 +2450,7 @@ function App() {
                 {towerIntent && gameState === "ready" && (
                   <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 성벽">
                     <div className="tower-brief-card">
+                      <CloseX onClose={() => { setTowerIntent(false); handleBackToHub(); }} />
                       <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
                       <b className="tower-brief-title">끝없는 성벽</b>
                       <p className="tower-brief-rule">쓰러질 때까지 1층부터 층을 잇는 한 판 · 1층을 깨야 등반권 1장을 써요</p>
@@ -2859,6 +2860,7 @@ function App() {
       {exitOpen && (
         <div className="exit-modal" role="dialog" aria-modal="true" aria-labelledby="exit-title">
           <div className="exit-card">
+            <CloseX onClose={() => setExitOpen(false)} />
             <h2 id="exit-title" className="exit-title">
               게임을 종료할까요?
             </h2>
@@ -2917,6 +2919,7 @@ function App() {
       {errorLogText && (
         <div className="exit-modal error-log-modal" role="dialog" aria-modal="true">
           <div className="exit-card">
+            <CloseX onClose={() => setErrorLogText("")} />
             <h2 className="exit-title">오류 로그</h2>
             <p className="exit-desc">이 브라우저는 자동 복사를 막았어요 · 아래 글을 길게 눌러 전체 선택 후 복사하세요</p>
             <textarea className="error-log-text" readOnly value={errorLogText} onFocus={(e) => e.currentTarget.select()} rows={8} />

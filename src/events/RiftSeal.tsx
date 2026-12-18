@@ -3,6 +3,7 @@
  * 오른쪽 균열에서 몬스터가 걸어 나오고, 두드리면 맞는다(크리티컬 · 연타 · 화면 멈칫). 20초 뒤 등급과 보상.
  * 오른쪽 위 '자동'은 바로 끝낸다 — 지금까지 막은 만큼(최소 ×1.0)으로 정산.
  */
+import { CloseX } from "../ui/CloseX";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { CharacterProgress } from "../progression/model";
 import type { HuntingAreaDef } from "../titans/model";
@@ -122,6 +123,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
   return (
     <div className="rift-seal" role="dialog" aria-label="균열 막기" style={{ "--area-sky": area.sky, "--area-background": `url(${area.background})` } as CSSProperties}>
       <div className="rs-top">
+        {!result && <CloseX className="screen-x" onClose={onClose} />}
         <b className="rs-title">{base.name} · 균열 막기</b>
         <span className="rs-score" data-rs="score">막음 {scoreRef.current} · <em className={`rs-grade g-${grade}`}>{grade}</em></span>
         {!result && <button type="button" className="rs-auto" onClick={(e) => { e.stopPropagation(); finish(); }}>자동</button>}

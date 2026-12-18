@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { assetUrl } from "./asset";
 import { chapterStageLabel } from "./game/stageLabel";
 import { nextAreaName, requiredDodgeStage, stageCeilingFor } from "./progression/idle";
@@ -25,6 +26,7 @@ export function AreaGateModal({ pioneeredArea, dodgeBest, onGoDodge, onDismiss }
   return (
     <div className="exit-modal gate-modal" role="dialog" aria-modal="true">
       <div className="exit-card gate-card">
+        <CloseX onClose={onDismiss} />
         <div className="gate-doors" aria-hidden="true">
           <span className="gate-door left" />
           <span className="gate-door right" />

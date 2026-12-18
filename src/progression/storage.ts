@@ -240,16 +240,20 @@ export function testPhaseActive(): boolean {
 }
 export function testModeEnabled(): boolean {
   if (!QA_BUILD) return false;
-  if (testPhaseActive()) return true;
+  if (testPhaseActive() || qaMoneyEnabled()) return true;   // 재화 무제한이면 ₩ 상품도 결제 없이 테스트 지급(2026-12-18)
   try { return typeof localStorage !== "undefined" && localStorage.getItem(QA_MODE_KEY) === "1"; } catch { return false; }
 }
 export function qaGemsEnabled(): boolean {
   if (!QA_BUILD || freshProfileActive()) return false;
-  if (testPhaseActive()) return true;
+  // 보석 자동 충전은 재화 무제한 스위치를 따른다(2026-12-18) — 끄면 보석도 실제 값, 켜면 보석도 가득
+  try { if (typeof localStorage !== "undefined" && localStorage.getItem(QA_MONEY_KEY) === "0") return false; } catch { return false; }
+  if (qaMoneyEnabled() || testPhaseActive()) return true;
   try { return typeof localStorage !== "undefined" && localStorage.getItem(QA_GEMS_KEY) === "1" && (import.meta.env.DEV || localStorage.getItem(QA_MODE_KEY) === "1"); } catch { return false; }
 }
 /**
- * 테스트 모드 = 콘텐츠·스킬 칸 전부 해금 (2026-10-16, progression/qaUnlock). QA 빌드에서는 기본 켜짐(테스트 단계와 같다).
+ * 테스트 모드 = 콘텐츠·스킬 칸 전부 해금 (2026-10-16, progression/qaUnlock). QA 빌드에서는 기본 켜짐.
+ * 2026-12-18 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한" — 12-17 부터 공개 사이트 · 디버그 APK 는 꺼진 채 시작했는데
+ * (테스트 단계를 따라가서) 다시 켜진 채로 시작한다. 설정의 '테스트 · 전부 해금' 줄이 이 키만 1/0 으로 쓴다. 주소 ?test=0 (테스트 단계 끔)이면 기본 꺼짐.
  * 설정의 빌드 라벨 7탭으로 끄면 qa-mode="0" 이 남아 다시 불러와도 해금 규칙이 돌아온다 — removeItem 이면 기본값(켜짐)으로 되돌아간다.
  * 검증 하니스(test-phase=0)는 기본 꺼짐. 출시 빌드는 늘 false (키 문자열도 번들에서 빠진다).
  */
@@ -259,22 +263,26 @@ export function qaUnlockAll(): boolean {
     const v = typeof localStorage === "undefined" ? null : localStorage.getItem(QA_MODE_KEY);
     if (v === "1") return true;
     if (v === "0") return false;
+    return typeof localStorage === "undefined" || localStorage.getItem(TEST_PHASE_KEY) !== "0";
   } catch { return false; }
-  return testPhaseActive();
 }
 export const QA_GEMS_AMOUNT = 999_999;
 /**
  * 돈 무제한 (2026-12-03) — 테스트 단계면 은화 · 강화석 · 인장 · 조각 · 코인 · 표까지 저장할 때마다 이만큼으로 채운다(사냥터 골드는 TitansGame 이 채운다).
  * 개발 서버는 기본 꺼짐 — 브라우저 검사들이 은화 · 골드가 줄어드는지 본다("dodgebullets:qa-money"="1" 로 켠다). 출시 빌드는 늘 꺼짐
- * 공개 사이트(QA 빌드)도 12-17부터 기본 꺼짐 — 12-09 · 12-16 · 12-17 평가가 "상단 재화가 테스트 값에 고정, 써도 안 준다"를 지적했다. 설정의 테스트 · 돈 무제한으로 켠다
+ * 공개 사이트(QA 빌드)도 12-17부터 기본 꺼짐 — 12-09 · 12-16 · 12-17 평가가 "상단 재화가 테스트 값에 고정, 써도 안 준다"를 지적했다.
+ * 2026-12-18 사용자가 "테스트 버전이니 재화도 무제한"으로 다시 켰다 — 공개 사이트 · 디버그 APK 는 키가 없으면 켜짐(보석 자동 충전 포함, qaGemsEnabled),
+ * 설정의 '테스트 · 재화 무제한' 줄이 1/0 을 쓴다. 주소 ?test=0 이면 기본 꺼짐. 개발 서버는 그대로 기본 꺼짐(검사들이 재화가 줄어드는지 본다)
  */
 export const QA_MONEY_KEY = "dodgebullets:qa-money";
 export const QA_GOLD_AMOUNT = 999e12;
 export function qaMoneyEnabled(): boolean {
-  if (!QA_BUILD || !qaGemsEnabled()) return false;
+  if (!QA_BUILD || freshProfileActive()) return false;
   try {
     const v = localStorage.getItem(QA_MONEY_KEY);
-    return v === "1";
+    if (v === "1") return true;
+    if (v === "0") return false;
+    return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) !== "0";
   } catch { return false; }
 }
 const QA_PURSE = { sharedCoins: 99_000_000, enhancementMaterials: 999_000, shoulderShards: 99_000, expeditionSeals: 999_000, eventCoins: 999_000, skillPoints: 9_999, towerTickets: 99, beatTicketsBought: 99 } as const;

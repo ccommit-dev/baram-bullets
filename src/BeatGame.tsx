@@ -1,3 +1,4 @@
+import { CloseX } from "./ui/CloseX";
 import { silverFromOld } from "./economy/units";
 import { heroPortrait } from "./titans/anim";
 import { appWidth } from "./ui/webFrame";
@@ -984,6 +985,7 @@ export function BeatGame({
       {ui === "playing" && quitAsk && (
         <div className="beat-quit-modal" role="dialog" aria-modal="true" aria-label="연주 멈춤">
           <div className="beat-quit-card">
+            <CloseX onClose={resumeFromQuit} />
             <b>연주를 멈췄어요</b>
             <p>나가면 이번 곡 기록과 보상은 남지 않아요</p>
             <button type="button" className="cta" onClick={resumeFromQuit}>계속 연주하기</button>
