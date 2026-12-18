@@ -71,6 +71,12 @@ export function sheetFor(character: string, mode: HeroAnimMode, weaponKind?: str
   if (isSkin(character)) return assetUrl(`titans/character/skins/hero-${m}-${character}.png`);
   return m === "attack" ? ATTACK_SHEET : IDLE_SHEET;
 }
+/** 캐릭터 창 카드 — 말가이 대장군 결로 다시 그린 대기 6칸(scripts/retro/nb-char-cards.mjs, 2026-12-18 사용자: "캐릭터 창에 말가이 형태로 모든 리소스 수정").
+ *  카드가 없는 캐릭터(말가이 = 팩 대기 시트)는 예전 대기 시트 */
+const CARD_SHEETS = import.meta.glob("../ui/chars-card/card-*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+export function cardSheetFor(character: string, weaponKind?: string): string {
+  return CARD_SHEETS[`../ui/chars-card/card-${character}.webp`] ?? sheetFor(character, "idle", weaponKind);
+}
 /** 탈것 위 주인공 시트 — 앉은 자세. 스킨은 같은 팔레트 파생 */
 export function rideSheetFor(character: string, mode: HeroAnimMode, weaponKind?: string): string {
   character = lookFor(character, `ride-${mode}${mode === "attack" && hasWeaponSheet(weaponKind) ? `-${weaponKind}` : ""}`);
