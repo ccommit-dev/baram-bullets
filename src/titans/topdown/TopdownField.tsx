@@ -584,6 +584,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.restore();
   }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
+  // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다(곱하기). 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
+  { const B = S.mons.find((m) => m.boss && m.dead === null), k = B ? Math.min(1, (t - (B.born ?? t)) / 1.2) : 0;
+    if (k > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${Math.round(255 - 90 * k)},${Math.round(255 - 75 * k)},${Math.round(255 - 35 * k)})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
   drawCtl(g, S, P.warn);
   if (S.bossAtk) drawBossTele(g, S.bossAtk, t);
   // 그림자 · 몸 · 큰 지형지물(y 순)
