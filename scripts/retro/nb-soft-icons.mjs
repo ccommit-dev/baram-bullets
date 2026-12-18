@@ -24,6 +24,8 @@ export const SHEETS = {
   "skills-b": [4, 4, ["t:steel", "t:focus", "t:guardianSoul", "t:elementalMastery", "d:basic", "d:basic-sword", "d:basic-spear", "d:basic-bow",
     "d:basic-staff", "d:fire", "d:ice", "d:bolt", "d:wind", "d:holy", "d:earth", "d:water"]],
   "skills-c": [2, 2, ["d:meteor", "d:poison", "d:shadow", "d:ultimate"]],
+  // 버튼 아이콘(2026-12-18 사용자: "가독성 좋게 나노바나나3 에서 버튼 icon 다시 그려서") — 24px 로 보여서 굵은 외곽선 · 물건 하나. b: → public/ui/buttons/<id>.png
+  "buttons": [3, 2, ["b:up-sword", "b:up-spear", "b:up-bow", "b:up-staff", "b:time", "b:gold"]],
 };
 
 // 타일 테두리 색 = 2026-12-14 업로드 판(apply-uploaded-mongol-ui.mjs)과 같은 원소 색
@@ -167,7 +169,7 @@ export const softRelicPng = (id) => (existsSync(srcOf("r:" + id)) ? fit("r:" + i
 export async function softSkillPngs() {
   const out = {};
   for (const [, [, , ids]] of Object.entries(SHEETS)) for (const tag of ids) {
-    if (!tag || tag.startsWith("r:") || !existsSync(srcOf(tag))) continue;
+    if (!tag || tag.startsWith("r:") || tag.startsWith("b:") || !existsSync(srcOf(tag))) continue;
     const id = tag.slice(2);
     if (tag.startsWith("t:")) { out[`ui/skills/titans/${id}.png`] = await fit(tag, 168, 0.06); out[`ui/skills/titans-tile/${id}.png`] = await tile(tag, 168); }
     else { out[`dodge/skills/${id}.png`] = await fit(tag, 128, 0.06); out[`dodge/skills-tile/${id}.png`] = await tile(tag, 128); }
@@ -179,7 +181,7 @@ async function bake(only) {
   const pack = resolve("public/skinpacks/retro"), want = (id) => !only.length || only.includes(id);
   let n = 0;
   for (const f of readdirSync(SOFT_DIR)) {
-    const tag = f.replace(/\.webp$/, "").replace(/^([rtd])-/, "$1:"), kind = tag[0], id = tag.slice(2);
+    const tag = f.replace(/\.webp$/, "").replace(/^([rtdb])-/, "$1:"), kind = tag[0], id = tag.slice(2);
     if (!want(id)) continue;
     if (kind === "r") { await (await fit(tag, 160, 0.06)).toFile(join(pack, `icons/relics-${id}.png`)); n += 1; }
     if (kind === "t") {
@@ -190,6 +192,7 @@ async function bake(only) {
       await (await tile(tag, 192)).toFile(resolve(`public/ui/skills/titans-tile/${id}.png`));
       n += 4;
     }
+    if (kind === "b") { mkdirSync(resolve("public/ui/buttons"), { recursive: true }); await (await fit(tag, 96, 0.02)).toFile(resolve(`public/ui/buttons/${id}.png`)); n += 1; }
     if (kind === "d") {
       await (await fit(tag, 128, 0.06)).toFile(join(pack, `icons/skills-${id}.png`));
       await (await tile(tag, 128)).toFile(join(pack, `icons/skills-tile-${id}.png`));

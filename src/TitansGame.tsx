@@ -1135,7 +1135,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     let best: Pick | null = null;
     const consider = (c: NonNullable<typeof best>) => { if (c.cost <= gold && c.gain > 0 && (!best || c.gain / c.cost > best.gain / best.cost)) best = c; };
     consider({ kind: "weapon", name: "무기 숙련", cost: equipmentTrainingCost("weapon", wm), gain: unifiedPower(character, save.heroes, wm + 1) - powerNow, level: wm,
-      stat: `탭 피해 ${formatGold(tapDamage(wm + forgeBonus))} → ${formatGold(tapDamage(wm + 1 + forgeBonus))}` });
+      stat: `피해 ${formatGold(tapDamage(wm + forgeBonus))} → ${formatGold(tapDamage(wm + 1 + forgeBonus))}` });
     for (const id of ALLIES_ON ? character.partyIds : []) {   // 동료 콘텐츠 제외(progression/contentCut) — 추천 강화에 동료 레벨업이 나오지 않는다
       const lv = save.heroes[id] ?? 0, def = HEROES.find((h) => h.id === id);
       if (!def || lv <= 0) continue;
@@ -5349,9 +5349,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <button type="button" className="hud-best-upgrade" data-best-upgrade disabled={!bestUpgrade} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); doBestUpgrade(); }}
             title={bestUpgrade ? `${bestUpgrade.name} +1 · ${formatGold(bestUpgrade.cost)} 골드` : "골드가 모이면 켜집니다"}>
             {/* 2026-12-09 자체평가 — "+10.8%" 는 매번 기준이 바뀌어 늘었는지 줄었는지 몰랐다. 무엇이 몇 레벨로 · 실제 값 전 → 후 · 값 */}
-            <b>{bestUpgrade ? <img className="bu-icon bu-art" src={assetUrl(bestUpgrade.kind === "ally" && bestUpgrade.id ? allyPortraitPath(bestUpgrade.id) ?? weaponBadgePath(weaponKind, forgedWeaponLevel) : weaponBadgePath(weaponKind, forgedWeaponLevel))} alt="" aria-hidden="true" /> : <i className="bu-icon" aria-hidden="true" />}▲ {bestUpgrade ? `${bestUpgrade.name} Lv.${bestUpgrade.level + 1}` : "강화"}</b>
+            {/* 2026-12-18 사용자 "가독성 좋게 버튼 icon 다시 · 텍스트는 완전 요약" — 위 화살표를 품은 무기 그림(나노바나나 3, ui/buttons) · 무기 Lv.N / 피해 a → b / 값 */}
+            <b>{bestUpgrade ? <img className="bu-icon bu-art" src={assetUrl(bestUpgrade.kind === "ally" && bestUpgrade.id ? allyPortraitPath(bestUpgrade.id) ?? `ui/buttons/up-${weaponKind}.png` : `ui/buttons/up-${weaponKind}.png`)} alt="" aria-hidden="true" /> : <i className="bu-icon" aria-hidden="true" />}{bestUpgrade ? `${bestUpgrade.kind === "weapon" ? "무기" : bestUpgrade.name} Lv.${bestUpgrade.level + 1}` : "강화"}</b>
             {bestUpgrade && <small className="bu-stat">{bestUpgrade.stat}</small>}
-            <small>{bestUpgrade ? <><img className="bu-coin" src={assetUrl("ui/attendance/gold.png")} alt="" aria-hidden="true" />{formatGold(bestUpgrade.cost)} 골드</> : "골드 모으는 중"}</small>
+            <small>{bestUpgrade ? <><img className="bu-coin" src={assetUrl("ui/buttons/gold.png")} alt="골드" />{formatGold(bestUpgrade.cost)}</> : "골드 모으는 중"}</small>
           </button>
         )}
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
@@ -5443,11 +5444,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {freeRetryCard && (
           <div className="moment-offer free" role="dialog" onPointerDown={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setFreeRetryCard(false)} />
-            <div className="moment-head">첫 보스 실패 — 다음 도전 +10초 <small>무료 1회</small></div>
-            <div className="moment-sub">몬스터 10마리를 다시 처치하면 보스가 돌아옵니다. 이번 한 번은 제한시간을 늘려 드려요.</div>
+            <div className="moment-head">다음 보스전 <small>무료 1회</small></div>
             <div className="moment-actions">
-              <button type="button" className="moment-buy" onClick={() => { freeRetryUsedRef.current = true; bossRetryBonusRef.current = BOSS_RETRY_BONUS_SEC; setFreeRetryCard(false); flash(`다음 보스 도전 제한시간 +${BOSS_RETRY_BONUS_SEC}초`); }}>+{BOSS_RETRY_BONUS_SEC}초 받기</button>
-              <button type="button" className="moment-later" onClick={() => setFreeRetryCard(false)}>괜찮아요</button>
+              <button type="button" className="moment-buy" onClick={() => { freeRetryUsedRef.current = true; bossRetryBonusRef.current = BOSS_RETRY_BONUS_SEC; setFreeRetryCard(false); flash(`다음 보스 +${BOSS_RETRY_BONUS_SEC}초`); }}><img className="moment-icon" src={assetUrl("ui/buttons/time.png")} alt="" aria-hidden="true" />+{BOSS_RETRY_BONUS_SEC}초 받기</button>
             </div>
           </div>
         )}
