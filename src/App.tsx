@@ -1940,6 +1940,24 @@ function App() {
                   <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
                 </button>
                 {soundOn && <VolumeSliders />}
+                {/* 테스트 모드 켜고 끄기는 더 보기 밖에 (2026-12-18, 사용자: "테스트를 위해 모든 콘텐츠 해금 · on/off 테스트 모드로 스위치") — 더 보기를 펼쳐야
+                    맨 아래에 보여 못 찾았다. QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 켜면 콘텐츠 계단 · 스킬 칸 · 지역 문이 다 열린다 */}
+                {QA_BUILD && (
+                  <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
+                    onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
+                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
+                  </button>
+                )}
+                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
+                {QA_BUILD && testMode && <button
+                  type="button"
+                  role="menuitem"
+                  className="settings-qa-money"
+                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
+                  aria-pressed={qaMoneyEnabled()}
+                >
+                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
+                </button>}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
                 <button type="button" role="menuitem" className="settings-more" aria-expanded={settingsMore} onClick={() => setSettingsMore((v) => !v)}>
                   <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>
@@ -2069,23 +2087,7 @@ function App() {
                     <span>구매 복원</span><b>스토어</b>
                   </button>
                 )}
-                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && testMode && <button
-                  type="button"
-                  role="menuitem"
-                  className="settings-qa-money"
-                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
-                  aria-pressed={qaMoneyEnabled()}
-                >
-                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
-                </button>}
-                {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 두 줄. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && (
-                  <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
-                    onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
-                  </button>
-                )}
+                {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 줄. 바꾸면 다시 불러온다. 짝인 테스트 모드 줄은 2026-12-18 더 보기 밖(위)으로 */}
                 {QA_BUILD && (
                   <button type="button" role="menuitem" className="settings-qa-fresh" aria-pressed={freshProfileActive()}
                     onClick={() => { try { if (freshProfileActive()) localStorage.removeItem(QA_PROFILE_KEY); else localStorage.setItem(QA_PROFILE_KEY, "fresh"); } catch { /* 저장 불가 */ } location.reload(); }}>
