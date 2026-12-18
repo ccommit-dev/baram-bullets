@@ -2,14 +2,14 @@ import { mongolIconUrl } from "../pixel/spriteManifest";
 import "./firstRun.css";
 
 /**
- * 첫 화면 — 초원전사키우기 (말가이 천사 각성 키비주얼)
+ * 첫 화면 — 초원기사키우기 (말가이 천사 각성 키비주얼)
  */
 export function TitleScreen({ onStart }: { onStart: () => void }) {
   return (
-    <div className="title-screen" role="dialog" aria-modal="true" aria-label="초원전사키우기 시작 화면" onClick={onStart}>
+    <div className="title-screen" role="dialog" aria-modal="true" aria-label="초원기사키우기 시작 화면" onClick={onStart}>
       <i className="title-stars" aria-hidden="true" />
       <div className="title-logo">
-        <b>초원전사키우기</b>
+        <b>초원기사키우기</b>
         <small>몽골 천사 픽셀 방치형 RPG</small>
       </div>
       <div className="title-heroes" aria-hidden="true">
