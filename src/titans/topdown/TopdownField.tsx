@@ -558,7 +558,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
           else { const b = Math.sin(t * 3.2 + m.id * 1.7); sx += b * 0.035; sy -= b * 0.05; }
           if (hd < (m.boss ? 110 : 74)) {
             const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
-            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; af = u < 0.09 ? 1 : 2; }
+            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; af = u < 0.09 || !m.boss ? 1 : 2; }   // 일반 몬스터 박힘 칸은 타격 불꽃이 그려져 있어 진짜로 칠 때(atkT)만 — 몸짓만으로 번쩍이면 가짜 타격(2026-12-18)
             else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; af = 0; }
             else if (u < 0.32) af = 3;
           }
@@ -586,7 +586,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         if (k > 0) g.globalAlpha = Math.max(0, k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45);
         else if (bk < 1) g.globalAlpha = Math.max(0, Math.min(1, bk * 1.6));
         g.translate(m.x + ox, m.y + oy); if (fall) g.rotate(fall); g.scale(sx, sy); g.translate(-m.x, -m.y);
-        // 대장 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
+        // 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다 — 대장 먼저, 12-18 일반 몬스터 25종도) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
         const ai = af >= 0 && e.atk && e.acw && e.ach ? tdImage(e.atk) : null, src = ai ?? im, e2 = ai ? { ...e, cw: e.acw!, ch: e.ach! } : e, c2 = ai ? af : col, r2 = ai ? 0 : row;
         const body = () => drawCell(g, src, e2, c2, r2, m.x, m.y, D, flip);
         body();
