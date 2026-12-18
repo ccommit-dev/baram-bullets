@@ -365,10 +365,46 @@
    "ch": 36,
    "n": 4
   },
+  "circ-light": {
+   "file": "topdown/hunter/fx/circ-light.png",
+   "cw": 79,
+   "ch": 36,
+   "n": 4
+  },
+  "claw-ice": {
+   "file": "topdown/hunter/fx/claw-ice.png",
+   "cw": 66,
+   "ch": 65,
+   "n": 4
+  },
   "flam": {
    "file": "topdown/hunter/fx/flam.png",
    "cw": 82,
    "ch": 53,
+   "n": 4
+  },
+  "awk-burst": {
+   "file": "topdown/hunter/fx/awk-burst.png",
+   "cw": 88,
+   "ch": 88,
+   "n": 4
+  },
+  "awk-khan": {
+   "file": "topdown/hunter/fx/awk-khan.png",
+   "cw": 57,
+   "ch": 81,
+   "n": 4
+  },
+  "awk-baekho": {
+   "file": "topdown/hunter/fx/awk-baekho.png",
+   "cw": 58,
+   "ch": 81,
+   "n": 4
+  },
+  "awk-finish": {
+   "file": "topdown/hunter/fx/awk-finish.png",
+   "cw": 90,
+   "ch": 85,
    "n": 4
   },
   "thunder": {

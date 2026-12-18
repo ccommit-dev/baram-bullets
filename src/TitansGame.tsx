@@ -51,7 +51,7 @@ import { HUNTING_AREAS } from "./titans/model";
 import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";   // 칸 성장 탭 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭")
 import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_TRAITS, loadKhanGrowth, planStatPurchase, saveKhanGrowth, spentTraitPoints, totalTraitPoints, type KhanBuyMode, type KhanGrowthSave, type KhanStatId, type KhanTraitId } from "./progression/khanGrowth";
 import { PetFieldPortrait, TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
-import { ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
+import { AWAKEN_FINISH, AWAKEN_FORM, ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
 import { RESONANCE, RESONANCE_DUR, WEAPON_TWIST, affinityOf, comboLabel } from "./titans/skillCombo";
 import { BEAT_GOOD, CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeBeat, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
 import { useHuntView } from "./titans/topdown/view";
@@ -2093,6 +2093,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (opts?.skill) mul *= WEAPON_EFFECTS[weaponKindRef.current].skillDmgMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).skillDmgMul;   // 지팡이 — 스킬 피해 (2026-10-27)
       // 수동 집중(위에서 보기 · 스틱으로 움직인 시간, 최대 FOCUS_MAX) — 지금 손으로 싸우는 피해에만. 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
       if (topdownRef.current) mul *= topdownRef.current.focusMul();
+      // 각성(위에서 보기, 2026-12-18) — 주인공 공격 · 스킬만(동료 · 펫 · 화상은 아님). 집중과 같은 규칙: 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
+      if (topdownRef.current && (opts?.source === "hero" || opts?.source === "tap" || (opts?.source === "skill" && opts?.skill))) mul *= topdownRef.current.awakenMul();
       // 맞힌 한 방은 적어도 1 — 1 보다 작은 피해(낮은 레벨 동료 · 배율 1 미만 대장)를 내림해 "-0 약점!" 이 떴다(2026-12-17 리뷰)
       const dealt = Math.max(1, Math.floor(raw * mul));
       if (import.meta.env.DEV) {
@@ -2100,6 +2102,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const k = opts?.fromAlly && opts.fromAlly !== "tap" ? "ally" : opts?.source === "hero" ? (opts?.fromAlly === "tap" ? "auto" : "tech") : opts?.source === "skill" ? "skill" : "tap";
         const kk = bossRef.current ? `${k}@boss` : k;   // 대장에게 준 피해는 따로 — 대장 실패 뒤 일반 몬스터 피해가 섞이지 않게
         devDmgRef.current[kk] = (devDmgRef.current[kk] ?? 0) + dealt;
+        if (k === "auto") devDmgRef.current[`#${kk}`] = (devDmgRef.current[`#${kk}`] ?? 0) + 1;   // 평타 횟수 — 한 방 피해 · 빠르기를 따로 잰다(verify-awaken)
         devDmgRef.current[bossRef.current ? "boss" : "mob"] = (devDmgRef.current[bossRef.current ? "boss" : "mob"] ?? 0) + dealt;
         // 스킬은 이름별 피해 · 횟수도 — 무기 간 스킬 배율을 한 방 단위로 잰다(운석 쿨 38초 > 측정 창이라 합계는 위상에 흔들린다)
         if (k === "skill") { const sk = `${kk}:${opts?.label ?? "?"}`; devDmgRef.current[sk] = (devDmgRef.current[sk] ?? 0) + dealt; devDmgRef.current[`#${sk}`] = (devDmgRef.current[`#${sk}`] ?? 0) + 1; }
@@ -2635,7 +2638,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
       if (battlePhaseRef.current === "combat" && formationReadyRef.current && document.visibilityState !== "hidden") {
         // 급류 연타(가속) — 영웅 자동 공격 간격 단축
-        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1);   // ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
         // 빠른 평타(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 위 간격(예전 그대로)을 AUTO_SWING_SCALE 배로 줄여 더 자주 휘두르고,
         //   한 방 피해(아래 swingShare)는 같은 비율로 줄여 초당 피해 · 밸런스는 예전 그대로다. 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 아래로는 안 내려간다
         const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE), swingShare = autoInterval / slowInterval;
@@ -2961,6 +2964,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       else if (e.item === "giant") giantUntilRef.current = until;
       else setBuffs((b) => ({ ...b, critUntil: Math.max(b.critUntil, until), critBonus: Math.max(now < b.critUntil ? b.critBonus : 0, 0.5) }));
       sfxUpgrade();
+      return;
+    }
+    // 각성(2026-12-18) — 시작은 시간 정지 소리, 마무리 일격은 각성 전 평타 한 방(빠른 평타로 나누기 전) × AWAKEN_FINISH 를 논리 대상에
+    if (e.kind === "awaken") {
+      if (e.phase === "start") sfxSkillTier("LR");
+      else if (e.phase === "finish") {
+        sfxHuntBurst("light");
+        const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
+        applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: AWAKEN_FORM[e.form].finishName });
+      }
       return;
     }
     if (!bossRef.current || partyDownRef.current) return;

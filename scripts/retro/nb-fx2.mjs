@@ -16,6 +16,8 @@ const SHEETS = [
   { file: "sheet-magic.webp", mode: "glow", rows: ["thunder", "aura", "spirit", "ice", "boost"] },
   { file: "sheet-hit.webp", mode: "glow", rows: ["ring", "spark", "claw"] },
   { file: "sheet-earth.webp", mode: "key", despill: true, rows: ["water", "rockspike", "rock", "pillar", "plant", "kunai"] },
+  // 각성(2026-12-18, 12-18 설계 메모 "변신") — 변신 폭발 · 칸 각성 금빛 불꽃 오라 · 백호 빙의 흰 얼음 오라 · 마무리 일격 빛기둥
+  { file: "sheet-awaken.webp", mode: "glow", rows: ["awk-burst", "awk-khan", "awk-baekho", "awk-finish"] },
 ];
 const FACTOR = 3, T = 0.16, KEY = [255, 0, 255];
 
@@ -88,7 +90,9 @@ for (const sh of SHEETS) {
 //   밝은 풀밭 위에서 옅은 빛이 묻혀(첫 캡처) 베기 · 고리는 알파를 a^0.65 × 1.1 로 올린다. 불꽃은 그대로
 const EL = { blade: [110, 170, 255], crimson: [255, 60, 90], void: [175, 100, 255], light: [255, 215, 90], fire: [255, 130, 40], ice: [120, 210, 255], leaf: [120, 230, 110] };
 //   thin = 탄이 맞은 자리 베기(옛 thin-blade · thin-leaf) — 큰 초승달과 같은 그림, 칼날 · 잎 색
-const VARIANTS = [["slash-arc", "big", 0, ["blade", "crimson", "void"]], ["slash-arc", "thin", 0, ["blade", "leaf"]], ["slash-x", "cutx", 0, ["blade", "void", "light", "crimson"]], ["slash-cut", "cut", -45, ["blade", "fire", "ice", "void", "leaf"]], ["slash-ring", "circ", 0, [null, "ice", "leaf", "crimson"]], ["flame-trail", "flam", 0, [null]]];
+const VARIANTS = [["slash-arc", "big", 0, ["blade", "crimson", "void"]], ["slash-arc", "thin", 0, ["blade", "leaf"]], ["slash-x", "cutx", 0, ["blade", "void", "light", "crimson"]], ["slash-cut", "cut", -45, ["blade", "fire", "ice", "void", "leaf"]], ["slash-ring", "circ", 0, [null, "ice", "leaf", "crimson", "light"]], ["flame-trail", "flam", 0, [null]],
+  // 각성(2026-12-18) — 칸 각성 평타 쓸어 치기 = 금빛 고리(circ-light), 백호 빙의 = 흰푸른 발톱(claw-ice, 붉은 발톱 띠에 얼음 색)
+  ["claw", "claw", 0, ["ice"]]];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 for (const [src, base, deg, els] of VARIANTS) {
   const m = await sharp(`${SRC}/${src}.png`).metadata(), cw = m.width / 4, ch = m.height;

@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -75,6 +75,10 @@ export type TopdownHandle = {
   block(): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
   focusMul(): number;
+  /** 각성 중 주인공 공격 · 스킬 피해 배율(평소 1) */
+  awakenMul(): number;
+  /** 각성 중 주인공 공격 간격 나눗수(평소 1) */
+  awakenSpeed(): number;
   /** 초원 질주 중 주인공 공격 간격 나눗수(평소 1) */
   rushMul(): number;
   /** 방금 한 방의 연계 배율(1타 · 2타 · 3타 — sim COMBO_MUL, 한 바퀴 평균 1) */
@@ -181,6 +185,16 @@ function mountPoseFrames(im: HTMLImageElement): { stand: number; lunge: number }
   mountPose.set(im, pose);
   return pose;
 }
+/** 탈것 변신(2026-12-18, 12-18 설계 메모 — 주인공 각성에 자동 연동, 따로 게이지 없음). id 는 옛 이름이라 MOUNT_DEFS 이름으로 맞춘다:
+ *  말(밤색 말 horse · 백마 drake) 황금 마갑 · 늑대(푸른 늑대 deer) 마젠타 문양 · 호랑이(백호 wolf) 흰 발광 · 낙타 황금 안장 · 보호막 · 곰 강철 갑옷 빛 · 날짐승(흑 그리폰 ostrich) 보랏빛 날개.
+ *  나머지는 금빛. 탈것 그림 위에 그 색으로 실루엣을 덮는다(새 그림 없이 — 나노바나나 3 탈것 줄 그대로) */
+const MOUNT_AWAKEN: Record<string, { rgb: string; shield?: boolean }> = {
+  horse: { rgb: "255,196,64" }, drake: { rgb: "255,210,90" }, deer: { rgb: "255,70,210" }, wolf: { rgb: "226,244,255" },
+  camel: { rgb: "255,214,110", shield: true }, bear: { rgb: "196,214,240" }, ostrich: { rgb: "196,150,255" },
+};
+const MOUNT_AWAKEN_GOLD = { rgb: "255,214,90" };
+/** 각성 중 주인공(탄 탈것 포함) 크기 — 발 기준 */
+const AWAKEN_LOOK = 1.14;
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -576,6 +590,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, HX?.fxa);
   // 초원 질주 기운 · 모으기 빛 — 몸 뒤에서 도는 고리(나노바나나 3 띠, 2026-12-17 리뷰). 띠가 없으면 drawPx 가 그냥 건너뛴다
   if (WI && rushing(S)) drawPx(g, WI, "rush-aura", Hh.x, Hh.y - 10, 66, (t * 1.8) % 1, 0, false, HX?.fxa);
+  // 각성 오라(2026-12-18) — 몸 뒤에서 타오르는 기운(나노바나나 3 띠 awk-khan 금빛 불꽃 · awk-baekho 흰 얼음, 가운데가 빈 고리 모양)과 발밑에서 도는 빛 고리. 탈것을 타면 더 크게
+  if (awakened(S)) {
+    const F = AWAKEN_FORM[S.awkForm], big = P.activeMount ? 1.35 : 1;
+    const aw = 100 * big, ah = (aw * 81) / 57;   // 띠 칸 57x81 — 밑동을 발에 맞춘다
+    if (WI) drawPx(g, WI, F.aura, Hh.x, Hh.y - ah / 2 + 8, aw, (t * 1.5) % 1, 0, false, HX?.fxa);
+    g.save(); g.strokeStyle = `rgba(${F.rgb},${0.55 + 0.25 * Math.sin(t * 9)})`; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -t * 60;
+    g.beginPath(); g.ellipse(Hh.x, Hh.y - 1, 40 * big, 14 * big, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  }
   if (WI && S.ctl?.kind === "charge") drawPx(g, WI, "charge-aura", Hh.x, Hh.y - 30, 74, Math.min(0.999, (S.wall - S.ctl.t0) / 0.9), 0, false, HX?.fxa);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
   //  고리 · 웅크림 · 경고 표 · 덤벼 듦은 덤빌 몬스터(pickStriker) 하나에만 — 예전엔 주인공이 겨눈 몬스터(target)라 멀리 선 몬스터가 웅크렸다(2026-12-18)
@@ -834,6 +856,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     // 모으는 중 — 차오를수록 금빛으로 물든다
     if (S.ctl?.kind === "charge") { const ch = chargeAt(S.wall - S.ctl.t0); box(ch.perfect ? "255,226,120" : "255,255,255", ch.perfect ? 0.35 + 0.15 * Math.sin(S.wall * 30) : 0.22 * ch.k); }
+    // 각성 — 형태 색(칸 금빛 · 백호 흰빛)으로 몸이 맥박 치며 물든다
+    if (awakened(S)) box(AWAKEN_FORM[S.awkForm].rgb, 0.38 + 0.12 * Math.sin(t * 8));
     // 맞음 — 붉게 깜빡(앞 0.3 은 짙게)
     if (mo.hurt) { const hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22); box("255,52,52", (hk < 0.3 ? 0.75 : 0.45) * (Math.floor(t * 28) % 2 === 0 ? 1 : 0.35)); }
   };
@@ -862,12 +886,21 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   };
   /** 탄 사람 몸에는 몸짓을 따로 주지 않는다(덩어리가 받는다) — 사라지기(vanish) 투명도만 */
   const still = (mo: ReturnType<typeof heroMotion>): ReturnType<typeof heroMotion> => ({ ...mo, dx: 0, dy: 0, sx: 1, sy: 1, lean: 0 });
+  let mountTinting = false;
   /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
   const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
     const pose = mountIm ? mountPoseFrames(mountIm) : null;
     const A = MOUNT_ANCHORS[P.activeMount!], fr = pose && rideLunge() ? pose.lunge : Hh.moving ? Math.floor(Hh.ph) % 4 : pose ? pose.stand : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
     const foot = Math.max(...A.map((q) => q.foot));
     if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
+    // 탈것 변신(각성 연동) — 탈것마다 다른 빛으로 물들고, 낙타는 보호막을 두른다(잔상 · 실루엣 판에서는 건너뛴다)
+    if (paint && mountIm && awakened(S) && !mountTinting && g === g0 && g.globalCompositeOperation === "source-over") {
+      const M = MOUNT_AWAKEN[P.activeMount!] ?? MOUNT_AWAKEN_GOLD;
+      mountTinting = true;
+      tint(x - MOUNT_SIZE / 2 - 8, y - MOUNT_LIFT - MOUNT_SIZE - 8, MOUNT_SIZE + 16, MOUNT_SIZE + 24, M.rgb, 0.42 + 0.12 * Math.sin(t * 8), () => mountAt(x, y, side, true));
+      mountTinting = false;
+      if (M.shield) { g.save(); g.strokeStyle = `rgba(${M.rgb},${0.5 + 0.2 * Math.sin(t * 6)})`; g.fillStyle = `rgba(${M.rgb},.1)`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - MOUNT_LIFT - MOUNT_SIZE * 0.42, MOUNT_SIZE * 0.6, MOUNT_SIZE * 0.55, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore(); }
+    }
     return { x: x + sg * (a.x - 156) * m, y: y - MOUNT_LIFT + (a.y + 6 - foot) * m };
   };
   /** 탄 사람 — hip(평소 그림에서 엉덩이 점)을 seat 로 옮긴다. body 는 허리 위 + 앞다리만, behind · front(손에 든 무기)는 자르지 않는다. u = 몸 키 / 말가이 몸 키 */
@@ -1071,12 +1104,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 아이템 효과(2026-12-18) — 거대화는 발을 기준으로 GIANT_SCALE 배 · 주황 빛, 변신은 푸른 늑대 빛. 끝나기 1.5초 전부터 깜빡여 곧 풀림을 알린다
   const giant = t < (Hh.giantUntil ?? 0), wolf = t < (Hh.wolfUntil ?? 0);
   const ending = (u?: number) => u != null && u - t < 1.5 && Math.floor(t * 10) % 2 === 0;
+  // 각성(2026-12-18) — 발 기준 AWAKEN_LOOK 배(형태 색은 heroGlow). 끝나기 1.5초 전부터 깜빡여 곧 풀림을 알린다
+  const awk = awakened(S);
   for (const e of ents) {
-    if (!e.hero || (!iframe && !giant && !wolf)) { e.draw(); continue; }
+    if (!e.hero || (!iframe && !giant && !wolf && !awk)) { e.draw(); continue; }
     g.save();
     if (iframe) g.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(S.wall * 40));
-    if (giant && !ending(Hh.giantUntil)) { g.translate(Hh.x, Hh.y); g.scale(GIANT_SCALE, GIANT_SCALE); g.translate(-Hh.x, -Hh.y); }
-    if (wolf && !ending(Hh.wolfUntil)) g.filter = "drop-shadow(0 0 4px rgba(90,170,255,1)) drop-shadow(0 0 10px rgba(60,120,255,.8))";
+    const sc = giant && !ending(Hh.giantUntil) ? GIANT_SCALE : awk && !ending(S.awkUntil) ? AWAKEN_LOOK : 1;
+    if (sc !== 1) { g.translate(Hh.x, Hh.y); g.scale(sc, sc); g.translate(-Hh.x, -Hh.y); }
+    // 각성은 캔버스 filter(drop-shadow)를 쓰지 않는다 — 12초 내내 걸면 자동 브라우저에서 23 → 4fps 로 떨어졌다. 빛은 heroGlow 의 형태 색 실루엣 · 뒤 오라가 맡는다
+    if (awk) { /* 크기만 — 아이템 빛 테두리도 각성 동안은 쉰다 */ }
+    else if (wolf && !ending(Hh.wolfUntil)) g.filter = "drop-shadow(0 0 4px rgba(90,170,255,1)) drop-shadow(0 0 10px rgba(60,120,255,.8))";
     else if (giant) g.filter = "drop-shadow(0 0 6px rgba(255,160,60,.95))";
     e.draw(); g.restore();
   }
@@ -1269,6 +1307,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const focusBar = useRef<HTMLElement>(null);
   const focusText = useRef<HTMLElement>(null);
   const rollRef = useRef<HTMLButtonElement>(null);
+  const awkRef = useRef<HTMLButtonElement>(null);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
   const tapMonRef = useRef(props.onTapMonster);
   useEffect(() => { tapMonRef.current = props.onTapMonster; }, [props.onTapMonster]);
@@ -1331,6 +1370,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     block: () => { heroBlock(simRef.current); sfxCtl("block"); },
     focusMul: () => 1 + FOCUS_MAX * (rushing(simRef.current) ? 1 : simRef.current.focus),
     rushMul: () => (rushing(simRef.current) ? RUSH_ATK : 1),
+    awakenMul: () => (awakened(simRef.current) ? AWAKEN_ATK : 1),
+    awakenSpeed: () => (awakened(simRef.current) ? AWAKEN_SPD : 1),
     comboMul: () => comboMul(simRef.current),
     roll: (dir) => heroRoll(simRef.current, dir),
     dodging: () => invulnerable(simRef.current),
@@ -1448,10 +1489,21 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       if (blocked) return;
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
+      S.mount = P.activeMount ?? "";
       step(S, dt);
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }
       // 구르기 단추 — 남은 대기를 둘레 그늘로(0 = 다 참)
+      // 각성 단추 — 게이지(둘레 금빛)가 다 차면 켜지고, 각성 중엔 남은 시간이 둘레에서 줄어든다
+      if (awkRef.current) {
+        const B = awkRef.current, on = awakened(S), k = on ? Math.max(0, (S.awkUntil - S.t) / AWAKEN_SEC) : S.awk, ks = k.toFixed(2);
+        if (B.dataset.k !== ks) { B.dataset.k = ks; B.style.setProperty("--fill", ks); }
+        const rd = !on && S.awk >= 1 ? "1" : "0", os = on ? "1" : "0";
+        if (B.dataset.ready !== rd) { B.dataset.ready = rd; if (rd === "1") haptic("tap"); }
+        if (B.dataset.on !== os) B.dataset.on = os;
+        const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
+        if (B.dataset.form !== form) { B.dataset.form = form; B.setAttribute("aria-label", AWAKEN_FORM[form].name); }
+      }
       if (rollRef.current) { const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2); if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; } const n = String(Math.floor(rollStock(S))); if (rollRef.current.dataset.stock !== n) rollRef.current.dataset.stock = n; }
       // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
       if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
@@ -1515,6 +1567,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" aria-label="구르기"
         onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) haptic("tap"); }}>
         <span aria-hidden="true">»</span><small>구르기</small>
+      </button>
+      {/* 각성(2026-12-18, 12-18 설계 메모 "변신") — 타격 · 피격 · 스킬 · 받아치기로 단추가 아래부터 차오르고, 다 차면 빛난다. 누르면 칸 각성(백호를 타면 백호 빙의) */}
+      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-form="khan" aria-label="칸 각성"
+        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); }}>
+        <span aria-hidden="true">✦</span><small>각성</small>
       </button>
     </>
   );

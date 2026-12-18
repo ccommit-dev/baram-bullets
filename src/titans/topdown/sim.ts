@@ -76,14 +76,36 @@ export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
   /** 결과를 냈나(불덩이는 탄이 닿을 때) */
   done?: boolean; land?: number };
 /** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
-export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind };
+export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind }
+  | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm };
+/** 각성(변신, 2026-12-18 사용자 12-18 설계 메모 "변신 기능 추가" — 주인공 변신 · 탈것 연동. 동료 각성은 동료가 꺼져 있어 뺐다).
+ *  게이지 하나(S.awk 0~1)가 타격 · 피격 · 스킬 적중 · 받아치기 · 구르기로 차고(자동 사냥도 찬다), 다 차면 각성 단추가 켜진다 — 발동은 손으로만.
+ *  누르면 시간 정지 AWAKEN_STOP → 폭발 → 오라 · 잔상이 AWAKEN_SEC 동안 → 끝나기 AWAKEN_FINISH_LEAD 초 전 마무리 일격 → 꺼지며 원래대로.
+ *  동안: 주인공 공격 · 스킬 피해 × AWAKEN_ATK, 평타 간격 ÷ AWAKEN_SPD, 맞아도 밀리지 않음(경직 무시), 평타가 둘레 무리를 같이 쓸어 친다(그림만 — 피해는 논리 대상 하나).
+ *  수치는 집중(FOCUS_MAX)과 같은 규칙 — 손에 든 사냥 화면에만, 전투력 · 방치 · 오프라인 · balance-sim 에는 넣지 않는다.
+ *  형태: 칸 각성(금빛)이 기본, 신수 백호를 타고 있으면 백호 빙의(흰 빛 · 발톱) — 같은 신수 탈것에 같은 빙의가 겹친 최종 연출. 청룡 · 주작 · 현무는 얻는 길이 아직 없다 */
+export type AwakenForm = "khan" | "baekho";
+//   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
+export const AWK_HITS = 220, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
+export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
+/** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
+export const AWAKEN_FINISH = 3;
+/** 평타 쓸어 치기 반지름(px, 논리 대상 둘레) */
+export const AWAKEN_SWEEP = 120;
+export const AWAKEN_FORM: Record<AwakenForm, { name: string; rgb: string; aura: string; sweep: string; finish: string; finishName: string }> = {
+  khan: { name: "칸 각성", rgb: "255,214,90", aura: "awk-khan", sweep: "circ-light", finish: "cutx-light", finishName: "칸의 일격" },
+  baekho: { name: "백호 빙의", rgb: "214,240,255", aura: "awk-baekho", sweep: "claw-ice", finish: "cutx-blade", finishName: "백호의 일격" },
+};
 /** 들판 아이템(2026-12-18, 사용자: "던전 스테이지에 너무 단조로워 … 체력, 공속, 거대화하거나 변신 … 어려운 보스 이길수 있게") —
  *  대장전 동안 ITEM_GAP 초마다 주인공 둘레에 떨어진다(일반 몬스터는 ITEM_DROP 확률). 걸어가 밟으면 줍는다 — 자동은 줍지 않으니 손으로 움직인 만큼 이득.
- *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(변신 — 빨라지고 치명). 효과 수치는 TitansGame 이 건다 */
+ *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(질풍 — 빨라지고 치명, 각성 게이지도 조금 채운다). 효과 수치는 TitansGame 이 건다 */
 export type ItemKind = "heal" | "haste" | "giant" | "wolf";
 export type Item = { id: number; kind: ItemKind; x: number; y: number; t0: number };
 export const ITEM_GAP = [8, 11] as const, ITEM_FIRST = 3, ITEM_LIFE = 10, ITEM_MAX = 2, ITEM_PICK = 38, ITEM_DROP = 0.03, ITEM_BUFF_SEC = 8;
-export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 변신" };
+//   wolf 는 정식 각성(AwakenForm)과 갈라 "질풍"이라 부르고(빠르기 · 치명 8초 그대로), 주우면 각성 게이지도 ITEM_WOLF_AWK 만큼 채운다
+export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 질풍" };
+export const ITEM_WOLF_AWK = 0.25;
 /** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
 export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
@@ -175,6 +197,8 @@ export type Sim = {
   events: FieldEvent[];
   /** 들판 아이템 · 다음 대장전 아이템 시각 */
   items: Item[]; itemNext: number;
+  /** 각성 게이지(0~1) · 각성이 끝나는 시각(S.t, 0 = 아님) · 시작 시각 · 형태 · 마무리를 냈나 · 탄 탈것(그리는 쪽이 넣는다 — 백호를 타면 백호 빙의) */
+  awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
   rnd: () => number;
 };
 
@@ -194,7 +218,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", rnd,
   };
   snapCam(S);
   return S;
@@ -383,7 +407,7 @@ export function lockAt(S: Sim, x: number, y: number): number | null {
 }
 /** 손으로 싸운 만큼 집중을 채운다 — 다 차면 초원 질주 */
 export function gainFocus(S: Sim, amt: number) {
-  if (S.t < S.rushUntil || amt <= 0) return;
+  if (S.t < S.rushUntil || amt <= 0 || awakened(S)) return;   // 각성 중엔 집중이 차지 않는다 — 질주 · 집중 배율이 각성 배율에 겹겹이 붙지 않게
   S.focus = Math.min(1, S.focus + amt); S.focusT = S.t;
   if (S.focus >= 1) {
     S.rushUntil = S.t + RUSH_SEC;
@@ -393,6 +417,73 @@ export function gainFocus(S: Sim, amt: number) {
   }
 }
 export function rushing(S: Sim): boolean { return S.t < S.rushUntil; }
+
+/** 각성 중인가(누른 순간의 시간 정지부터 꺼질 때까지) */
+export function awakened(S: Sim): boolean { return S.awkUntil > 0 && S.t < S.awkUntil; }
+/** 각성 게이지를 채운다 — 각성 중엔 차지 않는다. 다 찬 순간 발밑에 금빛 고리 */
+export function gainAwaken(S: Sim, amt: number) {
+  if (amt <= 0 || awakened(S) || S.awk >= 1) return;
+  S.awk = Math.min(1, S.awk + amt);
+  if (S.awk >= 1) { S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: "255,214,90", big: true }); sparkle(S, S.hero.x, S.hero.y - 40, "255,214,90", 10, 50); }
+}
+/** 각성 단추 — 게이지가 다 찼을 때만. 시간 정지 → 폭발 · 오라 점화(탈것도 같이) */
+export function awaken(S: Sim): boolean {
+  if (S.awk < 1 || awakened(S)) return false;
+  const H = S.hero, form: AwakenForm = S.mount === "wolf" ? "baekho" : "khan", F = AWAKEN_FORM[form];
+  S.awk = 0; S.awkForm = form; S.awkT0 = S.t; S.awkUntil = S.t + AWAKEN_SEC; S.awkFin = false;
+  // 시간 정지 — 세상이 멈추고(step 이 freeze 동안 시각을 넘기지 않는다) 화면이 어두워진 채 주인공 발밑에 빛 고리가 모인다
+  S.freeze = Math.max(S.freeze, AWAKEN_STOP);
+  S.flash = { rgb: "12,8,2", a: 0.55 };
+  S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: F.rgb, big: false });
+  S.events.push({ kind: "awaken", phase: "start", form });
+  // 폭발 — 정지가 풀리는 첫 칸에
+  later(S, 0.001, () => {
+    const x = S.hero.x, y = S.hero.y;
+    addFx(S, { f: "ring", x, y: y - 30, w: 280, dur: 0.5, kind: "px" });
+    addFx(S, { f: "awk-burst", x, y: y - 44, w: 250, dur: 0.6, kind: "px" });
+    addFx(S, { f: "smoke-poof", x, y: y - 6, w: 150, dur: 0.5, kind: "px", under: true });
+    burst(S, x, y - 36, F.rgb, 26, 340); sparkle(S, x, y - 50, F.rgb, 20, 90);
+    S.rings.push({ x, y, t0: S.t, rgb: F.rgb, big: true }, { x, y, t0: S.t + 0.12, rgb: "255,255,255", big: true });
+    // 둘레 무리가 폭발에 움찔
+    for (const m of alive(S)) if (Math.hypot(m.x - x, m.y - y) < 220) { m.hitT = S.t; m.hitP = 0.6; }
+    S.nums.push({ x, y: y - 128, text: F.name + "!", kind: "big", t0: S.t, mon: null, total: 0 });
+    juice(S, { shake: 12, flash: [F.rgb, 0.55], punch: 0.12 });
+  });
+  return true;
+}
+/** 마무리 일격 — 뛰어올라 내려찍는다(시전 몸짓 leap). 닿는 순간 TitansGame 이 피해를 넣는다(finish 사건) */
+function awakenFinish(S: Sim) {
+  const H = S.hero, F = AWAKEN_FORM[S.awkForm], form = S.awkForm, m = target(S);
+  H.castT = S.t; H.castKind = "leap"; H.castDur = 0.6; H.castEl = "light";
+  if (m) { const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1; H.castDir = { x: dx / d, y: dy / d }; }
+  later(S, 0.33, () => {
+    const tm = target(S), x = tm ? tm.x : S.hero.x, y = tm ? tm.y - (tm.top ?? 56) * 0.45 : S.hero.y - 30;
+    // 빛기둥(나노바나나 3 awk-finish) — 띠 칸이 90x85 라 폭 200 이면 높이 189, 밑동을 맞은 몸 발에 맞춘다. 그 위에 형태별 X 베기
+    if (tm) addFx(S, { f: "awk-finish", x: tm.x, y: tm.y - 84, w: 200, dur: 0.5, kind: "px" });
+    addFx(S, { f: F.finish, x, y, w: 230, dur: 0.45, kind: "px" });
+    addFx(S, { f: "ring", x: S.hero.x, y: S.hero.y - 8, w: 320, dur: 0.5, kind: "px", under: true });
+    for (const o of alive(S)) if (Math.hypot(o.x - S.hero.x, o.y - S.hero.y) < 240) { o.hitT = S.t; o.hitP = 1; }
+    burst(S, x, y, F.rgb, 20, 300); burst(S, S.hero.x, S.hero.y - 4, "255,255,255", 12, 220);
+    S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true });
+    juice(S, { shake: 14, freeze: 0.12, punch: 0.1, flash: [F.rgb, 0.45] });
+    S.events.push({ kind: "awaken", phase: "finish", form });
+  });
+}
+/** 각성 동안 매 칸 — 마무리 · 꺼짐 · 금빛 알갱이 */
+function stepAwaken(S: Sim) {
+  if (!S.awkUntil) return;
+  const t = S.t, H = S.hero, F = AWAKEN_FORM[S.awkForm];
+  if (!S.awkFin && t >= S.awkUntil - AWAKEN_FINISH_LEAD) { S.awkFin = true; awakenFinish(S); }
+  if (t >= S.awkUntil) {
+    S.awkUntil = 0;
+    addFx(S, { f: "smoke-poof", x: H.x, y: H.y - 20, w: 120, dur: 0.45, kind: "px" });
+    addFx(S, { f: "spark", x: H.x, y: H.y - 44, w: 90, dur: 0.35, kind: "px" });
+    sparkle(S, H.x, H.y - 40, F.rgb, 12, 60);
+    S.events.push({ kind: "awaken", phase: "end", form: S.awkForm });
+    return;
+  }
+  if ((!S.lowFx || S.parts.length < 60) && S.rnd() < 0.18) sparkle(S, H.x + (S.rnd() - 0.5) * 40, H.y - 20 - S.rnd() * 40, F.rgb, 1, 20);
+}
 
 /** 맞을 몬스터 — 탭으로 고른 것 → 대장 → 이번 만남의 앞 종 → 주인공에 가장 가까운 산 것 */
 export function target(S: Sim): Mon | null {
@@ -525,6 +616,20 @@ export function heroAttack(S: Sim, chain = false): number {
       addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + ca * reach, y: sy + sa * reach, w: (w === "spear" ? 84 : 92) * big, dur: heavy ? 0.28 : 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : rev ? Math.PI : 0), flip: rev && w !== "spear" });
       juice(S, { shake: heavy ? 5 : 2 });
     }
+    // 각성 평타 = 쓸어 치기 — 대상 둘레 무리도 같이 맞는 그림(피해는 TitansGame 이 논리 대상 하나에만 넣는다)
+    if (awakened(S)) {
+      const F = AWAKEN_FORM[S.awkForm], land = ranged ? d / (w === "bow" ? 640 : 420) : 0;
+      later(S, land, () => {
+        const c = S.mons.find((o) => o.id === id && o.dead === null); if (!c) return;
+        addFx(S, { f: F.sweep, x: c.x, y: c.y - 14, w: 170, dur: 0.3, kind: "px", under: true, rot: S.rnd() * Math.PI });
+        let n = 0;
+        for (const o of S.mons) {
+          if (o === c || o.dead !== null || Math.hypot(o.x - c.x, o.y - c.y) > AWAKEN_SWEEP || n >= (S.lowFx ? 2 : 5)) continue;
+          n += 1; o.hitT = S.t; o.hitP = 0.45;
+          if (!S.lowFx || S.fx.length < 8) addFx(S, { f: "spark", x: o.x, y: o.y - (o.top ?? 56) * 0.45, w: 44, dur: 0.24, kind: "px" });
+        }
+      });
+    }
     if (heavy) {
       // 3타 — 짧은 멈춤 · 밀치기 · 맞은 빛을 크게(근접은 칼이 닿을 때, 활 · 지팡이는 탄이 닿을 때)
       const land = ranged ? d / (w === "bow" ? 640 : 420) : 0;
@@ -581,6 +686,9 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
   const byHand = S.manual || (S.lockId !== null && S.t < S.lockUntil);
   if (byHand && h.skill) gainFocus(S, FOCUS_SKILL);
   else if (byHand && h.hero) gainFocus(S, 1 / FOCUS_HITS);
+  // 각성 게이지 — 손 · 자동 가리지 않고 주인공 한 방 · 스킬 적중으로 찬다(동료 · 펫 · 화상은 빼고)
+  if (h.skill && !h.ally) gainAwaken(S, AWK_SKILL);
+  else if (h.hero) gainAwaken(S, 1 / AWK_HITS);
   if (h.skill || h.big) {
     const c = h.skill ? cluster(S) ?? (m ? { x: m.x, y: m.y, n: 1 } : null) : null;
     const px = c ? c.x : x, py = c ? c.y - 12 : body;
@@ -624,8 +732,10 @@ export function heroText(S: Sim, text: string, kind: "tag" | "c" = "tag") {
  *  피격(2026-12-15, 사용자: "캐릭터 피격 애니메이션 이펙트 추가") — 가장 가까운 몬스터가 덤벼 들고(그 몬스터 atkT), 주인공은 그 반대쪽으로 밀리며
  *  붉게 깜빡이고, 맞은 자리에 할퀸 자국 · 붉은 파편이 튄다. 대장에게 맞으면 더 크게(잠깐 멈춤까지) */
 export function heroHurt(S: Sim, text: string, big = false) {
-  const p = S.hero;
-  p.hurtT = S.t;
+  const p = S.hero, stiff = awakened(S);
+  // 각성 중엔 경직 무시 — 피해 숫자 · 할큄은 나오지만 밀리거나 붉게 깜빡이지 않는다(hurtT 를 찍지 않는다)
+  if (!stiff) p.hurtT = S.t;
+  gainAwaken(S, AWK_HURT);
   const m0 = (big ? null : strikerOf(S)) ?? target(S) ?? nearest(S, 1)[0];   // 예고 고리를 단 몬스터(pickStriker)가 친다 — 대장 한 방은 대장
   //  멀리 선 몸은 덤비지 않는다 — 대장이 쓰러진 바로 그때 맞으면 화면 끝 몬스터가 들이받는 것처럼 보였다
   const m = m0 && Math.hypot(m0.x - p.x, m0.y - p.y) - (m0.boss ? bossBody(m0) : (m0.rad ?? 20)) < 140 ? m0 : null;
@@ -639,6 +749,7 @@ export function heroHurt(S: Sim, text: string, big = false) {
   addFx(S, { f: p.hurtBig ? "explosion" : "claw", x: hx, y: hy, w: p.hurtBig ? 84 : 54, dur: p.hurtBig ? 0.4 : 0.26, kind: "px", flip: p.hurtFrom.x < 0 });
   spray(S, hx, hy, p.hurtFrom.x, p.hurtFrom.y, "255,90,80", p.hurtBig ? 10 : 6, p.hurtBig ? 230 : 170);
   S.nums.push({ x: p.x, y: p.y - 80, text, kind: "hurt", t0: S.t, mon: null, total: 0 });
+  if (stiff) { juice(S, { shake: p.hurtBig ? 5 : 2 }); return; }
   juice(S, p.hurtBig ? { shake: 10, flash: ["255,60,60", 0.3], freeze: 0.05 } : { shake: 5, flash: ["255,70,70", 0.18] });
 }
 /** 막음(받아치기 완벽) — 덤빈 몬스터가 튕겨 나고 방패 번쩍 · 글자 */
@@ -651,6 +762,7 @@ export function heroBlock(S: Sim) {
   sparkle(S, p.x, p.y - 40, "255,240,170", 12, 80);
   heroText(S, "막음!");
   juice(S, { shake: 6, flash: ["255,250,210", 0.25], freeze: 0.08, punch: 0.05 });
+  gainAwaken(S, AWK_BLOCK);
 }
 
 /** 한쪽으로 튀는 파편 — 맞은 몸에서 맞은 쪽(dx, dy 단위)으로 부채꼴 */
@@ -1056,7 +1168,7 @@ function stepItems(S: Sim) {
     if (t - it.t0 > ITEM_LIFE) return false;
     if (Math.hypot(H.x - it.x, H.y - it.y) > ITEM_PICK) return true;
     const until = t + ITEM_BUFF_SEC;
-    if (it.kind === "giant") H.giantUntil = until; else if (it.kind === "wolf") H.wolfUntil = until; else if (it.kind === "haste") H.hasteUntil = until;
+    if (it.kind === "giant") H.giantUntil = until; else if (it.kind === "wolf") { H.wolfUntil = until; gainAwaken(S, ITEM_WOLF_AWK); } else if (it.kind === "haste") H.hasteUntil = until;
     S.events.push({ kind: "pickup", item: it.kind });
     heroText(S, ITEM_LABEL[it.kind]);
     const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
@@ -1141,6 +1253,7 @@ export function step(S: Sim, dtReal: number) {
   S.stuck = pinned ? S.stuck + dt : 0;
   if (pinned) { vx = 0; vy = 0; }
   stepItems(S);
+  stepAwaken(S);
   const spd = Math.hypot(vx, vy);
   H.moving = spd > 8;
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
@@ -1157,8 +1270,10 @@ export function step(S: Sim, dtReal: number) {
     if (t - (H.stepT ?? -9) > 0.2) { H.stepT = t; addFx(S, { f: "step-dust", x: H.x - (vx / d) * 8, y: H.y - 2, w: 30, dur: 0.36, kind: "px", under: true, flip: vx > 0 }); }
     if (rushing(S) && t - (H.lineT ?? -9) > 0.12) { H.lineT = t; addFx(S, { f: "speed-lines", x: H.x - (vx / d) * 20, y: H.y - 26 - (vy / d) * 10, w: 60, dur: 0.28, kind: "px", rot: Math.atan2(vy, vx) }); }
   }
-  if (dashing && t - (H.trailT ?? -9) > 0.035) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
-  else if (!dashing && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
+  // 각성 중엔 걷거나 칠 때도 잔상이 남는다
+  const awkTrail = awakened(S) && (H.moving || t - H.atkT < ATK_DUR);
+  if ((dashing || awkTrail) && t - (H.trailT ?? -9) > (dashing ? 0.035 : 0.07)) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
+  else if (!dashing && !awkTrail && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
   // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다
   const casting = H.castT !== undefined && t - H.castT < (H.castDur ?? 0.42);
   if (!H.moving && t - H.atkT > ATK_DUR && !casting) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
