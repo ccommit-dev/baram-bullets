@@ -107,12 +107,11 @@ export function feedPet<T extends { pets: Record<PetId, number>; enhancementMate
   return { ...c, enhancementMaterials: c.enhancementMaterials - need, pets: { ...c.pets, [id]: cur + 1 } };
 }
 
-/** 위에서 보기 사냥터에 그리는 펫 → 그 몬스터의 사냥터 시트 이름(scripts/retro/pets-pixel.mjs PET_SOURCE 와 같은 짝, 2026-12-18 설계 메모 "펫 기능 추가").
- *  공격 4칸 띠(나노바나나 3)만 쓴다. 상점 펫은 짝 몬스터가 없어 레트로 팩 그림(천사 고양이 · 당근 토끼 · 목도리 여우 · 털모자 펭귄)을
- *  참조로 나노바나나 3 에 같은 4칸을 받아 m-pet-<id>-atk 로 구웠다(scripts/retro/vendor/nanobanana/pets-attack) */
-export const PET_FIELD_ART: Record<PetId, string> = { slime: "slime", goblin: "goblin", wolf: "shadow-wolf-clean", ogre: "ogre", dragon: "dragon", boss: "storm-drake", cat: "pet-cat", frog: "pet-frog", fox: "pet-fox", penguin: "pet-penguin" };
+/** 위에서 보기 사냥터에 그리는 펫 → 사냥터 시트 이름 pet-<id> (2026-12-18 설계 메모 "펫 기능 추가"). 공격 4칸 띠(나노바나나 3)만 쓴다.
+ *  레트로 팩 펫 그림(등불 해파리 · 방울 코기 · 천사 고양이 …)을 참조로 나노바나나 3 에 같은 4칸을 받아 m-pet-<id>-atk 로 구웠다
+ *  (scripts/retro/vendor/nanobanana/pets-attack). 팩 이름표와 그림이 같은 아이다 — 예전처럼 짝 몬스터(그림자 늑대 …)를 그리지 않는다 */
 export function petFieldArt(id: string, level: number): string | null {
-  return level > 0 ? PET_FIELD_ART[id as PetId] ?? null : null;
+  return level > 0 && (PET_IDS as string[]).includes(id) ? "pet-" + id : null;
 }
 
 /** 킬 수 기준으로 새로 부화해야 하는 펫 목록 */

@@ -39,6 +39,7 @@ import {
   PET_DEFS,
   PET_HATCH_KILLS,
   PET_IDS,
+  SHOP_PET_IDS,
   isShopPet,
   feedPet as feedPetOnce,
   petEffectLabel,
@@ -443,7 +444,7 @@ export function CharacterStatus({
         <p className="pet-note">
           몬스터 {PET_HATCH_KILLS.toLocaleString()}마리 처치(도감 최종 단계)마다 아기 버전이 부화합니다.
           부화만으로 전투력 +30, 장착한 1마리의 패시브가 추가로 적용됩니다.
-          고양이 · 개구리 · 여우 · 펭귄은 상점 → 펫에서 데려옵니다(효과는 같은 축 몬스터 펫과 같고 전투력 +30 은 없음).
+          상점 → 펫에서 데려오는 아이: {SHOP_PET_IDS.map((id) => PET_DEFS[id].name).join(" · ")}(효과는 같은 축 몬스터 펫과 같고 전투력 +30 은 없음).
         </p>
         <div className="pet-grid">
           {PET_IDS.map((id) => {
