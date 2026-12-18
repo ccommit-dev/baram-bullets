@@ -116,6 +116,3 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 .character-pet-art .pet-field-portrait { height: 52px; }
 .character-pet-list .pet-field-portrait { height: 40px; }
 @media (orientation: landscape) and (max-height: 560px) { .character-panel .character-pet-list { display: none; } }
-/* 상점 펫 — 사냥터 그림이 없어 도감 · 상점과 같은 그림(PetArt)을 도감 칸(.pet-figure)처럼 상자에 담는다 */
-.character-pet-shop { position: relative; display: block; width: 52px; height: 52px; overflow: hidden; --monster-size: 100%; }
-.character-pet-list .character-pet-shop { width: 42px; height: 42px; }

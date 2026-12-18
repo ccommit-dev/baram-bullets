@@ -6086,11 +6086,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 return (
                   <section className="character-pet" aria-label="동행 펫" data-pet={pid ?? ""}>
                     <div className="character-pet-main">
-                      <span className="character-pet-art">{art ? <PetFieldPortrait art={art} /> : pid ? <span className="character-pet-shop"><PetArt id={pid} area={area} /></span> : null}</span>
+                      <span className="character-pet-art">{art ? <PetFieldPortrait art={art} /> : null}</span>
                       <div className="character-pet-info">
                         <small>동행 펫</small>
                         <b>{pid ? `${PET_DEFS[pid].name} Lv.${lv}` : "없음"}</b>
-                        <span>{pid ? `같이 사냥 — ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}${art ? "" : " · 사냥터엔 그림 없이 효과만"}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : `몬스터를 1,000마리 잡으면 그 아기가 부화해요 · 상점 → 펫에서도 데려와요`}</span>
+                        <span>{pid ? `같이 사냥 — ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : `몬스터를 1,000마리 잡으면 그 아기가 부화해요 · 상점 → 펫에서도 데려와요`}</span>
                       </div>
                       {pid && (cost !== null
                         ? <button type="button" className="character-pet-feed" disabled={character.enhancementMaterials < cost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {cost}</small></button>
@@ -6102,7 +6102,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           const fa = petFieldArt(p, character.pets[p] ?? 0);
                           return (
                             <button key={p} type="button" className={p === pid ? "on" : ""} aria-pressed={p === pid} title={p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`} onClick={() => void equipPetShop(p)}>
-                              {fa ? <PetFieldPortrait art={fa} /> : <span className="character-pet-shop"><PetArt id={p} area={area} /></span>}
+                              {fa ? <PetFieldPortrait art={fa} /> : null}
                               <small>{PET_DEFS[p].name}</small>
                             </button>
                           );
