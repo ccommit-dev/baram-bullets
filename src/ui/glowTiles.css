@@ -1,9 +1,6 @@
 /* 빛 판 아이콘 (2026-11-23, 사용자: "스킬 ui 나 퀘스트 ui 아이콘은 이런 풍으로" — scripts/make-glow-tiles.mjs) — 그림 자체가 어두운 정사각 판 · 둥근 모서리라
    예전 메달용 테두리 · 크림/남색 원 바탕을 걷고 그림이 칸을 꽉 채운다. 전장 명중 팝(field)은 예전 메달 그대로. 맨 뒤 */
-.skill-icon.has-art.glow-tile { padding: 0 !important; border: 0 !important; border-radius: 9px !important; background: #120f1c !important; box-shadow: 0 2px 0 rgba(10, 14, 30, .55) !important; overflow: hidden; }
-.skill-icon.has-art.glow-tile img { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: inherit; }
-.quest-icon:has(> .quest-glow-tile) { padding: 0 !important; border: 0 !important; background: #120f1c !important; border-radius: 10px !important; overflow: hidden; }
-.quest-icon > .quest-glow-tile { width: 100% !important; height: 100% !important; object-fit: cover !important; filter: none !important; }
+/* 스킬 · 퀘스트 칸 규칙은 medalTiles.css 한 곳으로 옮겼다(2026-12-18 점검 4/7 — 세 파일이 같은 선택자를 !important 로 차례로 덮어 메달 값만 살아 있었다) */
 
 /* 상점 패키지 그림(ProductIcon, 2026-11-23) — 물건 그림이라 재화 동그라미보다 조금 크게 · 그림자 대신 스티커 테 */
 .hub-sheet .premium-product-card.pkg-row > .product-icon { width: 46px !important; height: 46px !important; flex: 0 0 46px !important; filter: none !important; }
