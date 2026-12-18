@@ -7,7 +7,9 @@
  */
 
 /* 격자 — 스킬 판이 든 목록만 */
-.titans-shop:has(> .skill-learn-card) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-content: start; }
+/* 줄 높이 = 판 내용(2026-12-18, 사용자: "스킬탭 페이지 ui 깨지는거") — 판이 min-height 0 이라 "더 보기"로 판이 늘면 높이가 정해진 목록(62dvh)에 맞춰
+   줄이 67px 까지 눌리고 단추 · Lv 가 판 밖으로 흘러 다음 판 위에 겹쳤다(펼친 판도 같은 까닭으로 앞 판 강화 단추에 덮였다). 넘치면 목록이 스크롤한다 */
+.titans-shop:has(> .skill-learn-card) { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; align-content: start; grid-auto-rows: max-content !important; }
 .titans-shop:has(> .skill-learn-card) > :not(.skill-learn-card) { grid-column: 1 / -1; }
 
 /* 접힌 판 */
