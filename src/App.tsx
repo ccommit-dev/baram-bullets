@@ -110,6 +110,7 @@ import { IdleQaPanel } from "./dev/IdleQaPanel";
 import { bindAndroidBackButton, exitAppNative, isNativePlatform, requestReviewOnce } from "./game/native";
 import { detectPaymentEnvironment, setPaymentEnvironment } from "./payments/environment";
 import { reconcileStore } from "./payments/reconcile";
+import { prepareSave } from "./save/runner";
 import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, starsForClear } from "./game/barrierLife";
 import { TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
@@ -752,6 +753,12 @@ function App() {
       // 예전엔 사냥터만 빈 저장이고 App 은 진짜 저장을 읽어 첫 화면 · 진행법이 안 뜨고 보석 · 진행도가 섞였다(2026-12-17 리뷰).
       // 스토어 정산(reconcileStore)만 진짜 식별값 그대로 — 결제는 계정 것이다
       const hash = profileHash(key.hash);
+      // 세이브 마이그레이션 — 저장을 읽는 어떤 코드(아래 로더 · 사냥터 · 결제 정산)보다 먼저 한 번 (save/runner, docs/SAVE_MIGRATION.md)
+      for (const h of new Set([hash, key.hash])) {
+        const r = await prepareSave(h).catch((e: unknown) => ({ status: "failed", error: String(e) }) as const);
+        if (r.status === "failed") console.warn("[save] 마이그레이션 실패 — 옛 판 그대로 연다", r.error);
+      }
+      if (cancelled) return;
       userHashRef.current = hash;
       setUserKeySource(key.source);
       applyInsets(safe);

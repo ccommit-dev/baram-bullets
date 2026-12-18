@@ -8,6 +8,7 @@
 
 import type { WeaponKind } from "../titans/weapons";
 import { KHAN_ON } from "./contentCut";
+import { persistMirror } from "../save/mirror";
 
 export type KhanStatId = "atk" | "critChance" | "critDmg" | "atkSpeed" | "bossDmg" | "goldGain";
 export type KhanTraitId =
@@ -232,11 +233,14 @@ export function loadKhanGrowth(userHash: string): KhanGrowthSave {
 }
 
 export function saveKhanGrowth(userHash: string, data: KhanGrowthSave): void {
+  const json = JSON.stringify(data);
   try {
-    localStorage.setItem(storageKey(userHash), JSON.stringify(data));
+    localStorage.setItem(storageKey(userHash), json);
   } catch {
     // 저장 공간 부족 시 무시
   }
+  // 진짜 사본은 storageSet 쪽(토스 Storage · 네이티브 Preferences)에도 — 부팅 때 save/runner 가 localStorage 로 다시 옮긴다(save/keys syncMirror)
+  persistMirror(storageKey(userHash), json);
 }
 
 /** 메인 5단위 보스 최초 격파 시 지급되는 보너스 각성 깃털 */

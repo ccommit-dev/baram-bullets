@@ -10,6 +10,8 @@ on:
       - "scripts/verify-systems.mjs"
       - "scripts/check-release-build.mjs"
       - "scripts/verify-payments.mjs"
+      - "scripts/verify-save-migration.mjs"
+      - "scripts/save-fixtures/**"
       - "package.json"
       - "package-lock.json"
       - "tsconfig*.json"
@@ -60,6 +62,10 @@ jobs:
       # 결제 로직 — 가짜 토스·플레이 스토어로 지급 순서 · 복구 · 복원 · 회수 (scripts/verify-payments.mjs)
       - name: Payment logic (fake stores)
         run: node scripts/verify-payments.mjs
+
+      # 세이브 마이그레이션 — 옛 저장 표본이 새 판에서 열리는지 · 저장 키 등록 · 출시 ID 가 매핑 없이 사라지지 않았는지 (docs/SAVE_MIGRATION.md)
+      - name: Save migration (old save fixtures · key registry · shipped ids)
+        run: node scripts/verify-save-migration.mjs
 
       - name: Web build
         run: npm run build:web

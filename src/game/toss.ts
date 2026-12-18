@@ -163,6 +163,7 @@ export async function closeMiniApp(): Promise<void> {
 type PreferencesLike = {
   get: (opts: { key: string }) => Promise<{ value: string | null }>;
   set: (opts: { key: string; value: string }) => Promise<void>;
+  remove: (opts: { key: string }) => Promise<void>;
 };
 let prefsPromise: Promise<PreferencesLike | null> | null = null;
 function nativePrefs(): Promise<PreferencesLike | null> {
@@ -175,7 +176,7 @@ function nativePrefs(): Promise<PreferencesLike | null> {
         // 플러그인 프록시를 async 함수에서 그대로 돌려주면 Promise 가 .then 을 찾아 부르고, 프록시는 그것을
         // 네이티브 메서드 "Preferences.then()" 호출로 보내 거부한다 → nativePrefs 가 통째로 실패해 부팅이 멈췄다 (2026-10-02 실측).
         // thenable 이 아닌 평범한 객체로 감싼다
-        return { get: (o) => Preferences.get(o), set: (o) => Preferences.set(o) };
+        return { get: (o) => Preferences.get(o), set: (o) => Preferences.set(o), remove: (o) => Preferences.remove(o) };
       } catch {
         return null;
       }
@@ -264,4 +265,21 @@ export async function storageSet(key: string, value: string): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/** 키 지우기 — 세 저장소에서 모두 지운다(마이그레이션 되돌리기가 이전 중에 새로 생긴 키를 없앨 때). 읽기 폴백이 다른 저장소의 옛 사본을 되살리지 않게 */
+export async function storageRemove(key: string): Promise<void> {
+  if (!skipTossBridge()) {
+    try {
+      const { Storage } = await import("@apps-in-toss/web-framework");
+      if (Storage?.removeItem) await withTimeout(Storage.removeItem(key).then(() => true), BRIDGE_TIMEOUT_MS * 2, false);
+    } catch {
+      // fall through
+    }
+  }
+  const prefs = await nativePrefs().catch(() => null);
+  if (prefs) {
+    try { await prefs.remove({ key }); } catch { /* 다음 저장소 */ }
+  }
+  try { localStorage.removeItem(key); } catch { /* ignore */ }
 }
