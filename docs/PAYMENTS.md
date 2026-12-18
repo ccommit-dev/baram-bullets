@@ -53,7 +53,7 @@
 
 **2026-10-08 간결화** (브런치 "모바일 게임 BM/과금 기획 가이드" 송사리 모델: 하루 1천원 · 주말 5천원 · 월 패스 + 광고): 18 → 16 SKU. 콘솔에서 `adventurer-mid`, `adventurer-advanced`, `pack-pioneer`, `gate-supply` 를 비활성화하고 `daily-deal`(₩1,000), `weekend-pack`(₩5,000) 을 등록한다. 패키지 탭은 5묶음(매일·주말 / 보석 / 패스·영구 / 1회 한정 / 캐릭터·코스튬)으로 보인다.
 
-**2026-12-18 되살림**: 재화 탭 현금 결제 칸에 `adventurer-mid`(₩12,000) · `adventurer-advanced`(₩29,000)를 다시 판다. 10-08 에 콘솔에서 비활성화했으니 플레이 콘솔(`adventurer_mid` · `adventurer_advanced`)과 앱인토스 콘솔에서 다시 활성화해야 화면에 보인다 — 스토어 목록에 없으면 `productOnSale` 이 숨긴다. 값은 `store/` 내보내기 파일 그대로.
+**2026-12-18 되살림**: 재화 탭 현금 결제 칸에 `adventurer-mid`(₩12,000) · `adventurer-advanced`(₩29,000)를 다시 판다. 12-14 에 만든 새 플레이 앱(`com.ccommit.barambullets`)에는 12-18 현재 `remove_ads` 하나만 등록돼 있어, 이 둘을 포함한 18개를 `store/play-in-app-products.csv` 로 새로 만들어야 한다(사용자 승인 대기). 앱인토스 콘솔도 같은 SKU 로 등록해야 화면에 보인다 — 스토어 목록에 없으면 `productOnSale` 이 숨긴다.
 
 화면 가격은 콘솔 가격을 따라간다. 카탈로그 ₩ 는 목록을 받기 전의 자리값이니, 콘솔 가격을 바꾸면 카탈로그도 맞춰 두면 깔끔하다.
 
