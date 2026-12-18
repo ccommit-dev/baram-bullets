@@ -35,7 +35,7 @@ const TOP_STEPS: Step[] = [
   { sel: ".titans-growth-tabs .rail-hub", title: "모험", text: "초원 수비전 · 대장간 같은 다른 싸움이에요. 모두 사냥터를 강하게 해 줘요" },
   { sel: ".titans-growth-tabs .rail-quest", title: "퀘스트", text: "시간마다 골드가 들어와요" },
   { sel: ".titans-growth-tabs .rail-shop", title: "상점", text: "뽑기 · 재화 · 꾸미기" },
-  { sel: ".settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
+  { sel: ".titans-header .titans-back", title: "마이페이지", text: "얼굴을 누르면 설정 · 저장 · 이 안내 다시 보기가 있어요" },
 ];
 
 const visible = (el: Element | null): el is HTMLElement => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < window.innerHeight; };
