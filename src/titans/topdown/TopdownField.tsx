@@ -616,7 +616,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 타이밍 · 스킬 타이밍 손맛") — 평타는 들기(물러섬 · 웅크림) → 치는 칸(앞으로 튀어 나가며 늘어남) → 거두기,
   //   시전은 웅크려 모았다가(CI) 솟으며 터뜨리고, 돌진은 가는 쪽으로 숙였다가 멈출 때 반대로 버틴다
   const KI = ATK_IMPACT / ATK_DUR, CI = 0.22;
-  const castCol = (k: number) => {
+  // 지팡이 치는 칸(2)엔 얼음 폭발이 그려져 있어 스킬 시전에선 원소와 상관없이 거두기 칸(3)으로 — 불꽃 돌진 내내 얼음 빛이 지팡이 끝에 붙어 있었다(2026-12-18)
+  const castCol = (k: number) => { const c = castCol0(k); return c === 2 && (P.weaponKind ?? "sword") === "staff" ? 3 : c; };
+  const castCol0 = (k: number) => {
     switch (Hh.castKind) {
       case "slash": return k < 0.25 ? 1 : k < 0.62 ? 2 : 3;   // heroMotion 의 웅크림(0.25) 뒤 튀어 나가며 벤다
       case "throw": return k < 0.4 ? 1 : k < 0.72 ? 2 : 3;

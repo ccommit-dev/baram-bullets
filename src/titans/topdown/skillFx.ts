@@ -10,7 +10,8 @@ import { AIM_HALF, AIM_LEN, DASH_LEN, type Grade } from "./skillControl";
 type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
 // 조준 = 무리 가운데에 가장 가까운 몸(2026-12-15 리포트 3번) — 무리 평균 좌표는 몬스터 사이 빈 땅일 때가 많아 스킬이 허공에 터졌다
-const aim = (S: Sim): P => { const c = cluster(S) ?? target(S); if (!c) return { x: S.hero.x, y: S.hero.y - 120 }; const m = nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? c; return { x: m.x, y: m.y - 14 }; };
+const aimMon = (S: Sim): Mon | null => { const c = cluster(S) ?? target(S); if (!c) return null; return nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? null; };
+const aim = (S: Sim): P => { const m = aimMon(S); return m ? { x: m.x, y: m.y - 14 } : { x: S.hero.x, y: S.hero.y - 120 }; };
 /** 큰 베기 초승달 — 휘두르는 쪽 d 로 볼록한 쪽을 돌리고, 꼬리가 주인공 가슴에 닿게 그 앞에 둔다(2026-12-18, 사용자: "공격 스킬 이펙트가 부자연스럽지 않게".
  *  전엔 아래로 볼록한 옛 도트를 좌우로만 뒤집어 무리 자리(aim)에 띄워, 조준한 쪽으로 휘두르는 칼과도 몬스터와도 떨어진 그림이 됐다) */
 /** 순간이동해 나타난 자리에서 p 를 보게 — 움직이는 동안은 가는 쪽을 보니, 대상 등 뒤에 나타나면 등을 돌린 채 벴다(2026-12-18) */
@@ -172,7 +173,8 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     later(S, 0.46, () => { const p = aim(S); addFx(S, { f: "water", x: p.x, y: p.y, w: 200, dur: 0.6, kind: "px" }); juice(S, { shake: 12, flash: ["140,220,255", 0.35], punch: 0.07, freeze: 0.18 }); });
   },
   voidFinish: (S, o) => {   // 가시덤불 처형(마무리) — 사라졌다가 대상 곁에 나타나 공허 베기, 다시 제자리로
-    const H = S.hero, home = { x: H.x, y: H.y }, m = target(S);
+    // 대상 = 스킬 숫자가 뜨는 몸(sim hit 이 고르는 무리 가운데 몸, 2026-12-18) — 전엔 가장 가까운 몬스터 곁에 나타나 무리 자리를 벴다
+    const H = S.hero, home = { x: H.x, y: H.y }, m = aimMon(S);
     pose(S, "vanish", 0.62, dirTo(S, o), o.el); sigil(S, o.el, true);
     if (m) later(S, 0.06, () => { const side = m.x > H.x ? -1 : 1; warpHero(S, m.x + side * ((m.rad ?? 20) + 24), m.y + 4, 0.06); });
     later(S, 0.16, () => {
@@ -221,10 +223,11 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   },
   "u:crimson": (S, o) => {   // 진홍 돌격 — 붉은 몸으로 대상에게 들이받고 크게 터진다
     // 조준하면 그 줄의 가장 가까운 몬스터, 아니면 가장 가까운 몬스터 쪽으로 — 달리는 쪽 · 칼 · 베기가 한 쪽을 보게(2026-12-18.
-    //   전엔 조준과 상관없이 가장 가까운 몬스터로 달려, 몸은 뒤를 보고 베기는 조준한 쪽에 떴다)
-    const H = S.hero, m = o.aim ? inLaneMons(S, o.aim, AIM_LEN, AIM_HALF)[0] ?? null : target(S), d = m && !o.aim ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
+    //   전엔 조준과 상관없이 가장 가까운 몬스터로 달려, 몸은 뒤를 보고 베기는 조준한 쪽에 떴다). 조준 없으면 숫자가 뜨는 몸에게
+    const H = S.hero, m = o.aim ? inLaneMons(S, o.aim, AIM_LEN, AIM_HALF)[0] ?? null : aimMon(S), d = m && !o.aim ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
     pose(S, "dash", 0.34, d, o.el); sigil(S, o.el, true);
-    if (m) warpHero(S, m.x - d.x * ((m.rad ?? 20) + 18), m.y - d.y * ((m.rad ?? 20) + 18), 0.16); else warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.16);
+    // 이미 닿는 거리면 제자리에서 — 도착 자리가 주인공 뒤로 잡혀 옆으로 미끄러졌다
+    if (m) { const r = (m.rad ?? 20) + 18; if (Math.hypot(m.x - H.x, m.y - H.y) > r + 4) warpHero(S, m.x - d.x * r, m.y - d.y * r, 0.16); } else warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.16);
     later(S, 0.16, () => { const p = m ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 60, y: S.hero.y - 30 + d.y * 60 }; arc(S, "big-crimson", d, 190, 0.36); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 150, dur: 0.5, kind: "px" }); burst(S, p.x, p.y, "255,90,90", 14, 260); juice(S, { shake: 12, flash: ["255,60,90", 0.2], punch: 0.07, freeze: 0.12 }); });
   },
   "u:storm": (S, o) => {   // 뇌우 표창 — 부채꼴로 표창 넷, 꽂힌 자리마다 벼락
@@ -232,8 +235,8 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     nearest(S, 4).forEach((m, i) => later(S, 0.08 + i * 0.05, () => { shoot(S, heroAt(S), m, "kunai", 42, 860, { f: "thunder", w: 70, dur: 0.4, kind: "px" }); }));
     later(S, 0.34, () => juice(S, { flash: ["255,250,200", 0.25], shake: 6 }));
   },
-  "u:shadow": (S, o) => {   // 그림자 처형 — 대상 등 뒤에 나타나 X 로 긋고 보라 번개
-    const H = S.hero, home = { x: H.x, y: H.y }, m = target(S);
+  "u:shadow": (S, o) => {   // 그림자 처형 — 대상 등 뒤에 나타나 X 로 긋고 보라 번개(대상 = 숫자가 뜨는 몸, voidFinish 와 같이)
+    const H = S.hero, home = { x: H.x, y: H.y }, m = aimMon(S);
     pose(S, "vanish", 0.56, dirTo(S, o), o.el); sigil(S, o.el, true);
     if (m) later(S, 0.05, () => { const side = m.x > H.x ? 1 : -1; warpHero(S, m.x + side * ((m.rad ?? 20) + 22), m.y - 6, 0.05); });
     later(S, 0.14, () => { const p = m ? { x: m.x, y: m.y - 14 } : aim(S); face(S, p); addFx(S, { f: "cutx-void", x: p.x, y: p.y, w: 130, dur: 0.3, kind: "px" }); lightning(S, [{ x: p.x + 30, y: p.y - 220 }, p], "190,140,255", 3); juice(S, { shake: 10, flash: ["160,110,240", 0.3], freeze: 0.1 }); });
