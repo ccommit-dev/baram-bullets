@@ -147,7 +147,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.textAlign = "center";
   ctx.fillStyle = "#cbd5e1";
   ctx.font = `700 28px ${FONT}`;
-  ctx.fillText("초원전사키우기  ·  원정 기록", W / 2, 108);   // 옛 이름(비버) 머리글 — 2026-12-18 점검 5/7
+  ctx.fillText("초원기사키우기  ·  원정 기록", W / 2, 108);   // 옛 이름(비버) 머리글 — 2026-12-18 점검 5/7
   let y = 108;
   if (input.titleName) {
     y += 56;
@@ -324,12 +324,12 @@ function showCardOverlay(blob: Blob): void {
 }
 
 /** 공유 — Web Share(files) → 앱이면 앱 안 카드, 웹이면 새 탭 열기(저장 가능). 반환값은 어떤 경로였는지 */
-export async function shareCard(blob: Blob, fileName = "steppe-warrior-record.png"): Promise<"shared" | "opened" | "shown" | "failed"> {
+export async function shareCard(blob: Blob, fileName = "meadow-knight-record.png"): Promise<"shared" | "opened" | "shown" | "failed"> {
   const file = new File([blob], fileName, { type: "image/png" });
   try {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
-      await nav.share({ files: [file], title: "초원전사키우기 원정 기록", url: SITE_URL });
+      await nav.share({ files: [file], title: "초원기사키우기 원정 기록", url: SITE_URL });
       return "shared";
     }
   } catch {
