@@ -165,11 +165,15 @@ meta.fxa = {
 // 나노바나나 3 효과 띠(2026-12-17 손맛 리뷰) — 시안이 처음부터 4칸이라 칸을 만들지 않고 그대로 옮긴다.
 //   vendor fx2/sheet-*.webp(원본 시트) → scripts/retro/nb-fx2.mjs 가 칸을 잘라 fx2/<이름>.png 띠로 둔다. 쓰는 곳은 titans/topdown(sim · TopdownField)
 //   2026-12-18 베기 · 돌진 효과(sheet-slash) — 원소 색을 입힌 옛 도트 이름(big · cutx · cut · circ · flam)을 덮는다
+//   2026-12-18 캐릭터 고유 스킬에 남은 옛 도트(번개 · 금빛 기운 · 혼불 · 얼음 · 강화 · 고리 · 반짝 · 발톱 · 물 · 돌가시 · 바위 · 물기둥 · 잎 · 쿠나이 · 탄 베기)도 덮는다.
+//   먼지 · 연기는 같은 뜻의 띠(step-dust · smoke-poof)를 그 이름으로 가리킨다
+const OLD_FX = ["thunder", "aura", "spirit", "ice", "boost", "ring", "spark", "claw", "water", "rockspike", "rock", "pillar", "plant", "kunai", "thin-blade", "thin-leaf"];
 const SLASH_FX = ["big-blade", "big-crimson", "big-void", "cutx-blade", "cutx-void", "cutx-light", "cutx-crimson", "cut-blade", "cut-fire", "cut-ice", "cut-void", "cut-leaf", "circ", "circ-ice", "circ-leaf", "circ-crimson", "flam"];
-for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash", "step-dust", "smoke-poof", ...SLASH_FX]) {
+for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash", "step-dust", "smoke-poof", ...SLASH_FX, ...OLD_FX]) {
   const m = await sharp(`${SRC}/fx2/${id}.png`).metadata();
   fs.copyFileSync(`${SRC}/fx2/${id}.png`, `${OUT}/fx/${id}.png`);
   meta.fxa[id] = { file: `topdown/hunter/fx/${id}.png`, cw: m.width / 4, ch: m.height, n: 4 };
 }
+meta.fxa.dust = meta.fxa["step-dust"]; meta.fxa.smoke = meta.fxa["smoke-poof"];
 fs.writeFileSync(`${OUT}/../hunter.json`, JSON.stringify(meta, null, 1) + "\n");
 console.log("num", Object.keys(meta.num.gold.glyphs).join(""), "· type", Object.keys(meta.type).join(" "), "· fx", Object.keys(meta.fx).join(" "), "· status", Object.keys(meta.status).join(" "));

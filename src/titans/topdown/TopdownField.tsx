@@ -937,8 +937,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     for (const p of S.projs) {
       const e = A?.[p.img] ?? WI.fx[p.img]; if (!e) continue;
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
-      // 화살 · 쿠나이 그림은 위를 본다(-y), 구슬은 돌려도 같다
-      drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2, false, A);
+      // 옆으로 긴 그림(화살 · 쿠나이)은 오른쪽을 보고, 나머지(불덩이)는 위를 본다(-y). 구슬은 돌려도 같다
+      //   (2026-12-18) 전엔 모두 위를 본다고 보고 90° 더 돌려, 화살 · 쿠나이가 나는 쪽과 직각으로 옆으로 날았다
+      drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, e.cw > e.ch * 1.5 ? ang : ang + Math.PI / 2, false, A);
     }
     // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
     if (tg && P.warn === "prepare") drawPx(g, WI, "warn-mark", tg.x + (tg.boss ? 46 : 24), tg.y - (tg.top ?? (tg.boss ? 150 : 56)) + 6, tg.boss ? 44 : 30, (t * 2.4) % 1, 0, false, A);

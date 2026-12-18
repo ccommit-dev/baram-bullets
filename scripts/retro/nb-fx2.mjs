@@ -11,6 +11,11 @@ const SHEETS = [
   { file: "sheet-dust.webp", mode: "key", rows: ["step-dust", "smoke-poof"] },
   // 베기 · 돌진 효과(2026-12-18, 사용자: "대시나 공격 스킬 이펙트가 부자연스럽지 않게") — 흰 빛으로 받아 아래 VARIANTS 가 원소 색을 입힌다
   { file: "sheet-slash.webp", mode: "glow", rows: ["slash-arc", "slash-x", "slash-cut", "slash-ring", "flame-trail"] },
+  // 캐릭터 고유 스킬 · 원소 스킬에 남은 옛 Ninja Adventure 도트(20~54점을 70~200점으로 키워 굵은 점 덩어리로 보였다, 2026-12-18 사용자: "캐릭터 변경시에도 전체다 애니메이션 자연스러워야")
+  //   — 옛 이름 그대로 덮는다. 빛은 검은 바탕(glow), 물 · 돌 · 잎 · 쿠나이는 자홍 바탕(key)
+  { file: "sheet-magic.webp", mode: "glow", rows: ["thunder", "aura", "spirit", "ice", "boost"] },
+  { file: "sheet-hit.webp", mode: "glow", rows: ["ring", "spark", "claw"] },
+  { file: "sheet-earth.webp", mode: "key", despill: true, rows: ["water", "rockspike", "rock", "pillar", "plant", "kunai"] },
 ];
 const FACTOR = 3, T = 0.16, KEY = [255, 0, 255];
 
@@ -38,7 +43,10 @@ for (const sh of SHEETS) {
       const d = Math.hypot(r - KEY[0], g - KEY[1], b - KEY[2]);
       a = d >= 150 ? 1 : Math.min(1, g / 170); if (a < 0.12) a = 0;
       const un = (c, k) => Math.max(0, Math.min(255, (c - (1 - a) * k) / Math.max(a, 1e-3)));
-      P[i * 3] = (un(r, KEY[0]) / 255) * a; P[i * 3 + 1] = (un(g, KEY[1]) / 255) * a; P[i * 3 + 2] = (un(b, KEY[2]) / 255) * a;
+      let R = un(r, KEY[0]), G = un(g, KEY[1]), B = un(b, KEY[2]);
+      // despill — 자홍이 번진 가장자리(빨강 · 파랑이 둘 다 초록보다 큼)를 회색 쪽으로. 쿠나이 손잡이 · 잎 · 물 테두리가 보랏빛이었다
+      if (sh.despill) { const m = Math.min(R, B); if (m > G) { R -= m - G; B -= m - G; } }
+      P[i * 3] = (R / 255) * a; P[i * 3 + 1] = (G / 255) * a; P[i * 3 + 2] = (B / 255) * a;
     }
     if (a === 0) P[i * 3] = P[i * 3 + 1] = P[i * 3 + 2] = 0;
     A[i] = a;
@@ -79,7 +87,8 @@ for (const sh of SHEETS) {
 //   색은 알파로 — 빛 띠는 색이 거의 흰색이고 밝기가 알파에 있다. 옅은 가장자리는 원소 색, 진한 심은 흰색.
 //   밝은 풀밭 위에서 옅은 빛이 묻혀(첫 캡처) 베기 · 고리는 알파를 a^0.65 × 1.1 로 올린다. 불꽃은 그대로
 const EL = { blade: [110, 170, 255], crimson: [255, 60, 90], void: [175, 100, 255], light: [255, 215, 90], fire: [255, 130, 40], ice: [120, 210, 255], leaf: [120, 230, 110] };
-const VARIANTS = [["slash-arc", "big", 0, ["blade", "crimson", "void"]], ["slash-x", "cutx", 0, ["blade", "void", "light", "crimson"]], ["slash-cut", "cut", -45, ["blade", "fire", "ice", "void", "leaf"]], ["slash-ring", "circ", 0, [null, "ice", "leaf", "crimson"]], ["flame-trail", "flam", 0, [null]]];
+//   thin = 탄이 맞은 자리 베기(옛 thin-blade · thin-leaf) — 큰 초승달과 같은 그림, 칼날 · 잎 색
+const VARIANTS = [["slash-arc", "big", 0, ["blade", "crimson", "void"]], ["slash-arc", "thin", 0, ["blade", "leaf"]], ["slash-x", "cutx", 0, ["blade", "void", "light", "crimson"]], ["slash-cut", "cut", -45, ["blade", "fire", "ice", "void", "leaf"]], ["slash-ring", "circ", 0, [null, "ice", "leaf", "crimson"]], ["flame-trail", "flam", 0, [null]]];
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 for (const [src, base, deg, els] of VARIANTS) {
   const m = await sharp(`${SRC}/${src}.png`).metadata(), cw = m.width / 4, ch = m.height;
