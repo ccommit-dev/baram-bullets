@@ -173,7 +173,7 @@ import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
 import { NOTIFY_ID, cancelLocalNotification, scheduleLocalNotification, weeklyDeadlineAt, setNotifyPromptAllowed } from "./game/native";
 import { dateKey, emptyEventSave, loadEventSave, updateEventSave, type EventSave } from "./events/eventSave";
-import { claimableHotTime, nextHotTime } from "./events/hotTime";
+import { claimableHotTime, hotTimeClaimKey, nextHotTime } from "./events/hotTime";
 import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
@@ -189,7 +189,7 @@ import {
 } from "./progression/onboarding";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
 import { ContentIcon, type ContentIconName } from "./ui/ContentIcon";
-import { RewardIcon, grantRewardKinds } from "./ui/RewardIcon";
+import { RewardIcon, grantRewardKinds, type RewardIconKind } from "./ui/RewardIcon";
 import { CurrencyIcon, GemMark } from "./ui/CurrencyIcon";
 import { ProductIcon } from "./ui/ProductIcon";
 import { PaidContents } from "./ui/PaidContents";
@@ -4682,14 +4682,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const relicDot = RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id));
   // 모험 허브 — 위에서 보기는 오른쪽 아이콘 줄 맨 위(2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동"), 옆 보기는 하단 메뉴
   const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 2600); return; } setTab("hub"); };
-  const inboxItems: Array<{ key: string; small: string; title: string; cls: string; run: () => void }> = [];
+  // 우편함 (2026-12-18 QA 평가: "누르면 상세 대신 이벤트 화면 · 만료일 · 전체 받기 없음") — 바로 받는 줄(claim)은 "받기", 화면을 옮기는 줄은 "이동 ›".
+  //   받을 줄이 있으면 머리에 "모두 받기", 기한이 있는 줄(핫타임 · 일일 루틴)은 기한을 적는다. 핫타임은 이벤트 화면을 열지 않고 그 자리에서 받는다
+  const inboxItems: Array<{ key: string; small: string; title: string; cls: string; run: () => void; claim?: boolean; until?: string }> = [];
   for (const item of routine) if (item.id === "claim" && !item.done && !dismissedAlerts.includes(`routine:${item.id}:${item.detail}`)) inboxItems.push({ key: `claim:${item.detail}`, small: "귀환 정산", title: item.detail, cls: "battle-alert claim", run: () => { dismiss(`routine:${item.id}:${item.detail}`); runRoutine(item); } });
-  if (routineReward && !dismissedAlerts.includes(`routine-reward:${character.routineClaimedDate}`)) inboxItems.push({ key: "routine-reward", small: "일일 루틴", title: `보상 받기 · 보석 ${ROUTINE_REWARD_GEMS}`, cls: "battle-alert reward", run: () => { dismiss(`routine-reward:${character.routineClaimedDate}`); void claimRoutine(); } });
+  if (routineReward && !dismissedAlerts.includes(`routine-reward:${character.routineClaimedDate}`)) inboxItems.push({ key: "routine-reward", small: "일일 루틴", title: `보상 받기 · 보석 ${ROUTINE_REWARD_GEMS}`, cls: "battle-alert reward", claim: true, until: "오늘 자정까지", run: () => { dismiss(`routine-reward:${character.routineClaimedDate}`); void claimRoutine(); } });
   if (recommendation && !dismissedAlerts.includes(`recommend:${recommendation.title}`)) inboxItems.push({ key: "recommend", small: recommendation.tone === "claim" ? "받을 보상" : "성장 알림", title: recommendation.title, cls: `battle-alert tone-${recommendation.tone}`, run: () => { dismiss(`recommend:${recommendation.title}`); runAction(recommendation.action); } });
   if (promoAlert && promoNext) inboxItems.push({ key: "promo", small: "승급전", title: `${promoNext.title} 도전`, cls: "battle-alert reward promo-alert", run: () => setPromoOpen(true) });
   if (urgentNow && !boss && ladderOpen("urgent", huntBest)) { const left = Math.max(0, urgentNow.deadline - nowTick); inboxItems.push({ key: "urgent", small: "긴급 의뢰", title: `현상범 · ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")} 남음`, cls: "battle-alert reward urgent-alert", run: () => setUrgentOpen(true) }); }
   // 구매 추천은 우편함에서 뺐다(2026-11-16 정리 — 받을 것 사이에 판매 권유가 같은 모양으로 섞였다). 상점 시트가 같은 추천을 보여 준다
-  if (hotClaim && ladderOpen("events", huntBest) && !dismissedAlerts.includes(`hottime:${hotClaim.id}:${dateKey()}`)) inboxItems.push({ key: "hottime", small: "핫타임", title: `${hotClaim.label} · 보석 ${hotClaim.gems}`, cls: "battle-alert reward hottime-alert", run: () => { dismiss(`hottime:${hotClaim.id}:${dateKey()}`); openEvents("daily"); } });
+  if (hotClaim && ladderOpen("events", huntBest) && !dismissedAlerts.includes(`hottime:${hotClaim.id}:${dateKey()}`)) inboxItems.push({ key: "hottime", small: "핫타임", title: `${hotClaim.label} · 보석 ${hotClaim.gems}`, cls: "battle-alert reward hottime-alert", claim: true, until: `${hotClaim.endHour}시까지`, run: () => { dismiss(`hottime:${hotClaim.id}:${dateKey()}`); void claimHotInbox(); } });
   inboxRef.current = inboxItems;
   // 다음 목표 — ① 지금 바로 되는 목표(소환 · 학습) ② 다음 해금 계단(사냥터 층) ③ 남은 목표(다음 지역 등)
   const nextLine = (() => {
@@ -4736,6 +4738,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (item.go.kind === "content") runAction({ kind: "content", content: item.go.content });
     else if (item.go.kind === "events") runAction({ kind: "events", tab: item.go.tab });
     else runAction({ kind: "tab", tab: item.go.tab });
+  };
+  /** 우편함 핫타임 받기 — EventCenter.claimHotTimeOnce 와 같은 값 · 같은 키(최신 저장을 읽어 두 번 받지 않는다) */
+  const claimHotInbox = async () => {
+    const day = dateKey();
+    const latest = await loadEventSave(userHash);
+    const win = claimableHotTime(latest.claimed, day);
+    if (!win) { setEvents(latest); return; }
+    setEvents(await updateEventSave(userHash, (cur) => ({ ...cur, claimed: [...cur.claimed, hotTimeClaimKey(win.id, day)] })));
+    const next = await updateCharacterProgress(userHash, (current) => ({ ...current, redGems: current.redGems + win.gems, enhancementMaterials: current.enhancementMaterials + win.stones, eventCoins: current.eventCoins + win.eventCoins }));
+    setCharacter(next);
+    setRedGems(next.redGems);
+    flash(`${win.label} 받음 · 보석 +${win.gems} · 강화석 +${win.stones} · 이벤트 코인 +${win.eventCoins}`);
   };
   const claimRoutine = async () => {
     if (!routineReward) return;
@@ -4984,33 +4998,35 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     <div className={`titans-layer ${lowFxRef.current || lowFxOn() ? "perf-low" : ""} ${recommendation ? "has-recommend" : ""} ${MANAGEMENT_PAGE_COPY[tab] ? "is-management-page" : ""} page-${tab} ${navPopup ? "has-popup" : ""} ${growthOpen ? "growth-open" : ""} ${railFolded ? "rail-folded" : ""}`} style={pad}>
       {walletSheet && (() => {
         const sum = (o: Partial<Record<string, number>> | undefined) => Object.values(o ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
-        const rows: { name: string; amount: number; gets: string; uses: string }[] = [
-          { name: "골드", amount: save.gold, gets: "사냥 처치 · 퀘스트", uses: "무기 숙련 · 동료 레벨 · 스킬 강화" },
-          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산 · 초원 수비전 · 비트 수련 · 균열" : "방치 정산 · 초원 수비전 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
-          { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기" },
-          { name: "강화석", amount: character.enhancementMaterials, gets: "초원 수비전 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
-          { name: "인장", amount: character.expeditionSeals, gets: "초원 수비전", uses: "칩 · 보급" },
-          { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "사냥터 새 최고 층", uses: "스킬 배우기" },
-          { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기" },
-          { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화" },
-          ...(ALLIES_ON ? [{ name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 천탑", uses: "동료 ★ 승급" }] : []),
-          { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기 · 몬스터", uses: "유물 ★" },
-          { name: "견갑 조각", amount: character.shoulderShards, gets: BEAT_ON ? "초원 수비전 · 비트 수련" : "초원 수비전 · 출석", uses: "견갑" },
-          { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 천탑" },
-          { name: "이벤트 코인", amount: character.eventCoins, gets: "몬스터가 가끔", uses: "이벤트 상점" },
+        // 2026-12-18 QA 평가("12종 가까이 나열돼 정보 과다 · 우선순위가 안 보인다") — 쓰는 곳 기준 네 묶음 · 그림이 있는 재화는 그림. 꺼진 콘텐츠(파견 · 동료 레벨)는 얻기 · 쓰기에서 뺐다
+        const rows: { name: string; amount: number; gets: string; uses: string; group: string; icon?: RewardIconKind }[] = [
+          { name: "골드", amount: save.gold, gets: "사냥 처치 · 퀘스트", uses: ALLIES_ON ? "무기 숙련 · 동료 레벨 · 스킬 강화" : "무기 숙련 · 스킬 강화", group: "grow", icon: "gold" },
+          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산 · 초원 수비전 · 비트 수련 · 균열" : "방치 정산 · 초원 수비전 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬", group: "grow", icon: "silver" },
+          { name: "강화석", amount: character.enhancementMaterials, gets: "초원 수비전 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기", group: "grow", icon: "materials" },
+          { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기", group: "draw", icon: "gems" },
+          { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기 · 몬스터", uses: "유물 ★", group: "draw" },
+          ...(ALLIES_ON ? [{ name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 천탑", uses: "동료 ★ 승급", group: "draw", icon: "shards" as RewardIconKind }] : []),
+          { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "사냥터 새 최고 층", uses: "스킬 배우기", group: "skill" },
+          { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기", group: "skill", icon: "cores" },
+          { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화", group: "skill" },
+          { name: "인장", amount: character.expeditionSeals, gets: "초원 수비전", uses: "수비전 칩 · 보급", group: "content" },
+          { name: "견갑 조각", amount: character.shoulderShards, gets: BEAT_ON ? "초원 수비전 · 비트 수련" : "초원 수비전 · 출석", uses: "견갑", group: "content", icon: "shoulderShards" },
+          { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 천탑", group: "content" },
+          { name: "이벤트 코인", amount: character.eventCoins, gets: "몬스터가 가끔", uses: "이벤트 상점", group: "content" },
         ];
+        const groups: [string, string][] = [["grow", "성장 · 강화"], ["draw", "뽑기 · 꾸미기"], ["skill", "스킬 · 환생"], ["content", "콘텐츠 전용"]];
         return (
           <div className="wallet-sheet" role="dialog" aria-label="재화 한눈에" onClick={() => setWalletSheet(false)}>
             <div className="wallet-sheet-panel" onClick={(e) => e.stopPropagation()}>
               <CloseX onClose={() => setWalletSheet(false)} />
               <b className="wallet-sheet-title">재화 한눈에</b>
               <div className="wallet-sheet-rows">
-                {rows.map((r) => (
+                {groups.map(([g, label]) => [<b key={`g-${g}`} className="ws-group">{label}</b>, ...rows.filter((r) => r.group === g).map((r) => (
                   <div key={r.name} className="wallet-sheet-row" data-currency={r.name}>
-                    <span className="ws-name">{r.name}</span><strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
+                    <span className="ws-name">{r.icon && <RewardIcon kind={r.icon} size={18} />}{r.name}</span><strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
                     <small className="ws-flow"><em>얻기</em> {r.gets} · <em>쓰기</em> {r.uses}</small>
                   </div>
-                ))}
+                ))])}
               </div>
               <button type="button" className="wallet-sheet-close" onClick={() => setWalletSheet(false)}>닫기</button>
             </div>
@@ -5605,11 +5621,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
           <section className="inbox-sheet" role="dialog" aria-label="우편함" onClick={(event) => event.stopPropagation()}>
-            <header><b>우편함</b></header>
+            <header><b>우편함</b>{inboxItems.filter((it) => it.claim).length > 1 && <button type="button" className="inbox-claim-all" onClick={() => { setInboxOpen(false); inboxItems.filter((it) => it.claim).forEach((it) => it.run()); }}>모두 받기</button>}</header>
             <CloseX onClose={() => setInboxOpen(false)} />
             {inboxItems.length === 0 ? <p className="inbox-empty">새 소식이 없습니다</p> : inboxItems.map((it) => (
               <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
-                <small>{it.small}</small><b>{it.title}</b><i>›</i>
+                <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
               </button>
             ))}
           </section>
@@ -6366,7 +6382,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 const eq = save.skillInventory.equipped[slot];
                 const locked = !qaOpen && slotLevels(character)[slot] <= 0;
                 return (
-                  <button key={slot} type="button" className={`combo-step ${slot === "passive" ? "passive" : ""} ${eq ? "on" : ""} ${locked ? "locked" : ""} ${skillSlotTab === slot ? "focus" : ""} ${equipFx && eq === equipFx.id ? "equip-pop" : ""}`} onClick={() => { setSkillSlotTab(skillSlotTab === slot ? null : slot); }} title={SLOT_LABEL[slot]}>
+                  <button key={slot} type="button" className={`combo-step ${slot === "passive" ? "passive" : ""} ${eq ? "on" : ""} ${locked ? "locked" : ""} ${skillSlotTab === slot ? "focus" : ""} ${equipFx && eq === equipFx.id ? "equip-pop" : ""}`} onClick={() => {
+                    // 빈 칸 · 잠긴 칸을 눌러도 목록만 걸러져 아무 말이 없었다(2026-12-18 QA 평가) — 할 일을 한 줄로
+                    if (skillSlotTab !== slot) {
+                      if (locked) flash(BEAT_ON ? `${SLOT_LABEL[slot]} 칸 — 연습실에서 숙련을 올리면 열려요` : `${SLOT_LABEL[slot]} 칸 — 사냥터 ${SLOT_STAGE_LEVELS[slot][0]}층에서 열려요`);
+                      else if (!eq) flash(`${SLOT_LABEL[slot]} 칸이 비었어요 — 아래 ${SLOT_LABEL[slot]} 스킬을 배우고 장착하세요`);
+                    }
+                    setSkillSlotTab(skillSlotTab === slot ? null : slot);
+                  }} title={SLOT_LABEL[slot]}>
                     {eq ? <SkillIcon id={eq} size={34} /> : <span className="combo-empty">{locked ? <LockIcon /> : "+"}</span>}
                     <small>{slot === "passive" ? "상시" : `${i + 1}`} {SLOT_LABEL[slot]}</small>
                     <b className="combo-name">{eq ? SKILLS.find((x) => x.id === eq)?.name ?? "" : locked ? "잠김" : "비어 있음"}</b>
@@ -6433,7 +6456,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   {BEAT_ON ? toNext !== null && ` · 다음까지 ${toNext}` : stageToNextSlotLevel(sk.slot, slotLevel) !== null && ` · 다음 ${stageToNextSlotLevel(sk.slot, slotLevel)}층`}
                   {slotLevel > 0 && ` · 방치 효율 +${(slotLevel * IDLE.ratePerSlotLevel * 100).toFixed(1)}%p`}
                 </small>
-                {!learned && <small>학습 {learnByCard ? "카드 1장" : `SP ${sk.learnSpCost} · 코어 ${sk.learnCoreCost}`} · {SLOT_LABEL[sk.slot]} {learnedInType}/{skillTypeCapacity}</small>}
+                {!learned && <small className="skill-learn-cost">학습 {learnByCard ? "카드 1장" : `SP ${sk.learnSpCost} · 코어 ${sk.learnCoreCost}`} · {SLOT_LABEL[sk.slot]} {learnedInType}/{skillTypeCapacity}</small>}
                 {cards > 0 && <small className="skill-card-count">스킬 카드 {cards}장{learned ? (enhanceByCard ? ` · 강화하면 카드로 Lv.${cardPlan.toLevel}` : !maxed ? ` · 다음 Lv 에 ${cardPlan.nextNeed}장(그 전엔 골드)` : "") : ""}</small>}
               </div>
               <div className="skill-card-actions">

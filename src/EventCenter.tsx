@@ -405,6 +405,14 @@ export function EventCenter({
             </button>
           ))}
         </div>
+        {/* 다섯 탭이 모두 기간형 보상이라 역할이 겹쳐 보였다(2026-12-18 QA 평가) — 탭마다 주기 · 하는 일 · 대표 보상을 한 줄로 */}
+        <p className="event-role-line" data-tab={tab}>{({
+          daily: "매일 · 토벌 목표와 핫타임 — 목표를 다 채우면 보석, 핫타임 시간엔 보석 · 강화석",
+          rift: `매일 ${riftAttemptsFor(progress.patronUntil)}회 · 20초 막기 — 요일마다 은화 또는 강화석이 3배`,
+          weekly: "매주 · 그림자 대전 — 이기면 이번 주 보너스 · 은화 · 견갑 조각",
+          season: "시즌 · 모든 활동의 시즌 XP — 단계마다 보상, 시즌이 끝나면 미수령은 사라진다",
+          journal: "상시 · 리셋 없음 — 누적 기록이 칸을 채울 때마다 한 번씩 보상",
+        } as Record<EventTab, string>)[tab]}</p>
 
         {tab === "daily" && (
           <div className="event-list">

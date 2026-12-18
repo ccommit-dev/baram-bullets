@@ -155,8 +155,9 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
       <div className="attendance-pages" role="tablist">
         {[0, 1].map((p) => <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>DAY {p * 15 + 1}–{p * 15 + 15}</button>)}
       </div>
-      <div className="attendance-grid">{ATTENDANCE_REWARDS.slice(page * 15, page * 15 + 15).map((base, k) => { const i = page * 15 + k; const reward = i === 0 && newAccount && day === 0 ? WELCOME_DAY1 : base; return <div key={`${reward.name}-${i}`} className={`${i === day && !finished ? "today" : ""} ${i < day ? "done" : ""} rarity-${reward.rarity}`}>
-        <b>DAY {i + 1}</b>
+      <div className="attendance-grid">{ATTENDANCE_REWARDS.slice(page * 15, page * 15 + 15).map((base, k) => { const i = page * 15 + k; const welcome = i === 0 && newAccount && day === 0; const reward = welcome ? WELCOME_DAY1 : base; return <div key={`${reward.name}-${i}`} className={`${i === day && !finished ? "today" : ""} ${i < day ? "done" : ""} rarity-${reward.rarity}${welcome ? " welcome" : ""}`}>
+        {/* 새 계정 첫날 보석 100 은 출석 곡선이 아니라 환영 선물이다 — DAY 1 100 → DAY 4 2 로 급락해 보였다(2026-12-18 QA 평가). 칸에 따로 적는다 */}
+        <b>{welcome ? "환영 선물" : `DAY ${i + 1}`}</b>
         <span className="attendance-reward-art"><img src={assetUrl(`ui/attendance/${reward.icon}.png`)} alt={reward.name} /></span>
         <span>{reward.name} ×{reward.amount}</span>
       </div>; })}</div>

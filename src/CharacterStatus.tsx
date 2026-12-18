@@ -343,6 +343,13 @@ export function CharacterStatus({
         <div className="legacy-heading"><div><small>CHARACTER</small><strong>플레이어블 캐릭터</strong></div><span>{1 + progress.ownedCharacters.length}종 보유</span></div>
         <CharacterPicker progress={progress} userHash={userHash} onChange={onProgressChange} onMessage={setGrowthMessage} />
 
+        {/* 칭호가 없으면 칸째 숨어 '캐릭터·칭호' 탭에 칭호가 없어 보였다(2026-12-18 QA 평가) — 제목과 얻는 길은 늘 */}
+        {progress.ownedTitles.length === 0 && (
+          <>
+            <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>0/{Object.keys(TITLES).length}종</span></div>
+            <p className="title-empty-note">아직 칭호가 없어요 — 상점 › 꾸미기 › 칭호에서 보석으로 얻어요</p>
+          </>
+        )}
         {progress.ownedTitles.length > 0 && (
           <>
             <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>{progress.ownedTitles.length}종 보유</span></div>
