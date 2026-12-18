@@ -28,6 +28,7 @@ import { sfxCtl, sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
+import { drawMapEdge } from "./mapEdge";
 import { placeBlocks, tilingFor } from "./bgObstacles";
 import { buildWalk, type Bridge, type WaterMask } from "./walkGrid";
 import waterMasks from "./waterMasks.json";
@@ -417,7 +418,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   한 장을 맵 전체로 늘리면 원화 1px 이 화면 7px 덩어리가 되고 나무 하나가 화면 1/3 을 덮었다 — 가로 2장 거울 이음으로 깔아 배율을 절반으로(이웃 칸은 좌우 · 상하 뒤집어 이음매가 맞는다)
   if (bgE && bgIm) {
     const tw = (fw * DOT) / 2, th = (tw * bgE.h) / bgE.w, top = R.y0 - 220, ny = Math.ceil((fh * DOT) / th);
-    for (let j = 0; j < ny; j += 1) for (let i = 0; i < 2; i += 1) {
+    // 맵 밖도 한 칸씩 더 깐다(왼쪽 · 오른쪽 · 위 · 아래) — 거울 이음이라 경계에서 끊기지 않고, 담 너머가 빈 남색으로 보이지 않는다(2026-12-18)
+    for (let j = -1; j <= ny; j += 1) for (let i = -1; i <= 2; i += 1) {
       const x = R.x0 + i * tw, y = top + j * th;
       if (!inView(x + tw / 2, y + th / 2, Math.max(tw, th))) continue;
       g.save(); g.translate(x + (i % 2 ? tw : 0), y + (j % 2 ? th : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
@@ -438,9 +440,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
     g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   }
-  g.fillStyle = "rgba(10,6,20,.55)";
-  g.fillRect(R.x0 - 400, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x1, R.y0 - 620, 400, R.y1 - R.y0 + 1240); g.fillRect(R.x0, R.y1, R.x1 - R.x0, 400);
-  g.strokeStyle = OL; g.lineWidth = 4; g.strokeRect(R.x0 - 2, R.y0 - 222, R.x1 - R.x0 + 4, R.y1 - R.y0 + 224);
+  drawMapEdge(g, R, R.y0 - 220, P.area, v);
   if (!idx) { g.restore(); return; }
   // 바닥에 깐 작은 지형지물(꽃 · 풀)
   if (WI) for (const p of props) {
