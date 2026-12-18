@@ -24,7 +24,7 @@ await page.evaluate(async (icon) => {
     <i style="position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1.6px),radial-gradient(#ffe9a8 1px,transparent 1.6px);background-size:61px 67px,89px 79px;background-position:7px 11px,23px 29px;opacity:.5"></i>
     <img src="${icon}" style="position:absolute;right:0;top:-30px;width:560px;height:560px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 26%);mask-image:linear-gradient(90deg,transparent 0,#000 26%)">
     <div style="position:absolute;left:36px;top:152px;display:grid;gap:30px;justify-items:start">
-      <b style="font-size:66px;line-height:1.1;letter-spacing:1px;white-space:nowrap;color:#ffd84a;text-shadow:5px 0 #25131a,-5px 0 #25131a,0 5px #25131a,0 -5px #25131a,5px 5px #25131a,-5px 5px #25131a,9px 9px 0 #7a3b1a">초원전사키우기</b>
+      <b style="font-size:66px;line-height:1.1;letter-spacing:1px;white-space:nowrap;color:#ffd84a;text-shadow:5px 0 #25131a,-5px 0 #25131a,0 5px #25131a,0 -5px #25131a,5px 5px #25131a,-5px 5px #25131a,9px 9px 0 #7a3b1a">초원기사키우기</b>
       <span style="padding:8px 18px;font-size:27px;font-weight:800;line-height:1.3;white-space:nowrap;color:#25131a;background:#fff3c4;box-shadow:0 0 0 5px #25131a">몽골 초원을 달리는 픽셀 방치형 RPG</span>
     </div>`;
   document.body.append(d);
