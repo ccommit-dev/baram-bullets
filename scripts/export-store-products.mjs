@@ -32,7 +32,7 @@ const rows = store.PLAY_PRODUCT_IDS.map((id) => {
 // 가격은 마이크로 단위(₩2,900 → 2900000000). 소모성·영구 구분은 콘솔 유형이 아니라 앱이 소비 호출로 정한다(둘 다 managed_by_android).
 const csvField = (s) => (/[,"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const csv = ["Product ID,Published State,Purchase Type,Auto Translate,Locale; Title; Description,Auto Fill Prices,Price,Pricing Template ID",
-  ...rows.map((r) => [r.id, "published", "managed_by_android", "false", csvField(`ko_KR; ${r.name}; ${r.description}`), "true", String(r.won * 1_000_000), ""].join(","))].join("\n") + "\n";
+  ...rows.map((r) => [r.id.replace(/-/g, "_"), "published", "managed_by_android", "false", csvField(`ko_KR; ${r.name}; ${r.description}`), "true", String(r.won * 1_000_000), ""].join(","))].join("\n") + "\n";
 const toss = JSON.stringify({
   note: "앱인토스 콘솔 › 인앱결제 › 상품 등록에 옮겨 적는 값. SKU 는 코드 PLAY_PRODUCT_IDS 와 같아야 getProductItemList 에 뜬다. type: 영구 = 일회성(복원 가능), 소모성 = 소비 후 재구매.",
   // 광고 제거는 토스 광고 그룹 ID(VITE_TOSS_AD_GROUP_ID)를 받아 광고가 실제로 뜰 때 등록한다 — 광고 없는 앱에 광고 제거를 파는 꼴이었다(2026-12-18 점검 5/7). 받으면 이 거르기를 뺀다

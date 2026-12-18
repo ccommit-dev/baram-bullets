@@ -41,6 +41,13 @@ async function loadBilling(): Promise<{ billing: Billing; inapp: string } | null
   }
 }
 
+/**
+ * 플레이 상품 ID — 콘솔은 소문자 · 숫자 · 밑줄 · 마침표만 받는다(하이픈 불가, 2026-12-18 등록 때 확인).
+ * 카탈로그 ID(remove-ads)는 하이픈을 쓰므로 플레이에 물을 때만 밑줄로 바꾸고, 받은 ID 는 되돌린다. 카탈로그 ID 에는 밑줄이 없다.
+ */
+export const toPlaySku = (productId: string): string => productId.replace(/-/g, "_");
+export const fromPlaySku = (sku: string): string => sku.replace(/_/g, "-");
+
 /** 지급 기록의 거래 식별자 — 실시간·복구·회수가 모두 이것을 쓴다 */
 export function playTxId(p: PlayPurchase): string {
   const id = p.transactionId || p.purchaseToken || "";
@@ -67,7 +74,7 @@ export async function playPurchase(productId: string, consumable: boolean, grant
   if (!loaded) return { status: "not-configured", productId };
   let purchase: PlayPurchase;
   try {
-    purchase = await loaded.billing.purchaseProduct({ productIdentifier: productId, productType: loaded.inapp, quantity: 1, isConsumable: false, autoAcknowledgePurchases: false });
+    purchase = await loaded.billing.purchaseProduct({ productIdentifier: toPlaySku(productId), productType: loaded.inapp, quantity: 1, isConsumable: false, autoAcknowledgePurchases: false });
   } catch (error) {
     // 플러그인은 대기 중 결제(현금 결제 등)를 거부로 돌려준다 — 취소가 아니라 대기 (리뷰 #6). 승인되면 복구가 지급한다
     if (/pending/i.test(String((error as { message?: string } | null)?.message ?? error))) return { status: "pending", productId };
@@ -92,7 +99,7 @@ export async function playOwnedPurchases(): Promise<PlayPurchase[] | null> {
   if (!loaded) return null;
   try {
     const res = await loaded.billing.getPurchases({ productType: loaded.inapp });
-    return Array.isArray(res?.purchases) ? res.purchases : null;
+    return Array.isArray(res?.purchases) ? res.purchases.map((p) => (p?.productIdentifier ? { ...p, productIdentifier: fromPlaySku(p.productIdentifier) } : p)) : null;
   } catch {
     return null;
   }
@@ -120,10 +127,10 @@ export async function playPrices(productIds: readonly string[]): Promise<Map<str
   const loaded = await loadBilling();
   if (!loaded) return null;
   try {
-    const res = await loaded.billing.getProducts({ productIdentifiers: [...productIds], productType: loaded.inapp });
+    const res = await loaded.billing.getProducts({ productIdentifiers: productIds.map(toPlaySku), productType: loaded.inapp });
     if (!Array.isArray(res?.products)) return null;
     const map = new Map<string, string>();
-    for (const p of res.products) if (p?.identifier && p.priceString) map.set(p.identifier, p.priceString);
+    for (const p of res.products) if (p?.identifier && p.priceString) map.set(fromPlaySku(p.identifier), p.priceString);
     return map;
   } catch {
     return null;
