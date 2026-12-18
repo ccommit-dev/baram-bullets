@@ -7,7 +7,8 @@ import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul }
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
-import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ridesVisually, cardSheetFor } from "./titans/anim";
+import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ridesVisually } from "./titans/anim";
+import { cardSheetFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { characterKit } from "./titans/characterKit";

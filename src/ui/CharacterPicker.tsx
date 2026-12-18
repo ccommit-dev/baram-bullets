@@ -4,7 +4,8 @@
  * 테스트 모드(QA 빌드 · 전부 해금)는 안 산 캐릭터도 입어 본다 — 소유는 주지 않아 패시브는 산 것만(progression/idle.ts).
  */
 import { useState, type CSSProperties } from "react";
-import { CHARACTER_ACQUIRE, CHARACTER_LABEL, CHARACTER_SKINS, cardSheetFor, type CharacterSkinId } from "../titans/anim";
+import { CHARACTER_ACQUIRE, CHARACTER_LABEL, CHARACTER_SKINS, type CharacterSkinId } from "../titans/anim";
+import { cardSheetFor } from "./charCard";
 import { heroFrames } from "../titans/spriteAnim";
 import type { CharacterProgress } from "../progression/model";
 import { updateCharacterProgress } from "../progression/storage";

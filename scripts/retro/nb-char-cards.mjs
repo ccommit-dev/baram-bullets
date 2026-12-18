@@ -3,16 +3,23 @@
 //   말가이 대기 시트(팩 hero/idle.webp)와 같은 꼴로 굽는다: 칸 76×150 · 6칸 · 발 149 · 몸 가운데 x 40 · 키 = 1칸 말가이 키를 말가이 시트 키(80)에 맞춘 공통 배율.
 //   줄이기는 k-centroid(nb-monster-walk 와 같은 셈), 1px 진갈색 외곽선, 대기 6칸 = 허리 위를 2~4칸에서 1줄 내린 숨쉬기.
 //   사이드 뷰 시트(hero-steppe.mjs 가 굽는 idle-*)는 건드리지 않는다 — 캐릭터 창만 src/ui/chars-card/card-<캐릭터>.webp 를 쓴다(titans/anim cardSheetFor).
+//   캐릭터 무기는 고정이다(titans/weapons CHARACTER_WEAPON). 첫 판에서 다른 무기를 든 캐릭터는 같은 채팅에서 "모두 <무기>를 든 같은 그림"으로 받은 판(cards-malgai-<무기>.png)의 칸을 쓴다.
+//   판마다 1칸 말가이 키로 배율을 따로 잰다(판끼리 그린 크기가 조금씩 다르다).
 //   node scripts/retro/nb-char-cards.mjs
 import fs from "node:fs";
 import sharp from "sharp";
 sharp.cache(false);
 
-const SRC = "scripts/retro/vendor/nanobanana/khan/cards-malgai.png", OUT = "src/ui/chars-card";
+const DIR = "scripts/retro/vendor/nanobanana/khan", OUT = "src/ui/chars-card";
+/** 첫 판 그림의 무기가 고정 무기와 다른 캐릭터 → 그 무기 판 */
+const FROM = { dawn: "spear" };
+const SHEETS = [["", "cards-malgai.png"], ...[...new Set(Object.values(FROM))].map((w) => [w, `cards-malgai-${w}.png`])];
 const IDS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade"];
 const NX = 4, NY = 3, FW = 76, FH = 150, FOOT = 149, CX = 40, BODY_H = 80, MAX_W = 74, OL = [0x33, 0x19, 0x0c];
 
-const { data, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+fs.mkdirSync(OUT, { recursive: true });
+for (const [WEAPON, FILE] of SHEETS) {
+const { data, info } = await sharp(`${DIR}/${FILE}`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const W = info.width, H = info.height, S = Uint8Array.from(data);
 // 1) 바탕 — 칸 구석 색의 중앙값. 칸 가장자리에서 바탕과 가까운 색을 채워 지운다(몸 안 자홍 · 보라는 남는다)
 const cw = W / NX, ch = H / NY, at = (x, y) => (y * W + x) * 4;
@@ -99,9 +106,9 @@ const solid = (P, x, y) => x >= 0 && y >= 0 && x < P.w && y < P.h && P.d[(y * P.
 
 const cells = IDS.map((_, k) => cellBox(k % NX, Math.floor(k / NX)));
 const scale = BODY_H / cells[0].h;
-fs.mkdirSync(OUT, { recursive: true });
 for (const [k, id] of IDS.entries()) {
-  if (id === "default") { console.log("default", `원본 키 ${cells[0].h} → 배율 ${scale.toFixed(4)}`); continue; }
+  if (id === "default") { console.log(FILE, `말가이 키 ${cells[0].h} → 배율 ${scale.toFixed(4)}`); continue; }
+  if ((FROM[id] ?? "") !== WEAPON) continue;
   const s = Math.min(scale, MAX_W / cells[k].w), one = kcentroid(cells[k], s);
   for (let i = 0; i < one.d.length; i += 4) if (Math.min(one.d[i], one.d[i + 2]) - one.d[i + 1] > 70) one.d[i + 3] = 0;   // 줄이며 바탕이 섞인 점
   // 한 칸(76×150)에 발 149 · 가운데 40 으로 놓고 1px 외곽선
@@ -119,5 +126,6 @@ for (const [k, id] of IDS.entries()) {
     }
   }
   await sharp(Buffer.from(sheet), { raw: { width: FW * 6, height: FH, channels: 4 } }).webp({ lossless: true }).toFile(`${OUT}/card-${id}.webp`);
-  console.log(id, `${cells[k].w}×${cells[k].h} → ${one.w}×${one.h}`);
+  console.log(`  ${id}`, `${cells[k].w}×${cells[k].h} → ${one.w}×${one.h}`);
+}
 }
