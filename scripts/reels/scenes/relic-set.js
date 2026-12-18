@@ -1,6 +1,6 @@
 /* 릴스 · 유물 세트 — 3×3 뒤집힌 유물에서 불 계열 셋을 찾는다(릴스용 조작). 처음 1초만 보여 주고 덮는다. 틀리면 2초 깎이고, 시간이 다 되면 진다.
  * 계열 · 세트 이름 · 효과 값은 titans/relics.ts 그대로. 유물 그림 · 이름도 게임 그대로다(relics.ts · 팩 아이콘). 대장은 volcano 지역 대표 대장 flame-wyvern-clean(main 이 초원 그림 불꽃 와이번으로 다시 그렸다).
- * 셋 다 찾으면 세트 '화상' — 피해 20% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE). 게임처럼 준 피해의 20% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
+ * 셋 다 찾으면 세트 '화상' — 피해 10% 화상 추가(titans/relics.ts RELIC_SET · FIRE_SET_BURN_SHARE, 2026-12-18 0.2 → 0.1). 게임처럼 준 피해의 10% 를 모았다가 0.6초마다 화상 숫자로 터뜨린다(TitansGame relicBurnPool) */
 window.RF_SCENE = (() => {
   // 불 계열 넷 중 셋(불씨 반지 · 용암 심장 · 태양의 핵)과 다른 계열에서 하나씩. 이름은 팩 이름(beaver-crown = 칸의 왕관)
   const FIRE = [{ k: 'relic:ember-ring', name: '불씨 반지' }, { k: 'relic:lava-heart', name: '용암 심장' }, { k: 'relic:sun-core', name: '태양의 핵' }];
@@ -12,7 +12,7 @@ window.RF_SCENE = (() => {
     { k: 'relic:galaxy-pearl', name: '은하 진주', fam: '별빛', c: '#c4b5fd' },
     { k: 'relic:mermaid-harp', name: '인어 하프', fam: '물결', c: '#67e8f9' },
   ];
-  const LIMIT = 8, PENALTY = 2, SHOW = 1, DEAL = 0.07, BURN_EVERY = 0.6, HIT = 5000, BURN_SHARE = 0.2;
+  const LIMIT = 8, PENALTY = 2, SHOW = 1, DEAL = 0.07, BURN_EVERY = 0.6, HIT = 5000, BURN_SHARE = 0.1;
   const rect = (i) => ({ x: 22 + (i % 3) * 108, y: 236 + Math.floor(i / 3) * 112, w: 100, h: 108 });
   let K;
   /** 큰 폭발 빛 — { x, y, t, life, r } */
@@ -90,12 +90,12 @@ window.RF_SCENE = (() => {
       if (G.phase === 'intro') return;
       if (K.mode === 'wait') { K.mode = 'show'; K.st = 0; G.sfx('merge'); return; }
       if (K.dead) return;
-      // 주인공 평타 — 세트가 켜지면 빨라지고 20% 가 화상 칸에 모인다
+      // 주인공 평타 — 세트가 켜지면 빨라지고 10% 가 화상 칸에 모인다
       K.atk += dt;
       const every = K.setOn ? 0.3 : 0.8;
       if (K.atk > every && !G.lost) {
         K.atk = 0; KIT.attack(K.hero, 0.3); KIT.hit(K.boss); G.sfx('hit');
-        // 피해 숫자는 과장하되 화상은 준 피해의 20% 그대로 모은다
+        // 피해 숫자는 과장하되 화상은 준 피해의 10% 그대로 모은다
         const dmg = Math.round(HIT * (0.9 + Math.random() * 0.3) * (K.setOn ? 1.6 : 1));
         G.float(KIT.fmt(dmg), K.boss.x + 12 + (Math.random() * 30 - 15), 182, '#fff', K.setOn ? 22 : 17, 0.6);
         K.hp = Math.max(0.02, K.hp - (K.setOn ? 0.045 : 0.008));
@@ -124,8 +124,8 @@ window.RF_SCENE = (() => {
           // 화면 전체 화염 폭발 — 왼쪽 아래에서 대장 쪽으로 번진다
           G.climax(); G.flash('#ff8a1f', 0.4); G.impact(3, K.boss.x, 170); G.zoom(1.34, K.boss.x, 175, 1.3); G.rays(K.boss.x, 170, 3, '#ff8a1f'); G.vignette('#ff5a1f', 1); G.speed(1.8);
           for (let i = 0; i < 12; i++) G.after(i * 0.08, () => { const x = 18 + (i * 31) % 330, y = 560 - i * 34 + Math.random() * 40; G.burst(x, y, i % 2 ? '#ff8a1f' : '#e4b657', 30, 300); G.ring(x, y, '#ff8a1f', 130, 0.38); G.kick((Math.random() - 0.5) * 10, 6); if (i % 3 === 0) G.sfx('bolt'); });
-          G.pop('불 세트 · 화상', '피해 20% 화상 추가', '3개 = 세트 · 4개 모두 ×1.5', 'gold', 4);
-          G.caption('준 피해의 20% 가 화상으로 터진다!'); G.finish(5);
+          G.pop('불 세트 · 화상', '피해 10% 화상 추가', '3개 = 세트 · 4개 모두 ×1.5', 'gold', 4);
+          G.caption('준 피해의 10% 가 화상으로 터진다!'); G.finish(5);
         }
         return;
       }
