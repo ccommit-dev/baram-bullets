@@ -144,6 +144,32 @@ const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
 /** 동료 시트 배율 — 몸 71~94점 → 57~75px(주인공 86px 보다 작게) */
 const ALLY_K = 0.8;
 const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
+/** 멈춰 선 탈것 칸 — 달리기 4칸 중 발밑 24점 띠가 가장 좁은(다리가 몸 아래로 모인) 칸. 늘 첫 칸(다리를 쭉 뻗은 칸)을 써서
+ *  서 있어도 달리는 자세였다(2026-12-18, 사용자: "탈것 애니메이션 다리가 어색함"). 그림을 다시 그려도 맞게 처음 그릴 때 한 번 잰다 */
+const mountStand = new Map<HTMLImageElement, number>();
+function mountStandFrame(im: HTMLImageElement): number {
+  let fr = mountStand.get(im);
+  if (fr !== undefined) return fr;
+  fr = 0;
+  try {
+    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    if (g) {
+      g.drawImage(im, 0, 0);
+      const cw = Math.floor(c.width / 4), d = g.getImageData(0, 0, c.width, c.height).data;
+      let best = Infinity;
+      for (let k = 0; k < 4; k++) {
+        let bot = 0;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < cw; x++) if (d[(y * c.width + k * cw + x) * 4 + 3] > 128) bot = y;
+        let x0 = cw, x1 = -1;
+        for (let y = Math.max(0, bot - 24); y <= bot; y++) for (let x = 0; x < cw; x++) if (d[(y * c.width + k * cw + x) * 4 + 3] > 128) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+        if (x1 - x0 < best) { best = x1 - x0; fr = k; }
+      }
+    }
+  } catch { /* 읽을 수 없는 그림 — 첫 칸 */ }
+  mountStand.set(im, fr);
+  return fr;
+}
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
@@ -800,7 +826,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const faceL = (d: Dir) => sideOf(d) === "left";
   /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
   const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
-    const A = MOUNT_ANCHORS[P.activeMount!], fr = Hh.moving ? Math.floor(Hh.ph) % 4 : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
+    const A = MOUNT_ANCHORS[P.activeMount!], fr = Hh.moving ? Math.floor(Hh.ph) % 4 : mountIm ? mountStandFrame(mountIm) : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
     const foot = Math.max(...A.map((q) => q.foot));
     if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
     return { x: x + sg * (a.x - 156) * m, y: y - MOUNT_LIFT + (a.y + 6 - foot) * m };
