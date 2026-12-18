@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, rollLeft, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, rollLeft, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -589,6 +589,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
+  // 들판 아이템(2026-12-18) — 발밑 빛 고리 위에서 둥실 · 사라지기 2초 전부터 깜빡인다. 그림은 public/ui/items/<kind>.png(나노바나나 3)
+  for (const it of S.items) {
+    const im = generatedImage(assetUrl(`ui/items/${it.kind}.png`)), age = t - it.t0, bob = Math.sin(t * 4 + it.id) * 3, sz = 34;
+    if (age > ITEM_LIFE - 2 && Math.floor(t * 8) % 2) continue;
+    const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
+    ents.push({ y: it.y, shadow: () => { g.save(); g.fillStyle = `rgba(${rgb},${0.22 + 0.12 * Math.sin(t * 6)})`; g.beginPath(); g.ellipse(it.x, it.y, 20, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); },
+      draw: () => { const y = it.y - sz - 4 + bob; if (im) g.drawImage(im, it.x - sz / 2, y, sz, sz); else { g.fillStyle = `rgb(${rgb})`; g.fillRect(it.x - 8, y + 9, 16, 16); } } });
+  }
   if (WI) for (const p of props) {
     if (p.flat || !inView(p.x, p.y, 200)) continue;
     const e = WI.props[p.key], im = e ? tdImage(e.file) : null;
@@ -995,7 +1003,18 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 구르는 동안(무적) 주인공이 깜빡인다
   const iframe = invulnerable(S);
-  for (const e of ents) { if (e.hero && iframe) { g.save(); g.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(S.wall * 40)); e.draw(); g.restore(); } else e.draw(); }
+  // 아이템 효과(2026-12-18) — 거대화는 발을 기준으로 GIANT_SCALE 배 · 주황 빛, 변신은 푸른 늑대 빛. 끝나기 1.5초 전부터 깜빡여 곧 풀림을 알린다
+  const giant = t < (Hh.giantUntil ?? 0), wolf = t < (Hh.wolfUntil ?? 0);
+  const ending = (u?: number) => u != null && u - t < 1.5 && Math.floor(t * 10) % 2 === 0;
+  for (const e of ents) {
+    if (!e.hero || (!iframe && !giant && !wolf)) { e.draw(); continue; }
+    g.save();
+    if (iframe) g.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(S.wall * 40));
+    if (giant && !ending(Hh.giantUntil)) { g.translate(Hh.x, Hh.y); g.scale(GIANT_SCALE, GIANT_SCALE); g.translate(-Hh.x, -Hh.y); }
+    if (wolf && !ending(Hh.wolfUntil)) g.filter = "drop-shadow(0 0 4px rgba(90,170,255,1)) drop-shadow(0 0 10px rgba(60,120,255,.8))";
+    else if (giant) g.filter = "drop-shadow(0 0 6px rgba(255,160,60,.95))";
+    e.draw(); g.restore();
+  }
   // 무리 뒤에 묻힌 주인공(2026-12-15 리포트 13번) — 앞(아래)에 선 몬스터 그림이 주인공 몸을 덮으면 주인공을 옅게 한 번 더 그려 실루엣이 비치게
   {
     const he = ents.find((e) => e.hero);
