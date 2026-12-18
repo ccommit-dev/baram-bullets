@@ -1,3 +1,6 @@
 /* 부드러운 유물 · 스킬 아이콘(2026-12-18, scripts/retro/nb-soft-icons.mjs) — 도트가 아닌 그림이라 최근접으로 줄이면 들쭉날쭉해진다.
  * 도트 UI(dotUi.css)의 img 최근접을 이 아이콘에서만 되돌린다. 팩 아이콘 파일 이름(icons/relics- · titans- · skills-)으로 고른다 — 결정 트리 · 재화 칸(relics-tree- · relics-cur-)은 도트 그대로. 맨 뒤 */
 html.skin-ui-dot #root img:is([src*="/icons/relics-"], [src*="/icons/titans-"], [src*="/icons/skills-"]):not([src*="/icons/relics-tree-"], [src*="/icons/relics-cur-"]) { image-rendering: auto; }
+/* 버튼 아이콘(2026-12-18, nb-soft-icons.mjs buttons 시트 → public/ui/buttons) — 같은 이유로 auto */
+html.skin-ui-dot #root img[src*="/ui/buttons/"] { image-rendering: auto; }
+.moment-offer .moment-buy .moment-icon { width: 22px; height: 22px; margin: -4px 4px -4px 0; vertical-align: middle; object-fit: contain; image-rendering: auto; filter: drop-shadow(0 1px 1px rgba(5, 46, 22, .6)); }
