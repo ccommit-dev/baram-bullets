@@ -15,20 +15,22 @@ import { subscribeAppVisibility } from "./appLifecycle";
 
 export type BgmScene = "hunt" | "dodge" | "forge" | "menu" | "off";
 
-/** 화면 → 곡 — 2026-10-28 (사용자: "게임 bgm이 너무 산뜻하네 비버 키우기에 맞는 다른 노래 · 스테이지별 콘텐츠별 알맞은 음악") 새 곡 7개(public/audio/bgm, LICENSE.md).
+/** 화면 → 곡 — 2026-12-18 (사용자: "초원 몽골스러운 박진감 넘치는, 아니면 스톤에이지 bgm 느낌") 초원 3판 7곡(public/audio/bgm/LICENSE.md).
+ *  사냥터 = 부족 타악기 행군(Nomad's Journey) · 성문 방어 = 큰북 행진(Primal Force) · 대장간 = 사막 북(Desert Drums) · 메뉴 = 나무 타악기(Wooden Echoes)
+ *  옛 2판(2026-10-28, 사용자: "게임 bgm이 너무 산뜻하네 비버 키우기에 맞는 다른 노래 · 스테이지별 콘텐츠별 알맞은 음악") 새 곡 7개(public/audio/bgm, LICENSE.md).
  *  사냥터 = 하프 · 플루트 숲(The Whispering Grove) · 성문 방어 = 북 · 호른 공성(Siege Engines) · 대장간 = 신비로운 공방(The Alchemist's Chamber) · 메뉴 = 오르골(Toy Box Tune) */
 export const BGM_TRACK: Record<Exclude<BgmScene, "off">, string> = {
-  hunt: "audio/bgm/whispering-grove.mp3",
-  dodge: "audio/bgm/siege-engines.mp3",
-  forge: "audio/bgm/alchemists-chamber.mp3",
-  menu: "audio/bgm/toy-box-tune.mp3",
+  hunt: "audio/bgm/steppe-nomad-journey.mp3",
+  dodge: "audio/bgm/steppe-primal-force.mp3",
+  forge: "audio/bgm/steppe-desert-drums.mp3",
+  menu: "audio/bgm/steppe-wooden-echoes.mp3",
 };
-/** 사냥터 안 분위기 — 뒤 지역(축제 피리) · 대장전(오케스트라 전투) · 상점 · 뽑기(글로켄슈필). field = 사냥터 기본 */
+/** 사냥터 안 분위기 — 뒤 지역(대상 행렬 추격) · 대장전(타악기 전투) · 상점 · 뽑기(경쾌한 부족 북). field = 사냥터 기본 */
 export type HuntMood = "field" | "late" | "boss" | "shop";
 export const HUNT_MOOD_TRACK: Record<Exclude<HuntMood, "field">, string> = {
-  late: "audio/bgm/market-day-revel.mp3",
-  boss: "audio/bgm/overture-final-battle.mp3",
-  shop: "audio/bgm/glockenspiel-garden.mp3",
+  late: "audio/bgm/steppe-caravan-chase.mp3",
+  boss: "audio/bgm/steppe-sands-of-fury.mp3",
+  shop: "audio/bgm/steppe-tribal-pulse.mp3",
 };
 let huntMood: HuntMood = "field";
 export const BGM_VOLUME = 0.32;
