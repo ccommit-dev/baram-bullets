@@ -5,6 +5,9 @@
  *     세로 (orientation: portrait) 도 같다 — 기둥은 늘 세로인데 창이 가로라 꺼졌다. PC 에서만 성장 탭 · 하단 메뉴가 겹쳐 보인 원인(2026-12-14)
  *  2) (min-width: N) · 가로 (orientation: landscape) → 블록 안 선택자에 `:where(html:not(.web-frame))` — 기둥 안에선 꺼진다
  *  3) 숫자vw → calc(숫자 * var(--vw, 1vw)) — 기둥이면 --vw 가 기둥 폭의 1%, 아니면 1vw 그대로
+ *  4) 폭 · 방향을 보는데 위 어느 갈래에도 안 맞는 @media(조건 여럿 · screen and … · @supports 안 등)는 빌드를 멈춘다 — 예전엔 말없이 지나쳐
+ *     PC 기둥에서 창 폭 기준으로 남았다(12-14 성장 탭 · 하단 메뉴 겹침과 같은 갈래, 2026-12-18 점검 7/7). 조건 하나짜리로 풀어 쓴다.
+ *     의도한 예외: (max-width: N<기둥) 은 기둥 안에서 꺼지는 게 맞고, (min-width: N≤기둥) 은 기둥 안에서도 켜지는 게 맞다
  */
 import type { AtRule, Plugin, Rule } from "postcss";
 
@@ -31,8 +34,12 @@ export function webFrameCss(): Plugin {
     postcssPlugin: "web-frame-css",
     Once(root) {
       root.walkAtRules("media", (at) => {
-        if (at.parent?.type !== "root") return;
         const p = at.params.replace(/\s+/g, " ").trim();
+        const looksAtFrame = /width|orientation/.test(p);
+        if (at.parent?.type !== "root") {
+          if (looksAtFrame) throw at.error(`web-frame-css: 다른 규칙 안의 @media 는 PC 기둥 변환이 못 봐요 — 맨 바깥으로 꺼내 주세요 (${p})`);
+          return;
+        }
         const max = /^\(max-width: ?(\d+)px\)$/.exec(p);
         const min = /^\(min-width: ?(\d+)px\)$/.exec(p);
         if ((max && Number(max[1]) >= WEB_FRAME_W) || /^\(orientation: ?portrait\)$/.test(p)) {
@@ -45,6 +52,8 @@ export function webFrameCss(): Plugin {
           for (const c of copies) { after.after(c); after = c; }
         } else if ((min && Number(min[1]) > WEB_FRAME_W) || /orientation: ?landscape/.test(p)) {
           for (const r of rulesIn(at)) r.selector = scope(r.selector, OFF, ":where(:not(.web-frame))");
+        } else if (looksAtFrame && !(max && Number(max[1]) < WEB_FRAME_W) && !(min && Number(min[1]) <= WEB_FRAME_W)) {
+          throw at.error(`web-frame-css: PC 기둥 변환이 모르는 @media 예요 — (max-width: N) 같은 조건 하나짜리로 풀어 써 주세요 (${p})`);
         }
       });
       root.walkDecls((d) => {

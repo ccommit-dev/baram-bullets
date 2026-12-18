@@ -57,7 +57,7 @@ import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
 import { activeSkinPack, cycleSkinPack, skinPixelated } from "./skin/skinPack";
-import { huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
+import { SIDE_VIEW_OPEN, huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
 import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
@@ -118,6 +118,7 @@ import {
   updateCharacterProgress,
 } from "./progression/storage";
 import { activeMomentOffers, MOMENT_OFFERS, momentTimeLeft, paidOffersUnlocked } from "./economy/momentOffers";
+import { ALLIES_ON } from "./progression/contentCut";
 import { STORE_PRODUCTS } from "./economy/productCatalog";
 import { claimGateFundTier, gemValueRatio, GATE_FUND_TOTAL_GEMS } from "./economy/gateFund";
 import { paidStoreNote, paidStoreVisible, purchaseInFlight, purchaseProduct } from "./payments/store";
@@ -518,8 +519,10 @@ function App() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   /** 첫 접속 게임 가이드 (ui/GameGuide, 2026-10-26) — 처음 온 사람에게만 · 한 번 닫으면 끝 · 설정 메뉴에서 다시 연다 */
   const [guideOpen, setGuideOpen] = useState(false);
-  /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로 */
-  const [titleOpen, setTitleOpen] = useState<null | "new" | "again">(null);
+  /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로.
+   *  undefined = 아직 판단 전 · null = 띄우지 않음(또는 눌러서 닫음). 사냥터(TitansGame)는 null 일 때만 띄운다 —
+   *  첫 화면 뒤에서 전투 · 골드 · 퀘스트 · 안내가 먼저 돌던 문제(2026-12-17 평가: 20초에 골드 0 → 52 · STAGE 2/10 → 8/10) */
+  const [titleOpen, setTitleOpen] = useState<undefined | null | "new" | "again">(undefined);
   /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
   const [coachOpen, setCoachOpen] = useState(false);
   const guideCheckedRef = useRef(false);
@@ -651,9 +654,13 @@ function App() {
   useEffect(() => {
     if (!bootReady || guideCheckedRef.current) return;
     guideCheckedRef.current = true;
-    if (guideSeen()) { if (isNativePlatform()) setTitleOpen("again"); return; }
-    if (isNewPlayer(progress)) setTitleOpen("new");   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
-    else { markGuideSeen(); if (isNativePlatform()) setTitleOpen("again"); }
+    // 어느 길이든 한 번은 값을 정한다 — undefined 로 남으면 사냥터가 뜨지 않는다
+    let next: null | "new" | "again" = isNativePlatform() ? "again" : null;
+    if (!guideSeen()) {
+      if (isNewPlayer(progress)) next = "new";   // 첫 화면 → 진행법 → 버튼 안내 (2026-12-11, 로그인 단계 없음)
+      else markGuideSeen();
+    }
+    setTitleOpen(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootReady]);
 
@@ -730,14 +737,18 @@ function App() {
       ]);
       if (cancelled) return;
 
-      userHashRef.current = profileHash(key.hash);   // 신규 유저로 보기면 따로 둔 빈 저장 (QA 빌드)
+      // 신규 유저로 보기면 따로 둔 빈 저장 (QA 빌드). App 쪽 저장(진행도 · 코인 · 출석)도 같은 식별값으로 읽는다 —
+      // 예전엔 사냥터만 빈 저장이고 App 은 진짜 저장을 읽어 첫 화면 · 진행법이 안 뜨고 보석 · 진행도가 섞였다(2026-12-17 리뷰).
+      // 스토어 정산(reconcileStore)만 진짜 식별값 그대로 — 결제는 계정 것이다
+      const hash = profileHash(key.hash);
+      userHashRef.current = hash;
       setUserKeySource(key.source);
       applyInsets(safe);
       const [best, savedCoins, levels, character] = await Promise.all([
-        loadHighScore(key.hash),
-        loadCoins(key.hash),
-        loadShopLevels(key.hash),
-        loadCharacterProgress(key.hash),
+        loadHighScore(hash),
+        loadCoins(hash),
+        loadShopLevels(hash),
+        loadCharacterProgress(hash),
       ]);
       if (cancelled) return;
       setHighScore(best);
@@ -746,7 +757,7 @@ function App() {
       const wallet = Math.max(savedCoins, character.sharedCoins);
       setCoins(wallet);
       coinsRef.current = wallet;
-      if (wallet !== savedCoins) void saveCoins(key.hash, wallet);
+      if (wallet !== savedCoins) void saveCoins(hash, wallet);
       // 보급소 삭제 — 저장된 구매 레벨과 성장 파생 레벨 중 높은 쪽 (기존 구매 손실 없음)
       const mergedLevels = mergeShopLevels(levels, derivedShopLevels(character));
       setShopLevels(mergedLevels);
@@ -760,8 +771,8 @@ function App() {
       setHp(1 + stats.extraLives);
       setBootReady(true);
       // 끝없는 성벽 등반권 — 날짜가 바뀌었으면 무료분(3장)까지 채운다
-      if (refillTowerTickets(character) !== character) void updateCharacterProgress(key.hash, (c) => refillTowerTickets(c)).then(setProgress);
-      void Promise.all([readAttendanceDone(key.hash), readAttendanceClaimedToday(key.hash)]).then(([done, claimedToday]) => {
+      if (refillTowerTickets(character) !== character) void updateCharacterProgress(hash, (c) => refillTowerTickets(c)).then(setProgress);
+      void Promise.all([readAttendanceDone(hash), readAttendanceClaimedToday(hash)]).then(([done, claimedToday]) => {
         setAttendanceDone(done);
         // 자동으로 띄우는 건 부팅 때 이미 이벤트 칸(사다리)이 열린 저장만 — 첫 세션 6층에서 싸우는 도중 튀어나오지 않게. 테스트 모드도 실제 층으로 판단
         if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) setAttendanceOpen(true);
@@ -777,7 +788,7 @@ function App() {
         const detail = { ...r, handled: false };
         window.dispatchEvent(new CustomEvent("dodgebullets:store-reconciled", { detail }));
         // 스킬 코어는 진행도의 pendingSkillCores 로 쌓였다 — 사냥터가 준비되면 옮긴다 (TitansGame)
-        setProgress(await loadCharacterProgress(key.hash));
+        setProgress(await loadCharacterProgress(hash));   // 화면은 지금 보는 저장(신규 유저로 보기면 빈 저장)
       };
       void reconcileStore(key.hash).then(applyReconcile).catch(() => undefined);
       // 복귀 정산 — 대기 중이던 플레이 결제가 승인됐으면 다음 실행까지 기다리지 않는다. 결제 시트에서 돌아오는 순간에는
@@ -1166,7 +1177,7 @@ function App() {
             );
             coinsRef.current = nextCoins;
             setCoins(nextCoins);
-            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo);
+            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);
             const branch = branchOf(world.stageIndex);
             let nextProgress = await grantCharacterReward(
               userHashRef.current,
@@ -1317,7 +1328,7 @@ function App() {
                     claimedRewards: [...current.claimedRewards, "dodge-stars-12"],
                   };
                 });
-                setShoulderDrop("성문 전 별 12개 달성 · 보석 +6 · 동료 조각 +10");
+                setShoulderDrop(`성문 전 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
               }
             }
 
@@ -1799,7 +1810,7 @@ function App() {
     const stage = getStage(world.stageIndex);
     const survivalRatio = Math.min(1, world.stageElapsedMs / stage.durationMs);
     const reward = extractCoinValue(world, progress.talents);
-    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
+    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
     soundRef.current.stopBgm();
     soundRef.current.playCoin();
     clearKeys(inputRef.current);
@@ -1929,6 +1940,24 @@ function App() {
                   <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
                 </button>
                 {soundOn && <VolumeSliders />}
+                {/* 테스트 모드 켜고 끄기는 더 보기 밖에 (2026-12-18, 사용자: "테스트를 위해 모든 콘텐츠 해금 · on/off 테스트 모드로 스위치") — 더 보기를 펼쳐야
+                    맨 아래에 보여 못 찾았다. QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 켜면 콘텐츠 계단 · 스킬 칸 · 지역 문이 다 열린다 */}
+                {QA_BUILD && (
+                  <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
+                    onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
+                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
+                  </button>
+                )}
+                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
+                {QA_BUILD && testMode && <button
+                  type="button"
+                  role="menuitem"
+                  className="settings-qa-money"
+                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
+                  aria-pressed={qaMoneyEnabled()}
+                >
+                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
+                </button>}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
                 <button type="button" role="menuitem" className="settings-more" aria-expanded={settingsMore} onClick={() => setSettingsMore((v) => !v)}>
                   <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>
@@ -1957,7 +1986,7 @@ function App() {
                   <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
                 </button>
                 {/* 사냥터 보기 (2026-12-11) — 위에서(스틱으로 움직이는 탑뷰 난전 · 기본) / 옆에서(예전 대열). 도트 팩에만 탑뷰 그림이 있다(titans/topdown) */}
-                {topdownAvailable() && (
+                {topdownAvailable() && SIDE_VIEW_OPEN && (
                   <button
                     type="button"
                     role="menuitem"
@@ -2058,23 +2087,7 @@ function App() {
                     <span>구매 복원</span><b>스토어</b>
                   </button>
                 )}
-                {/* 테스트용 — 돈 무제한 (2026-12-03, progression/storage qaMoneyEnabled). 라이브에 노출되지 않도록 QA 빌드의 테스트 모드에서만. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && testMode && <button
-                  type="button"
-                  role="menuitem"
-                  className="settings-qa-money"
-                  onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}
-                  aria-pressed={qaMoneyEnabled()}
-                >
-                  <span>테스트 · 돈 무제한</span><SwitchTag on={qaMoneyEnabled()} /><small>골드 · 은화 · 강화석 등을 늘 가득</small>
-                </button>}
-                {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 두 줄. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && (
-                  <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
-                    onClick={() => { try { const on = !testMode; localStorage.setItem(TEST_PHASE_KEY, on ? "1" : "0"); localStorage.setItem(QA_MODE_KEY, on ? "1" : "0"); if (!on) localStorage.removeItem(QA_GEMS_KEY); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 모드</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>전부 해금 · 보석 ∞ · 결제 없이 구매</small>
-                  </button>
-                )}
+                {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 줄. 바꾸면 다시 불러온다. 짝인 테스트 모드 줄은 2026-12-18 더 보기 밖(위)으로 */}
                 {QA_BUILD && (
                   <button type="button" role="menuitem" className="settings-qa-fresh" aria-pressed={freshProfileActive()}
                     onClick={() => { try { if (freshProfileActive()) localStorage.removeItem(QA_PROFILE_KEY); else localStorage.setItem(QA_PROFILE_KEY, "fresh"); } catch { /* 저장 불가 */ } location.reload(); }}>
@@ -2179,7 +2192,7 @@ function App() {
                     // ×3 는 유료(dodge-x3). 미보유면 ×2 에서 안내만 하고 ×1 로 돌아간다 (2026-10-12)
                     const cur = speedRef.current;
                     const next = cur === 1 ? 2 : cur === 2 ? (progress.dodgeSpeed3 ? 3 : 1) : 1;
-                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 · 패키지의 '성문 방어 ×3 배속'", "영구 ₩2,900", false);
+                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 · 패키지의 '초원 수비전 ×3 배속'", "영구 ₩2,900", false);
                     speedRef.current = next;
                     setSpeedMul(next);
                   }}
@@ -2259,7 +2272,7 @@ function App() {
         </LazyBoundary>
       )}
 
-      {bootReady && appMode === "titans" && (
+      {bootReady && appMode === "titans" && titleOpen === null && (
         <TitansGame
           initialTab={titansStartTab}
           settingsNode={settingsNode}
@@ -2438,7 +2451,7 @@ function App() {
                         <span><small>방치 배율</small><b>+{(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}</b></span>
                       </div>
                       <ul className="tower-brief-rewards">
-                        <li>10층마다 비버 상자 1개 · 동료 조각 +1</li>
+                        <li>10층마다 비버 상자 1개{ALLIES_ON ? " · 동료 조각 +1" : ""}</li>
                         <li>최고 기록 100층마다 방치 배율 +0.05</li>
                         {progress.towerBestFloor < 100 && <li>최고 {progress.towerBestFloor < 50 ? 50 : 100}층 첫 도달 · 동료 출전 자리 +1</li>}
                       </ul>
@@ -2663,6 +2676,7 @@ function App() {
               const need = perk.needs?.[0];
               const el: SkillElement | null = !need ? null : need === "basic" ? "basic" : (SKILL_BY_ID as Partial<Record<string, { element: SkillElement }>>)[need]?.element ?? null;
               const pips = perk.rarity === "epic" ? 3 : perk.rarity === "rare" ? 2 : 1;
+              const perkIcon = PERK_ICON[perk.id as PerkId];   // 지역 상수로 좁혀 as 캐스팅 없이 — 새 카드의 아이콘 종류가 틀리면 컴파일에서 걸린다
               return (
               <button key={perk.id} type="button" className={`cta perk-choice perk-${perk.id} rarity-${perk.rarity}`} style={{ "--i": i } as CSSProperties} onClick={() => {
                 const world = worldRef.current;
@@ -2681,10 +2695,10 @@ function App() {
                   <span className="perk-icon">
                     {PERK_SKILL_ICON[perk.id as PerkId]
                       ? <img src={assetUrl(PERK_SKILL_ICON[perk.id as PerkId] === "basic" ? `dodge/weapons/icon-${gateWeaponKind(progress)}.png` : `dodge/skills-tile/${PERK_SKILL_ICON[perk.id as PerkId]}.png`)} alt="" width={56} height={56} />
-                      : PERK_ICON[perk.id as PerkId] === "exp"
+                      : perkIcon === "exp"
                         ? <img src={assetUrl("ui/idle/exp-orb.png")} alt="" width={56} height={56} />
-                        : PERK_ICON[perk.id as PerkId]
-                          ? <RewardIcon kind={PERK_ICON[perk.id as PerkId] as RewardIconKind} size={56} />
+                        : perkIcon
+                          ? <RewardIcon kind={perkIcon} size={56} />
                           : <img src={assetUrl("dodge/skills-tile/basic.png")} alt="" width={56} height={56} />}
                   </span>
                 <span className="perk-pips" aria-label={`${RARITY_LABEL[perk.rarity]} 등급`}>{[0, 1, 2].map((k) => <i key={k} className={k < pips ? "on" : ""} />)}</span>

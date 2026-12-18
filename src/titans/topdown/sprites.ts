@@ -4,7 +4,7 @@ import { huntBossVariant, huntMonsterVariant } from "../bestiary";
 import type { HuntingAreaDef, TitanMonsterKind } from "../model";
 
 export type TdEntry = { file: string; cw: number; ch: number; mode: "char" | "4dir" | "side" | "front"; n?: number;
-  /** 공격 4칸 띠(나노바나나 2) — 대장만. 0 예비 · 1 돌진 · 2 박힘 · 3 거두기. 칸(acw × ach)은 걷기 칸보다 좌우 · 위로 넓고 가운데 · 바닥이 같다 */
+  /** 공격 4칸 띠 — 대장 14종(나노바나나 2) · 사냥터 일반 몬스터 25종(나노바나나 3, 2026-12-18). 0 예비 · 1 돌진 · 2 박힘 · 3 거두기. 칸(acw × ach)은 걷기 칸보다 좌우 · 위로 넓고 가운데 · 바닥이 같다 */
   atk?: string; acw?: number; ach?: number };
 export type TdIndex = { heroes: Record<string, TdEntry>; allies: Record<string, TdEntry>; monsters: Record<string, TdEntry> };
 

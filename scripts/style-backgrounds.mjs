@@ -37,7 +37,9 @@ function inkEdges({ data, info }) {
   return out;
 }
 
-const names = readdirSync(PUB).filter((f) => f.endsWith(".webp"));
+// 원본은 지역 배경만 — 같은 폴더에 사는 바닥 그림(ground-*, assemble-hunt-ground)과 성문 방어 축소본(*-sm)을 원본으로 잡으면
+// 바닥 2판의 공기 원근 · 종이결이 지워지고 이미 구운 720px 그림을 한 번 더 굽는다(2026-12-18 점검 4/7). 축소본은 아래에서 셀 그림으로 함께 쓴다
+const names = readdirSync(PUB).filter((f) => f.endsWith(".webp") && !f.startsWith("ground-") && !f.endsWith("-sm.webp"));
 for (const f of names) {
   const src = `${SRC}/${f}`;
   if (!existsSync(src)) copyFileSync(`${PUB}/${f}`, src);   // 원본은 한 번만 옮긴다 — 다시 돌려도 원본에서 시작
@@ -48,6 +50,9 @@ for (const f of names) {
   const cel = sharp(inked, { raw: { width: q.info.width, height: q.info.height, channels: 4 } });
   const celBuf = await cel.png().toBuffer();
   await sharp(celBuf).webp({ quality: 86, effort: 5 }).toFile(`${PUB}/${f}`);
+  // 성문 방어 캔버스용 축소본(draw.ts 는 -sm 만 쓴다) — 예전 make-stage-backgrounds.mjs 가 하던 일을 셀 그림에서 바로(720px · q72)
+  const sm = f.replace(/\.webp$/, "-sm.webp");
+  if (existsSync(`${PUB}/${sm}`)) await sharp(celBuf).resize({ width: 720 }).webp({ quality: 72 }).toFile(`${PUB}/${sm}`);
   // 도트 — 셀을 ¼ 로 줄여 색을 더 줄인다
   const sw = Math.max(16, Math.round(meta.width / PX_DOWN)), sh = Math.max(16, Math.round(meta.height / PX_DOWN));
   const small = await sharp(celBuf).resize(sw, sh, { kernel: "cubic" }).png().toBuffer();

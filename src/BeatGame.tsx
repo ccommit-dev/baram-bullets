@@ -64,7 +64,7 @@ import { applyLowFx, frameMonitor, setLowFx } from "./ui/perfMode";
 import { governorEnabled, isSafeBoot, maxCanvasScale, scaleGovernor } from "./ui/perfGovernor";
 import type { SafeInsets } from "./game/toss";
 import { grantCharacterReward, updateCharacterProgress } from "./progression/storage";
-import { PROGRESSION_BALANCE } from "./progression/balance";
+import { beatClearExp } from "./progression/balance";
 import "./ui/beat-menu.css";   // 2026-11-09 곡 카드 단순화
 import { BEAT_DAILY_TICKETS, BEAT_DIFF_LABEL, BEAT_FIRST_CLEAR, beatFirstClaimed, beatRewardText, beatTicketsLeft, claimBeatFirstClear, spendBeatTicket, type BeatClearReward } from "./beat/tickets";
 import type { CharacterProgress } from "./progression/model";
@@ -745,7 +745,7 @@ export function BeatGame({
                 }
                 const rewardId = `beat:${track.id}:${Date.now()}`;
                 await grantCharacterReward(userHash, rewardId, {
-                  exp: PROGRESSION_BALANCE.beat.clearExp * (beatFirst ? 2 : 1),
+                  exp: beatClearExp(charProgRef.current?.titanBestStage ?? 1) * (beatFirst ? 2 : 1),
                   sharedCoins: reward * (beatFirst ? 2 : 1),
                   lastContent: "beat",
                 });

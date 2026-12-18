@@ -7,6 +7,7 @@
  * 예전 온보딩(onboarding.ts 의 4단계: 성문 방어 · 대장간 · 비트 · 이벤트)은 그대로 두고 이 계단과 **둘 다** 만족해야 열린다(대장간은 첫 지역 개척이 여전히 필요).
  */
 import { qaUnlockOpen } from "./qaUnlock";
+import { ALLIES_ON } from "./contentCut";
 
 export type LadderId =
   | "quest" | "allies" | "skills" | "dodge" | "urgent" | "promotion" | "beat" | "forge"
@@ -39,7 +40,7 @@ export const LADDER: readonly LadderStep[] = [
   { id: "forge", stage: 14, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
   { id: "relic", stage: 16, name: "유물", gives: "사냥터 능력치 영구 상승" },
   { id: "rift", stage: 18, name: "균열", gives: "방치 보상 즉시 정산" },
-  { id: "tower", stage: 21, name: "끝없는 성벽", gives: "동료 조각 · 방치 배율" },
+  { id: "tower", stage: 21, name: "끝없는 성벽", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
   { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 
@@ -59,9 +60,14 @@ export function ladderCount(huntBest: number): number {
   return LADDER.filter((s) => huntBest >= s.stage).length;
 }
 
+/** 빠진 칸 (2026-12-17, progression/contentCut) — 동료 · 파견은 열림 안내 · 다음 목표에 나오지 않는다. 칸 수(ladderSeen)는 그대로 센다 */
+export function ladderCut(id: LadderId): boolean {
+  return !ALLIES_ON && (id === "allies" || id === "expedition");
+}
+
 /** 다음에 열릴 칸 — 다 열렸으면 null */
 export function nextLadder(huntBest: number): LadderStep | null {
-  return LADDER.find((s) => huntBest < s.stage) ?? null;
+  return LADDER.find((s) => huntBest < s.stage && !ladderCut(s.id)) ?? null;
 }
 
 /** 잠긴 진입점을 눌렀을 때 — "무엇을 하면 열리는지" 한 줄 */

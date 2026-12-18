@@ -5,6 +5,7 @@ import { assetUrl } from "../asset";
 import { bestiaryThumb } from "./bestiary";
 import { formatGold } from "./model";
 import { CLIMB_DAILY_CLEARS, climbRiftMult, type ClimbReward, type ClimbState } from "./riftClimb";
+import { ALLIES_ON } from "../progression/contentCut";
 import "./urgent.css";
 
 export function ClimbPoster({
@@ -37,7 +38,7 @@ export function ClimbPoster({
         <div className="urgent-reward" aria-label="보상">
           <span><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><b data-climb="stones">{reward.stones}</b></span>
           {reward.gems > 0 && <span><img src={assetUrl("ui/rewards/gem.png")} alt="붉은 보석" /><b data-climb="gems">{reward.gems}</b></span>}
-          {reward.shards > 0 && <span><img src={assetUrl("ui/rewards/ally-shard.png")} alt="동료 조각" /><b data-climb="shards">{reward.shards}</b></span>}
+          {ALLIES_ON && reward.shards > 0 && <span><img src={assetUrl("ui/rewards/ally-shard.png")} alt="동료 조각" /><b data-climb="shards">{reward.shards}</b></span>}
         </div>
         <p className="urgent-deadline">균열 정산 <b className="climb-bonus">+{bonusNow}%</b>{bonusNext > bonusNow ? ` → +${bonusNext}%` : " (최대)"} · 져도 오늘 횟수는 그대로</p>
         <div className="urgent-actions">

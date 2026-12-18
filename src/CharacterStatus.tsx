@@ -59,6 +59,7 @@ import { weaponHuntLevel } from "./titans/weapons";
 import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
+import { ALLIES_ON } from "./progression/contentCut";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
@@ -74,7 +75,8 @@ type CharacterStatusProps = {
 };
 
 export type CodexSub = "monster" | "ally" | "relic" | "pet";
-const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = [["monster", "몬스터"], ["ally", "동료"], ["relic", "유물"], ["pet", "펫"]];
+// 동료 도감은 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다
+const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = ([["monster", "몬스터"], ["ally", "동료"], ["relic", "유물"], ["pet", "펫"]] as const).filter(([k]) => ALLIES_ON || k !== "ally");
 
 export function CharacterStatus({
   insets,
@@ -91,9 +93,11 @@ export function CharacterStatus({
   const [forge, setForge] = useState<ForgeSave>(() => defaultForgeSave());
   const [mypageTab, setMypageTab] = useState<"character" | "codex" | "badge">(initialCodex ? "codex" : "character");
   // 도감 일원화 (2026-11-03) — 몬스터 · 동료 · 유물 · 펫을 도감 안의 탭으로. 펫은 같은 내용의 위 칸을 없애고 여기로 옮겼다
-  const [codexSub, setCodexSub] = useState<CodexSub>(initialCodex ?? "monster");
+  const [codexSub, setCodexSub] = useState<CodexSub>(initialCodex && (ALLIES_ON || initialCodex !== "ally") ? initialCodex : "monster");
   const [ownFilter, setOwnFilter] = useState<OwnFilter>("all");
   const [titans, setTitans] = useState<TitansSave>(() => defaultTitansSave());
+  // 저장을 다 읽기 전엔 위 숫자가 새 계정 기본값으로 그려졌다가 바뀌었다 — 그 사이 공유하면 낮은 전투력이 카드에 찍혔다(2026-12-18 점검 1/7)
+  const [loaded, setLoaded] = useState(false);
   const [previewFrame, setPreviewFrame] = useState(0);
   const [growthMessage, setGrowthMessage] = useState("");
   const riding = ridesVisually(progress.activeCharacter, isMountId(progress.activeMount));
@@ -126,8 +130,9 @@ export function CharacterStatus({
         setBeat(nextBeat);
         setForge(nextForge);
         setTitans(nextTitans);
+        setLoaded(true);
       },
-    );
+    ).catch(() => { if (!cancelled) setGrowthMessage("기록을 불러오지 못했습니다"); });
     return () => {
       cancelled = true;
     };
@@ -259,6 +264,7 @@ export function CharacterStatus({
           <button
             type="button"
             className="share-card-btn"
+            disabled={!loaded}
             onClick={() => {
               void shareCardExtras(userHash, progress).then((extras) => renderShareCard({
                 ...extras,
@@ -268,7 +274,7 @@ export function CharacterStatus({
                 power: summary.combatPower,
                 titleName: progress.activeTitle ? TITLES[progress.activeTitle]?.name : undefined,
                 titleColor: progress.activeTitle ? TITLES[progress.activeTitle]?.color : undefined,
-                characterSheet: sheetFor(progress.activeCharacter, "idle"),
+                characterSheet: sheetFor(progress.activeCharacter, "idle", heroWeaponKind),   // 화면 인형과 같은 무기 시트
               })).then(async (blob) => {
                 if (!blob) return;
                 const result = await shareCard(blob);
@@ -302,13 +308,13 @@ export function CharacterStatus({
             </em>
           )}
           <span>Lv.{progress.level} · 통합 전투력</span>
-          <strong>{formatPower(summary.combatPower)}</strong>
+          <strong>{loaded ? formatPower(summary.combatPower) : "…"}</strong>
           <small>EXP {levelProgress.current}/{levelProgress.required}</small>
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
           <span><b>{progress.sharedCoins.toLocaleString()}</b> 은화</span>
-          <span><b>{titans.gold.toLocaleString()}</b> 골드</span>
+          <span><b>{loaded ? titans.gold.toLocaleString() : "…"}</b> 골드</span>
           <span><b>{progress.skillPoints}</b> 스킬 포인트</span>
         </div>
         {/* 방치 수급 — 전에는 허브 전장 위 카드에 있었다. 전투 화면이 아니라 성장 수치를 보는 곳에 둔다 (2026-09-21) */}
@@ -319,9 +325,9 @@ export function CharacterStatus({
             <div className="character-idle-yield">
               <span className="character-idle-head">자동 사냥 <em>시간당</em></span>
               <span className="character-idle-chips">
-                <span><b>+{perHour.gold.toLocaleString()}</b>은화</span>
-                <span><b>+{perHour.exp.toLocaleString()}</b>EXP</span>
-                <span><b>+{perHour.materials.toLocaleString()}</b>강화석</span>
+                <span><b>{loaded ? `+${perHour.gold.toLocaleString()}` : "…"}</b>은화</span>
+                <span><b>{loaded ? `+${perHour.exp.toLocaleString()}` : "…"}</b>EXP</span>
+                <span><b>{loaded ? `+${perHour.materials.toLocaleString()}` : "…"}</b>강화석</span>
               </span>
               <small>최대 {capHours}h 까지 쌓이고, 사냥터를 열면 정산됩니다</small>
             </div>
@@ -591,8 +597,8 @@ export function CharacterStatus({
           <ContentIcon name="hunt" className="status-icon" />
           <span className="status-copy">
             <small>레벨 · 사냥터</small>
-            <strong>최고 사냥터 {titans.bestStage}</strong>
-            <em>현재 Stage {titans.stage} · 동료 {summary.allies}/{HEROES.length}</em>
+            <strong>최고 사냥터 {loaded ? titans.bestStage : "…"}</strong>
+            <em>현재 Stage {loaded ? titans.stage : "…"}{ALLIES_ON ? ` · 동료 ${summary.allies}/${HEROES.length}` : ""}</em>
           </span>
           <span className="status-enter">사냥하기 ›</span>
         </button>
@@ -601,8 +607,8 @@ export function CharacterStatus({
           <ContentIcon name="forge" className="status-icon" />
           <span className="status-copy">
             <small>아이템 · 강화</small>
-            <strong>+{forge.level} {tierAt(forge.level).name}</strong>
-            <em>최고 +{forge.bestLevel} · 조각 {forge.shards} · 방지권 {forge.tickets}</em>
+            <strong>{loaded ? `+${forge.level} ${tierAt(forge.level).name}` : "…"}</strong>
+            <em>{loaded ? `최고 +${forge.bestLevel} · 조각 ${forge.shards} · 방지권 ${forge.tickets}` : "…"}</em>
           </span>
           <span className="status-enter">강화하기 ›</span>
         </button>

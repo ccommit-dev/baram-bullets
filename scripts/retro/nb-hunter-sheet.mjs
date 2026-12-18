@@ -6,6 +6,10 @@
 //   1) 바탕(칸 구석 색의 중앙값)을 알파로 푼다 — 가장자리는 거리로 반투명, 초록 번짐은 걷어 낸다
 //   2) 이어진 덩어리마다 가장 많이 걸친 칸에 준다 — 옆 칸으로 넘어온 창끝 · 빛줄기가 그 칸에 섞이지 않게
 //   3) 원본 칸 → 출력 칸 배율(1248/1024)로 키운다. 칸 오른쪽 · 위로 넘친 몫은 줄 전체를 같은 만큼 옮겨 칸 안에 둔다(줄 안에서 몸이 튀지 않게)
+//   4) 그래도 칸 끝에 걸린 칸(망토 + 빛 덩어리가 줄 이동 뒤 왼쪽 끝에, 위로 든 창끝이 위 끝에)은 그 칸만 안으로 옮기고 <출력>.shift.json 에
+//      {"줄.칸": [ex, ey, s?]} 로 적는다 — 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다는 뜻(s 없으면 1). 사냥터 캔버스가 이걸 거꾸로 그려
+//      몸 자리 · 크기는 줄 이동 그대로다. 칸보다 넓은 칸(지팡이 시전의 얼음 폭발 + 망토, 활 시위 궤적)은 그 칸만 s 배로 줄여 넣는다
+//      (2026-12-18, 사냥터가 칸째 그려 망토 · 창끝 · 효과 끝이 잘리던 것. 캔버스가 312 칸을 96 으로 줄여 그리니 6% 줄였다 키워도 티가 안 난다)
 import fs from "node:fs";
 import sharp from "sharp";
 
@@ -143,7 +147,7 @@ for (let p = 0; p < W * H; p++) {
 }
 
 // 3) 칸째 키워 붙이기
-const comp = [];
+const comp = [], MOVED = {};
 for (let o = 0; o < nx * ny; o++) {
   const r = Math.floor(o / nx), c = o % nx, M = 64;
   const bx = Math.floor(c * cw) - M, by = Math.floor(r * ch) - M, bw = Math.ceil(cw) + 2 * M, bh = Math.ceil(ch) + 2 * M;
@@ -154,11 +158,35 @@ for (let o = 0; o < nx * ny; o++) {
   // 줄 이동 — 오른쪽으로 넘치면 왼쪽으로(왼쪽 여유 안에서), 위로 넘치면 잘린다(발 자리는 그대로)
   const shift = Math.round(Math.min(over[r].right, Math.max(0, 40 - over[r].left)) * k) + (over[r].right > 0 ? 2 : 0);
   const left = Math.round(M * k) + shift, top = Math.round(M * k);
-  const ex = await sharp(big).extract({ left, top, width: OCW, height: OCH }).png().toBuffer();
+  // 4) 칸 안 맞춤 — 키운 그림에서 알파 > 16 점(lanczos 번짐 · 팔레트 디더까지)의 테두리 상자가 칸 끝 2점 안에 들도록(꺼낼 자리 반올림 0.5점 몫)
+  const { data: bd } = await sharp(big).raw().toBuffer({ resolveWithObject: true });
+  let ox0 = 1e9, ox1 = -1e9, oy0 = 1e9, oy1 = -1e9;
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (bd[(y * sw + x) * 4 + 3] > 16) { if (x < ox0) ox0 = x; if (x > ox1) ox1 = x; if (y < oy0) oy0 = y; if (y > oy1) oy1 = y; }
+  let ex;
+  if (ox1 < ox0) ex = await sharp(big).extract({ left, top, width: OCW, height: OCH }).png().toBuffer();
+  else {
+    ox0 -= left; ox1 -= left; oy0 -= top; oy1 -= top;
+    // 넓으면 줄인다(가로 · 세로 같은 배율, 칸 안 여유 2점씩). 줄인 그림은 원본에서 k·sc 로 다시 키운다
+    const sc = Math.min(1, (OCW - 6) / (ox1 - ox0 + 1), (OCH - 5) / (oy1 - oy0 + 1));
+    const S2 = sc < 1 ? Math.round(sw * sc) : sw, s = S2 / sw;
+    if (sw !== sh) throw new Error("정사각 칸만");
+    // 줄일 땐 칸 아래 가운데를 축으로(base), 그래도 칸 끝에 닿으면 그만큼 안으로
+    const fit = (lo, hi, n, base) => { const a = s * lo + base, z = s * hi + base; return base + (a < 2 ? 2 - a : z > n - 3 ? n - 3 - z : 0); };
+    const wantX = fit(ox0, ox1, OCW, (OCW / 2) * (1 - s)), wantY = fit(oy0, oy1, OCH, OCH * (1 - s));
+    const src2 = s < 1 ? await sharp(buf, { raw: { width: bw, height: bh, channels: 4 } }).resize(S2, S2, { kernel: "lanczos3" }).png().toBuffer() : big;
+    // 키운 그림 좌표 X = 칸 좌표 x + left(줄일 땐 s 배) — 꺼낼 자리를 정수로 맞추고 실제 옮긴 양을 적는다
+    const lx = Math.round(s * left - wantX), ty = Math.round(s * top - wantY), ex0 = s * left - lx, ey0 = s * top - ty;
+    ex = await sharp(src2).extract({ left: lx, top: ty, width: OCW, height: OCH }).png().toBuffer();
+    if (Math.abs(ex0) > 0.01 || Math.abs(ey0) > 0.01 || s < 1) {
+      const rec = [+ex0.toFixed(2), +ey0.toFixed(2)]; if (s < 1) rec.push(+s.toFixed(4));
+      MOVED[`${r}.${c}`] = rec; console.log(`  ${r}.${c} 칸 안으로 ${rec.join(",")}${s < 1 ? ` · 칸보다 ${ox1 - ox0 + 6 - OCW}점 넓어 ${(s * 100).toFixed(1)}%로` : ""}`);
+    }
+  }
   comp.push({ input: ex, left: c * OCW, top: r * OCH, key: `${r}.${c}` });
 }
-for (const [to, from] of COPY) { const src = comp.find((q) => q.key === from), dst = comp.find((q) => q.key === to); dst.input = src.input; }
+for (const [to, from] of COPY) { const src = comp.find((q) => q.key === from), dst = comp.find((q) => q.key === to); dst.input = src.input; if (MOVED[from]) MOVED[to] = MOVED[from]; else delete MOVED[to]; }
 for (const q of comp) delete q.key;
+{ const sj = OUT.replace(/\.png$/, ".shift.json"); if (Object.keys(MOVED).length) fs.writeFileSync(sj, JSON.stringify(MOVED) + "\n"); else fs.rmSync(sj, { force: true }); }
 await sharp({ create: { width: OCW * nx, height: OCH * ny, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comp)
   .png({ palette: true, colours: 256, dither: 0.5, compressionLevel: 9 }).toFile(OUT);
 console.log(OUT, fs.statSync(OUT).size, "bg", BG.join(","), "k", k.toFixed(4), "over", JSON.stringify(over.map((v) => [v.left, v.right, v.top].map((n) => Math.round(n)))));

@@ -2,19 +2,23 @@
  * 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: "성장 탭에 아이콘들이 너무 겹쳐 — 던전 싸우는 화면 우측 중간 위쪽 아이콘으로" · "상점도 우측 아이콘에").
  * 위에서 보는 사냥터(세로 · PC 기둥)에서만 성장 탭 줄(.titans-growth-tabs)을 오른쪽 세로 아이콘 줄로 그린다. 단추 · 잠금 · 빨간 점 · 서랍 여닫기는 TitansGame 그대로다.
  * 서랍(.hub-inline > .titans-shop)은 아이콘 줄 바로 아래부터 하단 메뉴 위까지 — 탭 줄 자리를 비우고 아이콘과 겹치지 않게.
- * 하단 메뉴는 모험 · 캐릭터 · 동료 · 설정 네 칸(사냥터 = 바탕 화면, 성장 · 상점 = 아이콘 줄).
+ * 하단 메뉴는 장비 · 스킬 · 캐릭터 · 유물 네 칸(2026-12-17, 사용자: "하단 네비에는 장비/스킬/캐릭터/유물만 남기고 · 모험을 우측 상단 아이콘으로").
+ *   아이콘 줄은 모험 · 퀘스트 · 상점 · 설정(우편함은 받을 것이 있을 때 맨 위). 동료 · 칸 성장은 콘텐츠 제외(progression/contentCut)라 없다.
+ *   설정은 메뉴 스타일(App.css · switches.css · focus2.css)이 하단 메뉴 안을 전제로 짜여 있어 DOM 은 하단 메뉴에 두고 자리만 아이콘 줄 맨 아래로 옮긴다.
  * 옆 보기 · 가로(태블릿) 화면은 예전 탭 줄 그대로다.
  * 그림: 칸 성장 = 하단 메뉴 아이콘 묶음(투구), 나머지 여섯(우편 · 퀘스트 · 장비 · 스킬 · 유물 · 상점) = rail-icons/*.png.
  *   rail-icons 는 2026-12-14 사용자 지시로 나노바나나 2(Google Gemini 이미지 모델)에 같은 채팅의 장비 아이콘 결로 그리게 한 AI 생성 그림이다(자홍 배경 키 → 덩어리 자르기 → 64px).
  */
 .rail-icon { display: none; }
+/* 위에서 보기 하단 메뉴의 장비 · 스킬 · 유물 — 세로 화면에서만 보인다(아래 @media). 가로(태블릿)는 예전 탭 줄 */
+.titans-bottom-nav > :is(.nav-sword, .nav-skills, .nav-relic) { display: none; }
 
 @media (orientation: portrait) {
   html body #root .titans-layer:has(> .view-top) {
     --rail-top: calc(var(--td-head-h, 40px) + env(safe-area-inset-top, 0px) + 100px);
     --rail-btn: clamp(38px, 5.4vh, 52px);
     --rail-gap: 5px;
-    --rail-n: 6;
+    --rail-n: 4;   /* 모험 · 퀘스트 · 상점 · 설정 (칸 성장을 되살리면 5) */
     --rail-start: var(--rail-top);
     --rail-bottom: calc(var(--rail-start) + var(--rail-n) * var(--rail-btn) + (var(--rail-n) - 1) * var(--rail-gap));
   }
@@ -110,9 +114,59 @@
     max-height: none !important;
   }
 
-  /* 하단 메뉴 네 칸 — 모험 · 캐릭터 · 동료 · 설정 */
+  /* 옆 보기 하단 메뉴 — 동료 칸이 빠지면(progression/contentCut) 사냥터 · 모험 · 캐릭터 · 상점 넷 + 설정 */
+  html body #root .titans-layer:not(:has(> .view-top)) > .titans-bottom-nav.compact:not(:has(> .nav-heroes)) { grid-template-columns: repeat(4, minmax(0, 1fr)) 46px !important; }
+
+  /* 하단 메뉴 네 칸 — 장비 · 스킬 · 캐릭터 · 유물 */
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > :is(.nav-hunt, .nav-growth, .nav-shop) { display: none !important; }   /* 단추는 남긴다(검사 · 옆 보기) — 사냥터 = 바탕 화면, 성장 · 상점 = 아이콘 줄 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > :is(.nav-hunt, .nav-growth, .nav-shop, .nav-hub) { display: none !important; }   /* 단추는 남긴다(검사 · 옆 보기) — 사냥터 = 바탕 화면, 모험 · 상점 = 아이콘 줄 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > :is(.nav-sword, .nav-skills, .nav-relic) { display: flex !important; position: relative; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .rail-icon { display: block; width: 28px; height: 28px; background: center / contain no-repeat; filter: drop-shadow(0 1px 0 #000); }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked { filter: grayscale(.85) brightness(.75); }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button > .tab-dot { position: absolute !important; top: 4px !important; right: calc(50% - 22px) !important; left: auto !important; width: 10px !important; height: 10px !important; margin: 0 !important; border-radius: 50%; background: #ff3b3b !important; box-shadow: 0 0 0 2px #1a0d0d !important; }
+  /* 아이콘 줄에서 하단 메뉴로 내려간 셋은 줄에서 숨긴다(단추는 옆 보기 탭 줄 · 검사용으로 남는다) */
+  html body #root .titans-layer:has(> .view-top) > .titans-tabs.titans-growth-tabs > button:is(.rail-sword, .rail-skills, .rail-relic) { display: none !important; }   /* 줄 단추 규칙(:not(.is-management-page) … > button)보다 한 칸 세게 */
+  .rail-icon-hub { background-image: url("./mongol-nav-icons-v2.png") !important; background-size: 600% 200% !important; background-position: 20% 50% !important; image-rendering: pixelated !important; }
+
+  /* 설정 — 아이콘 줄 맨 아래 칸 자리. 메뉴는 줄 왼쪽에 줄 꼭대기부터 하단 메뉴 위까지 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap {
+    position: fixed !important;
+    top: calc(var(--rail-bottom) - var(--rail-btn)) !important;
+    right: 6px !important;
+    width: 50px !important;
+    height: var(--rail-btn) !important;
+    z-index: 23;
+  }
+  html body #root .titans-layer.is-management-page:has(> .view-top) > .titans-bottom-nav .settings-wrap { display: none !important; }
+  /* 도트 UI 의 "하단 메뉴 설정 단추는 투명" 규칙(html.skin-ui-dot … :not([aria-expanded])) 보다 한 칸 세게 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] {
+    width: 50px !important;
+    min-width: 0 !important;
+    height: var(--rail-btn) !important;
+    min-height: 0 !important;
+    justify-content: space-between !important;
+    padding: 3px 0 2px !important;
+    background: linear-gradient(#26324d, #141b2c) !important;
+    border: 2px solid #c9a14a !important;
+    border-radius: 6px !important;
+    box-shadow: 0 0 0 2px #0b1020, inset 0 1px 0 rgba(255, 220, 140, .35), 0 3px 0 #0b1020 !important;
+    border-image: none !important;
+    color: #f4e3b5 !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class][aria-expanded="true"] { background: linear-gradient(#f2c45a, #b9832c) !important; border-color: #fff1c1 !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] .settings-gear { width: calc(var(--rail-btn) - 22px) !important; height: calc(var(--rail-btn) - 22px) !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] .settings-label { position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip: auto !important; font: 800 12px/1 "Jua", system-ui, sans-serif !important; color: #f4e3b5 !important; text-shadow: 0 1px 0 #000 !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class][aria-expanded="true"] .settings-label { color: #2a1606 !important; text-shadow: none !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap .settings-menu {
+    position: fixed !important;
+    top: var(--rail-top) !important;
+    right: 64px !important;
+    bottom: auto !important;
+    left: auto !important;
+    max-height: calc(100dvh - var(--rail-top) - var(--td-nav-h, 54px) - env(safe-area-inset-bottom, 0px) - 10px) !important;
+  }
+  /* 첫 안내 말풍선(z 66)은 하단 메뉴(z 60) 위라 줄 왼쪽에 연 설정 메뉴를 가린다 — 메뉴가 열려 있는 동안만 숨긴다 */
+  html body #root .titans-layer:has(> .view-top):has(> .titans-bottom-nav .settings-menu) > .coach-bubble { visibility: hidden; }
 
   /* 우편함 — 왼쪽 위 알약 대신 아이콘 줄 맨 위 칸(받을 것이 있을 때만 생긴다 · 개수는 빨간 딱지 · 긴급 의뢰면 남은 시간이 글자 자리에) */
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn {

@@ -11,6 +11,7 @@ import type { CharacterProgress } from "../progression/model";
 import { COIN_UNIT } from "./units";
 import { activeLimited, type LimitedGearId } from "../titans/limitedAllies";
 import { ladderOpen } from "../progression/ladder";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export type EventShopTab = "event-shop" | "event-shop2";
 
@@ -184,8 +185,16 @@ EVENT_PRODUCTS.push(
   },
 );
 
+/** 동료를 주는 상품(특가 동료 · 동료 조각 · 신화 · 초월 조각 · 합류) — 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 진열하지 않는다 */
+function givesAllies(p: EventProduct, progress?: CharacterProgress): boolean {
+  if (p.ally) return true;
+  if (!progress) return false;
+  const g = p.grant(progress);
+  return !!(g.allyShards || g.topTierShards || g.allyUnlock);
+}
+
 export function eventProductsFor(tab: EventShopTab, progress?: CharacterProgress, now: number = Date.now()): EventProduct[] {
-  return EVENT_PRODUCTS.filter((p) => p.tab === tab && (!progress || !p.visible || p.visible(progress, now)));
+  return EVENT_PRODUCTS.filter((p) => p.tab === tab && (!progress || !p.visible || p.visible(progress, now)) && (ALLIES_ON || !givesAllies(p, progress)));
 }
 
 /** 이번 주 구매 횟수 — 주가 바뀌면 0 */

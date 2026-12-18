@@ -22,7 +22,7 @@ const sprites = {};
 const used = new Set();
 
 const ALLOW = [
-  /^src\/ui\/malgai-(combat|horse)-v2\.png$/, /^src\/ui\/malgai-bow-v1\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
+  /^src\/ui\/malgai-(combat|horse)-v2\.(png|shift\.json)$/, /^src\/ui\/malgai-bow-v1\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
   /^public\/skinpacks\/retro\/topdown\/hunter\/fx\/boom-anim\.png$/,
   /^scripts\/retro\/vendor\/nanobanana\/hunter\//, /^public\/skinpacks\/retro\/allies\/[a-z0-9-]+\.webp$/,
@@ -33,6 +33,8 @@ const BOSS_IDS = new Set(["thorn-boar-king", "wolf-king-clean", "flame-wyvern-cl
 // 팩이 오른쪽을 보게 구운 종 — 게임이 그릴 때 뒤집는다(SpriteArt FLIP_MONSTERS · draw.ts FLIP_RIGHT_FACING). 릴스도 왼쪽을 보게 되돌린다
 const BAKED_MIRROR = new Set(["fire-demon", "thorn-boar-king", "flame-wyvern-clean", "lava-drake"]);
 /** ref 트리의 파일 — 허용 목록 밖이거나 없으면 멈춘다(옛 그림으로 대신하지 않는다) */
+// 시트 옆 칸 맞춤 기록 — 그 커밋에 없으면(옮긴 칸이 없던 시트) 빈 표
+function liveFit(path, ref = MAIN) { try { return JSON.parse(live(path, ref)); } catch { return {}; } }
 function live(path, ref = MAIN, packOk = false) {
   if (!packOk && !ALLOW.some((re) => re.test(path))) throw new Error(`초원 그림 허용 목록 밖: ${path}`);
   used.add(`${ref === MAIN ? "main" : "local"}  ${path}`);
@@ -98,8 +100,15 @@ async function framesToSprites(id, frames, height, o = {}) {
     sprites[`${id}:${a}:${n}`] = { src: await uri(png), w, h: height };
   }
 }
-async function character(id, buf, cols, rows, plan, height, o = {}) {
-  const frames = await Promise.all(plan.map(async ([a, n, c, r]) => [a, n, await cell(buf, cols, rows, c, r)]));
+// fit: <시트>.shift.json — 칸 안으로 옮긴 칸(normalize-malgai 2026-12-18). 모든 칸을 PAD 만큼 넓혀 옮긴 칸만 제자리로 되돌린다(합집합 상자가 남는 여백을 깎는다)
+async function character(id, buf, cols, rows, plan, height, o = {}, fit = {}) {
+  const PAD = 32, back = async (b, c, r) => {
+    const [ex = 0, ey = 0, s = 1] = fit[`${r}.${c}`] ?? [];
+    if (s !== 1) throw new Error(`${id} ${r}.${c}: 줄인 칸은 아직 못 되돌린다`);
+    const m = await sharp(b).metadata();
+    return sharp({ create: { width: m.width + PAD * 2, height: m.height + PAD * 2, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite([{ input: b, left: Math.round(PAD - ex), top: Math.round(PAD - ey) }]).png().toBuffer();
+  };
+  const frames = await Promise.all(plan.map(async ([a, n, c, r]) => [a, n, await back(await cell(buf, cols, rows, c, r), c, r)]));
   await framesToSprites(id, frames, height, o);
 }
 
@@ -176,7 +185,7 @@ const RT = { fire: [371, 702] };   // 칸 가운데(1408×768 시트 좌표)
 const range = (n) => [...Array(n).keys()];
 
 // ── 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
-await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
+await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" }, liveFit("src/ui/malgai-combat-v2.shift.json"));
 // 활 든 주인공 — 게임 탑뷰가 활을 장착했을 때 그리는 같은 4×4 말가이 시트(TopdownField bowSheetUrl, 220716d2 — 아직 이 브랜치에만 있어 HEAD 에서 읽는다). 성문 방어 두 편은 화살을 쏘니 이 시트를 쓴다
 await character("hero-bow", live("src/ui/malgai-bow-v1.png", LOCAL), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
 // 말 탄 주인공 — 게임 탑뷰가 밤색 말(horse)을 탔을 때 그리는 그 시트(TopdownField horseHero). 대기는 게임처럼 첫 칸에 멈춘다

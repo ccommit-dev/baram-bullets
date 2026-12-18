@@ -73,7 +73,8 @@
   .titans-layer:not(.is-management-page) > .titans-field > .titans-stagebar.in-field h1 {
     margin: 0 !important; padding: 0 !important; display: block; font-size: 14px !important; line-height: 30px !important; color: #fff8e6 !important; text-shadow: 0 1px 0 #2a1408, 0 0 4px rgba(0, 0, 0, .6) !important; white-space: nowrap;
   }
-  .titans-layer:not(.is-management-page) > .titans-field > .titans-stagebar.in-field .warmup-chip { font-size: 13px !important; padding: 1px 6px !important; }
+  /* 워밍업 칩은 제목 옆 같은 줄 — ui-polish 의 absolute · right 8px 가 남아 제목 폭 상자 끝, 곧 STAGE 제목 위에 얹혔다(2026-12-17 손맛 리뷰 8번) */
+  .titans-layer:not(.is-management-page) > .titans-field > .titans-stagebar.in-field .warmup-chip { position: static !important; margin: 0 !important; flex: none; font-size: 13px !important; padding: 1px 6px !important; }
   /* 둘째 줄 왼쪽: 우편 딱지(아이콘 · 개수 · 남은 시간) — 폭 96 을 넘지 않는다고 보고 자동 사냥 칩을 그 옆(112px)에 둔다 */
   .titans-layer:not(.is-management-page) > .titans-field > .inbox-btn {
     position: absolute !important; top: 44px !important; left: 10px !important; min-width: 44px !important; max-width: 96px; height: 28px !important; z-index: 22; overflow: hidden;

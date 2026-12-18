@@ -23,6 +23,9 @@
 | 몬스터 · 대장 원화 (2026-12-14, 나노바나나 2 (Google Gemini)) | `creatures-steppe-3.webp` · `-4.webp` | `scripts/retro/vendor-monsters.mjs` OWN · `own-rebake.mjs` |
 | 모험 카드 6장 `cards/*.webp` (2026-12-14, 나노바나나 2 (Google Gemini)) | `cards-steppe.webp` | `scripts/retro/cards-steppe.mjs` — 2:1 창 · 160 × 80 점 · 48색 |
 | 모험 일일 퀘스트 · 시즌 패스 아이콘 `flat/ui/idle/hub-*.png` (2026-12-14, 나노바나나 2 (Google Gemini)) | `hub-icons-steppe.webp` | 흰 배경 떼고 k-centroid 로 64 칸 |
+| 위에서 보는 사냥터 효과 7종 (2026-12-17, 나노바나나 3 (Google Gemini)) — 이동 먼지 · 질주 속도선 · 초원 질주 불꽃 고리 · 공격 예고 표 · 모으기 빛 · 받아치기 번쩍임 · 몬스터 쓰러짐 연기 (`topdown/hunter/fx/*.png`) | `hunter/fx2/sheet-glow.webp`(검은 바탕) · `sheet-dust.webp`(자홍 바탕) | `scripts/retro/nb-fx2.mjs` — 줄마다 4칸, 1/3 로 줄임 → `nb-hunter.mjs` 가 팩으로 |
+| 사냥터 일반 몬스터 25종 공격 4칸 (2026-12-18, 나노바나나 3 (Google Gemini)) — 예비 · 돌진 · 박힘 · 거두기 (`scripts/retro/vendor/own/<id>/nbatk-0..3.png` → 팩 `topdown/m-<id>-atk.png`) | `monsters-attack/atk-01~07.webp` — 대기 칸 네 마리를 한 장으로 붙인 참조(`nb-monster-walk.mjs ref`, 보라 몸은 `--bg green`)로 받은 4 × 4 시트, 07 은 한 마리를 네 줄로 받아 첫 줄만 씀 | `nb-hunter-sheet.mjs --key flood` → `nb-monster-walk.mjs apply --name nbatk --fit 3` → `topdown-sprites.mjs --monsters <id>` |
+| 기본 주인공(말가이) 대기 · 걷기 · 공격 시트 (2026-12-18, 나노바나나 3 (Google Gemini)) — 칼을 세워 들고 망토를 내린 좁은 자세로 다시 그린 4 × 4 (`scripts/retro/vendor/nanobanana/hunter/hero/malgai-fit.png` → 팩 `hero/{idle,walk,attack}.webp` · 앉힌 `hero/ride-*.webp`) | `hunter/hero/malgai-fit-nb3.webp` — 예전 시트(`src/ui/malgai-combat-v2.png`)는 칼끝 · 망토가 팩 칸(76 · 94)을 10~25점 넘어 잘렸다 | `nb-hunter-sheet.mjs --key flood` → `hero-malgai.mjs` |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 

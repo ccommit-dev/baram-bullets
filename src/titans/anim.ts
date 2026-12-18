@@ -88,17 +88,22 @@ export const IDLE_FRAME_MS = 240;
 export const ATTACK_CLIP_MS = HERO_ANIM ? Math.round(heroFrameMs("attack") * 8) : 420;
 
 /** 고른 캐릭터 · 무기의 시트를 미리 받아 둔다 — 장비는 다음 몬스터에서 바뀌니(TitansGame appliedLook) 그때 빈 칸 없이 갈아 끼우게 (2026-12-09 무기 바꿔 들기) */
+//   탄 시트는 탈것을 낀 때만 받는다 — 예전엔 ridesVisually(character, true) 로 물어 탈것 없는 사람도 탄 시트 3장을 더 받았다.
+//   쥔 시트는 12장까지(오래된 것부터 놓는다, spriteAnim warmSheets 와 같은 상한) — 캐릭터 · 무기를 바꿔 볼수록 풀린 그림이 쌓여 웹뷰가 꺼질 수 있었다(2026-12-18 점검 1/7)
 const heldLook = new Map<string, HTMLImageElement>();
-export function preloadHeroLook(character: string, weaponKind: string | undefined): void {
+const HELD_LOOK_MAX = 12;
+export function preloadHeroLook(character: string, weaponKind: string | undefined, mounted: boolean): void {
   if (!HERO_ANIM || typeof Image === "undefined") return;
   const modes = ["idle", "walk", "attack"] as const;
-  for (const src of [...modes.map((m) => sheetFor(character, m, weaponKind)), ...(ridesVisually(character, true) ? modes.map((m) => rideSheetFor(character, m, weaponKind)) : [])]) {
-    if (heldLook.has(src)) continue;
+  for (const src of [...modes.map((m) => sheetFor(character, m, weaponKind)), ...(ridesVisually(character, mounted) ? modes.map((m) => rideSheetFor(character, m, weaponKind)) : [])]) {
+    const held = heldLook.get(src);
+    if (held) { heldLook.delete(src); heldLook.set(src, held); continue; }   // 다시 쓰면 맨 뒤로 — 지금 입은 모습이 먼저 밀려나지 않게
     const img = new Image();
     img.decoding = "async";
     img.src = src;
     void img.decode?.().catch(() => {});
     heldLook.set(src, img);
+    while (heldLook.size > HELD_LOOK_MAX) heldLook.delete(heldLook.keys().next().value as string);
   }
 }
 /** 미리 받은 주인공 시트 — 참조를 쥐고 있어야 풀어 둔 그림이 바로 버려지지 않는다 (2026-10-19) */

@@ -101,7 +101,7 @@ function nativeChanges(rev, base) {
 
 // 사이트 시차 — main 에 올라가는 커밋에서 마지막 docs/game 빌드 뒤에 게임 소스가 바뀌었으면 알린다(막지는 않는다:
 // 코드를 먼저 올려 CI 를 보고 사이트를 뒤에 올리는 순서도 쓰기 때문). 맞추는 법: node scripts/build-pages-head.mjs
-const SITE_SOURCES = ["src", "public", "index.html", "vite.config.ts", "package.json", "package-lock.json"];
+const SITE_SOURCES = ["src", "public", "index.html", "vite.config.ts", "web-frame-css.ts", "package.json", "package-lock.json"];
 function warnSiteLag(rev) {
   const lastBuild = git(["log", "-1", "--format=%H", rev, "--", "docs/game"]).trim();
   if (!lastBuild) return;

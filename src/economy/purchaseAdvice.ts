@@ -13,6 +13,7 @@ import { TOWER_TICKET_SEALS } from "../game/towerTickets";
 import { GACHA } from "../titans/gacha";
 import { HEROES, equipmentTrainingCost, heroUpgradeCost, type TitanHeroId, type TitansSave } from "../titans/model";
 import { GEM_PACK } from "./gemCatalog";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export type AdviceCurrency = "huntGold" | "gold" | "gems" | "stones" | "seals" | "shards";
 
@@ -91,7 +92,7 @@ export function purchaseAdvice(progress: CharacterProgress, save: Pick<TitansSav
       currency: "gold", priority: 80 + (lower ? 2 : 0) - lv * 0.5, cost: [{ currency: "gold", amount: c.gold }, { currency: "stones", amount: c.stones }], action: { kind: "content", content: "forge" } });
   }
   // ── 사냥터: 편성 동료 레벨업 · 무기 숙련 (사냥터 골드) ──
-  const party = progress.partyIds.filter((id) => (save.heroes[id as TitanHeroId] ?? 0) > 0);
+  const party = ALLIES_ON ? progress.partyIds.filter((id) => (save.heroes[id as TitanHeroId] ?? 0) > 0) : [];   // 동료 콘텐츠 제외(progression/contentCut)
   const cheapest = party.map((id) => { const def = HEROES.find((h) => h.id === id); return def ? { def, lv: save.heroes[id as TitanHeroId], cost: heroUpgradeCost(def, save.heroes[id as TitanHeroId]) } : null; })
     .filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.cost - b.cost)[0];
   if (cheapest) {
@@ -122,7 +123,7 @@ export function purchaseAdvice(progress: CharacterProgress, save: Pick<TitansSav
     push({ id: "gems:idle", title: "방치 가속권 24h", reason: "자는 동안 방치 산출 2배 — 오래 비울 때 가장 이득", currency: "gems", priority: 54,
       cost: [{ currency: "gems", amount: 8 }], action: { kind: "tab", tab: "premium" } });
   }
-  push({ id: "gems:gacha10", title: "동료 10연 뽑기", reason: "SR 이상 1명 보장 · 중복은 승급 조각", currency: "gems", priority: 48,
+  if (ALLIES_ON) push({ id: "gems:gacha10", title: "동료 10연 뽑기", reason: "SR 이상 1명 보장 · 중복은 승급 조각", currency: "gems", priority: 48,
     cost: [{ currency: "gems", amount: GACHA.tenCost }], action: { kind: "tab", tab: "gacha" } });
 
   return out.sort((a, b) => Number(b.affordable) - Number(a.affordable) || b.priority - a.priority || b.ratio - a.ratio);

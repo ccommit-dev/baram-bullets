@@ -7,6 +7,7 @@
  */
 import { skinTable } from "../skin/skinPack";
 import type { TitanSkillId } from "./model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export type HuntPerkRarity = "common" | "rare" | "epic";
 export const HUNT_RARITY_LABEL: Record<HuntPerkRarity, string> = { common: "일반", rare: "레어", epic: "에픽" };
@@ -93,7 +94,7 @@ const CRIT: TitanSkillId[] = ["crit", "waterStep", "focus"];
 export const HUNT_PERKS: HuntPerkDef[] = skinTable<HuntPerkDef[]>([
   // ── 일반 — 숫자가 오른다. 몇 번이고 고를 수 있다
   { id: "tapUp", rarity: "common", label: "단단한 북채", desc: "탭·스킬 피해 +12%", available: () => true, apply: (m) => { m.tapMul *= 1.12; } },
-  { id: "allyUp", rarity: "common", label: "합주 훈련", desc: "동료 피해 +10%", available: () => true, apply: (m) => { m.allyMul *= 1.1; } },
+  { id: "allyUp", rarity: "common", label: "합주 훈련", desc: "동료 피해 +10%", available: () => ALLIES_ON, apply: (m) => { m.allyMul *= 1.1; } },   // 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안은 고를 수 없다 — 효과가 없는 칸
   { id: "bossTime", rarity: "common", label: "댐 보강", desc: "보스 제한시간 +3초", available: (m) => m.bossTimeBonus < 15, apply: (m) => { m.bossTimeBonus += 3; } },
   { id: "quickCast", rarity: "common", label: "빠른 박자", desc: "스킬 재사용 −8%", available: (m) => m.cooldownMul > 0.6, apply: (m) => { m.cooldownMul *= 0.92; } },
   // ── 레어 — 장착한 스킬이 눈에 띄게 달라진다

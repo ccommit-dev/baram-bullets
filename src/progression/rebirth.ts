@@ -11,7 +11,9 @@ import { openMomentOffer } from "../economy/momentOffers";
 import { rebirthResetTitans } from "../titans/storage";
 import { HUNTING_AREAS, huntingArea, rebirthCrystals, rebirthStartGold, type TitansSave } from "../titans/model";
 import { KEY_CRYSTALS, boostedRebirthCrystals, rebirthStartStage, skippedStageGold } from "./crystalTree";
-import { stageCeilingFor } from "./idle";
+import { requiredDodgeStage, stageCeilingFor } from "./idle";
+import { chapterStageLabel } from "../game/stageLabel";
+import { NAMES } from "../ui/names";
 
 // 3 → 2: 밸런스 시뮬에서 15~30일이 Stage 29 정체였고 환생이 30일에야 1회 — 2개 지역이면 개척 완료(9일) 직후 열린다
 export const REBIRTH_WALL_AREAS = 2;
@@ -32,16 +34,22 @@ export const WALL_BOSS_LOSSES = 2;
  * 벽 조건을 풀어 쓴 것 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") — 마이페이지 · 사냥터 환생 단추가 같이 쓴다.
  * areas: 지역마다 기록 여부 · 지금 있는 곳 / next: 지금 무엇을 하면 조건이 차는지 한 문장
  */
-export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCount" | "wallAreas">, stage: number) {
+export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCount" | "wallAreas" | "pioneeredArea">, stage: number) {
   const need = rebirthNeedAreas(progress), have = progress.wallAreas.length, ready = have >= need;
   const here = huntingArea(Math.max(1, stage));
   const areas = HUNTING_AREAS.map((a) => ({ id: a.id, name: a.name, done: progress.wallAreas.includes(a.id), here: a.id === here.id }));
   const later = HUNTING_AREAS.find((a) => a.stageFrom > here.stageTo && !progress.wallAreas.includes(a.id));
+  // 다음 지역이 아직 안 열렸으면(개척도) 올라가라는 말 대신 여는 길을 — 1장 대장을 못 깬 계정에 "다음 지역까지 올라가"가 나와 길을 잃었다(2026-12-18 점검 6/7)
+  const gate = requiredDodgeStage(progress.pioneeredArea);
+  const locked = !!later && gate !== null && later.stageFrom > stageCeilingFor(progress.pioneeredArea);
+  const gateLabel = gate !== null ? chapterStageLabel(gate) : "";
   const next = ready
     ? "조건을 채웠어요 — 지금 환생할 수 있어요"
     : !progress.wallAreas.includes(here.id)
       ? `지금 ${here.name}(Stage ${Math.max(1, stage)})에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 벽 ${have + 1}/${need}`
-      : later
+      : locked && later
+        ? `${here.name}은 기록했어요 — ${NAMES.dodge} ${gateLabel} 클리어로 다음 지역(${later.name})을 먼저 여세요`
+        : later
         ? `${here.name}은 기록했어요 — ${later.name}(Stage ${later.stageFrom}~)까지 올라가 대장에게 ${WALL_BOSS_LOSSES}번 연속 지기`
         : `${here.name}은 기록했어요 — 아직 기록 안 한 지역에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지기`;
   // 사냥터 요약용 짧은 문구 (2026-11-04, 사용자: "환생 팝업 글자 축약 짧게")
@@ -49,7 +57,9 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
     ? "조건 완료 — 환생할 수 있어요"
     : !progress.wallAreas.includes(here.id)
       ? `${here.name} 대장 ${WALL_BOSS_LOSSES}연패 → ${have + 1}/${need}`
-      : later
+      : locked
+        ? `먼저 ${NAMES.dodge} ${gateLabel} 클리어 → ${later?.name ?? "다음 지역"} 열기`
+        : later
         ? `다음: ${later.name}(${later.stageFrom}층~) 대장 ${WALL_BOSS_LOSSES}연패`
         : `다른 지역 대장 ${WALL_BOSS_LOSSES}연패`;
   return {

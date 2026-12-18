@@ -65,6 +65,8 @@ export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | 
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
   /** 손맛(2026-12-14) — 이번 한 방이 닿는 시각 · 돌진 중인가 · 돌진 시작 · 멈춘 시각 · 잔상 자리 */
   impactAt?: number; dashing?: boolean; dashT?: number; brakeT?: number; trail?: { x: number; y: number; dir: Dir }[]; trailT?: number;
+  /** 손으로 움직일 때 마지막 발밑 먼지 · 질주 속도선 시각 */
+  stepT?: number; lineT?: number;
   /** 시전 몸짓 종류 · 길이(초) · 방향(단위) */
   castKind?: CastKind; castDur?: number; castDir?: { x: number; y: number }; castEl?: string;
   /** 맞은 쪽(때린 몬스터 → 주인공, 단위) · 대장에게 맞았나 */
@@ -286,7 +288,8 @@ export function killTarget(S: Sim) {
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
-  addFx(S, { f: "smoke", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
+  // 쓰러짐 연기 — 나노바나나 3 띠(smoke-poof, 띠가 없으면 drawPx 가 옛 smoke 로 돌아간다, 2026-12-17 리뷰 "몬스터 피격/사망")
+  addFx(S, { f: "smoke-poof", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
   burst(S, m.x, m.y - 16, "255,220,90", m.boss ? 22 : 6, m.boss ? 260 : 150);
   if (m.boss) {
     // 격파 — 느려지며 당겨 본다(준카소 finishShot) · 0.25초 멈춤
@@ -510,6 +513,7 @@ export function heroBlock(S: Sim) {
   const p = S.hero, m = target(S) ?? nearest(S, 1)[0];
   if (m) { m.atkT = S.t - 0.12; m.hitT = S.t; m.hitP = 1; }   // 덤벼 들다(반쯤 온 자리에서) 튕겨 난다
   addFx(S, { f: "shield", x: p.x, y: p.y - 34, w: 96, dur: 0.4, kind: "px" });
+  addFx(S, { f: "parry-flash", x: m ? (p.x + m.x) / 2 : p.x, y: p.y - 30, w: 84, dur: 0.34, kind: "px" });   // 부딪는 번쩍임(나노바나나 3)
   S.rings.push({ x: p.x, y: p.y - 8, t0: S.t, rgb: "255,240,170", big: true });
   sparkle(S, p.x, p.y - 40, "255,240,170", 12, 80);
   heroText(S, "막음!");
@@ -778,6 +782,13 @@ export function step(S: Sim, dtReal: number) {
   if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 50, dur: 0.34, kind: "px", under: true }); }
   if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
   H.dashing = dashing;
+  // 손으로 움직일 때 발 뒤 먼지 · 초원 질주 속도선(2026-12-17 리뷰: 카메라가 따라가 배경만 흘러 어느 쪽으로 가는지 몸으로 안 보였다).
+  //   그림은 나노바나나 3 효과 띠(nb-hunter.mjs fx2 — step-dust · speed-lines). 저사양이면 이펙트가 쌓였을 때 건너뛴다
+  if (S.manual && H.moving && !dashing && !H.warp && (!S.lowFx || S.fx.length < 8)) {
+    const d = spd || 1;
+    if (t - (H.stepT ?? -9) > 0.2) { H.stepT = t; addFx(S, { f: "step-dust", x: H.x - (vx / d) * 8, y: H.y - 2, w: 30, dur: 0.36, kind: "px", under: true, flip: vx > 0 }); }
+    if (rushing(S) && t - (H.lineT ?? -9) > 0.12) { H.lineT = t; addFx(S, { f: "speed-lines", x: H.x - (vx / d) * 20, y: H.y - 26 - (vy / d) * 10, w: 60, dur: 0.28, kind: "px", rot: Math.atan2(vy, vx) }); }
+  }
   if (dashing && t - (H.trailT ?? -9) > 0.035) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
   else if (!dashing && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
   // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다

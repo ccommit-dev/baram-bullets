@@ -35,7 +35,8 @@ const csv = ["Product ID,Published State,Purchase Type,Auto Translate,Locale; Ti
   ...rows.map((r) => [r.id, "published", "managed_by_android", "false", csvField(`ko_KR; ${r.name}; ${r.description}`), "true", String(r.won * 1_000_000), ""].join(","))].join("\n") + "\n";
 const toss = JSON.stringify({
   note: "앱인토스 콘솔 › 인앱결제 › 상품 등록에 옮겨 적는 값. SKU 는 코드 PLAY_PRODUCT_IDS 와 같아야 getProductItemList 에 뜬다. type: 영구 = 일회성(복원 가능), 소모성 = 소비 후 재구매.",
-  products: rows.map((r) => ({ sku: r.id, type: r.permanent ? "영구(일회성)" : "소모성", name: r.name, description: r.description, price: r.won, currency: "KRW" })),
+  // 광고 제거는 토스 광고 그룹 ID(VITE_TOSS_AD_GROUP_ID)를 받아 광고가 실제로 뜰 때 등록한다 — 광고 없는 앱에 광고 제거를 파는 꼴이었다(2026-12-18 점검 5/7). 받으면 이 거르기를 뺀다
+  products: rows.filter((r) => r.id !== "remove-ads").map((r) => ({ sku: r.id, type: r.permanent ? "영구(일회성)" : "소모성", name: r.name, description: r.description, price: r.won, currency: "KRW" })),
 }, null, 2) + "\n";
 
 const files = { "store/play-in-app-products.csv": csv, "store/toss-in-app-products.json": toss };

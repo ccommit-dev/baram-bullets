@@ -1,7 +1,8 @@
 /* 장비창 인형 — 탈것을 끼우면 탄 모습 (2026-12-07). 마이페이지 탄 모습(ui/tiers.css .character-equipment-facing.is-riding)과 같은 값.
    인형(.equip-hero .equipped-character)은 판 기준 절대 위치라(ui-polish · equipWindow.css) 감싸는 상자도 판을 꽉 채우는 절대 상자로 둔다 */
 .equip-hero .equip-rider { position: absolute; inset: 0; pointer-events: none; }
-.equip-hero .equip-rider.is-riding { scale: .78; transform-origin: 50% 96%; }
+/* .78 → .72 (2026-12-18) — .78 이면 탄 주인공 머리 끝이 판 위로 7.7px 나가 잘렸다(판 226px · overflow hidden). 앉은 시트 꼭대기(칸 76/150)는 말가이 · 초원 전사 · 옛 기사 모두 같은 높이 */
+.equip-hero .equip-rider.is-riding { scale: .72; transform-origin: 50% 96%; }
 /* 탈것 = 주인공 상자(152px) 의 두 배 정사각, 주인공 발 높이에 */
 .equip-hero .equip-rider .status-mount { position: absolute; left: 50%; bottom: calc(34px - 0.0275 * 304px); width: 304px; height: 304px; translate: -47% 0; z-index: 0; }
 .equip-hero:not(:has(.equip-stats)) .equip-rider .status-mount { bottom: calc(6px - 0.0275 * 304px); }

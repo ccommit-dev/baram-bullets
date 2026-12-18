@@ -26,12 +26,16 @@ const ICON_PATH: Record<RewardIconKind, string> = {
 };
 
 export const REWARD_ICON_KINDS = Object.keys(ICON_PATH) as RewardIconKind[];
-export function rewardIconUrl(kind: RewardIconKind): string {
-  return assetUrl(ICON_PATH[kind]);
+/** 표에 없는 종류면 null — 예전엔 assetUrl(undefined) 가 터져 레벨업 화면째 멈췄다(App.tsx PERK_SKILL_ICON 주석, 2026-12-18 점검 4/7) */
+export function rewardIconUrl(kind: RewardIconKind): string | null {
+  const path = ICON_PATH[kind];
+  return path ? assetUrl(path) : null;
 }
 
 export function RewardIcon({ kind, size = 22, className = "" }: { kind: RewardIconKind; size?: number; className?: string }) {
-  return <img className={`reward-icon reward-icon-${kind} ${className}`} src={rewardIconUrl(kind)} width={size} height={size} alt="" aria-hidden="true" data-reward={kind} />;
+  const src = rewardIconUrl(kind);
+  if (!src) return null;   // 그림만 비고 화면은 그대로 열린다
+  return <img className={`reward-icon reward-icon-${kind} ${className}`} src={src} width={size} height={size} alt="" aria-hidden="true" data-reward={kind} />;
 }
 
 /** 아이콘 + 라벨 한 줄 — 셀·칩 공용 */

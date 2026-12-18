@@ -162,5 +162,12 @@ meta.fxa = {
   // 탄은 위(-y)를 보는 그림으로 돌린다(시안은 오른쪽으로 날아가는 그림)
   orb: await strip("orb", [{}], 270, 0.6),   // 꼬리는 앞 60%만 — 탄 자리가 머리에 가깝게
 };
+// 나노바나나 3 효과 띠(2026-12-17 손맛 리뷰) — 시안이 처음부터 4칸이라 칸을 만들지 않고 그대로 옮긴다.
+//   vendor fx2/sheet-*.webp(원본 시트) → scripts/retro/nb-fx2.mjs 가 칸을 잘라 fx2/<이름>.png 띠로 둔다. 쓰는 곳은 titans/topdown(sim · TopdownField)
+for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry-flash", "step-dust", "smoke-poof"]) {
+  const m = await sharp(`${SRC}/fx2/${id}.png`).metadata();
+  fs.copyFileSync(`${SRC}/fx2/${id}.png`, `${OUT}/fx/${id}.png`);
+  meta.fxa[id] = { file: `topdown/hunter/fx/${id}.png`, cw: m.width / 4, ch: m.height, n: 4 };
+}
 fs.writeFileSync(`${OUT}/../hunter.json`, JSON.stringify(meta, null, 1) + "\n");
 console.log("num", Object.keys(meta.num.gold.glyphs).join(""), "· type", Object.keys(meta.type).join(" "), "· fx", Object.keys(meta.fx).join(" "), "· status", Object.keys(meta.status).join(" "));

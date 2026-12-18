@@ -28,6 +28,8 @@ import type { CharacterProgress } from "./model";
 import { treeIdleMult } from "./crystalTree";
 import { relicEffects } from "../titans/relics";
 import { COIN_UNIT } from "../economy/units";
+import { ladderOpen } from "./ladder";
+import { NAMES } from "../ui/names";
 
 /** 일반 성문 방어 스테이지 수 — T 보너스의 상한 근거. */
 /** 방치 시간 보너스를 주는 원정 스테이지 수 — 50 스테이지가 된 뒤에도(2026-10-02) 예전처럼 앞 4 스테이지까지만 (방치 경제를 그대로 둔다) */
@@ -327,15 +329,21 @@ export function idleBottleneck(
   if (result.cappedOut) {
     // T를 더 늘릴 수 없으면 dodge로 보내 봐야 소용이 없다.
     // 그때는 자주 들어오는 것 말고 방법이 없으므로 균열(즉시 정산)로 안내한다.
-    const canExtend =
-      result.capHours < IDLE.hoursCap && progress.dodgeBestStage < DODGE_STAGE_COUNT;
+    // 늘릴 길을 차례로 — 수비전 진행 · 출석(3일마다 +1시간). 예전엔 수비전만 봐서 출석이 모자라 12시간에 잘려도 "이미 최대 14시간"이라 했다(2026-12-18 점검 6/7)
+    const attendHours = Math.min(IDLE.attendanceHoursCap, Math.floor(progress.attendanceStreak / 3));
+    const inCap = IDLE.hoursBase + Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage) * IDLE.hoursPerDodgeStage + attendHours + (progress.evolutionPath === "guardian" ? 2 : 0);
+    const room = inCap < IDLE.hoursCap;
+    const viaDodge = room && progress.dodgeBestStage < DODGE_STAGE_COUNT;
+    const viaAttend = room && attendHours < IDLE.attendanceHoursCap;
     return {
       variable: "T",
       title: `방치 시간이 ${result.capHours}시간에서 잘렸습니다`,
-      hint: canExtend
-        ? `성문 방어 ${chapterStageLabel(Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage + 1))} 클리어 → +1시간`
-        : `이미 최대 ${IDLE.hoursCap}시간입니다 · 차원 균열로 즉시 정산하세요`,
-      content: canExtend ? "dodge" : "titans",
+      hint: viaDodge
+        ? `${NAMES.dodge} ${chapterStageLabel(Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage + 1))} 클리어 → +1시간`
+        : viaAttend
+          ? `출석 ${3 - (progress.attendanceStreak % 3)}일 더 하면 +1시간`
+          : `이미 최대 ${result.capHours}시간입니다${ladderOpen("rift", progress.titanBestStage) ? ` · ${NAMES.rift}로 즉시 정산하세요` : ""}`,
+      content: viaDodge ? "dodge" : "titans",
     };
   }
   if (stage >= stageCeilingFor(pioneeredArea)) {

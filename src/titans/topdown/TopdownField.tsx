@@ -131,6 +131,16 @@ const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
+// 칸 안으로 옮기거나 줄여 넣은 칸(<시트>.shift.json — normalize-malgai · nb-hunter-sheet). 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다.
+// 거꾸로 그려 몸 자리 · 크기는 예전 그대로 — 칸째 그려 칼 궤적 · 망토 · 창끝 · 시전 효과가 칸 끝에서 잘리던 것(2026-12-18)
+type CellFit = Record<string, [number, number, number?]>;
+const SHEET_FITS = import.meta.glob(["../../ui/malgai-*.shift.json", "../../ui/heroes/*.shift.json"], { eager: true, import: "default" }) as Record<string, CellFit>;
+const fitOf = (png: string): CellFit => SHEET_FITS[png.replace(/\.png$/, ".shift.json")] ?? {};
+const FIT_BY_URL = new Map<string, CellFit>([
+  [combatSheetUrl, fitOf("../../ui/malgai-combat-v2.png")], [spearSheetUrl, fitOf("../../ui/malgai-spear-v1.png")],
+  [bowSheetUrl, fitOf("../../ui/malgai-bow-v2.png")], [staffSheetUrl, fitOf("../../ui/malgai-staff-v2.png")],
+  ...Object.entries(HERO_SHEETS).map(([p, u]) => [u, fitOf(p)] as [string, CellFit]),
+]);
 /** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
 let rideSide: "left" | "right" = "right";
 /** 이번 프레임 주인공 그림 키(px, 발에서 머리까지) — 명패 앵커를 머리 위에 둔다(2026-12-15: 96px 말가이 시트인데 54 로 재 명패가 얼굴 위에 떴다) */
@@ -477,6 +487,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.restore();
   // 발밑 이펙트(시전 원 · 먼지)
   if (WI) for (const f of S.fx) if (f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, HX?.fxa);
+  // 초원 질주 기운 · 모으기 빛 — 몸 뒤에서 도는 고리(나노바나나 3 띠, 2026-12-17 리뷰). 띠가 없으면 drawPx 가 그냥 건너뛴다
+  if (WI && rushing(S)) drawPx(g, WI, "rush-aura", Hh.x, Hh.y - 10, 66, (t * 1.8) % 1, 0, false, HX?.fxa);
+  if (WI && S.ctl?.kind === "charge") drawPx(g, WI, "charge-aura", Hh.x, Hh.y - 30, 74, Math.min(0.999, (S.wall - S.ctl.t0) / 0.9), 0, false, HX?.fxa);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
   const tg = target(S);
   if (tg && P.warn === "prepare") {
@@ -555,7 +568,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
           else { const b = Math.sin(t * 3.2 + m.id * 1.7); sx += b * 0.035; sy -= b * 0.05; }
           if (hd < (m.boss ? 110 : 74)) {
             const P = 1.5 + (m.id % 5) * 0.17, u = ((t + m.id * 0.37) % P) / P;
-            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; af = u < 0.09 ? 1 : 2; }
+            if (u < 0.2) { const s2 = Math.sin((Math.PI * u) / 0.2); ox += ux * s2 * (m.boss ? 16 : 11); oy += uy * s2 * (m.boss ? 16 : 11) - s2 * 4; sx += s2 * 0.08; sy -= s2 * 0.06; af = u < 0.09 || !m.boss ? 1 : 2; }   // 일반 몬스터 박힘 칸은 타격 불꽃이 그려져 있어 진짜로 칠 때(atkT)만 — 몸짓만으로 번쩍이면 가짜 타격(2026-12-18)
             else if (u > 0.84) { const s2 = (u - 0.84) / 0.16; ox -= ux * s2 * 3; oy -= uy * s2 * 3; sx -= s2 * 0.06; sy += s2 * 0.08; af = 0; }
             else if (u < 0.32) af = 3;
           }
@@ -583,7 +596,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         if (k > 0) g.globalAlpha = Math.max(0, k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45);
         else if (bk < 1) g.globalAlpha = Math.max(0, Math.min(1, bk * 1.6));
         g.translate(m.x + ox, m.y + oy); if (fall) g.rotate(fall); g.scale(sx, sy); g.translate(-m.x, -m.y);
-        // 대장 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
+        // 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다 — 대장 먼저, 12-18 일반 몬스터 25종도) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
         const ai = af >= 0 && e.atk && e.acw && e.ach ? tdImage(e.atk) : null, src = ai ?? im, e2 = ai ? { ...e, cw: e.acw!, ch: e.ach! } : e, c2 = ai ? af : col, r2 = ai ? 0 : row;
         const body = () => drawCell(g, src, e2, c2, r2, m.x, m.y, D, flip);
         body();
@@ -668,6 +681,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     if (Hh.dashing && (Hh.castKind !== "dash" || cast < 0)) lean = Hh.dir === "left" ? -0.14 : Hh.dir === "right" ? 0.14 : 0;
     else if (!Hh.dashing) { const bk = (t - (Hh.brakeT ?? -9)) / 0.14; if (bk >= 0 && bk < 1) lean += (Hh.dir === "left" ? 0.08 : Hh.dir === "right" ? -0.08 : 0) * (1 - bk); }
+    // 손으로 움직이는 동안 가는 쪽으로 살짝 숙인다(질주면 더) — 배경만 흐르던 이동을 몸으로 보인다(2026-12-17 리뷰). 치거나 시전 중엔 그 몸짓이 이긴다
+    if (S.manual && Hh.moving && !Hh.dashing && cast < 0 && !(ak >= 0 && ak < 1)) lean += (Hh.dir === "left" ? -1 : Hh.dir === "right" ? 1 : 0) * (rushing(S) ? 0.11 : 0.06);
     return { dx, dy, sx, sy, lean, cast, alpha, spin, hurt: hk >= 0 && hk < 0.85 };
   };
   /** 팽이 시전 중이면 돌아가는 방향(평타 · 탈것 중엔 쓰지 않는다) */
@@ -738,6 +753,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 네 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
   for (const u of P.heroKey === "default" ? [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl] : ["sword", "spear", "bow", "staff"].map(ownSheet)) if (u) generatedImage(u);
   const combatHero = combatUrl ? generatedImage(combatUrl) : null;
+  const cellFit = (combatUrl && FIT_BY_URL.get(combatUrl)) || {};
   // 검 + 밤색 말 시트는 기본 주인공 그림이다
   const horseHero = combatHero && P.heroKey === "default" && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
@@ -763,7 +779,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         heroTall = riding || mounted ? 120 : size * 0.9;
-        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
+        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         if (riding) {
           // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
@@ -910,6 +927,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       // 화살 · 쿠나이 그림은 위를 본다(-y), 구슬은 돌려도 같다
       drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, ang + Math.PI / 2, false, A);
     }
+    // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
+    if (tg && P.warn === "prepare") drawPx(g, WI, "warn-mark", tg.x + (tg.boss ? 46 : 24), tg.y - (tg.top ?? (tg.boss ? 150 : 56)) + 6, tg.boss ? 44 : 30, (t * 2.4) % 1, 0, false, A);
   }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();
@@ -948,7 +967,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
     const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
-    const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
+    // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
+    const ta = n.tag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
+    const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
+    // 이름표가 붙은 대상(앵커 = target, 위 공격 예고와 같은 몸)의 숫자는 이름표(대장은 약점 배지까지) 위로 — 머리 위 같은 자리에 포개져 읽히지 않았다
+    const lift = tg && n.mon === tg.id ? (tg.boss ? 42 : 20) / zoom : 0;
+    // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
+    const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
     const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "h" ? 1.25 : n.kind === "s" ? 0.8 : 1;
@@ -960,9 +985,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     let top = n.text ? -(drew ? HX!.num.gold.h * ns : sz) - 1 : 0;
     // 글자 그림(CRITICAL! · STUN · BUFF!) — 숫자 바로 위, 숫자 없는 tag 는 그 자리 가운데
-    const ta = n.tag ? HX?.type[n.tag] : undefined, tim = ta ? tdImage(ta.file) : null;
+    const tim = ta ? tdImage(ta.file) : null;
     if (ta && tim) {
-      const ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75, tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
+      const tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
       const ty = n.kind === "tag" ? -Math.round(th / 2) : top - th + 6;
       g.drawImage(tim, -Math.round(tw / 2), ty, tw, th);
       top = ty;
