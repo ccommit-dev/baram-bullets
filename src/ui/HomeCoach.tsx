@@ -11,16 +11,20 @@ const COACH_KEY = "dodgebullets:home-coach:v1";
 function markCoachSeen(): void { try { localStorage.setItem(COACH_KEY, "1"); } catch { /* 저장 불가 — 이번만 */ } }
 
 type Step = { sel: string; title: string; text: string };
+// 2026-12-18: 하단 메뉴 순서가 바뀌어(칸성장 · 모험 · 장비 · 캐릭터 · 스킬 · 동료 · 상점) nth-child 가 엉뚱한 단추를 밝혔다 → 단추마다 붙은 클래스로 찾는다.
+//   설정은 마이페이지(왼쪽 위 얼굴) 안으로 옮겼다. 비트 수련은 뺐다(feat/beat-cut)
 const STEPS: Step[] = [
-  { sel: ".titans-bottom-nav button:nth-child(1)", title: "사냥터", text: "기사가 자동으로 싸우는 곳이에요. 다른 화면에 있다가도 여기로 돌아와요" },
-  { sel: ".hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나 — 누르면 바로 올려요" },
+  { sel: ".titans-field .hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나예요. 누르면 바로 올려요" },
   { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
-  { sel: ".titans-tabs", title: "성장 탭", text: "퀘스트 · 장비 성장 · 스킬 · 유물. 자물쇠 칸은 STAGE 가 오르면 열려요" },
-  { sel: ".titans-bottom-nav button:nth-child(2)", title: "모험", text: "성문 방어 · 비트 수련 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
-  { sel: ".titans-bottom-nav button:nth-child(3)", title: "캐릭터", text: "기사 외형 · 칭호 · 도감(몬스터 · 동료 · 유물 · 펫)" },
-  { sel: ".titans-bottom-nav button:nth-child(4)", title: "동료", text: "함께 싸울 동료를 편성하고 키워요" },
-  { sel: ".titans-bottom-nav button:nth-child(5)", title: "상점", text: "뽑기 · 패키지 · 꾸미기" },
-  { sel: ".titans-bottom-nav button:nth-child(6), .settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
+  { sel: ".td-roll", title: "구르기", text: "누르거나 화면을 휙 튕기면 굴러서 대장의 공격을 피해요. 붉은 예고 자리를 벗어나세요" },
+  { sel: ".titans-bottom-nav .nav-khan", title: "칸 성장", text: "칸의 시련 · 던전 열쇠 · 각성을 모은 곳이에요" },
+  { sel: ".titans-bottom-nav .nav-adventure", title: "모험", text: "초원 수비전 · 대장간 같은 다른 싸움이에요. 모두 사냥터를 강하게 해 줘요" },
+  { sel: ".titans-bottom-nav .nav-gear", title: "장비", text: "무기와 방어구를 끼우고 강화해요" },
+  { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "캐릭터마다 무기 · 패시브 · 고유 스킬이 달라요" },
+  { sel: ".titans-bottom-nav .nav-skills", title: "스킬", text: "스킬을 끼워요. 캐릭터 무기에 따라 같은 스킬도 다르게 터져요" },
+  { sel: ".titans-bottom-nav .nav-allies", title: "동료", text: "함께 싸울 동료를 편성하고 키워요" },
+  { sel: ".titans-bottom-nav .nav-shop", title: "상점", text: "뽑기 · 재화 · 꾸미기" },
+  { sel: ".titans-header .titans-back, .settings-toggle", title: "마이페이지", text: "얼굴을 누르면 설정 · 저장 · 이 안내 다시 보기가 있어요" },
 ];
 
 const visible = (el: Element | null): el is HTMLElement => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < window.innerHeight; };
