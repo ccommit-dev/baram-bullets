@@ -521,8 +521,8 @@ const eventShop = await (async () => {
 // 2026-10-22: 이벤트 탭 끝에 코인 교환 3종(보석 0 · 이벤트 코인 가격) · 2026-11-16 월간 한정 전용 장비 1(창 안에서만 진열 — visible)
 const gemProducts = eventShop.shop.EVENT_PRODUCTS.filter((p) => !p.coinCost);
 ok("이벤트 상점 보석 상품 14종 · 이벤트 탭 4종(인장 묶음 포함)+코인 교환 3종 · 특별 탭 10종(등반권 2 · 신화/초월 특가 동료 2 · 비트 시도권 2 · 신화·초월 상자 1 포함, 2026-10-28) · 전부 가격·주간 한도", gemProducts.length === 14 && eventShop.shop.eventProductsFor("event-shop").filter((p) => !p.coinCost).length === 4 && eventShop.shop.eventProductsFor("event-shop").filter((p) => p.coinCost && !p.visible).length === 3 && eventShop.shop.EVENT_PRODUCTS.some((p) => p.id === "coin-limited-gear" && p.coinCost > 0 && !!p.visible) && eventShop.shop.eventProductsFor("event-shop2").length === 10 && gemProducts.every((p) => p.gemCost > 0 && p.weeklyLimit >= 1) && eventShop.shop.EVENT_PRODUCTS.every((p) => (p.gemCost > 0 || (p.coinCost ?? 0) > 0) && p.weeklyLimit >= 1));
-// 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 11층
-{ const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 11층부터 시도권 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => ids(11).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
+// 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 시도권은 비트 수련을 뺀 뒤(2026-12-18) 어느 층에서도 없다
+{ const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 시도권은 60층에도 없음 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => !ids(60).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
 ok("이벤트 상점 수량이 진행도 비례 (Stage 30 골드 > Stage 5)", eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 30 }).gold > eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 5 }).gold);
 ok("주간 구매 카운트: 같은 주만 집계", eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-36", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 2 && eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-35", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 0);
 ok("결제 지급표: 카탈로그 9종 전부 정의 · 후원 30일 · 캐릭터 소유", eventShop.pay.PLAY_PRODUCT_IDS.every((id) => eventShop.pay.purchaseGrant(id) !== null) && eventShop.pay.purchaseGrant("patron-30d").patronDays === 30 && eventShop.pay.purchaseGrant("char-dawn").character === "dawn");
@@ -1525,7 +1525,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p0 = { ...prog.emptyCharacterProgress(), onboardingStep: 4, towerOpen: false, towerTickets: 3, towerBestFloor: 0, dodgeBestStage: 3, enhancementMaterials: 40, expeditions: [], patronUntil: 0 };
   const ev = events.emptyEventSave();
   const cards = hub.hubCards(p0, ev, { beatBest: 0, now: Date.now() });
-  ok("허브 카드 5장 · 순서 성문→비트→균열→대장간→파견 (성벽 카드는 2026-12-07 뺌)", cards.map((c) => c.id).join() === "dodge,beat,rift,forge,expedition");
+  ok("허브 카드 4장 · 순서 성문→균열→대장간→파견 (성벽 카드는 2026-12-07 · 비트 카드는 2026-12-18 뺌)", cards.map((c) => c.id).join() === "dodge,rift,forge,expedition");
   ok("빨간 점은 최대 HUB_DOT_MAX(1)개", cards.filter((c) => c.dot).length <= hub.HUB_DOT_MAX);
   ok("카드마다 남은 횟수와 오늘 재화가 있다", cards.every((c) => c.remaining.length > 0 && c.feeds.length > 0));
   const open = hub.hubCards({ ...p0, towerOpen: true, towerTickets: 0 }, ev, {});

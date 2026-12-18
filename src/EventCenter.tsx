@@ -33,6 +33,7 @@ import { weeklyChallenges, weeklyRewardLabel } from "./events/weekly";
 import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
+import { BEAT_ON } from "./beat/beatOn";
 
 /**
  * 해금된 슬롯을 전부 장착한 것으로 간주한 맵.
@@ -124,7 +125,7 @@ export function EventCenter({
       { id: "pioneer", title: "오늘 성문 방어", desc: "성문 방어 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
       { id: "forge", title: "오늘 장비 강화", desc: "대장간 강화 1회 성공", axis: "M", icon: "forge" as ContentIconName, value: did("forge"), goal: 1 },
       { id: "beat", title: "오늘 비트 수련", desc: "1곡 클리어", axis: "R", icon: "beat" as ContentIconName, value: did("beat"), goal: 1 },
-    ];
+    ].filter((m) => BEAT_ON || m.id !== "beat");   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
   }, [progress]);
 
   const opponents = useMemo(
@@ -163,13 +164,13 @@ export function EventCenter({
     const latest = await loadEventSave(userHash);
     if (latest.claimed.includes(key)) { setSave(latest); return; }
     const nextClaimed = { ...latest, claimed: [...latest.claimed, key] };
-    // 주간 도전: 오늘 토벌령 4종을 모두 받은 날은 하루로 집계 (중복 방지)
+    // 주간 도전: 오늘 토벌령을 모두 받은 날은 하루로 집계 (중복 방지)
     const completedToday = dailyMissionsDone(nextClaimed) && nextClaimed.lastMissionDay !== dateKey();
     const nextProgress = await updateCharacterProgress(userHash, (current) => ({
       ...current,
       sharedCoins: current.sharedCoins + 25,   // 은화 ÷10 (2026-11-18)
       enhancementMaterials: current.enhancementMaterials + 2,
-      // K: 4종 모두 수령한 날 보석 +10 — 무과금 보석 경로
+      // K: 모두 수령한 날 보석 +10 — 무과금 보석 경로
       redGems: current.redGems + (completedToday ? MISSION_ALL_DONE_GEMS : 0),
     }));
     // G 시즌 경험치 — 토벌령 4종 완주

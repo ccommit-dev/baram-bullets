@@ -59,6 +59,7 @@ import { weaponHuntLevel } from "./titans/weapons";
 import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
+import { BEAT_ON } from "./beat/beatOn";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
@@ -151,7 +152,7 @@ export function CharacterStatus({
       ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
         ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
-        : summary.mastery < progress.level * 3
+        : BEAT_ON && summary.mastery < progress.level * 3
           ? { title: "비트 수련으로 스킬 숙련 올리기", content: "beat" as const }
           : { title: "사냥터에서 레벨 올리기", content: "titans" as const };
 
@@ -571,7 +572,8 @@ export function CharacterStatus({
       </button>
 
       <div className="character-content-grid">
-        <button type="button" className="status-card status-skill" onClick={() => onOpenContent("beat")}>
+        {/* 비트 수련 카드는 콘텐츠에서 뺐다(2026-12-18, beat/beatOn) */}
+        {BEAT_ON && <button type="button" className="status-card status-skill" onClick={() => onOpenContent("beat")}>
           <ContentIcon name="beat" className="status-icon" />
           <span className="status-copy">
             <small>스킬 수련</small>
@@ -579,7 +581,7 @@ export function CharacterStatus({
             <em>{skills.map((skill) => `${skill.label} ${skill.level}`).join(" · ")}</em>
           </span>
           <span className="status-enter">수련하기 ›</span>
-        </button>
+        </button>}
 
         <button type="button" className="status-card status-wealth" onClick={() => onOpenContent("dodge")}>
           <ContentIcon name="dodge" className="status-icon" />

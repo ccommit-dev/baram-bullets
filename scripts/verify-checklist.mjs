@@ -1,4 +1,6 @@
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -137,11 +139,19 @@ ok("#6 7초 후 튜토리얼 종료", r === false);
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(2200);
 await closeModal();
+if (BEAT_ON) {
 await openContent("비트 수련");
 await sleep(1500);
 // 싱크 보정 UI는 사용자 개편에서 제거됐다(곡 오디오 시계를 직접 판정 기준으로 사용). 상중하 없음 + 곡별 커버 이미지를 확인한다
 r = await page.evaluate(() => ({ diff: !!document.querySelector(".beat-difficulty"), cards: document.querySelectorAll(".schedule-card").length, covers: [...document.querySelectorAll(".schedule-cover")].filter((i) => i.complete && i.naturalWidth > 0).length }));
 ok("#7 비트 메뉴: 상중하 없음 + 곡별 커버 이미지", !r.diff && r.cards > 0 && r.covers === r.cards, JSON.stringify(r));
+} else {
+  // 비트 수련은 콘텐츠에서 뺐다(2026-12-18) — 모험 목록에 없고 비트 화면이 뜨지 않는다
+  const opened = await openContent("비트 수련").then(() => true, () => false);
+  await sleep(800);
+  r = await page.evaluate(() => ({ beat: !!document.querySelector(".schedule-card, .beat-layer"), text: /비트 수련|전장의 북/.test(document.body.innerText) }));
+  ok("#7 비트 수련 콘텐츠 꺼짐: 모험에 없고 비트 화면이 뜨지 않는다", !r.beat && !r.text, JSON.stringify({ opened, ...r }));
+}
 
 ok("런타임 에러 0건", errors.length === 0, errors.join(" | "));
 await browser.close();

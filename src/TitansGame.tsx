@@ -80,6 +80,8 @@ import {
   idleBottleneck,
   idleCapHours,
   masteryToNextSlotLevel,
+  SLOT_STAGE_LEVELS,
+  stageToNextSlotLevel,
   nextAreaName,
   slotLevels,
   stageCeilingFor,
@@ -211,6 +213,7 @@ import { gemPackBonusPercent } from "./economy/gateFund";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { weekKey as currentWeekKey } from "./events/shadowArena";
 import { TOWER_TICKET_MAX } from "./game/towerTickets";
+import { BEAT_ON } from "./beat/beatOn";
 
 /** 위에서 보기 몬스터 탭 상한(2026-12-15) — 한 방 간격 · 한 방 크기(주인공 한 방의 몇 배) · 스킬 쿨 단축 간격 · 한 번에 깎는 쿨 */
 const TAP_HIT_GAP_MS = 150, TAP_DMG_MUL = 0.2, TAP_CD_GAP_MS = 1000, TAP_CD_CUT_SEC = 0.2;
@@ -303,7 +306,7 @@ const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c ==
 /** 캐릭터 상품 카드 — 소개 줄은 패시브, 아래 줄은 고유 스킬. titans/characterKit 표에서 읽는다(2026-12-09, 예전 "외형 전용 코스튬" · 한 줄에 둘은 375px 카드에서 잘렸다) */
 const charShopCopy = (id: CharacterSkinId) => ({ blurb: `패시브 ${characterPerk(id)}`, lines: [`고유 스킬 ${characterUnique(id).name}`] });
 const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
-  "remove-ads": { blurb: "보상 5곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", "성문 · 비트 2배 하루 3회씩"] },
+  "remove-ads": { blurb: BEAT_ON ? "보상 5곳을 광고 없이 바로" : "보상 4곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", BEAT_ON ? "성문 · 비트 2배 하루 3회씩" : "성문 2배 하루 3회"] },
   "dodge-x3": { blurb: "성문 방어를 3배 빠르게", lines: [] },
   "gate-fund": { blurb: "성문 방어를 깰 때마다 보석", lines: ["보석 총 1,700", "깬 단계는 바로 받음"] },
   "adventurer-starter": { blurb: "초반 성장 입문 세트" },
@@ -4052,11 +4055,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const toggleSkill = (id: TitanSkillId) => {
     const def = SKILLS.find((skill) => skill.id === id);
     if (!def || !save.skillInventory.learned.includes(id)) return;
-    // 슬롯은 연습실에서 해금한다 — 비트 숙련이 0레벨이면 장착할 수 없다.
+    // 칸이 0레벨이면 장착할 수 없다 — 비트 수련을 뺀 뒤(2026-12-18)엔 사냥터 층으로 연다(idle.SLOT_STAGE_LEVELS)
     const equippedNow = save.skillInventory.equipped[def.slot] === id;
     if (!equippedNow && !qaOpen && slotLevels(character)[def.slot] <= 0) {
       const beatSkill = BEAT_SKILL_BY_SLOT[def.slot];
-      flash(`연습실에서 ${SKILL_LABEL[beatSkill]} 숙련 5를 먼저 올리세요`);
+      flash(BEAT_ON ? `연습실에서 ${SKILL_LABEL[beatSkill]} 숙련 5를 먼저 올리세요` : `사냥터 ${SLOT_STAGE_LEVELS[def.slot][0]}층에서 이 칸이 열려요`);
       return;
     }
     if (!equippedNow) previewSkillEquip(id);
@@ -4737,16 +4740,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const sum = (o: Partial<Record<string, number>> | undefined) => Object.values(o ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
         const rows: { name: string; amount: number; gets: string; uses: string }[] = [
           { name: "골드", amount: save.gold, gets: "사냥 처치 · 퀘스트", uses: "무기 숙련 · 동료 레벨 · 스킬 강화" },
-          { name: "은화", amount: character.sharedCoins, gets: "방치 정산 · 성문 방어 · 비트 수련 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
+          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산 · 성문 방어 · 비트 수련 · 균열" : "방치 정산 · 성문 방어 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
           { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기" },
           { name: "강화석", amount: character.enhancementMaterials, gets: "성문 방어 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
           { name: "인장", amount: character.expeditionSeals, gets: "성문 방어", uses: "칩 · 보급" },
-          { name: "SP", amount: character.skillPoints, gets: "비트 수련 · 출석", uses: "스킬 배우기" },
+          { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "출석", uses: "스킬 배우기" },
           { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기" },
           { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화" },
           { name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 성벽", uses: "동료 ★ 승급" },
           { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기 · 몬스터", uses: "유물 ★" },
-          { name: "견갑 조각", amount: character.shoulderShards, gets: "성문 방어 · 비트 수련", uses: "견갑" },
+          { name: "견갑 조각", amount: character.shoulderShards, gets: BEAT_ON ? "성문 방어 · 비트 수련" : "성문 방어 · 출석", uses: "견갑" },
           { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 성벽" },
           { name: "이벤트 코인", amount: character.eventCoins, gets: "몬스터가 가끔", uses: "이벤트 상점" },
         ];
@@ -6111,8 +6114,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p className="skill-effect">{skillEffectLabel(sk.id, Math.max(1, level))}</p>
                 <p>{sk.desc}{learned && level < sk.maxLevel ? ` · 다음 Lv: ${skillEffectLabel(sk.id, level + 1).split(" · ")[0]}` : ""}</p>
                 <small className={`slot-link ${slotShut ? "locked" : ""}`}>
-                  <em>{SKILL_LABEL[beatSkill]}</em> 숙련 {mastery} · 슬롯 {slotLevel > 0 ? `Lv.${slotLevel}` : slotShut ? "잠김" : "테스트 해금"}
-                  {toNext !== null && ` · 다음까지 ${toNext}`}
+                  {BEAT_ON ? <><em>{SKILL_LABEL[beatSkill]}</em> 숙련 {mastery} · </> : null}슬롯 {slotLevel > 0 ? `Lv.${slotLevel}` : slotShut ? "잠김" : "테스트 해금"}
+                  {BEAT_ON ? toNext !== null && ` · 다음까지 ${toNext}` : stageToNextSlotLevel(sk.slot, huntBest) !== null && ` · 다음 ${stageToNextSlotLevel(sk.slot, huntBest)}층`}
                   {slotLevel > 0 && ` · 방치 효율 +${(slotLevel * IDLE.ratePerSlotLevel * 100).toFixed(1)}%p`}
                 </small>
                 {!learned && <small>학습 {learnByCard ? "카드 1장" : `SP ${sk.learnSpCost} · 코어 ${sk.learnCoreCost}`} · {SLOT_LABEL[sk.slot]} {learnedInType}/{skillTypeCapacity}</small>}
@@ -6503,8 +6506,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             })}
             {/* 비트 수련 커스텀 — 판정 레일 · 구호 (2026-10-06, "커스텀 아이템 리소스 및 상점 연동").
                 2026-10-27: 무기 외형과 섞여 '북' 이 주인공 무기처럼 읽혔다 → 소제목으로 갈라 비트 디펜스 꾸미기임을 밝힌다 */}
-            {premiumCategory === "weapon" && <p className="premium-subhead style-subhead"><b>비트 디펜스 꾸미기</b><small>판정 레일 · 구호 — 비트 수련에서만 보여요</small></p>}
-            {premiumCategory === "weapon" && BEAT_SHOP_ITEMS.filter((item) => item.cost > 0).map((item) => {
+            {BEAT_ON && premiumCategory === "weapon" && <p className="premium-subhead style-subhead"><b>비트 디펜스 꾸미기</b><small>판정 레일 · 구호 — 비트 수련에서만 보여요</small></p>}
+            {BEAT_ON && premiumCategory === "weapon" && BEAT_SHOP_ITEMS.filter((item) => item.cost > 0).map((item) => {
               const owned = ownsBeatItem(character.beatCosmetics, item);
               const on = equippedBeatItem(character.beatCosmetics, item);
               return (

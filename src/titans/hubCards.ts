@@ -11,6 +11,7 @@ import { dateKey, riftAttemptsFor, type EventSave } from "../events/eventSave";
 import { EXPEDITION_MAX } from "./allies";
 import { NAMES } from "../ui/names";
 import { ladderLockHint, ladderOpen, ladderStep, type LadderId } from "../progression/ladder";
+import { BEAT_ON } from "../beat/beatOn";
 
 export type HubCardId = "dodge" | "beat" | "tower" | "rift" | "forge" | "expedition";
 export type HubGo =
@@ -53,7 +54,7 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
   const dodgeToday = progress.firstClearDates.dodge === today;
   const beatToday = progress.firstClearDates.beat === today;
   const forgeToday = progress.firstClearDates.forge === today;
-  const cards: HubCard[] = [
+  let cards: HubCard[] = [
     {
       id: "dodge", label: NAMES.dodge, desc: "직접 플레이 · 50 스테이지 · 스킬 무기", feeds: ["강화석", "견갑 조각", "인장"],
       // 성문 방어 로비 목록과 같은 '장-칸' 표기(2026-11-16 정리: 같은 진행을 S4 · 1-4 두 가지로 부르던 것)
@@ -84,6 +85,8 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
   ];
   // 해금 계단 (2026-11-13) — 사냥터 층이 모자라면 잠근다(예전 온보딩 잠금과 둘 다). 카드마다 '얻는 것'
   const huntBest = opts.huntBest ?? progress.titanBestStage;
+  // 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/beatOn)
+  if (!BEAT_ON) cards = cards.filter((c) => c.id !== "beat");
   const LADDER_OF: Record<HubCardId, LadderId> = { dodge: "dodge", beat: "beat", tower: "tower", rift: "rift", forge: "forge", expedition: "expedition" };
   for (const c of cards) {
     const id = LADDER_OF[c.id], step = ladderStep(id);

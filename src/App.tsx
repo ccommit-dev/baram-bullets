@@ -65,6 +65,7 @@ import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide
 import { TitleScreen } from "./ui/TitleScreen";
 import { HomeCoach } from "./ui/HomeCoach";
 import { LazyBoundary } from "./ui/LazyBoundary";
+import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
 const ForgeGame = lazy(() => withChunkReload(() => import("./ForgeGame")).then((m) => ({ default: m.ForgeGame })));
@@ -564,7 +565,9 @@ function App() {
   useEffect(() => { const off = onStorePricesChanged(() => setStoreTick((t) => t + 1)); return () => { off(); }; }, []);
   const appModeRef = useRef<AppMode>("titans");
 
-  const setMode = useCallback((mode: AppMode) => {
+  const setMode = useCallback((next: AppMode) => {
+    // 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/rpg BEAT_ON) — 남은 바로가기가 있어도 사냥터로
+    const mode: AppMode = next === "beat" && !BEAT_ON ? "titans" : next;
     appModeRef.current = mode;
     setAppMode(mode);
     setSettingsOpen(false);

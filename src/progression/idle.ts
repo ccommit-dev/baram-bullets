@@ -13,6 +13,7 @@
 import { chapterStageLabel } from "../game/stageLabel";
 import { activeMountIdle } from "../titans/mounts";
 import type { SkillId } from "../beat/rpg";
+import { BEAT_ON } from "../beat/beatOn";
 import {
   HUNTING_AREAS,
   killGoldOldUnit,
@@ -93,14 +94,39 @@ export function masteryToNextSlotLevel(mastery: number): number | null {
   return SLOT_THRESHOLDS[level] - Math.max(0, Math.floor(mastery));
 }
 
+/**
+ * 비트 수련을 뺀 뒤(2026-12-18, beat/rpg BEAT_ON) 스킬 칸은 사냥터 최고 층(titanBestStage, 환생해도 줄지 않는다)으로 연다 — 칸마다 [Lv1, Lv2, Lv3] 층.
+ * 첫 칸은 스킬이 열리는 층(ladder "skills" 4층)에 같이 열린다. 다섯 칸 Lv3(합 15)이면 방치 효율이 상한이다.
+ */
+export const SLOT_STAGE_LEVELS: Record<TitanSkillSlot, readonly [number, number, number]> = {
+  starter: [4, 20, 40],
+  linkA: [6, 24, 45],
+  linkB: [9, 28, 50],
+  finisher: [12, 32, 55],
+  passive: [15, 36, 60],
+};
+
+export function slotLevelFromStage(slot: TitanSkillSlot, huntBest: number): number {
+  return SLOT_STAGE_LEVELS[slot].filter((s) => huntBest >= s).length;
+}
+
+/** 다음 칸 레벨이 열리는 사냥터 층 — 다 열렸으면 null */
+export function stageToNextSlotLevel(slot: TitanSkillSlot, huntBest: number): number | null {
+  return SLOT_STAGE_LEVELS[slot].find((s) => huntBest < s) ?? null;
+}
+
 export function slotLevels(progress: CharacterProgress): Record<TitanSkillSlot, number> {
-  return {
+  const beat = {
     starter: slotLevelFromMastery(progress.beatSkills.kick),
     linkA: slotLevelFromMastery(progress.beatSkills.hat),
     linkB: slotLevelFromMastery(progress.beatSkills.snare),
     finisher: slotLevelFromMastery(progress.beatSkills.fire),
     passive: slotLevelFromMastery(progress.beatSkills.throat),
   };
+  if (BEAT_ON) return beat;
+  // 비트로 이미 올린 칸은 그대로 — 둘 중 높은 쪽
+  const best = progress.titanBestStage ?? 0;
+  return Object.fromEntries((Object.keys(beat) as TitanSkillSlot[]).map((slot) => [slot, Math.max(beat[slot], slotLevelFromStage(slot, best))])) as Record<TitanSkillSlot, number>;
 }
 
 /**
@@ -351,8 +377,8 @@ export function idleBottleneck(
     return {
       variable: "R",
       title: `방치 효율 ${(result.rate * 100).toFixed(0)}% · 최대 ${IDLE.rateCap * 100}%`,
-      hint: "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요",
-      content: "beat",
+      hint: BEAT_ON ? "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요" : "사냥터 층을 올리면 스킬 칸이 열리고 칸 레벨이 올라요",
+      content: BEAT_ON ? "beat" : "titans",
     };
   }
   // M도 상한에 닿으면 더 올릴 수 없다 — 그때 대장간으로 보내면 헛걸음이다.

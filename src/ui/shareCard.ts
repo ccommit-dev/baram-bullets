@@ -288,7 +288,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.textAlign = "center";
   ctx.fillStyle = "#94a3b8";
   ctx.font = `700 22px ${FONT}`;
-  ctx.fillText("타이탄 사냥터 · 성문 방어 · 비트 수련 · 대장간", W / 2, Hh - 58);
+  ctx.fillText("타이탄 사냥터 · 성문 방어 · 대장간", W / 2, Hh - 58);
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }

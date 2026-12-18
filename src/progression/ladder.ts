@@ -7,6 +7,7 @@
  * 예전 온보딩(onboarding.ts 의 4단계: 성문 방어 · 대장간 · 비트 · 이벤트)은 그대로 두고 이 계단과 **둘 다** 만족해야 열린다(대장간은 첫 지역 개척이 여전히 필요).
  */
 import { qaUnlockOpen } from "./qaUnlock";
+import { BEAT_ON } from "../beat/beatOn";
 
 export type LadderId =
   | "quest" | "allies" | "skills" | "dodge" | "urgent" | "promotion" | "beat" | "forge"
@@ -23,7 +24,7 @@ export type LadderStep = {
 };
 
 /** 위에서 아래로 한 칸씩 — 같은 층에 둘이 열리지 않는다(verify-ladder) */
-export const LADDER: readonly LadderStep[] = [
+const LADDER_ALL: readonly LadderStep[] = [
   { id: "quest", stage: 2, name: "퀘스트", gives: "시간마다 골드" },
   { id: "allies", stage: 3, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
   { id: "skills", stage: 4, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
@@ -43,7 +44,10 @@ export const LADDER: readonly LadderStep[] = [
   { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 
-const BY_ID = new Map(LADDER.map((s) => [s.id, s]));
+/** 열리는 계단 — 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/rpg BEAT_ON). 정의는 BY_ID 에 남겨 ladderStep("beat") 은 그대로 읽힌다 */
+export const LADDER: readonly LadderStep[] = LADDER_ALL.filter((s) => BEAT_ON || s.id !== "beat");
+
+const BY_ID = new Map(LADDER_ALL.map((s) => [s.id, s]));
 
 export function ladderStep(id: LadderId): LadderStep {
   return BY_ID.get(id) as LadderStep;
@@ -51,6 +55,7 @@ export function ladderStep(id: LadderId): LadderStep {
 
 /** 열렸나 — 테스트 모드는 전부 열림 */
 export function ladderOpen(id: LadderId, huntBest: number): boolean {
+  if (id === "beat" && !BEAT_ON) return false;
   return qaUnlockOpen() || huntBest >= ladderStep(id).stage;
 }
 

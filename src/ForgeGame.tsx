@@ -40,6 +40,7 @@ import { TALENTS, TALENT_BY_ID, masteryPoints, masteryState, type TalentId } fro
 import { EXPEDITION_SKILLS, WEAPON_FORGE_MAX, weaponForgeCooldownMul, weaponForgeCost, weaponForgeDamageMul, type WeaponForgeLevels } from "./game/skills";
 import { NAMES } from "./ui/names";
 import { CurrencyIcon } from "./ui/CurrencyIcon";
+import { BEAT_ON } from "./beat/beatOn";
 
 /** Original delays were ~650/720ms; 3× faster ≈ 217/240. */
 const FORGE_MS = 220;
@@ -932,14 +933,14 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                 <span>보유 {materials}</span>
               </article>
               <article className="forge-shop-card">
-                <div><strong>공명 견갑 조각</strong><p>비트 수련의 곡 클리어·콤보·피버 보상으로 획득합니다. 보호구 +5부터 필수입니다.</p></div>
+                <div><strong>공명 견갑 조각</strong><p>{BEAT_ON ? "비트 수련의 곡 클리어·콤보·피버 보상으로" : "성문 방어 · 출석 · 이벤트 보상으로"} 획득합니다. 보호구 +5부터 필수입니다.</p></div>
                 <span>보유 {shoulderShards}</span>
               </article>
               <section className="forge-material-guide">
                 <h3>강화 재료 도감 · 획득 확률</h3>
                 <p>세부 재료는 획득 즉시 검용 강화석 또는 견갑 조각으로 정제되어 현재 보유량에 합산됩니다.</p>
                 <div className="forge-material-grid">
-                  {MATERIAL_GUIDE.map(([name, target, source, chance]) => <article key={name} className={`material-${target}`}>
+                  {MATERIAL_GUIDE.filter(([, , source]) => BEAT_ON || !source.startsWith("비트")).map(([name, target, source, chance]) => <article key={name} className={`material-${target}`}>
                     <b>{name}</b><em>{target}</em><span>{source}</span><strong>{chance}</strong>
                   </article>)}
                 </div>
@@ -981,7 +982,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                   <div><span>방지권</span><strong>{save.tickets}장</strong></div>
                 </div>
                 <p className="forge-note">보유 강화석 {materials}개 · 견갑 조각 {shoulderShards}개 · 실패 시 방지권 1장 자동 사용, 없으면 1단계 하락(높은 단계는 파괴 · +0)</p>
-                <p className="forge-note forge-refine-note">비트 수련에서 견갑 조각을, 성문 방어에서 강화석을 획득합니다.</p>
+                <p className="forge-note forge-refine-note">{BEAT_ON ? "비트 수련에서 견갑 조각을, 성문 방어에서 강화석을 획득합니다." : "성문 방어에서 강화석과 견갑 조각을 획득합니다."}</p>
                 <button type="button" className="forge-button" disabled={!equippedShoulder || save.armorLevel >= 15 || coins < armorCost || materials < armorMaterialNeed || shoulderShards < armorBeatNeed || phase !== "idle"} onClick={() => void enhanceArmor()}>
                   {save.armorLevel >= 15 ? "최고 단계 달성" : phase === "forging" ? "두드리는 중…" : !equippedShoulder ? "견갑을 먼저 장착하세요" : "강화하기"}
                 </button>
