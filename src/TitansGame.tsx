@@ -89,6 +89,7 @@ import {
   SP_PER_NEW_STAGE,
   stageToNextSlotLevel,
   nextAreaName,
+  requiredDodgeStage,
   slotLevels,
   stageCeilingFor,
   type IdleBottleneck,
@@ -174,6 +175,7 @@ import { claimableHotTime, nextHotTime } from "./events/hotTime";
 import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
+import { GerCamp, type CampArea } from "./ui/GerCamp";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
 import { CHEST_POINTS_FOR_CHEST, CHEST_POINTS_PER_OPEN, CHEST_TABLE, grantChest, openChest } from "./economy/chests";
@@ -291,7 +293,7 @@ const GACHA_LAST_COUNT = 10, GACHA_LAST_PAUSE_MS = 950;
 const ALLY_PAGE_SIZE = 6;   // 접힌 카드가 한 줄씩이 되어 폰 세로 시트에도 6장이 들어간다(2026-11-03, 예전 폰 4장)
 const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: string; desc: string }>> = {
   // 모험 허브 (2026-10-13, docs/FOCUS_CAPYGO P0): 콘텐츠·모험 팝업 둘을 한 화면으로 — 카드 6장 + 루틴 줄
-  hub: { kicker: "ADVENTURE", title: "모험", desc: "오늘 할 수 있는 콘텐츠와 남은 횟수 · 빨간 점은 지금 보상이 남은 것" },
+  hub: { kicker: "CAMP", title: "게르 캠프", desc: "게르 · 대장장이 · 상인 · 전령 · 출정 깃발 — 캠프 한 화면에서 고르고 출정" },
   expedition: { kicker: "EXPEDITION", title: "파견", desc: "벤치 동료를 보내 두면 시간이 지난 뒤 조각·강화석을 들고 돌아옵니다." },
   // 캐릭터 (2026-12-09, 사용자: "캐릭터 변경 탭이 없어 · 캐릭터 아이콘 추가 및 설정 · 동료 왼쪽에") — 마이페이지 안에만 있던 고르기를 아래 메뉴로
   character: { kicker: "CHARACTER", title: "캐릭터", desc: "주인공 모습을 고릅니다. 가진 캐릭터는 누르면 바로 바뀌고, 보석 캐릭터는 두 번 눌러 삽니다." },
@@ -4578,6 +4580,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, [tab, userHash]);
   const routineArt = (id: "quest" | "season"): CSSProperties | undefined => (skinHasFile(`ui/content-cards/${id}.webp`) ? ({ "--card-art": `url(${assetUrl(`ui/content-cards/${id}.webp`)})` } as CSSProperties) : undefined);
   const hubCardList = useMemo(() => hubCards(character, events, { beatBest: beatBestScore, now: nowTick, huntBest: Math.max(character.titanBestStage, save.bestStage) }), [character, events, beatBestScore, nowTick, qaOpen]);
+  // 게르 캠프 정복 지도(ui/GerCamp) — 지나온 지역 · 지금 사냥 중 · 길만 열린 곳 · 성문 방어로 열 다음 곳 · 잠긴 곳
+  const campAreas = useMemo<CampArea[]>(() => {
+    const here = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === huntingArea(save.stage).id));
+    const open = Math.max(1, Math.min(HUNTING_AREAS.length, Math.floor(character.pioneeredArea))) - 1;
+    const need = requiredDodgeStage(character.pioneeredArea), left = need === null ? 0 : Math.max(0, need - Math.floor(character.dodgeBestStage));
+    return HUNTING_AREAS.map((a, i) => {
+      const state: CampArea["state"] = i < here ? "done" : i === here ? "here" : i <= open ? "open" : i === open + 1 ? "next" : "locked";
+      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? (left > 0 ? `성문 방어 ${left}판 남음` : "성문 방어로 열기") : "잠김" };
+    });
+  }, [save.stage, character.pioneeredArea, character.dodgeBestStage]);
   const routineReward = routineRewardAvailable(character, routine);
   // 핫타임 보급 — 받을 수 있으면 알림 줄 맨 끝(다른 알림이 없을 때만 보인다)
   const hotClaim = claimableHotTime(events.claimed, dateKey(), new Date(nowTick));
@@ -5482,7 +5494,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: 성장 탭 아이콘이 겹친다 → 던전 화면 우측 중간 위 아이콘으로) — 위에서 보는 사냥터에서만 세로 아이콘 줄(ui/huntRail.css), 옆 보기 · 가로는 예전 탭 줄 */}
       <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop)")) revealGrowthPanel(); }}>
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
-        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><RailIcon k="hub" /><span className="gt-label">모험</span></button>}
+        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><RailIcon k="hub" /><span className="gt-label">캠프</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {KHAN_ON && <button type="button" className={`rail-khan${tab === "khan" ? " on" : ""}`} aria-expanded={growthOpen && tab === "khan"} onClick={() => { setGrowthOpen((o) => (tab === "khan" ? !o : true)); setTab("khan"); }}>
           <RailIcon k="khan" /><span className="gt-label">칸 성장</span>{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" />}
@@ -5563,10 +5575,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
           {/* 제목이 바로 옆 전환 탭과 같은 말이라 빼고 전환 탭이 제목 역할을 한다 (동료 도감 / 상점 — 2026-09-18) */}
-          {(tab === "heroes" || tab === "hub" || tab === "character") && <h2 className="hub-sheet-title">{tab === "hub" ? "모험" : tab === "character" ? "캐릭터" : "동료"}</h2>}
+          {(tab === "heroes" || tab === "hub" || tab === "character") && <h2 className="hub-sheet-title">{tab === "hub" ? "게르 캠프" : tab === "character" ? "캐릭터" : "동료"}</h2>}
           {tab === "expedition" && (
             <nav className="hub-sheet-switch" aria-label="파견 메뉴">
-              <button type="button" onClick={() => setTab("hub")}>모험</button>
+              <button type="button" onClick={() => setTab("hub")}>캠프</button>
               <button type="button" className="on">파견</button>
             </nav>
           )}
@@ -5885,44 +5897,40 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
 
         {tab === "hub" && (
-          <section className="hub-page" aria-label="모험 허브">
-            {/* 중심 루프 (2026-11-13 정리 결정 1, docs/FOCUS_2026-11-13.md) — 모든 콘텐츠는 사냥터를 강하게 해 주는 곳. 카드 글은 11-05 사용자 결정대로 이름 · 남은 횟수 두 줄 — 얻는 것은 잠금 안내 · 다음 목표 · 새로 열림 안내와 data-gives/title 에 */}
-            <p className="hub-core-line">모든 콘텐츠는 <b>사냥터</b>를 강하게 해 줍니다</p>
-            {/* 일일 퀘스트 · 시즌 패스도 모험 카드처럼 그림 위에 이름 띠(2026-12-18, 사용자: "부족한 부분 나노바나나3로 icon이나 페이지 어색한거 수정") — 작은 아이콘 하나가 빈 칸에 떠 있었다. 팩에 그림이 없으면 예전 아이콘 */}
-            {/* 루틴 줄 — 예전 '모험' 팝업의 항목(정산 제외)과 시즌. 같은 클래스라 캡처·검사 스크립트가 그대로 찾는다 */}
-            <div className="nav-popup-grid adventure-grid hub-routine">
-              {/* 균열 · 강화 · 파견은 아래 카드와 같은 내용이라 뺐다 (2026-11-03, 사용자: "중복된 내용이 있다면 단순화 혹은 제거") */}
-              {routine.filter((item) => item.id === "mission").map((item) => (
-                <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("quest") ? " has-art" : ""}`} style={routineArt("quest")} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
-                  {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" // 일일 퀘스트 = 팩의 초원 두루마리(2026-12-14) — 팩에 없으면 예전 개척 깃발
-                    : skinHasFile("ui/idle/hub-quest.png") ? "ui/idle/hub-quest.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
-                  <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
-                </button>
-              ))}
-              <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("season") ? " has-art" : ""}`} style={routineArt("season")} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
-            </div>
-            {/* 카드 6장 (titans/hubCards): 남은 횟수 · 오늘 재화 · 빨간 점(최대 3) */}
-            <div className="hub-cards nav-popup-grid">
-              {hubCardList.map((card) => (
-                <button key={card.id} type="button" data-card={card.id} data-gives={card.gives} title={card.gives ? `${card.desc} · 얻는 것: ${card.gives}` : card.desc} className={`hub-card ${card.locked ? "tab-locked" : ""} ${card.dot ? "has-dot" : ""}`} style={{ "--card-art": `url(${assetUrl(`ui/content-cards/${card.id}.webp`)})` } as CSSProperties}
-                  onClick={() => {
-                    if (card.locked) { flash(card.lockHint ?? "아직 잠겨 있습니다"); return; }
-                    if (card.go.kind === "content") openContent(card.go.content);
-                    else if (card.go.kind === "events") openEvents(card.go.tab);
-                    else setTab(card.go.tab);
-                  }}>
-                  {card.id === "dodge" || card.id === "beat" || card.id === "forge" ? <ContentIcon name={card.id} /> : <img className="nav-icon-svg" src={assetUrl(card.id === "tower" ? "ui/idle/tower.png" : card.id === "rift" ? "ui/idle/rift.png" : "ui/idle/expedition.png")} alt="" aria-hidden="true" />}
-                  <span className="hub-card-body">
-                    <b>{card.label}{card.dot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b>
-                    {/* 카드는 이름 · 남은 횟수 · 빨간 점만 (2026-11-05). 잠긴 카드는 남은 횟수 자리에 해금 조건(2026-10-14 "언제 해금되는지 불친절") · 설명은 title */}
-                    <small className={`hub-remaining ${card.locked && card.unlock ? "hub-unlock-line" : ""}`}>{card.locked && card.unlock ? card.unlock.label : card.remaining}</small>
-                  </span>
-                  {card.locked && <img className="tab-lock" src={assetUrl("ui/idle/lock.png")} alt="" />}
-                  {card.locked && card.lockHint && <span className="hub-unlock-tip" role="tooltip">{card.lockHint}</span>}
-                </button>
-              ))}
-            </div>
-          </section>
+          // 게르 캠프 로비 (2026-12-18, 사용자 설계 메모 "게르 캠프 로비") — 예전 모험 허브(핵심 한 줄 · 루틴 줄 · 카드 6장)를 캠프 그림 한 장으로(ui/GerCamp).
+          //   루틴 줄은 전령 말 상자로, 카드는 깃발 → 정복 지도 → 던전 고르기 → 준비 확인 · 대장간은 대장장이 · 파견은 전령으로 갈라 들어간다
+          <GerCamp
+            areas={campAreas}
+            hereName={huntingArea(save.stage).name}
+            cards={hubCardList}
+            power={formatPower(powerNow)}
+            skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
+            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
+            dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) }}
+            onRest={() => openEvents("rift")}
+            onGear={() => toggleGrowth("sword")}
+            onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}
+            onSkills={() => toggleGrowth("skills")}
+            onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") openContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
+            onLocked={(hint) => flash(hint, 2600)}
+            heraldNode={(
+              <>
+                {/* 일일 퀘스트 · 시즌 패스도 모험 카드처럼 그림 위에 이름 띠(2026-12-18, 사용자: "부족한 부분 나노바나나3로 icon이나 페이지 어색한거 수정") — 작은 아이콘 하나가 빈 칸에 떠 있었다. 팩에 그림이 없으면 예전 아이콘 */}
+                {/* 루틴 줄 — 예전 '모험' 팝업의 항목(정산 제외)과 시즌. 같은 클래스라 캡처·검사 스크립트가 그대로 찾는다 */}
+                <div className="nav-popup-grid adventure-grid hub-routine">
+                  {/* 균열 · 강화 · 파견은 아래 카드와 같은 내용이라 뺐다 (2026-11-03, 사용자: "중복된 내용이 있다면 단순화 혹은 제거") */}
+                  {routine.filter((item) => item.id === "mission").map((item) => (
+                    <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("quest") ? " has-art" : ""}`} style={routineArt("quest")} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
+                      {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" // 일일 퀘스트 = 팩의 초원 두루마리(2026-12-14) — 팩에 없으면 예전 개척 깃발
+                        : skinHasFile("ui/idle/hub-quest.png") ? "ui/idle/hub-quest.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
+                      <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
+                    </button>
+                  ))}
+                  <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("season") ? " has-art" : ""}`} style={routineArt("season")} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
+                </div>
+              </>
+            )}
+          />
         )}
         {tab === "expedition" && (() => {
           // 파견 전용 화면 (2026-10-26 사용자: "파견 콘텐츠 수정") — 예전엔 허브 카드가 동료 도감으로만 보내고 보내기 단추는 접힌 동료 카드 안에 숨어 있었다.
@@ -6914,7 +6922,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             모험은 오른쪽 아이콘 줄 맨 위, 설정은 그 줄 맨 아래 자리(ui/huntRail.css). 사냥터 · 성장 · 모험 · 상점 단추는 옆 보기 · 검사용으로 남기고 위에서 보기에서만 숨긴다 */}
         {topView && <button type="button" className={`nav-sword${growthOpen && tab === "sword" ? " on" : ""}`} onClick={() => toggleGrowth("sword")}><RailIcon k="sword" /><span>장비</span></button>}
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" />}</button>}
-        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span>모험</span></button>
+        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span>캠프</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${heroPortrait()})` }} /><span>캐릭터</span></button>
         {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}</button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
