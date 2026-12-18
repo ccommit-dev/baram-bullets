@@ -384,6 +384,13 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
 }
 .titans-skill .skill-ctl.ctl-parry { background: #ffb4a3; }
 .titans-skill .skill-ctl.ctl-rhythm { background: #c8f2ff; }
+/* 공명(skillCombo, 2026-12-18) — 캐릭터 속성과 같은 스킬. 아래 가운데 보라 표(위는 조작 표 자리) + 칸 테두리 빛 */
+.titans-skill .skill-res {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  padding: 1px 3px; border-radius: 5px; border: 1px solid #2a0f3a;
+  background: #e7b8ff; color: #2a0f3a; font: 900 11px/1 var(--font-cute, sans-serif); font-style: normal; white-space: nowrap;
+}
+.titans-skill.resonant { box-shadow: 0 0 0 2px #c77dff, 0 0 10px rgba(199,125,255,.75); }
 .titans-skill:disabled .skill-ctl { opacity: .7; }
 .titans-skill-dock .titans-skill.beat-open.beat-open { opacity: 1; box-shadow: 0 0 0 3px #ffd650, 0 0 16px #ffd650; animation: td-skill-beat .13s ease-in-out infinite alternate; }
 .titans-skill-dock .titans-skill.beat-open.beat-open .skill-icon { filter: none; opacity: 1; }

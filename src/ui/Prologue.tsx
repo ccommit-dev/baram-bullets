@@ -1,0 +1,41 @@
+import { useState } from "react";
+import { assetUrl } from "../asset";
+import "./firstRun.css";
+
+/**
+ * 시작 이야기 (2026-12-18, 사용자: "초반에 징기즈칸처럼 몽골 초원에 양떼를 몰던 목동이 부모님이 적군 장수에게 잡혀가서
+ * 부모님을 구하는 시나리오 및 내용을 게임시작 맨앞에 놔주고") — 첫 화면 다음, 진행법(GameGuide) 앞에 네 장면.
+ * 그림은 나노바나나 3(Google Gemini 이미지 모델) 한 장(2×2)을 장면마다 잘랐다(public/ui/prologue/p1..p4.webp).
+ * 적장 카라부란은 이 게임에서 지은 이름이다. 지역 개척 연출(AreaUnlockBanner)의 한 줄 이야기가 이 뒤를 잇는다.
+ * 누르면 다음 장면, "건너뛰기"로 바로 끝. 한 번 본 뒤에는 설정 → 게임 가이드로 다시 본다.
+ */
+export const PROLOGUE_KEY = "dodgebullets:prologue-seen:v1";
+export function markPrologueSeen(): void { try { localStorage.setItem(PROLOGUE_KEY, "1"); } catch { /* 저장 불가 — 이번만 */ } }
+
+const SCENES: { img: string; title: string; text: string }[] = [
+  { img: "ui/prologue/p1.webp", title: "푸른 초원의 어린 목동", text: "부모님의 게르 곁에서 양 떼를 몰며 바람과 함께 자랐습니다." },
+  { img: "ui/prologue/p2.webp", title: "검은 폭풍의 밤", text: "적장 카라부란의 기병이 들이닥쳐 게르를 불태우고 부모님을 끌고 갔습니다." },
+  { img: "ui/prologue/p3.webp", title: "돌무지 앞의 맹세", text: "새벽, 목동은 오보(돌무지) 앞에서 아버지의 곡도를 들었습니다. 하늘이 희미한 빛으로 답했습니다." },
+  { img: "ui/prologue/p4.webp", title: "초원의 기사가 되어", text: "부모님은 먹구름 너머 카라부란의 진영에 있습니다. 다섯 땅을 지나 부모님을 구하세요." },
+];
+
+export function Prologue({ onDone }: { onDone: () => void }) {
+  const [i, setI] = useState(0);
+  const finish = () => { markPrologueSeen(); onDone(); };
+  const next = () => (i + 1 < SCENES.length ? setI(i + 1) : finish());
+  const s = SCENES[i];
+  return (
+    <div className="prologue" role="dialog" aria-modal="true" aria-label="시작 이야기" onClick={next}>
+      <button type="button" className="prologue-skip" onClick={(e) => { e.stopPropagation(); finish(); }}>건너뛰기</button>
+      <figure className="prologue-scene" key={i}>
+        <img src={assetUrl(s.img)} alt="" aria-hidden="true" />
+        <figcaption>
+          <b>{s.title}</b>
+          <p>{s.text}</p>
+        </figcaption>
+      </figure>
+      <div className="prologue-dots" aria-hidden="true">{SCENES.map((_, k) => <i key={k} className={k === i ? "on" : ""} />)}</div>
+      <button type="button" className="prologue-next" onClick={(e) => { e.stopPropagation(); next(); }}>{i + 1 < SCENES.length ? "다음" : "부모님을 구하러"}</button>
+    </div>
+  );
+}

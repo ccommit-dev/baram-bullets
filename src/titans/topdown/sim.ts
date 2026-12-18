@@ -71,7 +71,14 @@ export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
   /** 결과를 냈나(불덩이는 탄이 닿을 때) */
   done?: boolean; land?: number };
 /** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
-export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind };
+export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind };
+/** 들판 아이템(2026-12-18, 사용자: "던전 스테이지에 너무 단조로워 … 체력, 공속, 거대화하거나 변신 … 어려운 보스 이길수 있게") —
+ *  대장전 동안 ITEM_GAP 초마다 주인공 둘레에 떨어진다(일반 몬스터는 ITEM_DROP 확률). 걸어가 밟으면 줍는다 — 자동은 줍지 않으니 손으로 움직인 만큼 이득.
+ *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(변신 — 빨라지고 치명). 효과 수치는 TitansGame 이 건다 */
+export type ItemKind = "heal" | "haste" | "giant" | "wolf";
+export type Item = { id: number; kind: ItemKind; x: number; y: number; t0: number };
+export const ITEM_GAP = [8, 11] as const, ITEM_FIRST = 3, ITEM_LIFE = 10, ITEM_MAX = 2, ITEM_PICK = 38, ITEM_DROP = 0.03, ITEM_BUFF_SEC = 8;
+export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 변신" };
 /** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
 export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
@@ -92,7 +99,9 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
   /** 기본 공격 연계(2026-12-18, 사용자: "스킬외에 기본공격 및 연계공격 이 없어서 단조로움") — 1 · 2 · 3타, 마지막 타 시각 · 앞 간격 */
   comboN?: number; comboT?: number; comboGap?: number;
   /** 구르기(2026-12-18, 사용자: "대시 조금더 조작감을 위해") — 무적이 끝나는 시각 · 다시 쓸 수 있는 시각 */
-  iUntil?: number; rollReadyAt?: number; rollT?: number };
+  iUntil?: number; rollReadyAt?: number; rollT?: number;
+  /** 아이템 효과가 끝나는 시각(S.t) — 거대화는 크게 그리고 · 변신은 푸른 빛 · 빠르기 */
+  giantUntil?: number; wolfUntil?: number; hasteUntil?: number };
 /** 들판의 동료 — slot = 대열 자리 번호, tid = 둘러싼 몬스터, joinT = 합류한 시각(뒤늦게 출전한 동료만 달려와 빛난다) */
 export type AllyRole = "melee" | "ranged" | "tank" | "healer";
 export type Ally = Actor & { id: string; key: string; role: AllyRole; el: string; slot: number; joinT?: number; pathT?: number; face: "left" | "right" };
@@ -152,6 +161,8 @@ export type Sim = {
   /** 대장 예고 공격 — 지금 예고 · 다음 예고 시각 · 몇 번째 */
   bossAtk: BossAtk | null; bossNext: number; bossSeq: number;
   events: FieldEvent[];
+  /** 들판 아이템 · 다음 대장전 아이템 시각 */
+  items: Item[]; itemNext: number;
   rnd: () => number;
 };
 
@@ -171,7 +182,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [],
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, events: [], rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, events: [], items: [], itemNext: ITEM_FIRST, rnd,
   };
   snapCam(S);
   return S;
@@ -312,6 +323,7 @@ export function killTarget(S: Sim) {
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
+  if (!m.boss && S.items.length < ITEM_MAX && S.rnd() < ITEM_DROP) dropItem(S, m.x, m.y);
   // 쓰러짐 연기 — 나노바나나 3 띠(smoke-poof, 띠가 없으면 drawPx 가 옛 smoke 로 돌아간다, 2026-12-17 리뷰 "몬스터 피격/사망")
   addFx(S, { f: "smoke-poof", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
   burst(S, m.x, m.y - 16, "255,220,90", m.boss ? 22 : 6, m.boss ? 260 : 150);
@@ -891,6 +903,43 @@ function roamPoint(S: Sim): { x: number; y: number } {
 const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_DASH_RANGE = 340, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
+const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.34], ["haste", 0.24], ["giant", 0.21], ["wolf", 0.21]];
+export const WOLF_MOVE = 1.35, GIANT_SCALE = 1.45;
+function pickKind(S: Sim): ItemKind { let r = S.rnd(); for (const [k, w] of ITEM_KINDS) { if ((r -= w) <= 0) return k; } return "heal"; }
+/** 아이템 하나를 (x, y) 가까이 걸을 수 있는 땅에 떨군다 */
+export function dropItem(S: Sim, x: number, y: number, kind: ItemKind = pickKind(S)) {
+  const r = S.rect; let px = x, py = y;
+  for (let i = 0; i < 8; i += 1) {
+    const qx = clamp(x + (S.rnd() - 0.5) * 60 * i, r.x0 + 30, r.x1 - 30), qy = clamp(y + (S.rnd() - 0.5) * 60 * i, r.y0 + 60, r.y1 - 20);
+    if (heroFree(S, qx, qy)) { px = qx; py = qy; break; }
+  }
+  S.items.push({ id: S.nid++, kind, x: px, y: py, t0: S.t });
+  sparkle(S, px, py - 14, "255,240,170", 8, 40);
+}
+/** 대장전 아이템 — 주인공에서 110~200px, 대장 쪽은 피해 떨군다 · 밟으면 줍는다 · ITEM_LIFE 뒤 사라진다 */
+function stepItems(S: Sim) {
+  const t = S.t, H = S.hero, B = S.mons.find((m) => m.boss && m.dead === null);
+  if (!B) S.itemNext = t + ITEM_FIRST;
+  else if (t >= S.itemNext && S.items.length < ITEM_MAX) {
+    const away = Math.atan2(H.y - B.y, H.x - B.x), a = away + (S.rnd() - 0.5) * 2.2, d = 110 + S.rnd() * 90;
+    dropItem(S, H.x + Math.cos(a) * d, H.y + Math.sin(a) * d);
+    S.itemNext = t + ITEM_GAP[0] + S.rnd() * (ITEM_GAP[1] - ITEM_GAP[0]);
+  }
+  if (!S.items.length) return;
+  S.items = S.items.filter((it) => {
+    if (t - it.t0 > ITEM_LIFE) return false;
+    if (Math.hypot(H.x - it.x, H.y - it.y) > ITEM_PICK) return true;
+    const until = t + ITEM_BUFF_SEC;
+    if (it.kind === "giant") H.giantUntil = until; else if (it.kind === "wolf") H.wolfUntil = until; else if (it.kind === "haste") H.hasteUntil = until;
+    S.events.push({ kind: "pickup", item: it.kind });
+    heroText(S, ITEM_LABEL[it.kind]);
+    const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
+    sparkle(S, H.x, H.y - 30, rgb, 18, 80); S.rings.push({ x: H.x, y: H.y, t0: t, rgb, big: true });
+    juice(S, { punch: 0.08, flash: [rgb, 0.18] });
+    return false;
+  });
+}
+
 export function step(S: Sim, dtReal: number) {
   // 감쇠 — 준카소 엔진과 같은 곡선(흔들림 0.05^dt · 번쩍임 0.02^dt)
   S.shake *= Math.pow(0.05, dtReal); if (S.shake < 0.3) S.shake = 0;
@@ -908,7 +957,7 @@ export function step(S: Sim, dtReal: number) {
   if (S.walk) { if (t < (S.farT ?? -9)) S.walk.far = true; flowFrom(S.walk, H.x, H.y, t); }
   let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
-  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
+  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
     const m = target(S), BA = S.bossAtk;
     // 자동 — 돌진 띠만 AUTO_EVADE_DELAY 뒤 옆으로 걸어 비킨다. 내려찍기 · 불덩이는 손으로(걷기 · 구르기) 피해야 한다
@@ -956,6 +1005,7 @@ export function step(S: Sim, dtReal: number) {
   const want = Math.hypot(vx, vy) * dt, got = Math.hypot(H.x - hx0, H.y - hy0), pinned = want > 0.5 && got < want * 0.25;
   S.stuck = pinned ? S.stuck + dt : 0;
   if (pinned) { vx = 0; vy = 0; }
+  stepItems(S);
   const spd = Math.hypot(vx, vy);
   H.moving = spd > 8;
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다

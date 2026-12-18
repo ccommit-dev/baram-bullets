@@ -66,6 +66,7 @@ import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
 import { TitleScreen } from "./ui/TitleScreen";
 import { HomeCoach } from "./ui/HomeCoach";
+import { Prologue } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
@@ -527,6 +528,8 @@ function App() {
   const [titleOpen, setTitleOpen] = useState<undefined | null | "new" | "again">(undefined);
   /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
   const [coachOpen, setCoachOpen] = useState(false);
+  /** 시작 이야기(ui/Prologue, 2026-12-18) — 첫 화면 다음 · 진행법 앞. 설정 → 게임 가이드도 이야기부터 */
+  const [prologueOpen, setPrologueOpen] = useState(false);
   const guideCheckedRef = useRef(false);
   const [attendanceDone, setAttendanceDone] = useState(false);
   // 설정 메뉴로 연 출석 — 테스트 모드에선 신규(step<4)도 메뉴로 열 수 있다. 부팅 자동 열림은 그대로 step 4 부터 (2026-10-16)
@@ -2059,7 +2062,7 @@ function App() {
                 <button type="button" role="menuitem" className="settings-orientation" onClick={cycleOrientation} aria-label={`화면 방향 ${ORIENTATION_LABEL[orientationPref]}`}>
                   <span>화면 방향</span><b className="set-value">{ORIENTATION_LABEL[orientationPref]}</b><small>자동 → 가로 → 세로</small>
                 </button>
-                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setGuideOpen(true); }}>
+                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setPrologueOpen(true); }}>
                   <span>게임 가이드</span><b>진행법</b><small>처음이라면 여기부터</small>
                 </button>
                 {/* 온보딩(§8) — 이벤트류는 마지막 단계(4)에서 열린다 */}
@@ -2869,7 +2872,8 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setGuideOpen(true); }} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setPrologueOpen(true); }} />}
+      {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
