@@ -36,6 +36,16 @@ export const SHOOT_MS = 300;
 /** Source sheet faces left; multiply logical facing by this when drawing. */
 // 대기 시트가 오른쪽을 보는 원화로 교체됐다(2026-09-08) — 예전 정면/왼쪽 시트는 -1 이었다
 const EXPEDITION_NATIVE_FACING = 1;
+/** 활 위로 쏘기(성문 방어 · 도트 팩) — 칸 비율로 허리 줄 · 어깨 축(가로 · 세로), 가장 많이 드는 각도(라디안), 허리 아래에서 다리만 남길 앞 경계(활 아래 끝은 위 몸과 같이 든다) */
+const BOW_WAIST = 0.8, BOW_PIVOT: [number, number] = [0.36, 0.7], BOW_LIFT_MAX = 0.95, BOW_LEGS_X = 0.62;
+/** 바라보는 쪽 수평에서 조준(aim, 화면 각도)까지 위로 든 만큼 — 몸 변환(좌우 뒤집힘) 안에서 돌릴 각도. 아래 · 등 뒤로는 들지 않는다 */
+function bowLift(aim: number, facing: number): number {
+  let d = aim - (facing > 0 ? 0 : Math.PI);
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d <= -Math.PI) d += Math.PI * 2;
+  const up = Math.max(0, Math.min(BOW_LIFT_MAX, -d * facing));
+  return -up * EXPEDITION_NATIVE_FACING;   // 뒤집힌 몸 안에서는 화면 돌림이 거꾸로라, 위로 드는 쪽은 facing 과 상관없이 같은 부호
+}
 const expeditionHero: Partial<Record<"idle" | "walk", HTMLImageElement>> = {};
 /** 지금 받아 둔 대기 · 걷기 시트의 무기 꼬리 — 스킨 팩이 직업마다 다른 시트를 주면 무기를 바꿀 때 새로 받는다(skin/skinPack) */
 let expeditionKind = "";
@@ -311,7 +321,24 @@ export function drawStickman(
     const handA = p.anim !== "dead" && world.rangedWeapon !== "none" ? handAnchors[Math.min(frame, handAnchors.length - 1)]?.hand : undefined;
     const held = handA && !skinHidesHeroWeapon() ? () => drawHeldWeapon(ctx, world, handA, drawHeight * heroFrameAspect("idle"), drawHeight, attackSheet ? frame / Math.max(1, frameCount) : -1) : null;
     if (held && handA?.behind) held();   // 먼 손이 머리 뒤인 칸 — 몸 뒤에
-    ctx.drawImage(
+    // 활은 위로 쏜다(2026-12-18, 사용자: "성문 방어 활 위로 쏘게") — 도트 팩 활 공격 시트는 활이 몸에 그려진 옆모습(수평)이라,
+    //   쏘는 동안 허리 위만 어깨를 축으로 조준 쪽(world.aimAngle)으로 들어 올린다. 허리 아래는 그대로 바닥을 딛는다. 성문 방어(이 그림)에서만
+    const lift = attackSheet && world.rangedWeapon === "bow" && skinHidesHeroWeapon() && p.anim !== "dead" && p.anim !== "hit" ? bowLift(world.aimAngle, p.facing) : 0;
+    if (lift) {
+      const sx = frame * frameWidth, fw = frameWidth, nh = hero.naturalHeight, cut = BOW_WAIST * nh;
+      // 허리 아래 — 다리만(앞쪽의 활 아래 끝은 빼고 위 몸과 같이 든다)
+      ctx.save(); ctx.beginPath(); ctx.rect(-drawWidth / 2, -drawHeight * (1 - BOW_WAIST), drawWidth * BOW_LEGS_X, drawHeight * (1 - BOW_WAIST) + 2); ctx.clip();
+      ctx.drawImage(hero, sx, cut, fw, nh - cut, -drawWidth / 2, -drawHeight + BOW_WAIST * drawHeight, drawWidth, drawHeight * (1 - BOW_WAIST));
+      ctx.restore();
+      // 허리 위 — 어깨 축으로 들어 올린다(뒤집힌 몸 변환 안이라 돌림 부호도 facing 을 따른다)
+      const px = BOW_PIVOT[0] * drawWidth - drawWidth / 2, py = -drawHeight + BOW_PIVOT[1] * drawHeight;
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(lift); ctx.translate(-px, -py);
+      ctx.drawImage(hero, sx, 0, fw, cut + 1, -drawWidth / 2, -drawHeight, drawWidth, BOW_WAIST * drawHeight + drawHeight / nh);
+      // 활 아래 끝(허리 아래 앞쪽)
+      ctx.drawImage(hero, sx + fw * BOW_LEGS_X, cut, fw * (1 - BOW_LEGS_X), nh - cut, -drawWidth / 2 + drawWidth * BOW_LEGS_X, -drawHeight + BOW_WAIST * drawHeight, drawWidth * (1 - BOW_LEGS_X), drawHeight * (1 - BOW_WAIST));
+      ctx.restore();
+    } else ctx.drawImage(
       hero,
       frame * frameWidth,
       0,

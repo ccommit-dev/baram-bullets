@@ -1,5 +1,5 @@
 import { GEAR_ENHANCE_MAX, normalizeGearLevels } from "../equipment/parts";
-import { normalizeWeaponKind, type WeaponKind } from "../titans/weapons";
+import { characterWeapon, normalizeWeaponKind, type WeaponKind } from "../titans/weapons";
 import { emptyBeatCosmetics, normalizeBeatCosmetics } from "../beat/shop";
 import { legacySeenMonsters } from "../titans/bestiary";
 import type { BeatCosmetics } from "../beat/types";
@@ -661,7 +661,8 @@ export function normalizeCharacterProgress(
       const legacyBow = Math.min(WEAPON_FORGE_MAX, integer(raw.expeditionBasic, 0, SKILL_MAX_LEVEL) * 2);
       return { bow: Math.max(legacyBow, integer(r.bow, 0, WEAPON_FORGE_MAX)), staff: integer(r.staff, 0, WEAPON_FORGE_MAX), spear: integer(r.spear, 0, WEAPON_FORGE_MAX) };
     })(),
-    equippedWeaponKind: migratedWeaponKind(raw),
+    // 캐릭터마다 고정 무기가 있으면 그 무기 — 기본 주인공만 고른 무기를 쓴다 (2026-12-18)
+    equippedWeaponKind: characterWeapon(typeof raw.activeCharacter === "string" ? raw.activeCharacter : undefined) ?? migratedWeaponKind(raw),
     expeditionLoadout: normalizeLoadout(raw.expeditionLoadout, expeditionSkills),
     dodgeStageSchema: 2,
     towerOpen: raw.towerOpen === true || (raw.dodgeStageSchema ?? 0) < 2 && (integer(raw.dodgeBestStage, 1, 9999) >= 4 || integer(raw.towerBestFloor, 0, 99999) > 0),

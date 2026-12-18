@@ -7,7 +7,7 @@ import { CurrencyIcon } from "./CurrencyIcon";
  * 그림이 없는 새 상품은 예전처럼 보석 · 금화.
  */
 const SHOP_ART = new Set([
-  "gems-80", "gems-450", "gems-1200", "daily-deal", "weekend-pack", "adventurer-starter", "remove-ads", "patron-30d",
+  "gems-80", "gems-450", "gems-1200", "daily-deal", "weekend-pack", "adventurer-starter", "adventurer-mid", "adventurer-advanced", "remove-ads", "patron-30d",
   "pack-wall", "pack-rebirth", "dodge-x3", "gate-fund", "char-obsidian", "char-dawn", "char-ember", "char-frost",
 ]);
 

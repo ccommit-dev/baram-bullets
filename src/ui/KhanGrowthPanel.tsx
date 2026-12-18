@@ -24,6 +24,10 @@ import { WEAPON_LABEL } from "../titans/weapons";
 import { formatGold } from "../titans/model";
 import { DungeonHubPanel } from "./DungeonHubPanel";
 import { mongolIconUrl } from "../pixel/spriteManifest";
+import { assetUrl } from "../asset";
+
+/** 깃털 글자(🪶) 대신 도트 깃털 — ui/pixelIcons.css (2026-12-18) */
+const Feather = () => <i className="khan-feather" aria-label="깃털" />;
 
 const STAT_ICON_REL: Record<KhanStatId, string> = {
   atk: "weapons/sword.png",
@@ -48,6 +52,8 @@ export type KhanGrowthPanelProps = {
   onAwaken: () => void;
   onChallengeDungeon?: (id: DungeonId) => void;
   onSweepDungeon?: (id: DungeonId) => void;
+  /** 오른쪽 위 닫기(2026-12-18 사용자: "우측 상단 x 버튼 추가") */
+  onClose?: () => void;
 };
 
 const BUY_MODES: Array<{ mode: KhanBuyMode; label: string }> = [
@@ -69,6 +75,7 @@ export function KhanGrowthPanel({
   onAwaken,
   onChallengeDungeon = () => {},
   onSweepDungeon = () => {},
+  onClose,
 }: KhanGrowthPanelProps) {
   const [sub, setSub] = useState<SubTab>("stats");
   const [buyMode, setBuyMode] = useState<KhanBuyMode>(1);
@@ -105,6 +112,7 @@ export function KhanGrowthPanel({
 
   return (
     <div className="khan-growth-panel">
+      {onClose && <button type="button" className="khan-close" aria-label="닫기" onClick={onClose}>×</button>}
       <div className="khan-subtabs four" role="tablist">
         <button type="button" className={sub === "stats" ? "on" : ""} onClick={() => setSub("stats")}>
           스탯 강화
@@ -123,7 +131,7 @@ export function KhanGrowthPanel({
       {sub === "stats" && (
         <>
           <div className="khan-mult-bar">
-            <span>꾹 누르면 연속 강화 · 🪶 깃털 {growth.feathers}</span>
+            <span>꾹 누르면 연속 강화 · <Feather /> 깃털 {growth.feathers}</span>
             <div className="khan-mult-btns">
               {BUY_MODES.map((m) => (
                 <button
@@ -199,6 +207,7 @@ export function KhanGrowthPanel({
               const maxed = lv >= t.maxLevel;
               return (
                 <div key={t.id} className={`khan-trait-card branch-${t.branch}`}>
+                  <img className="khan-trait-icon" src={assetUrl(`ui/khan/trait-${t.id}.png`)} alt="" aria-hidden="true" />
                   <div className="khan-stat-info">
                     <strong>[{t.branchLabel}] {t.name} ({lv}/{t.maxLevel})</strong>
                     <small>{t.desc}</small>
@@ -222,7 +231,7 @@ export function KhanGrowthPanel({
       {sub === "awaken" && (
         <div className="khan-awake-card">
           <div className="khan-stat-info">
-            <strong>현재 계급: {curAw.name} · 보유 🪶 {growth.feathers}</strong>
+            <strong>현재 계급: {curAw.name} · 보유 <Feather /> {growth.feathers}</strong>
             <small>외형: {curAw.wingLabel} · 공격력 +{Math.round(curAw.atkBonus * 100)}% · 골드 +{Math.round(curAw.goldBonus * 100)}%</small>
           </div>
 
@@ -232,9 +241,10 @@ export function KhanGrowthPanel({
                 key={tier.tier}
                 className={`khan-awake-tier ${tier.tier <= growth.awakening ? "unlocked" : ""} ${tier.tier === growth.awakening ? "current" : ""}`}
               >
+                <img className="khan-awake-icon" src={assetUrl(`ui/khan/awake-${tier.tier}.png`)} alt="" aria-hidden="true" />
                 <strong>Lv.{tier.tier} {tier.name}</strong>
                 <div>{tier.wingLabel}</div>
-                <small>STAGE {tier.reqStage}+ · 🪶 {tier.featherCost} · 공+{Math.round(tier.atkBonus * 100)}%</small>
+                <small>STAGE {tier.reqStage}+ · <Feather /> {tier.featherCost} · 공+{Math.round(tier.atkBonus * 100)}%</small>
               </div>
             ))}
           </div>
@@ -253,7 +263,7 @@ export function KhanGrowthPanel({
                   ? `STAGE ${nextAw.reqStage} 도달 필요 (현재 ${bestStage})`
                   : growth.feathers < nextAw.featherCost
                     ? `각성 깃털 부족 (${growth.feathers}/${nextAw.featherCost} — 칸의 시련/5단위 보스 수급)`
-                    : `${formatGold(nextAw.goldCost)}G + 🪶 ${nextAw.featherCost}`}
+                    : <>{formatGold(nextAw.goldCost)}G + <Feather /> {nextAw.featherCost}</>}
               </span>
             </button>
           ) : (

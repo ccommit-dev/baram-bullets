@@ -1,6 +1,7 @@
 import { partEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { GEAR_ENHANCE_MAX, GEAR_PARTS, GEAR_PART_DEF, emptyGearLevels, gearEnhanceCost, gearTierOfEnhance, type GearLevels, type GearPart } from "./equipment/parts";
 import { WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_GRADE_LEVELS, weaponBadgePath, weaponGradeBadge, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { CHARACTER_LABEL } from "./titans/anim";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { assetUrl } from "./asset";
 import type { SafeInsets } from "./game/toss";
@@ -173,6 +174,8 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
     if (k === equippedKind) return;
     const next = await updateCharacterProgress(userHash, (c) => ({ ...c, equippedWeaponKind: k }));
     setEquippedKind(next.equippedWeaponKind);
+    // 캐릭터 고정 무기(titans/weapons CHARACTER_WEAPON)면 저장이 그 무기로 되돌린다 — 바뀌지 않은 까닭을 말한다
+    if (next.equippedWeaponKind !== k) { flashToast(`이 캐릭터는 ${WEAPON_LABEL[next.equippedWeaponKind]}만 씁니다 — 다른 무기는 ${CHARACTER_LABEL.default}로`); return; }
     if (k !== "sword") setSelWeapon(k);
     flashToast(`${WEAPON_LABEL[k]} 장착 — ${NAMES.hunt} · ${NAMES.dodge} 공용 · ${weaponStatText(k)}`);
   };
