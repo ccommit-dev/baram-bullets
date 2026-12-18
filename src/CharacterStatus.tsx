@@ -178,7 +178,7 @@ export function CharacterStatus({
   const toggleAutoRebirth = async () => {
     const next = await updateCharacterProgress(userHash, (current) => ({ ...current, autoRebirth: !current.autoRebirth }));
     onProgressChange(next);
-    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐: 대장 ${WALL_BOSS_LOSSES}연패 지역이 ${wall.need}곳이 되면 바로 환생합니다` : "자동 환생 꺼짐");
+    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐: 대장 ${WALL_BOSS_LOSSES}연패 지역 ${wall.need}곳이면 바로 환생해 1층부터 다시 오릅니다` : "자동 환생 꺼짐");
   };
 
   const chooseEvolution = async (path: Exclude<EvolutionPath, "novice">) => {
@@ -553,7 +553,7 @@ export function CharacterStatus({
           </button>
           {/* 자동 환생 (2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다") */}
           <button type="button" className={`auto-rebirth-toggle ${progress.autoRebirth ? "on" : ""}`} role="switch" aria-checked={progress.autoRebirth} onClick={() => void toggleAutoRebirth()}>
-            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역이 {wall.need}곳이 되면 바로 환생</small></span>
+            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳이면 바로 환생해 1층부터</small></span>
           </button>
         </div>
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
