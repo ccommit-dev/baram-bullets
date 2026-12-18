@@ -3,7 +3,7 @@
  * 위에서 보는 사냥터(세로 · PC 기둥)에서만 성장 탭 줄(.titans-growth-tabs)을 오른쪽 세로 아이콘 줄로 그린다. 단추 · 잠금 · 빨간 점 · 서랍 여닫기는 TitansGame 그대로다.
  * 서랍(.hub-inline > .titans-shop)은 아이콘 줄 바로 아래부터 하단 메뉴 위까지 — 탭 줄 자리를 비우고 아이콘과 겹치지 않게.
  * 하단 메뉴는 장비 · 스킬 · 캐릭터 · 유물 네 칸(2026-12-17, 사용자: "하단 네비에는 장비/스킬/캐릭터/유물만 남기고 · 모험을 우측 상단 아이콘으로").
- *   아이콘 줄은 모험 · 퀘스트 · 상점 · 설정(우편함은 받을 것이 있을 때 맨 위). 동료 · 칸 성장은 콘텐츠 제외(progression/contentCut)라 없다.
+ *   아이콘 줄은 모험 · 퀘스트 · 펫 · 상점 · 설정(우편함은 받을 것이 있을 때 맨 위, 펫은 2026-12-18 캐릭터 시트에서 빠져 나왔다). 동료 · 칸 성장은 콘텐츠 제외(progression/contentCut)라 없다.
  *   설정은 메뉴 스타일(App.css · switches.css · focus2.css)이 하단 메뉴 안을 전제로 짜여 있어 DOM 은 하단 메뉴에 두고 자리만 아이콘 줄 맨 아래로 옮긴다.
  * 옆 보기 · 가로(태블릿) 화면은 예전 탭 줄 그대로다.
  * 그림: 칸 성장 = 하단 메뉴 아이콘 묶음(투구), 나머지 여섯(우편 · 퀘스트 · 장비 · 스킬 · 유물 · 상점) = rail-icons/*.png.
@@ -18,7 +18,7 @@
     --rail-top: calc(var(--td-head-h, 40px) + env(safe-area-inset-top, 0px) + 100px);
     --rail-btn: clamp(38px, 5.4vh, 52px);
     --rail-gap: 5px;
-    --rail-n: 4;   /* 모험 · 퀘스트 · 상점 · 설정 (칸 성장을 되살리면 5) */
+    --rail-n: 5;   /* 모험 · 퀘스트 · 펫 · 상점 · 설정 (칸 성장을 되살리면 6) */
     --rail-start: var(--rail-top);
     --rail-bottom: calc(var(--rail-start) + var(--rail-n) * var(--rail-btn) + (var(--rail-n) - 1) * var(--rail-gap));
   }

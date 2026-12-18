@@ -100,7 +100,7 @@ export function petFeedCost(level: number): number | null {
   if (level >= PET_MAX_LEVEL) return null;
   return level * 20;
 }
-/** 간식 한 번 — 강화석을 내고 1레벨. 미부화 · 최대 · 강화석 모자람이면 그대로 돌려준다(도감 · 캐릭터 탭이 같이 쓴다) */
+/** 간식 한 번 — 강화석을 내고 1레벨. 미부화 · 최대 · 강화석 모자람이면 그대로 돌려준다(도감 · 펫 시트가 같이 쓴다) */
 export function feedPet<T extends { pets: Record<PetId, number>; enhancementMaterials: number }>(c: T, id: PetId): T {
   const cur = c.pets[id] ?? 0, need = petFeedCost(cur);
   if (cur <= 0 || need === null || c.enhancementMaterials < need) return c;

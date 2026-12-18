@@ -1245,7 +1245,7 @@ function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[]) {
   g.fillStyle = "#ffd34d"; g.fillRect(Math.round((S.hero.x - R.x0) * sx) - 2, Math.round((S.hero.y - R.y0) * sy) - 2, 4, 4);
 }
 
-/** 사냥터 펫과 같은 그림(그 몬스터의 공격 띠 3칸 — 선 자세) — 캐릭터 탭 동행 펫 칸(2026-12-18). 시트 목록을 받기 전엔 빈 칸 */
+/** 사냥터 펫과 같은 그림(그 몬스터의 공격 띠 3칸 — 선 자세) — 펫 시트 · 아이콘 줄 펫 단추(2026-12-18). 시트 목록을 받기 전엔 빈 칸 */
 export function PetFieldPortrait({ art }: { art: string }) {
   const [e, setE] = useState<TdEntry | null>(null);
   useEffect(() => { let on = true; void loadTopdownIndex().then((ix) => { if (on) setE(ix?.monsters[art] ?? null); }); return () => { on = false; }; }, [art]);
