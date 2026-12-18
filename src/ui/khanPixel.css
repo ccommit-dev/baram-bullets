@@ -69,3 +69,14 @@ html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-s
 html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-slot img { width: 38px !important; height: 38px !important; }
 html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-mount-row .equip-slot { width: 56px !important; }
 html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-bag .equip-item { max-height: 58px; }
+
+/* 작은 폰(높이 820 아래) — 장비 · 스킬 · 칸 성장 서랍이 스크롤 없이 한 화면에 들게 판을 통째로 줄인다(2026-12-18 사용자: "스크롤하지 않고 모두다 보이게").
+   글자 · 칸 비율은 그대로 두고 zoom 으로 줄인다 — 360x780 은 40px, 360x640 은 180px 넘쳤다 */
+@media (orientation: portrait) and (max-height: 820px) {
+  html body #root .titans-layer.page-sword:has(> .view-top) .hub-inline > .titans-shop > * { zoom: 0.92; }
+  html body #root .titans-layer.page-khan:has(> .view-top) .khan-growth-panel { zoom: 0.92; }
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  html body #root .titans-layer.page-sword:has(> .view-top) .hub-inline > .titans-shop > * { zoom: 0.71; }
+  html body #root .titans-layer.page-khan:has(> .view-top) .khan-growth-panel { zoom: 0.78; }
+}

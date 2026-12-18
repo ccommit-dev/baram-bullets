@@ -34,6 +34,13 @@
 /* 2판 (2026-12-11, 사용자: "맵 크기 10배 · 동료 제거") — 동료 컷인은 숨긴다(동료는 2026-12-15 부터 다시 맵에 선다). 작은 지도는 위 HUD 띠 오른쪽 아래 */
 .titans-field.view-top .ally-cutin { visibility: hidden !important; }
 .td-mini { position: absolute; right: 10px; top: 80px; z-index: 7; width: 60px; height: 70px; border-radius: 8px; border: 1.5px solid rgba(255, 255, 255, .35); image-rendering: pixelated; pointer-events: none; }
+/* 구르기 단추(2026-12-18) — 오른쪽 아래(스킬 칸 위). 남은 대기는 둘레 그늘(--cd 1 → 0) */
+.td-roll { --cd: 0; position: absolute; right: 12px; bottom: 132px; z-index: 8; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 2px solid #ffe08a; color: #fff6d8; font-weight: 900; display: grid; place-items: center; align-content: center; gap: 0; touch-action: none; cursor: pointer;
+  background: conic-gradient(rgba(10, 6, 20, .78) calc(var(--cd) * 360deg), transparent 0) , radial-gradient(circle at 50% 40%, #3f6fd6, #1d2f6e); box-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.td-roll span { font-size: 22px; line-height: 1; }
+.td-roll small { font-size: 10px; line-height: 1.1; }
+.td-roll[data-ready="0"] { border-color: rgba(255, 255, 255, .35); color: rgba(255, 246, 216, .6); }
+.td-roll:active { transform: scale(.94); }
 
 /* 열린 시트 · 성장 서랍 위를 전장 동전 입자가 가리지 않게 한다 */
 body:has(.hub-sheet, .titans-layer.growth-open) .coin-fly-layer { display: none !important; }
@@ -389,3 +396,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
 .td-hero-anchor .hero-marker { transition: opacity .15s; }
 .td-hero-anchor[data-near="1"] .hero-marker { opacity: 0; }
 .titans-field.view-top .hunt-stamp { top: 29%; }
+/* 위 빨간 막대 이름표(2026-12-18) — 무엇의 체력인지 숫자 앞에 */
+.titans-hp .titans-hp-label { margin-right: 6px; padding: 0 5px; border-radius: 4px; background: rgba(20, 8, 6, .55); color: #ffd9c8; font-size: 10px; font-weight: 900; letter-spacing: 0; vertical-align: 1px; }
+/* 금화 칸 아래 +N(2026-12-18) — 무엇이 늘었는지 '골드' 를 앞에 */
+.gold-delta small { font-size: 10px; font-weight: 800; opacity: .85; }

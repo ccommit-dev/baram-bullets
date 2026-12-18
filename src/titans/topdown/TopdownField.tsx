@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, heroAttack, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type Dir, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, rollLeft, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -72,6 +72,16 @@ export type TopdownHandle = {
   focusMul(): number;
   /** 초원 질주 중 주인공 공격 간격 나눗수(평소 1) */
   rushMul(): number;
+  /** 방금 한 방의 연계 배율(1타 · 2타 · 3타 — sim COMBO_MUL, 한 바퀴 평균 1) */
+  comboMul(): number;
+  /** 구르기(짧은 무적) — 굴렀으면 true */
+  roll(dir?: { x: number; y: number } | null): boolean;
+  /** 구르는 중(무적)인가 */
+  dodging(): boolean;
+  /** 피했다 — 글자 · 반짝임 */
+  evade(): void;
+  /** 대장(boss) · 일반 몬스터의 공격이 닿는 거리인가 */
+  inReach(boss: boolean): boolean;
 };
 
 type AllyIn = { id: string; key: string; role: AllyRole; el: string };
@@ -108,6 +118,10 @@ type Props = {
   targetInfo?: ReactNode;
   /** 끌지 않고 몬스터를 누르면(그 몬스터를 노리게 된 뒤) — 탭 한 방(TitansGame tapMonster) */
   onTapMonster?: () => void;
+  /** 주인공 체력 0~1(원정대 체력 — 대장전에서만 줄어든다) — 머리 위 막대 */
+  heroHp?: number;
+  /** 대장 예고 공격 — 예고 · 맞음 · 피함(TitansGame 이 원정대 체력을 깎는다) */
+  onField?: (e: FieldEvent) => void;
 };
 
 const OL = "#33190c";
@@ -198,6 +212,59 @@ function dotsFor(e: TdEntry, boss: boolean): number {
   return e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)));
 }
 
+/** 칸 둘레 여백(원본 px) — 칸 밖으로 넘친 칼끝 · 활시위를 담는다 */
+const SHEET_PAD = 72;
+const padCache = new WeakMap<HTMLImageElement, { c: HTMLCanvasElement; cw: number; ch: number; P: number } | null>();
+/** 칸을 넘어 그려진 시트를 칸마다 여백을 둔 시트로 한 번 다시 굽는다(2026-12-18, 사용자: "애니메이션 아직도 짤림").
+ *  원인: 검 시트(malgai-combat-v2) 공격 줄 셋째 칸(치는 칸)의 칼 궤적 끝 614점이 옆 칸(넷째)에 그려져 있어,
+ *  칸대로 잘라 그리면 치는 칸에선 칼끝이 잘리고 넷째 칸에 조각이 남았다. 여러 칸에 걸친 덩어리는 점이 가장 많은 칸의 것으로 옮긴다 */
+function paddedSheet(im: HTMLImageElement, cols: number, rows: number) {
+  if (!im.complete || !im.naturalWidth) return null;
+  if (padCache.has(im)) return padCache.get(im) ?? null;
+  let out: { c: HTMLCanvasElement; cw: number; ch: number; P: number } | null = null;
+  try {
+    const W = im.naturalWidth, H = im.naturalHeight, cw = Math.floor(W / cols), ch = Math.floor(H / rows), P = SHEET_PAD;
+    const src = document.createElement("canvas"); src.width = W; src.height = H;
+    const sg = src.getContext("2d", { willReadFrequently: true })!; sg.drawImage(im, 0, 0);
+    const d = sg.getImageData(0, 0, W, H).data;
+    const cellOf = (p: number) => Math.min(rows - 1, Math.floor(Math.floor(p / W) / ch)) * cols + Math.min(cols - 1, Math.floor((p % W) / cw));
+    // 칸 경계에 닿은 덩어리만 따라간다(경계 밖 덩어리는 제 칸 그대로)
+    const owner = new Int32Array(W * H).fill(-1), seen = new Uint8Array(W * H), stack: number[] = [];
+    const flood = (start: number) => {
+      const pts: number[] = [], count = new Map<number, number>();
+      stack.push(start); seen[start] = 1;
+      while (stack.length) {
+        const p = stack.pop()!, x = p % W, y = (p - x) / W; pts.push(p);
+        const k = cellOf(p); count.set(k, (count.get(k) ?? 0) + 1);
+        for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const q = ny * W + nx; if (!seen[q] && d[q * 4 + 3] > 20) { seen[q] = 1; stack.push(q); }
+        }
+      }
+      if (count.size < 2) return;
+      let best = -1, bn = -1; for (const [k, n] of count) if (n > bn) { bn = n; best = k; }
+      for (const p of pts) owner[p] = best;
+    };
+    for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+      for (let x = c * cw; x < (c + 1) * cw; x += 1) for (const y of [r * ch, (r + 1) * ch - 1]) { const p = y * W + x; if (!seen[p] && d[p * 4 + 3] > 20) flood(p); }
+      for (let y = r * ch; y < (r + 1) * ch; y += 1) for (const x of [c * cw, (c + 1) * cw - 1]) { const p = y * W + x; if (!seen[p] && d[p * 4 + 3] > 20) flood(p); }
+    }
+    const PW = cw + P * 2, PH = ch + P * 2, c = document.createElement("canvas"); c.width = PW * cols; c.height = PH * rows;
+    const g = c.getContext("2d")!, img = g.createImageData(c.width, c.height), o = img.data;
+    for (let p = 0; p < W * H; p += 1) {
+      if (d[p * 4 + 3] === 0) continue;
+      const k = owner[p] >= 0 ? owner[p] : cellOf(p), kc = k % cols, kr = (k - kc) / cols, x = p % W, y = (p - x) / W;
+      const lx = x - kc * cw + P, ly = y - kr * ch + P; if (lx < 0 || ly < 0 || lx >= PW || ly >= PH) continue;
+      const q = ((kr * PH + ly) * c.width + kc * PW + lx) * 4;
+      o[q] = d[p * 4]; o[q + 1] = d[p * 4 + 1]; o[q + 2] = d[p * 4 + 2]; o[q + 3] = d[p * 4 + 3];
+    }
+    g.putImageData(img, 0, 0);
+    out = { c, cw, ch, P };
+  } catch { out = null; }
+  padCache.set(im, out);
+  return out;
+}
+
 type Src = HTMLImageElement | HTMLCanvasElement;
 function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: number }, col: number, row: number, x: number, y: number, D: number, flip: boolean) {
   const w = e.cw * D, h = e.ch * D, dx = Math.round(x - w / 2), dy = Math.round(e.foot ? y - e.foot * D : y - h + D * 2);   // 3판 시트는 발 줄(foot)이 적혀 있다
@@ -206,6 +273,29 @@ function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: nu
 }
 
 /** 스킬 조작 미리보기 — 맵 좌표(카메라 변환 안). 시각은 실제 시계(S.wall) */
+/** 대장 예고 판(2026-12-18) — 땅에 붉은 원(내려찍기 · 불덩이) · 띠(돌진). 안쪽이 예고 시간만큼 차오르고, 다 차면 친다 */
+function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
+  if (A.done && A.kind !== "shot") return;
+  const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 18 * k));
+  g.save();
+  g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.16 + 0.1 * blink})`;
+  if (A.kind === "charge") {
+    const lx = A.x - A.fx, ly = A.y - A.fy, len = Math.hypot(lx, ly) || 1, an = Math.atan2(ly, lx), hw = A.r;
+    g.translate(A.fx, A.fy); g.rotate(an);
+    g.beginPath(); g.rect(0, -hw, len, hw * 2); g.fill(); g.stroke();
+    g.fillStyle = `rgba(255,70,30,${0.35 + 0.2 * blink})`; g.fillRect(0, -hw, len * k, hw * 2);
+    // 가는 쪽 화살촉
+    g.fillStyle = "rgba(255,230,200,.85)";
+    for (let q = 1; q <= 3; q += 1) { const x = (len * q) / 4; g.beginPath(); g.moveTo(x + 10, 0); g.lineTo(x - 6, -10); g.lineTo(x - 6, 10); g.closePath(); g.fill(); }
+  } else {
+    const rx = A.r, ry = A.r * 0.55;
+    g.beginPath(); g.ellipse(A.x, A.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    if (!A.done) { g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(A.x, A.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = "rgba(255,230,200,.8)"; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(A.x - rx * 0.3, A.y); g.lineTo(A.x + rx * 0.3, A.y); g.moveTo(A.x, A.y - ry * 0.3); g.lineTo(A.x, A.y + ry * 0.3); g.stroke();
+  }
+  g.restore();
+}
 function drawCtl(g: CanvasRenderingContext2D, S: Sim, warn: string) {
   const H = S.hero, c = S.ctl, now = S.wall;
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -495,6 +585,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
   drawCtl(g, S, P.warn);
+  if (S.bossAtk) drawBossTele(g, S.bossAtk, t);
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
@@ -537,7 +628,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
     m.rad = (e.cw * D) * 0.36; m.top = e.ch * D;
     ents.push({
-      y: m.y,
+      // 앞뒤 순서는 눈에 보이는 발끝으로(2026-12-18, 사용자: "몬스터 z방향이 계속 반대") — drawCell 이 발을 m.y 보다 2D 아래에 그린다
+      y: m.y + 2 * D,
       shadow: () => pixShadow(g, m.x, m.y, (e.cw * D) / 54),
       draw: () => {
         if (!im) return;
@@ -576,6 +668,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         // 들어오기(2026-12-15 리포트: 스폰 연출이 없어 이미 서 있었다) — 0.3초(대장 0.6) 동안 위에서 떨어지듯 내려오며 짙어지고 닿을 때 살짝 눌린다
         const bk = m.born != null ? (t - m.born) / (m.boss ? 0.6 : 0.3) : 1;
         if (bk < 0) return;
+        // 대장 도약(내려찍기) — 포물선으로 떠서 원에 내려앉는다 · 돌진은 숙인 채 미끄러진다
+        if (m.leap) { const lk = Math.min(1, (t - m.leap.t0) / m.leap.dur); if (m.leap.h) { oy -= Math.sin(Math.PI * lk) * m.leap.h; sy += 0.08 * Math.sin(Math.PI * lk); sx -= 0.06 * Math.sin(Math.PI * lk); } else { sx += 0.1; sy -= 0.08; af = 2; } }
+        // 예고 중 — 힘을 모아 웅크리고(공격 0칸) 붉게 달아오른다
+        const tele = m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done ? Math.min(1, (t - S.bossAtk.t0) / (S.bossAtk.at - S.bossAtk.t0)) : -1;
+        if (tele >= 0) { af = 0; sx += 0.1 * tele; sy -= 0.1 * tele; ox += Math.sin(t * 50) * 1.5 * tele; }
         if (bk < 1) { oy -= (1 - bk) * (1 - bk) * (m.boss ? 60 : 22); if (bk > 0.75) { const q = (bk - 0.75) / 0.25; sx += Math.sin(Math.PI * q) * 0.12; sy -= Math.sin(Math.PI * q) * 0.12; } }
         // 쓰러짐(2026-12-15 리포트 10번: 쓰러지지 않고 사라졌다) — 주인공 반대쪽으로 발을 축 삼아 넘어진 뒤(앞 55%) 흐려진다
         const fall = k > 0 ? (ux > 0 ? -1 : 1) * 1.35 * Math.pow(Math.min(1, k / 0.55), 0.6) : 0;
@@ -591,6 +688,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const fl = m.dead === null ? (t - m.hitT) / (0.05 + 0.08 * (m.hitP ?? 0.45)) : k / 0.25;
         const bw = e2.cw * D, bh = e2.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
         if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", 0.92 * (1 - fl * fl), body);
+        else if (m.dead === null && tele >= 0) tint(bx, by, bw + 8, bh + 12, "255,70,40", 0.2 + 0.35 * tele + 0.1 * Math.sin(t * 26), body);
         else if (m.dead === null && P.warn === "prepare" && m === tg) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
       },
@@ -604,7 +702,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   시전은 웅크려 모았다가(CI) 솟으며 터뜨리고, 돌진은 가는 쪽으로 숙였다가 멈출 때 반대로 버틴다
   const KI = ATK_IMPACT / ATK_DUR, CI = 0.22;
   const heroMotion = () => {
-    const ak = (t - Hh.atkT) / ATK_DUR, cdur = Hh.castDur ?? 0.42, ck = (t - (Hh.castT ?? -9)) / cdur, hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22);
+    const ak = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), cdur = Hh.castDur ?? 0.42, ck = (t - (Hh.castT ?? -9)) / cdur, hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22);
     let dx = 0, dy = 0, sx = 1, sy = 1, lean = 0, alpha = 1, spin: Dir | null = null;
     if (ak >= 0 && ak < 1) {
       const w = P.weaponKind ?? "sword", d = STEP[Hh.atkDir];
@@ -743,10 +841,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
   const ridingMalgai = !!combatHero && !horseHero && !!mountIm;
   if (mongolHero || combatHero) ents.push({
-    y: Hh.y + 0.5, hero: true,
+    // 말가이 시트는 칸 아래 29/312(96px 에서 9px)가 비어 발이 Hh.y 보다 9px 위에 선다 — 그 발끝으로 줄 세운다. 예전엔 Hh.y 라 바로 옆 · 조금 아래 선 몬스터가 주인공 뒤로 숨었다
+    y: (combatHero && !horseHero && !ridingMalgai ? Hh.y - 9 : Hh.y) + 0.5, hero: true,
     shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
-      const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
+      const atkK = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : heroSpin() ?? Hh.dir;
       const mounted = !!horseHero;
       // 검 장착 시 대기(idle) 포함 전 방향에서 동일한 말가이 시트를 유지 — 위/아래를 볼 때 다른 크기 시트로 튀던 문제 방지
@@ -763,7 +862,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         heroTall = riding || mounted ? 120 : size * 0.9;
-        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        // 칸 밖으로 넘친 칼끝까지(여백 시트) — 굽기 전 첫 프레임만 칸대로
+        const pad = paddedSheet(im, 4, mounted ? 2 : 4), u = size / sw, uy = size / sh;
+        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => {
+          g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1);
+          if (pad) g.drawImage(pad.c, col * (pad.cw + pad.P * 2), row * (pad.ch + pad.P * 2), pad.cw + pad.P * 2, pad.ch + pad.P * 2, -size / 2 - pad.P * u, -size - pad.P * uy, size + pad.P * 2 * u, size + pad.P * 2 * uy);
+          else g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size);
+          g.restore();
+        });
         if (riding) {
           // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
@@ -798,7 +904,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     y: Hh.y + 0.5, hero: true,
     shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
     draw: () => {
-      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1;
+      const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), atk = atkK >= 0 && atkK < 1;
       // 탄 채로는 옆모습만(위 · 아래로 가도 마지막으로 본 옆쪽)
       const riding = !!mountIm, dir: Dir = riding ? sideOf(atk ? Hh.atkDir : Hh.dir) : atk ? Hh.atkDir : heroSpin() ?? Hh.dir;
       if (riding) rideSide = dir === "left" ? "left" : "right";
@@ -849,7 +955,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       if (!heroIm) return;
       heroTall = 54;
       const sheet = dressedHero(heroIm, heroE, P.heroKey, P.gear ?? {});
-      const atkK = (t - Hh.atkT) / ATK_DUR, atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
+      const atkK = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), atk = atkK >= 0 && atkK < 1, dir = atk ? Hh.atkDir : Hh.dir;
       const wk = P.weaponKind ?? "sword";
       if (WI && HAND[dir].behind) drawWeapon(g, WI, wk, Hh.x + HAND[dir].x, Hh.y + HAND[dir].y, dir, atk ? atkK : -1);
       drawCell(g, sheet, heroE, DIR_INDEX[dir], atk ? 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : 0, Hh.x, Hh.y, DOT, false);
@@ -887,11 +993,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.strokeStyle = "rgba(255,211,77,.7)"; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
     g.restore();
   }
-  for (const e of ents) e.draw();
+  // 구르는 동안(무적) 주인공이 깜빡인다
+  const iframe = invulnerable(S);
+  for (const e of ents) { if (e.hero && iframe) { g.save(); g.globalAlpha = 0.45 + 0.35 * Math.abs(Math.sin(S.wall * 40)); e.draw(); g.restore(); } else e.draw(); }
   // 무리 뒤에 묻힌 주인공(2026-12-15 리포트 13번) — 앞(아래)에 선 몬스터 그림이 주인공 몸을 덮으면 주인공을 옅게 한 번 더 그려 실루엣이 비치게
   {
     const he = ents.find((e) => e.hero);
-    const hidden = he && (S.mons.some((m) => m.dead === null && m.y > Hh.y + 2 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14) || S.allies.some((a) => a.y > Hh.y + 2 && a.y - 64 < Hh.y - 24 && Math.abs(a.x - Hh.x) < 26));
+    const hidden = he && (S.mons.some((m) => m.dead === null && m.y > Hh.y - 10 && m.y - (m.top ?? 56) < Hh.y - 24 && Math.abs(m.x - Hh.x) < (m.rad ?? 20) + 14) || S.allies.some((a) => a.y > Hh.y + 2 && a.y - 64 < Hh.y - 24 && Math.abs(a.x - Hh.x) < 26));
     if (he && hidden) { g.save(); g.globalAlpha = 0.42; he.draw(); g.restore(); }
   }
   // 집중 호는 몸들 위에 — 앞에 선 무리에 가려지지 않게
@@ -939,23 +1047,34 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.fillStyle = "#ff6a4d"; g.strokeStyle = OL; g.lineWidth = 2;
     g.beginPath(); g.moveTo(12, 0); g.lineTo(-7, -11); g.lineTo(-7, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
+  // 주인공 머리 위 체력 막대(2026-12-18, 사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 원정대 체력, 초록 → 노랑 → 빨강
+  if (P.heroHp != null) {
+    const hpK = Math.max(0, Math.min(1, P.heroHp)), bw = 44, bh = 6, bx = Math.round(Hh.x - bw / 2), by = Math.round(Hh.y - heroTall - 10);
+    const hue = Math.round(120 * hpK), hurtFlash = t - Hh.hurtT < 0.2;
+    g.save();
+    g.fillStyle = OL; g.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+    g.fillStyle = "#3a1a16"; g.fillRect(bx, by, bw, bh);
+    g.fillStyle = hurtFlash ? "#ffffff" : `hsl(${hue},85%,50%)`; g.fillRect(bx, by, Math.max(hpK > 0 ? 1 : 0, Math.round(bw * hpK)), bh);
+    g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(bx, by, Math.round(bw * hpK), 2);
+    g.restore();
+  }
   // 피해 숫자
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
   for (const n of S.nums) {
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
-    const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
+    const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
-    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     const x = Math.round(Math.max(v.x0 + 6, Math.min(v.x1 - 6, n.x))), y = Math.round(n.y - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
     const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "h" ? 1.25 : n.kind === "s" ? 0.8 : 1;
-    const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
+    const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
     if (!drew && n.text) {
       g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
-      g.fillStyle = n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : n.kind === "h" ? "#ffe14d" : "#f4d9a0";
+      g.fillStyle = n.kind === "combo" ? (n.total === 3 ? "#ffd34d" : "#9fe8ff") : n.kind === "c" ? "#ff8a3d" : n.kind === "s" ? "#e8ddff" : n.kind === "big" ? "#fff1a8" : n.kind === "hurt" ? "#ff6b6b" : n.kind === "h" ? "#ffe14d" : "#f4d9a0";
       g.fillText(n.text, 0, 0);
     }
     let top = n.text ? -(drew ? HX!.num.gold.h * ns : sz) - 1 : 0;
@@ -1029,6 +1148,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const modeRef = useRef<HTMLElement>(null);
   const focusBar = useRef<HTMLElement>(null);
   const focusText = useRef<HTMLElement>(null);
+  const rollRef = useRef<HTMLButtonElement>(null);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
   const tapMonRef = useRef(props.onTapMonster);
   useEffect(() => { tapMonRef.current = props.onTapMonster; }, [props.onTapMonster]);
@@ -1049,10 +1169,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
     defeatTarget: () => killTarget(simRef.current),
     comboAttack: () => {
-      const s = simRef.current, encounter = s.enc, at = 0.13 + ATK_IMPACT;
+      // 두 번째 칼은 첫 칼이 다 돈 뒤에(2026-12-18: 0.13초에 다시 휘둘러 첫 동작이 잘렸다) — 연계 칸은 넘기지 않는다
+      const s = simRef.current, encounter = s.enc, go = Math.max(0.13, s.hero.atkT + (s.hero.atkDur ?? ATK_DUR) - s.t), at = go + ATK_IMPACT;
       // 이 한 방으로 쓰러질 몬스터는 두 번째 칼이 닿을 때까지 서 있는다(killTarget 이 impactAt 을 본다)
       s.hero.impactAt = Math.max(s.hero.impactAt ?? -9, s.t + at);
-      s.queue.push({ at: s.t + 0.13, run: () => { if (s.enc === encounter && target(s)) heroAttack(s); } });
+      s.queue.push({ at: s.t + go, run: () => { if (s.enc === encounter && target(s)) heroAttack(s, true); } });
       return Math.round(at * 1000);
     },
     heroAttack: () => heroAttack(simRef.current),
@@ -1089,6 +1210,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     block: () => { heroBlock(simRef.current); sfxCtl("block"); },
     focusMul: () => 1 + FOCUS_MAX * (rushing(simRef.current) ? 1 : simRef.current.focus),
     rushMul: () => (rushing(simRef.current) ? RUSH_ATK : 1),
+    comboMul: () => comboMul(simRef.current),
+    roll: (dir) => heroRoll(simRef.current, dir),
+    dodging: () => invulnerable(simRef.current),
+    evade: () => { const S = simRef.current; heroText(S, "회피!"); },
+    inReach: (boss) => monsterInReach(simRef.current, boss),
   }), []);
 
   useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); void loadHunterIndex().then((x) => { hunterRef.current = x; }); }, []);
@@ -1136,6 +1262,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     const el = props.fieldRef.current;
     if (!el) return;
     let pid: number | null = null;
+    // 튕기기(빠르게 긋고 떼기) = 구르기 — 마지막 0.12초에 FLICK_PX 넘게 그었으면 그 쪽으로
+    const FLICK_PX = 44, FLICK_MS = 120;
+    let trail: { x: number; y: number; at: number }[] = [];
     const pos = (e: PointerEvent) => { const r = canvasRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1144,16 +1273,21 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       pid = e.pointerId;
       const p = pos(e);
       simRef.current.wall = performance.now() / 1000;
+      trail = [{ ...p, at: e.timeStamp }];
       stickDown(simRef.current, p.x, p.y);
       try { el.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
     };
-    const move = (e: PointerEvent) => { if (e.pointerId !== pid) return; const p = pos(e); simRef.current.wall = performance.now() / 1000; stickMove(simRef.current, p.x, p.y); };
+    const move = (e: PointerEvent) => { if (e.pointerId !== pid) return; const p = pos(e); simRef.current.wall = performance.now() / 1000; trail.push({ ...p, at: e.timeStamp }); if (trail.length > 24) trail.shift(); stickMove(simRef.current, p.x, p.y); };
     const cancel = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current); };
     // 끌지 않고 뗀 손가락 = 탭 — 그 자리 몬스터를 먼저 노리고 한 방. 빈 땅이면 아무 일도 없다
     const up = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
       const S = simRef.current;
       if (S.stick && !S.stick.dragged) { const p = pos(e), z = sizeRef.current.zoom; if (lockAt(S, S.cam.x + p.x / z, S.cam.y + p.y / z) !== null) { haptic("tap"); tapMonRef.current?.(); } }
+      else if (S.stick?.dragged) {
+        const p = pos(e), from = trail.find((q) => e.timeStamp - q.at <= FLICK_MS) ?? trail[trail.length - 1];
+        if (from && Math.hypot(p.x - from.x, p.y - from.y) > FLICK_PX && heroRoll(S, { x: p.x - from.x, y: p.y - from.y })) haptic("tap");
+      }
       cancel(e);
     };
     el.addEventListener("pointerdown", down);
@@ -1184,6 +1318,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       step(S, dt);
+      // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
+      if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }
+      // 구르기 단추 — 남은 대기를 둘레 그늘로(0 = 다 참)
+      if (rollRef.current) { const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2); if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; } }
       // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
       if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
       if (S.beat && S.wall > S.beat.end) S.beat = null;
@@ -1240,6 +1378,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
         <small ref={focusText}>+0%</small>
       </div>
+      {/* 구르기(2026-12-18) — 누르면 스틱 쪽(없으면 대장 예고 밖 · 보는 쪽)으로 몸을 날린다. 화면을 빠르게 그어도 같다 */}
+      <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" aria-label="구르기"
+        onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) haptic("tap"); }}>
+        <span aria-hidden="true">»</span><small>구르기</small>
+      </button>
     </>
   );
 });

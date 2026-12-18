@@ -75,7 +75,8 @@ const view = await page.evaluate(() => {
 const mongolAssets = await page.evaluate(() => ({ ...document.querySelector(".td-canvas").dataset }));
 ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && mongolAssets.mongolHero === "loaded", `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
 ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && view.ally === "hidden" && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
-ok("주인공 명패 · 맞는 몬스터 이름은 캔버스 위 앵커로", view.plate.length > 0 && view.plateVis === "visible" && view.name.length > 0, `${view.plate} · ${view.name}`);
+// 2026-12-18(사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 주인공 머리 위 직업 명패는 빼고 캔버스 체력 막대를 그린다. 맞는 몬스터 이름은 그대로 앵커에
+ok("주인공 직업 명패는 없고 · 맞는 몬스터 이름은 캔버스 위 앵커로", view.plate.length === 0 && view.name.length > 0, `명패 "${view.plate}" · ${view.name}`);
 ok("위에서 보는 사냥터엔 마을 주민이 없다(사용자: 바뀐 던전에 npc는 빼주라)", view.npcs === 0, String(view.npcs));
 ok("전장은 손가락 끌기를 스크롤로 뺏기지 않는다(touch-action none)", view.touch === "none", view.touch);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-auto.png` });
@@ -146,7 +147,8 @@ ok("게임 시작 시 장비 성장 서랍은 닫힌다", nav.panelHidden, JSON.
 ok("성장 탭은 오른쪽 세로 아이콘 줄 · 하단 메뉴 성장 단추는 숨김", nav.rail && nav.button, JSON.stringify(nav));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(500);
 const open = await page.evaluate(() => ({ tabs: getComputedStyle(document.querySelector(".titans-growth-tabs")).display !== "none", expanded: document.querySelector(".nav-growth")?.getAttribute("aria-expanded"), panelHidden: document.querySelector(".hub-inline")?.hidden }));
-ok("성장 메뉴를 누르면 기존 성장 탭이 열린다", open.tabs && open.expanded === "true" && open.panelHidden === false, JSON.stringify(open));
+// 2026-12-18(사용자: "장비나 스킬 인벤토리도 스크롤하지 않고 모두다 보이게") — 장비 · 스킬 · 칸 성장 서랍이 열린 동안엔 오른쪽 아이콘 줄을 숨긴다(ui/khanPixel.css)
+ok("성장 메뉴를 누르면 성장 서랍이 열린다(여는 동안 아이콘 줄은 숨김)", !open.tabs && open.expanded === "true" && open.panelHidden === false, JSON.stringify(open));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(300);
 const layout = await page.evaluate(() => {
   const field = document.querySelector(".titans-field.view-top"), nav = document.querySelector(".titans-bottom-nav"), power = field?.querySelector(".hud-power");
@@ -299,10 +301,14 @@ ok("대장 도전 → 캔버스에 대장이 선다", bossShown && !!bossSim?.bo
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-boss.png` });
 
 // ── ⑥ 설정 단추로 옆 보기 ──
+// 설정은 마이페이지 위로 옮겼다(2026-12-18 사용자: "하단 설정을 마이페이지 적당한 상단위에") — 왼쪽 위 초상으로 마이페이지를 연 뒤 설정
+if (!(await page.$(".settings-toggle"))) { await page.evaluate(() => document.querySelector(".mypage-icon")?.closest("button")?.click()); await sleep(1200); }
 await page.evaluate(() => document.querySelector(".settings-toggle")?.click()); await sleep(400);
 await page.evaluate(() => document.querySelector('.settings-more[aria-expanded="false"]')?.click()); await sleep(200);
 const btn = await page.evaluate(() => { const b = document.querySelector(".settings-hunt-view"); return b ? b.textContent : ""; });
 await page.evaluate(() => document.querySelector(".settings-hunt-view")?.click()); await sleep(800);
+// 마이페이지에서 바꿨으면 사냥터로 돌아가 본다
+if (await page.$(".character-back")) { await page.evaluate(() => document.querySelector(".character-back")?.click()); await sleep(1500); }
 const back2 = await page.evaluate(() => ({ top: !!document.querySelector(".titans-field.view-top"), canvas: !!document.querySelector(".td-canvas"), hero: getComputedStyle(document.querySelector(".titans-hero")).visibility, saved: localStorage.getItem("hunt-view") }));
 ok("설정 '사냥터 보기'로 옆 보기로 되돌린다", /사냥터 보기/.test(btn) && !back2.top && !back2.canvas && back2.hero === "visible" && back2.saved === "side", `${btn} · ${JSON.stringify(back2)}`);
 
