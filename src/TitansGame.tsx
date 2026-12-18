@@ -155,7 +155,7 @@ import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/huntMoments";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_TRAITS, PET_IDS, activePetEffect, isShopPet, pendingHatches, petAttackMul, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
@@ -3501,14 +3501,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const price = MOUNT_DEFS[mid].gemPrice;
     if ((character.mounts[mid] ?? 0) > 0 || redGems < price) return;
     sfxPurchase();
-    const next = await updateCharacterProgress(userHash, (current) =>
-      (current.mounts[mid] ?? 0) > 0 || current.redGems < price
-        ? current
-        : { ...current, redGems: current.redGems - price, mounts: { ...current.mounts, [mid]: 1 }, activeMount: current.activeMount || mid },
-    );
+    let carried = { level: 1, refund: 0 };
+    const next = await updateCharacterProgress(userHash, (current) => {
+      if ((current.mounts[mid] ?? 0) > 0 || current.redGems < price) return current;
+      carried = mountCarryOver(current.mounts, mid);   // 가장 키운 탈것의 강화석을 새 탈것 레벨로 — 갈아타도 묻히지 않게
+      return { ...current, redGems: current.redGems - price, enhancementMaterials: current.enhancementMaterials + carried.refund, mounts: { ...current.mounts, [mid]: carried.level }, activeMount: current.activeMount || mid };
+    });
     setCharacter(next);
     setRedGems(next.redGems);
-    flash(`${MOUNT_DEFS[mid].name} 구매! 주인공이 타고 다닌다`);
+    flash(carried.level > 1
+      ? `${MOUNT_DEFS[mid].name} 구매! 가장 키운 탈것만큼 Lv.${carried.level} 부터${carried.refund > 0 ? ` · 강화석 +${carried.refund.toLocaleString()} 돌려받음` : ""}`
+      : `${MOUNT_DEFS[mid].name} 구매! 주인공이 타고 다닌다`);
   };
   const equipMount = async (mid: MountId) => {
     if ((character.mounts[mid] ?? 0) <= 0) return;

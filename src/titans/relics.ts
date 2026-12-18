@@ -97,17 +97,18 @@ export const RELIC_STAT_CAP: Record<RelicStat, number> = { tapMul: 0.6, allyMul:
 export const RELIC_FAMILY_LABEL: Record<RelicFamily, string> = { fire: "불", frost: "서리", gold: "황금", wind: "바람", earth: "대지", star: "별빛", water: "물결" };
 /** 세트 효과 — 같은 계열 ★1 이상 3개 · 6개 모두면 ×1.5 */
 export const RELIC_SET: Record<RelicFamily, { name: string; blurb: string }> = {
-  fire: { name: "화상", blurb: "피해 20% 화상 추가" },
-  frost: { name: "얼어붙은 대장", blurb: "대장 시간 +4초 · 피해 +10%" },
+  fire: { name: "화상", blurb: "피해 10% 화상 추가" },
+  frost: { name: "얼어붙은 대장", blurb: "대장 시간 +2초 · 피해 +10%" },
   gold: { name: "황금 손길", blurb: "골드 +25% · 조각 확률 +4%p" },
   wind: { name: "순풍", blurb: "동료 피해 +15%" },
-  earth: { name: "대지의 품", blurb: "대장 시간 +2초 · 방치 +0.1" },
+  earth: { name: "대지의 품", blurb: "대장 시간 +1초 · 방치 +0.1" },
   star: { name: "별자리", blurb: "탭 피해 +15% · 환생 결정 +10%" },
   water: { name: "물살", blurb: "동료 피해 +10% · 골드 +10%" },
 };
 export const RELIC_SET_NEED = 3;
 export const RELIC_SET_FULL_MUL = 1.5;
-export const FIRE_SET_BURN_SHARE = 0.2;
+// 세트는 "상한 밖은 작게" — ★1 세 개(조각 9)로 피해 20% 화상이 붙어, 조각 30개를 들여야 닿는 탭 상한(+60%)보다 셌다(2026-12-18 점검 3/7). 0.2 → 0.1(넷이면 0.15)
+export const FIRE_SET_BURN_SHARE = 0.1;
 
 /** 다시 잡은 대장이 조각을 떨어뜨릴 확률 */
 export const RELIC_DROP_CHANCE = 0.12;
@@ -212,6 +213,9 @@ export function setFull(state: RelicState, family: RelicFamily): boolean {
 /** 대장 재처치 · 갈림길 조각이 고르는 무게 — 낮은 등급이 잘 나온다(뽑기와 따로, 공시 대상 아님) */
 export const RELIC_DROP_WEIGHT: Record<Tier, number> = { N: 4, R: 3, SR: 2, SSR: 1, UR: 0.4, LR: 0.15 };
 
+/** 반쯤 모은 유물로 몰아주는 등급 — 영웅(SR) 이하 */
+const FOCUS_TIERS: readonly Tier[] = ["N", "R", "SR"];
+
 /**
  * 조각 n 개를 나눠 준다. 반쯤 모은(조각 1~2) 유물이 있으면 그쪽부터(첫 ★ 까지 흩어지지 않게) — 없으면 아직 ★ 가 없는 유물 중
  * 등급 무게(RELIC_DROP_WEIGHT)로, 다 가진 뒤에는 다 오르지 않은 것 중에서. rng 는 시험에서 고정한다. 반환 got = 조각이 들어간 유물 차례.
@@ -223,7 +227,9 @@ export function grantRelicShards(state: RelicState, n: number, rng: () => number
     const open = RELICS.filter((r) => !relicMaxed(next, r.id));
     if (!open.length) break;
     const unowned = open.filter((r) => relicStars(next, r.id) < 1);
-    const started = unowned.filter((r) => (next[r.id] ?? 0) > 0);
+    // 몰아주기는 영웅(SR) 이하만 — 조각 하나뿐인 전설 이상이 있으면 다음 조각이 100% 그쪽으로 가 무게(초월 약 0.2%)를 건너뛰었다(2026-12-18 점검 3/7).
+    // 전설 이상은 아래 unowned 안에서 RELIC_DROP_WEIGHT 로만 뽑힌다
+    const started = unowned.filter((r) => (next[r.id] ?? 0) > 0 && FOCUS_TIERS.includes(r.tier));
     const pool = started.length ? started : unowned.length ? unowned : open;
     const total = pool.reduce((a, r) => a + RELIC_DROP_WEIGHT[r.tier], 0);
     let roll = rng() * total;
@@ -258,7 +264,8 @@ export function relicEffects(state: RelicState): RelicEffects {
     goldMul: (1 + add.goldMul) * (1 + 0.25 * k("gold")) * (1 + 0.1 * k("water")),
     idleMul: add.idleMul + 0.1 * k("earth"),
     crystalMul: (1 + add.crystalMul) * (1 + 0.1 * k("star")),
-    bossTimeSec: add.bossTimeSec + 4 * k("frost") + 2 * k("earth"),
+    // 서리 4 → 2 · 대지 2 → 1 — 넷씩 모으면 합 9초로 유물 대장 시간 상한(10초)과 맞먹었다. 이제 넷씩 4.5초 (2026-12-18 점검 3/7)
+    bossTimeSec: add.bossTimeSec + 2 * k("frost") + 1 * k("earth"),
     burnShare: FIRE_SET_BURN_SHARE * k("fire"),
     dropBonus: 0.04 * k("gold"),
     sets,
