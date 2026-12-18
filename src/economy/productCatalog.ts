@@ -47,7 +47,7 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "weekend-pack", kind: "bundle", name: "주말 보급 상자", description: "토·일 한정 · 주 1회", displayPrice: "₩5,000", badge: "주말", contents: ["붉은 보석 ×30", "강화석 ×60", "방치 가속 24h"], visible: true },
   { id: "adventurer-starter", kind: "bundle", name: "초급 모험가 세트", description: "초반 성장 시간을 줄이는 입문 패키지", displayPrice: "₩3,900", badge: "1회", contents: ["보석 ×8", "강화석 ×10", "정찰 견갑", "은화 ×500"], visible: true },
   // L 광고 제거 — 보상형 자리 3곳(정산 2배·가속 4h·보스 +10초)을 광고 없이 자동 적용하는 상품
-  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 성문 방어 2배 · 비트 2배)", displayPrice: "₩3,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", "비트 디펜스 보상 2배 하루 3회"], visible: true },
+  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배 · 비트 2배)", displayPrice: "₩3,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", "비트 디펜스 보상 2배 하루 3회"], visible: true },
   // ── LIVEOPS §3.3 — 실결제(₩) 상품. Play Billing 연동 전까지 not-configured 경로 ──
   // 캐릭터 4종의 패시브 · 고유 스킬 글자는 titans/characterKit 표와 같아야 한다(verify-systems) — 2026-12-09 모든 캐릭터에 패시브 · 고유 스킬
   { id: "char-obsidian", kind: "entitlement", name: "캐릭터: 흑요석 검사", description: "전용 외형 + 방치 효율 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 효율 +1%p", "고유 스킬: 흑요 연참"], visible: true },
@@ -62,8 +62,8 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "pack-rebirth", kind: "bundle", name: "환생 세트", description: "첫 환생 후 1회 — 재시작을 빠르게", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×40", "스킬 코어 ×10", "출전 동료 조각 ×40"], visible: ALLIES_ON, trigger: "rebirth" },   // 같은 이유로 동료 제외 중엔 팔지 않는다
   // 성문 원정 기금 (2026-10-02) — 한 번 사면 성문을 깰 때마다 보석. 수비 보급(소모성)은 BM 간결화로 뺐다 (2026-10-08)
   // 성문 방어 ×3 배속 (2026-10-12, 사용자: "댐원정 X3 유료 결제 아이템") — 영구. 시간 절약형(가이드 3.6 플레이 효율), 밸런스는 그대로
-  { id: "dodge-x3", kind: "entitlement", name: "성문 방어 ×3 배속", description: "성문 방어 전투 속도 ×3 — 한 판이 1/3 시간", displayPrice: "₩2,900", badge: "영구", contents: ["성문 방어 ×3 배속 버튼"], visible: true },
-  { id: "gate-fund", kind: "entitlement", name: "성문 원정 기금", description: "한 번 사면 성문 방어를 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
+  { id: "dodge-x3", kind: "entitlement", name: "초원 수비전 ×3 배속", description: "초원 수비전 전투 속도 ×3 — 한 판이 1/3 시간", displayPrice: "₩2,900", badge: "영구", contents: ["초원 수비전 ×3 배속 버튼"], visible: true },
+  { id: "gate-fund", kind: "entitlement", name: "성문 원정 기금", description: "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
   // G 시즌 패스 유료 트랙 — 이벤트 센터 시즌 탭에서 판매 (패키지 탭에는 숨김)
   { id: "season-pass", kind: "entitlement", name: "시즌 패스", description: "4주 시즌 유료 트랙 — 보석 60 · 조각 선택권 3 · 시즌 스킨 · 무기 이펙트", displayPrice: "₩7,900", badge: "시즌", contents: ["유료 트랙 30단"], visible: false },
 ]);

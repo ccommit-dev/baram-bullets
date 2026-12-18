@@ -11,6 +11,9 @@ import { assetUrl } from "../asset";
 import { isNativePlatform } from "../game/native";
 import { formatPower } from "./powerFormat";
 
+/** 공개 사이트 — 공유 메시지 url · 카드 맨 아래 줄 (2026-12-18 점검 5/7) */
+const SITE_URL = "https://ccommit-dev.github.io/baram-bullets/";
+
 export type ShareCardAlly = { name: string; level?: number; src: string; cols: number; rows: number; row: number; wide: boolean };
 export type ShareCardItem = { name: string; sub?: string; src: string; /** 시트에서 한 칸만 — 견갑 시트처럼 가로로 늘어선 그림 */ crop?: { cols: number; col: number } };
 export type ShareCardStat = { label: string; value: string };
@@ -144,7 +147,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.textAlign = "center";
   ctx.fillStyle = "#cbd5e1";
   ctx.font = `700 28px ${FONT}`;
-  ctx.fillText("GROW A BEAVER  ·  EXPEDITION RECORD", W / 2, 108);
+  ctx.fillText("초원전사키우기  ·  원정 기록", W / 2, 108);   // 옛 이름(비버) 머리글 — 2026-12-18 점검 5/7
   let y = 108;
   if (input.titleName) {
     y += 56;
@@ -288,7 +291,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.textAlign = "center";
   ctx.fillStyle = "#94a3b8";
   ctx.font = `700 22px ${FONT}`;
-  ctx.fillText("타이탄 사냥터 · 성문 방어 · 비트 수련 · 대장간", W / 2, Hh - 58);
+  ctx.fillText(SITE_URL.replace(/^https:\/\/|\/$/g, ""), W / 2, Hh - 58);   // 카드를 받은 사람이 들어올 주소
 
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), "image/png"));
 }
@@ -321,12 +324,12 @@ function showCardOverlay(blob: Blob): void {
 }
 
 /** 공유 — Web Share(files) → 앱이면 앱 안 카드, 웹이면 새 탭 열기(저장 가능). 반환값은 어떤 경로였는지 */
-export async function shareCard(blob: Blob, fileName = "grow-a-beaver-record.png"): Promise<"shared" | "opened" | "shown" | "failed"> {
+export async function shareCard(blob: Blob, fileName = "steppe-warrior-record.png"): Promise<"shared" | "opened" | "shown" | "failed"> {
   const file = new File([blob], fileName, { type: "image/png" });
   try {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
-      await nav.share({ files: [file], title: "초원전사키우기 성문 방어 기록" });
+      await nav.share({ files: [file], title: "초원전사키우기 원정 기록", url: SITE_URL });
       return "shared";
     }
   } catch {

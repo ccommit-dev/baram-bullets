@@ -98,14 +98,6 @@
       "currency": "KRW"
     },
     {
-      "sku": "remove-ads",
-      "type": "영구(일회성)",
-      "name": "광고 제거",
-      "description": "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 성문 방어 2배 · 비트 2배)",
-      "price": 3900,
-      "currency": "KRW"
-    },
-    {
       "sku": "char-ember",
       "type": "영구(일회성)",
       "name": "코스튬: 붉은 잔영",
@@ -125,15 +117,15 @@
       "sku": "gate-fund",
       "type": "영구(일회성)",
       "name": "성문 원정 기금",
-      "description": "한 번 사면 성문 방어를 깰 때마다 보석 — 이미 깬 단계는 바로 받는다",
+      "description": "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다",
       "price": 9900,
       "currency": "KRW"
     },
     {
       "sku": "dodge-x3",
       "type": "영구(일회성)",
-      "name": "성문 방어 ×3 배속",
-      "description": "성문 방어 전투 속도 ×3 — 한 판이 1/3 시간",
+      "name": "초원 수비전 ×3 배속",
+      "description": "초원 수비전 전투 속도 ×3 — 한 판이 1/3 시간",
       "price": 2900,
       "currency": "KRW"
     }

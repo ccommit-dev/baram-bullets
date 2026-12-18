@@ -38,7 +38,7 @@ export function canSweep(progress: CharacterProgress, stageIndex: number, mult: 
   if (top === null) return { ok: false, reason: "스테이지 2까지 깨면 1부터 소탕할 수 있어요" };
   if (isBranchIndex(stageIndex) || towerFloorOf(stageIndex) > 0) return { ok: false, reason: "본선 스테이지만 소탕할 수 있어요" };
   if (stageIndex > top) return { ok: false, reason: `최고 스테이지(S${progress.dodgeBestStage})보다 아래만 소탕돼요` };
-  if (mult === 10 && !progress.dodgeSpeed3) return { ok: false, reason: "×10 소탕은 '성문 방어 ×3 배속'(영구) 보유자만" };
+  if (mult === 10 && !progress.dodgeSpeed3) return { ok: false, reason: "×10 소탕은 '초원 수비전 ×3 배속'(영구) 보유자만" };
   const left = sweepsLeft(progress, now);
   if (left < mult) return { ok: false, reason: `오늘 소탕 ${left}회 남음 (매일 ${sweepBudget(progress)}회)` };
   return { ok: true };

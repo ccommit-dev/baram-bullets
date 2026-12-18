@@ -205,7 +205,7 @@ import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
 import { IDLE_BOOST_GEMS, PAID_GROUPS, SHARD_PACK_AMOUNT, SHARD_PACK_GEMS, SHARD_PACK_WEEKLY_LIMIT, STORE_PRODUCTS, dealState, packageTriggered, patronDailyGems } from "./economy/productCatalog";
 import { eventBuysThisWeek, eventProductsFor, type EventGrant, type EventProduct } from "./economy/eventShop";
 import { SEASON, SEASON_CORE_REFUND_FIX_KEY, SEASON_CORE_REFUND_KEY, SEASON_CORE_REFUND_PAST_KEY, addSeasonXp, seasonCoreRefund, seasonCoreRefundExcess, seasonDaysLeft, seasonIndex, seasonTier } from "./economy/seasonPass";
-import { BOOSTER_AD_HOURS, BOSS_RETRY_BONUS_SEC, consumeAdReward, rewardedAvailability, showRewarded, type AdPlacement } from "./ads/rewarded";
+import { BOOSTER_AD_HOURS, BOSS_RETRY_BONUS_SEC, adsConfigured, consumeAdReward, rewardedAvailability, showRewarded, type AdPlacement } from "./ads/rewarded";
 import { THEMES, WEAPON_FX, cosmeticTier } from "./economy/cosmetics";
 import { MOMENT_OFFERS, activeMomentOffers, momentBonusGems, momentTimeLeft, openMomentOffer, paidOffersUnlocked, patronPreview, type MomentOfferKind } from "./economy/momentOffers";
 import { firstDoubleAvailable, packagePurchased, paidStoreNote, paidStoreVisible, paymentsConfigured, purchaseGrant, purchaseProduct } from "./payments/store";
@@ -307,7 +307,7 @@ const charShopCopy = (id: CharacterSkinId) => ({ blurb: `패시브 ${characterPe
 const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
   "remove-ads": { blurb: "보상 5곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", "성문 · 비트 2배 하루 3회씩"] },
   "dodge-x3": { blurb: "성문 방어를 3배 빠르게", lines: [] },
-  "gate-fund": { blurb: "성문 방어를 깰 때마다 보석", lines: ["보석 총 1,700", "깬 단계는 바로 받음"] },
+  "gate-fund": { blurb: "초원 수비전을 깰 때마다 보석", lines: ["보석 총 1,700", "깬 단계는 바로 받음"] },
   "adventurer-starter": { blurb: "초반 성장 입문 세트" },
   "pack-wall": { blurb: "벽에 막혔을 때 1회" },
   "pack-rebirth": { blurb: "첫 환생 뒤 1회" },
@@ -6704,7 +6704,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {tab === "premium" && premiumCategory === "package" && paidStoreVisible() && (() => {
           // 2026-10-08 송사리 모델 — 상품을 5묶음(매일·주말 / 보석 / 패스·영구 / 1회 한정 / 외형)으로 보여 준다. 묶음 안 순서는 PAID_GROUPS
-          const paidList = STORE_PRODUCTS.filter((product) => product.visible && productOnSale(product.id)).filter((product) => paidProductsUnlocked || product.id.startsWith("gems") || (product.id === "remove-ads" && character.adsWatchedTotal > 0)).filter((product) => !(product.id === "remove-ads" && character.adFree)).filter((product) => !product.trigger || (packageTriggered(product.trigger, character) && !packagePurchased(character, product.id)));
+          const paidList = STORE_PRODUCTS.filter((product) => product.visible && productOnSale(product.id)).filter((product) => paidProductsUnlocked || product.id.startsWith("gems") || (product.id === "remove-ads" && character.adsWatchedTotal > 0)).filter((product) => !(product.id === "remove-ads" && (character.adFree || !adsConfigured()))).filter((product) => !product.trigger || (packageTriggered(product.trigger, character) && !packagePurchased(character, product.id)));
           const groupItems = (group: (typeof PAID_GROUPS)[number]) => group.ids.map((id) => paidList.find((p) => p.id === id)).filter((p): p is (typeof paidList)[number] => !!p);
           const shownGroups = PAID_GROUPS.filter((g) => groupItems(g).length > 0);
           return [<FilterChips key="package-filter" className="package-filter" label="패키지 종류" value={packageFilter} items={[["all", "전체"], ...shownGroups.map((g) => [g.id, g.label] as const), ["special", "특별"]]} onChange={setPackageFilter} />,

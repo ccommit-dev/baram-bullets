@@ -7,6 +7,7 @@ import type { CharacterProgress, ShoulderId } from "../progression/model";
 import { HEROES, type TitanHeroId } from "../titans/model";
 import { allyIdleCell } from "../titans/SpriteArt";
 import { loadTitansSave } from "../titans/storage";
+import { ALLIES_ON } from "../progression/contentCut";
 import type { ShareCardInput } from "./shareCard";
 
 const SHOULDER_COL: Record<ShoulderId, number> = { scout: 0, shadow: 1, ogre: 2, dragon: 3 };
@@ -17,7 +18,8 @@ const SHOULDER_COL: Record<ShoulderId, number> = { scout: 0, shadow: 1, ogre: 2,
  */
 export async function shareCardExtras(userHash: string, progress: CharacterProgress): Promise<Pick<ShareCardInput, "allies" | "items" | "stats">> {
   const save = await loadTitansSave(userHash).catch(() => null);
-  const allies = progress.partyIds.slice(0, 4).map((id) => {
+  // 동료를 콘텐츠에서 뺀 판(contentCut)에선 "함께한 동료" 칸을 그리지 않는다 — 편성 id 가 저장에 남아 옛 동료 초상이 찍혔다
+  const allies = (ALLIES_ON ? progress.partyIds : []).slice(0, 4).map((id) => {
     const def = HEROES.find((h) => h.id === id);
     const cell = allyIdleCell(id as TitanHeroId, progress.equippedAllySkins[id as TitanHeroId]);
     return { name: def?.name ?? id, level: save ? save.heroes[id as TitanHeroId] ?? undefined : undefined, ...cell };
@@ -38,8 +40,8 @@ export async function shareCardExtras(userHash: string, progress: CharacterProgr
   const routes = BRANCHES.filter((b) => (progress.dodgeBranches[b.id] ?? 0) >= 1).length;
   const stats = [
     { label: "모험가", value: `Lv.${progress.level}` },
-    { label: "성문 진척", value: `${cleared}/${STAGES.length} · 갈림길 ${routes}` },
-    { label: "성문 별", value: `★ ${stars}/${STAGES.length * 3}` },
+    { label: "수비전 진척", value: `${cleared}/${STAGES.length} · 갈림길 ${routes}` },
+    { label: "수비전 별", value: `★ ${stars}/${STAGES.length * 3}` },
     progress.towerBestFloor > 0 ? { label: "끝없는 성벽", value: `${progress.towerBestFloor}층` } : { label: "사냥터 최고", value: `Stage ${progress.titanBestStage}` },
   ];
   return { allies, items, stats };

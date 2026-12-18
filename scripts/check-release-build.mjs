@@ -21,6 +21,7 @@ const FORBIDDEN = [
   "dodgebullets:qa-money",      // 돈 무제한 토글
   "테스트 · 돈 무제한",
   "테스트 구매 (즉시 지급)",
+  "테스트 재화",                 // 지갑 딱지 — 돈 무제한이 켜졌다는 표시(2026-12-18 점검 5/7)
 ];
 
 let dir = process.argv[2];
