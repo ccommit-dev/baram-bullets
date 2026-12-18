@@ -226,14 +226,19 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   ok("고유 스킬 연출은 있는 슬롯 스킬을 빌린다", ids.every((id) => model.SKILLS.some((s) => s.id === K[id].skill.look)));
   // 세기 — 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎. SP · 코어로 키우는 스킬 칸이 주력으로 남게
   const strike = model.SKILLS.find((s) => s.id === "strike"), strikeRate = skills.SKILL_EFFECTS.strike.mult / strike.cooldownSec;
-  ok("고유 스킬 한 방 세기 ≤ 슬롯 시동기의 절반(처형 저체력 배율은 ≤ 0.65)", ids.every((id) => { const s = K[id].skill; return (!s.mult || s.mult / s.cooldownSec <= strikeRate * 0.5) && (!s.lowMult || s.lowMult / s.cooldownSec <= strikeRate * 0.65); }), `시동기 초당 ${strikeRate.toFixed(2)}`);
-  ok("고유 스킬 효과는 탭 · 처형 · 고무 · 회복만(치명 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal"].includes(k))));
+  // 연타는 합, 확정 치명은 치명 배율(3.2)까지 곱해 잰다 — 대장 특효 · 처형은 따로 문턱
+  const hitRate = (s) => ((s.mult ?? 0) * (s.hits ?? 1) * (s.critHit ? 3.2 : 1)) / s.cooldownSec;
+  ok("고유 스킬 한 방 세기 ≤ 슬롯 시동기의 절반(처형 저체력 · 대장 특효 배율은 ≤ 0.65)", ids.every((id) => { const s = K[id].skill; return hitRate(s) <= strikeRate * 0.5 && (!s.lowMult || s.lowMult / s.cooldownSec <= strikeRate * 0.65) && (!s.bossMult || s.bossMult / s.cooldownSec <= strikeRate * 0.65); }), ids.map((id) => `${id}:${hitRate(K[id].skill).toFixed(2)}`).join(" ") + ` · 시동기 초당 ${strikeRate.toFixed(2)}`);
+  ok("고유 스킬 효과는 탭 · 연타 · 확정 치명 · 대장 특효 · 쿨 당김 · 처형 · 고무 · 회복만(치명 버프 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal", "hits", "critHit", "bossMult", "cdCut"].includes(k))));
+  // 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 숫자만 다른 게 아니라 능력치 · 효과 갈래가 서로 달라야 한다
+  const shape = (s) => ["mult", "lowMult", "war", "heal", "hits", "critHit", "bossMult", "cdCut"].filter((k) => s[k]).join("+");
+  ok("캐릭터 12종: 패시브 능력치 갈래 12가지 · 고유 스킬 효과 갈래 12가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 12 && new Set(ids.map((id) => shape(K[id].skill))).size === 12, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
   const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
-  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && none.critChance === 0 && none.allyDmg === 0 && none.bossTime === 0 && all.tapDmg > none.tapDmg && all.critChance > 0 && all.allyDmg > 0 && all.bossTime > 0, JSON.stringify(all));
+  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([, v]) => v > 0), JSON.stringify(all));
   const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);
-  ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(진홍 +3% · 기본 +2%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.05) < 1e-9);
-  const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade"] }, {}, 10);
-  ok("통합 전투력: 탭 패시브를 곱한다(기본 +2% → 비취까지 +6%)", Math.abs(pb.tap / pa.tap - 1.06 / 1.02) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
+  ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(기본 탭 +2% · 진홍 대장 피해 +8%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.02) < 1e-9 && Math.abs(withChar.bossDmg - 0.08) < 1e-9);
+  const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade", "fox", "crimson"] }, {}, 10);
+  ok("통합 전투력: 골드 · 치명 피해 · 대장 피해 패시브는 곱하지 않는다(전투 중 값)", Math.abs(pb.tap / pa.tap - 1) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
   // 실결제 캐릭터 상품 글자 = 표 (허위 표시 방지)
   for (const [pid, cid] of [["char-obsidian", "obsidian"], ["char-dawn", "dawn"], ["char-ember", "ember"], ["char-frost", "frost"]]) {
     const p = product.STORE_PRODUCTS.find((x) => x.id === pid);
