@@ -3,15 +3,19 @@
  *
  * 2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다"를 피하려고 자동 환생(설정)을 더했다.
  * 켜 두면 사냥터에서 벽 기록이 환생 조건을 채우는 순간 바로 환생하고 1층부터 다시 오른다.
+ *
+ * 2026-12-18 사용자: "환생을 조건 없이, 스테이지마다 다시 1-1로 돌아가되 자원을 처음 시작보다 차등 지급해 성장에 유리하게".
+ * 손으로 하는 환생은 언제든 된다(벽 기록은 자동 환생이 언제 도는지만 정한다). 늘 1층부터 다시 오른다.
+ * 받는 것은 이번 판에 닿은 층(사냥터 저장 bestStage — 환생이 1로 비운다)으로 정한다. 평생 최고(titanBestStage)로 주면
+ * 1층에서 환생만 거듭해 매번 같은 보상을 받을 수 있었다. REBIRTH_REWARD_FROM 층 아래에서 환생하면 사냥터만 비우고 아무것도 받지 않는다.
  */
 import type { CharacterProgress } from "./model";
 import { updateCharacterProgress } from "./storage";
 import { earnedBadgeIds } from "./badges";
 import { openMomentOffer } from "../economy/momentOffers";
-import { rebirthResetTitans } from "../titans/storage";
+import { loadTitansSave, rebirthResetTitans } from "../titans/storage";
 import { HUNTING_AREAS, huntingArea, rebirthCrystals, rebirthStartGold, type TitansSave } from "../titans/model";
-import { KEY_CRYSTALS, boostedRebirthCrystals, rebirthStartStage, skippedStageGold } from "./crystalTree";
-import { stageCeilingFor } from "./idle";
+import { KEY_CRYSTALS, boostedRebirthCrystals } from "./crystalTree";
 
 // 3 → 2: 밸런스 시뮬에서 15~30일이 Stage 29 정체였고 환생이 30일에야 1회 — 2개 지역이면 개척 완료(9일) 직후 열린다
 export const REBIRTH_WALL_AREAS = 2;
@@ -60,36 +64,50 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
   };
 }
 
-/**
- * 환생하면 받는 것 — 마이페이지 미리 보기와 performRebirth 가 같은 값을 쓴다.
- * 결정 = 최고 스테이지 식 × 결정 트리 환생 결정 줄 × 비버 왕관 유물 · 시작 층 = 결정 트리 시작 스테이지 줄(건너뛴 층 골드를 출발 골드에 얹는다)
- */
-export function rebirthGains(progress: Pick<CharacterProgress, "titanBestStage" | "crystalTree" | "relics" | "pioneeredArea">): { crystals: number; startGold: number; startStage: number } {
-  const crystals = boostedRebirthCrystals(rebirthCrystals(progress.titanBestStage), progress);
-  const startStage = rebirthStartStage(progress.crystalTree, progress.titanBestStage, stageCeilingFor(progress.pioneeredArea));
-  const startGold = rebirthStartGold(progress.titanBestStage) + skippedStageGold(startStage);
-  return { crystals, startGold, startStage };
+/** 이번 판에 이 층까지 닿아야 환생 보상이 붙는다 — 그 아래 환생은 사냥터만 비운다 */
+export const REBIRTH_REWARD_FROM = 10;
+
+/** 환생 강화석 — 닿은 층에 비례 (층 40 ≈ 대장간 던전 세 판) */
+export function rebirthStones(runBest: number): number {
+  return runBest >= REBIRTH_REWARD_FROM ? Math.floor(runBest * 3) : 0;
 }
 
-/** 사냥터를 초기화하고 계승 보상을 준다. 결정 · 출발 골드는 환생 전 최고 스테이지로 정한다 */
-export async function performRebirth(userHash: string, progress: CharacterProgress): Promise<{ next: CharacterProgress; titans: TitansSave; crystals: number; startGold: number; startStage: number }> {
-  const { crystals, startGold, startStage } = rebirthGains(progress);
-  const titans = await rebirthResetTitans(userHash, startGold, startStage);
-  // retention-4: 환생 직후 축하 제안(환생 세트) — 같은 갱신에서 열어 lost update 방지
-  const next = await updateCharacterProgress(userHash, (current) => openMomentOffer({
-    ...current,
-    rebirthCount: current.rebirthCount + 1,
-    // 진화 포인트 대신 결정 KEY_CRYSTALS 개를 더 준다(2026-11-16 합침) — 열쇠 줄 · 진화 계통을 결정으로 연다
-    inheritanceCrystals: current.inheritanceCrystals + crystals + KEY_CRYSTALS,
-    // 벽 기록은 소모 — 다음 환생도 다시 벽을 봐야 한다
-    wallAreas: [],
-    // 동료 레벨이 리셋되므로 편성·파견도 비운다 (partyCap 하한과 펫은 보존)
-    partyIds: [],
-    expeditions: [],
-    // 복귀 버프: 24시간 방치 산출 2배 (P1 따라잡기와 함께 재등반을 가속)
-    idleBoostUntil: Date.now() + 24 * 3600 * 1000,
-    claimedBadges: [...new Set([...current.claimedBadges, ...earnedBadgeIds(current), "rebirth-one"])],
-  }, "rebirth"));
-  // 받은 결정 = 최고 층 결정 + 열쇠 값(예전 진화 포인트) — 메시지는 이 합을 보여 준다
-  return { next, titans, crystals: crystals + KEY_CRYSTALS, startGold, startStage };
+/**
+ * 환생하면 받는 것 — 마이페이지 · 사냥터 미리 보기와 performRebirth 가 같은 값을 쓴다. runBest = 이번 판에 닿은 층.
+ * 결정(열쇠 값 KEY_CRYSTALS 포함) = 층 식 × 비버 왕관 유물 · 출발 골드 = 층 식(층마다 ×1.12) · 강화석 = 층 × 3. 시작은 늘 1층.
+ */
+export function rebirthGains(progress: Pick<CharacterProgress, "crystalTree" | "relics">, runBest: number): { rewarded: boolean; runBest: number; crystals: number; startGold: number; stones: number; startStage: number } {
+  const s = Math.max(1, Math.floor(runBest));
+  if (s < REBIRTH_REWARD_FROM) return { rewarded: false, runBest: s, crystals: 0, startGold: 0, stones: 0, startStage: 1 };
+  const crystals = boostedRebirthCrystals(rebirthCrystals(s), progress) + KEY_CRYSTALS;
+  return { rewarded: true, runBest: s, crystals, startGold: rebirthStartGold(s), stones: rebirthStones(s), startStage: 1 };
+}
+
+/** 사냥터를 1층으로 초기화하고 이번 판에 닿은 층만큼 받는다. 조건은 없다 — 자동 환생만 벽 기록(canRebirthNow)을 본다 */
+export async function performRebirth(userHash: string, progress: CharacterProgress, runBest?: number): Promise<{ next: CharacterProgress; titans: TitansSave; rewarded: boolean; runBest: number; crystals: number; startGold: number; stones: number; startStage: number }> {
+  const gains = rebirthGains(progress, Math.max(runBest ?? 1, (await loadTitansSave(userHash)).bestStage));
+  const titans = await rebirthResetTitans(userHash, gains.startGold, 1);
+  const next = await updateCharacterProgress(userHash, (current) => {
+    const base = {
+      ...current,
+      rebirthCount: current.rebirthCount + 1,
+      // 벽 기록은 소모 — 다음 자동 환생도 다시 벽을 봐야 한다
+      wallAreas: [],
+      // 동료 레벨이 리셋되므로 편성·파견도 비운다 (partyCap 하한과 펫은 보존)
+      partyIds: [],
+      expeditions: [],
+      claimedBadges: [...new Set([...current.claimedBadges, ...earnedBadgeIds(current), "rebirth-one"])],
+    };
+    if (!gains.rewarded) return base;
+    // retention-4: 환생 직후 축하 제안(환생 세트) — 같은 갱신에서 열어 lost update 방지. 보상 없는 환생엔 열지 않는다
+    return openMomentOffer({
+      ...base,
+      // 결정 = 층 결정 + 열쇠 값(예전 진화 포인트, 2026-11-16 합침)
+      inheritanceCrystals: current.inheritanceCrystals + gains.crystals,
+      enhancementMaterials: current.enhancementMaterials + gains.stones,
+      // 복귀 버프: 24시간 방치 산출 2배 (P1 따라잡기와 함께 재등반을 가속)
+      idleBoostUntil: Date.now() + 24 * 3600 * 1000,
+    }, "rebirth");
+  });
+  return { next, titans, ...gains };
 }

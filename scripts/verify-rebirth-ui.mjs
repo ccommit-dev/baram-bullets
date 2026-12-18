@@ -4,17 +4,17 @@
  */
 import { launchBrowser } from "./launch-browser.mjs";
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
-const OUT = process.argv[2], BASE = "http://localhost:5173", H = "mock-local-dev", now = Date.now();
+const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = []; const ok = (n, c, d = "") => results.push([c ? "PASS" : "FAIL", n, d]);
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 200)));
-const seed = async (w, h, extra = {}) => {
+const seed = async (w, h, extra = {}, titansExtra = {}) => {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await page.goto(BASE, { waitUntil: "networkidle0" });
   const progress = { version: 5, onboardingStep: 4, level: 40, redGems: 5000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia", "leon"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], ...extra };
-  const titans = { stage: 12, bestStage: 40, gold: 999999999, heroes: { mia: 26, leon: 13 }, skillInventory: { learned: ["strike", "crit"], levels: { strike: 3, crit: 1 }, equipped: { starter: "strike", linkA: "crit" }, skillCores: 30 }, lastActiveAt: now };
+  const titans = { stage: 12, bestStage: 40, gold: 999999999, heroes: { mia: 26, leon: 13 }, skillInventory: { learned: ["strike", "crit"], levels: { strike: 3, crit: 1 }, equipped: { starter: "strike", linkA: "crit" }, skillCores: 30 }, lastActiveAt: now, ...titansExtra };
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
@@ -42,29 +42,42 @@ ok("요약은 처음엔 닫혀 있다", x.tipVisible === "hidden");
 await page.evaluate(() => document.querySelector(".header-rebirth-btn").click()); await sleep(250);
 x = await header();
 ok("누르면 조건 요약이 열린다 · 화면 안", x.tipVisible === "visible" && x.tip.l >= 0 && x.tip.r <= x.vw, JSON.stringify(x.tip));
-ok("요약은 짧게: 대장 2연패 · 지금 지역 · 받는 것 · 70자 안", /대장 2연패한 지역 2곳/.test(x.tipText) && /붉은 폐허 대장 2연패 → 1\/2/.test(x.tipText) && /결정 \+\d+/.test(x.tipText) && /0\/2/.test(x.tipText) && x.tipText.length <= 70, `${x.tipText.length}자 ${x.tipText}`);
+// 2026-12-18 조건 없는 환생 — 요약은 이번 판 층 · 받는 것(층으로 차등) · 1층부터 · 자동 환생 벽 기록
+ok("요약은 짧게: 이번 판 층 · 받는 것 · 1층부터 · 자동 환생 벽 · 90자 안", /이번 판 40층/.test(x.tipText) && /강화석 \+120 · 결정 \+\d+/.test(x.tipText) && /1층부터 다시/.test(x.tipText) && /대장 2연패한 지역 2곳 0\/2/.test(x.tipText) && x.tipText.length <= 90, `${x.tipText.length}자 ${x.tipText}`);
 if (OUT) await page.screenshot({ path: `${OUT}/rebirth-tip.png` });
 await page.touchscreen.tap(195, 500); await sleep(250);
 ok("바깥을 누르면 닫힌다", (await header()).tipVisible === "hidden");
 
-// ── 조건을 채우면 두 번 눌러 환생 ──
-await seed(390, 844, { wallAreas: ["meadow", "ruins"] });
+// ── 벽 기록 없이도 두 번 눌러 환생 (2026-12-18 조건 없음) ──
+await seed(390, 844, { wallAreas: ["meadow"] });
 await page.evaluate(() => document.querySelector(".header-rebirth-btn").click()); await sleep(250);
 const go = () => page.evaluate(() => document.querySelector(".header-rebirth-go")?.textContent?.trim());
-ok("조건을 채우면 단추가 환생하기", (await go()) === "환생하기", await go());
+ok("벽 1/2 여도 단추가 환생하기", (await go()) === "환생하기", await go());
 await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(200);
 ok("첫 탭은 확인만(아직 환생 안 함)", /정말 환생하기/.test(await go()) && !JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H)).rebirthCount, await go());
 if (OUT) await page.screenshot({ path: `${OUT}/rebirth-armed.png` });
 await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(1800);
 const after = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H));
-ok("두 번째 탭에 환생 · 벽 기록 소모", after.rebirthCount === 1 && (after.wallAreas ?? []).length === 0, `회 ${after.rebirthCount} · 벽 ${JSON.stringify(after.wallAreas)}`);
+const afterT = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:titans:${h}`), H));
+ok("두 번째 탭에 환생 · 벽 기록 소모 · 1층 · 40층 보상(강화석 +120 · 결정)", after.rebirthCount === 1 && (after.wallAreas ?? []).length === 0 && afterT.stage === 1 && afterT.bestStage === 1 && afterT.gold > 0 && after.enhancementMaterials === 2120 && after.inheritanceCrystals > 0, `회 ${after.rebirthCount} · 벽 ${JSON.stringify(after.wallAreas)} · 층 ${afterT.stage}/${afterT.bestStage} · 골드 ${afterT.gold} · 강화석 ${after.enhancementMaterials} · 결정 ${after.inheritanceCrystals}`);
+
+// ── 보상 층 아래 환생: 1층으로만 돌아가고 받는 것 없음 ──
+await seed(390, 844, {}, { stage: 6, bestStage: 6 });
+const lowTip = await page.evaluate(() => { document.querySelector(".header-rebirth-btn")?.click(); return document.querySelector(".header-rebirth-tip")?.textContent ?? ""; });
+ok("6층 판: 요약에 10층부터 보상", /이번 판 6층/.test(lowTip) && /10층부터 보상/.test(lowTip), lowTip);
+await sleep(250);
+await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(200);
+await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(1800);
+const lowP = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H));
+const lowT = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:titans:${h}`), H));
+ok("6층 판 환생: 1층 · 골드 0 · 강화석 · 결정 그대로", lowP.rebirthCount === 1 && lowT.stage === 1 && lowT.gold === 0 && lowP.enhancementMaterials === 2000 && !lowP.inheritanceCrystals, `회 ${lowP.rebirthCount} · 층 ${lowT.stage} · 골드 ${lowT.gold} · 강화석 ${lowP.enhancementMaterials} · 결정 ${lowP.inheritanceCrystals}`);
 
 // ── 마이페이지 풀이 ──
 await seed(390, 844, { wallAreas: ["meadow"] });
 await page.evaluate(() => document.querySelector(".titans-back").click()); await sleep(1200);
 const guide = await page.evaluate(() => { const g = document.querySelector(".rebirth-wall-guide"); return g && { text: g.textContent, done: [...g.querySelectorAll("li.done")].map((l) => l.textContent), here: [...g.querySelectorAll("li.here")].map((l) => l.textContent), btn: document.querySelector(".rebirth-button")?.textContent ?? "", auto: document.querySelector(".auto-rebirth-toggle small")?.textContent ?? "" }; });
 ok("마이페이지: 기록한 지역 ✓ · 지금 지역 · 다음 할 일", guide && guide.done.join() === "✓ 새벽 초원" && /붉은 폐허 · 지금/.test(guide.here.join()) && /붉은 폐허\(Stage 12\)에서 대장에게 2번 연속 지면 벽 2\/2/.test(guide.text), JSON.stringify(guide)?.slice(0, 260));
-ok("환생 · 자동 환생 문구에 대장 2연패", /대장 2연패/.test(guide?.btn ?? "") && /대장 2연패 지역 2곳/.test(guide?.auto ?? ""), `${guide?.btn} | ${guide?.auto}`);
+ok("환생 단추는 조건 없이 · 자동 환생 문구에 대장 2연패", /환생 1회째 시작/.test(guide?.btn ?? "") && /대장 2연패 지역 2곳/.test(guide?.auto ?? "") && /1층부터/.test(guide?.auto ?? ""), `${guide?.btn} | ${guide?.auto}`);
 if (OUT) { await page.evaluate(() => document.querySelector(".rebirth-wall-guide")?.scrollIntoView({ block: "center" })); await sleep(200); await page.screenshot({ path: `${OUT}/rebirth-guide.png` }); }
 
 // ── 스킬 칸 · 칭호 ──

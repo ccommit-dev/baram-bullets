@@ -104,7 +104,7 @@ import { LADDER, ladderCount, ladderLockHint, ladderOpen, nextLadder, type Ladde
 import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우편함 · 잠긴 탭
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
-import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
+import { canRebirthNow, performRebirth, REBIRTH_REWARD_FROM, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
 import { SKILL_DOCK_EVENT, skillDockLeft } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
@@ -117,7 +117,7 @@ import type { Tier as AllyRarity } from "./titans/allyRoster";
 import { RelicTabPanel } from "./titans/RelicTabPanel";
 import { buyQuest, claimQuestBonus, QUESTS, questBlock, questBonusAmount, questBonusLeftMs, questCost, questPay, tickQuests } from "./titans/quests";
 import { climbLadder, ladderEffects, ladderLevel, perkForStage, perkLabel, LADDER_LABEL } from "./titans/bossLadder";
-import { KEY_CRYSTALS, freeCrystals, permanentEffects } from "./progression/crystalTree";
+import { freeCrystals, permanentEffects } from "./progression/crystalTree";
 import { drawRelicShards, grantRelicShards, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
 import { RelicIcon } from "./titans/RelicIcon";
 import type { Tier as RelicTierRank } from "./titans/allyRoster";
@@ -1557,12 +1557,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 자동 환생 — 마이페이지 단추와 같은 처리(progression/rebirth.ts) 뒤 사냥터를 다시 불러온다 */
   const autoRebirth = async (manual = false) => {
     const cur = characterRef.current;
-    if (autoRebirthBusyRef.current || (!manual && !cur.autoRebirth) || !canRebirthNow(cur)) return;
+    // 손 환생은 조건 없이(2026-12-18) — 자동 환생만 벽 기록과, 보상이 붙는 층(REBIRTH_REWARD_FROM)까지 닿았는지를 본다
+    if (autoRebirthBusyRef.current || (!manual && (!cur.autoRebirth || !canRebirthNow(cur) || !rebirthGains(cur, saveRef.current.bestStage).rewarded))) return;
     autoRebirthBusyRef.current = true;
     saveFrozenRef.current = true;
     let reloaded = false;
     try {
-      const r = await performRebirth(userHash, cur);
+      const r = await performRebirth(userHash, cur, saveRef.current.bestStage);   // 저장에 아직 안 쓴 이번 판 층까지
       reloaded = true;
       sfxRebirth();
       window.setTimeout(() => { saveFrozenRef.current = false; }, 10000);   // 안전망 — 다시 불러오기가 어떤 이유로 준비에 닿지 못해도 저장이 영영 멈추지 않게
@@ -1577,7 +1578,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setReady(false);
       setReloadKey((k) => k + 1);
       // later() 는 다시 불러오기 정리에서 지워진다 — 그냥 타이머로
-      window.setTimeout(() => showRewardPop("ladder", `${manual ? "" : "자동 "}환생 · ${r.next.rebirthCount}회`, `${r.startStage}층부터 다시`, `결정 +${r.crystals}(쓸 결정 ${freeCrystals(r.next)} — 마이페이지 결정 강화) · 출발 골드 ${formatGold(r.startGold)} · 24시간 방치 2배`), 600);
+      window.setTimeout(() => showRewardPop("ladder", `${manual ? "" : "자동 "}환생 · ${r.next.rebirthCount}회`, "1층부터 다시", r.rewarded ? `${r.runBest}층 도달 — 출발 골드 ${formatGold(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals} · 24시간 방치 2배` : `보상 없음 — 이번 판 ${REBIRTH_REWARD_FROM}층부터 보상`), 600);
     } finally {
       autoRebirthBusyRef.current = false;
       if (!reloaded) saveFrozenRef.current = false;   // 환생이 실패하면 저장을 다시 연다
@@ -4787,27 +4788,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </button>
         {/* 환생 단추 (2026-11-03, 사용자: "마이페이지 오른쪽 여백에 환생하기 버튼 · 오버시 조건 요약") — 올리면(터치는 누르면) 조건 요약. 첫 탭이 바로 환생하지 않게 요약 안 단추로 진행 */}
         {(() => {
-          const wall = rebirthWallStatus(character, save.stage), gains = rebirthGains(character);
+          const wall = rebirthWallStatus(character, save.stage), gains = rebirthGains(character, save.bestStage);
           // 환생 단추는 의미가 생길 때만(2026-11-13 정리 목표 7) — 벽에 막혀 본 적이 있거나 · 환생해 봤거나 · 사냥터 26층 이상. 초반엔 늘 0/2 였다
-          if (!(wall.have > 0 || character.rebirthCount > 0 || huntBest >= 26 || qaOpen)) return null;
+          // 2026-12-18 조건 없는 환생 — 이번 판이 보상 층에 닿으면 바로 보인다 · 단추 숫자는 이번 판 층
+          if (!(wall.have > 0 || character.rebirthCount > 0 || huntBest >= 26 || gains.rewarded || qaOpen)) return null;
           return (
-            <div ref={rebirthTipRef} className={`header-rebirth ${wall.ready ? "ready" : ""} ${rebirthTip ? "open" : ""}`}>
-              <button type="button" className="header-rebirth-btn" aria-expanded={rebirthTip} aria-label={`환생 ${wall.have}/${wall.need}`} onClick={() => { setRebirthTip((v) => !v); setRebirthArm(false); }}>
+            <div ref={rebirthTipRef} className={`header-rebirth ${gains.rewarded ? "ready" : ""} ${rebirthTip ? "open" : ""}`}>
+              <button type="button" className="header-rebirth-btn" aria-expanded={rebirthTip} aria-label={`환생 · 이번 판 ${gains.runBest}층`} onClick={() => { setRebirthTip((v) => !v); setRebirthArm(false); }}>
                 <img src={assetUrl("titans/relics/tree-crystal.png")} alt="" />
-                <b>환생</b><small>{wall.have}/{wall.need}</small>
+                <b>환생</b><small>{gains.runBest}층</small>
               </button>
               <div className="header-rebirth-tip" role="tooltip">
-                <strong>환생 조건 <em>{wall.have}/{wall.need}</em></strong>
-                <p>{wall.ruleShort}</p>
-                <p className="next">{wall.nextShort}</p>
-                <p className="gain">결정 +{gains.crystals + KEY_CRYSTALS} · {gains.startStage}층부터</p>
-                {wall.ready ? (
-                  <button type="button" className={`header-rebirth-go ${rebirthArm ? "armed" : ""}`} onClick={() => { if (!rebirthArm) { setRebirthArm(true); return; } setRebirthTip(false); setRebirthArm(false); void autoRebirthRef.current(true); }}>
-                    {rebirthArm ? "정말 환생하기 (사냥터 초기화)" : "환생하기"}
-                  </button>
-                ) : (
-                  <button type="button" className="header-rebirth-go" onClick={() => openContent("profile")}>자세히</button>
-                )}
+                {/* 2026-12-18 손 환생은 조건 없이 — 이번 판에 닿은 층으로 받는 것이 달라진다. 벽 기록은 자동 환생 조건 */}
+                <strong>환생 · 이번 판 <em>{gains.runBest}층</em></strong>
+                <p className="gain">{gains.rewarded ? `골드 ${formatGold(gains.startGold)} · 강화석 +${gains.stones} · 결정 +${gains.crystals}` : `${REBIRTH_REWARD_FROM}층부터 보상 — 지금은 받는 것 없음`}</p>
+                <p className="next">1층부터 다시 · 자동 환생 {wall.ruleShort} {wall.have}/{wall.need}</p>
+                <button type="button" className={`header-rebirth-go ${rebirthArm ? "armed" : ""}`} onClick={() => { if (!rebirthArm) { setRebirthArm(true); return; } setRebirthTip(false); setRebirthArm(false); void autoRebirthRef.current(true); }}>
+                  {rebirthArm ? "정말 환생하기 (사냥터 초기화)" : "환생하기"}
+                </button>
               </div>
             </div>
           );
