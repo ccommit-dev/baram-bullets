@@ -8,11 +8,12 @@
  * 결과 readability.json · 합계. 문턱: 11px 미만 글자 0(의도한 0px 점 배지 제외) · 대비 부족 0 — 넘으면 exit 1 (verify-all).
  * 2026-10-21 정리 전 기준: 작은 글 463 · 흐린 글 85 · 겹친 판 144 → 정리 후 0 · 0 · ~110(카드가 시트 안에 있는 정상 겹침 포함)
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { launchBrowser } from "./launch-browser.mjs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 메뉴를 찍지 않는다
 const OUT = process.argv[2] ?? join(tmpdir(), "scan-readability"); mkdirSync(OUT, { recursive: true });
 const W = Number(process.argv[3] ?? 390), HH = Number(process.argv[4] ?? 844);
 const BASE = "http://localhost:5173", H = "mock-local-dev", now = Date.now();
@@ -102,8 +103,8 @@ await clickText(".hub-cards > button, .hub-card, .nav-popup-grid button", "대�
 for (const t of ["조합소", "보호구", "원정 무기", "장비"]) { if (await page.evaluate((t) => { const b = [...document.querySelectorAll(".forge-tabs button")].find((x) => x.textContent.trim() === t); b?.click(); return !!b; }, t)) { await sleep(400); await shot(`16-forge-${t}`); } }
 await fresh(); await nav("모험"); await sleep(600);
 if (await page.evaluate(() => { const b = document.querySelector(".season-nav"); b?.click(); return !!b; })) { await sleep(900); await shot("17-events"); for (const t of ["주간 도전", "원정 일지", "토벌령", "차원 균열"]) { if (await page.evaluate((t) => { const b = [...document.querySelectorAll(".event-tabs button")].find((x) => x.textContent.includes(t)); b?.click(); return !!b; }, t)) { await sleep(500); await shot(`17-events-${t}`); } } }
-await fresh(); await nav("모험"); await sleep(600);
-if (await clickText(".hub-cards > button, .hub-card", "비트 수련")) { await sleep(2200); await closeModals(); await shot("18-beat-menu"); }
+if (BEAT_ON) { await fresh(); await nav("모험"); await sleep(600); }   // 비트 수련이 꺼져 있으면(2026-12-18) 비트 메뉴는 찍지 않는다
+if (BEAT_ON && await clickText(".hub-cards > button, .hub-card", "비트 수련")) { await sleep(2200); await closeModals(); await shot("18-beat-menu"); }
 await fresh(); await nav("모험"); await sleep(600);
 if (await clickText(".hub-cards > button, .hub-card, .nav-popup-grid button", "방어")) { await sleep(1800); await closeModals(); await clickText(".exp-menu-content .cta", "시작"); await sleep(1500); await clickText(".intro-start, .cta.intro-cta, .overlay-content .cta", ""); await sleep(3000); await shot("19-dodge-hud"); }
 writeFileSync(`${OUT}/readability.json`, JSON.stringify(rows, null, 1));

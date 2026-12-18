@@ -79,7 +79,7 @@ export function IdleQaPanel({ userHash }: { userHash: string }) {
     const stage = kind === "maxed" ? 60 : kind === "capped" ? 5 : 8;
     const away = kind === "normal" ? 4 * 3600 : 26 * 3600;
     const result = computeIdleYield(p, stage, EQUIPPED, away);
-    return { p, stage, result, bottleneck: idleBottleneck(p, result, stage, p.pioneeredArea) };
+    return { p, stage, result, bottleneck: idleBottleneck(p, result, stage, p.pioneeredArea, EQUIPPED) };
   };
 
   const idleProps =

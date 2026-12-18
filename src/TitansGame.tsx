@@ -81,6 +81,7 @@ import {
   idleCapHours,
   masteryToNextSlotLevel,
   SLOT_STAGE_LEVELS,
+  SP_PER_NEW_STAGE,
   stageToNextSlotLevel,
   nextAreaName,
   slotLevels,
@@ -1382,7 +1383,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         setIdleReport({
           result,
           stage,
-          bottleneck: idleBottleneck(progress, result, resumeStage, progress.pioneeredArea),
+          bottleneck: idleBottleneck(progress, result, resumeStage, progress.pioneeredArea, loaded.skillInventory.equipped),
           drops: {
             relics: drawRelicShards(relicMerged(progress.relics, progress.relicSpare), rare.relicShards, Math.random, "gold").got,
             skills: drawSkillCopies(loaded.skillInventory, rare.skillCards, "gold").got,
@@ -2305,6 +2306,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             });
           }
         }
+        // 비트를 끈 동안 SP 는 사냥터 최고 층을 새로 넘길 때 준다(idle.SP_PER_NEW_STAGE). 갱신 안에서 current 로 보면 안 된다 —
+        // 진행도를 읽을 때 사냥터 저장의 bestStage 를 합치므로(storage.mergeLegacyProgress) 그 사이 저장된 새 층이 이미 들어와 있다. 그래서 처치 순간의 화면 값으로 본다
+        const spGain = !BEAT_ON && advancing && clearedStage + 1 > characterRef.current.titanBestStage ? SP_PER_NEW_STAGE : 0;
         // 보스 처치 보상은 막혀도 그대로 준다 — 잡은 건 잡은 것이다.
         void grantCharacterReward(userHash, `titans:${clearedStage}:${Date.now()}`, {
           exp: Math.round(PROGRESSION_BALANCE.titans.bossExpBase + clearedStage * PROGRESSION_BALANCE.titans.bossExpPerStage),
@@ -2317,10 +2321,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             titanBestStage: advancing
               ? Math.max(current.titanBestStage, clearedStage + 1)
               : current.titanBestStage,
+            skillPoints: current.skillPoints + spGain,
             // 개척도(pioneeredArea)는 여기서 올리지 않는다 — 성문 방어만 지역을 연다.
             lastContent: "titans",
           })),
-        );
+        ).then((next) => {
+          // 스킬 칸(slotLevels)과 SP 는 화면 값을 읽는다 — 새 층이 바로 칸을 열고 SP 를 쓸 수 있게
+          setCharacter(next);
+          setSkillPoints(next.skillPoints);
+        });
         if (gateBlocked) {
           sfxGateBlocked();
           setGateNotice(true);
@@ -2334,7 +2343,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
 
         setRealClear(true);
-        flash(`STAGE ${s.stage} CLEAR! +${formatGold(goldGain)}G`);
+        flash(`STAGE ${s.stage} CLEAR! +${formatGold(goldGain)}G${spGain ? ` · SP +${spGain}` : ""}`);
         // 첫 5분 대본(§8) — 첫 보스 클리어 직후 방치 개념을 1회 안내
         if (characterRef.current.onboardingStep < 4 && !onboardHintShownRef.current) {
           onboardHintShownRef.current = true;
@@ -4744,7 +4753,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기" },
           { name: "강화석", amount: character.enhancementMaterials, gets: "성문 방어 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
           { name: "인장", amount: character.expeditionSeals, gets: "성문 방어", uses: "칩 · 보급" },
-          { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "출석", uses: "스킬 배우기" },
+          { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "사냥터 새 최고 층", uses: "스킬 배우기" },
           { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기" },
           { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화" },
           { name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 성벽", uses: "동료 ★ 승급" },
@@ -6106,7 +6115,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               {/* 잠긴 칸 = 자물쇠 표시만(2026-11-19) — CSS 가상 요소로 그린다(ui/skill-grid.css .slot-locked .skill-card-actions::before) */}
               <div>
                 <strong>
-                  <em className="tier-chip">{TIER_LABEL[tier]}</em>{sk.name} <em className="skill-element-tag">{ELEMENT_LABEL_KR[sk.element]}</em><em className={`skill-slot-tag ${slotShut ? "locked" : ""}`} title={slotShut ? "연습실에서 열기" : undefined}>{slotShut && <LockIcon />}{SLOT_LABEL[sk.slot]}</em>
+                  <em className="tier-chip">{TIER_LABEL[tier]}</em>{sk.name} <em className="skill-element-tag">{ELEMENT_LABEL_KR[sk.element]}</em><em className={`skill-slot-tag ${slotShut ? "locked" : ""}`} title={slotShut ? (BEAT_ON ? "연습실에서 열기" : `사냥터 ${SLOT_STAGE_LEVELS[sk.slot][0]}층에서 열려요`) : undefined}>{slotShut && <LockIcon />}{SLOT_LABEL[sk.slot]}</em>
                   {learned && <em className="skill-level-tag">Lv.{level}/{sk.maxLevel}</em>}
                   {equipped && <em className="skill-equipped-tag">장착</em>}
                   {cards > 0 && <em className="skill-card-tag">카드 {cards}</em>}
@@ -6115,7 +6124,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p>{sk.desc}{learned && level < sk.maxLevel ? ` · 다음 Lv: ${skillEffectLabel(sk.id, level + 1).split(" · ")[0]}` : ""}</p>
                 <small className={`slot-link ${slotShut ? "locked" : ""}`}>
                   {BEAT_ON ? <><em>{SKILL_LABEL[beatSkill]}</em> 숙련 {mastery} · </> : null}슬롯 {slotLevel > 0 ? `Lv.${slotLevel}` : slotShut ? "잠김" : "테스트 해금"}
-                  {BEAT_ON ? toNext !== null && ` · 다음까지 ${toNext}` : stageToNextSlotLevel(sk.slot, huntBest) !== null && ` · 다음 ${stageToNextSlotLevel(sk.slot, huntBest)}층`}
+                  {BEAT_ON ? toNext !== null && ` · 다음까지 ${toNext}` : stageToNextSlotLevel(sk.slot, slotLevel) !== null && ` · 다음 ${stageToNextSlotLevel(sk.slot, slotLevel)}층`}
                   {slotLevel > 0 && ` · 방치 효율 +${(slotLevel * IDLE.ratePerSlotLevel * 100).toFixed(1)}%p`}
                 </small>
                 {!learned && <small>학습 {learnByCard ? "카드 1장" : `SP ${sk.learnSpCost} · 코어 ${sk.learnCoreCost}`} · {SLOT_LABEL[sk.slot]} {learnedInType}/{skillTypeCapacity}</small>}

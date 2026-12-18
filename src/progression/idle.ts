@@ -110,10 +110,16 @@ export function slotLevelFromStage(slot: TitanSkillSlot, huntBest: number): numb
   return SLOT_STAGE_LEVELS[slot].filter((s) => huntBest >= s).length;
 }
 
-/** 다음 칸 레벨이 열리는 사냥터 층 — 다 열렸으면 null */
-export function stageToNextSlotLevel(slot: TitanSkillSlot, huntBest: number): number | null {
-  return SLOT_STAGE_LEVELS[slot].find((s) => huntBest < s) ?? null;
+/** 다음 칸 레벨이 열리는 사냥터 층 — 지금 칸 레벨(비트로 올린 것 포함, slotLevels) 기준. 다 열렸으면 null */
+export function stageToNextSlotLevel(slot: TitanSkillSlot, slotLevel: number): number | null {
+  return SLOT_STAGE_LEVELS[slot][slotLevel] ?? null;
 }
+
+/**
+ * 비트를 끄면 SP 가 들어올 곳이 없다(출석은 2026-10-08 에 SP 를 뺐다). 사냥터 최고 층을 새로 넘길 때마다 준다 — 층마다 한 번.
+ * 배울 스킬 19개가 SP 144(평균 7.6)라 2 면 새 층 3~4개마다 하나를 배운다. 속도 고정(30일차 25층)으로 30일에 약 50
+ */
+export const SP_PER_NEW_STAGE = 2;
 
 export function slotLevels(progress: CharacterProgress): Record<TitanSkillSlot, number> {
   const beat = {
@@ -349,6 +355,8 @@ export function idleBottleneck(
   result: IdleYield,
   stage: number,
   pioneeredArea: number,
+  /** 장착한 스킬 — 비트를 끈 동안 R 은 "열린 칸이 비어 있을 때"만 짚는다 */
+  equipped: Partial<Record<TitanSkillSlot, TitanSkillId>> = {},
 ): IdleBottleneck {
   if (result.cappedOut) {
     // T를 더 늘릴 수 없으면 dodge로 보내 봐야 소용이 없다.
@@ -373,11 +381,14 @@ export function idleBottleneck(
       content: "dodge",
     };
   }
-  if (result.rate < IDLE.rateCap) {
+  // 비트를 끈 동안 칸은 사냥터 층으로만 열린다 — "층을 올리세요"만 띄우면 대장간(M) 안내가 50층까지 가려졌다. 열린 칸이 비어 있을 때만 짚는다
+  const levels = slotLevels(progress);
+  const emptyOpen = (Object.keys(levels) as TitanSkillSlot[]).filter((slot) => levels[slot] > 0 && !equipped[slot]).length;
+  if (result.rate < IDLE.rateCap && (BEAT_ON || emptyOpen > 0)) {
     return {
       variable: "R",
       title: `방치 효율 ${(result.rate * 100).toFixed(0)}% · 최대 ${IDLE.rateCap * 100}%`,
-      hint: BEAT_ON ? "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요" : "사냥터 층을 올리면 스킬 칸이 열리고 칸 레벨이 올라요",
+      hint: BEAT_ON ? "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요" : `열린 스킬 칸 ${emptyOpen}개가 비어 있어요 · 스킬을 배워 끼우세요`,
       content: BEAT_ON ? "beat" : "titans",
     };
   }

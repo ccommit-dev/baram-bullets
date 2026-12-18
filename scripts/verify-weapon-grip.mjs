@@ -8,6 +8,8 @@
 import { launchBrowser } from "./launch-browser.mjs";
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
 import sharp from "sharp";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 꾸미기 상품 검사를 건너뛴다
 // 활이 얼굴을 가리나 (2026-10-27, "활이 몇 칸에서 주둥이 앞에 겹친다") — 시트 칸마다 코(짙은 자줏빛 덩이) 위치를 재 두고, 활 시위가 코 높이에서 코보다 오른쪽(적 쪽)에 있는지 본다
 const rgb2hsl = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; };
 async function noses(file, cellW, n) {
@@ -151,8 +153,8 @@ const shop = await page.evaluate(() => ({ thumbs: [...document.querySelectorAll(
 ok("상점 외형 3종: 썸네일 = 장착 무기(창) 그림 · 이름에 '북' 없음", shop.thumbs.length === 3 && shop.thumbs.every((s) => /skins\/blade-[a-z]+\/spear-\d\.png/.test(s ?? "")) && new Set(shop.thumbs).size === 3 && shop.drum === 0 && shop.names.every((n) => !/북/.test(n)), `${shop.thumbs.length}장 · ${shop.names.join(" / ")}`);
 // 비트 디펜스 판정 레일 상품 — 무기 외형과 소제목으로 갈리고, 이름 · 아이콘이 '북' 이 아니다 (2026-10-27 "황금 전진 북 · 공명의 전투 북 — 같은 이름 유의")
 const beat = await page.evaluate(() => ({ heads: [".blade-product", ".beat-custom-product", ".fx-product"].map((c) => document.querySelectorAll(c).length), names: [...document.querySelectorAll(".beat-custom-product strong")].map((s) => s.textContent), headBeforeBeat: (() => { const h = [...document.querySelectorAll(".premium-subhead")].find((x) => /비트/.test(x.textContent)); const b = document.querySelector(".beat-custom-product"); return !!h && !!b && !!(h.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
-ok("상점 외형 한 목록: 무기 외형 · 비트 꾸미기 · 이펙트가 함께 있다", beat.heads.every((n) => n > 0), beat.heads.join());
-ok("비트 판정 레일 상품 이름에 '북' 없음", beat.names.length >= 4 && beat.names.every((n) => !/북/.test(n)), beat.names.join(" / "));
+ok("상점 외형 한 목록: 무기 외형 · 비트 꾸미기 · 이펙트가 함께 있다", BEAT_ON ? beat.heads.every((n) => n > 0) : beat.heads[0] > 0 && beat.heads[1] === 0 && beat.heads[2] > 0, beat.heads.join());
+if (BEAT_ON) ok("비트 판정 레일 상품 이름에 '북' 없음", beat.names.length >= 4 && beat.names.every((n) => !/북/.test(n)), beat.names.join(" / "));
 await page.evaluate(() => document.querySelector(".blade-product")?.scrollIntoView({ block: "center" })); await sleep(200);
 await page.screenshot({ path: "art-gen/out/weapon-grip-shop.png" });
 

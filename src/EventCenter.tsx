@@ -109,6 +109,21 @@ export function EventCenter({
     void loadEventSave(userHash).then(setSave);
   }, [userHash, open]);
 
+  // 완주는 마지막 하나를 받을 때만 따졌다 — 비트가 빠진 날(2026-12-18) 나머지 셋을 이미 받아 둔 사람은 받을 길이 없었다. 창을 열 때 한 번 더 본다.
+  // 수령과 같은 줄에서 최신 저장으로, 표시를 먼저 쓰고 지급한다(핫타임과 같다) — 두 번 주지 않는다
+  useEffect(() => {
+    if (!open) return;
+    riftChainRef.current = riftChainRef.current.then(async () => {
+      const latest = await loadEventSave(userHash);
+      if (!dailyMissionsDone(latest) || latest.lastMissionDay === dateKey()) return;
+      setSave(await saveEventSave(userHash, { ...latest, weeklyMissionDays: latest.weeklyMissionDays + 1, lastMissionDay: dateKey() }));
+      window.dispatchEvent(new Event("dodgebullets:events-changed"));
+      onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp({ ...current, redGems: current.redGems + MISSION_ALL_DONE_GEMS }, SEASON.xp.missionsAll)));
+      setRiftMessage(`오늘의 토벌령 완주 · 보석 +${MISSION_ALL_DONE_GEMS}`);
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, userHash]);
+
   useEffect(() => {
     if (open && initialTab) setTab(initialTab);
   }, [open, initialTab]);
