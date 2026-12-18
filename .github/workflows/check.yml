@@ -15,6 +15,10 @@ on:
       - "tsconfig*.json"
       - "eslint.config.*"
       - "vite.config.ts"
+      # PC 기둥 CSS 변환 · 진입 HTML · 정적 자산도 빌드를 깨뜨릴 수 있다(2026-12-18 점검 7/7 — 이 파일만 바꾼 푸시는 검사 없이 지나갔다)
+      - "web-frame-css.ts"
+      - "index.html"
+      - "public/**"
       - ".github/workflows/check.yml"
   pull_request:
     branches: [main]
@@ -42,6 +46,10 @@ jobs:
 
       - name: Typecheck
         run: npx tsc --noEmit -p tsconfig.app.json
+
+      # vite.config.ts · web-frame-css.ts 는 tsconfig.app.json(src 만) 밖이라 따로 본다
+      - name: Typecheck (vite config)
+        run: npx tsc --noEmit -p tsconfig.node.json
 
       - name: Lint
         run: npx eslint .
