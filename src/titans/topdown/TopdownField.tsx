@@ -131,6 +131,16 @@ const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
+// 칸 안으로 옮기거나 줄여 넣은 칸(<시트>.shift.json — normalize-malgai · nb-hunter-sheet). 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다.
+// 거꾸로 그려 몸 자리 · 크기는 예전 그대로 — 칸째 그려 칼 궤적 · 망토 · 창끝 · 시전 효과가 칸 끝에서 잘리던 것(2026-12-18)
+type CellFit = Record<string, [number, number, number?]>;
+const SHEET_FITS = import.meta.glob(["../../ui/malgai-*.shift.json", "../../ui/heroes/*.shift.json"], { eager: true, import: "default" }) as Record<string, CellFit>;
+const fitOf = (png: string): CellFit => SHEET_FITS[png.replace(/\.png$/, ".shift.json")] ?? {};
+const FIT_BY_URL = new Map<string, CellFit>([
+  [combatSheetUrl, fitOf("../../ui/malgai-combat-v2.png")], [spearSheetUrl, fitOf("../../ui/malgai-spear-v1.png")],
+  [bowSheetUrl, fitOf("../../ui/malgai-bow-v2.png")], [staffSheetUrl, fitOf("../../ui/malgai-staff-v2.png")],
+  ...Object.entries(HERO_SHEETS).map(([p, u]) => [u, fitOf(p)] as [string, CellFit]),
+]);
 /** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
 let rideSide: "left" | "right" = "right";
 /** 이번 프레임 주인공 그림 키(px, 발에서 머리까지) — 명패 앵커를 머리 위에 둔다(2026-12-15: 96px 말가이 시트인데 54 로 재 명패가 얼굴 위에 떴다) */
@@ -743,6 +753,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 네 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
   for (const u of P.heroKey === "default" ? [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl] : ["sword", "spear", "bow", "staff"].map(ownSheet)) if (u) generatedImage(u);
   const combatHero = combatUrl ? generatedImage(combatUrl) : null;
+  const cellFit = (combatUrl && FIT_BY_URL.get(combatUrl)) || {};
   // 검 + 밤색 말 시트는 기본 주인공 그림이다
   const horseHero = combatHero && P.heroKey === "default" && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
   cv.dataset.mongolHero = mongolHero ? "loaded" : P.heroKey === "default" ? "loading" : "other-character";
@@ -768,7 +779,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
         const size = mounted ? 116 : 96;
         heroTall = riding || mounted ? 120 : size * 0.9;
-        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, -size / 2, -size, size, size); g.restore(); });
+        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
+        const one1 = (x: number, y: number, d: Dir) => heroXf(x, y, mo, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         if (riding) {
           // 엉덩이 = 말가이 칸(312)의 (165, 226) — 몸 가운데보다 9px 앞
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (9 * size) / 312, y: y - size + (226 * size) / 312 });
