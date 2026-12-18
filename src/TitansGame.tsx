@@ -4651,7 +4651,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const need = requiredDodgeStage(character.pioneeredArea), left = need === null ? 0 : Math.max(0, need - Math.floor(character.dodgeBestStage));
     return HUNTING_AREAS.map((a, i) => {
       const state: CampArea["state"] = i < here ? "done" : i === here ? "here" : i <= open ? "open" : i === open + 1 ? "next" : "locked";
-      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? (left > 0 ? `성문 방어 ${left}판 남음` : "성문 방어로 열기") : "잠김" };
+      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? (left > 0 ? `초원 수비전 ${left}판 남음` : "초원 수비전으로 열기") : "잠김" };
     });
   }, [save.stage, character.pioneeredArea, character.dodgeBestStage]);
   const routineReward = routineRewardAvailable(character, routine);
