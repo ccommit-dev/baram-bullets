@@ -6,7 +6,7 @@
  */
 import { IDLE, idleCapHours, idleMultiplier, idleRate, stageCeilingFor, nextAreaName } from "./idle";
 import type { CharacterProgress } from "./model";
-import { dailyMissionsDone, riftAttemptsFor, type EventSave } from "../events/eventSave";
+import { DAILY_MISSION_IDS, dailyMissionsDone, riftAttemptsFor, type EventSave } from "../events/eventSave";
 import { JOURNAL_ENTRIES } from "./journal";
 import { ALLY_IDS, effectiveStars, shardCostToNext } from "../titans/allies";
 import { HEROES, equipmentTrainingCost, heroUpgradeCost, heroDps, tapDamage, type TitanHeroId, type TitanSkillId, type TitanSkillSlot, type TitansSave } from "../titans/model";
@@ -152,7 +152,7 @@ export function recommendNext(
       return { id: "rift", tone: "free", title: `차원 균열 ${riftAttemptsFor(progress.patronUntil, now) - events.riftAttempts}회 남음`, desc: "방치 2시간을 즉시 정산합니다", cta: "균열", action: { kind: "events", tab: "rift" } };
     }
     if (opened("events", progress, titans) && !dailyMissionsDone(events)) {
-      return { id: "mission", tone: "free", title: "오늘의 토벌령 미수령", desc: "4개 콘텐츠 보상을 챙기세요", cta: "토벌령", action: { kind: "events", tab: "daily" } };
+      return { id: "mission", tone: "free", title: "오늘의 토벌령 미수령", desc: `${DAILY_MISSION_IDS.length}개 콘텐츠 보상을 챙기세요`, cta: "토벌령", action: { kind: "events", tab: "daily" } };
     }
   }
   // 4. 성장 병목 R/M/T

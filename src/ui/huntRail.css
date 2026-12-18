@@ -210,3 +210,14 @@
   /* 자동 사냥 칩은 우편함 자리를 비워 두지 않고 왼쪽 끝에 */
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:has(> .inbox-btn) > .idle-status-strip { left: 6px !important; }
 }
+
+/* 퀘스트 자동 진행 확인 창 (2026-12-18) — 우편함 창과 같은 판, 단추 둘 */
+/* 확인 창은 가운데 — 바닥에 붙이면 하단 메뉴 · 퀘스트 보너스 알림을 덮었다(2026-12-18 겹침 탐침) */
+.quest-auto-backdrop { align-items: center !important; z-index: 120 !important; background: rgba(22, 13, 7, .55) !important; }
+.quest-auto-sheet { max-width: 320px; border-radius: 12px !important; }
+.quest-auto-line { margin: 8px 4px 12px; font-size: 14px; line-height: 1.45; color: #3a2a17; }
+.quest-auto-line b { color: #8a4b00; }
+.quest-auto-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quest-auto-actions button { min-height: 44px; font-size: 15px; font-weight: 800; }
+html.skin-ui-dot #root .quest-auto-actions button { border-style: solid !important; border-width: 4px !important; border-image-slice: 3 fill !important; border-image-width: 6px !important; border-image-source: var(--dot-green) !important; background: transparent !important; color: #fff !important; text-shadow: 0 1px 0 #1f4a12; image-rendering: pixelated; }
+html.skin-ui-dot #root .quest-auto-actions .quest-auto-list { border-image-source: var(--dot-blue) !important; text-shadow: 0 1px 0 #14234d; }

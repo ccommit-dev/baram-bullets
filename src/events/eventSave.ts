@@ -6,6 +6,7 @@
  */
 import { storageGet, storageSet } from "../game/toss";
 import { weekKey } from "./shadowArena";
+import { BEAT_ON } from "../beat/beatOn";
 
 export type EventSave = {
   date: string;
@@ -108,8 +109,11 @@ export async function updateEventSave(userHash: string, fn: (current: EventSave)
   return saveEventSave(userHash, fn(current));
 }
 
-/** 오늘 토벌령 4종을 전부 수령했는지 */
-export function dailyMissionsDone(save: EventSave, missionIds = ["hunt", "pioneer", "forge", "beat"]): boolean {
+/** 오늘 토벌령 — 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/beatOn) */
+export const DAILY_MISSION_IDS: readonly string[] = BEAT_ON ? ["hunt", "pioneer", "forge", "beat"] : ["hunt", "pioneer", "forge"];
+
+/** 오늘 토벌령을 전부 수령했는지 */
+export function dailyMissionsDone(save: EventSave, missionIds: readonly string[] = DAILY_MISSION_IDS): boolean {
   const today = dateKey();
   return missionIds.every((id) => save.claimed.includes(`daily:${today}:${id}`));
 }

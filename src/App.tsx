@@ -52,6 +52,8 @@ import "./ui/tierTiles.css";   // 2026-12-10 등급 틀 — 동료 깃발 칸 ·
 import "./ui/mongolPixelTheme.css";   // Pixel Hunter Idle × 말가이 몽골 천사 다크/골드 픽셀 테마 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭") — 뒤의 mongolButtons 아이콘 · 판이 이긴다
 import "./ui/mongolButtons.css";
 import "./ui/huntRail.css";   // 2026-12-14 사냥터 오른쪽 아이콘 줄(성장 탭 · 상점) · 하단 메뉴 네 칸 — 맨 뒤
+import "./ui/khanPixel.css";   // 2026-12-18 칸 성장 창 도트 판 · 특성 · 각성 아이콘 칸 · 닫기 단추 (맨 뒤)
+import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바나나 3 → nb-ui-icons.mjs) — 메뉴 · 아이콘 줄 · 알림 줄 · 강화 단추 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -64,7 +66,9 @@ import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
 import { TitleScreen } from "./ui/TitleScreen";
 import { HomeCoach } from "./ui/HomeCoach";
+import { Prologue } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
+import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
 const ForgeGame = lazy(() => withChunkReload(() => import("./ForgeGame")).then((m) => ({ default: m.ForgeGame })));
@@ -525,6 +529,8 @@ function App() {
   const [titleOpen, setTitleOpen] = useState<undefined | null | "new" | "again">(undefined);
   /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
   const [coachOpen, setCoachOpen] = useState(false);
+  /** 시작 이야기(ui/Prologue, 2026-12-18) — 첫 화면 다음 · 진행법 앞. 설정 → 게임 가이드도 이야기부터 */
+  const [prologueOpen, setPrologueOpen] = useState(false);
   const guideCheckedRef = useRef(false);
   const [attendanceDone, setAttendanceDone] = useState(false);
   // 설정 메뉴로 연 출석 — 테스트 모드에선 신규(step<4)도 메뉴로 열 수 있다. 부팅 자동 열림은 그대로 step 4 부터 (2026-10-16)
@@ -567,7 +573,9 @@ function App() {
   useEffect(() => { const off = onStorePricesChanged(() => setStoreTick((t) => t + 1)); return () => { off(); }; }, []);
   const appModeRef = useRef<AppMode>("titans");
 
-  const setMode = useCallback((mode: AppMode) => {
+  const setMode = useCallback((next: AppMode) => {
+    // 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/rpg BEAT_ON) — 남은 바로가기가 있어도 사냥터로
+    const mode: AppMode = next === "beat" && !BEAT_ON ? "titans" : next;
     appModeRef.current = mode;
     setAppMode(mode);
     setSettingsOpen(false);
@@ -2057,7 +2065,7 @@ function App() {
                 <button type="button" role="menuitem" className="settings-orientation" onClick={cycleOrientation} aria-label={`화면 방향 ${ORIENTATION_LABEL[orientationPref]}`}>
                   <span>화면 방향</span><b className="set-value">{ORIENTATION_LABEL[orientationPref]}</b><small>자동 → 가로 → 세로</small>
                 </button>
-                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setGuideOpen(true); }}>
+                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setPrologueOpen(true); }}>
                   <span>게임 가이드</span><b>진행법</b><small>처음이라면 여기부터</small>
                 </button>
                 {/* 온보딩(§8) — 이벤트류는 마지막 단계(4)에서 열린다 */}
@@ -2867,7 +2875,8 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setGuideOpen(true); }} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setPrologueOpen(true); }} />}
+      {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />

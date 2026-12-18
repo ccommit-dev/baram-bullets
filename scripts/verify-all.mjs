@@ -16,13 +16,17 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 
 const NODE_SUITES = ["verify-systems", "verify-content", "verify-payments", "beat-chart-report", "first-session-probe", "audit-anim2-motion", "verify-archer", "verify-quests", "verify-relic-forge-econ", "verify-boss-pressure", "verify-difficulty", "verify-urgent", "verify-hottime", "verify-promotion", "verify-climb", "verify-evolutions", "verify-elite-shots", "verify-level-ladder", "verify-treasure", "verify-support-ally", "beat-sections", "verify-ladder", "verify-pace-lock", "verify-limited-ally", "verify-upgrade-reflect", "verify-gear-runes", "verify-metrics"];
 const BROWSER_SUITES = ["probe-native-boot", "verify-ladder-ui", "verify-native-parity", "verify-shop", "verify-checklist", "verify-retention", "verify-offers", "verify-gacha", "verify-no-missing-art", "verify-volume", "verify-ui-merge", "verify-rebirth-ui", "verify-wing-clip", "verify-hud-layout", "verify-equip-window", "verify-gear-sets", "verify-tier-visuals", "verify-mount-ride", "verify-boss-restart", "verify-urgent-ui", "verify-hottime-ui", "verify-promotion-ui", "verify-climb-ui", "verify-treasure-ui", "verify-beat-result", "verify-support-ally-ui", "verify-reel-moments", "verify-party-motion", "verify-ia-move", "verify-mounts", "verify-audio-signal", "verify-anim", "verify-anim-clip", "verify-play-art", "verify-dodge-hud", "verify-settings", "verify-skill-cast", "inspect-formation", "inspect-mobile", "verify-qa-unlock", "verify-walk-y", "verify-anim2", "verify-web-frame", "verify-formation", "scan-readability", "verify-card-fold", "verify-archer-play", "verify-archer-play2", "verify-quests-play", "verify-weapons-play", "verify-weapon-grip", "verify-hunt-motion", "verify-skill-shop", "verify-shop-touch", "verify-idle-return", "verify-season-refund", "verify-ad-upsell", "verify-feel", "verify-bgm-scenes", "verify-ally-desire", "verify-upgrade-glow", "verify-gear-runes-ui", "verify-hunt-focus", "verify-hunt-topdown"];
+// 비트 화면을 여는 스위트는 비트 수련이 꺼져 있는 동안 뺀다(2026-12-18, src/beat/beatOn.ts)
+if (!BEAT_ON) BROWSER_SUITES.splice(BROWSER_SUITES.indexOf("verify-beat-result"), 1);
 /** 아이폰 엔진으로 도는 스위트 — 이름 · 스크립트 · 더할 환경 */
 const WEBKIT_SUITES = [
   { name: "verify-shop-touch:webkit", script: "verify-shop-touch", env: { ENGINE: "webkit" } },
-  { name: "beat-song:webkit", script: "_probe-beat-song-webkit", env: {} },
+  ...(BEAT_ON ? [{ name: "beat-song:webkit", script: "_probe-beat-song-webkit", env: {} }] : []),
 ];
 /** 함께 돌려도 되는 스위트 — 오래 걸리는 것부터(2026-11-06 단독 실행 초). 노드 스위트는 esbuild 묶음이라 전부
  *  묶음에서 빠진 것(2026-11-06 첫 시도): skill-shop(잠깐 뜨는 장착 연출) · season-refund(토스트) · volume(음악 게인 오르는 중에 읽음)이 실패, ui-merge 는 27→49초

@@ -9,6 +9,8 @@
  * 음색 · 취향은 여전히 사람 귀 몫이다.
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
 const BASE = "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -92,6 +94,8 @@ const beatRow = async (id) => {
   const rows = await measure(5000);
   return { ...pick(rows, true), session: await page.evaluate(() => { const s = window.__beatSession; return s ? { track: s.track?.id, vol: s.backingAudio?.volume, paused: s.backingAudio?.paused } : null; }) };
 };
+// 비트 수련이 꺼져 있으면(2026-12-18) 비트 화면을 열 수 없어 ⑤ 를 건너뛴다. ⑥ 은 파일만 읽어 그대로 본다
+if (BEAT_ON) {
 await setVol("bgm", 1); await setVol("sfx", 1);
 const loud = await beatRow("arcade-overdrive"), quiet = await beatRow("toy-box-tune");
 // 곡 첫머리 몇 초의 RMS 는 인트로에 좌우된다 — 재생 중 비교는 피크로, 곡 전체 음량은 아래 표 계산으로 본다
@@ -101,6 +105,7 @@ ok("비트 곡이 깨지지 않는다(가장 큰 arcade-overdrive 피크 ≤ 1.0
 ok("곡끼리 피크 차이 6 dB 이내(arcade-overdrive · toy-box-tune — 파일 그대로면 전체 음량이 5.5 LU 차이)", dbGap <= 6, `${dbGap.toFixed(1)} dB`);
 await setVol("bgm", 0); const silent = await beatRow("pixel-rush"); await setVol("bgm", 1);
 ok("배경 음악 슬라이더 0 이면 비트 곡도 무음(곡은 그대로 시작 — 탭 없이 두면 판이 끝날 수 있어 멈춤 여부는 안 본다)", silent.peak < 0.002 && silent.session?.track === "pixel-rush", `피크 ${f(silent.peak)} · ${JSON.stringify(silent.session)}`);
+}
 // ⑥ 채보 곡이 음량 표에 다 있다 — 새 곡을 넣고 빠뜨리면 0.72 로 나가 다시 튄다
 {
   const { readFileSync } = await import("node:fs");

@@ -40,3 +40,6 @@ export function partyMaxHpLabel(stage: number): number {
 /** 공격 간격 — 예전(보스 1.8초 · 일반 2.3초 × 기질)보다 자주. 기질 pace 는 그대로 곱한다 */
 export const BOSS_ATTACK_GAP_MS = 1100;
 export const MOB_ATTACK_GAP_MS = 1500;
+/** 위에서 보기 대장 예고 공격(2026-12-18) — 예고(0.6초)를 보고 걷기 · 구르기로 피할 수 있으니 맞으면 bossHitFraction 의 1.5배, 한 방에 적어도 원정대 체력 8%. 피하면 0 */
+export const BOSS_TELE_HIT_MUL = 1.5;
+export const BOSS_HIT_MIN_FRAC = 0.08;

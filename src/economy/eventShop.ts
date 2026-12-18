@@ -12,6 +12,7 @@ import { COIN_UNIT } from "./units";
 import { activeLimited, type LimitedGearId } from "../titans/limitedAllies";
 import { ladderOpen } from "../progression/ladder";
 import { ALLIES_ON } from "../progression/contentCut";
+import { BEAT_ON } from "../beat/beatOn";
 
 export type EventShopTab = "event-shop" | "event-shop2";
 
@@ -88,6 +89,7 @@ export const EVENT_PRODUCTS: EventProduct[] = [
     id: "ev-beat-support", tab: "event-shop", name: "비트 수련 지원팩", desc: "견갑 조각 · 스킬 코어 · 붉은 보석 환급", badge: "7일", icon: "beat", gemCost: 12, weeklyLimit: 2,
     grant: () => ({ shoulderShards: 40, cores: 4, gems: 2 }),
     summary: () => "견갑 조각 40 · 스킬 코어 4 · 보석 2 환급",
+    visible: () => BEAT_ON,   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
   },
   {
     id: "ev-boss-supply", tab: "event-shop", name: "보스 토벌 보급품", desc: "강화 방지권 · 강화석 · 골드", badge: "한정", icon: "forge", gemCost: 9, weeklyLimit: 3,

@@ -8,6 +8,8 @@
  * "앱에서 blob 을 열려고 했는가"를 본다 (Capacitor Bridge.launchIntent 는 blob 스킴을 WebView 안에서 연다).
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
@@ -124,6 +126,7 @@ await closeModal();
 await sleep(500);
 await openContent("대장간");
 ok("대장간이 열린다", await page.evaluate(() => !!document.querySelector(".forge-page, .forge-tabs")));
+if (BEAT_ON) {
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await waitHub();
 await sleep(800);
@@ -131,6 +134,7 @@ await closeModal();
 await sleep(500);
 await openContent("비트 수련");
 ok("비트 수련이 열린다 (곡 표지가 로드된다)", await page.evaluate(() => [...document.querySelectorAll(".schedule-cover")].filter((i) => i.complete && i.naturalWidth > 0).length > 0));
+}
 
 ok("전 과정에서 페이지 오류가 없다", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

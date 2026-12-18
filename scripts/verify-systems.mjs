@@ -228,14 +228,19 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   ok("고유 스킬 연출은 있는 슬롯 스킬을 빌린다", ids.every((id) => model.SKILLS.some((s) => s.id === K[id].skill.look)));
   // 세기 — 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎. SP · 코어로 키우는 스킬 칸이 주력으로 남게
   const strike = model.SKILLS.find((s) => s.id === "strike"), strikeRate = skills.SKILL_EFFECTS.strike.mult / strike.cooldownSec;
-  ok("고유 스킬 한 방 세기 ≤ 슬롯 시동기의 절반(처형 저체력 배율은 ≤ 0.65)", ids.every((id) => { const s = K[id].skill; return (!s.mult || s.mult / s.cooldownSec <= strikeRate * 0.5) && (!s.lowMult || s.lowMult / s.cooldownSec <= strikeRate * 0.65); }), `시동기 초당 ${strikeRate.toFixed(2)}`);
-  ok("고유 스킬 효과는 탭 · 처형 · 고무 · 회복만(치명 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal"].includes(k))));
+  // 연타는 합, 확정 치명은 치명 배율(3.2)까지 곱해 잰다 — 대장 특효 · 처형은 따로 문턱
+  const hitRate = (s) => ((s.mult ?? 0) * (s.hits ?? 1) * (s.critHit ? 3.2 : 1)) / s.cooldownSec;
+  ok("고유 스킬 한 방 세기 ≤ 슬롯 시동기의 절반(처형 저체력 · 대장 특효 배율은 ≤ 0.65)", ids.every((id) => { const s = K[id].skill; return hitRate(s) <= strikeRate * 0.5 && (!s.lowMult || s.lowMult / s.cooldownSec <= strikeRate * 0.65) && (!s.bossMult || s.bossMult / s.cooldownSec <= strikeRate * 0.65); }), ids.map((id) => `${id}:${hitRate(K[id].skill).toFixed(2)}`).join(" ") + ` · 시동기 초당 ${strikeRate.toFixed(2)}`);
+  ok("고유 스킬 효과는 탭 · 연타 · 확정 치명 · 대장 특효 · 쿨 당김 · 처형 · 고무 · 회복만(치명 버프 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal", "hits", "critHit", "bossMult", "cdCut"].includes(k))));
+  // 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 숫자만 다른 게 아니라 능력치 · 효과 갈래가 서로 달라야 한다
+  const shape = (s) => ["mult", "lowMult", "war", "heal", "hits", "critHit", "bossMult", "cdCut"].filter((k) => s[k]).join("+");
+  ok("캐릭터 12종: 패시브 능력치 갈래 12가지 · 고유 스킬 효과 갈래 12가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 12 && new Set(ids.map((id) => shape(K[id].skill))).size === 12, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
   const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
-  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && none.critChance === 0 && none.allyDmg === 0 && none.bossTime === 0 && all.tapDmg > none.tapDmg && all.critChance > 0 && all.allyDmg > 0 && all.bossTime > 0, JSON.stringify(all));
+  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([, v]) => v > 0), JSON.stringify(all));
   const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);
-  ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(진홍 +3% · 기본 +2%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.05) < 1e-9);
-  const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade"] }, {}, 10);
-  ok("통합 전투력: 탭 패시브를 곱한다(기본 +2% → 비취까지 +6%)", Math.abs(pb.tap / pa.tap - 1.06 / 1.02) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
+  ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(기본 탭 +2% · 진홍 대장 피해 +8%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.02) < 1e-9 && Math.abs(withChar.bossDmg - 0.08) < 1e-9);
+  const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade", "fox", "crimson"] }, {}, 10);
+  ok("통합 전투력: 골드 · 치명 피해 · 대장 피해 패시브는 곱하지 않는다(전투 중 값)", Math.abs(pb.tap / pa.tap - 1) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
   // 실결제 캐릭터 상품 글자 = 표 (허위 표시 방지)
   for (const [pid, cid] of [["char-obsidian", "obsidian"], ["char-dawn", "dawn"], ["char-ember", "ember"], ["char-frost", "frost"]]) {
     const p = product.STORE_PRODUCTS.find((x) => x.id === pid);
@@ -374,7 +379,7 @@ const art = await (async () => {
   for (let i = 0; i < 3; i += 1) p = ads.consumeAdReward(p, "idleDouble", today);
   ok("L 정산 2배 1일 3회 한도 후 none · 다음 날 리셋", ads.rewardedAvailability(p, "idleDouble", today, true) === "none" && ads.rewardedAvailability(p, "idleDouble", "2026-09-04", true) === "ad");
   ok("L 가속 4h는 1일 1회", ads.AD_LIMITS.booster4h === 1 && ads.rewardedAvailability(ads.consumeAdReward(base, "booster4h", today), "booster4h", today, true) === "none");
-  ok("L 광고 제거 상품 노출(₩3,900)", product.STORE_PRODUCTS.find((x) => x.id === "remove-ads")?.visible === true);
+  ok("L 광고 제거 상품 노출(₩4,900)", product.STORE_PRODUCTS.find((x) => x.id === "remove-ads")?.visible === true);
 }
 
 // ── 4e. I 영웅 외형 ──
@@ -529,8 +534,8 @@ if (!cut.ALLIES_ON) {
   const shown = [...eventShop.shop.eventProductsFor("event-shop", base), ...eventShop.shop.eventProductsFor("event-shop2", base)];
   ok("동료 제외 중: 상품 목록(14종)은 그대로 · 진열에는 동료 주는 상품(특가 동료 · 동료 조각 · 신화 · 초월 조각 · 합류)이 없다", gemProducts.length === 14 && shown.length > 0 && shown.every((p) => !p.ally && !p.grant(base).allyShards && !p.grant(base).topTierShards && !p.grant(base).allyUnlock), shown.map((p) => p.id).join());
 } else ok("이벤트 상점 보석 상품 14종 · 이벤트 탭 4종(인장 묶음 포함)+코인 교환 3종 · 특별 탭 10종(등반권 2 · 신화/초월 특가 동료 2 · 비트 시도권 2 · 신화·초월 상자 1 포함, 2026-10-28) · 전부 가격·주간 한도", gemProducts.length === 14 && eventShop.shop.eventProductsFor("event-shop").filter((p) => !p.coinCost).length === 4 && eventShop.shop.eventProductsFor("event-shop").filter((p) => p.coinCost && !p.visible).length === 3 && eventShop.shop.EVENT_PRODUCTS.some((p) => p.id === "coin-limited-gear" && p.coinCost > 0 && !!p.visible) && eventShop.shop.eventProductsFor("event-shop2").length === 10 && gemProducts.every((p) => p.gemCost > 0 && p.weeklyLimit >= 1) && eventShop.shop.EVENT_PRODUCTS.every((p) => (p.gemCost > 0 || (p.coinCost ?? 0) > 0) && p.weeklyLimit >= 1));
-// 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 11층
-{ const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 11층부터 시도권 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => ids(11).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
+// 2026-12-14 잠긴 콘텐츠의 입장권은 그 층이 열린 뒤에 진열 — 성벽 21층 · 비트 시도권은 비트 수련을 뺀 뒤(2026-12-18) 어느 층에서도 없다
+{ const ids = (stage) => eventShop.shop.eventProductsFor("event-shop2", { ...base, titanBestStage: stage }).map((p) => p.id); const t = ["ev-tower-ticket", "ev-tower-ticket-5"], b = ["sp-beat-ticket-3", "sp-beat-ticket-10"]; ok("입장권 진열: 6층엔 등반권 · 시도권 없음 · 시도권은 60층에도 없음 · 21층부터 등반권", [...t, ...b].every((id) => !ids(6).includes(id)) && b.every((id) => !ids(60).includes(id)) && t.every((id) => !ids(11).includes(id) && ids(21).includes(id)), JSON.stringify(ids(6))); }
 ok("이벤트 상점 수량이 진행도 비례 (Stage 30 골드 > Stage 5)", eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 30 }).gold > eventShop.shop.EVENT_PRODUCTS[0].grant({ ...base, titanBestStage: 5 }).gold);
 ok("주간 구매 카운트: 같은 주만 집계", eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-36", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 2 && eventShop.shop.eventBuysThisWeek({ ...base, weeklyEventBuys: { week: "2026-35", bought: { "ev-boss-supply": 2 } } }, "ev-boss-supply", "2026-36") === 0);
 ok("결제 지급표: 카탈로그 9종 전부 정의 · 후원 30일 · 캐릭터 소유", eventShop.pay.PLAY_PRODUCT_IDS.every((id) => eventShop.pay.purchaseGrant(id) !== null) && eventShop.pay.purchaseGrant("patron-30d").patronDays === 30 && eventShop.pay.purchaseGrant("char-dawn").character === "dawn");
@@ -1534,7 +1539,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p0 = { ...prog.emptyCharacterProgress(), onboardingStep: 4, towerOpen: false, towerTickets: 3, towerBestFloor: 0, dodgeBestStage: 3, enhancementMaterials: 40, expeditions: [], patronUntil: 0 };
   const ev = events.emptyEventSave();
   const cards = hub.hubCards(p0, ev, { beatBest: 0, now: Date.now() });
-  ok(cut.ALLIES_ON ? "허브 카드 5장 · 순서 성문→비트→균열→대장간→파견 (성벽 카드는 2026-12-07 뺌)" : "허브 카드 4장 · 성문→비트→균열→대장간 (파견은 동료 제외 중 뺌)", cards.map((c) => c.id).join() === (cut.ALLIES_ON ? "dodge,beat,rift,forge,expedition" : "dodge,beat,rift,forge"));
+  ok(cut.ALLIES_ON ? "허브 카드 4장 · 순서 성문→균열→대장간→파견 (성벽 카드는 2026-12-07 · 비트 카드는 2026-12-18 뺌)" : "허브 카드 3장 · 성문→균열→대장간 (파견은 동료 제외 중 뺌)", cards.map((c) => c.id).join() === (cut.ALLIES_ON ? "dodge,rift,forge,expedition" : "dodge,rift,forge"));
   ok("빨간 점은 최대 HUB_DOT_MAX(1)개", cards.filter((c) => c.dot).length <= hub.HUB_DOT_MAX);
   ok("카드마다 남은 횟수와 오늘 재화가 있다", cards.every((c) => c.remaining.length > 0 && c.feeds.length > 0));
   const open = hub.hubCards({ ...p0, towerOpen: true, towerTickets: 0 }, ev, {});

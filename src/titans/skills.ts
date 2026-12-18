@@ -11,7 +11,7 @@
  */
 import { SKILLS, type TitanSkillDef, type TitanSkillId, type TitanSkillSlot } from "./model";
 import type { Tier } from "./allyRoster";
-import { characterPassiveTotals } from "./characterKit";
+import { CHARACTER_HUNT_STATS, characterPassiveTotals, type CharacterHuntStat } from "./characterKit";
 
 export type BuffKind = "crit" | "clone" | "war" | "haste" | "freeze" | "burn";
 
@@ -90,8 +90,8 @@ export function passiveTotals(
   equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>,
   levels: Record<TitanSkillId, number>,
   owned?: readonly string[],
-): { tapDmg: number; critChance: number; bossTime: number; allyDmg: number } {
-  const out = owned ? characterPassiveTotals(owned) : { tapDmg: 0, critChance: 0, bossTime: 0, allyDmg: 0 };
+): Record<CharacterHuntStat, number> {
+  const out = owned ? characterPassiveTotals(owned) : (Object.fromEntries(CHARACTER_HUNT_STATS.map((k) => [k, 0])) as Record<CharacterHuntStat, number>);
   const id = equipped.passive;
   if (!id || !learned.includes(id)) return out;
   const e = SKILL_EFFECTS[id];

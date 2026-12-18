@@ -59,7 +59,26 @@ export type Mon = {
   hitP?: number; atkT?: number;
   /** 그림 키(px, 발에서 머리까지 — TopdownField 가 시트 크기로 채운다) · 나타난 시각(초, 들어오는 그림) */
   top?: number; born?: number;
+  /** 대장 몸 날리기(내려찍기 도약 · 돌진) — 이 시간 동안 from → to, h = 도약 높이(px, 그림만) */
+  leap?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number; h: number };
 };
+/** 대장 예고 공격(2026-12-18, 사용자: "보스몬스터가 가까이 있지도 않는데 때림" · "공격도 너무 안함 너무쉬움") —
+ *  땅에 붉은 예고(BOSS_TELE 초) → 내려찍기(원) · 돌진(띠) · 불덩이(원, 날아오는 탄). 예고가 끝날 때 그 자리에 있으면 맞는다. 걷기 · 구르기로 피한다 */
+export type BossAtkKind = "slam" | "charge" | "shot";
+export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
+  /** 원 가운데(내려찍기 · 불덩이) 또는 돌진 끝 · 돌진 시작 */
+  x: number; y: number; fx: number; fy: number; r: number;
+  /** 결과를 냈나(불덩이는 탄이 닿을 때) */
+  done?: boolean; land?: number };
+/** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
+export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind };
+/** 들판 아이템(2026-12-18, 사용자: "던전 스테이지에 너무 단조로워 … 체력, 공속, 거대화하거나 변신 … 어려운 보스 이길수 있게") —
+ *  대장전 동안 ITEM_GAP 초마다 주인공 둘레에 떨어진다(일반 몬스터는 ITEM_DROP 확률). 걸어가 밟으면 줍는다 — 자동은 줍지 않으니 손으로 움직인 만큼 이득.
+ *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(변신 — 빨라지고 치명). 효과 수치는 TitansGame 이 건다 */
+export type ItemKind = "heal" | "haste" | "giant" | "wolf";
+export type Item = { id: number; kind: ItemKind; x: number; y: number; t0: number };
+export const ITEM_GAP = [8, 11] as const, ITEM_FIRST = 3, ITEM_LIFE = 10, ITEM_MAX = 2, ITEM_PICK = 38, ITEM_DROP = 0.03, ITEM_BUFF_SEC = 8;
+export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 변신" };
 /** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
 export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
 export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: number; atkT: number; atkDir: Dir; hurtT: number; side?: number; castT?: number;
@@ -74,7 +93,15 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
   /** 몸 날리기(돌진 스킬 · 순간이동) — 이 시간 동안 from → to 로 옮긴다. 평소 이동은 쉰다 */
   warp?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number }
   /** 마지막으로 본 옆쪽 — 위 · 아래로 갈 때 옆모습 그림을 이쪽으로 그린다(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
-  face?: "left" | "right" };
+  face?: "left" | "right";
+  /** 이번 휘두름 길이(초) — 앞 휘두름이 덜 끝났으면 그 끝에 이어 붙이고 조금 짧게(2026-12-18: 새 공격이 앞 동작을 중간에 끊었다) */
+  atkDur?: number;
+  /** 기본 공격 연계(2026-12-18, 사용자: "스킬외에 기본공격 및 연계공격 이 없어서 단조로움") — 1 · 2 · 3타, 마지막 타 시각 · 앞 간격 */
+  comboN?: number; comboT?: number; comboGap?: number;
+  /** 구르기(2026-12-18, 사용자: "대시 조금더 조작감을 위해") — 무적이 끝나는 시각 · 다시 쓸 수 있는 시각 */
+  iUntil?: number; rollReadyAt?: number; rollT?: number;
+  /** 아이템 효과가 끝나는 시각(S.t) — 거대화는 크게 그리고 · 변신은 푸른 빛 · 빠르기 */
+  giantUntil?: number; wolfUntil?: number; hasteUntil?: number };
 /** 들판의 동료 — slot = 대열 자리 번호, tid = 둘러싼 몬스터, joinT = 합류한 시각(뒤늦게 출전한 동료만 달려와 빛난다) */
 export type AllyRole = "melee" | "ranged" | "tank" | "healer";
 export type Ally = Actor & { id: string; key: string; role: AllyRole; el: string; slot: number; joinT?: number; pathT?: number; face: "left" | "right" };
@@ -82,7 +109,7 @@ export type Ally = Actor & { id: string; key: string; role: AllyRole; el: string
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
 /** tag = 숫자 위 글자 그림(hunter.json type — critical · stun · buff). kind "tag" 는 숫자 없이 그림만(버프 시전 BUFF!) */
-export type Num = { x: number; y: number; text: string; kind: "n" | "h" | "c" | "s" | "big" | "hurt" | "tag"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
+export type Num = { x: number; y: number; text: string; kind: "n" | "h" | "c" | "s" | "big" | "hurt" | "tag" | "combo"; t0: number; mon: number | null; total: number; label?: string; tag?: string };
 /** sigil = 시전 원(벡터 마법진 — 32px 도트 원을 150px 로 늘리면 계단 덩어리로 보였다, 2026-12-15) */
 export type Ring = { x: number; y: number; t0: number; rgb: string; big: boolean; sigil?: boolean };
 export type Mark = { x: number; y: number; side: number; t0: number };
@@ -131,6 +158,11 @@ export type Sim = {
   walk: Walk | null;
   /** 이때까지는 길 거리를 지도 전체로 잰다(멀리 남은 몬스터) */
   farT?: number;
+  /** 대장 예고 공격 — 지금 예고 · 다음 예고 시각 · 몇 번째 */
+  bossAtk: BossAtk | null; bossNext: number; bossSeq: number;
+  events: FieldEvent[];
+  /** 들판 아이템 · 다음 대장전 아이템 시각 */
+  items: Item[]; itemNext: number;
   rnd: () => number;
 };
 
@@ -150,7 +182,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [],
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, events: [], items: [], itemNext: ITEM_FIRST, rnd,
   };
   snapCam(S);
   return S;
@@ -237,6 +269,9 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
   // Only a boss encounter replaces the normal crowd. Survivors otherwise
   // remain on the field when the next logical target is spawned.
   if (boss || alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
+  S.bossAtk = null; S.bossSeq = 0;
+  // 첫 예고는 내려와 자리 잡은 뒤(등장 0.6초 + 1초)
+  if (boss) S.bossNext = S.t + BOSS_FIRST;
   for (const m of alive(S)) m.enc = S.enc;
   const W = S.rect, v = visible(S);
   const r = { x0: Math.max(W.x0, v.x0), x1: Math.min(W.x1, v.x1), y0: Math.max(W.y0, v.y0), y1: Math.min(W.y1, v.y1) };
@@ -276,7 +311,7 @@ export function setHpFrac(S: Sim, frac: number) {
   live.sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y));
   for (const m of live.slice(0, live.length - want)) kill(S, m);
 }
-export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); }
+export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); S.bossAtk = null; }
 /** One logical monster defeat corresponds to one visible target defeat. */
 /** 대상 처치 — 체력은 맞는 순간 0 이 되지만, 주인공 한 방이 아직 닿기 전이면 그 칸까지 서 있다가 쓰러진다(먼저 쓰러지면 허공을 벤다) */
 export function killTarget(S: Sim) {
@@ -288,10 +323,12 @@ export function killTarget(S: Sim) {
 
 function kill(S: Sim, m: Mon) {
   m.dead = S.t;
+  if (!m.boss && S.items.length < ITEM_MAX && S.rnd() < ITEM_DROP) dropItem(S, m.x, m.y);
   // 쓰러짐 연기 — 나노바나나 3 띠(smoke-poof, 띠가 없으면 drawPx 가 옛 smoke 로 돌아간다, 2026-12-17 리뷰 "몬스터 피격/사망")
   addFx(S, { f: "smoke-poof", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
   burst(S, m.x, m.y - 16, "255,220,90", m.boss ? 22 : 6, m.boss ? 260 : 150);
   if (m.boss) {
+    S.bossAtk = null; m.leap = undefined;
     // 격파 — 느려지며 당겨 본다(준카소 finishShot) · 0.25초 멈춤
     addFx(S, { f: "explosion", x: m.x, y: m.y - 40, w: 220, dur: 0.7, kind: "px" });
     sparkle(S, m.x, m.y - 40, "255,233,168", 26, 90);
@@ -409,29 +446,76 @@ export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: num
 export const ATK_DUR = 0.26, ATK_IMPACT = 0.09;
 /** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬.
  *  돌려주는 값 = 맞는 그림이 나올 때까지(ms) — 근접은 치는 칸, 활 · 지팡이는 손을 떠난 탄이 꽂히는 때 */
-export function heroAttack(S: Sim): number {
+/** 기본 공격 3연계 배율 — 1타 · 2타 · 3타(한 바퀴 평균 1, 끊겨도 1타 · 2타까지의 평균이 1 아래로 거의 안 내려간다). 3타는 크게 · 밀치고 · 짧게 멈춘다 */
+export const COMBO_MUL = [1, 0.9, 1.1] as const;
+/** 이만큼(초) 공격이 없으면 연계가 1타로(가장 느린 자동 공격 1.08초도 이어지게) — 공격 간격이 이보다 길면 그 간격의 1.5배 */
+export const COMBO_RESET = 1.2;
+/** 3타 밀치기(px, 대장은 ⅓) */
+const COMBO_PUSH = 16;
+/** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다) */
+export function heroAttack(S: Sim, chain = false): number {
   const H = S.hero, m = target(S);
-  H.atkT = S.t;
+  // 앞 휘두름이 아직 돌고 있으면 그 끝에 이어 붙인다(최대 0.2초) — 예전엔 atkT 를 새로 찍어 앞 동작이 중간에 잘렸다(공속이 빠를 때 · 검 기술 두 번째 칼)
+  const prevEnd = H.atkT + (H.atkDur ?? ATK_DUR), wait = Math.max(0, Math.min(0.2, prevEnd - S.t));
+  H.atkT = S.t + wait; H.atkDur = wait > 0 ? ATK_DUR * 0.8 : ATK_DUR;
+  if (!chain) {
+    const gap = S.t - (H.comboT ?? -99), win = Math.max(COMBO_RESET, (H.comboGap ?? 0) * 1.5);
+    H.comboN = gap > win ? 1 : ((H.comboN ?? 0) % 3) + 1;
+    if (gap < 5) H.comboGap = gap;
+    H.comboT = S.t;
+  }
+  const step = H.comboN ?? 1, heavy = step === 3 && !chain;
   if (!m) { H.atkDir = H.dir; return 0; }
   H.atkDir = dirOf(m.x - H.x, m.y - H.y);
   const enc = S.enc, id = m.id, w = S.weapon, ranged = w === "bow" || w === "staff";
   const hy = H.y - (w === "staff" ? 40 : 30), d = Math.hypot(m.x - H.x, m.y - 22 - hy);
-  const ms = Math.round((ATK_IMPACT + (ranged ? d / (w === "bow" ? 640 : 420) : 0)) * 1000);
+  const impact = wait + ATK_IMPACT * (H.atkDur / ATK_DUR);
+  const ms = Math.round((impact + (ranged ? d / (w === "bow" ? 640 : 420) : 0)) * 1000);
   H.impactAt = S.t + ms / 1000;
-  later(S, ATK_IMPACT, () => {
+  if (!chain && step >= 2) comboText(S, step);
+  later(S, impact, () => {
     if (S.enc !== enc) return;
     const mm = S.mons.find((o) => o.id === id && o.dead === null) ?? target(S); if (!mm) return;
     const sx = S.hero.x, sy = S.hero.y - (w === "staff" ? 40 : 30), ang = Math.atan2(mm.y - 22 - sy, mm.x - sx);
-    if (w === "bow") shoot(S, { x: sx, y: sy }, mm, "arrow", 39, 640, { f: "cut-leaf", w: 54, dur: 0.22, kind: "px" });
-    else if (w === "staff") shoot(S, { x: sx, y: sy }, mm, "orb", 36, 420, { f: "ring", w: 58, dur: 0.26, kind: "px" });
-    else {
-      // 베기 띠는 칼 끝에(2026-12-15 리포트 3번) — 예전엔 대상까지 거리의 55%(창 75%) 자리라, 대상이 멀면 주인공과 떨어진 허공에 띠만 남았다. 주인공 앞 한 뼘까지만
-      const reach = Math.min(Math.hypot(mm.x - sx, mm.y - 22 - sy) * (w === "spear" ? 0.75 : 0.55), w === "spear" ? 52 : 38), ca = Math.cos(ang), sa = Math.sin(ang);
-      addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + ca * reach, y: sy + sa * reach, w: w === "spear" ? 84 : 92, dur: 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : 0) });
-      juice(S, { shake: 2 });
+    if (w === "bow") {
+      shoot(S, { x: sx, y: sy }, mm, "arrow", heavy ? 48 : 39, 640, { f: "cut-leaf", w: heavy ? 80 : 54, dur: 0.22, kind: "px" });
+      // 2타 = 두 발(살짝 벌려) · 3타 = 세 발 부채꼴 — 옆 화살은 그림만(곁의 몬스터가 있으면 그쪽으로)
+      const side = nearest(S, 4).filter((o) => o !== mm).slice(0, step - 1);
+      for (let k = 0; k < step - 1; k += 1) {
+        const o = side[k], spread = (k ? -1 : 1) * 0.22;
+        shoot(S, { x: sx, y: sy }, o ?? { x: sx + Math.cos(ang + spread) * d, y: sy + Math.sin(ang + spread) * d + 22 }, "arrow", 34, 640, o ? { f: "cut-leaf", w: 44, dur: 0.2, kind: "px" } : undefined);
+      }
+    } else if (w === "staff") {
+      shoot(S, { x: sx, y: sy }, mm, "orb", heavy ? 54 : step === 2 ? 42 : 36, heavy ? 360 : 420, { f: "ring", w: heavy ? 110 : 58, dur: heavy ? 0.36 : 0.26, kind: "px" });
+    } else {
+      // 베기 띠는 칼 끝에(2026-12-15 리포트 3번) — 주인공 앞 한 뼘까지만. 1타 = 휘두르기 · 2타 = 거꾸로 올려 베기 · 3타 = 크게 내려 베기(창은 길게 찌르기)
+      const reach = Math.min(Math.hypot(mm.x - sx, mm.y - 22 - sy) * (w === "spear" ? 0.75 : 0.55), (w === "spear" ? 52 : 38) * (heavy ? 1.25 : 1)), ca = Math.cos(ang), sa = Math.sin(ang);
+      const big = heavy ? 1.45 : 1, rev = step === 2;
+      addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + ca * reach, y: sy + sa * reach, w: (w === "spear" ? 84 : 92) * big, dur: heavy ? 0.28 : 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : rev ? Math.PI : 0), flip: rev && w !== "spear" });
+      juice(S, { shake: heavy ? 5 : 2 });
+    }
+    if (heavy) {
+      // 3타 — 짧은 멈춤 · 밀치기 · 맞은 빛을 크게(근접은 칼이 닿을 때, 활 · 지팡이는 탄이 닿을 때)
+      const land = ranged ? d / (w === "bow" ? 640 : 420) : 0;
+      later(S, land, () => {
+        const t2 = S.mons.find((o) => o.id === id && o.dead === null); if (!t2) return;
+        const ux = t2.x - S.hero.x, uy = t2.y - S.hero.y, ud = Math.hypot(ux, uy) || 1, push = COMBO_PUSH * (t2.boss ? 0.35 : 1);
+        if (!S.walk || walkable(S.walk, t2.x + (ux / ud) * push, t2.y + (uy / ud) * push)) { t2.x += (ux / ud) * push; t2.y += (uy / ud) * push; }
+        t2.hitT = S.t; t2.hitP = 1;
+        addFx(S, { f: "impact-crit", x: t2.x, y: t2.y - (t2.top ?? 56) * 0.45, w: 96, dur: 0.36, kind: "glow" });
+        burst(S, t2.x, t2.y - (t2.top ?? 56) * 0.45, "255,220,120", 8, 220);
+        juice(S, { freeze: 0.07, punch: 0.04, shake: 4 });
+      });
     }
   });
   return ms;
+}
+/** 이번 한 방의 연계 배율(TitansGame 이 자동 공격 피해에 곱한다) */
+export function comboMul(S: Sim): number { return COMBO_MUL[Math.max(0, Math.min(2, (S.hero.comboN ?? 1) - 1))]; }
+/** 연계 숫자 — 주인공 옆에 잠깐(머리 위 체력 막대를 덮지 않게) */
+function comboText(S: Sim, n: number) {
+  S.nums = S.nums.filter((x) => x.kind !== "combo");
+  S.nums.push({ x: S.hero.x + 40, y: S.hero.y - 62, text: n === 3 ? "3연격!" : `${n}연격`, kind: "combo", t0: S.t, mon: null, total: n });
 }
 
 export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string;
@@ -477,7 +561,7 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
 }
 
 /** 숫자가 떠 있는 시간(초) */
-export const numLife = (n: Num) => (n.kind === "big" ? 1.3 : n.kind === "tag" ? 1.1 : n.kind === "c" ? 0.95 : n.kind === "h" ? 0.9 : 0.75);
+export const numLife = (n: Num) => (n.kind === "combo" ? 0.6 : n.kind === "big" ? 1.3 : n.kind === "tag" ? 1.1 : n.kind === "c" ? 0.95 : n.kind === "h" ? 0.9 : 0.75);
 
 /** 숫자 없는 글자 그림 하나(버프 시전 BUFF! — 주인공 머리 위) */
 export function heroTag(S: Sim, tag: string) {
@@ -546,6 +630,110 @@ export function warpHero(S: Sim, tx: number, ty: number, dur: number) {
   else { k = n; while (k > 0 && !heroFree(S, H.x + ((x - H.x) * k) / n, H.y + ((y - H.y) * k) / n)) k -= 1; }
   H.warp = { fx: H.x, fy: H.y, tx: H.x + ((x - H.x) * k) / n, ty: H.y + ((y - H.y) * k) / n, t0: S.t, dur };
 }
+/** 구르기(2026-12-18, 사용자: "대시 조금더 조작감을 위해 추가해야할듯 (갓슬레이어 액션 RPG 로그라이크)") — 이동 도구일 뿐, 피해 배율 없음.
+ *  짧게 몸을 날리고(잔상은 warp 가 남긴다) ROLL_IFRAME 동안 맞지 않는다. 스킬 emberCut 의 "dash" 조작과는 따로다 */
+export const ROLL_DIST = 120, ROLL_DUR = 0.16, ROLL_IFRAME = 0.34, ROLL_CD = 1.2;
+/** 구를 쪽 — 손으로 준 쪽 → 스틱 쪽 → 대장 예고 밖으로 → 보는 쪽 */
+function rollDir(S: Sim, dir?: { x: number; y: number } | null): { x: number; y: number } {
+  const H = S.hero, sv = stickVec(S), B = S.bossAtk;
+  let d = dir && Math.hypot(dir.x, dir.y) > 0.01 ? dir : Math.hypot(sv.x, sv.y) > 0.12 ? sv : null;
+  if (!d && B && !B.done) {
+    if (B.kind === "charge") { const lx = B.x - B.fx, ly = B.y - B.fy, ll = Math.hypot(lx, ly) || 1, side = (H.x - B.fx) * (-ly / ll) + (H.y - B.fy) * (lx / ll); d = { x: (-ly / ll) * (side >= 0 ? 1 : -1), y: (lx / ll) * (side >= 0 ? 1 : -1) }; }
+    else { const ex = H.x - B.x, ey = H.y - B.y; d = Math.hypot(ex, ey) > 4 ? { x: ex, y: ey } : { x: H.face === "left" ? 1 : -1, y: 0 }; }
+  }
+  if (!d) d = { x: H.face === "left" ? -1 : 1, y: 0 };
+  const l = Math.hypot(d.x, d.y) || 1;
+  return { x: d.x / l, y: d.y / l };
+}
+export function heroRoll(S: Sim, dir?: { x: number; y: number } | null): boolean {
+  const H = S.hero;
+  if (S.t < (H.rollReadyAt ?? 0) || H.warp) return false;
+  const d = rollDir(S, dir);
+  warpHero(S, H.x + d.x * ROLL_DIST, H.y + d.y * ROLL_DIST * 0.8, ROLL_DUR);
+  H.iUntil = S.t + ROLL_IFRAME; H.rollReadyAt = S.t + ROLL_CD; H.rollT = S.t;
+  if (Math.abs(d.x) > 0.2) H.face = d.x < 0 ? "left" : "right";
+  H.dir = dirOf(d.x, d.y);
+  addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 56, dur: 0.34, kind: "px", under: true });
+  juice(S, { shake: 1.5 });
+  return true;
+}
+/** 구르기 남은 대기(0 = 바로) · 무적 중인가 */
+export const rollLeft = (S: Sim) => Math.max(0, (S.hero.rollReadyAt ?? 0) - S.t);
+export const invulnerable = (S: Sim) => S.t < (S.hero.iUntil ?? -9);
+
+/** 몬스터 공격이 주인공에게 닿는 거리인가 — 대장은 대장 몸 + 70, 일반은 가장 가까운 몬스터가 몸 + 64 안(그 밖에서 친 숫자가 뜨던 것, 2026-12-18) */
+export function monsterInReach(S: Sim, boss: boolean): boolean {
+  const H = S.hero;
+  return alive(S).some((m) => m.boss === boss && Math.hypot(m.x - H.x, (m.y - H.y) * 1.2) <= (m.rad ?? 20) + (boss ? 70 : 64));
+}
+
+/* ── 대장 예고 공격 ── */
+export const BOSS_TELE = 0.6, BOSS_FIRST = 1.6, BOSS_GAP: [number, number] = [1.6, 2.4];
+export const SLAM_R = 64, CHARGE_HALF = 30, SHOT_R = 46, SHOT_SP = 520;
+/** 자동 이동은 돌진 예고를 보고 이만큼(초) 뒤에 옆으로 비킨다(내려찍기 · 불덩이는 자동으로 피하지 않는다) */
+export const AUTO_EVADE_DELAY = 0.3;
+/** 예고 판 안인가(맞는 자리) */
+export function inBossZone(B: BossAtk, x: number, y: number): boolean {
+  if (B.kind === "charge") {
+    const lx = B.x - B.fx, ly = B.y - B.fy, l2 = lx * lx + ly * ly || 1, u = Math.max(0, Math.min(1, ((x - B.fx) * lx + (y - B.fy) * ly) / l2));
+    return Math.hypot(x - (B.fx + lx * u), y - (B.fy + ly * u)) <= CHARGE_HALF;
+  }
+  return ((x - B.x) / B.r) ** 2 + ((y - B.y) / (B.r * 0.55)) ** 2 <= 1;
+}
+function bossStart(S: Sim, B: Mon) {
+  const H = S.hero, d = Math.hypot(H.x - B.x, H.y - B.y), seq = S.bossSeq++;
+  const lineOk = !S.walk || clear(S.walk, B.x, B.y, H.x, H.y, true);
+  // 멀면 돌진(길이 트였을 때) · 불덩이, 가까우면 내려찍기 · 돌진 — 셋을 돌려 가며
+  let kind: BossAtkKind = d > 170 ? (lineOk && seq % 2 === 0 ? "charge" : "shot") : seq % 3 === 2 && lineOk ? "charge" : "slam";
+  if (kind === "charge" && !lineOk) kind = "shot";
+  const at = S.t + BOSS_TELE;
+  if (kind === "charge") {
+    const ux = (H.x - B.x) / (d || 1), uy = (H.y - B.y) / (d || 1), len = d + 70;
+    let ex = B.x + ux * len, ey = B.y + uy * len;
+    if (S.walk) for (let k = 1; k <= 12; k += 1) { const q = len * (k / 12); if (!walkable(S.walk, B.x + ux * q, B.y + uy * q)) { ex = B.x + ux * (q - 20); ey = B.y + uy * (q - 20); break; } }
+    S.bossAtk = { kind, t0: S.t, at, id: B.id, x: ex, y: ey, fx: B.x, fy: B.y, r: CHARGE_HALF };
+  } else S.bossAtk = { kind, t0: S.t, at, id: B.id, x: H.x, y: H.y, fx: B.x, fy: B.y, r: kind === "slam" ? SLAM_R : SHOT_R };
+  B.atkT = undefined;
+  S.events.push({ kind: "tele", atk: kind, ms: Math.round(BOSS_TELE * 1000) });
+}
+function bossResolve(S: Sim, A: BossAtk) {
+  const H = S.hero, hit = inBossZone(A, H.x, H.y);
+  A.done = true;
+  if (hit && invulnerable(S)) { S.events.push({ kind: "dodge", atk: A.kind }); heroText(S, "회피!"); sparkle(S, H.x, H.y - 40, "200,240,255", 10, 70); }
+  else if (hit) S.events.push({ kind: "hit", atk: A.kind });
+  else if (A.kind !== "shot" || Math.hypot(H.x - A.x, H.y - A.y) < A.r * 2.2) { S.events.push({ kind: "dodge", atk: A.kind }); heroText(S, "피함!"); }
+}
+function stepBoss(S: Sim, t: number) {
+  const B = alive(S).find((m) => m.boss);
+  if (!B) { S.bossAtk = null; return; }
+  const A = S.bossAtk;
+  if (!A) { if (t >= S.bossNext && (B.born == null || t - B.born > 0.6)) bossStart(S, B); return; }
+  if (A.id !== B.id) { S.bossAtk = null; return; }
+  if (!A.done && t >= A.at - (A.kind === "slam" ? 0.24 : 0) && !B.leap && A.kind !== "shot") {
+    if (A.kind === "slam") {
+      // 내려찍기 — 예고 끝 0.24초 전에 뛰어올라 원 가장자리(주인공 쪽 반대)에 내려앉는다
+      const ex = B.x - A.x, ey = B.y - A.y, el = Math.hypot(ex, ey) || 1, lx = A.x + (ex / el) * A.r * 0.95, ly = A.y + (ey / el) * A.r * 0.5;
+      const ok = !S.walk || walkable(S.walk, lx, ly);
+      B.leap = { fx: B.x, fy: B.y, tx: ok ? lx : B.x, ty: ok ? ly : B.y, t0: t, dur: 0.24, h: 70 };
+    } else B.leap = { fx: B.x, fy: B.y, tx: A.x, ty: A.y, t0: t, dur: 0.26, h: 0 };
+  }
+  if (!A.done && t >= A.at) {
+    if (A.kind === "shot") {
+      // 불덩이 — 예고가 끝나면 대장 손에서 떠나 원 가운데로 날아간다(닿을 때 맞는다)
+      A.done = true; A.land = t + Math.hypot(A.x - B.x, A.y - B.y) / SHOT_SP;
+      shoot(S, { x: B.x, y: B.y - (B.top ?? 120) * 0.55 }, { x: A.x, y: A.y }, "fireball", 54, SHOT_SP, { f: "explosion", w: 110, dur: 0.4, kind: "px" });
+      B.atkT = t;
+    } else {
+      bossResolve(S, A); B.atkT = t;
+      if (A.kind === "slam") { addFx(S, { f: "explosion", x: A.x, y: A.y - 10, w: 150, dur: 0.42, kind: "px" }); S.rings.push({ x: A.x, y: A.y, t0: t, rgb: "255,120,80", big: true }); burst(S, A.x, A.y - 6, "200,160,110", 12, 220); juice(S, { shake: 12, punch: 0.05, freeze: 0.06 }); }
+      else { addFx(S, { f: "dust", x: B.x, y: B.y - 2, w: 80, dur: 0.34, kind: "px", under: true }); juice(S, { shake: 7 }); }
+    }
+  }
+  if (A.kind === "shot" && A.done && A.land != null && t >= A.land) { A.land = undefined; A.done = false; bossResolve(S, A); juice(S, { shake: 8 }); }
+  const over = A.kind === "shot" ? A.done && A.land === undefined : A.done && !B.leap;
+  if (over) { S.bossAtk = null; S.bossNext = t + BOSS_GAP[0] + S.rnd() * (BOSS_GAP[1] - BOSS_GAP[0]); }
+}
+
 /** 한 발 내딛기(장화 파츠) — 설 수 있는 자리일 때만 */
 export function stepHero(S: Sim, dx: number, dy: number) { const H = S.hero; if (heroFree(S, H.x + dx, H.y + dy)) { H.x += dx; H.y += dy; } }
 
@@ -715,6 +903,43 @@ function roamPoint(S: Sim): { x: number; y: number } {
 const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_DASH_RANGE = 340, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
+const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.34], ["haste", 0.24], ["giant", 0.21], ["wolf", 0.21]];
+export const WOLF_MOVE = 1.35, GIANT_SCALE = 1.45;
+function pickKind(S: Sim): ItemKind { let r = S.rnd(); for (const [k, w] of ITEM_KINDS) { if ((r -= w) <= 0) return k; } return "heal"; }
+/** 아이템 하나를 (x, y) 가까이 걸을 수 있는 땅에 떨군다 */
+export function dropItem(S: Sim, x: number, y: number, kind: ItemKind = pickKind(S)) {
+  const r = S.rect; let px = x, py = y;
+  for (let i = 0; i < 8; i += 1) {
+    const qx = clamp(x + (S.rnd() - 0.5) * 60 * i, r.x0 + 30, r.x1 - 30), qy = clamp(y + (S.rnd() - 0.5) * 60 * i, r.y0 + 60, r.y1 - 20);
+    if (heroFree(S, qx, qy)) { px = qx; py = qy; break; }
+  }
+  S.items.push({ id: S.nid++, kind, x: px, y: py, t0: S.t });
+  sparkle(S, px, py - 14, "255,240,170", 8, 40);
+}
+/** 대장전 아이템 — 주인공에서 110~200px, 대장 쪽은 피해 떨군다 · 밟으면 줍는다 · ITEM_LIFE 뒤 사라진다 */
+function stepItems(S: Sim) {
+  const t = S.t, H = S.hero, B = S.mons.find((m) => m.boss && m.dead === null);
+  if (!B) S.itemNext = t + ITEM_FIRST;
+  else if (t >= S.itemNext && S.items.length < ITEM_MAX) {
+    const away = Math.atan2(H.y - B.y, H.x - B.x), a = away + (S.rnd() - 0.5) * 2.2, d = 110 + S.rnd() * 90;
+    dropItem(S, H.x + Math.cos(a) * d, H.y + Math.sin(a) * d);
+    S.itemNext = t + ITEM_GAP[0] + S.rnd() * (ITEM_GAP[1] - ITEM_GAP[0]);
+  }
+  if (!S.items.length) return;
+  S.items = S.items.filter((it) => {
+    if (t - it.t0 > ITEM_LIFE) return false;
+    if (Math.hypot(H.x - it.x, H.y - it.y) > ITEM_PICK) return true;
+    const until = t + ITEM_BUFF_SEC;
+    if (it.kind === "giant") H.giantUntil = until; else if (it.kind === "wolf") H.wolfUntil = until; else if (it.kind === "haste") H.hasteUntil = until;
+    S.events.push({ kind: "pickup", item: it.kind });
+    heroText(S, ITEM_LABEL[it.kind]);
+    const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
+    sparkle(S, H.x, H.y - 30, rgb, 18, 80); S.rings.push({ x: H.x, y: H.y, t0: t, rgb, big: true });
+    juice(S, { punch: 0.08, flash: [rgb, 0.18] });
+    return false;
+  });
+}
+
 export function step(S: Sim, dtReal: number) {
   // 감쇠 — 준카소 엔진과 같은 곡선(흔들림 0.05^dt · 번쩍임 0.02^dt)
   S.shake *= Math.pow(0.05, dtReal); if (S.shake < 0.3) S.shake = 0;
@@ -732,10 +957,17 @@ export function step(S: Sim, dtReal: number) {
   if (S.walk) { if (t < (S.farT ?? -9)) S.walk.far = true; flowFrom(S.walk, H.x, H.y, t); }
   let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
-  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
+  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
-    const m = target(S);
-    if (m) {
+    const m = target(S), BA = S.bossAtk;
+    // 자동 — 돌진 띠만 AUTO_EVADE_DELAY 뒤 옆으로 걸어 비킨다. 내려찍기 · 불덩이는 손으로(걷기 · 구르기) 피해야 한다
+    if (BA && !BA.done && BA.kind === "charge" && t - BA.t0 > AUTO_EVADE_DELAY && inBossZone(BA, H.x, H.y)) {
+      let ex: number, ey: number;
+      if (BA.kind === "charge") { const lx = BA.x - BA.fx, ly = BA.y - BA.fy, ll = Math.hypot(lx, ly) || 1, sd = (H.x - BA.fx) * (-ly / ll) + (H.y - BA.fy) * (lx / ll) >= 0 ? 1 : -1; ex = (-ly / ll) * sd; ey = (lx / ll) * sd; }
+      else { ex = H.x - BA.x; ey = H.y - BA.y; const el = Math.hypot(ex, ey); if (el < 2) { ex = 1; ey = 0; } else { ex /= el; ey /= el; } }
+      vx = ex * HERO_AUTO_SP; vy = ey * HERO_AUTO_SP;
+    }
+    else if (m) {
       // 곧게 안 보이면(강 · 바위 너머) 길을 따라 다음 자리로 — 멈출 거리는 곧게 보일 때만
       const seen = !S.walk || clear(S.walk, H.x, H.y, m.x, m.y);
       if (S.walk) S.walk.far = !seen && pathDist(S.walk, m.x, m.y) > 1000;
@@ -773,6 +1005,7 @@ export function step(S: Sim, dtReal: number) {
   const want = Math.hypot(vx, vy) * dt, got = Math.hypot(H.x - hx0, H.y - hy0), pinned = want > 0.5 && got < want * 0.25;
   S.stuck = pinned ? S.stuck + dt : 0;
   if (pinned) { vx = 0; vy = 0; }
+  stepItems(S);
   const spd = Math.hypot(vx, vy);
   H.moving = spd > 8;
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
@@ -821,7 +1054,17 @@ export function step(S: Sim, dtReal: number) {
   const live = alive(S);
   const ENGAGE = 4, near = (m: Mon) => Math.hypot(H.x - m.x, (H.y - m.y) * (m.y > H.y ? 1.33 : 1));
   const order = [...live].sort((a, b) => near(a) - near(b));
+  stepBoss(S, t);
   for (const m of live) {
+    if (m.leap) {
+      // 대장 몸 날리기(내려찍기 도약 · 돌진) — 걷기 대신 정해진 길로
+      const L = m.leap, k = Math.min(1, (t - L.t0) / L.dur), e = L.h ? k : 1 - (1 - k) ** 2;
+      m.x = L.fx + (L.tx - L.fx) * e; m.y = L.fy + (L.ty - L.fy) * e; m.mv = true; m.ph += dt * 10;
+      if (k >= 1) m.leap = undefined;
+      continue;
+    }
+    // 예고 중엔 대장이 서서 힘을 모은다(걸어오지 않는다)
+    if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; continue; }
     const dx = H.x - m.x, dy = H.y - m.y, d = near(m) || 1, slot = order.indexOf(m);
     const mr = m.rad ?? 20, stop = m.boss ? 50 + mr : slot < ENGAGE ? 40 + mr : 100 + mr;
     let mx = 0, my = 0;

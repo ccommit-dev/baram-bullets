@@ -2,7 +2,7 @@
 //   node scripts/verify-archer-play2.mjs   (vite 5173)
 import { launchBrowser } from "./launch-browser.mjs";
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
-const BASE = "http://localhost:5173", H = "mock-local-dev", now = Date.now();
+const BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const browser = await launchBrowser({ args: ["--no-sandbox"] }); const page = await browser.newPage(); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -100,11 +100,13 @@ await clickText(".gacha-close", "확인"); await sleep(300);
 await seed(baseProgress({ titanBestStage: 36, rebirthCount: 1, wallAreas: [], inheritanceCrystals: 10 }), { gold: 1000, stage: 2, bestStage: 36, totalKills: 300, heroes: { mia: 30, leon: 30 }, lastActiveAt: now });
 await closeModals(); await sleep(300);
 await page.evaluate(() => document.querySelector(".titans-back")?.click()); await sleep(1600);
-const rb = await page.evaluate(() => ({ btn: document.querySelector(".rebirth-button")?.textContent ?? "", pre: document.querySelector(".rebirth-preview")?.textContent ?? "" }));
-ok("환생 단추: 첫 환생 뒤엔 '벽 0/1 지역 (대장 2연패)'(예전엔 /3 고정)", /벽 0\/1 지역 \(대장 2연패\)/.test(rb.btn), rb.btn);
+const rb = await page.evaluate(() => ({ btn: document.querySelector(".rebirth-button")?.textContent ?? "", pre: document.querySelector(".rebirth-preview")?.textContent ?? "", wall: document.querySelector(".rebirth-wall-guide strong")?.textContent ?? "" }));
+// 2026-12-18 손 환생은 조건 없음 — 벽 0/1 이어도 단추가 열려 있고, 벽 기록은 자동 환생 조건으로만 보인다
+ok("환생 단추: 벽 0/1 이어도 '환생 2회째 시작' · 자동 환생 조건 0/1", /환생 2회째 시작/.test(rb.btn) && /자동 환생 조건.*0\/1/.test(rb.wall), `${rb.btn} | ${rb.wall}`);
 // 2026-10-26 — 방치 배율 전후는 결정 강화 트리(방치 효율 줄)로 옮겼다 · 대신 시작 스테이지
 // 2026-11-16 진화 포인트를 결정으로 합쳤다 — 36층 결정 18 + 열쇠 값 10
-ok("환생 미리 보기: 결정 +28(층 18 + 열쇠 10) · 진화 포인트 줄 없음 · 시작 스테이지 · 출발 골드", /결정 \+28/.test(rb.pre) && !/진화/.test(rb.pre) && /시작 스테이지\s*1층부터/.test(rb.pre) && /출발 골드/.test(rb.pre), rb.pre);
+// 2026-12-18 이번 판 닿은 층(사냥터 저장 bestStage 36)으로 차등 — 강화석 36 × 3
+ok("환생 미리 보기: 이번 판 36층 · 결정 +18(벽 0/1 이라 열쇠 값 없이 층 18만, 2026-12-18 검토) · 강화석 +108 · 진화 포인트 줄 없음 · 늘 1층부터 · 출발 골드", /이번 판 도달\s*36층/.test(rb.pre) && /결정\s*\+18/.test(rb.pre) && /강화석\s*\+108/.test(rb.pre) && !/진화/.test(rb.pre) && /시작 스테이지\s*늘 1층부터/.test(rb.pre) && /출발 골드/.test(rb.pre), rb.pre);
 
 // ── 5'. 첫 10연 최고 등급 확정 ──
 await seed(baseProgress({ redGems: 2000, gachaPulls: 0, gachaPity: 0 }), { gold: 1000, stage: 2, bestStage: 6, totalKills: 30, heroes: { mia: 10, leon: 10 }, lastActiveAt: now });
@@ -139,7 +141,7 @@ p = await prog();
 ok("첫 대장 처치 → '깜짝 선물 · 붉은 보석 +50' · 받음 기록", pops.some((t) => /깜짝 선물/.test(t) && /(^|\D)50(\D|$)/.test(t)) && p.redGems >= 60 && (p.claimedRewards ?? []).includes("surprise-gift"), `보석 ${p.redGems}`);
 
 // ── 7'. 자동 환생 — 마이페이지 스위치 → 사냥터로 돌아오면 조건을 채운 채라 바로 환생 ──
-await seed(baseProgress({ rebirthCount: 1, wallAreas: ["meadow"], titanBestStage: 30, autoRebirth: false, inheritanceCrystals: 0 }), { gold: 500, stage: 9, bestStage: 30, totalKills: 400, heroes: { mia: 40, leon: 40 }, lastActiveAt: now, acorns: { grid: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allyAmmo: { mia: 4 }, best: 4, acc: 0 } });
+await seed(baseProgress({ rebirthCount: 1, wallAreas: ["meadow"], titanBestStage: 30, autoRebirth: false, inheritanceCrystals: 0 }), { gold: 500, stage: 3, bestStage: 30, totalKills: 400, heroes: { mia: 40, leon: 40 }, lastActiveAt: now, acorns: { grid: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allyAmmo: { mia: 4 }, best: 4, acc: 0 } });
 await closeModals(); await sleep(3200);
 ok("자동 환생 꺼짐 → 조건을 채워도 환생하지 않는다", (await prog()).rebirthCount === 1);
 await page.evaluate(() => document.querySelector(".titans-back")?.click()); await sleep(1500);
@@ -150,7 +152,7 @@ await clickText("button", "사냥터로"); await sleep(1200);
 for (let i = 0; i < 40 && !pops.some((t) => /자동 환생/.test(t)); i += 1) await sleep(250);
 await sleep(1500);
 p = await prog(); const tr = await tit();
-ok("사냥터로 돌아오자 자동 환생: 2회 · 벽 기록 비움 · 결정 +26(층 16 + 열쇠 10) · 1층 · 출발 골드 · 도토리 유지", pops.some((t) => /자동 환생/.test(t)) && p.rebirthCount === 2 && (p.wallAreas ?? []).length === 0 && p.inheritanceCrystals === 26 && tr.stage <= 2 && tr.gold >= 700 /* 골드 곡선 2판(2026-11-18) 뒤 30층 출발 골드 719 (1판 1,726 · 옛 단위 5,992) */ && tr.acorns?.allyAmmo?.mia === 4, `${pops.filter((t) => /환생/.test(t)).join(" | ")} · 환생 ${p.rebirthCount} · 결정 ${p.inheritanceCrystals} · ${tr.stage}층 · 골드 ${tr.gold} · 도토리 ${JSON.stringify(tr.acorns?.allyAmmo)}`);
+ok("사냥터로 돌아오자 자동 환생: 2회 · 벽 기록 비움 · 결정 +26(층 16 + 열쇠 10) · 1층 · 출발 골드 · 도토리 유지", pops.some((t) => /자동 환생/.test(t)) && p.rebirthCount === 2 && (p.wallAreas ?? []).length === 0 && p.inheritanceCrystals === 26 && tr.stage <= 2 && tr.gold >= 6000 /* 2026-12-18 30층까지 벌었을 골드의 30% = 6,181 (예전 719) */ && tr.acorns?.allyAmmo?.mia === 4, `${pops.filter((t) => /환생/.test(t)).join(" | ")} · 환생 ${p.rebirthCount} · 결정 ${p.inheritanceCrystals} · ${tr.stage}층 · 골드 ${tr.gold} · 도토리 ${JSON.stringify(tr.acorns?.allyAmmo)}`);
 const killsBefore = (await tit()).totalKills ?? 0;
 for (let i = 0; i < 60; i += 1) { await sleep(120); }
 ok("자동 환생 뒤 사냥이 다시 돈다(1층 몬스터를 다시 잡는다)", ((await tit()).totalKills ?? 0) > killsBefore, `${killsBefore} → ${(await tit()).totalKills}`);

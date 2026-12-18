@@ -130,17 +130,8 @@ for (let i = 0; i < 60 && !wallSeen; i += 1) {
 }
 ok("D 보스 실패 → 벽 미터 배너(비율 + 해법 1개)", !!wallSeen && wallSeen.meter && /\d+%/.test(wallSeen.title ?? ""), JSON.stringify(wallSeen));
 
-// ── G 비트 무료 재도전 라벨 · H 공유 버튼 · G 사망 팁 ──
-await seed({ ...baseProgress, idleClaimedAt: now, sessionCount: 5 }, baseTitans, { "dodgebullets:beat:calibrationMs": "0" });
-await closeModal();
-await openContent("비트 수련");
-await sleep(1200);
-ok("G 비트 메뉴 진입", await page.evaluate(() => !!document.querySelector(".schedule-card")));
-await page.evaluate(() => document.querySelector(".schedule-card")?.click()); await new Promise((r) => setTimeout(r, 300)); await page.evaluate(() => document.querySelector(".perk-pick-card")?.click());   // 출격 강화 3택(2026-12-07)
-await sleep(1500);
-// 강제 게임오버: 세션 HP를 0으로 만들 수 없으므로 오버레이 존재만 검증 (무료 재도전 라벨은 로직 테스트로 대체)
-const freeKeyAbsent = await page.evaluate((h) => Object.keys(localStorage).filter((k) => k.startsWith("dodgebullets:beat:freeRetry:")).length === 0, H);
-ok("G 무료 재도전 키 초기 상태(미사용)", freeKeyAbsent);
+// ── H 공유 버튼 (G 비트 무료 재도전 검사는 비트 수련을 콘텐츠에서 뺀 2026-12-18 에 뺐다 — beat/beatOn) ──
+await seed({ ...baseProgress, idleClaimedAt: now, sessionCount: 5 }, baseTitans);
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(2200);
 await closeModal();

@@ -3,6 +3,8 @@
  *   node scripts/verify-anim.mjs   (vite dev 서버 5173 필요)
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -135,6 +137,7 @@ const c4 = await page.evaluate(() => ({ cutin: document.querySelector(".skill-cu
 ok("C 마무리 컷인(플래시)", /cutin-finisher/.test(c4.cutin) && c4.flash, JSON.stringify(c4));
 
 // ── D. 비트 적: 박자 맥동 + 판정별 모션 ──
+if (BEAT_ON) {
 await page.evaluate(() => localStorage.setItem("dodgebullets:beat:calibrationMs", "0"));
 await clickText(".titans-bottom-nav button", "모험");
 await sleep(400);
@@ -181,6 +184,8 @@ for (let i = 0; i < 14; i += 1) {
 }
 ok("D 비트 적이 박자마다 맥동한다(박자 번호 3개 이상 관찰)", beatsSeen.size >= 3, `beats=${beatsSeen.size}`);
 ok("D 판정별 모션 2종 이상(피격/가드/경직/반격) + 피격 프레임 표시", actionsSeen.size >= 2 && hitFrameSeen, `${[...actionsSeen].join(",")} hit=${hitFrameSeen} judges=${judges.join("|")}`);
+
+} else console.log("SKIP D 비트 적 — 비트 수련 콘텐츠 꺼짐(src/beat/beatOn.ts)");
 
 // ── E. 뽑기 사전 연출: 소환진(등급 예고 색) → 카드 공개 ──
 await seed({ version: 5, onboardingStep: 4, level: 30, redGems: 3000, sharedCoins: 100000, pioneeredArea: 3, titanBestStage: 12, dodgeBestStage: 3, idleClaimedAt: now, updatedAt: now, partyIds: ["mia", "leon"], partyCap: 4, sessionCount: 9 },

@@ -11,13 +11,14 @@ export type NpcGo = "forge" | "shop" | "quest" | "skills" | "relic" | "dodge";
 type NpcId = "badger" | "otter" | "hog" | "crane" | "mole" | "frog";
 /** 2026-12-10 4판: 생김새 = 동료와 같은 Classic Hero 계열 받은 도트(scripts/retro/npc-vendor.mjs). id 는 팩 manifest 호환으로 3판 이름 그대로 */
 const NPC: Record<NpcId, { name: string; go: NpcGo; label: string; lines: string[] }> = {
-  // 2026-12-10 동전 마을 오락실 컨셉 — 이름 · 대사만 오락실 마을 주민으로(그림 · 자리 · 가는 곳 그대로)
-  badger: { name: "기계 수리공", go: "forge", label: "대장간 가기", lines: ["납땜 불이 딱 좋아! 무기 좀 보여 줘.", "한 번 더 두드리면 다음 단계야."] },
-  otter: { name: "매점 요리사", go: "shop", label: "상점 가기", lines: ["떡볶이 데우는 동안 물건 좀 보고 가.", "동전 남았지? 빈손으로 가긴 아쉽잖아."] },
-  hog: { name: "동전 교환소 소년", go: "quest", label: "퀘스트 보기", lines: ["동전 바꿔 줄게요! 대신 심부름 하나만요.", "심부름도 모이면 보너스래요."] },
-  crane: { name: "공략집 소녀", go: "skills", label: "스킬 보기", lines: ["이 기계 숨은 기술 알려 줄까?", "공략 하나에 기술 하나, 어때?"] },
-  mole: { name: "경품 감정사", go: "relic", label: "유물 보기", lines: ["흠, 기계 속에서 나온 경품이군요.", "제대로 닦으면 값이 달라집니다."] },
-  frog: { name: "슈팅 기계 지기", go: "dodge", label: "성문 방어 가기", lines: ["슈팅 기계에서 버그가 쏟아진다!", "같이 성문을 지켜 주면 든든하겠어."] },
+  // 2026-12-18 사용자 "초원 몽골 시나리오나 개연성이 부족함" — 12-10 오락실 마을 주민(납땜 · 떡볶이 · 동전 · 버그)이 초원 전사 세계와 어긋났다.
+  // 칸의 진영(오르두) 사람들로 이름 · 대사만 바꾼다(그림 · 자리 · 가는 곳 그대로)
+  badger: { name: "게르 대장장이", go: "forge", label: "대장간 가기", lines: ["풀무 불이 딱 좋소. 칼을 이리 주시오.", "한 번 더 두드리면 날이 한층 서오."] },
+  otter: { name: "비단길 상인", go: "shop", label: "상점 가기", lines: ["서역에서 막 들여온 물건이오. 구경하고 가시오.", "은화가 남았거든 빈손으로 가지 마시오."] },
+  hog: { name: "부족 전령", go: "quest", label: "퀘스트 보기", lines: ["칸께서 맡기신 일이 있습니다! 하나만 해 주시죠.", "심부름이 쌓이면 상을 더 내리신답니다."] },
+  crane: { name: "텡그리 무당", go: "skills", label: "스킬 보기", lines: ["푸른 하늘이 그대에게 새 기술을 내리셨소.", "북소리 하나에 기술 하나, 익혀 보겠소?"] },
+  mole: { name: "유물 감정 노인", go: "relic", label: "유물 보기", lines: ["흠, 옛 칸의 무덤에서 나온 물건이로군.", "제대로 닦으면 잠든 힘이 깨어난다네."] },
+  frog: { name: "성문 수비대장", go: "dodge", label: "성문 방어 가기", lines: ["적의 화살이 성벽으로 쏟아진다!", "함께 성문을 지켜 주면 든든하겠소."] },
 };
 /** 지역마다 셋 — [주민, 배경 점 x(가운데 88), 발 y, 왼쪽을 보나] */
 const PLACES: Record<string, [NpcId, number, number, boolean][]> = {

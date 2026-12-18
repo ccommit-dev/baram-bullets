@@ -172,3 +172,24 @@ export function claimQuestBonus(state: QuestState, now: number, unit = 1): { sta
   if (gold <= 0) return null;
   return { state: { ...state, bonusAt: now }, gold };
 }
+
+/**
+ * 자동 진행 계획 (2026-12-18 사용자: "버튼을 누르면 자동으로 진행되게 · 돈이 들때만 경고창") — 가진 골드 안에서 가장 싼 단계부터 차례로 올린다.
+ * 화면은 이 계획(몇 단계 · 얼마)을 확인 창에 보이고, 누르면 같은 함수로 다시 계산해 적용한다(그 사이 골드가 바뀌어도 넘지 않게).
+ */
+export function planAutoQuests(state: QuestState, gold: number, unit = 1, maxSteps = 200): { state: QuestState; cost: number; count: number } {
+  let cur = state, left = gold, cost = 0, count = 0;
+  while (count < maxSteps) {
+    let pick = -1, pickCost = Infinity;
+    for (let i = 0; i < cur.levels.length; i++) {
+      if (questBlock(cur, i, left, unit)) continue;
+      const c = questCost(i, cur.levels[i], unit);
+      if (c < pickCost) { pick = i; pickCost = c; }
+    }
+    if (pick < 0) break;
+    const r = buyQuest(cur, pick, left, unit);
+    if (!r) break;
+    cur = r.state; left -= r.cost; cost += r.cost; count++;
+  }
+  return { state: cur, cost, count };
+}

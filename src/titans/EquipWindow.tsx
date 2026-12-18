@@ -123,9 +123,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
             <div className="equip-stats">{stats.map((st) => <span key={st.key} className={`equip-stat stat-${st.key}`} title={st.title}><small>{st.label}</small><b>{st.value}</b></span>)}</div>
           )}
         </div>
-        <div className="equip-col">{right.map(slotEl)}</div>
+        <div className="equip-col">{right.map(slotEl)}{mount && slotEl(mount)}</div>
       </div>
-      {mount && <div className="equip-mount-row">{slotEl(mount)}</div>}
+      {/* 탈것 칸은 오른쪽 줄 맨 아래로(2026-12-18 사용자: "장비 … 스크롤하지 않고 모두다 보이게") — 혼자 한 줄을 차지해 가방이 잘렸다 */}
       <div className="equip-bag-bar">
         <button type="button" className={`equip-sort ${byTier ? "on" : ""}`} aria-pressed={byTier} onClick={() => setByTier((v) => !v)}>등급순 정렬</button>
         {onMerge && <button type="button" className={`equip-merge-toggle ${merging ? "on" : ""} ${anyMergeable ? "has-ready" : ""}`} aria-pressed={merging} onClick={() => setMerging((v) => !v)}>{merging ? "가방" : "합성"}</button>}

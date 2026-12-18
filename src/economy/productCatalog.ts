@@ -1,5 +1,6 @@
 import { skinTable } from "../skin/skinPack";
 import { ALLIES_ON } from "../progression/contentCut";
+import { BEAT_ON } from "../beat/beatOn";
 export type ProductKind = "consumable" | "bundle" | "entitlement";
 
 /** 진행도 트리거 패키지 (H) — 조건을 만족한 뒤에만 1회 노출·구매 */
@@ -46,8 +47,11 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "daily-deal", kind: "bundle", name: "오늘의 보급", description: "하루 1회 · 커피 한 잔 값", displayPrice: "₩1,000", badge: "매일", contents: ["붉은 보석 ×4", "강화석 ×15", "은화 ×300"], visible: true },
   { id: "weekend-pack", kind: "bundle", name: "주말 보급 상자", description: "토·일 한정 · 주 1회", displayPrice: "₩5,000", badge: "주말", contents: ["붉은 보석 ×30", "강화석 ×60", "방치 가속 24h"], visible: true },
   { id: "adventurer-starter", kind: "bundle", name: "초급 모험가 세트", description: "초반 성장 시간을 줄이는 입문 패키지", displayPrice: "₩3,900", badge: "1회", contents: ["보석 ×8", "강화석 ×10", "정찰 견갑", "은화 ×500"], visible: true },
+  // 중급 · 고급 모험가 세트 되살림(2026-12-18 사용자: "재화에는 현금 결제 보석구매 추가 — 광고 제거 + 초보자/중급/고급 패키지"). 수량은 2026-10-08 판을 보석 ÷10 · 은화 ÷10 으로
+  { id: "adventurer-mid", kind: "bundle", name: "중급 모험가 세트", description: "스킬과 견갑 성장을 위한 패키지", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×25", "스킬 코어 ×5", "그림자 견갑", "은화 ×5,000"], visible: true },
+  { id: "adventurer-advanced", kind: "bundle", name: "고급 모험가 세트", description: "후반 장비와 스킬 성장을 위한 패키지", displayPrice: "₩29,000", badge: "1회", contents: ["보석 ×70", "스킬 코어 ×15", "용린 견갑", "강화석 ×30"], visible: true },
   // L 광고 제거 — 보상형 자리 3곳(정산 2배·가속 4h·보스 +10초)을 광고 없이 자동 적용하는 상품
-  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배 · 비트 2배)", displayPrice: "₩3,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", "비트 디펜스 보상 2배 하루 3회"], visible: true },
+  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: BEAT_ON ? "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배 · 비트 2배)" : "보상형 광고 4곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배)", displayPrice: "₩4,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", ...(BEAT_ON ? ["비트 디펜스 보상 2배 하루 3회"] : [])], visible: true },
   // ── LIVEOPS §3.3 — 실결제(₩) 상품. Play Billing 연동 전까지 not-configured 경로 ──
   // 캐릭터 4종의 패시브 · 고유 스킬 글자는 titans/characterKit 표와 같아야 한다(verify-systems) — 2026-12-09 모든 캐릭터에 패시브 · 고유 스킬
   { id: "char-obsidian", kind: "entitlement", name: "캐릭터: 흑요석 검사", description: "전용 외형 + 방치 효율 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 효율 +1%p", "고유 스킬: 흑요 연참"], visible: true },

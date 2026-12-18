@@ -15,7 +15,10 @@ import type { TitanSkillId } from "./model";
 import { CHARACTER_PASSIVE } from "../economy/productCatalog";
 import { skinTable } from "../skin/skinPack";
 
-export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg";
+/** 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 열두 명이 서로 다른 능력치를 하나씩 갖게 여섯을 더했다.
+ *  tapDmg · allyDmg 만 통합 전투력(ui/powerFormat)에 곱한다 — 나머지는 치명 · 대장 · 처형 · 스킬 · 골드처럼 전투 중에만 오르내리는 값이다 */
+export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain";
+export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain"];
 export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
 export type UniqueSkill = {
   name: string;
@@ -31,23 +34,33 @@ export type UniqueSkill = {
   warSec?: number;
   /** 원정대 체력 회복(최대의 몫) */
   heal?: number;
+  /** 같은 배율로 몇 번 치나(연사 · 연타) — 기본 1 */
+  hits?: number;
+  /** 이 스킬의 타격은 늘 치명(치명 버프 값은 건드리지 않는다) */
+  critHit?: boolean;
+  /** 대장(보스 · 특수 대결)에게는 이 배율 */
+  bossMult?: number;
+  /** 맞힌 뒤 슬롯 스킬 쿨을 이만큼(초) 당긴다 */
+  cdCut?: number;
 };
 export type CharacterKit = { passive: CharacterPassive; skill: UniqueSkill };
 
 // 스킬 이름은 팩 이름표(texts)로 바꿔 부른다 — 캐릭터 이름(anim.ts CHARACTER_LABEL)과 같이(2026-12-14 초원 전사 팩)
 export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
-  default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 15, look: "strike", mult: 20 } },
+  default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 15, look: "strike", mult: 7, critHit: true } },
+  // 실결제 넷(흑요석 · 새벽 · 붉은 잔영 · 서리 무희)은 상점 글자와 묶여 그대로다(scripts/verify-systems.mjs)
   obsidian: { passive: { idle: "rate" }, skill: { name: "흑요 연참", cooldownSec: 18, look: "voidFinish", mult: 26 } },
   dawn: { passive: { idle: "cap" }, skill: { name: "여명의 축복", cooldownSec: 24, look: "thunderLink", war: 1.25, warSec: 8 } },
   ember: { passive: { stat: "critChance", value: 0.01 }, skill: { name: "잔영 일섬", cooldownSec: 20, look: "emberCut", mult: 22, lowMult: 40 } },
   frost: { passive: { stat: "bossTime", value: 1 }, skill: { name: "서리 방패", cooldownSec: 25, look: "frostEdge", mult: 12, heal: 0.2 } },
-  fox: { passive: { stat: "allyDmg", value: 0.02 }, skill: { name: "여우비 화살", cooldownSec: 16, look: "crit", mult: 24 } },
-  crimson: { passive: { stat: "tapDmg", value: 0.03 }, skill: { name: "진홍 돌격", cooldownSec: 22, look: "meteor", mult: 32 } },
-  storm: { passive: { stat: "critChance", value: 0.02 }, skill: { name: "뇌우 표창", cooldownSec: 12, look: "thunderLink", mult: 18 } },
-  shadow: { passive: { stat: "allyDmg", value: 0.03 }, skill: { name: "그림자 처형", cooldownSec: 24, look: "voidFinish", mult: 18, lowMult: 48 } },
-  azure: { passive: { stat: "bossTime", value: 2 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
-  rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", war: 1.2, warSec: 6, heal: 0.15 } },
-  jade: { passive: { stat: "tapDmg", value: 0.04 }, skill: { name: "비취 관통", cooldownSec: 18, look: "crit", mult: 28 } },
+  // 2026-12-18 나머지 여덟 — 능력치 · 효과 갈래가 서로 겹치지 않게(연사 · 대장 특효 · 쿨 당김 · 고무 타격 · 연타 회복 · 급소 연사)
+  fox: { passive: { stat: "critDmg", value: 0.15 }, skill: { name: "여우비 화살", cooldownSec: 16, look: "crit", mult: 8, hits: 3 } },
+  crimson: { passive: { stat: "bossDmg", value: 0.08 }, skill: { name: "진홍 돌격", cooldownSec: 22, look: "meteor", mult: 12, bossMult: 30 } },
+  storm: { passive: { stat: "skillCd", value: 0.06 }, skill: { name: "뇌우 표창", cooldownSec: 12, look: "thunderLink", mult: 12, cdCut: 3 } },
+  shadow: { passive: { stat: "execDmg", value: 0.2 }, skill: { name: "그림자 처형", cooldownSec: 24, look: "voidFinish", mult: 14, war: 1.3, warSec: 4 } },
+  azure: { passive: { stat: "skillDmg", value: 0.1 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
+  rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", mult: 8, hits: 2, heal: 0.15 } },
+  jade: { passive: { stat: "goldGain", value: 0.08 }, skill: { name: "비취 관통", cooldownSec: 20, look: "crit", mult: 5, hits: 2, critHit: true } },
 });
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
@@ -56,7 +69,7 @@ const owns = (id: string, owned: readonly string[]) => id === "default" || owned
 
 /** 가진 캐릭터 패시브의 사냥터 능력치 합 */
 export function characterPassiveTotals(owned: readonly string[]): Record<CharacterHuntStat, number> {
-  const out: Record<CharacterHuntStat, number> = { tapDmg: 0, critChance: 0, bossTime: 0, allyDmg: 0 };
+  const out = Object.fromEntries(CHARACTER_HUNT_STATS.map((k) => [k, 0])) as Record<CharacterHuntStat, number>;
   for (const [id, kit] of Object.entries(CHARACTER_KIT)) if ("stat" in kit.passive && owns(id, owned)) out[kit.passive.stat] += kit.passive.value;
   return out;
 }
@@ -68,12 +81,19 @@ export function passiveLabel(p: CharacterPassive): string {
   return p.stat === "tapDmg" ? `탭 피해 +${pct(p.value)}%`
     : p.stat === "critChance" ? `치명 확률 +${pct(p.value)}%p`
     : p.stat === "bossTime" ? `대장 시간 +${p.value}초`
+    : p.stat === "critDmg" ? `치명 피해 +${pct(p.value)}%`
+    : p.stat === "bossDmg" ? `대장 피해 +${pct(p.value)}%`
+    : p.stat === "execDmg" ? `HP 30%↓ 적 피해 +${pct(p.value)}%`
+    : p.stat === "skillDmg" ? `스킬 피해 +${pct(p.value)}%`
+    : p.stat === "skillCd" ? `스킬 쿨 -${pct(p.value)}%`
+    : p.stat === "goldGain" ? `사냥 골드 +${pct(p.value)}%`
     : `동료 피해 +${pct(p.value)}%`;
 }
 /** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투 */
 export function uniqueSkillLabel(s: UniqueSkill): string {
   const parts: string[] = [];
-  if (s.mult) parts.push(`탭 ×${s.mult}${s.lowMult ? ` · HP 30%↓ ×${s.lowMult}` : ""}`);
+  if (s.mult) parts.push(`탭 ×${s.mult}${s.hits && s.hits > 1 ? ` ${s.hits}연타` : ""}${s.critHit ? " · 확정 치명" : ""}${s.bossMult ? ` · 대장 ×${s.bossMult}` : ""}${s.lowMult ? ` · HP 30%↓ ×${s.lowMult}` : ""}`);
+  if (s.cdCut) parts.push(`스킬 쿨 -${s.cdCut}초`);
   if (s.war) parts.push(`동료 ×${s.war} ${s.warSec}초`);
   if (s.heal) parts.push(`원정대 체력 +${pct(s.heal)}%`);
   return `${parts.join(" · ")} · 쿨 ${s.cooldownSec}초`;

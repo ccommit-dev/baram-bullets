@@ -13,6 +13,7 @@
 import { chapterStageLabel } from "../game/stageLabel";
 import { activeMountIdle } from "../titans/mounts";
 import type { SkillId } from "../beat/rpg";
+import { BEAT_ON } from "../beat/beatOn";
 import {
   HUNTING_AREAS,
   killGoldOldUnit,
@@ -95,14 +96,45 @@ export function masteryToNextSlotLevel(mastery: number): number | null {
   return SLOT_THRESHOLDS[level] - Math.max(0, Math.floor(mastery));
 }
 
+/**
+ * 비트 수련을 뺀 뒤(2026-12-18, beat/rpg BEAT_ON) 스킬 칸은 사냥터 최고 층(titanBestStage, 환생해도 줄지 않는다)으로 연다 — 칸마다 [Lv1, Lv2, Lv3] 층.
+ * 첫 칸은 스킬이 열리는 층(ladder "skills" 4층)에 같이 열린다. 다섯 칸 Lv3(합 15)이면 방치 효율이 상한이다.
+ */
+export const SLOT_STAGE_LEVELS: Record<TitanSkillSlot, readonly [number, number, number]> = {
+  starter: [4, 20, 40],
+  linkA: [6, 24, 45],
+  linkB: [9, 28, 50],
+  finisher: [12, 32, 55],
+  passive: [15, 36, 60],
+};
+
+export function slotLevelFromStage(slot: TitanSkillSlot, huntBest: number): number {
+  return SLOT_STAGE_LEVELS[slot].filter((s) => huntBest >= s).length;
+}
+
+/** 다음 칸 레벨이 열리는 사냥터 층 — 지금 칸 레벨(비트로 올린 것 포함, slotLevels) 기준. 다 열렸으면 null */
+export function stageToNextSlotLevel(slot: TitanSkillSlot, slotLevel: number): number | null {
+  return SLOT_STAGE_LEVELS[slot][slotLevel] ?? null;
+}
+
+/**
+ * 비트를 끄면 SP 가 들어올 곳이 없다(출석은 2026-10-08 에 SP 를 뺐다). 사냥터 최고 층을 새로 넘길 때마다 준다 — 층마다 한 번.
+ * 배울 스킬 19개가 SP 144(평균 7.6)라 2 면 새 층 3~4개마다 하나를 배운다. 속도 고정(30일차 25층)으로 30일에 약 50
+ */
+export const SP_PER_NEW_STAGE = 2;
+
 export function slotLevels(progress: CharacterProgress): Record<TitanSkillSlot, number> {
-  return {
+  const beat = {
     starter: slotLevelFromMastery(progress.beatSkills.kick),
     linkA: slotLevelFromMastery(progress.beatSkills.hat),
     linkB: slotLevelFromMastery(progress.beatSkills.snare),
     finisher: slotLevelFromMastery(progress.beatSkills.fire),
     passive: slotLevelFromMastery(progress.beatSkills.throat),
   };
+  if (BEAT_ON) return beat;
+  // 비트로 이미 올린 칸은 그대로 — 둘 중 높은 쪽
+  const best = progress.titanBestStage ?? 0;
+  return Object.fromEntries((Object.keys(beat) as TitanSkillSlot[]).map((slot) => [slot, Math.max(beat[slot], slotLevelFromStage(slot, best))])) as Record<TitanSkillSlot, number>;
 }
 
 /**
@@ -325,6 +357,8 @@ export function idleBottleneck(
   result: IdleYield,
   stage: number,
   pioneeredArea: number,
+  /** 장착한 스킬 — 비트를 끈 동안 R 은 "열린 칸이 비어 있을 때"만 짚는다 */
+  equipped: Partial<Record<TitanSkillSlot, TitanSkillId>> = {},
 ): IdleBottleneck {
   if (result.cappedOut) {
     // T를 더 늘릴 수 없으면 dodge로 보내 봐야 소용이 없다.
@@ -355,12 +389,15 @@ export function idleBottleneck(
       content: "dodge",
     };
   }
-  if (result.rate < IDLE.rateCap) {
+  // 비트를 끈 동안 칸은 사냥터 층으로만 열린다 — "층을 올리세요"만 띄우면 대장간(M) 안내가 50층까지 가려졌다. 열린 칸이 비어 있을 때만 짚는다
+  const levels = slotLevels(progress);
+  const emptyOpen = (Object.keys(levels) as TitanSkillSlot[]).filter((slot) => levels[slot] > 0 && !equipped[slot]).length;
+  if (result.rate < IDLE.rateCap && (BEAT_ON || emptyOpen > 0)) {
     return {
       variable: "R",
       title: `방치 효율 ${(result.rate * 100).toFixed(0)}% · 최대 ${IDLE.rateCap * 100}%`,
-      hint: "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요",
-      content: "beat",
+      hint: BEAT_ON ? "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요" : `열린 스킬 칸 ${emptyOpen}개가 비어 있어요 · 스킬을 배워 끼우세요`,
+      content: BEAT_ON ? "beat" : "titans",
     };
   }
   // M도 상한에 닿으면 더 올릴 수 없다 — 그때 대장간으로 보내면 헛걸음이다.
