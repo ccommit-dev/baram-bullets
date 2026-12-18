@@ -188,6 +188,8 @@ import { ContentIcon, type ContentIconName } from "./ui/ContentIcon";
 import { RewardIcon, grantRewardKinds } from "./ui/RewardIcon";
 import { CurrencyIcon, GemMark } from "./ui/CurrencyIcon";
 import { ProductIcon } from "./ui/ProductIcon";
+import { PaidContents } from "./ui/PaidContents";
+import { paidContents } from "./payments/contents";
 import { WalletBar, formatWallet } from "./ui/WalletBar";
 import { bestiaryThumb, huntMonsterVariant, monsterArtKey } from "./titans/bestiary";
 import { BEAT_SHOP_ITEMS, beatItemIcon, equipBeatItem, equippedBeatItem, grantBeatItem, ownsBeatItem, type BeatShopItem } from "./beat/shop";
@@ -320,11 +322,11 @@ const charShopCopy = (id: CharacterSkinId) => ({ blurb: `패시브 ${characterPe
 const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
   "remove-ads": { blurb: BEAT_ON ? "보상 5곳을 광고 없이 바로" : "보상 4곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", BEAT_ON ? "성문 · 비트 2배 하루 3회씩" : "성문 2배 하루 3회"] },
   "dodge-x3": { blurb: "성문 방어를 3배 빠르게", lines: [] },
-  "gate-fund": { blurb: "초원 수비전을 깰 때마다 보석", lines: ["보석 총 1,700", "깬 단계는 바로 받음"] },
+  "gate-fund": { blurb: "초원 수비전을 깰 때마다 보석", lines: ["깬 단계는 바로 받음"] },   // 보석 총량은 든 것 줄(payments/contents · GATE_FUND_TOTAL_GEMS) — 예전 "1,700" 은 보석 ÷10 때 빠뜨린 글자
   "adventurer-starter": { blurb: "초반 성장 입문 세트" },
   "pack-wall": { blurb: "벽에 막혔을 때 1회" },
   "pack-rebirth": { blurb: "첫 환생 뒤 1회" },
-  "patron-30d": { blurb: "30일 동안 매일", lines: ["보석 1~2/일", "방치 캡 +2h", "균열 +1회/일"] },
+  "patron-30d": { blurb: "30일 동안 매일" },
   "char-obsidian": charShopCopy("obsidian"),
   "char-dawn": charShopCopy("dawn"),
   "char-ember": charShopCopy("ember"),
@@ -4710,7 +4712,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const doubleReady = firstDoubleAvailable(character, product.id);
           // 실결제 전용 상품(캐릭터·월정액)은 무료 체험 지급 대상이 아니다 — Play Billing 연동 후 판매
           const paidOnly = product.id.startsWith("char-") || product.id === "patron-30d" || product.id === "remove-ads";
-          const lines = SHOP_COPY[product.id]?.lines ?? product.contents;
+          // 든 것이 그림 줄(PaidContents)로 보이는 상품은 같은 글자 줄을 다시 펼치지 않는다 (2026-12-18)
+          const lines = SHOP_COPY[product.id]?.lines ?? (paidContents(product.id).length > 0 ? [] : product.contents);
           const pkgIsOpen = product.id === "remove-ads" || pkgOpen === product.id;
           return <article key={product.id} className={`titans-card premium-product-card pkg-row ${pkgIsOpen ? "is-open" : ""}`} data-product={product.id} onClick={(e) => { if (!(e.target as Element).closest("button") && lines.length > 0 && product.id !== "remove-ads") setPkgOpen(pkgOpen === product.id ? null : product.id); }}>
           <ProductIcon id={product.id} />
@@ -4720,7 +4723,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const base = STORE_PRODUCTS.find((p) => p.id === "gems-80");
             const pct = product.id.startsWith("gems-") && product.id !== "gems-80" && base ? gemPackBonusPercent(gems, priceLabel(product), priceLabel(base), 8) : null;
             return pct ? <em className="gem-bonus-badge">+{pct}% 보너스</em> : null;
-          })()}{product.id === "gate-fund" && <em className="gem-bonus-badge">수령: 보급·임무</em>}{doubleReady && <em className="first-double-badge">첫 구매 2배</em>}{momentBonusGems(character, product.id, nowTick) > 0 && <em className="moment-bonus-badge">지금 +{momentBonusGems(character, product.id, nowTick)} 보석</em>}</strong><p>{SHOP_COPY[product.id]?.blurb ?? product.description}</p>{lines.length > 0 && pkgIsOpen && <small className="shop-lines">{lines.map((line) => <i key={line}>{line}</i>)}</small>}{lines.length > 0 && product.id !== "remove-ads" && <button type="button" className="pkg-more" aria-label={pkgIsOpen ? "접기" : "자세히"} aria-expanded={pkgIsOpen} onClick={() => setPkgOpen(pkgOpen === product.id ? null : product.id)}>{pkgIsOpen ? "▴" : "▾"}</button>}</div>
+          })()}{product.id === "gate-fund" && <em className="gem-bonus-badge">수령: 보급·임무</em>}{doubleReady && <em className="first-double-badge">첫 구매 2배</em>}{momentBonusGems(character, product.id, nowTick) > 0 && <em className="moment-bonus-badge">지금 +{momentBonusGems(character, product.id, nowTick)} 보석</em>}</strong><p>{SHOP_COPY[product.id]?.blurb ?? product.description}</p><PaidContents productId={product.id} />{lines.length > 0 && pkgIsOpen && <small className="shop-lines">{lines.map((line) => <i key={line}>{line}</i>)}</small>}{lines.length > 0 && product.id !== "remove-ads" && <button type="button" className="pkg-more" aria-label={pkgIsOpen ? "접기" : "자세히"} aria-expanded={pkgIsOpen} onClick={() => setPkgOpen(pkgOpen === product.id ? null : product.id)}>{pkgIsOpen ? "▴" : "▾"}</button>}</div>
           {paidOnly || !FREE_STORE_ENABLED ? (
             <button type="button" className={paymentsConfigured() ? "paid-buy" : ""} title={paymentsConfigured() ? "스토어 결제" : QA_BUILD && testModeEnabled() ? "테스트 구매 (즉시 지급)" : "토스 앱·안드로이드 앱에서 구매할 수 있습니다"} disabled={claimingProduct !== null || dealLabel !== null} onClick={() => void buyPaidProduct(product.id)}>{claimingProduct === product.id ? "결제 중…" : dealLabel ?? priceLabel(product)}</button>
           ) : (

@@ -4,6 +4,7 @@
 //   도트로 줄이지 않는다 — 바탕만 부드럽게 빼고(마젠타 섞인 가장자리는 색을 되돌려 알파로) lanczos 로 줄인다. 게임 쪽은 이 아이콘만 image-rendering: auto(src/ui/softIcons.css).
 //
 //   node scripts/retro/nb-soft-icons.mjs cut <시트.png> <시트 이름>   → vendor/nanobanana/soft-icons/<id>.webp (긴 변 256 이하, 투명 바탕)
+//   견갑(g:)은 팩이 아니라 기본 경로 public/titans/gear/shoulder-<id>.png(256) · 출석 견갑 둘(ui/attendance/<id>-pauldron.png 128)로 굽는다 — 팩(retro/flat)은 자기 견갑 그림이 따로 있다
 //   node scripts/retro/nb-soft-icons.mjs bake [id …]               → 팩 아이콘(유물 160 · 사냥 스킬 168/타일 168 · 성문 스킬 128/타일 128) + public/ui/skills/titans{,-tile}
 //   build-icons 도 softRelicPng · softSkillPngs 를 먼저 쓴다(다시 구워도 도트로 돌아가지 않게).
 import sharp from "sharp";
@@ -24,6 +25,8 @@ export const SHEETS = {
   "skills-b": [4, 4, ["t:steel", "t:focus", "t:guardianSoul", "t:elementalMastery", "d:basic", "d:basic-sword", "d:basic-spear", "d:basic-bow",
     "d:basic-staff", "d:fire", "d:ice", "d:bolt", "d:wind", "d:holy", "d:earth", "d:water"]],
   "skills-c": [2, 2, ["d:meteor", "d:poison", "d:shadow", "d:ultimate"]],
+  // 견갑 넷 (2026-12-18) — 팩을 끈 기본 경로는 업로드 판 한 장을 넷이 같이 썼다. 업로드 판 견갑을 참조로 올려 같은 도트 결로 받았다(g: 장비)
+  "shoulders": [2, 2, ["g:scout", "g:shadow", "g:ogre", "g:dragon"]],
 };
 
 // 타일 테두리 색 = 2026-12-14 업로드 판(apply-uploaded-mongol-ui.mjs)과 같은 원소 색
@@ -179,7 +182,7 @@ async function bake(only) {
   const pack = resolve("public/skinpacks/retro"), want = (id) => !only.length || only.includes(id);
   let n = 0;
   for (const f of readdirSync(SOFT_DIR)) {
-    const tag = f.replace(/\.webp$/, "").replace(/^([rtd])-/, "$1:"), kind = tag[0], id = tag.slice(2);
+    const tag = f.replace(/\.webp$/, "").replace(/^([rtdg])-/, "$1:"), kind = tag[0], id = tag.slice(2);
     if (!want(id)) continue;
     if (kind === "r") { await (await fit(tag, 160, 0.06)).toFile(join(pack, `icons/relics-${id}.png`)); n += 1; }
     if (kind === "t") {
@@ -189,6 +192,11 @@ async function bake(only) {
       await (await fit(tag, 128, 0.06)).toFile(resolve(`public/ui/skills/titans/${id}.png`));
       await (await tile(tag, 192)).toFile(resolve(`public/ui/skills/titans-tile/${id}.png`));
       n += 4;
+    }
+    if (kind === "g") {
+      await (await fit(tag, 256, 0.08)).toFile(resolve(`public/titans/gear/shoulder-${id}.png`));
+      n += 1;
+      if (id === "scout" || id === "dragon") { await (await fit(tag, 128, 0.08)).toFile(resolve(`public/ui/attendance/${id}-pauldron.png`)); n += 1; }
     }
     if (kind === "d") {
       await (await fit(tag, 128, 0.06)).toFile(join(pack, `icons/skills-${id}.png`));
