@@ -26,3 +26,6 @@
 .attendance-grid > .welcome > b { color: #b4571b; }
 /* 모험가 이벤트 — 탭 아래 역할 한 줄 */
 .event-card .event-role-line { margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 244, 214, .9); color: #4a2f16; font-size: 12px; line-height: 1.35; font-weight: 700; }
+/* 장비창 가방 칸 — "지팡이 +12" 처럼 이름 + 레벨이 한 줄에 안 들어가 이름이 잘렸다(2026-12-18 QA 평가). 레벨은 이름 아래 줄로 */
+.titans-layer .equip-window .equip-bag .equip-item span { white-space: normal !important; font-size: 11px !important; line-height: 1.1 !important; letter-spacing: -.3px; }
+.titans-layer .equip-window .equip-bag .equip-item span em { display: block; font-size: 10px !important; line-height: 1.05; }
