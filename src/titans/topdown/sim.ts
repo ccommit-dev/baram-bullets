@@ -109,6 +109,9 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
 /** 들판의 동료 — slot = 대열 자리 번호, tid = 둘러싼 몬스터, joinT = 합류한 시각(뒤늦게 출전한 동료만 달려와 빛난다) */
 export type AllyRole = "melee" | "ranged" | "tank" | "healer";
 export type Ally = Actor & { id: string; key: string; role: AllyRole; el: string; slot: number; joinT?: number; pathT?: number; face: "left" | "right" };
+/** 들판의 펫(2026-12-18, 설계 메모 "펫 기능 추가" — 꺼진 동료 대신 전투 동행) — key = 그 몬스터의 사냥터 시트 이름(아기로 작게 그린다).
+ *  주인공 뒤 옆에서 따라 걷고, petPounce 마다 대상 몬스터에 뛰어들었다(PET_HIT 에 닿는다) 걸어 돌아온다. hop = 이번 뛰어듦의 출발 · 닿을 자리 */
+export type Pet = Actor & { key: string; pathT?: number; face: "left" | "right"; hop?: { fx: number; fy: number; tx: number; ty: number } };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
@@ -132,7 +135,7 @@ export type Sim = {
   /** 캔버스 (0,0) 이 맵의 어디인가 */
   cam: { x: number; y: number };
   sized: boolean;
-  hero: Actor; allies: Ally[]; mons: Mon[];
+  hero: Actor; allies: Ally[]; mons: Mon[]; pet: Pet | null;
   /** 이번 만남의 앞 몬스터 그림 이름 — 이름표(논리 대상)와 맞는 종을 먼저 노린다 */
   lead?: string;
   projs: Proj[]; fx: Fx[]; nums: Num[]; rings: Ring[]; marks: Mark[]; parts: Part[]; zaps: Zap[];
@@ -185,7 +188,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const rect = worldFor(view), cx = (rect.x0 + rect.x1) / 2, cy = (rect.y0 + rect.y1) / 2;
   const S: Sim = {
-    t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [],
+    t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
     shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, rnd,
@@ -201,7 +204,7 @@ export function setView(S: Sim, v: Rect) {
     S.sized = true;
     const o = S.rect, r = worldFor(v), sx = (r.x1 - r.x0) / Math.max(1, o.x1 - o.x0), sy = (r.y1 - r.y0) / Math.max(1, o.y1 - o.y0);
     const map = (p: { x: number; y: number }) => { p.x = r.x0 + (p.x - o.x0) * sx; p.y = r.y0 + (p.y - o.y0) * sy; };
-    map(S.hero); for (const a of S.allies) map(a); for (const m of S.mons) map(m); map(S.roam);
+    map(S.hero); for (const a of S.allies) map(a); if (S.pet) map(S.pet); for (const m of S.mons) map(m); map(S.roam);
     S.rect = r;
   }
   snapCam(S);
@@ -864,34 +867,87 @@ function allySpot(S: Sim, g: { x: number; y: number }): { x: number; y: number }
   return { x: H.x, y: H.y };
 }
 
+/** 주인공 곁 자리(g)로 걷는다 — 동료 · 펫이 같이 쓴다. 강 · 바위에 가렸으면 몬스터와 같은 길 거리 지도로 돌아오고(다리로 건넌다),
+ *  주인공이 순간이동으로 강을 건너 길이 너무 멀면 g 에 바로 놓고 null(다시 들어옴) */
+function follow(S: Sim, A: Actor & { pathT?: number }, g: { x: number; y: number }, dt: number): { vx: number; wp: boolean; d: number } | null {
+  const H = S.hero, r = S.rect, t = S.t;
+  if (S.walk && !clear(S.walk, A.x, A.y, g.x, g.y)) A.pathT = t + 0.4;
+  const onPath = !!S.walk && (A.pathT ?? -9) > t, far = onPath ? pathDist(S.walk!, A.x, A.y) : 0;
+  if (far > 900) { A.x = g.x; A.y = g.y; A.pathT = -9; return null; }
+  const wp = onPath ? towardHero(S.walk!, A.x, A.y) : null;
+  const dx = (wp ?? g).x - A.x, dy = (wp ?? g).y - A.y, d = Math.hypot(dx, dy), left = wp ? Math.max(far, d) : d;
+  // 주인공이 돌진(400) · 순간이동을 해도 뒤처지지 않게 멀수록 빨라진다. 선 동료는 자리가 조금 흔들려도 발을 떼지 않는다
+  const sp = !wp && d < (A.moving ? 5 : 20) ? 0 : Math.min(460, Math.max(70, left * 3.4));
+  let vx = d > 0 ? (dx / d) * sp : 0, vy = d > 0 ? (dy / d) * sp : 0;
+  if (sp > 0 && sp * dt > d) { vx = dx / dt; vy = dy / dt; }
+  // 몸이 겹치지 않게 — 동료 · 펫끼리 · 주인공과
+  for (const o of [H, ...S.allies, ...(S.pet ? [S.pet] : [])]) {
+    if (o === A) continue;
+    const ex = A.x - o.x, ey = (A.y - o.y) * 1.5, e = Math.hypot(ex, ey), rr = o === H ? 38 : 34;
+    if (e < rr && e > 0.01) { vx += (ex / e) * (rr - e) * 5; vy += (ey / e) * (rr - e) * 3.4; }
+  }
+  A.x = clamp(A.x + vx * dt, r.x0 + 8, r.x1 - 8); A.y = clamp(A.y + vy * dt, r.y0 + 30, r.y1 - 4);
+  slide(S, A, vx, vy, dt, wp ? 4 : ALLY_FOOT, r.x0 + 8, r.x1 - 8, r.y0 + 30, r.y1 - 4);
+  const v = Math.hypot(vx, vy);
+  A.moving = v > 22;
+  if (A.moving) A.ph += dt * Math.min(15, 6 + v / 26);
+  return { vx, wp: !!wp, d };
+}
+
+/** 펫 뛰어듦 — 닿는 시각(TitansGame 피해 그림 fxDelayMs 240 과 같다) · 닿은 채 머무는 끝(그 뒤 걸어 돌아온다) */
+export const PET_HIT = 0.24, PET_HOP = 0.42, PET_REACH = 150;
+/** 펫 자리 — 주인공 뒤(바라보는 반대쪽) 아래. 동료 앞줄 첫 자리([-46, 24])와 겹치지 않게 조금 안쪽 */
+const PET_SPOT = [-30, 20] as const;
+
+/** 장착 펫 — key 가 바뀌면 주인공 곁에서 새로 나타난다(합류 고리). null = 들판에 없음 */
+export function setPet(S: Sim, key: string | null) {
+  if (!key) { S.pet = null; return; }
+  if (S.pet) { S.pet.key = key; return; }
+  const H = S.hero, hs = H.face === "left" ? -1 : 1, x = H.x + PET_SPOT[0] * hs, y = H.y + PET_SPOT[1];
+  S.pet = { ...actor(x, y), key, face: hs < 0 ? "left" : "right" };
+  S.rings.push({ x, y: y - 4, t0: S.t, rgb: "255,230,160", big: false });
+}
+
+/** 펫 한 번 덤빔 — 주인공이 치는 몬스터(target) 옆으로 뛰어든다. 피해 숫자는 TitansGame(applyDamage source ally) 그대로 */
+export function petPounce(S: Sim) {
+  const P = S.pet, m = target(S);
+  if (!P || !m) return;
+  const side = P.x <= m.x ? -1 : 1, rr = (m.rad ?? 20) + 8;
+  P.atkT = S.t; P.face = side < 0 ? "right" : "left";
+  // 멀리 있는 대상(무리가 아직 걸어오는 중)이면 PET_REACH 만큼만 그쪽으로 — 0.24초에 맵을 가로질러 날지 않게(옆 보기도 24~240px 로 묶었다)
+  let tx = m.x + side * rr, ty = m.y + 2;
+  const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy);
+  if (d > PET_REACH) { tx = P.x + (dx / d) * PET_REACH; ty = P.y + (dy / d) * PET_REACH; }
+  P.hop = { fx: P.x, fy: P.y, tx, ty };
+}
+
+function stepPet(S: Sim, dt: number) {
+  const P = S.pet;
+  if (!P) return;
+  const H = S.hero, t = S.t, k = t - P.atkT;
+  if (P.hop && k < PET_HOP) {
+    // 뛰어드는 동안은 땅을 밟지 않는다(장애물 · 물 위를 넘는다) — 닿은 뒤엔 그 자리에 잠깐 머문다
+    const u = Math.min(1, k / PET_HIT), e = 1 - (1 - u) * (1 - u);
+    P.x = P.hop.fx + (P.hop.tx - P.hop.fx) * e; P.y = P.hop.fy + (P.hop.ty - P.hop.fy) * e; P.moving = false;
+    return;
+  }
+  P.hop = undefined;
+  const hs = H.face === "left" ? -1 : 1, g = allySpot(S, { x: H.x + PET_SPOT[0] * hs, y: H.y + PET_SPOT[1] });
+  const w = follow(S, P, g, dt), m = target(S);
+  const look = w && P.moving && Math.abs(w.vx) > 18 ? w.vx : m ? m.x - P.x : hs;
+  if (Math.abs(look) > 4) P.face = look < 0 ? "left" : "right";
+}
+
 function stepAllies(S: Sim, dt: number) {
-  const H = S.hero, r = S.rect, t = S.t, m = target(S), hs = H.face === "left" ? -1 : 1;
+  const H = S.hero, t = S.t, m = target(S), hs = H.face === "left" ? -1 : 1;
   for (const A of S.allies) {
     const [ox, oy] = (isFront(A) ? FRONT_SLOTS : BACK_SLOTS)[A.slot % 6];
     // 대상이 주인공에게서 멀면(아직 걸어오는 중) 근접도 대열에 선다 — 혼자 앞서 달려가지 않게
     const fight = !!m && isFront(A) && Math.hypot(m.x - H.x, m.y - H.y) < 190 + (m.rad ?? 20);
     const g = allySpot(S, fight ? flank(S, A, m!) : { x: H.x + ox * hs, y: H.y + oy });
-    // 강 · 바위에 가렸으면 몬스터와 같은 길 거리 지도로 돌아온다(다리로 건넌다). 주인공이 순간이동으로 강을 건너 길이 너무 멀면 주인공 곁에 다시 들어온다
-    if (S.walk && !clear(S.walk, A.x, A.y, g.x, g.y)) A.pathT = t + 0.4;
-    const onPath = !!S.walk && (A.pathT ?? -9) > t, far = onPath ? pathDist(S.walk!, A.x, A.y) : 0;
-    if (far > 900) { A.x = g.x; A.y = g.y; A.joinT = t; A.pathT = -9; continue; }
-    const wp = onPath ? towardHero(S.walk!, A.x, A.y) : null;
-    const dx = (wp ?? g).x - A.x, dy = (wp ?? g).y - A.y, d = Math.hypot(dx, dy), left = wp ? Math.max(far, d) : d;
-    // 주인공이 돌진(400) · 순간이동을 해도 뒤처지지 않게 멀수록 빨라진다. 선 동료는 자리가 조금 흔들려도 발을 떼지 않는다
-    const sp = !wp && d < (A.moving ? 5 : 20) ? 0 : Math.min(460, Math.max(70, left * 3.4));
-    let vx = d > 0 ? (dx / d) * sp : 0, vy = d > 0 ? (dy / d) * sp : 0;
-    if (sp > 0 && sp * dt > d) { vx = dx / dt; vy = dy / dt; }
-    // 몸이 겹치지 않게 — 동료끼리 · 주인공과
-    for (const o of [H, ...S.allies]) {
-      if (o === A) continue;
-      const ex = A.x - o.x, ey = (A.y - o.y) * 1.5, e = Math.hypot(ex, ey), rr = o === H ? 38 : 34;
-      if (e < rr && e > 0.01) { vx += (ex / e) * (rr - e) * 5; vy += (ey / e) * (rr - e) * 3.4; }
-    }
-    A.x = clamp(A.x + vx * dt, r.x0 + 8, r.x1 - 8); A.y = clamp(A.y + vy * dt, r.y0 + 30, r.y1 - 4);
-    slide(S, A, vx, vy, dt, wp ? 4 : ALLY_FOOT, r.x0 + 8, r.x1 - 8, r.y0 + 30, r.y1 - 4);
-    const v = Math.hypot(vx, vy);
-    A.moving = v > 22;
-    if (A.moving) A.ph += dt * Math.min(15, 6 + v / 26);
+    const w = follow(S, A, g, dt);
+    if (!w) { A.joinT = t; continue; }
+    const { vx, wp, d } = w;
     const look = t - A.atkT < ALLY_ATK_DUR && m ? m.x - A.x : A.moving && Math.abs(vx) > 18 ? vx : m ? m.x - A.x : hs;
     if (Math.abs(look) > 4 || !m) A.face = look < 0 ? "left" : "right";
     if (A.joinT !== undefined && !wp && d < 24) {
@@ -1081,6 +1137,7 @@ export function step(S: Sim, dtReal: number) {
   // 옆쪽 — 옆으로 움직이면 그쪽, 서 있으면 대상 쪽, 공격 중이면 친 쪽(그림이 위 · 아래 칸이 없는 옆모습 시트라 이걸로 뒤집는다)
   { const m = target(S), cx = casting && H.castDir ? H.castDir.x * 100 : 0, ax = t - H.atkT < ATK_DUR && m ? m.x - H.x : 0, fx = Math.abs(cx) > 20 ? cx : Math.abs(ax) > 6 ? ax : Math.abs(vx) > 6 ? vx : !H.moving && m ? m.x - H.x : 0; if (Math.abs(fx) > 6) H.face = fx < 0 ? "left" : "right"; }
   stepAllies(S, dt);
+  stepPet(S, dt);
   // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;

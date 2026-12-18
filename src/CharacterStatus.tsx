@@ -40,7 +40,8 @@ import {
   PET_HATCH_KILLS,
   PET_IDS,
   isShopPet,
-  petEffect,
+  feedPet as feedPetOnce,
+  petEffectLabel,
   petFeedCost,
   type PetId,
 } from "./titans/pets";
@@ -218,16 +219,7 @@ export function CharacterStatus({
     const level = progress.pets[id] ?? 0;
     const cost = petFeedCost(level);
     if (level <= 0 || cost === null || progress.enhancementMaterials < cost) return;
-    const next = await updateCharacterProgress(userHash, (current) => {
-      const cur = current.pets[id] ?? 0;
-      const need = petFeedCost(cur);
-      if (cur <= 0 || need === null || current.enhancementMaterials < need) return current;
-      return {
-        ...current,
-        enhancementMaterials: current.enhancementMaterials - need,
-        pets: { ...current.pets, [id]: cur + 1 },
-      };
-    });
+    const next = await updateCharacterProgress(userHash, (current) => feedPetOnce(current, id));
     onProgressChange(next);
     setGrowthMessage(`${PET_DEFS[id].name} Lv.${next.pets[id]} — ${PET_DEFS[id].desc} 강화`);
   };
@@ -461,15 +453,7 @@ export function CharacterStatus({
             const shopOnly = isShopPet(id);   // 상점 펫(2026-11-24) — 처치로는 안 나온다
             const kills = shopOnly ? 0 : progress.monsterKills[id] ?? 0;
             const cost = petFeedCost(level);
-            const value = petEffect(id, level);
-            const effectLabel =
-              def.unit === "%"
-                ? `+${Math.round(value * 100)}%`
-                : def.unit === "초"
-                  ? `+${value.toFixed(1)}초`
-                  : def.unit === "시간"
-                    ? `+${value.toFixed(1)}h`
-                    : `+${value.toFixed(2)}`;
+            const effectLabel = petEffectLabel(id, level);
             const active = progress.activePet === id;
             return (
               <div key={id} className={`pet-chip ${hatched ? "hatched" : "egg"} ${active ? "active" : ""}`}>

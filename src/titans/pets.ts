@@ -77,6 +77,12 @@ export function petEffect(id: PetId, level: number): number {
   return def.base + def.perLevel * (Math.min(PET_MAX_LEVEL, level) - 1);
 }
 
+/** 펫 효과 표기(+5% · +3.0초 · +1.0h · +0.05) */
+export function petEffectLabel(id: PetId, level: number): string {
+  const v = petEffect(id, level), u = PET_DEFS[id].unit;
+  return u === "%" ? `+${Math.round(v * 100)}%` : u === "초" ? `+${v.toFixed(1)}초` : u === "시간" ? `+${v.toFixed(1)}h` : `+${v.toFixed(2)}`;
+}
+
 /** 장착 펫의 특정 패시브 값 — 장착 펫이 그 패시브가 아니면 0 */
 export function activePetEffect(
   pets: Record<PetId, number>,
@@ -93,6 +99,19 @@ export function activePetEffect(
 export function petFeedCost(level: number): number | null {
   if (level >= PET_MAX_LEVEL) return null;
   return level * 20;
+}
+/** 간식 한 번 — 강화석을 내고 1레벨. 미부화 · 최대 · 강화석 모자람이면 그대로 돌려준다(도감 · 캐릭터 탭이 같이 쓴다) */
+export function feedPet<T extends { pets: Record<PetId, number>; enhancementMaterials: number }>(c: T, id: PetId): T {
+  const cur = c.pets[id] ?? 0, need = petFeedCost(cur);
+  if (cur <= 0 || need === null || c.enhancementMaterials < need) return c;
+  return { ...c, enhancementMaterials: c.enhancementMaterials - need, pets: { ...c.pets, [id]: cur + 1 } };
+}
+
+/** 위에서 보기 사냥터에 그리는 펫 → 그 몬스터의 사냥터 시트 이름(scripts/retro/pets-pixel.mjs PET_SOURCE 와 같은 짝, 2026-12-18 설계 메모 "펫 기능 추가").
+ *  공격 4칸 띠(나노바나나 3)만 쓴다. 상점 펫은 짝 몬스터 · 나노바나나 3 원화가 없어 사냥터에 그리지 않는다(효과 · 덤빔 피해는 그대로) */
+export const PET_FIELD_ART: Record<TitanMonsterKind, string> = { slime: "slime", goblin: "goblin", wolf: "shadow-wolf-clean", ogre: "ogre", dragon: "dragon", boss: "storm-drake" };
+export function petFieldArt(id: string, level: number): string | null {
+  return level > 0 && (HATCH_PET_IDS as string[]).includes(id) ? PET_FIELD_ART[id as TitanMonsterKind] : null;
 }
 
 /** 킬 수 기준으로 새로 부화해야 하는 펫 목록 */

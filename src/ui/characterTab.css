@@ -96,3 +96,26 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 @keyframes cg-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes creature-twinkle { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .cg-figure > i, .cg-reveal, .cg-reveal::after, .character-gacha-pool > span::after { animation: none !important; } }
+
+/* 동행 펫 (2026-12-18, 설계 메모 "펫 기능 추가") — 무대 아래 한 줄: 그림 · 이름 · 같이 사냥 값 · 간식, 그 아래 가진 펫 고르기 */
+.character-panel .character-pet { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(240, 250, 226, .92), rgba(206, 226, 176, .92)); color: #2f3a18; }
+.character-panel .character-pet-main { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.character-panel .character-pet-art { display: grid; place-items: end center; width: 64px; height: 56px; }
+.character-panel .character-pet-art > * { max-width: 64px; max-height: 56px; }
+.character-panel .character-pet-info { display: grid; gap: 2px; min-width: 0; }
+.character-panel .character-pet-info small { font-size: 12px; font-weight: 800; color: #5a6e24; }
+.character-panel .character-pet-info b { font-size: 16px; line-height: 1.2; }
+.character-panel .character-pet-info span { font-size: 12px; line-height: 1.35; color: #3e4a22; }
+.character-panel .character-pet-feed { display: grid; justify-items: center; gap: 1px; min-width: 64px; padding: 6px 8px; font-weight: 900; }
+.character-panel .character-pet-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.character-panel .character-pet-list button { display: grid; justify-items: center; align-content: end; gap: 2px; flex: 0 0 64px; height: 70px; padding: 4px 2px 3px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 2px solid transparent; }
+.character-panel .character-pet-list button.on { border-color: #ffcf4c; background: rgba(255, 244, 200, .9); }
+.character-panel .character-pet-list button > :first-child { max-width: 52px; max-height: 42px; }
+.character-panel .character-pet-list small { font-size: 10px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; color: #3e4a22; }
+.pet-field-portrait { display: block; height: 100%; max-height: inherit; aspect-ratio: 1; background-repeat: no-repeat; background-size: 400% 100%; background-position: 100% 0; image-rendering: pixelated; }
+.character-pet-art .pet-field-portrait { height: 52px; }
+.character-pet-list .pet-field-portrait { height: 40px; }
+@media (orientation: landscape) and (max-height: 560px) { .character-panel .character-pet-list { display: none; } }
+/* 상점 펫 — 사냥터 그림이 없어 도감 · 상점과 같은 그림(PetArt)을 도감 칸(.pet-figure)처럼 상자에 담는다 */
+.character-pet-shop { position: relative; display: block; width: 52px; height: 52px; overflow: hidden; --monster-size: 100%; }
+.character-pet-list .character-pet-shop { width: 42px; height: 42px; }

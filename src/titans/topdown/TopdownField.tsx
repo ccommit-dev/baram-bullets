@@ -7,7 +7,7 @@
 //   · 동료는 그리지 않는다 — 동료 공격 신호는 주인공 장비 파츠 타격(skillFx gearStrike), 동료가 맞던 숫자는 주인공 위
 //   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
-import { forwardRef, useEffect, useImperativeHandle, useRef, type ReactNode, type RefObject } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -45,6 +45,7 @@ function drawBridge(g: CanvasRenderingContext2D, b: Bridge) {
   g.fillStyle = "#2e1c0e"; for (const x of [0, len - 4]) { g.fillRect(x, -w / 2 - 5, 4, 5); g.fillRect(x, w / 2 + 1, 4, 5); }
   g.restore();
 }
+import { skinPackDir } from "../../skin/skinPack";
 import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WeaponArt, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
 import { huntBlocked } from "../huntPause";
@@ -103,6 +104,10 @@ type Props = {
   combat: boolean;
   hpFrac: number;
   allyPulse: Record<string, number>;
+  /** 장착 펫의 사냥터 시트 이름(그 몬스터의 공격 4칸 띠를 아기 크기로) — 들판에 그릴 그림이 없는 펫(상점 펫)이나 미장착이면 null */
+  pet?: string | null;
+  /** 펫 덤빔 번호 — 바뀔 때마다 펫이 대상에게 뛰어든다(TitansGame petAtk) */
+  petPulse?: number;
   partyHit: { id: string; text: string; key: number; boss?: boolean } | null;
   /** 몬스터 공격 예고 · 공격(TitansGame monsterAction) */
   warn: string;
@@ -252,6 +257,8 @@ function makeFloor(wd: number, hd: number, ground: string, accent: string): HTML
 }
 
 /** 시트 한 칸의 도트 배율 — 보통 몸은 54px 안팎, 대장은 110px 안팎 */
+/** 펫 = 그 몬스터의 아기 — 사냥터 몬스터 크기의 이만큼 */
+const PET_K = 0.6;
 function dotsFor(e: TdEntry, boss: boolean): number {
   if (boss) return Math.max(2, Math.min(5, Math.round(110 / e.ch)));
   return e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)));
@@ -1021,6 +1028,28 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       },
     });
   }
+  // 펫(2026-12-18, 설계 메모 "펫 기능 추가") — 그 몬스터의 사냥터 공격 4칸 띠(나노바나나 3)만 쓴다. 걷기 칸(나노바나나 2)은 쓰지 않는다.
+  //   3칸(거두기)이 선 자세라 서 있을 땐 3, 걸을 땐 3 · 0 을 번갈아 통통 뛰고, 뛰어들 땐 0 웅크림 → 1 날기 → 2 닿음(불꽃) → 3. 몬스터보다 작게(아기)
+  const Pt = S.pet, pe = Pt && idx ? idx.monsters[Pt.key] : undefined;
+  if (Pt && pe?.atk && pe.acw && pe.ach && inView(Pt.x, Pt.y)) {
+    const im = tdImage(pe.atk), D = dotsFor(pe, false) * PET_K, e2 = { ...pe, cw: pe.acw, ch: pe.ach };
+    ents.push({
+      y: Pt.y + 2 * D,
+      shadow: () => pixShadow(g, Pt.x, Pt.y, (pe.cw * D) / 54),
+      draw: () => {
+        if (!im) return;
+        const k = t - Pt.atkT, hop = !!Pt.hop && k >= 0;
+        const col = hop ? (k < PET_HIT * 0.3 ? 0 : k < PET_HIT ? 1 : k < PET_HIT + 0.1 ? 2 : 3) : Pt.moving ? (Math.floor(Pt.ph) % 2 ? 0 : 3) : 3;
+        let oy = 0, sx = 1, sy = 1;
+        if (hop && k < PET_HIT) oy -= Math.sin(Math.PI * Math.min(1, k / PET_HIT)) * 16;
+        else if (Pt.moving) oy -= Math.abs(Math.sin(Pt.ph * Math.PI)) * 3;
+        else { const b = Math.sin(t * 3.4); sx += b * 0.03; sy -= b * 0.045; }
+        g.save(); g.translate(Pt.x, Pt.y + oy); g.scale(sx, sy); g.translate(-Pt.x, -Pt.y);
+        drawCell(g, im, e2, col, 0, Pt.x, Pt.y, D, Pt.face === "right");   // 원화가 왼쪽을 본다
+        g.restore();
+      },
+    });
+  }
   ents.sort((p, q) => p.y - q.y);
   for (const e of ents) e.shadow?.();
   // 발밑 고리 = 내 주인공 표시 + 집중 게이지(2026-12-15, 플레이 소감: "몸이 가려져 뭘 조종하는지 안 보인다" · "게이지는 좌상단 배지가 아니라 발밑 링으로")
@@ -1216,6 +1245,14 @@ function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[]) {
   g.fillStyle = "#ffd34d"; g.fillRect(Math.round((S.hero.x - R.x0) * sx) - 2, Math.round((S.hero.y - R.y0) * sy) - 2, 4, 4);
 }
 
+/** 사냥터 펫과 같은 그림(그 몬스터의 공격 띠 3칸 — 선 자세) — 캐릭터 탭 동행 펫 칸(2026-12-18). 시트 목록을 받기 전엔 빈 칸 */
+export function PetFieldPortrait({ art }: { art: string }) {
+  const [e, setE] = useState<TdEntry | null>(null);
+  useEffect(() => { let on = true; void loadTopdownIndex().then((ix) => { if (on) setE(ix?.monsters[art] ?? null); }); return () => { on = false; }; }, [art]);
+  if (!e?.atk || !e.acw || !e.ach) return <i className="pet-field-portrait" aria-hidden="true" />;
+  return <i className="pet-field-portrait" aria-hidden="true" style={{ aspectRatio: `${e.acw} / ${e.ach}`, backgroundImage: `url(${skinPackDir("retro")}${e.atk})` }} />;
+}
+
 export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownField(props, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const miniRef = useRef<HTMLCanvasElement>(null);
@@ -1310,6 +1347,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   }, [props.combat, props.encounterKey, props.boss, props.lowFx]);
   const allyKey = props.allies.map((a) => `${a.id}:${a.key}:${a.role}:${a.el}`).join(",");
   useEffect(() => { setAllies(simRef.current, propsRef.current.allies); }, [allyKey]);
+  useEffect(() => { setPet(simRef.current, props.pet ?? null); }, [props.pet]);
+  // 펫 덤빔 신호 → 대상에게 뛰어든다(처음 값은 건너뛴다 — 화면이 열리자마자 뛰지 않게)
+  const lastPetPulse = useRef(props.petPulse ?? 0);
+  useEffect(() => { const n = props.petPulse ?? 0; if (n > lastPetPulse.current) petPounce(simRef.current); lastPetPulse.current = n; }, [props.petPulse]);
   // 동료 공격 신호 → 그 동료가 친다. 장비 파츠 타격(2판)은 사이사이 0.45초에 한 번 — 동료가 다시 서서 예전 0.12초면 이펙트가 동료를 덮는다
   useEffect(() => {
     const prev = lastPulse.current;

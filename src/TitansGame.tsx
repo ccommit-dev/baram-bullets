@@ -49,7 +49,7 @@ import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
 import { HUNTING_AREAS } from "./titans/model";
 import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";   // 칸 성장 탭 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭")
 import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_TRAITS, loadKhanGrowth, planStatPurchase, saveKhanGrowth, spentTraitPoints, totalTraitPoints, type KhanBuyMode, type KhanGrowthSave, type KhanStatId, type KhanTraitId } from "./progression/khanGrowth";
-import { TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
+import { PetFieldPortrait, TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
 import { RESONANCE, RESONANCE_DUR, WEAPON_TWIST, affinityOf, comboLabel } from "./titans/skillCombo";
 import { BEAT_GOOD, CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeBeat, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
@@ -166,7 +166,7 @@ import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/hu
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_TRAITS, PET_IDS, activePetEffect, isShopPet, pendingHatches, petAttackMul, type PetId } from "./titans/pets";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -3571,6 +3571,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setCharacter(next);
     flash(next.activePet === pid ? `${PET_DEFS[pid].name} 장착` : `${PET_DEFS[pid].name} 해제`);
   };
+  /** 캐릭터 탭 동행 펫 간식(2026-12-18) — 도감과 같은 값(titans/pets feedPet) */
+  const feedPetHere = async (pid: PetId) => {
+    const next = await updateCharacterProgress(userHash, (current) => feedPet(current, pid));
+    setCharacter(next);
+    if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid])}`);
+  };
   // 장비 합성 (2026-11-20, equipment/gearSets mergeGear) — 가진 파츠 + 여분 2개 = 한 등급 위. id 없으면 모두 합성
   const mergeGearPiece = async (id?: GearItemId) => {
     const next = await updateCharacterProgress(userHash, (c) => {
@@ -5139,6 +5145,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             combat={battlePhase === "combat"}
             hpFrac={hp / Math.max(1, maxHp)}
             allyPulse={allyPulse}
+            pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0)}
+            petPulse={petAtk}
             partyHit={partyDmg}
             warn={monsterAction}
             ground={area.ground}
@@ -6069,6 +6077,41 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <i className="character-stage-hero" style={{ backgroundImage: `url(${cardSheetFor(cur, weaponKind)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
                 <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name} — {characterUnique(cur).effect}</span></div>
               </div>
+              {/* 동행 펫 (2026-12-18, 설계 메모 "펫 기능 추가") — 말(탈것)은 이동 · 돌진, 펫은 전투 동행. 꺼진 동료 자리를 펫이 맡아 사냥터에서 주인공 곁을 따라 걷고 덤빈다.
+                  부화(도감) · 상점 펫 중 고르고 간식을 준다. 상점 펫은 사냥터 그림(나노바나나 3)이 없어 효과 · 덤빔 피해만 */}
+              {(() => {
+                const owned = PET_IDS.filter((p) => (character.pets[p] ?? 0) > 0);
+                const pid = owned.includes(character.activePet as PetId) ? (character.activePet as PetId) : null;
+                const lv = pid ? character.pets[pid] ?? 0 : 0, cost = pid ? petFeedCost(lv) : null, art = pid ? petFieldArt(pid, lv) : null;
+                return (
+                  <section className="character-pet" aria-label="동행 펫" data-pet={pid ?? ""}>
+                    <div className="character-pet-main">
+                      <span className="character-pet-art">{art ? <PetFieldPortrait art={art} /> : pid ? <span className="character-pet-shop"><PetArt id={pid} area={area} /></span> : null}</span>
+                      <div className="character-pet-info">
+                        <small>동행 펫</small>
+                        <b>{pid ? `${PET_DEFS[pid].name} Lv.${lv}` : "없음"}</b>
+                        <span>{pid ? `같이 사냥 — ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}${art ? "" : " · 사냥터엔 그림 없이 효과만"}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : `몬스터를 1,000마리 잡으면 그 아기가 부화해요 · 상점 → 펫에서도 데려와요`}</span>
+                      </div>
+                      {pid && (cost !== null
+                        ? <button type="button" className="character-pet-feed" disabled={character.enhancementMaterials < cost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {cost}</small></button>
+                        : <button type="button" className="character-pet-feed" disabled>MAX</button>)}
+                    </div>
+                    {owned.length > 0 && (
+                      <div className="character-pet-list" role="group" aria-label="같이 사냥할 펫">
+                        {owned.map((p) => {
+                          const fa = petFieldArt(p, character.pets[p] ?? 0);
+                          return (
+                            <button key={p} type="button" className={p === pid ? "on" : ""} aria-pressed={p === pid} title={p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`} onClick={() => void equipPetShop(p)}>
+                              {fa ? <PetFieldPortrait art={fa} /> : <span className="character-pet-shop"><PetArt id={p} area={area} /></span>}
+                              <small>{PET_DEFS[p].name}</small>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                );
+              })()}
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />
               <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
             </article>
