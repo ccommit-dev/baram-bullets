@@ -2674,6 +2674,7 @@ function App() {
               const need = perk.needs?.[0];
               const el: SkillElement | null = !need ? null : need === "basic" ? "basic" : (SKILL_BY_ID as Partial<Record<string, { element: SkillElement }>>)[need]?.element ?? null;
               const pips = perk.rarity === "epic" ? 3 : perk.rarity === "rare" ? 2 : 1;
+              const perkIcon = PERK_ICON[perk.id as PerkId];   // 지역 상수로 좁혀 as 캐스팅 없이 — 새 카드의 아이콘 종류가 틀리면 컴파일에서 걸린다
               return (
               <button key={perk.id} type="button" className={`cta perk-choice perk-${perk.id} rarity-${perk.rarity}`} style={{ "--i": i } as CSSProperties} onClick={() => {
                 const world = worldRef.current;
@@ -2692,10 +2693,10 @@ function App() {
                   <span className="perk-icon">
                     {PERK_SKILL_ICON[perk.id as PerkId]
                       ? <img src={assetUrl(PERK_SKILL_ICON[perk.id as PerkId] === "basic" ? `dodge/weapons/icon-${gateWeaponKind(progress)}.png` : `dodge/skills-tile/${PERK_SKILL_ICON[perk.id as PerkId]}.png`)} alt="" width={56} height={56} />
-                      : PERK_ICON[perk.id as PerkId] === "exp"
+                      : perkIcon === "exp"
                         ? <img src={assetUrl("ui/idle/exp-orb.png")} alt="" width={56} height={56} />
-                        : PERK_ICON[perk.id as PerkId]
-                          ? <RewardIcon kind={PERK_ICON[perk.id as PerkId] as RewardIconKind} size={56} />
+                        : perkIcon
+                          ? <RewardIcon kind={perkIcon} size={56} />
                           : <img src={assetUrl("dodge/skills-tile/basic.png")} alt="" width={56} height={56} />}
                   </span>
                 <span className="perk-pips" aria-label={`${RARITY_LABEL[perk.rarity]} 등급`}>{[0, 1, 2].map((k) => <i key={k} className={k < pips ? "on" : ""} />)}</span>
