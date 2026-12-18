@@ -157,7 +157,7 @@ export function CharacterStatus({
   const heroWeaponKind = progress.equippedWeaponKind ?? "sword";
   const recommendation =
     progress.enhancementMaterials < 8
-      ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
+      ? { title: "초원 수비전에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
         ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
         : BEAT_ON && summary.mastery < progress.level * 3
@@ -579,7 +579,7 @@ export function CharacterStatus({
         <button type="button" className="status-card status-wealth" onClick={() => onOpenContent("dodge")}>
           <ContentIcon name="dodge" className="status-icon" />
           <span className="status-copy">
-            <small>성문 방어</small>
+            <small>초원 수비전</small>
             <strong>은화 {progress.sharedCoins.toLocaleString()}</strong>
             <em>재료 {progress.enhancementMaterials} · 최고 점수 {Math.max(highScore, progress.dodgeBestScore).toLocaleString()}</em>
           </span>

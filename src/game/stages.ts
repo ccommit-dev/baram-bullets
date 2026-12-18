@@ -492,7 +492,7 @@ function towerStage(index: number): StageDef {
   return {
     ...base,
     id: 100 + floor,
-    name: `끝없는 성벽 ${floor}층`,
+    name: `끝없는 천탑 ${floor}층`,
     // 층은 짧게 — "한 층만 더"가 되도록
     durationMs: 30_000,
     baseReward: Math.floor(base.baseReward * (0.55 + floor * 0.04)),
@@ -501,7 +501,7 @@ function towerStage(index: number): StageDef {
     monsterHp: round2(base.monsterHp * scale),
     barrierDmgMul: round2(base.barrierDmgMul * Math.pow(1.02, over)),
     bossCuts: Math.round(base.bossCuts * Math.min(1.5, 1 + over * 0.02)),
-    bossName: `${base.bossName} (성벽)`,
+    bossName: `${base.bossName} (천탑)`,
     intro: `${floor}층 · 대장을 쓰러뜨리면 다음 층 — 층이 오를수록 단단하고 빠르다`,
     patterns: base.patterns.map((p) => ({ ...p, atMs: Math.round(p.atMs * 30_000 / base.durationMs), durationMs: Math.round(p.durationMs * 30_000 / base.durationMs) })),
   };

@@ -139,7 +139,7 @@ export function EventCenter({
     const did = (k: keyof CharacterProgress["firstClearDates"]) => (progress.firstClearDates[k] === today ? 1 : 0);
     return [
       { id: "hunt", title: "오늘 보스 처치", desc: "사냥터 보스 1마리", axis: "S", icon: "hunt" as ContentIconName, value: did("hunt"), goal: 1 },
-      { id: "pioneer", title: "오늘 성문 방어", desc: "성문 방어 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
+      { id: "pioneer", title: "오늘 초원 수비전", desc: "초원 수비전 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
       { id: "forge", title: "오늘 장비 강화", desc: "대장간 강화 1회 성공", axis: "M", icon: "forge" as ContentIconName, value: did("forge"), goal: 1 },
       { id: "beat", title: "오늘 비트 수련", desc: "1곡 클리어", axis: "R", icon: "beat" as ContentIconName, value: did("beat"), goal: 1 },
     ].filter((m) => BEAT_ON || m.id !== "beat");   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
@@ -810,7 +810,7 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
         <RewardChip kind="silver" label={`은화 +${formatGold(run.gold)}`} />
         <RewardChip kind="seasonXp" label={`EXP +${run.exp.toLocaleString()}`} />
         <RewardChip kind="materials" label={`강화석 +${run.materials}`} />
-        <RewardChip kind="shards" label={`조각 +${run.shards}`} />
+        {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${run.shards}`} />}
         {run.mult > 1 && <small>이벤트 ×{run.mult}</small>}
       </div>
     </div>

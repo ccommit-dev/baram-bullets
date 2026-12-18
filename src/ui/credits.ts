@@ -14,7 +14,7 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   // 동료 머리 · 귀 · 꼬리 = 리트리버(2026-12-01, 사용자: "동료 리트리버 리소스 다운로드 수정") — 털색 · 흰자 눈 · 주둥이 · 혀는 우리가 바꿔 그렸다. 같은 날 "동료를 조금더 다양하게" → 귀 · 주둥이 · 꼬리 · 무늬를 바꿔 견종 6 · 동물 7 갈래. 렌더 art-gen/blender/lib/retriever_head.py
   { title: "Dog Cartoon", author: "Miguexx24", url: "https://sketchfab.com/3d-models/dog-cartoon-2140e86988ea47d9b2958eef50de4e81", use: "동료 머리 바탕 — 리트리버 · 시바 · 허스키 · 코기 · 비글 · 달마시안과 고양이 · 여우 · 곰 · 판다 · 너구리 · 사자 · 호랑이 갈래로 고쳐 씀" },
   // 동전 마을 오락실 팩(public/skinpacks/retro) 몬스터 · 대장 4판(2026-12-08, 사용자: "쓸만한 몬스터 4개 골랐어 리소스 수정" → 2판 고른 12종 + 색 돌림) — 받은 도트를 게임 시트(대기 · 예비 · 공격 · 피격)로 다시 엮고 왼쪽을 보게 뒤집었다. 원본 scripts/retro/vendor/
-  { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "동전 마을 오락실 팩 몬스터 · 대장 대부분 · 성문 방어 스킬 아이콘 · 위에서 보는 사냥터의 주인공 · 동료(상하좌우 걷기) (CC0)" },
+  { title: "Ninja Adventure", author: "pixel-boy · AAA", url: "https://pixel-boy.itch.io/ninja-adventure-asset-pack", use: "동전 마을 오락실 팩 몬스터 · 대장 대부분 · 초원 수비전 스킬 아이콘 · 위에서 보는 사냥터의 주인공 · 동료(상하좌우 걷기) (CC0)" },
   { title: "16x16 DungeonTileset II", author: "0x72", url: "https://0x72.itch.io/dungeontileset-ii", use: "동전 마을 오락실 팩 오우거 · 돌 거인 (CC0)" },
   { title: "Monsters: Slime, Skeleton and Goblin", author: "CookieEfedu", url: "https://opengameart.org/content/monsters-slime-skeleton-and-goblin", use: "동전 마을 오락실 팩 슬라임 (CC BY 4.0)" },
   { title: "Classic Knight Animated", author: "Disthron", url: "https://opengameart.org/content/classic-knight-animated", use: "동전 마을 오락실 팩 주인공 — 은빛 기사 (CC0)" },
@@ -34,12 +34,12 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "496 pixel art icons for medieval/fantasy RPG", author: "Henrique Lazarini (7Soul1)", url: "https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg", use: "동전 마을 오락실 팩 유물 아이콘 37종 · 메뉴 아이콘 (CC0)" },
   { title: "Resurrect 64 palette", author: "Kerrie Lake", url: "https://lospec.com/palette-list/resurrect-64", use: "동전 마을 오락실 팩 유물 · 아이콘 색 맞춤 팔레트(scripts/retro/icon-style.mjs) — 색 64개 목록만 씀" },
   // 동전 마을 오락실 팩 사냥터 배경(2026-12-09, 사용자: 맵 시안 6 · 8 · 9 · 11 "캐릭터, 동료들이 움직이는 것과 경계선이 명확하게") — scripts/retro/bg-vendor.mjs
-  { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "동전 마을 오락실 팩 초원 · 화산 사냥터 · 성문 방어 배경(화산 = 밤 장면을 용암빛으로) (CC0)" },
-  { title: "Forest Pass", author: "Blackwolfdave", url: "https://opengameart.org/content/forest-pass", use: "동전 마을 오락실 팩 숲 사냥터 · 성문 방어 배경 (CC0)" },
-  { title: "Phantasy Dungeon Entrance", author: "ansimuz", url: "https://opengameart.org/content/phantasy-dungeon-entrance", use: "동전 마을 오락실 팩 폐허 사냥터 · 성문 방어 배경 (CC0)" },
-  { title: "Gothicvania Town", author: "ansimuz", url: "https://opengameart.org/content/gothicvania-town", use: "동전 마을 오락실 팩 심연 사냥터 · 성문 방어 배경 — 하늘 · 마을 층만, 사람 없음 (CC0)" },
+  { title: "Superpowers Asset Packs — RPG battle backgrounds", author: "Pixel-boy (Sparklin Labs)", url: "https://github.com/sparklinlabs/superpowers-asset-packs", use: "동전 마을 오락실 팩 초원 · 화산 사냥터 · 초원 수비전 배경(화산 = 밤 장면을 용암빛으로) (CC0)" },
+  { title: "Forest Pass", author: "Blackwolfdave", url: "https://opengameart.org/content/forest-pass", use: "동전 마을 오락실 팩 숲 사냥터 · 초원 수비전 배경 (CC0)" },
+  { title: "Phantasy Dungeon Entrance", author: "ansimuz", url: "https://opengameart.org/content/phantasy-dungeon-entrance", use: "동전 마을 오락실 팩 폐허 사냥터 · 초원 수비전 배경 (CC0)" },
+  { title: "Gothicvania Town", author: "ansimuz", url: "https://opengameart.org/content/gothicvania-town", use: "동전 마을 오락실 팩 심연 사냥터 · 초원 수비전 배경 — 하늘 · 마을 층만, 사람 없음 (CC0)" },
   // 효과음(2026-12-09, 사용자: 영상 속 무료 오픈소스 "제공하는 사운드를 우리 게임에 맞게 수정") — 소리 정의 CC0 · 재생 코드 MIT. src/ui/plink.ts · sfx.ts · game/sound.ts
-  { title: "plinkfx", author: "Maxi (maximilianfeix)", url: "https://github.com/maximilianfeix/plinkfx", use: "효과음 — 사냥터 · 스킬 · 유물 · 상점 · 성문 방어 (소리 CC0 · 코드 MIT)" },
+  { title: "plinkfx", author: "Maxi (maximilianfeix)", url: "https://github.com/maximilianfeix/plinkfx", use: "효과음 — 사냥터 · 스킬 · 유물 · 상점 · 초원 수비전 (소리 CC0 · 코드 MIT)" },
   // 2026-12-11 사용자: "나노바나나 · sprite gen 으로 만든 리소스 ICON/배경원화/사운드 적용" — 받은 그림이 아니라 직접 생성(원본 scripts/retro/vendor/nanobanana)
   { title: "나노바나나 (Google Gemini 이미지 모델)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "사냥터 스킬 아이콘 20 · 재화 아이콘 5 · 위에서 보는 사냥터 지역 배경 5 · 사냥터 피해 숫자와 CRITICAL! 같은 전투 글자 그림 · 활 · 지팡이 주인공 — 도트로 줄여 씀" },
   // 2026-12-14 사용자: "캐릭터도 초원전사 관련 칼/창/활/지팡이 관련 캐릭터 리소스" — 캐릭터 열하나와 몬스터 · 대장 그림도 같은 모델로 직접 생성
@@ -48,7 +48,7 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "나노바나나 3 (Google Gemini)", author: "이 게임이 직접 생성", url: "https://gemini.google.com", use: "위에서 보는 사냥터 효과 7종 — 이동 먼지 · 질주 속도선 · 초원 질주 불꽃 고리 · 공격 예고 표 · 모으기 빛 · 받아치기 번쩍임 · 몬스터 쓰러짐 연기, 4칸씩 도트로 줄여 씀 · 사냥터 일반 몬스터 25종 공격 4칸(예비 · 돌진 · 박힘 · 거두기) · 기본 주인공(말가이) 대기 · 걷기 · 공격 시트와 탄 모습 · 사냥터 베기 · 돌진 효과 17종(초승달 · X · 대각 베기 · 회전 고리 · 불꽃 길) · 탈것 8종 달리기 줄 · 캐릭터 고유 스킬 효과 16종(번개 · 금빛 기운 · 혼불 · 얼음 · 물 · 돌 · 잎 · 쿠나이 등)" },
   // 사냥터 바닥 소품(art-gen/blender/hunt_ground.py SF_PROPS)
   { title: "Low poly Stylized Nature Pack", author: "Satendra Saraswat", url: "https://sketchfab.com/3d-models/low-poly-stylized-nature-pack-9c773e846c6e4448b26b2cdecb2b91bf", use: "사냥터 바닥 덤불 · 꽃 · 버섯 · 결정 · 바위" },
-  { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 성문 방어 낙석 바위" },
+  { title: "[FREE] Lowpoly Volcanic Rocks [Asset Pack]", author: "SimplePolygon", url: "https://sketchfab.com/3d-models/free-lowpoly-volcanic-rocks-asset-pack-4fe6a72f8afa4bafbd03cf384add10f0", use: "사냥터 바닥 바위 · 광석 · 초원 수비전 낙석 바위" },
   { title: "Stylized mushrooms", author: "QumoDone", url: "https://sketchfab.com/3d-models/stylized-mushrooms-9d22e02ce2a548959b1c4c4c1d546842", use: "사냥터 바닥 빛나는 버섯(숲 · 심연)" },
   { title: "Cartoon fallen tree", author: "neon_dust", url: "https://sketchfab.com/3d-models/cartoon-fallen-tree-85be5e12759d460cb5f1f0d7a4c109b6", use: "사냥터 바닥 쓰러진 통나무(숲)" },
   { title: "Tree Stump stylized", author: "makcutka250", url: "https://sketchfab.com/3d-models/tree-stump-stylized-adb24e49311b48e69a95c3a5324817ec", use: "사냥터 바닥 그루터기(초원 · 숲)" },

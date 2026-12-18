@@ -45,7 +45,7 @@ export const JOURNAL_ENTRIES: JournalEntry[] = [
   {
     id: "tower-30",
     title: "성벽 위의 바람",
-    desc: "끝없는 성벽 30층 등반",
+    desc: "끝없는 천탑 30층 등반",
     reward: { kind: "gems", amount: 5 },
     progressOf: (p) => ({ current: p.towerBestFloor, goal: 30 }),
   },
@@ -97,7 +97,7 @@ export const JOURNAL_ENTRIES: JournalEntry[] = [
   {
     id: "tower-100",
     title: "끝없는 등반가",
-    desc: "끝없는 성벽 100층 등반",
+    desc: "끝없는 천탑 100층 등반",
     reward: { kind: "gems", amount: 12 },
     progressOf: (p) => ({ current: p.towerBestFloor, goal: 100 }),
   },

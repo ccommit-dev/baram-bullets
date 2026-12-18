@@ -155,9 +155,9 @@ export function SkillPanel({
           {/* 성문 보급소 — 결제 상품. 무료 곡선은 그대로이고, 이건 "이미 하던 플레이에 얹히는 보석"과 "벽에서 빨리 넘기기"다 */}
           {shop && (
             <section className="exp-store">
-              <b>성문 보급소 <small>결제 상품</small></b>
+              <b>수비전 보급소 <small>결제 상품</small></b>
               {!shop.visible ? <p className="exp-store-note">{shop.note}</p>
-                : !shop.unlocked ? <p className="exp-store-note">출석 3일차(또는 Lv.20)부터 열립니다 — 먼저 성문 방어를 충분히 즐겨 보세요.</p>
+                : !shop.unlocked ? <p className="exp-store-note">출석 3일차(또는 Lv.20)부터 열립니다 — 먼저 초원 수비전을 충분히 즐겨 보세요.</p>
                 : (<>
                   {shop.onSale("gate-fund") && (() => {
                     const ready = gateFundReadyGems({ gateFund: shop.fund, dodgeStars: shop.stars });
@@ -166,7 +166,7 @@ export function SkillPanel({
                         <header>
                           <img src={assetUrl("ui/idle/gate-fund.png")} alt="" aria-hidden="true" />
                           <span>
-                            <b>성문 기금 <i>영구</i></b>
+                            <b>수비전 기금 <i>영구</i></b>
                             <em>모두 달성 시 보석 {GATE_FUND_TOTAL_GEMS.toLocaleString()}{shop.fundRatio ? ` · 같은 금액 보석팩의 ×${shop.fundRatio.toFixed(1)}` : ""}</em>
                           </span>
                         </header>
@@ -203,7 +203,7 @@ export function SkillPanel({
           {/* 보급창 — 가이드: "영구 강화는 구매해야 효과가 있다. 완벽한 해금을 기다리며
               자원을 쌓아 두기만 하면 성장만 늦어진다." 인장을 지금 쓰는 자리 */}
           <section>
-            <b>성문 보급창 <small>다음 출격에 자동으로 쓰입니다</small></b>
+            <b>수비전 보급창 <small>다음 출격에 자동으로 쓰입니다</small></b>
             <ul className="exp-supply-list">
               {SUPPLIES.map((sp) => {
                 const have = supplies[sp.id] ?? 0;
@@ -225,8 +225,8 @@ export function SkillPanel({
                 <li className="exp-tower-ticket">
                   <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
                   <span>
-                    <b>성벽 등반권 <i>×{towerTickets}</i></b>
-                    <em>끝없는 성벽을 한 번 더 오른다 · 매일 {TOWER_DAILY_TICKETS}장 무료</em>
+                    <b>천탑 등반권 <i>×{towerTickets}</i></b>
+                    <em>끝없는 천탑을 한 번 더 오른다 · 매일 {TOWER_DAILY_TICKETS}장 무료</em>
                   </span>
                   <button type="button" disabled={towerTickets >= TOWER_TICKET_MAX || seals < TOWER_TICKET_SEALS} onClick={onBuyTowerTicket}>
                     {towerTickets >= TOWER_TICKET_MAX ? "가득" : `인장 ${TOWER_TICKET_SEALS}`}
@@ -269,7 +269,7 @@ export function SkillPanel({
       {/* 성문 칩 — 가이드의 영구 성장 2순위. 랜덤에 좌우되지 않는 고정 패시브이고,
           스킬과 **같은 인장**을 쓰므로 "지금 무엇에 먼저 쓸까"라는 선택이 생긴다 (2026-09-28) */}
       <div className="exp-chip-row">
-        <b>성문 칩 <small>슬롯 {chipSlots}/3</small></b>
+        <b>수비전 칩 <small>슬롯 {chipSlots}/3</small></b>
         <div className="exp-chip-slots">
           {[0, 1, 2].map((i) => {
             const open = i < chipSlots;
@@ -533,7 +533,7 @@ export function SkillPanel({
                 {lv === 0 ? (
                   // 학습 — 조각이 아니라 원정 인장. 조각은 이 스킬을 쓴 판에서 나오므로 배우기 전엔 없다
                   <span className={seals >= cost.seals ? "" : "short"}>
-                    <em>성문 인장</em>
+                    <em>수비전 인장</em>
                     {`${seals}/${cost.seals}`}
                   </span>
                 ) : (

@@ -7,7 +7,7 @@ import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageB
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
 import { ladderOpen, ladderStep } from "./progression/ladder";
-import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
+import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaToolsVisible, qaUnlockAll } from "./progression/storage";
 import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -1220,7 +1220,7 @@ function App() {
             // 끝없는 성벽 — 1장 대장(10 스테이지)을 깨면 열린다
             if (towerFloorOf(world.stageIndex) === 0 && !branch && world.stageIndex + 1 >= TOWER_UNLOCK_STAGE && !nextProgress.towerOpen) {
               nextProgress = await updateCharacterProgress(userHashRef.current, (current) => ({ ...current, towerOpen: true }));
-              setShoulderDrop("끝없는 성벽이 열렸다 · 매일 등반권 3장");
+              setShoulderDrop("끝없는 천탑이 열렸다 · 매일 등반권 3장");
             }
             // 장 대장 격파 — 「대장의 활시위」: 대장간 방지권 + 강화석 (예전 4스테이지 추격대장 특수 드랍을 장 대장마다)
             if (towerFloorOf(world.stageIndex) === 0 && !branch && getStage(world.stageIndex).slotKind === "boss") {
@@ -1327,7 +1327,7 @@ function App() {
                 nextProgress = await updateCharacterProgress(userHashRef.current, (current) => (current.claimedRewards.includes(id) ? current : {
                   ...current, redGems: current.redGems + gems, claimedRewards: [...current.claimedRewards, id],
                 }));
-                setShoulderDrop(`성문 별 ${need}개 달성 · 보석 +${gems}`);
+                setShoulderDrop(`수비전 별 ${need}개 달성 · 보석 +${gems}`);
               }
               if (totalStars >= 12 && !nextProgress.claimedRewards.includes("dodge-stars-12")) {
                 const titansForStars = await loadTitansSave(userHashRef.current);
@@ -1345,7 +1345,7 @@ function App() {
                     claimedRewards: [...current.claimedRewards, "dodge-stars-12"],
                   };
                 });
-                setShoulderDrop(`성문 전 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
+                setShoulderDrop(`수비전 전체 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
               }
             }
 
@@ -1357,7 +1357,7 @@ function App() {
                 sharedCoins: current.sharedCoins + reward, // 기본 보상만큼 추가 = 2배
                 firstClearDates: { ...current.firstClearDates, dodge: dodgeToday },
               }));
-              setShoulderDrop("오늘의 첫 성문 방어 클리어 · 은화 2배!");
+              setShoulderDrop("오늘의 첫 초원 수비전 클리어 · 은화 2배!");
             }
 
             const chapterIndex = towerFloorOf(world.stageIndex) > 0 ? 3 : getStage(world.stageIndex).chapter;
@@ -1533,7 +1533,7 @@ function App() {
     const blob = await renderShareCard({
       headline: extracted ? "보급품 확보" : allClear ? "전 스테이지 클리어" : `${stageLabel} 클리어`,
       // 예전 "원정 별 n/12" 는 4 스테이지 시절 숫자였다 — 50 스테이지 × 3 (2026-10-06)
-      subline: `${CHAPTERS[st.chapter]?.name ?? ""} · 점수 ${lastScore.toLocaleString()} · 성문 별 ${stars}/${STAGES.length * 3}`,
+      subline: `${CHAPTERS[st.chapter]?.name ?? ""} · 점수 ${lastScore.toLocaleString()} · 수비전 별 ${stars}/${STAGES.length * 3}`,
       backdrop: STAGE_BACKGROUNDS[Math.max(0, Math.min(STAGE_BACKGROUNDS.length - 1, st.chapter))],
       ...(await shareCardExtras(userHashRef.current, progress)),
       stars: (branchOf(stageIndex) ? progress.dodgeBranches[branchOf(stageIndex)!.id] : progress.dodgeStars[String(stageIndex)]) ?? 0,
@@ -1567,7 +1567,7 @@ function App() {
   const handleClaimFund = (tierId: string) => {
     let gems = 0;
     void updateCharacterProgress(userHashRef.current, (current) => { const r = claimGateFundTier(current, tierId); gems = r.gems; return r.progress; })
-      .then((next) => { setProgress(next); if (gems > 0) showToast(`성문 기금 보석 +${gems}`); });
+      .then((next) => { setProgress(next); if (gems > 0) showToast(`수비전 기금 보석 +${gems}`); });
   };
   /** 구매 복원 — 스토어 내역으로 지급 전에 죽은 구매·재설치 영구 상품을 되살리고 환불을 거둔다 */
   const handleRestorePurchases = async () => {
@@ -1959,13 +1959,13 @@ function App() {
                 {soundOn && <VolumeSliders />}
                 {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
                     QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 공개 사이트 · APK 는 둘 다 켜진 채 시작하고(progression/storage), 줄마다 따로 끈다. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
                     onClick={() => { try { localStorage.setItem(QA_MODE_KEY, testMode ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
                     <span>테스트 · 전부 해금</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>콘텐츠 · 스킬 칸 · 지역 문을 모두 연다</small>
                   </button>
                 )}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-money" disabled={freshProfileActive()} aria-pressed={qaMoneyEnabled()}
                     onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
                     <span>테스트 · 재화 무제한</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={qaMoneyEnabled()} />}<small>골드 · 보석 · 은화 · 강화석을 늘 가득 · 유료 상품은 결제 없이</small>
@@ -2101,7 +2101,7 @@ function App() {
                   </button>
                 )}
                 {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 줄. 바꾸면 다시 불러온다. 짝인 테스트 모드 줄은 2026-12-18 더 보기 밖(위)으로 */}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-fresh" aria-pressed={freshProfileActive()}
                     onClick={() => { try { if (freshProfileActive()) localStorage.removeItem(QA_PROFILE_KEY); else localStorage.setItem(QA_PROFILE_KEY, "fresh"); } catch { /* 저장 불가 */ } location.reload(); }}>
                     <span>신규 유저로 보기</span><SwitchTag on={freshProfileActive()} /><small>빈 저장으로 시작 · 끄면 복귀</small>
@@ -2162,7 +2162,7 @@ function App() {
       <canvas
         ref={canvasRef}
         className={`game-canvas ${appMode === "dodge" ? "is-active" : "is-inactive"}`}
-        aria-label="성문 방어 게임 화면"
+        aria-label="초원 수비전 게임 화면"
         aria-hidden={appMode !== "dodge"}
       />
 
@@ -2308,7 +2308,7 @@ function App() {
       {bootReady && appMode === "dodge" && gameState === "ready" && preloadStageBackgrounds() && (
         <div className="game-overlay">
           <div className="overlay-content overlay-wide exp-menu-content">
-            <p className="brand">성문 방어</p>
+            <p className="brand">수비 모드</p>
             <h1 className="title">{NAMES.dodge}</h1>
             <p className="subtitle">몬스터가 성문 <b>방어막</b>으로 걸어 내려온다 — <b>활</b>이 알아서 쏘고, 방어막이 깨지면 진다. 곁의 <b>무기 정령</b>이 속성 화살을 보태고, 게이지가 차면 <b>화살비</b>가 하늘을 덮는다</p>
             {/* 정비 화면의 칩·보급은 인장으로 산다 — 잔액이 안 보이면 살 수 있는지 알 수 없다 (2026-09-29) */}
@@ -2351,7 +2351,7 @@ function App() {
                     <>
                       <div className="pioneer-board">
                         <p className="pioneer-heading">
-                          <b>성문 진척</b>
+                          <b>수비전 진척</b>
                           <span>{clearedCount} / {STAGES.length} 스테이지 · ★{totalStars}/{STAGES.length * 3} · 갈림길 {BRANCHES.filter((x) => (progress.dodgeBranches[x.id] ?? 0) >= 1).length}/{BRANCHES.length} · 지역 {progress.pioneeredArea}/{HUNTING_AREAS.length}</span>
                         </p>
                         <div className="chapter-tabs" role="tablist">
@@ -2442,7 +2442,7 @@ function App() {
                     onClick={() => void startTowerClimb()}
                   >
                     <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
-                    <b>끝없는 성벽 등반 <i className="tower-ticket-count">등반권 {progress.towerTickets}</i></b>
+                    <b>끝없는 천탑 등반 <i className="tower-ticket-count">등반권 {progress.towerTickets}</i></b>
                     <small>
                       최고 {progress.towerBestFloor}층 · 방치 배율 +
                       {(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}
@@ -2454,11 +2454,11 @@ function App() {
                   사냥터로 돌아가기
                 </button>
                 {towerIntent && gameState === "ready" && (
-                  <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 성벽">
+                  <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 천탑">
                     <div className="tower-brief-card">
                       <CloseX onClose={() => { setTowerIntent(false); handleBackToHub(); }} />
                       <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
-                      <b className="tower-brief-title">끝없는 성벽</b>
+                      <b className="tower-brief-title">끝없는 천탑</b>
                       <p className="tower-brief-rule">쓰러질 때까지 1층부터 층을 잇는 한 판 · 1층을 깨야 등반권 1장을 써요</p>
                       <div className="tower-brief-stats">
                         <span><small>최고 기록</small><b>{progress.towerBestFloor}층</b></span>
@@ -2472,7 +2472,7 @@ function App() {
                       </ul>
                       {progress.towerTickets <= 0 && <p className="tower-brief-empty">등반권이 없어요 · 매일 {TOWER_DAILY_TICKETS}장 무료 · 정비 › 보급(인장 {TOWER_TICKET_SEALS})</p>}
                       <button type="button" className="cta" disabled={progress.towerTickets <= 0} onClick={() => { setTowerIntent(false); void startTowerClimb(); }}>등반 시작</button>
-                      <button type="button" className="cta cta-ghost" onClick={() => setTowerIntent(false)}>성문 메뉴 보기</button>
+                      <button type="button" className="cta cta-ghost" onClick={() => setTowerIntent(false)}>수비전 메뉴 보기</button>
                       <button type="button" className="cta cta-ghost" onClick={() => { setTowerIntent(false); handleBackToHub(); }}>사냥터로 돌아가기</button>
                     </div>
                   </div>
@@ -2577,7 +2577,7 @@ function App() {
               <span className="hud-hint" title="처치" aria-label={`처치 ${runTally.kills}`}><i className="kill-glyph" aria-hidden="true" /><b>{runTally.kills}</b></span>
               {towerFloor > 0 && (
                 <span className="hud-tower">
-                  성벽 {towerFloor}층
+                  천탑 {towerFloor}층
                   {towerFloor > progress.towerBestFloor && <em> NEW</em>}
                 </span>
               )}
@@ -2660,7 +2660,7 @@ function App() {
             ))}
           </div>
           <p>
-            {starResult.improved && <b>신기록! </b>}성문 별 {starResult.total}/{STAGES.length * 3}
+            {starResult.improved && <b>신기록! </b>}수비전 별 {starResult.total}/{STAGES.length * 3}
           </p>
         </div>
       )}
@@ -2792,7 +2792,7 @@ function App() {
             })()}
             {!extracted && worldRef.current && (
               <p className="controls-hint">
-                철광석 ×{worldRef.current.enemyKills} · 속성 결정 ×{worldRef.current.perfectDodges} · 정제 강철 ×{worldRef.current.chests * 4} · 성문 인장 ×{worldRef.current.expeditionSeals} · 보급 ×{worldRef.current.supplies}
+                철광석 ×{worldRef.current.enemyKills} · 속성 결정 ×{worldRef.current.perfectDodges} · 정제 강철 ×{worldRef.current.chests * 4} · 수비전 인장 ×{worldRef.current.expeditionSeals} · 보급 ×{worldRef.current.supplies}
                 {worldRef.current.player.hp === worldRef.current.player.maxHp ? " · 노히트 설계도 판정" : ""}
               </p>
             )}
@@ -2806,9 +2806,9 @@ function App() {
             {shoulderDrop && <p className="shop-toast">{shoulderDrop}</p>}
             {branchNote && <p className="shop-toast branch-note">{branchNote}</p>}
             {secretMerchant && <SecretMerchantCard progress={progress} bought={secretMerchant.bought} note={secretMerchant.note} busy={secretMerchant.busy} onBuy={(id) => void buySecret(id)} />}
-            {allClear && !extracted && <p className="shop-toast tower-next-note">본선 {STAGES.length}스테이지 완료 · 이제 끝없는 성벽이 이어져요 (최고 {progress.towerBestFloor}층)</p>}
+            {allClear && !extracted && <p className="shop-toast tower-next-note">본선 {STAGES.length}스테이지 완료 · 이제 끝없는 천탑이 이어져요 (최고 {progress.towerBestFloor}층)</p>}
             <button type="button" className="cta" onClick={handleNextStage}>
-              {isBranchIndex(stageIndex) ? (nextBranchIndex !== null ? `갈림길 계속 · ${getStage(nextBranchIndex).name}` : "성문 지도로") : allClear && !extracted ? "끝없는 성벽 오르기" : extracted ? "출전 준비" : "다음 스테이지"}
+              {isBranchIndex(stageIndex) ? (nextBranchIndex !== null ? `갈림길 계속 · ${getStage(nextBranchIndex).name}` : "수비전 지도로") : allClear && !extracted ? "끝없는 천탑 오르기" : extracted ? "출전 준비" : "다음 스테이지"}
             </button>
             <button type="button" className="cta cta-ghost" onClick={handleBackToReady}>
               상점 / 메뉴

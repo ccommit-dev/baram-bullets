@@ -40,11 +40,11 @@ export function AreaGateModal({ pioneeredArea, dodgeBest, onGoDodge, onDismiss }
         <p className="gate-desc">
           정찰병이 길을 뚫어야 사냥터가 열립니다.
           <br />
-          <b>성문 방어 {chapterStageLabel(need ?? 40)}</b>(장 대장) 클리어가 필요합니다.
+          <b>초원 수비전 {chapterStageLabel(need ?? 40)}</b>(장 대장) 클리어가 필요합니다.
         </p>
         <p className="gate-reward">개방 시 획득 배율 ×{nextArea.rewardMultiplier}</p>
         <button type="button" className="cta" onClick={onGoDodge}>
-          {left ? `성문 방어 출발 · ${left}판 남음` : "성문 방어 출발"}
+          {left ? `초원 수비전 출발 · ${left}판 남음` : "초원 수비전 출발"}
         </button>
         <button type="button" className="cta cta-ghost" onClick={onDismiss}>
           여기서 더 사냥하기

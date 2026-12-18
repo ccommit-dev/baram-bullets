@@ -1,3 +1,4 @@
+import { josa } from "./ui/josa";
 import { createPortal } from "react-dom";
 import { GEAR_PARTS, GEAR_PART_DEF, gearEffects, gearPartValue, gearTierOfEnhance, gearTrainingCost, type GearPart } from "./equipment/parts";
 import { AllySigInfo } from "./titans/AllySigInfo";
@@ -303,7 +304,7 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   pet: { kicker: "PET", title: "펫", desc: "같이 사냥할 펫을 고르고 간식을 줍니다. 부화 펫은 그 몬스터 1,000마리, 상점 펫은 상점에서 데려옵니다." },
   heroes: { kicker: "ALLY ARCHIVE", title: "동료", desc: "보유 동료를 편성하고 역할·속성·성급을 관리하세요." },
   premium: { kicker: "PREMIUM SHOP", title: "상점", desc: "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." },
-  "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "성문 시즌 한정 보급품과 성장 재료를 교환하세요." },
+  "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "수비전 시즌 한정 보급품과 성장 재료를 교환하세요." },
   "event-shop2": { kicker: "SPECIAL SUPPLY", title: "특별 상점", desc: "주간 도전과 출석을 위한 기간 한정 패키지입니다." },
 };
 type PremiumCategory = "currency" | "package" | "relic" | "skill" | "ally" | "chest" | "chardraw" | "title" | "weapon" | "pet" | "mount" | "gear" | "character";
@@ -326,8 +327,8 @@ const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c ==
 /** 캐릭터 상품 카드 — 소개 줄은 패시브, 아래 줄은 고유 스킬. titans/characterKit 표에서 읽는다(2026-12-09, 예전 "외형 전용 코스튬" · 한 줄에 둘은 375px 카드에서 잘렸다) */
 const charShopCopy = (id: CharacterSkinId) => ({ blurb: `패시브 ${characterPerk(id)}`, lines: [`고유 스킬 ${characterUnique(id).name}`] });
 const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
-  "remove-ads": { blurb: BEAT_ON ? "보상 5곳을 광고 없이 바로" : "보상 4곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", BEAT_ON ? "성문 · 비트 2배 하루 3회씩" : "성문 2배 하루 3회"] },
-  "dodge-x3": { blurb: "성문 방어를 3배 빠르게", lines: [] },
+  "remove-ads": { blurb: BEAT_ON ? "보상 5곳을 광고 없이 바로" : "보상 4곳을 광고 없이 바로", lines: ["정산 2배 하루 3회", "가속 4h 하루 1회", "대장 +10초 하루 3회", BEAT_ON ? "수비전 · 비트 2배 하루 3회씩" : "수비전 2배 하루 3회"] },
+  "dodge-x3": { blurb: "초원 수비전을 3배 빠르게", lines: [] },
   "gate-fund": { blurb: "초원 수비전을 깰 때마다 보석", lines: ["깬 단계는 바로 받음"] },   // 보석 총량은 든 것 줄(payments/contents · GATE_FUND_TOTAL_GEMS) — 예전 "1,700" 은 보석 ÷10 때 빠뜨린 글자
   "adventurer-starter": { blurb: "초반 성장 입문 세트" },
   "pack-wall": { blurb: "벽에 막혔을 때 1회" },
@@ -3412,7 +3413,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 개척 상한 게이트 — 소환으로 얻은 후반 동료가 Lv.1로 25스테이지를 건너뛰던 구멍을 막는다
     const def = HEROES.find((h) => h.id === id);
     if (def && !character.partyIds.includes(id) && !canFieldAlly(id, def.unlockStage, stageCeilingFor(character.pioneeredArea), character.claimedRewards)) {
-      flash(`${def.name}은(는) STAGE ${def.unlockStage} 지역을 개척해야 출전합니다 — 성문 방어으로 지역을 여세요`);
+      flash(`${def.name}은(는) STAGE ${def.unlockStage} 지역을 개척해야 출전합니다 — 초원 수비전으로 지역을 여세요`);
       return;
     }
     const slots = partySlotCount(character.towerBestFloor, character.partyCap);
@@ -4622,7 +4623,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       goals.push({
         id: "area",
         label: "다음 지역",
-        value: save.stage >= ceiling ? `${areaName} · 성문 방어 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
+        value: save.stage >= ceiling ? `${areaName} · 초원 수비전 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
         ratio: Math.min(1, save.stage / ceiling),
         done: save.stage >= ceiling,
         onClick: () => (contentUnlocked(character.onboardingStep, "dodge") ? openContent("dodge") : flash(LOCK_HINT.dodge)),
@@ -4984,17 +4985,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const sum = (o: Partial<Record<string, number>> | undefined) => Object.values(o ?? {}).reduce<number>((a, v) => a + (v ?? 0), 0);
         const rows: { name: string; amount: number; gets: string; uses: string }[] = [
           { name: "골드", amount: save.gold, gets: "사냥 처치 · 퀘스트", uses: "무기 숙련 · 동료 레벨 · 스킬 강화" },
-          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산 · 성문 방어 · 비트 수련 · 균열" : "방치 정산 · 성문 방어 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
+          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산 · 초원 수비전 · 비트 수련 · 균열" : "방치 정산 · 초원 수비전 · 균열", uses: "대장간 · 세트 · 파츠 강화 · 룬" },
           { name: "붉은 보석", amount: character.redGems, gets: "이벤트 · 승급전 · 상점", uses: "뽑기 · 세트 파츠 · 탈것 · 펫 · 꾸미기" },
-          { name: "강화석", amount: character.enhancementMaterials, gets: "성문 방어 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
-          { name: "인장", amount: character.expeditionSeals, gets: "성문 방어", uses: "칩 · 보급" },
+          { name: "강화석", amount: character.enhancementMaterials, gets: "초원 수비전 · 파견 · 균열 · 방치", uses: "대장간 강화 · 룬 · 펫 · 탈것 · 유물 뽑기" },
+          { name: "인장", amount: character.expeditionSeals, gets: "초원 수비전", uses: "칩 · 보급" },
           { name: "SP", amount: character.skillPoints, gets: BEAT_ON ? "비트 수련 · 출석" : "사냥터 새 최고 층", uses: "스킬 배우기" },
           { name: "스킬 코어", amount: save.skillInventory.skillCores, gets: "대장 처치", uses: "스킬 배우기" },
           { name: "결정", amount: freeCrystals(character), gets: "환생", uses: "결정 트리 · 진화" },
-          ...(ALLIES_ON ? [{ name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 성벽", uses: "동료 ★ 승급" }] : []),
+          ...(ALLIES_ON ? [{ name: "동료 조각", amount: sum(character.allyShards), gets: "균열 · 파견 · 천탑", uses: "동료 ★ 승급" }] : []),
           { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기 · 몬스터", uses: "유물 ★" },
-          { name: "견갑 조각", amount: character.shoulderShards, gets: BEAT_ON ? "성문 방어 · 비트 수련" : "성문 방어 · 출석", uses: "견갑" },
-          { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 성벽" },
+          { name: "견갑 조각", amount: character.shoulderShards, gets: BEAT_ON ? "초원 수비전 · 비트 수련" : "초원 수비전 · 출석", uses: "견갑" },
+          { name: "등반권", amount: character.towerTickets, gets: "매일 3장 · 상점", uses: "끝없는 천탑" },
           { name: "이벤트 코인", amount: character.eventCoins, gets: "몬스터가 가끔", uses: "이벤트 상점" },
         ];
         return (
@@ -5908,7 +5909,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 void updateCharacterProgress(userHash, (c) => { const eq = { ...c.equippedGear }; delete eq.shoulder; return { ...c, equippedShoulder: id, equippedGear: eq }; }).then((next) => { setCharacter(next); flash(id ? `${SHOULDER_DEFINITIONS[id].name} 장착 · 다음 몬스터부터` : "견갑 해제 · 다음 몬스터부터"); });
               }}
               onSlotChange={setEquipFocus}
-              onDenied={(item) => { sfxUiDenied(); const label = item.slot === "weapon" ? "무기" : item.slot === "shoulder" ? "견갑" : item.slot === "mount" ? "탈것" : GEAR_PART_DEF[item.slot].name; flash(`${label}는 ${label} 칸에 놓으세요`); }}
+              onDenied={(item) => { sfxUiDenied(); const label = item.slot === "weapon" ? "무기" : item.slot === "shoulder" ? "견갑" : item.slot === "mount" ? "탈것" : GEAR_PART_DEF[item.slot].name; flash(`${josa(label, "은/는")} ${label} 칸에 놓으세요`); }}
               onShop={(slot) => { setTab("premium"); setPremiumCategory(slot === "mount" ? "mount" : "gear"); }}
             />
           );
@@ -6152,7 +6153,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </strong>
               <small>
                 {partySlots < 6
-                  ? `성벽 ${character.towerBestFloor < 50 ? 50 : 100}층 등반 시 슬롯 +1`
+                  ? `천탑 ${character.towerBestFloor < 50 ? 50 : 100}층 등반 시 슬롯 +1`
                   : "슬롯 최대"}
               </small>
             </div>
@@ -6255,7 +6256,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <em className={`role-tag element-${ALLY_ELEMENT[h.id]}`}>{ELEMENT_LABEL[ALLY_ELEMENT[h.id]]}</em>
                     <span className="ally-name">{h.name}</span>{lv > 0 && <span className="ally-lv-inline"> · Lv.{lv}</span>}
                   </strong>
-                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="성문 방어로 지역을 개척하면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
+                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="초원 수비전으로 지역을 개척하면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
                   {lv > 0 && (
                     <span className="ally-stars" aria-label={`성급 ${stars}/${cap}`}>
                       {Array.from({ length: cap }, (_, i) => (
@@ -6553,7 +6554,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     });
                   }}>{character.chests > 0 ? "열기" : "없음"}</button>
                 </div>
-                <p className="shop-chest-note">상자는 성벽 10층 · 균열 3회 완료{ALLIES_ON ? " · 동료 10연" : ""}에서 얻어요. 열 때마다 포인트 {CHEST_POINTS_PER_OPEN}, {CHEST_POINTS_FOR_CHEST}점이면 상자 1개.</p>
+                <p className="shop-chest-note">상자는 천탑 10층 · 균열 3회 완료{ALLIES_ON ? " · 동료 10연" : ""}에서 얻어요. 열 때마다 포인트 {CHEST_POINTS_PER_OPEN}, {CHEST_POINTS_FOR_CHEST}점이면 상자 1개.</p>
               </section>
             )}
             {/* 유물 뽑기 (2026-10-26 보석 → 조각 · 10-27 재화별 · 뽑기 화면) · 3판 2026-10-28 (사용자: "유물도 … 등급을 동료처럼") —
@@ -6910,8 +6911,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <article className="titans-card premium-product-card gem-product seal-product">
                   <img className="pack-icon" src={assetUrl("ui/attendance/expedition-seal.png")} alt="" aria-hidden="true" />
                   <div>
-                    <strong>성문 인장 묶음 <em>주 {sp.weeklyLimit}회</em></strong>
-                    <p>성문 인장 +20 · 이번 주 {Math.max(0, left)}회 남음 <i className="feeds">→ 성문 방어 칩 · 스킬 무기</i></p>
+                    <strong>수비전 인장 묶음 <em>주 {sp.weeklyLimit}회</em></strong>
+                    <p>수비전 인장 +20 · 이번 주 {Math.max(0, left)}회 남음 <i className="feeds">→ 초원 수비전 칩 · 스킬 무기</i></p>
                   </div>
                   <button type="button" disabled={redGems < sp.gemCost || left <= 0} onClick={() => void buyEventProduct(sp)}>
                     {left <= 0 ? "이번 주 한도" : <><GemMark />{sp.gemCost}</>}
@@ -7226,7 +7227,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         ? <li>성급 <b>★{st} 최대</b></li>
                         : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need ? " · 동료 탭에서 승급" : ""}</li>;
                     })()}
-                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 성문 방어로 개척해야 출전</li>}
+                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 초원 수비전으로 개척해야 출전</li>}
                     {canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 && <li className="trial">체험 출전 · 피해 ×{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)} — STAGE {h.unlockStage} 개척 시 제 힘</li>}
                   </ul>
                 </div>
