@@ -38,8 +38,9 @@ const WORK = join(tmpdir(), "baram-ci-local");
 const PASSED = join(WORK, "passed");
 // CI 단계가 쓰지 않는 무거운 폴더 — 꺼내지 않는다(eslint 도 android · ios · docs/game 은 무시한다).
 // art-gen 은 단언이 읽는 작은 설정(anim-layout.json 등)만 — 256KB 넘는 원화 · 모델은 뺀다. android/ 는 Gradle 단계 때만
+// 사이트 · 문서 중 단언이 읽는 것만 꺼낸다: docs/rates.html(verify-payments 가 export-rates-page --check 로 견준다)
 const skipFile = (path, size, android) =>
-  path.startsWith("docs/") || path.startsWith("ios/") || (!android && path.startsWith("android/")) || (path.startsWith("art-gen/") && size > 262_144);
+  (path.startsWith("docs/") && path !== "docs/rates.html") || path.startsWith("ios/") || (!android && path.startsWith("android/")) || (path.startsWith("art-gen/") && size > 262_144);
 // Gradle 만 깨뜨릴 수 있는 경로 — 이게 바뀐 푸시만 Gradle 단계를 돈다
 const ANDROID_PATHS = /^(android\/|capacitor\.config\.ts$|package(-lock)?\.json$|\.github\/workflows\/android\.yml$)/;
 

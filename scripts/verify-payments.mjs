@@ -457,6 +457,9 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   // 콘솔 등록 데이터(store/play-in-app-products.csv · toss-in-app-products.json)가 카탈로그·PLAY_PRODUCT_IDS 와 같은가 (2026-10-12)
   const r = spawnSync(process.execPath, ["scripts/export-store-products.mjs", "--check"], { encoding: "utf8" });
   ok("스토어 등록 데이터(플레이 CSV · 토스 JSON)가 카탈로그와 같다 — 다르면 node scripts/export-store-products.mjs", r.status === 0, (r.stdout + r.stderr).trim().split("\n").pop());
+  // 사이트 확률 공시(docs/rates.html)가 게임 뽑기 표와 같은가 (2026-12-18 게임산업법 — 홈페이지에도 표시)
+  const rr = spawnSync(process.execPath, ["scripts/export-rates-page.mjs", "--check"], { encoding: "utf8" });
+  ok("사이트 확률 공시(docs/rates.html)가 게임 뽑기 표와 같다 — 다르면 node scripts/export-rates-page.mjs", rr.status === 0, (rr.stdout + rr.stderr).trim().split("\n").pop());
 }
 
 console.log(failed ? `${failed} FAIL` : "ALL PASS");
