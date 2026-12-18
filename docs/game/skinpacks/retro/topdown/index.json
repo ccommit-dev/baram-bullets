@@ -1005,6 +1005,106 @@
    "atk": "topdown/m-bone-dragon-atk.png",
    "acw": 200,
    "ach": 122
+  },
+  "pet-cat": {
+   "file": "topdown/m-pet-cat.png",
+   "cw": 72,
+   "ch": 76,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-cat-atk.png",
+   "acw": 114,
+   "ach": 120
+  },
+  "pet-frog": {
+   "file": "topdown/m-pet-frog.png",
+   "cw": 69,
+   "ch": 77,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-frog-atk.png",
+   "acw": 109,
+   "ach": 122
+  },
+  "pet-fox": {
+   "file": "topdown/m-pet-fox.png",
+   "cw": 91,
+   "ch": 78,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-fox-atk.png",
+   "acw": 145,
+   "ach": 124
+  },
+  "pet-penguin": {
+   "file": "topdown/m-pet-penguin.png",
+   "cw": 60,
+   "ch": 77,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-penguin-atk.png",
+   "acw": 94,
+   "ach": 122
+  },
+  "pet-slime": {
+   "file": "topdown/m-pet-slime.png",
+   "cw": 64,
+   "ch": 76,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-slime-atk.png",
+   "acw": 102,
+   "ach": 120
+  },
+  "pet-goblin": {
+   "file": "topdown/m-pet-goblin.png",
+   "cw": 74,
+   "ch": 70,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goblin-atk.png",
+   "acw": 118,
+   "ach": 111
+  },
+  "pet-wolf": {
+   "file": "topdown/m-pet-wolf.png",
+   "cw": 78,
+   "ch": 77,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-wolf-atk.png",
+   "acw": 124,
+   "ach": 122
+  },
+  "pet-ogre": {
+   "file": "topdown/m-pet-ogre.png",
+   "cw": 71,
+   "ch": 76,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-ogre-atk.png",
+   "acw": 113,
+   "ach": 120
+  },
+  "pet-dragon": {
+   "file": "topdown/m-pet-dragon.png",
+   "cw": 89,
+   "ch": 78,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-dragon-atk.png",
+   "acw": 141,
+   "ach": 124
+  },
+  "pet-boss": {
+   "file": "topdown/m-pet-boss.png",
+   "cw": 76,
+   "ch": 77,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-boss-atk.png",
+   "acw": 120,
+   "ach": 122
   }
  }
 }
