@@ -31,6 +31,8 @@ import {
   monsterKind,
   monsterLabel,
   playerIdleDps,
+  AUTO_SWING_MIN,
+  AUTO_SWING_SCALE,
   huntingArea,
   stageClearBonus,
   equipmentTrainingCost,
@@ -2571,7 +2573,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
       if (battlePhaseRef.current === "combat" && formationReadyRef.current && document.visibilityState !== "hidden") {
         // 급류 연타(가속) — 영웅 자동 공격 간격 단축
-        const autoInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1);   // ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1);   // ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        // 빠른 평타(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 위 간격(예전 그대로)을 AUTO_SWING_SCALE 배로 줄여 더 자주 휘두르고,
+        //   한 방 피해(아래 swingShare)는 같은 비율로 줄여 초당 피해 · 밸런스는 예전 그대로다. 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 아래로는 안 내려간다
+        const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE), swingShare = autoInterval / slowInterval;
         // 화상(불꽃 장작 타·용암 북 울림) — 0.5초 단위로 몰아서 넣어 피해 숫자 도배를 막는다
         if (now < buff.burnUntil && buff.burnPerSec > 0 && (!buff.burnBossOnly || bossRef.current)) {
           burnAcc.current += dt;
@@ -2622,7 +2627,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const impactMs = topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1), false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
+          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
@@ -2634,7 +2639,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const comboMs = weaponKindRef.current === "sword" ? topdownRef.current?.comboAttack() : undefined;
             if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
             else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-            applyDamage(computeTapHit().base * mul, true, { source: "hero", label: tech.name, delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
+            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", label: tech.name, delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
           }
           setTechCount(weaponTechRef.current);
         }
@@ -2801,6 +2806,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 타이밍 체인: 준비(0.32s 클립) → 타격(0.48s 클립) → 복귀. 클립 내부 타이밍은 그대로 두고(줄이면 모션이 뭉개진다) 간격·횟수만 흔든다
     let busyUntil = 0;   // 덤비는 중엔 반격·다음 공격을 겹치지 않는다
     const strike = (prep: number) => {
+      // 위에서 보기 일반 몬스터 — 닿는 거리에 덤빌 몸(pickStriker)이 없으면 웅크리지도 치지도 않는다(2026-12-18, "공격 범위 판정 어색")
+      const tdS = topdownRef.current;
+      if (tdS && !bossRef.current && !tdS.pickStriker()) return 0;
       busyUntil = performance.now() + prep + 540;
       setMonsterAction("prepare");
       later(() => setMonsterAction("attack"), prep);
@@ -2849,7 +2857,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     };
     // 맞으면 가끔 바로 되받아친다(기질 counter 확률) — 일반 몬스터는 1초 안에 쓰러져 정해진 주기로는 한 번도 못 덤볐다
     monsterCounterRef.current = () => {
-      if (performance.now() < busyUntil + 250 || Math.random() >= temper.counter) return;
+      if (performance.now() < busyUntil + 250 || Math.random() >= temper.counter * AUTO_SWING_SCALE) return;
       if (bossRef.current && topdownRef.current) return;   // 위에서 보기 대장은 예고 공격만
       strike(200);
     };
@@ -2857,6 +2865,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (huntBlocked()) { later(cycle, 300); return; }   // 전면 창 동안은 덤비지 않고 기다린다
       // 위에서 보기 대장은 예고 공격(내려찍기 · 돌진 · 불덩이)을 캔버스가 친다 — onTopdownField. 여기 주기 공격은 쉰다
       if (bossRef.current && topdownRef.current) { later(cycle, 500); return; }
+      // 닿는 몬스터가 없으면 헛손질 웅크림도 하지 않고 조금 뒤 다시 본다
+      if (topdownRef.current && !bossRef.current && !topdownRef.current.pickStriker()) { later(cycle, 250); return; }
       let busy: number;
       if (Math.random() < temper.feint) {
         // 헛손질 — 웅크렸다가 안 친다(다음 공격 타이밍을 못 읽게)
