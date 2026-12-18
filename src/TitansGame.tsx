@@ -4502,6 +4502,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void loadBeatRpg(userHash).then((r) => { if (alive) setBeatBestScore(bestScoreOverall(r)); });
     return () => { alive = false; };
   }, [tab, userHash]);
+  const routineArt = (id: "quest" | "season"): CSSProperties | undefined => (skinHasFile(`ui/content-cards/${id}.webp`) ? ({ "--card-art": `url(${assetUrl(`ui/content-cards/${id}.webp`)})` } as CSSProperties) : undefined);
   const hubCardList = useMemo(() => hubCards(character, events, { beatBest: beatBestScore, now: nowTick, huntBest: Math.max(character.titanBestStage, save.bestStage) }), [character, events, beatBestScore, nowTick, qaOpen]);
   const routineReward = routineRewardAvailable(character, routine);
   // 핫타임 보급 — 받을 수 있으면 알림 줄 맨 끝(다른 알림이 없을 때만 보인다)
@@ -5700,17 +5701,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <section className="hub-page" aria-label="모험 허브">
             {/* 중심 루프 (2026-11-13 정리 결정 1, docs/FOCUS_2026-11-13.md) — 모든 콘텐츠는 사냥터를 강하게 해 주는 곳. 카드 글은 11-05 사용자 결정대로 이름 · 남은 횟수 두 줄 — 얻는 것은 잠금 안내 · 다음 목표 · 새로 열림 안내와 data-gives/title 에 */}
             <p className="hub-core-line">모든 콘텐츠는 <b>사냥터</b>를 강하게 해 줍니다</p>
+            {/* 일일 퀘스트 · 시즌 패스도 모험 카드처럼 그림 위에 이름 띠(2026-12-18, 사용자: "부족한 부분 나노바나나3로 icon이나 페이지 어색한거 수정") — 작은 아이콘 하나가 빈 칸에 떠 있었다. 팩에 그림이 없으면 예전 아이콘 */}
             {/* 루틴 줄 — 예전 '모험' 팝업의 항목(정산 제외)과 시즌. 같은 클래스라 캡처·검사 스크립트가 그대로 찾는다 */}
             <div className="nav-popup-grid adventure-grid hub-routine">
               {/* 균열 · 강화 · 파견은 아래 카드와 같은 내용이라 뺐다 (2026-11-03, 사용자: "중복된 내용이 있다면 단순화 혹은 제거") */}
               {routine.filter((item) => item.id === "mission").map((item) => (
-                <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
+                <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("quest") ? " has-art" : ""}`} style={routineArt("quest")} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
                   {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" // 일일 퀘스트 = 팩의 초원 두루마리(2026-12-14) — 팩에 없으면 예전 개척 깃발
                     : skinHasFile("ui/idle/hub-quest.png") ? "ui/idle/hub-quest.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
                   <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
                 </button>
               ))}
-              <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
+              <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("season") ? " has-art" : ""}`} style={routineArt("season")} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
             </div>
             {/* 카드 6장 (titans/hubCards): 남은 횟수 · 오늘 재화 · 빨간 점(최대 3) */}
             <div className="hub-cards nav-popup-grid">
