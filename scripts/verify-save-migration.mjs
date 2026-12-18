@@ -97,21 +97,26 @@ function fakeIO(init = {}) {
   const local = new Map();
   const io = {
     store, local, writes: 0, unreliable: new Set(), failAtWrite: -1,
+    /** 던지지 않고 조용히 버려지는 쓰기(토스 Storage 시간 초과 → localStorage 로 빠짐 — 진짜 저장소 읽기에는 안 보인다) */
+    silentDrop: new Set(),
     read: async (k) => ({ value: store.has(k) ? store.get(k) : null, reliable: !io.unreliable.has(k) }),
-    set: async (k, v) => { io.writes += 1; if (io.writes === io.failAtWrite) throw new Error("앱이 여기서 죽었다"); store.set(k, v); },
-    remove: async (k) => { io.writes += 1; if (io.writes === io.failAtWrite) throw new Error("앱이 여기서 죽었다"); store.delete(k); },
+    set: async (k, v) => { io.writes += 1; if (io.writes === io.failAtWrite) throw new Error("앱이 여기서 죽었다"); if (!io.silentDrop.has(k)) store.set(k, v); },
+    remove: async (k) => { io.writes += 1; if (io.writes === io.failAtWrite) throw new Error("앱이 여기서 죽었다"); if (!io.silentDrop.has(k)) store.delete(k); },
     localGet: (k) => (local.has(k) ? local.get(k) : null),
     localSet: (k, v) => { local.set(k, v); },
+    localRemove: (k) => { local.delete(k); },
   };
+  for (const [k, v] of Object.entries(init)) if (k.startsWith(K)) local.set(k, v);
   return io;
 }
-/** 시험용 단계 — 두 번 돌면 티가 나게(보석 ×2) · 키 지우기 · 다른 키 고치기 */
+/** 시험용 단계 — 두 번 돌면 티가 나게(보석 ×2 · 깃털 +1) · 키 지우기 · 다른 키 고치기 */
 const TEST_STEPS = [
   { to: 2, note: "보석 두 배(두 번 돌면 네 배가 된다)", run: (d) => editJson(d, P, (p) => ({ ...p, redGems: p.redGems * 2 })) },
-  { to: 3, note: "옛 코인 키 지우기 · 사냥터에 표시", run: (d) => { const n = editJson(d, T, (t) => ({ ...t, migratedTo3: true })); delete n[C]; return n; } },
+  { to: 3, note: "옛 코인 키 지우기 · 사냥터에 표시 · 깃털 +1", run: (d) => { const n = editJson(editJson(d, T, (t) => ({ ...t, migratedTo3: true })), K, (k) => ({ ...k, feathers: k.feathers + 1 })); delete n[C]; return n; } },
 ];
-const oldSave = () => ({ [P + H]: JSON.stringify({ redGems: 10 }), [T + H]: JSON.stringify({ gold: 5 }), [C + H]: "7" });
+const oldSave = () => ({ [P + H]: JSON.stringify({ redGems: 10 }), [T + H]: JSON.stringify({ gold: 5 }), [C + H]: "7", [K + H]: JSON.stringify({ feathers: 1 }) });
 const gemsIn = (io) => JSON.parse(io.store.get(P + H)).redGems;
+const feathersIn = (io) => [JSON.parse(io.store.get(K + H)).feathers, JSON.parse(io.local.get(K + H)).feathers].join("/");
 const metaIn = (io) => JSON.parse(io.store.get(saveMetaKey(H)));
 
 {
@@ -124,8 +129,8 @@ const metaIn = (io) => JSON.parse(io.store.get(saveMetaKey(H)));
   const r = await prepareSave(H, io, TEST_STEPS);
   const snap = JSON.parse(io.store.get(saveSnapshotKey(H)));
   ok(r.status === "migrated" && r.from === 1 && r.to === 3 && r.applied.length === 2, `판 기록 없는 옛 저장은 기준판 1 에서 3 까지 — ${r.status} ${r.from}→${r.to}`);
-  ok(gemsIn(io) === 20 && !io.store.has(C + H) && JSON.parse(io.store.get(T + H)).migratedTo3 === true, `단계가 차례로 한 번씩 — 보석 ${gemsIn(io)}(20) · 옛 코인 키 ${io.store.has(C + H) ? "남음" : "지움"}`);
-  ok(snap.schema === 1 && snap.data[C] === "7" && JSON.parse(snap.data[P]).redGems === 10 && snap.data[K] === null, "이전 직전 사본에 원래 데이터(없던 키는 null)가 남는다");
+  ok(gemsIn(io) === 20 && feathersIn(io) === "2/2" && !io.store.has(C + H) && JSON.parse(io.store.get(T + H)).migratedTo3 === true, `단계가 차례로 한 번씩 — 보석 ${gemsIn(io)}(20) · 옛 코인 키 ${io.store.has(C + H) ? "남음" : "지움"}`);
+  ok(snap.schema === 1 && snap.data[C] === "7" && JSON.parse(snap.data[P]).redGems === 10 && snap.data[K] === JSON.stringify({ feathers: 1 }) && snap.data["dodgebullets:forge:"] === null, "이전 직전 사본에 원래 데이터(없던 키는 null)가 남는다");
   ok(metaIn(io).schema === 3 && metaIn(io).migrating === undefined, "끝나면 판 3 · '이전 중' 표시 없음");
   const again = await prepareSave(H, io, TEST_STEPS);
   ok(again.status === "current" && gemsIn(io) === 20, `다시 부팅하면 그대로 — ${again.status}, 보석 ${gemsIn(io)}`);
@@ -136,7 +141,8 @@ const metaIn = (io) => JSON.parse(io.store.get(saveMetaKey(H)));
   ok(r.status === "current" && metaIn(io).schema === 1 && io.writes === 1, `판 기록 없는 저장이 이미 끝 판이면 판 기록만 찍는다 — ${r.status}, 쓰기 ${io.writes}`);
 }
 // 쓰는 도중에 죽는다 — 몇 번째 쓰기에서 죽든 다음 부팅 뒤 결과는 한 번 돈 것과 같다
-for (let at = 1; at <= 6; at += 1) {
+// 쓰기 차례: 사본 · 표시 · 진행도 · 사냥터 · 옛 코인 지우기 · 칸 성장 · 판 번호(이 앞에서 localStorage 칸 성장을 맞춘다)
+for (let at = 1; at <= 7; at += 1) {
   const io = fakeIO(oldSave());
   io.failAtWrite = at;
   let died = false;
@@ -144,8 +150,19 @@ for (let at = 1; at <= 6; at += 1) {
   io.failAtWrite = -1;
   const r = await prepareSave(H, io, TEST_STEPS);
   const last = await prepareSave(H, io, TEST_STEPS);
-  ok(died && gemsIn(io) === 20 && !io.store.has(C + H) && metaIn(io).schema === 3 && last.status === "current",
-    `${at}번째 쓰기에서 죽은 뒤 다시 부팅 — 보석 ${gemsIn(io)}(20, 두 번 적용이면 40) · 판 ${metaIn(io).schema} · ${r.status}${r.restored ? "(사본으로 되돌림)" : ""}`);
+  ok(died && gemsIn(io) === 20 && feathersIn(io) === "2/2" && !io.store.has(C + H) && metaIn(io).schema === 3 && last.status === "current",
+    `${at}번째 쓰기에서 죽은 뒤 다시 부팅 — 보석 ${gemsIn(io)}(20, 두 번 적용이면 40) · 깃털 진짜/local ${feathersIn(io)}(2/2) · 판 ${metaIn(io).schema} · ${r.status}${r.restored ? "(사본으로 되돌림)" : ""}`);
+}
+// 쓰기가 던지지 않고 조용히 다른 저장소로 빠진다 — 판 번호를 올리지 않고, 다음 부팅에 한 번만 적용
+for (const [what, key] of [["진행도", P + H], ["칸 성장", K + H], ["이전 직전 사본", saveSnapshotKey(H)], ["'이전 중' 표시", saveMetaKey(H)]]) {
+  const io = fakeIO(oldSave());
+  io.silentDrop.add(key);
+  const r = await prepareSave(H, io, TEST_STEPS);
+  const metaNow = io.store.has(saveMetaKey(H)) ? metaIn(io) : null;
+  io.silentDrop.clear();
+  const r2 = await prepareSave(H, io, TEST_STEPS);
+  ok(r.status === "failed" && metaNow?.schema !== 3 && r2.status === "migrated" && gemsIn(io) === 20 && feathersIn(io) === "2/2" && metaIn(io).schema === 3,
+    `${what} 쓰기가 조용히 빠지면 판을 안 올린다(${r.status}, 판 ${metaNow ? metaNow.schema : "없음"}) · 다음 부팅 ${r2.status}${r2.restored ? "(되돌림)" : ""} · 보석 ${gemsIn(io)} · 깃털 ${feathersIn(io)}`);
 }
 {
   const io = fakeIO(oldSave());
@@ -189,6 +206,15 @@ for (let at = 1; at <= 6; at += 1) {
   const io2 = fakeIO({ [P + H]: "{}", [K + H]: kv, [saveMetaKey(H)]: JSON.stringify({ schema: 3 }) });
   await prepareSave(H, io2, TEST_STEPS);
   ok(io2.local.get(K + H) === kv, "localStorage 가 지워져도(네이티브 OS 정리) 진짜 사본에서 되살린다");
+  // 화면은 localStorage 에 바로 쓰고 진짜 사본은 비동기로 뒤따른다 — 그 사이 앱이 꺼지면 진짜 사본이 옛 값이다. 옛 값이 새 값을 덮으면 안 된다
+  for (const [label, steps, meta] of [["끝 판 부팅", TEST_STEPS, { schema: 3 }], ["이전 부팅", TEST_STEPS, null]]) {
+    const io3 = fakeIO({ [P + H]: JSON.stringify({ redGems: 1 }), [K + H]: JSON.stringify({ feathers: 3 }), ...(meta ? { [saveMetaKey(H)]: JSON.stringify(meta) } : {}) });
+    io3.local.set(K + H, JSON.stringify({ feathers: 9 }));
+    await prepareSave(H, io3, steps);
+    const want = meta ? 9 : 10;
+    ok(JSON.parse(io3.local.get(K + H)).feathers === want && JSON.parse(io3.store.get(K + H)).feathers === want,
+      `${label}: localStorage(9) 가 늦은 진짜 사본(3)보다 먼저 — 결과 local/진짜 ${feathersIn(io3)} (${want})`);
+  }
 }
 {
   const io = fakeIO(oldSave());
