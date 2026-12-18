@@ -79,16 +79,15 @@ export function mountSpent(id: MountId, level: number): number {
 }
 /**
  * 새 탈것의 시작 레벨 (2026-12-18 점검 3/7) — 효과는 탄 한 마리만 주는데 레벨이 마리마다 따로라, 갈아타면 쓴 강화석이 묻혔다.
- * 가진 탈것 중 가장 많이 쓴 강화석을 새 탈것 강화비로 환산해 그 레벨로 시작하고, 한 레벨에 못 미친 몫은 돌려준다.
- * 예: 멧돼지 Lv10(1,350개) → 유니콘 Lv6(1,050개) + 300개. 새 탈것이 최대 레벨에 닿으면 남는 몫은 돌려주지 않는다 —
- * 비싼 탈것을 다 키운 뒤 싼 탈것을 살 때마다 강화석이 쏟아지지 않게(옛 탈것 레벨은 그대로 남는다)
+ * 가진 탈것 중 가장 많이 쓴 강화석을 새 탈것 강화비로 환산해, 그만큼 닿는 레벨로 시작한다(멧돼지 Lv10 1,350개 → 유니콘 Lv6 1,050개).
+ * 한 레벨에 못 미친 몫은 돌려주지 않는다 — 옛 탈것 레벨이 그대로 남아 살 때마다 같은 몫을 다시 셌다(멧돼지 Lv10 하나로 나머지 14종을 사면 2,880개가 생겼다)
  */
-export function mountCarryOver(mounts: Partial<Record<MountId, number>>, id: MountId): { level: number; refund: number } {
+export function mountCarryOver(mounts: Partial<Record<MountId, number>>, id: MountId): number {
   let best = 0;
   for (const m of MOUNT_IDS) if (m !== id) best = Math.max(best, mountSpent(m, mounts[m] ?? 0));
   let level = 1;
   while (level < MOUNT_MAX_LEVEL && mountSpent(id, level + 1) <= best) level += 1;
-  return { level, refund: level < MOUNT_MAX_LEVEL ? best - mountSpent(id, level) : 0 };
+  return level;
 }
 /** 방치 보상 배율 증가(0.03 = +3%) — 전설 이상만, 레벨 0 = 미보유 */
 export function mountIdleBonus(id: MountId, level: number): number {

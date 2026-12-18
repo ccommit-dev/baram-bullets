@@ -3501,16 +3501,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const price = MOUNT_DEFS[mid].gemPrice;
     if ((character.mounts[mid] ?? 0) > 0 || redGems < price) return;
     sfxPurchase();
-    let carried = { level: 1, refund: 0 };
+    let carried = 1;
     const next = await updateCharacterProgress(userHash, (current) => {
       if ((current.mounts[mid] ?? 0) > 0 || current.redGems < price) return current;
       carried = mountCarryOver(current.mounts, mid);   // 가장 키운 탈것의 강화석을 새 탈것 레벨로 — 갈아타도 묻히지 않게
-      return { ...current, redGems: current.redGems - price, enhancementMaterials: current.enhancementMaterials + carried.refund, mounts: { ...current.mounts, [mid]: carried.level }, activeMount: current.activeMount || mid };
+      return { ...current, redGems: current.redGems - price, mounts: { ...current.mounts, [mid]: carried }, activeMount: current.activeMount || mid };
     });
     setCharacter(next);
     setRedGems(next.redGems);
-    flash(carried.level > 1
-      ? `${MOUNT_DEFS[mid].name} 구매! 가장 키운 탈것만큼 Lv.${carried.level} 부터${carried.refund > 0 ? ` · 강화석 +${carried.refund.toLocaleString()} 돌려받음` : ""}`
+    flash(carried > 1
+      ? `${MOUNT_DEFS[mid].name} 구매! 가장 키운 탈것만큼 Lv.${carried} 부터`
       : `${MOUNT_DEFS[mid].name} 구매! 주인공이 타고 다닌다`);
   };
   const equipMount = async (mid: MountId) => {
