@@ -46,8 +46,11 @@ const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: 
 export const CHARACTER_GEM_COST: Partial<Record<CharacterSkinId, number>> = Object.fromEntries(Object.entries(CHARACTER_ACQUIRE).flatMap(([id, a]) => (a.kind === "gems" ? [[id, a.cost]] : [])));
 // 3D 모델 캐릭터는 여우 하나 — 예전엔 "보석 값이 있으면 3D" 로 읽어, 보석 캐릭터를 늘리면 타지 못하고 손 앵커가 바뀌었다
 export const isModelCharacter = (character: string | undefined): boolean => character === "fox";
-/** 주인공이 탈것 위에 앉아 보이는가 — 3D 캐릭터는 앉은 시트가 없어 걸어 다닌다 */
-export const ridesVisually = (character: string | undefined, mounted: boolean): boolean => mounted && !isModelCharacter(character);
+/** 탈것 위 시트가 있는가 — 3D 여우는 없었지만, 2026-12-14 초원 전사 팩(c2af5530)이 여우에게도 탄 시트 넷을 무기마다 준다.
+ *  예전 규칙(여우는 안 탄다)이 남아 장비창 · 마이페이지에서 여우만 탈것 없이 서 있었다(2026-12-18, 사용자: "캐릭터 변경시에도 전체다 애니메이션 자연스러워야") */
+export const canRide = (character: string | undefined): boolean => !isModelCharacter(character) || skinHasHero(`ride-idle-${character}`);
+/** 주인공이 탈것 위에 앉아 보이는가 — 탄 시트가 없는 캐릭터(팩 없는 3D 여우)는 걸어 다닌다 */
+export const ridesVisually = (character: string | undefined, mounted: boolean): boolean => mounted && canRide(character);
 
 const isSkin = (character: string) => character !== "default" && (CHARACTER_SKINS as readonly string[]).includes(character);
 /** 시트 이름표(idle · ride-attack-bow …)에 붙일 캐릭터 — 팩이 그 캐릭터 그림을 안 주면 BASE_LOOK 으로 */

@@ -292,7 +292,7 @@ export function CharacterStatus({
 
       <section className="character-hero-card">
         <div className="character-equipment-preview">
-          {/* 3D 캐릭터(여우 모험가)는 탈것 위 시트가 없어 타지 않는다(anim.ridesVisually) — 탈것 그림도 깔지 않는다 */}
+          {/* 탄 시트가 없는 캐릭터(팩 없는 3D 여우)는 타지 않는다(anim.ridesVisually) — 탈것 그림도 깔지 않는다 */}
           <div className={`character-equipment-facing ${riding ? "is-riding" : ""}`} style={riding && isMountId(progress.activeMount) ? (() => { const [dx, dy] = mountSeatShift(MOUNT_DEFS[progress.activeMount].art); return { "--seat-dx": `${dx}%`, "--seat-dy": `${dy}%` } as CSSProperties; })() : undefined}>
             {riding && isMountId(progress.activeMount) && <div className="hero-mount status-mount" aria-hidden="true"><i style={mountAnimStyle(MOUNT_DEFS[progress.activeMount].art, "idle")} /></div>}
             <EquippedCharacter riding={riding} worn={progress.equippedGear} wornLevels={progress.gearSetLevels} wornRunes={resonantRunesOf(progress.equippedGear, progress.gearSetLevels, progress.gearRunes)} mode="idle" frame={previewFrame} weaponKind={heroWeaponKind} weaponLevel={weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} evolution={progress.evolutionPath} character={progress.activeCharacter} weaponSkin={progress.equippedWeaponSkin} gear={{ shield: shieldTierOf(progress.dodgeBestStage), gloves: glovesTierOf(titans.equipmentTraining.weaponMastery), boots: bootsTierOf(progress.towerBestFloor) }} />
