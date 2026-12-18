@@ -216,7 +216,7 @@ import { SEASON, SEASON_CORE_REFUND_FIX_KEY, SEASON_CORE_REFUND_KEY, SEASON_CORE
 import { BOOSTER_AD_HOURS, BOSS_RETRY_BONUS_SEC, adsConfigured, consumeAdReward, rewardedAvailability, showRewarded, type AdPlacement } from "./ads/rewarded";
 import { THEMES, WEAPON_FX, cosmeticTier } from "./economy/cosmetics";
 import { MOMENT_OFFERS, activeMomentOffers, momentBonusGems, momentTimeLeft, openMomentOffer, paidOffersUnlocked, patronPreview, type MomentOfferKind } from "./economy/momentOffers";
-import { firstDoubleAvailable, packagePurchased, paidStoreNote, paidStoreVisible, paymentsConfigured, purchaseGrant, purchaseProduct } from "./payments/store";
+import { firstDoubleAvailable, packagePurchased, paidStoreNote, paidStoreVisible, paymentsConfigured, purchaseGrant, purchaseProduct, REFUND_NOTE } from "./payments/store";
 import { gemPackBonusPercent } from "./economy/gateFund";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { weekKey as currentWeekKey } from "./events/shadowArena";
@@ -6899,6 +6899,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             })}
           </div>
         )}
+        {/* 청약철회 안내 — 유료 상품이 보이는 칸(패키지 · 재화) 맨 아래 (payments/store REFUND_NOTE) */}
+        {tab === "premium" && (premiumCategory === "package" || premiumCategory === "currency") && paidStoreVisible() && <p className="list-note refund-note">{REFUND_NOTE}</p>}
       </section>
       </div>
 

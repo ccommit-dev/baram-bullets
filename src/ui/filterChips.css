@@ -4,6 +4,8 @@
 .filter-chips button, .titans-shop .filter-chips button { flex: 0 0 auto; min-height: 30px; padding: 0 10px; border: 1.5px solid #c9b48c; border-radius: 999px; background: transparent; box-shadow: none; color: #5b4326; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .filter-chips button.on, .titans-shop .filter-chips button.on { border-color: #3a2410; background: #3a2410; color: #fff8e6; }
 .list-note { grid-column: 1 / -1; margin: 0 2px 4px; font-size: 13px; line-height: 1.35; color: #6b5338; }
+/* 청약철회 안내(payments/store REFUND_NOTE) — 판 가장자리에 붙지 않게 안쪽 여백 */
+.list-note.refund-note { margin: 8px 6px 4px; padding: 0 6px; font-size: 12px; }
 .skill-slot-tag { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #ead9b2; color: #5b4326; font-size: 13px; font-style: normal; font-weight: 700; white-space: nowrap; }
 .skill-slot-tag .lock-ico { margin-right: 2px; }
 .draw-row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px; }
