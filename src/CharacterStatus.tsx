@@ -28,7 +28,7 @@ import {
 import { HUNTING_AREAS, huntingArea } from "./titans/model";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
-import { performRebirth, REBIRTH_REWARD_FROM, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
+import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
 import { sfxRebirth } from "./ui/sfx";
 import { LockIcon } from "./ui/LockIcon";
 import { KEY_CRYSTALS, freeCrystals } from "./progression/crystalTree";
@@ -94,6 +94,8 @@ export function CharacterStatus({
   const [codexSub, setCodexSub] = useState<CodexSub>(initialCodex ?? "monster");
   const [ownFilter, setOwnFilter] = useState<OwnFilter>("all");
   const [titans, setTitans] = useState<TitansSave>(() => defaultTitansSave());
+  // 사냥터 저장을 불러오기 전에는 환생 단추를 막는다 — 기본값(1층)으로 "받는 것 없음"을 보이는데 실제 지급은 저장본 층으로 했다
+  const [titansLoaded, setTitansLoaded] = useState(false);
   const [previewFrame, setPreviewFrame] = useState(0);
   const [growthMessage, setGrowthMessage] = useState("");
   const riding = ridesVisually(progress.activeCharacter, isMountId(progress.activeMount));
@@ -126,6 +128,7 @@ export function CharacterStatus({
         setBeat(nextBeat);
         setForge(nextForge);
         setTitans(nextTitans);
+        setTitansLoaded(true);
       },
     );
     return () => {
@@ -228,7 +231,7 @@ export function CharacterStatus({
       setRebirthConfirm(true);
       setGrowthMessage(gains.rewarded
         ? "환생하면 사냥터(스테이지·골드·동료 레벨)가 1층으로 초기화됩니다. 성급·재련·개척·공유 재화는 보존됩니다. 한 번 더 누르면 진행합니다."
-        : `지금 환생하면 받는 것이 없어요(이번 판 ${REBIRTH_REWARD_FROM}층부터 보상). 그래도 1층으로 돌아가려면 한 번 더 누르세요.`);
+        : `지금 환생하면 받는 것이 없어요(이번 판 ${gains.rewardFrom}층부터 보상 · 환생 횟수에도 들지 않아요). 그래도 1층으로 돌아가려면 한 번 더 누르세요.`);
       return;
     }
     setRebirthConfirm(false);
@@ -530,15 +533,15 @@ export function CharacterStatus({
           </div>
           {/* 환생하면 받는 것 — 이번 판에 닿은 층으로 차등(2026-12-18). 한 줄씩 이름 · 값 */}
           <ul className="rebirth-preview mp-gain" aria-label="환생하면 받는 것">
-            <li className="wide"><span>이번 판 도달</span> <b>{gains.runBest}층{gains.rewarded ? "" : ` · ${REBIRTH_REWARD_FROM}층부터 보상`}</b></li>
+            <li className="wide"><span>이번 판 도달</span> <b>{gains.runBest}층{gains.rewarded ? "" : ` · ${gains.rewardFrom}층부터 보상`}</b></li>
             <li><span>출발 골드</span> <b>{gains.rewarded ? formatWallet(gains.startGold) : "없음"}</b></li>
             <li><span>강화석</span> <b>{gains.rewarded ? `+${gains.stones}` : "없음"}</b></li>
-            <li><span>결정</span> <b>{gains.rewarded ? `+${gains.crystals}` : "없음"}</b></li>
-            <li><span>방치 산출</span> <b>{gains.rewarded ? "24시간 2배" : "없음"}</b></li>
+            <li><span>결정</span> <b>{gains.rewarded ? `+${gains.crystals}${gains.walled ? "" : " · 벽 조건 채우면 +열쇠"}` : "없음"}</b></li>
+            <li><span>방치 산출</span> <b>{gains.rewarded && gains.walled ? "24시간 2배" : gains.rewarded ? "벽 조건 채우면 2배" : "없음"}</b></li>
             <li className="wide"><span>시작 스테이지</span> <b>늘 1층부터 · 사다리 · 유물 유지</b></li>
           </ul>
-          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} style={{ "--wall-p": `${Math.min(100, (gains.runBest / REBIRTH_REWARD_FROM) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
-            {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : `환생 ${progress.rebirthCount + 1}회째 시작`}
+          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
+            {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : gains.rewarded ? `환생 ${progress.rebirthCount + 1}회째 시작` : "1층부터 다시 (보상 없음)"}
           </button>
           {/* 자동 환생 (2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다") */}
           <button type="button" className={`auto-rebirth-toggle ${progress.autoRebirth ? "on" : ""}`} role="switch" aria-checked={progress.autoRebirth} onClick={() => void toggleAutoRebirth()}>

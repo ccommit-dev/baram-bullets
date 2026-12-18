@@ -104,7 +104,7 @@ import { LADDER, ladderCount, ladderLockHint, ladderOpen, nextLadder, type Ladde
 import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우편함 · 잠긴 탭
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
-import { canRebirthNow, performRebirth, REBIRTH_REWARD_FROM, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
+import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
 import { SKILL_DOCK_EVENT, skillDockLeft } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
@@ -1353,7 +1353,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       // P1 따라잡기 — 방치가 진행시킨 스테이지(endStage)에서 재개한다
       const resumeStage = Math.max(stage, result.endStage);
-      setSave({ ...loaded, stage: resumeStage, lastActiveAt: Date.now() });
+      // 방치가 올린 층도 이번 판 도달(bestStage)로 친다 — 환생 미리 보기가 복귀 직후 옛 층을 보였다
+      setSave({ ...loaded, stage: resumeStage, bestStage: Math.max(loaded.bestStage, resumeStage), lastActiveAt: Date.now() });
       setCharacter(progress);
       setEquippedShoulder(progress.equippedShoulder);
       setSkillPoints(progress.skillPoints);
@@ -1392,8 +1393,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       scheduleIdleCapNotify(progress);
       // 핫타임 보급 (events/hotTime) — 다음 창이 열릴 때 알림. 같은 id 라 들어올 때마다 다시 잡힌다
       { const nh = nextHotTime(); void scheduleLocalNotification(NOTIFY_ID.hotTime, "핫타임 보급", `${nh.window.label}이 열렸어요 — 이벤트 센터 토벌령에서 보석 · 강화석을 받으세요`, nh.at); }
-      // 자동 환생을 켰는데 이미 조건을 채운 채 들어오면(마이페이지에서 켜고 돌아온 경우) 잠깐 뒤 환생
-      if (progress.autoRebirth && canRebirthNow(progress)) window.setTimeout(() => void autoRebirthRef.current(), 2500);
+      // 자동 환생을 켰는데 이미 조건을 채운 채 들어오면(마이페이지에서 켜고 돌아온 경우) 잠깐 뒤 환생.
+      //   지금 선 지역이 벽으로 기록된 곳일 때만 — 보상 층 아래에서 건너뛴 벽 기록이 남아, 한참 더 오른 뒤 앱을 다시 열 때 갑자기 환생했다(2026-12-18 검토)
+      if (progress.autoRebirth && canRebirthNow(progress) && progress.wallAreas.includes(huntingArea(resumeStage).id)) window.setTimeout(() => void autoRebirthRef.current(), 2500);
       // 세션 카운트(종료 예고 카드는 첫 3세션) + 이벤트 저장 로드
       void updateCharacterProgress(userHash, (current) => {
         // 원정 후원 계약(월정액) — 하루 1회 보석 지급. 결제 연동 시 patronUntil이 세팅된다
@@ -1557,7 +1559,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 자동 환생 — 마이페이지 단추와 같은 처리(progression/rebirth.ts) 뒤 사냥터를 다시 불러온다 */
   const autoRebirth = async (manual = false) => {
     const cur = characterRef.current;
-    // 손 환생은 조건 없이(2026-12-18) — 자동 환생만 벽 기록과, 보상이 붙는 층(REBIRTH_REWARD_FROM)까지 닿았는지를 본다
+    // 손 환생은 조건 없이(2026-12-18) — 자동 환생만 벽 기록과, 보상이 붙는 층(rebirthRewardFrom)까지 닿았는지를 본다
     if (autoRebirthBusyRef.current || (!manual && (!cur.autoRebirth || !canRebirthNow(cur) || !rebirthGains(cur, saveRef.current.bestStage).rewarded))) return;
     autoRebirthBusyRef.current = true;
     saveFrozenRef.current = true;
@@ -1578,7 +1580,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setReady(false);
       setReloadKey((k) => k + 1);
       // later() 는 다시 불러오기 정리에서 지워진다 — 그냥 타이머로
-      window.setTimeout(() => showRewardPop("ladder", `${manual ? "" : "자동 "}환생 · ${r.next.rebirthCount}회`, "1층부터 다시", r.rewarded ? `${r.runBest}층 도달 — 출발 골드 ${formatGold(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals} · 24시간 방치 2배` : `보상 없음 — 이번 판 ${REBIRTH_REWARD_FROM}층부터 보상`), 600);
+      window.setTimeout(() => showRewardPop("ladder", r.rewarded ? `${manual ? "" : "자동 "}환생 · ${r.next.rebirthCount}회` : "다시 시작", "1층부터 다시", r.rewarded ? `${r.runBest}층 도달 — 출발 골드 ${formatGold(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals}${r.walled ? " · 24시간 방치 2배" : ""}` : `보상 없음 — 이번 판 ${r.rewardFrom}층부터 보상`), 600);
     } finally {
       autoRebirthBusyRef.current = false;
       if (!reloaded) saveFrozenRef.current = false;   // 환생이 실패하면 저장을 다시 연다
@@ -2725,6 +2727,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 // 자동 환생 (2026-10-22 아처 키우기 7번) — 조건을 채우면 잠깐 알린 뒤 바로 환생
                 if (next.autoRebirth && canRebirthNow(next)) window.setTimeout(() => void autoRebirthRef.current(), 1600);
               });
+            } else if (characterRef.current.autoRebirth && canRebirthNow(characterRef.current)) {
+              // 이미 기록한 지역에서 다시 막혀도 자동 환생을 본다 — 전에는 처음 기록할 때만 봐서, 보상 층 아래라 건너뛴 뒤로는 막혀도 돌지 않았다
+              window.setTimeout(() => void autoRebirthRef.current(), 1600);
             }
           }
         }
@@ -4801,7 +4806,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <div className="header-rebirth-tip" role="tooltip">
                 {/* 2026-12-18 손 환생은 조건 없이 — 이번 판에 닿은 층으로 받는 것이 달라진다. 벽 기록은 자동 환생 조건 */}
                 <strong>환생 · 이번 판 <em>{gains.runBest}층</em></strong>
-                <p className="gain">{gains.rewarded ? `골드 ${formatGold(gains.startGold)} · 강화석 +${gains.stones} · 결정 +${gains.crystals}` : `${REBIRTH_REWARD_FROM}층부터 보상 — 지금은 받는 것 없음`}</p>
+                <p className="gain">{gains.rewarded ? `골드 ${formatGold(gains.startGold)} · 강화석 +${gains.stones} · 결정 +${gains.crystals}` : `${gains.rewardFrom}층부터 보상 — 지금은 받는 것 없음`}</p>
                 <p className="next">1층부터 다시 · 자동 환생 {wall.ruleShort} {wall.have}/{wall.need}</p>
                 <button type="button" className={`header-rebirth-go ${rebirthArm ? "armed" : ""}`} onClick={() => { if (!rebirthArm) { setRebirthArm(true); return; } setRebirthTip(false); setRebirthArm(false); void autoRebirthRef.current(true); }}>
                   {rebirthArm ? "정말 환생하기 (사냥터 초기화)" : "환생하기"}

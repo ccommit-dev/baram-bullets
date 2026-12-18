@@ -103,7 +103,9 @@ const IDLE_K = Number(flag("idlek", 1));
 const CHECK = args.includes("--check");
 /** --evo-crystals N — 환생마다 더 주는 결정(열쇠 값 = crystalTree.KEY_CRYSTALS, 예전 진화 포인트). 2026-11-16 합친 뒤 기본 10 = 게임과 같음 · 0 은 합치기 전. 상한 쪽으로 전부 방치 효율 줄에 넣는다 */
 const EVO_CRYSTALS = Number(flag("evo-crystals", 10));
-const REBIRTH_KEEP = flag("rebirth", "keep") !== "reset";   // --rebirth reset — 지갑 하나여도 환생 때 출발 골드로(비교용)
+const REBIRTH_KEEP = flag("rebirth", "keep") !== "reset";
+/** --rebirth-wait N — 벽에서 며칠 정체하면 환생하나(기본 5 = 손 환생 플레이어). 0 = 벽에 막힌 그날 바로(게임의 자동 환생과 같다, 2026-12-18 검토) */
+const REBIRTH_WAIT = Number(flag("rebirth-wait", 5));   // --rebirth reset — 지갑 하나여도 환생 때 출발 골드로(비교용)
 /** 은화 1 = 사냥터 골드 몇 — 그 층의 처치 골드 비(killGold / killGoldOldUnit × COIN_UNIT) */
 const coinToGold = (stage) => titans.killGold(Math.max(1, stage), false, false) / (titans.killGoldOldUnit(Math.max(1, stage), false, false) / units.COIN_UNIT);   // 2026-11-18 은화 3차 ÷10 — 예전엔 /100 이 박혀 있었다
 /** 조각이 편성 최강 동료에게 가는 비율 — --focus 0 (전부 무작위, 현행) ~ 1 (전부 집중) */
@@ -229,6 +231,7 @@ function simulate(kind) {
   let rebirths = 0;
   let boostNextDay = false;
   let wallStreak = 0;
+  let runBest = 1;   // 이번 판에 닿은 층 — 환생 보상의 기준(rebirth.ts rebirthGains, 2026-12-18)
   const rows = [];
   let cumulativeGold = 0;
   let wallDays = 0;
@@ -337,24 +340,30 @@ function simulate(kind) {
       if (res.wall) { wallDays += 1; wallStreak += 1; wallSet.add(titans.huntingArea(titansState.stage).id); } else { wallStreak = 0; }
       p.wallAreas = [...wallSet]; // 방치 따라잡기의 벽 규칙(idle.ts)이 읽는다
       p.titanBestStage = Math.max(p.titanBestStage, titansState.stage);
+      runBest = Math.max(runBest, titansState.stage);
 
       // ── 환생: 조건 충족 + 벽 정체 5일 이상일 때만.
       // 즉시 환생은 동료 DPS 손실이 결정 이득보다 커서 손해라는 것이 탐욕 정책 실험으로 확인됨. ──
       // 환생 조건 2개 지역(코드 REBIRTH_WALL_AREAS와 동일)
       // 첫 환생 뒤에는 한 지역이면 된다 (CharacterStatus 와 같은 규칙, 2026-10-01)
-      if ((wallSet.size >= 2 || (rebirths >= 1 && wallSet.size >= 1)) && wallStreak >= 5) {
+      // 2026-12-18 환생 차등: 보상은 이번 판 층(runBest)으로, 평생 최고의 70%(rebirth.rebirthRewardFrom) 아래면 보상도 횟수도 없다 — 시뮬은 그 아래에서 환생하지 않는다.
+      //   벽 조건을 채운 환생이라 열쇠 값(EVO_CRYSTALS)도 받는다. 강화석 = 층 × 3(rebirthStones).
+      const rewardFrom = Math.max(10, Math.floor(p.titanBestStage * 0.7));
+      if ((wallSet.size >= 2 || (rebirths >= 1 && wallSet.size >= 1)) && wallStreak >= Math.max(1, REBIRTH_WAIT) && runBest >= rewardFrom) {
         wallStreak = 0;
         wallSet.clear();
-        p.inheritanceCrystals += Math.max(3, Math.floor(Math.sqrt(p.titanBestStage) * 3));
-        p.inheritanceCrystals += EVO_CRYSTALS;   // 진화 포인트 → 결정 (rebirth.ts 의 + KEY_CRYSTALS)
+        p.inheritanceCrystals += Math.max(3, Math.floor(Math.sqrt(runBest) * 3));
+        p.inheritanceCrystals += EVO_CRYSTALS;
+        p.enhancementMaterials += Math.floor(runBest * 3);   // 진화 포인트 → 결정 (rebirth.ts 의 + KEY_CRYSTALS)
         // 결정 강화 트리는 2026-12-11 삭제 — 결정은 진화 계통에만 쓴다
         p.rebirthCount += 1;
         rebirths += 1;
         titansState.stage = 1;
-        if (!merged || !REBIRTH_KEEP) titansState.gold = titans.rebirthStartGold(p.titanBestStage);   // 게임과 같은 출발 골드 (2026-10-27) · 지갑 하나면 골드가 남는다(사용자 결정 2026-11-16)
+        if (!merged || !REBIRTH_KEEP) titansState.gold = titans.rebirthStartGold(runBest);   // 게임과 같은 출발 골드 (2026-10-27) · 지갑 하나면 골드가 남는다(사용자 결정 2026-11-16)
         for (const id of Object.keys(titansState.heroes)) titansState.heroes[id] = 0;
         titansState.weaponMastery = 1;
         boostNextDay = true; // 다음날 정산에만 2배 적용
+        runBest = 1;
       }
     }
 

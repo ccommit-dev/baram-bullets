@@ -61,16 +61,16 @@ const after = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgeb
 const afterT = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:titans:${h}`), H));
 ok("두 번째 탭에 환생 · 벽 기록 소모 · 1층 · 40층 보상(강화석 +120 · 결정)", after.rebirthCount === 1 && (after.wallAreas ?? []).length === 0 && afterT.stage === 1 && afterT.bestStage === 1 && afterT.gold > 0 && after.enhancementMaterials === 2120 && after.inheritanceCrystals > 0, `회 ${after.rebirthCount} · 벽 ${JSON.stringify(after.wallAreas)} · 층 ${afterT.stage}/${afterT.bestStage} · 골드 ${afterT.gold} · 강화석 ${after.enhancementMaterials} · 결정 ${after.inheritanceCrystals}`);
 
-// ── 보상 층 아래 환생: 1층으로만 돌아가고 받는 것 없음 ──
+// ── 보상 층 아래 환생: 1층으로만 돌아가고 받는 것 없음 · 환생 횟수에도 안 든다(평생 최고 40층 → 문턱 28층, 2026-12-18 검토) ──
 await seed(390, 844, {}, { stage: 6, bestStage: 6 });
 const lowTip = await page.evaluate(() => { document.querySelector(".header-rebirth-btn")?.click(); return document.querySelector(".header-rebirth-tip")?.textContent ?? ""; });
-ok("6층 판: 요약에 10층부터 보상", /이번 판 6층/.test(lowTip) && /10층부터 보상/.test(lowTip), lowTip);
+ok("6층 판: 요약에 28층부터 보상(평생 최고의 70%)", /이번 판 6층/.test(lowTip) && /28층부터 보상/.test(lowTip), lowTip);
 await sleep(250);
 await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(200);
 await page.evaluate(() => document.querySelector(".header-rebirth-go").click()); await sleep(1800);
 const lowP = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H));
 const lowT = JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:titans:${h}`), H));
-ok("6층 판 환생: 1층 · 골드 0 · 강화석 · 결정 그대로", lowP.rebirthCount === 1 && lowT.stage === 1 && lowT.gold === 0 && lowP.enhancementMaterials === 2000 && !lowP.inheritanceCrystals, `회 ${lowP.rebirthCount} · 층 ${lowT.stage} · 골드 ${lowT.gold} · 강화석 ${lowP.enhancementMaterials} · 결정 ${lowP.inheritanceCrystals}`);
+ok("6층 판 환생: 1층 · 골드 0 · 강화석 · 결정 그대로 · 환생 횟수 0", !lowP.rebirthCount && lowT.stage === 1 && lowT.gold === 0 && lowP.enhancementMaterials === 2000 && !lowP.inheritanceCrystals, `회 ${lowP.rebirthCount} · 층 ${lowT.stage} · 골드 ${lowT.gold} · 강화석 ${lowP.enhancementMaterials} · 결정 ${lowP.inheritanceCrystals}`);
 
 // ── 마이페이지 풀이 ──
 await seed(390, 844, { wallAreas: ["meadow"] });

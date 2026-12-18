@@ -106,7 +106,7 @@ ok("환생 단추: 벽 0/1 이어도 '환생 2회째 시작' · 자동 환생 �
 // 2026-10-26 — 방치 배율 전후는 결정 강화 트리(방치 효율 줄)로 옮겼다 · 대신 시작 스테이지
 // 2026-11-16 진화 포인트를 결정으로 합쳤다 — 36층 결정 18 + 열쇠 값 10
 // 2026-12-18 이번 판 닿은 층(사냥터 저장 bestStage 36)으로 차등 — 강화석 36 × 3
-ok("환생 미리 보기: 이번 판 36층 · 결정 +28(층 18 + 열쇠 10) · 강화석 +108 · 진화 포인트 줄 없음 · 늘 1층부터 · 출발 골드", /이번 판 도달\s*36층/.test(rb.pre) && /결정\s*\+28/.test(rb.pre) && /강화석\s*\+108/.test(rb.pre) && !/진화/.test(rb.pre) && /시작 스테이지\s*늘 1층부터/.test(rb.pre) && /출발 골드/.test(rb.pre), rb.pre);
+ok("환생 미리 보기: 이번 판 36층 · 결정 +18(벽 0/1 이라 열쇠 값 없이 층 18만, 2026-12-18 검토) · 강화석 +108 · 진화 포인트 줄 없음 · 늘 1층부터 · 출발 골드", /이번 판 도달\s*36층/.test(rb.pre) && /결정\s*\+18/.test(rb.pre) && /강화석\s*\+108/.test(rb.pre) && !/진화/.test(rb.pre) && /시작 스테이지\s*늘 1층부터/.test(rb.pre) && /출발 골드/.test(rb.pre), rb.pre);
 
 // ── 5'. 첫 10연 최고 등급 확정 ──
 await seed(baseProgress({ redGems: 2000, gachaPulls: 0, gachaPity: 0 }), { gold: 1000, stage: 2, bestStage: 6, totalKills: 30, heroes: { mia: 10, leon: 10 }, lastActiveAt: now });
@@ -141,7 +141,7 @@ p = await prog();
 ok("첫 대장 처치 → '깜짝 선물 · 붉은 보석 +50' · 받음 기록", pops.some((t) => /깜짝 선물/.test(t) && /(^|\D)50(\D|$)/.test(t)) && p.redGems >= 60 && (p.claimedRewards ?? []).includes("surprise-gift"), `보석 ${p.redGems}`);
 
 // ── 7'. 자동 환생 — 마이페이지 스위치 → 사냥터로 돌아오면 조건을 채운 채라 바로 환생 ──
-await seed(baseProgress({ rebirthCount: 1, wallAreas: ["meadow"], titanBestStage: 30, autoRebirth: false, inheritanceCrystals: 0 }), { gold: 500, stage: 9, bestStage: 30, totalKills: 400, heroes: { mia: 40, leon: 40 }, lastActiveAt: now, acorns: { grid: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allyAmmo: { mia: 4 }, best: 4, acc: 0 } });
+await seed(baseProgress({ rebirthCount: 1, wallAreas: ["meadow"], titanBestStage: 30, autoRebirth: false, inheritanceCrystals: 0 }), { gold: 500, stage: 3, bestStage: 30, totalKills: 400, heroes: { mia: 40, leon: 40 }, lastActiveAt: now, acorns: { grid: [3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], allyAmmo: { mia: 4 }, best: 4, acc: 0 } });
 await closeModals(); await sleep(3200);
 ok("자동 환생 꺼짐 → 조건을 채워도 환생하지 않는다", (await prog()).rebirthCount === 1);
 await page.evaluate(() => document.querySelector(".titans-back")?.click()); await sleep(1500);
