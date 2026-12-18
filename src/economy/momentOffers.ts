@@ -8,7 +8,7 @@
  *   wall       지역 벽 최초 도달                     → 벽 돌파 세트 ₩5,900
  *   rebirth    환생 직후                             → 환생 세트 ₩12,000
  *   pickup     픽업 회전 D-2                         → 붉은 보석 1,200 ₩15,000 (천장 절반 = 30회분)
- *   ad-free    보상형 광고를 3번 · 10번째 본 직후     → 광고 제거 ₩3,900 (2026-11-02, ads/rewarded.consumeAdReward)
+ *   ad-free    보상형 광고를 3번 · 10번째 본 직후     → 광고 제거 ₩4,900 (2026-11-02, ads/rewarded.consumeAdReward)
  */
 import type { CharacterProgress } from "../progression/model";
 import { STORE_PRODUCTS } from "./productCatalog";

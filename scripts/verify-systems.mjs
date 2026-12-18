@@ -372,7 +372,7 @@ const art = await (async () => {
   for (let i = 0; i < 3; i += 1) p = ads.consumeAdReward(p, "idleDouble", today);
   ok("L 정산 2배 1일 3회 한도 후 none · 다음 날 리셋", ads.rewardedAvailability(p, "idleDouble", today, true) === "none" && ads.rewardedAvailability(p, "idleDouble", "2026-09-04", true) === "ad");
   ok("L 가속 4h는 1일 1회", ads.AD_LIMITS.booster4h === 1 && ads.rewardedAvailability(ads.consumeAdReward(base, "booster4h", today), "booster4h", today, true) === "none");
-  ok("L 광고 제거 상품 노출(₩3,900)", product.STORE_PRODUCTS.find((x) => x.id === "remove-ads")?.visible === true);
+  ok("L 광고 제거 상품 노출(₩4,900)", product.STORE_PRODUCTS.find((x) => x.id === "remove-ads")?.visible === true);
 }
 
 // ── 4e. I 영웅 외형 ──
