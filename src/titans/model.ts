@@ -600,8 +600,16 @@ export function rebuyBudget(oldGold: number): number {
   }
   return out;
 }
-/** 환생 출발 골드 (2026-10-22 아처 키우기 7번 "환생 직후 체감 이득") — 환생 전 최고 스테이지에 비례. 옛 단위 30 → 약 6K · 60 → 약 18만, 새 단위(rebuyBudget) 1,726 · 8,691 */
-export function rebirthStartGold(bestStage: number): number { const s = Math.min(90, Math.max(1, bestStage)); return Math.floor(rebuyBudget(200 * Math.pow(1.12, s))); }
+/** 환생 출발 골드 (2026-10-22 아처 키우기 7번 "환생 직후 체감 이득") — 환생 전 최고 스테이지에 비례.
+ *  2026-12-18 사용자 "자원을 처음 시작보다 차등 지급해 성장에 유리하게": 예전 식(40층 1,237)은 40층까지 버는 골드(약 5.7만)의 2% 라 체감이 없었다.
+ *  1층부터 그 층까지 걸어 오르며 벌었을 골드(처치 · 대장 · 클리어, 상자 제외)의 REBIRTH_GOLD_SHARE 를 준다 — 10층 약 520 · 40층 약 1.7만 · 60층 약 12만 */
+export const REBIRTH_GOLD_SHARE = 0.3;
+export function rebirthStartGold(bestStage: number): number {
+  const s = Math.min(90, Math.max(1, Math.floor(bestStage)));
+  let sum = 0;
+  for (let k = 1; k < s; k++) sum += killGold(k, false, false) * MOBS_PER_STAGE + killGold(k, true, false) + stageClearBonus(k);
+  return Math.floor(sum * REBIRTH_GOLD_SHARE);
+}
 /** 환생 결정 — CharacterStatus 와 미리 보기가 같은 식을 쓴다 */
 export function rebirthCrystals(bestStage: number): number { return Math.max(3, Math.floor(Math.sqrt(Math.max(0, bestStage)) * 3)); }
 /** 첫 접속 환영 선물 (2026-10-22 아처 키우기 5번) — 동료 10연차(보석 90, 예전 900) 한 번 + 여유 */

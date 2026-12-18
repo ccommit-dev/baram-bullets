@@ -3,6 +3,8 @@
  *   node scripts/verify-shop.mjs   (vite dev 서버 5173 필요)
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 수련 지원팩 검사를 건너뛴다
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -67,12 +69,12 @@ ok("보급품 구매: 보석 −9 · 강화석 +30 · 방지권 적립 2 · 골�
 r = await page.evaluate(() => [...document.querySelectorAll(".event-offer-card")].find((c) => /보스 토벌 보급품/.test(c.textContent))?.querySelector("small")?.textContent);
 ok("구매 후 주간 잔여 2/3", /2\/3/.test(r ?? ""), r);
 // 비트 수련 지원팩(💎120): 견갑 조각 40 · 코어 4(사냥터 저장) · 보석 20 환급 → 순 −100
-await page.evaluate(() => { [...document.querySelectorAll(".event-offer-card")].find((c) => /비트 수련 지원팩/.test(c.textContent))?.querySelector("button")?.click(); });
+if (BEAT_ON) await page.evaluate(() => { [...document.querySelectorAll(".event-offer-card")].find((c) => /비트 수련 지원팩/.test(c.textContent))?.querySelector("button")?.click(); });
 // 고정 0.7초 대신 사냥터 저장(코어)이 바뀔 때까지 4초까지 — 전체 검사 부하에서 저장이 늦어 코어 +2 로 잡힌 적이 있다(2026-10-28)
-for (let i = 0; i < 40; i += 1) { const tt = await titans(); if (tt.skillInventory.skillCores - beforeT.skillInventory.skillCores >= 4) break; await sleep(100); }
-const p2 = await prog();
+if (BEAT_ON) for (let i = 0; i < 40; i += 1) { const tt = await titans(); if (tt.skillInventory.skillCores - beforeT.skillInventory.skillCores >= 4) break; await sleep(100); }
+const p2 = await prog();   // 아래 출석 패키지는 이 값을 기준으로 잰다 — 지원팩을 건너뛰어도 읽는다
 const t2 = await titans();
-ok("지원팩 구매: 보석 순 −10 · 견갑 조각 +40 · 스킬 코어 +4", p.redGems - p2.redGems === 10 && p2.shoulderShards - p.shoulderShards === 40 && t2.skillInventory.skillCores - beforeT.skillInventory.skillCores === 4, `${p.redGems}→${p2.redGems} shards ${p2.shoulderShards} cores ${t2.skillInventory.skillCores}`);
+if (BEAT_ON) ok("지원팩 구매: 보석 순 −10 · 견갑 조각 +40 · 스킬 코어 +4", p.redGems - p2.redGems === 10 && p2.shoulderShards - p.shoulderShards === 40 && t2.skillInventory.skillCores - beforeT.skillInventory.skillCores === 4, `${p.redGems}→${p2.redGems} shards ${p2.shoulderShards} cores ${t2.skillInventory.skillCores}`);
 // 특별 상점: 5일 출석 패키지 주 1회 → 두 번째는 한도 소진
 await clickText(".hub-sheet-switch button", "패키지");
 await sleep(500);

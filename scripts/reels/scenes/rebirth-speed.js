@@ -4,7 +4,7 @@
 window.RF_SCENE = (() => {
   const BTN = { x: 70, y: 472, w: 220, h: 64 };
   const WALL_SEC = 3.5, WAIT = 6, RUN_SEC = 11, BEST = 30, BOSS_TAPS = 6, AUTO_RATE = 0.5;
-  const GAIN = '결정 +26 · 출발 골드 719';
+  const GAIN = '결정 +26 · 출발 골드 6,181';
   const NEED = (stage) => (stage <= 14 ? 1 : stage <= 24 ? 1.5 : 2);   // 층을 넘는 데 드는 탭 — 윗층일수록 많다
   const AREAS = [
     { to: 5, name: '', bg: 'bg:meadow', kinds: [['sf-mushy', 0.72], ['goblin-shaman', 0.72]] },

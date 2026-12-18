@@ -34,6 +34,7 @@ import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, norma
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { ALLIES_ON } from "./progression/contentCut";
+import { BEAT_ON } from "./beat/beatOn";
 
 /**
  * 해금된 슬롯을 전부 장착한 것으로 간주한 맵.
@@ -109,6 +110,21 @@ export function EventCenter({
     void loadEventSave(userHash).then(setSave);
   }, [userHash, open]);
 
+  // 완주는 마지막 하나를 받을 때만 따졌다 — 비트가 빠진 날(2026-12-18) 나머지 셋을 이미 받아 둔 사람은 받을 길이 없었다. 창을 열 때 한 번 더 본다.
+  // 수령과 같은 줄에서 최신 저장으로, 표시를 먼저 쓰고 지급한다(핫타임과 같다) — 두 번 주지 않는다
+  useEffect(() => {
+    if (!open) return;
+    riftChainRef.current = riftChainRef.current.then(async () => {
+      const latest = await loadEventSave(userHash);
+      if (!dailyMissionsDone(latest) || latest.lastMissionDay === dateKey()) return;
+      setSave(await saveEventSave(userHash, { ...latest, weeklyMissionDays: latest.weeklyMissionDays + 1, lastMissionDay: dateKey() }));
+      window.dispatchEvent(new Event("dodgebullets:events-changed"));
+      onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp({ ...current, redGems: current.redGems + MISSION_ALL_DONE_GEMS }, SEASON.xp.missionsAll)));
+      setRiftMessage(`오늘의 토벌령 완주 · 보석 +${MISSION_ALL_DONE_GEMS}`);
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, userHash]);
+
   useEffect(() => {
     if (open && initialTab) setTab(initialTab);
   }, [open, initialTab]);
@@ -125,7 +141,7 @@ export function EventCenter({
       { id: "pioneer", title: "오늘 성문 방어", desc: "성문 방어 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
       { id: "forge", title: "오늘 장비 강화", desc: "대장간 강화 1회 성공", axis: "M", icon: "forge" as ContentIconName, value: did("forge"), goal: 1 },
       { id: "beat", title: "오늘 비트 수련", desc: "1곡 클리어", axis: "R", icon: "beat" as ContentIconName, value: did("beat"), goal: 1 },
-    ];
+    ].filter((m) => BEAT_ON || m.id !== "beat");   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
   }, [progress]);
 
   const opponents = useMemo(
@@ -164,13 +180,13 @@ export function EventCenter({
     const latest = await loadEventSave(userHash);
     if (latest.claimed.includes(key)) { setSave(latest); return; }
     const nextClaimed = { ...latest, claimed: [...latest.claimed, key] };
-    // 주간 도전: 오늘 토벌령 4종을 모두 받은 날은 하루로 집계 (중복 방지)
+    // 주간 도전: 오늘 토벌령을 모두 받은 날은 하루로 집계 (중복 방지)
     const completedToday = dailyMissionsDone(nextClaimed) && nextClaimed.lastMissionDay !== dateKey();
     const nextProgress = await updateCharacterProgress(userHash, (current) => ({
       ...current,
       sharedCoins: current.sharedCoins + 25,   // 은화 ÷10 (2026-11-18)
       enhancementMaterials: current.enhancementMaterials + 2,
-      // K: 4종 모두 수령한 날 보석 +10 — 무과금 보석 경로
+      // K: 모두 수령한 날 보석 +10 — 무과금 보석 경로
       redGems: current.redGems + (completedToday ? MISSION_ALL_DONE_GEMS : 0),
     }));
     // G 시즌 경험치 — 토벌령 4종 완주

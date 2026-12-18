@@ -11,6 +11,8 @@
  * 사용: node scripts/verify-anim-clip.mjs [--json]
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
 
 const BASE = process.env.BASE_URL ?? "http://localhost:5173";
 const H = "mock-local-dev";
@@ -156,10 +158,12 @@ await clickText(".titans-bottom-nav button", "모험"); await sleep(400);
 await clickText(".nav-popup-grid button", "대장간"); await sleep(1500);
 await clickText("button", "^강화하기$"); await sleep(300);
 screens.push(["대장간 강화", await probeOver(page, 2600)]);
+if (BEAT_ON) {
 await seed(12);
 await clickText(".titans-bottom-nav button", "모험"); await sleep(400);
 await clickText(".nav-popup-grid button", "비트 수련"); await sleep(1600);
 screens.push(["비트 허브", await probeOver(page, 2600)]);
+}
 
 const all = [];
 for (const [name, rows] of screens) for (const r of rows) all.push({ screen: name, ...r });

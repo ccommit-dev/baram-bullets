@@ -42,7 +42,7 @@ const tap7 = async () => {
 };
 await Promise.all([page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {}), page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); setTimeout(() => location.reload(), 0); }, { [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0" })]);   // 시드를 다시 쓰고 바로 reload(2026-10-28 시드 경합) await sleep(2500); await closeAll(); await sleep(800);
 const a = await state();
-ok("기본(QA 빌드): 콘텐츠 카드 잠금 없음", a.hub.cards >= 5 && a.hub.locked === 0, JSON.stringify(a));
+ok("기본(QA 빌드): 콘텐츠 카드 잠금 없음", a.hub.cards >= 4 && a.hub.locked === 0, JSON.stringify(a));
 ok("기본(QA 빌드): 스킬 칸 잠금 없음", a.slots.tabs >= 4 && a.slots.locked === 0, JSON.stringify(a.slots));
 ok("기본(QA 빌드): 성문 방어 무기·스킬 잠금 없음", a.dodge.weapons >= 2 && a.dodge.weaponLocked === 0 && a.dodge.skillLocks === 0, JSON.stringify(a.dodge));
 const t1 = await tap7();
@@ -68,7 +68,7 @@ const seed = async () => {
 };
 const toasts = () => page.evaluate(() => [...document.querySelectorAll(".titans-toast, .settings-toast, .flash, [role=status]")].map((e) => e.textContent.trim()).filter(Boolean).join(" | "));
 const expect = { beat: ".beat-layer", forge: ".forge-layer", tower: "canvas", rift: ".event-modal" };
-for (const card of ["beat", "forge", "rift"]) {   // 성벽 카드는 허브에서 뺐다(2026-12-07)
+for (const card of ["forge", "rift"]) {   // 성벽 카드는 허브에서 뺐다(2026-12-07) · 비트 카드도(2026-12-18)
   await seed();
   await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("모험"))?.click()); await sleep(700);
   await page.evaluate((c) => document.querySelector(`.hub-card[data-card=${c}]`)?.click(), card); await sleep(400);

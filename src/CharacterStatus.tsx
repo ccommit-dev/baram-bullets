@@ -28,7 +28,7 @@ import {
 import { HUNTING_AREAS, huntingArea } from "./titans/model";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
-import { canRebirthNow, performRebirth, rebirthGains, rebirthNeedAreas , rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
+import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
 import { sfxRebirth } from "./ui/sfx";
 import { LockIcon } from "./ui/LockIcon";
 import { KEY_CRYSTALS, freeCrystals } from "./progression/crystalTree";
@@ -60,6 +60,7 @@ import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
 import { ALLIES_ON } from "./progression/contentCut";
+import { BEAT_ON } from "./beat/beatOn";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
@@ -98,6 +99,8 @@ export function CharacterStatus({
   const [titans, setTitans] = useState<TitansSave>(() => defaultTitansSave());
   // 저장을 다 읽기 전엔 위 숫자가 새 계정 기본값으로 그려졌다가 바뀌었다 — 그 사이 공유하면 낮은 전투력이 카드에 찍혔다(2026-12-18 점검 1/7)
   const [loaded, setLoaded] = useState(false);
+  // 사냥터 저장을 불러오기 전에는 환생 단추를 막는다 — 기본값(1층)으로 "받는 것 없음"을 보이는데 실제 지급은 저장본 층으로 했다
+  const [titansLoaded, setTitansLoaded] = useState(false);
   const [previewFrame, setPreviewFrame] = useState(0);
   const [growthMessage, setGrowthMessage] = useState("");
   const riding = ridesVisually(progress.activeCharacter, isMountId(progress.activeMount));
@@ -131,6 +134,7 @@ export function CharacterStatus({
         setForge(nextForge);
         setTitans(nextTitans);
         setLoaded(true);
+        setTitansLoaded(true);
       },
     ).catch(() => { if (!cancelled) setGrowthMessage("기록을 불러오지 못했습니다"); });
     return () => {
@@ -153,7 +157,7 @@ export function CharacterStatus({
       ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
         ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
-        : summary.mastery < progress.level * 3
+        : BEAT_ON && summary.mastery < progress.level * 3
           ? { title: "비트 수련으로 스킬 숙련 올리기", content: "beat" as const }
           : { title: "사냥터에서 레벨 올리기", content: "titans" as const };
 
@@ -167,14 +171,13 @@ export function CharacterStatus({
   // 벽 도달은 TitansGame이 wallAreas에 기록한다 — 유저 입장에선 "2개 지역에서 한계를
   // 본 뒤 다시 태어난다"는 서사가 Stage 30보다 명확하다.
   // 지역 수 · 환생 처리는 progression/rebirth.ts (사냥터 자동 환생과 같이 쓴다)
-  const needAreas = rebirthNeedAreas(progress);
-  const canRebirth = canRebirthNow(progress);
-  const gains = rebirthGains(progress);
+  // 2026-12-18 손 환생은 조건 없이 — 벽은 자동 환생이 언제 도는지만 정한다. 받는 것은 이번 판에 닿은 층(titans.bestStage)으로
+  const gains = rebirthGains(progress, titans.bestStage);
   const wall = rebirthWallStatus(progress, titans.stage);
   const toggleAutoRebirth = async () => {
     const next = await updateCharacterProgress(userHash, (current) => ({ ...current, autoRebirth: !current.autoRebirth }));
     onProgressChange(next);
-    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐 — 대장 ${WALL_BOSS_LOSSES}연패 지역을 ${wall.need}곳 채우면 사냥터에서 바로 환생하고 ${rebirthGains(next).startStage}층부터 다시 오릅니다` : "자동 환생 꺼짐");
+    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐 — 대장 ${WALL_BOSS_LOSSES}연패 지역을 ${wall.need}곳 채우면 사냥터에서 바로 환생하고 1층부터 다시 오릅니다` : "자동 환생 꺼짐");
   };
 
   const chooseEvolution = async (path: Exclude<EvolutionPath, "novice">) => {
@@ -229,21 +232,22 @@ export function CharacterStatus({
   };
 
   const rebirth = async () => {
-    if (!canRebirth) {
-      setGrowthMessage(wall.next);
-      return;
-    }
     // 리셋이 생겼으므로 실수 방지 확인 단계
     if (!rebirthConfirm) {
       setRebirthConfirm(true);
-      setGrowthMessage("환생하면 사냥터(스테이지·골드·동료 레벨)가 초기화됩니다. 성급·재련·개척·공유 재화는 보존됩니다. 한 번 더 누르면 진행합니다.");
+      setGrowthMessage(gains.rewarded
+        ? "환생하면 사냥터(스테이지·골드·동료 레벨)가 1층으로 초기화됩니다. 성급·재련·개척·공유 재화는 보존됩니다. 한 번 더 누르면 진행합니다."
+        : `지금 환생하면 받는 것이 없어요(이번 판 ${gains.rewardFrom}층부터 보상 · 환생 횟수에도 들지 않아요). 그래도 1층으로 돌아가려면 한 번 더 누르세요.`);
       return;
     }
     setRebirthConfirm(false);
     sfxRebirth();
-    const { next, crystals, startGold, startStage } = await performRebirth(userHash, progress);   // progression/rebirth.ts — 사냥터 자동 환생과 같은 길
-    onProgressChange(next);
-    setGrowthMessage(`계승 완료 · 결정 +${crystals} (진화 계통에 쓰세요) · ${startStage}층부터 · 24시간 방치 2배 · 출발 골드 ${formatWallet(startGold)}`);
+    const r = await performRebirth(userHash, progress);   // progression/rebirth.ts — 사냥터 자동 환생과 같은 길
+    onProgressChange(r.next);
+    setTitans(r.titans);
+    setGrowthMessage(r.rewarded
+      ? `계승 완료 · ${r.runBest}층 도달 보상 — 출발 골드 ${formatWallet(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals} · 24시간 방치 2배 · 1층부터`
+      : "환생 완료 · 1층부터 다시 (보상 없음)");
   };
 
   return (
@@ -525,36 +529,37 @@ export function CharacterStatus({
         </div>
         <div className="legacy-heading"><div><small>REBIRTH</small><strong>계승</strong></div><span>결정 {freeCrystals(progress)} / {progress.inheritanceCrystals}</span></div>
         <div className="mp-rebirth">
-          {/* 벽 조건을 풀어 쓴다 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") */}
+          {/* 벽 조건을 풀어 쓴다 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") — 2026-12-18 부터 손 환생은 조건 없음 · 벽은 자동 환생 조건 */}
           <div className={`rebirth-wall-guide ${wall.ready ? "ready" : ""}`}>
-            <strong>환생 조건 · {wall.needText}의 벽 <em>{wall.have}/{wall.need}</em></strong>
+            <strong>자동 환생 조건 · {wall.needText}의 벽 <em>{wall.have}/{wall.need}</em></strong>
             <p>{wall.rule}</p>
             <ul aria-label="지역별 벽 기록">
               {wall.areas.map((a) => <li key={a.id} className={`${a.done ? "done" : ""} ${a.here ? "here" : ""}`}>{a.done ? "✓ " : ""}{a.name}{a.here ? " · 지금" : ""}</li>)}
             </ul>
             <p className="next">{wall.next}</p>
           </div>
-          {/* 환생하면 받는 것 — 한 줄씩 이름 · 값 */}
+          {/* 환생하면 받는 것 — 이번 판에 닿은 층으로 차등(2026-12-18). 한 줄씩 이름 · 값 */}
           <ul className="rebirth-preview mp-gain" aria-label="환생하면 받는 것">
-            <li><span>결정</span> <b>+{gains.crystals + KEY_CRYSTALS}</b></li>
-            <li className="wide"><span>시작 스테이지</span> <b>{gains.startStage}층부터{gains.startStage > 1 ? " · 건너뛴 층 골드 포함" : ""}</b></li>
-            <li><span>방치 산출</span> <b>24시간 2배</b></li>
-            <li><span>출발 골드</span> <b>{formatWallet(gains.startGold)}</b></li>
-            <li><span>사다리 · 유물</span> <b>유지</b></li>
+            <li className="wide"><span>이번 판 도달</span> <b>{gains.runBest}층{gains.rewarded ? "" : ` · ${gains.rewardFrom}층부터 보상`}</b></li>
+            <li><span>출발 골드</span> <b>{gains.rewarded ? formatWallet(gains.startGold) : "없음"}</b></li>
+            <li><span>강화석</span> <b>{gains.rewarded ? `+${gains.stones}` : "없음"}</b></li>
+            <li><span>결정</span> <b>{gains.rewarded ? `+${gains.crystals}${gains.walled ? "" : " · 벽 조건 채우면 +열쇠"}` : "없음"}</b></li>
+            <li><span>방치 산출</span> <b>{gains.rewarded && gains.walled ? "24시간 2배" : gains.rewarded ? "벽 조건 채우면 2배" : "없음"}</b></li>
+            <li className="wide"><span>시작 스테이지</span> <b>늘 1층부터 · 사다리 · 유물 유지</b></li>
           </ul>
-          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""} ${canRebirth ? "" : "is-locked"}`} style={{ "--wall-p": `${Math.min(100, (progress.wallAreas.length / needAreas) * 100)}%` } as CSSProperties} aria-disabled={!canRebirth} onClick={() => (canRebirth ? void rebirth() : setGrowthMessage(wall.next))}>
-            {canRebirth ? (rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : `환생 ${progress.rebirthCount + 1}회째 시작`) : `환생 ${progress.rebirthCount}회 · 벽 ${progress.wallAreas.length}/${needAreas} 지역 (대장 ${WALL_BOSS_LOSSES}연패)`}
+          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
+            {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : gains.rewarded ? `환생 ${progress.rebirthCount + 1}회째 시작` : "1층부터 다시 (보상 없음)"}
           </button>
           {/* 자동 환생 (2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다") */}
           <button type="button" className={`auto-rebirth-toggle ${progress.autoRebirth ? "on" : ""}`} role="switch" aria-checked={progress.autoRebirth} onClick={() => void toggleAutoRebirth()}>
-            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳을 채우면 사냥터에서 바로 환생 · {gains.startStage}층부터</small></span>
+            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳을 채우면 사냥터에서 바로 환생 · 1층부터</small></span>
           </button>
         </div>
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
         <div className={`evolution-tree mp-evo ${progress.rebirthCount < 1 ? "is-locked" : ""}`}>
           <button type="button" className={progress.evolutionPath === "swordmaster" ? "selected" : ""} onClick={() => void chooseEvolution("swordmaster")}><b>검성</b><small>치명타 · 방치 배율 +0.15</small></button>
           <button type="button" className={progress.evolutionPath === "guardian" ? "selected" : ""} onClick={() => void chooseEvolution("guardian")}><b>수호자</b><small>생존 · 방치 시간 +2h</small></button>
-          <button type="button" className={progress.evolutionPath === "arcane" ? "selected" : ""} onClick={() => void chooseEvolution("arcane")}><b>공명술사</b><small>비트 · 방치 효율 +3%p</small></button>
+          <button type="button" className={progress.evolutionPath === "arcane" ? "selected" : ""} onClick={() => void chooseEvolution("arcane")}><b>공명술사</b><small>{BEAT_ON ? "비트 · 방치 효율 +3%p" : "스킬 · 방치 효율 +3%p"}</small></button>
         </div>
         </div>
         {growthMessage && <p className="growth-message mypage-toast" role="status">{growthMessage}</p>}
@@ -573,7 +578,8 @@ export function CharacterStatus({
       </button>
 
       <div className="character-content-grid">
-        <button type="button" className="status-card status-skill" onClick={() => onOpenContent("beat")}>
+        {/* 비트 수련 카드는 콘텐츠에서 뺐다(2026-12-18, beat/beatOn) */}
+        {BEAT_ON && <button type="button" className="status-card status-skill" onClick={() => onOpenContent("beat")}>
           <ContentIcon name="beat" className="status-icon" />
           <span className="status-copy">
             <small>스킬 수련</small>
@@ -581,7 +587,7 @@ export function CharacterStatus({
             <em>{skills.map((skill) => `${skill.label} ${skill.level}`).join(" · ")}</em>
           </span>
           <span className="status-enter">수련하기 ›</span>
-        </button>
+        </button>}
 
         <button type="button" className="status-card status-wealth" onClick={() => onOpenContent("dodge")}>
           <ContentIcon name="dodge" className="status-icon" />

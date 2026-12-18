@@ -12,6 +12,8 @@
  *      DOM 만으로는 "강화했는데 실제로 쏘는가"를 볼 길이 없어 개발 전용 window.__dodgeWorld 를 읽는다.
  */
 import { launchBrowser } from "./launch-browser.mjs";
+import { readFileSync } from "node:fs";
+const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 허브에 비트 카드가 없다
 
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
@@ -76,7 +78,7 @@ await clickText(".titans-bottom-nav button", "모험"); await sleep(700);
     const cells = [...document.querySelectorAll(".hub-cards > button")].map((b) => { const r = b.getBoundingClientRect(); return { name: b.textContent.replace(/\s+/g, " ").trim().slice(0, 8), inside: r.left >= 0 && r.right <= vw }; });
     return { vw, box: box ? { left: Math.round(box.left), right: Math.round(box.right) } : null, cells };
   });
-  ok("모험 허브가 화면 안에 있고 카드 6장(비트 수련 포함)이 가로로 안 잘린다", !!pop.box && pop.box.left >= 0 && pop.box.right <= pop.vw && pop.cells.length >= 3 && pop.cells.every((c) => c.inside) && pop.cells.some((c) => c.name.includes("비트")), JSON.stringify(pop));
+  ok("모험 허브가 화면 안에 있고 카드 6장(비트 수련 포함)이 가로로 안 잘린다", !!pop.box && pop.box.left >= 0 && pop.box.right <= pop.vw && pop.cells.length >= 3 && pop.cells.every((c) => c.inside) && (!BEAT_ON || pop.cells.some((c) => c.name.includes("비트"))), JSON.stringify(pop));
 }
 await clickText(".nav-popup-grid button", "성문 방어"); await sleep(1600);
 

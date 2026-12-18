@@ -55,6 +55,11 @@
 .hub-page .hub-routine > button, .hub-page .hub-cards .hub-card { position: relative; display: flex !important; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100px; min-height: 0 !important; padding: 0 !important; text-align: left; }
 .hub-page .hub-cards .hub-card::before { inset: 0 !important; width: auto !important; height: auto !important; opacity: 1 !important; border-radius: 12px; background-position: center !important; background-size: cover !important; }
 .hub-page .hub-cards .hub-card > :is(.content-icon, .nav-icon-svg) { display: none !important; }
+/* 일일 퀘스트 · 시즌 패스 그림(2026-12-18) — 모험 카드와 같은 그림 · 이름 띠. 카드가 홀수로 남으면(비트 카드를 끈 때) 마지막 한 장을 두 칸 폭으로 — 옆 칸이 비어 보였다 */
+.hub-page .hub-routine > button.has-art::before { content: ""; position: absolute; inset: 0; border-radius: 12px; background: var(--card-art) center / cover no-repeat; image-rendering: pixelated; }
+.hub-page .hub-routine > button.has-art > :is(.nav-icon-svg, .content-icon) { display: none !important; }
+.hub-page .hub-routine > button.has-art.tab-locked::before { filter: grayscale(.7) opacity(.8); }
+.hub-page .hub-cards .hub-card:nth-child(even):last-child { grid-column: 1 / -1; }
 .hub-page .hub-routine > button > :is(.nav-icon-svg, .content-icon) { flex: 1 1 0; align-self: center; width: 44px !important; height: 44px !important; min-height: 0; margin-top: 4px; object-fit: contain; }
 .hub-page :is(.hub-routine > button > span, .hub-cards .hub-card-body) { position: relative; display: grid !important; gap: 0 !important; padding: 4px 9px 5px !important; border-radius: 0 0 12px 12px; background: rgba(255, 248, 230, .95); }
 .hub-page :is(.hub-routine > button, .hub-card) b { font-size: 15px !important; line-height: 1.2; }

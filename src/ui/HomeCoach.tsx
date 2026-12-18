@@ -17,7 +17,7 @@ const SIDE_STEPS: Step[] = [
   { sel: ".hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나 — 누르면 바로 올려요" },
   { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
   { sel: ".titans-tabs", title: "성장 탭", text: "퀘스트 · 장비 성장 · 스킬 · 유물. 자물쇠 칸은 STAGE 가 오르면 열려요" },
-  { sel: ".titans-bottom-nav .nav-hub", title: "모험", text: "성문 방어 · 비트 수련 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
+  { sel: ".titans-bottom-nav .nav-hub", title: "모험", text: "초원 수비전 · 대장간 같은 다른 콘텐츠 — 모두 사냥터를 강하게 해 줘요" },
   { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "기사 외형 · 칭호 · 도감(몬스터 · 유물 · 펫)" },
   { sel: ".titans-bottom-nav .nav-shop", title: "상점", text: "뽑기 · 패키지 · 꾸미기" },
   { sel: ".settings-toggle", title: "설정", text: "소리 · 저장 · 이 안내 다시 보기" },
