@@ -40,6 +40,9 @@
 .td-roll span { font-size: 22px; line-height: 1; }
 .td-roll small { font-size: 10px; line-height: 1.1; }
 .td-roll[data-ready="0"] { border-color: rgba(255, 255, 255, .35); color: rgba(255, 246, 216, .6); }
+/* 구르기 칸(2026-12-18) — 두 칸 중 남은 수를 단추 오른쪽 위 작은 점으로. 0 이면 숨긴다 */
+.td-roll::after { content: attr(data-stock); position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffe08a; color: #3b2415; font-size: 11px; font-weight: 900; line-height: 18px; text-align: center; }
+.td-roll[data-stock="0"]::after { display: none; }
 .td-roll:active { transform: scale(.94); }
 
 /* 열린 시트 · 성장 서랍 위를 전장 동전 입자가 가리지 않게 한다 */

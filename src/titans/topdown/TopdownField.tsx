@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, rollLeft, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, rushing, setAllies, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -83,8 +83,10 @@ export type TopdownHandle = {
   dodging(): boolean;
   /** 피했다 — 글자 · 반짝임 */
   evade(): void;
-  /** 대장(boss) · 일반 몬스터의 공격이 닿는 거리인가 */
+  /** 대장(boss) · 일반 몬스터의 공격이 닿는 거리인가(일반은 pickStriker 로 고른 그 한 마리) */
   inReach(boss: boolean): boolean;
+  /** 덤빌 일반 몬스터를 고른다 — 닿는 거리 안에 없으면 false(웅크리지도 않는다) */
+  pickStriker(): boolean;
 };
 
 type AllyIn = { id: string; key: string; role: AllyRole; el: string };
@@ -558,11 +560,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   if (WI && rushing(S)) drawPx(g, WI, "rush-aura", Hh.x, Hh.y - 10, 66, (t * 1.8) % 1, 0, false, HX?.fxa);
   if (WI && S.ctl?.kind === "charge") drawPx(g, WI, "charge-aura", Hh.x, Hh.y - 30, 74, Math.min(0.999, (S.wall - S.ctl.t0) / 0.9), 0, false, HX?.fxa);
   // 공격 예고 — 맞는 몬스터 발밑 붉은 고리
-  const tg = target(S);
-  if (tg && P.warn === "prepare") {
-    const e = monsterEntry(idx, tg), rw = e ? (e.cw * dotsFor(e, tg.boss)) / 2 + 6 : 30;
+  //  고리 · 웅크림 · 경고 표 · 덤벼 듦은 덤빌 몬스터(pickStriker) 하나에만 — 예전엔 주인공이 겨눈 몬스터(target)라 멀리 선 몬스터가 웅크렸다(2026-12-18)
+  const tg = target(S), sk = P.boss ? null : strikerOf(S);
+  if (sk && P.warn === "prepare") {
+    const e = monsterEntry(idx, sk), rw = e ? (e.cw * dotsFor(e, sk.boss)) / 2 + 6 : 30;
     g.save(); g.strokeStyle = `rgba(255,90,90,${0.55 + 0.35 * Math.sin(t * 18)})`; g.lineWidth = 2.5; g.setLineDash([5, 4]);
-    g.beginPath(); g.ellipse(tg.x, tg.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    g.beginPath(); g.ellipse(sk.x, sk.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
   // 탭으로 고른 대상 — 발밑 붉은 겨눔 고리(잠금이 남은 동안)
   const lk = S.lockId !== null && t < S.lockUntil ? S.mons.find((m) => m.id === S.lockId && m.dead === null) : undefined;
@@ -653,7 +656,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
             else if (u < 0.32) af = 3;
           }
           // 공격 예고(웅크림) — 이 몬스터가 칠 차례면 뒤로 몸을 당기며 낮춘다. 받아치기 타이밍이 몸으로 읽히게(2026-12-15)
-          const prep = P.warn === "prepare" && m === tg;
+          const prep = P.warn === "prepare" && m === sk;
           if (prep) af = 0;
           if (prep) { const q = 0.7 + 0.3 * Math.sin(t * 22); ox -= ux * 5 * q; oy -= uy * 5 * q; sx += 0.1 * q; sy -= 0.1 * q; }
           // 덤벼 듦(주인공을 친 순간 heroHurt 가 atkT 를 찍는다) — 짧고 세게 들이받았다 돌아온다
@@ -690,7 +693,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const bw = e2.cw * D, bh = e2.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
         if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", 0.92 * (1 - fl * fl), body);
         else if (m.dead === null && tele >= 0) tint(bx, by, bw + 8, bh + 12, "255,70,40", 0.2 + 0.35 * tele + 0.1 * Math.sin(t * 26), body);
-        else if (m.dead === null && P.warn === "prepare" && m === tg) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
+        else if (m.dead === null && P.warn === "prepare" && m === sk) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
       },
     });
@@ -1042,7 +1045,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       drawPx(g, WI, p.img, p.x, p.y, p.w, e.n > 1 ? ((t - p.t0) * 8) % 1 : 0, e.cw > e.ch * 1.5 ? ang : ang + Math.PI / 2, false, A);
     }
     // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
-    if (tg && P.warn === "prepare") drawPx(g, WI, "warn-mark", tg.x + (tg.boss ? 46 : 24), tg.y - (tg.top ?? (tg.boss ? 150 : 56)) + 6, tg.boss ? 44 : 30, (t * 2.4) % 1, 0, false, A);
+    if (sk && P.warn === "prepare") drawPx(g, WI, "warn-mark", sk.x + 24, sk.y - (sk.top ?? 56) + 6, 30, (t * 2.4) % 1, 0, false, A);
   }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();
@@ -1060,7 +1063,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       zp.pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke();
     }
   }
-  if (P.warn === "attack") {
+  if (P.warn === "attack" && sk) {
     g.strokeStyle = `rgba(255,80,80,${0.5 + 0.3 * Math.sin(t * 30)})`; g.lineWidth = 3;
     g.beginPath(); g.ellipse(Hh.x, Hh.y - 20, 34, 40, 0, 0, Math.PI * 2); g.stroke();
   }
@@ -1247,6 +1250,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     dodging: () => invulnerable(simRef.current),
     evade: () => { const S = simRef.current; heroText(S, "회피!"); },
     inReach: (boss) => monsterInReach(simRef.current, boss),
+    pickStriker: () => !!pickStriker(simRef.current),
   }), []);
 
   useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); void loadHunterIndex().then((x) => { hunterRef.current = x; }); }, []);
@@ -1273,6 +1277,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     lastPulse.current = { ...props.allyPulse };
     if (fired && S.t - lastStrike.current > 0.45) { lastStrike.current = S.t; const slot = gearStrike(S, propsRef.current.gear ?? {}); if (slot) sfxGearStrike(slot); }
   }, [props.allyPulse]);
+  // 덤빔(2026-12-18) — 고른 몬스터가 아직 닿으면 그 몸이 주인공에게 들이받는다(맞는 숫자 · 할큄은 partyHit 이 낸다)
+  useEffect(() => { if (props.warn === "attack") { const S = simRef.current, m = strikerOf(S); if (m && monsterInReach(S, false)) m.atkT = S.t; } }, [props.warn]);
   useEffect(() => { if (props.partyHit) { heroHurt(simRef.current, props.partyHit.text, props.partyHit.boss); allyFlinch(simRef.current, props.partyHit.id); } }, [props.partyHit?.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
@@ -1353,7 +1359,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }
       // 구르기 단추 — 남은 대기를 둘레 그늘로(0 = 다 참)
-      if (rollRef.current) { const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2); if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; } }
+      if (rollRef.current) { const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2); if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; } const n = String(Math.floor(rollStock(S))); if (rollRef.current.dataset.stock !== n) rollRef.current.dataset.stock = n; }
       // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
       if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
       if (S.beat && S.wall > S.beat.end) S.beat = null;
