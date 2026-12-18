@@ -30,6 +30,8 @@ export const NEW_ALLY_IDS = [
 export type NewAllyId = (typeof NEW_ALLY_IDS)[number];
 
 export type Tier = "N" | "R" | "SR" | "SSR" | "UR" | "LR";
+/** 장비 파츠 합성 등급 — 동료 등급에 신화 위 네 단계를 더한다 (2026-12-18, 사용자: "캐릭터 아이템 등급을 4단계 더 · SR SSR SSSR SSSSR 느낌으로"). 동료 · 유물 · 스킬은 쓰지 않는다 */
+export type GearTier = Tier | "GSR" | "GSSR" | "GSSSR" | "GSSSSR";
 type Role = "melee" | "ranged" | "tank" | "healer";
 type Element = "fire" | "water" | "earth" | "wind";
 type Fx = "slash" | "arrow" | "bolt" | "quake" | "halo";

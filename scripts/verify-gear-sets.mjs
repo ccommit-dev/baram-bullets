@@ -113,12 +113,12 @@ const mfx = await page.evaluate(async () => {
   const owned = ["sword-helmet", "autumn-gloves"];
   const r1 = m.mergeGear("sword-helmet", owned, {}, { "sword-helmet": 2 });
   const short = m.mergeGear("sword-helmet", owned, {}, { "sword-helmet": 1 });
-  const top = m.mergeGear("sword-helmet", owned, { "sword-helmet": "UR" }, { "sword-helmet": 9 });
+  const top = m.mergeGear("sword-helmet", owned, { "sword-helmet": "GSSSSR" }, { "sword-helmet": 9 });
   const lim = m.mergeGear("autumn-gloves", owned, {}, { "autumn-gloves": 5 });
   const all = m.mergeAllGear(owned, {}, { "sword-helmet": 7 });
   return { r1, short, top, lim, all, n1: m.gearSetEffects({ helmet: "sword-helmet" }, "sword", {}, {}).tapMul, r: m.gearSetEffects({ helmet: "sword-helmet" }, "sword", {}, { "sword-helmet": "R" }).tapMul, nTxt: m.gearItemEffectText("sword-helmet", 0), rTxt: m.gearItemEffectText("sword-helmet", 0, "R") };
 });
-ok("합성 규칙: 여분 2 → 한 등급 위 · 1개면 못 함 · 신화 끝 · 한정 제외 · 모두 합성 3번(7 → 1 남음)", mfx.r1?.tiers["sword-helmet"] === "R" && mfx.r1?.copies["sword-helmet"] === 0 && mfx.short === null && mfx.top === null && mfx.lim === null && mfx.all.merged === 3 && mfx.all.tiers["sword-helmet"] === "SSR" && mfx.all.copies["sword-helmet"] === 1, JSON.stringify(mfx).slice(0, 300));
+ok("합성 규칙: 여분 2 → 한 등급 위 · 1개면 못 함 · SSSSR 끝 · 한정 제외 · 모두 합성 3번(7 → 1 남음)", mfx.r1?.tiers["sword-helmet"] === "R" && mfx.r1?.copies["sword-helmet"] === 0 && mfx.short === null && mfx.top === null && mfx.lim === null && mfx.all.merged === 3 && mfx.all.tiers["sword-helmet"] === "SSR" && mfx.all.copies["sword-helmet"] === 1, JSON.stringify(mfx).slice(0, 300));
 ok("일반 배율은 1(옛 저장 힘 그대로) · 희귀는 효과가 오른다", Math.abs(mfx.n1 - 1.025) < 1e-9 && mfx.r > mfx.n1 && mfx.nTxt !== mfx.rTxt, `${mfx.n1} → ${mfx.r} · ${mfx.nTxt} → ${mfx.rTxt}`);
 await seed({ ownedGear: ["sword-helmet", "spear-helmet"], equippedGear: { helmet: "sword-helmet" }, gearCopies: { "sword-helmet": 2, "spear-helmet": 1 } });
 await openEquip();

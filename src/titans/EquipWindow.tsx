@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { Tier } from "./allyRoster";
+import type { GearTier as Tier } from "./allyRoster";
 import { TIER_LABEL, TIER_RANK } from "./summonLevel";
 import "./equipWindow.css";
 
