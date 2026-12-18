@@ -64,7 +64,9 @@ export type TopdownHandle = {
   /** 단추를 누르는 동안의 조작 미리보기(null = 끝). aim = 화면에서 끈 방향(단위) */
   ctl(kind: CtlKind | null, aim?: { x: number; y: number } | null): void;
   /** 조준 띠 · 돌진 길에 걸린 마릿수 */
-  laneCount(dir: { x: number; y: number } | null, kind: "aim" | "dash"): number;
+  laneCount(dir: { x: number; y: number } | null, kind: "aim" | "dash" | "counter"): number;
+  /** 지금 대장 예고가 떠 있나(반격 완벽 판정) */
+  threatened(): boolean;
   /** 박자 고리 열기(id) · 닫기(null) */
   beat(id: string | null): void;
   /** 받아치기 — 몬스터의 이번 공격을 막았다 */
@@ -270,10 +272,11 @@ function drawCtl(g: CanvasRenderingContext2D, S: Sim, warn: string) {
     // 몸 둘레로 빨려 드는 빛 알갱이(모으는 중)
     if (!ch.over && Math.floor(now * 30) !== Math.floor((now - 1 / 60) * 30)) { const a = Math.random() * Math.PI * 2, r = 46 + Math.random() * 20; S.parts.push({ x: H.x + Math.cos(a) * r, y: H.y - 34 + Math.sin(a) * r * 0.6, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 1.8, t0: S.t, life: 0.3, rgb: ch.perfect ? "255,226,120" : "255,255,255", size: 3, g: 0, twinkle: true }); }
   }
-  if (c && (c.kind === "aim" || c.kind === "dash")) {
-    const dash = c.kind === "dash", d = c.aim, len = dash ? DASH_LEN : AIM_LEN, half = dash ? 30 : AIM_HALF;
+  if (c && (c.kind === "aim" || c.kind === "dash" || c.kind === "counter")) {
+    // 반격은 쏘는 줄(조준과 같은 길이) — 둘을 꿰면 완벽, 띠 색은 불화살 주황
+    const dash = c.kind === "dash", counter = c.kind === "counter", d = c.aim, len = dash ? DASH_LEN : AIM_LEN, half = dash ? 30 : AIM_HALF;
     if (d) {
-      const lane = inLaneMons(S, d, len + (dash ? 30 : 0), half), ok = lane.length >= (dash ? 2 : 3), rgb = ok ? "255,214,80" : dash ? "140,210,255" : "255,255,255";
+      const lane = inLaneMons(S, d, len + (dash ? 30 : 0), half), ok = lane.length >= (dash || counter ? 2 : 3), rgb = ok ? "255,214,80" : dash ? "140,210,255" : counter ? "255,170,110" : "255,255,255";
       g.save(); g.translate(H.x, H.y - 18); g.rotate(Math.atan2(d.y, d.x));
       const lg = g.createLinearGradient(0, 0, len, 0); lg.addColorStop(0, `rgba(${rgb},.32)`); lg.addColorStop(1, `rgba(${rgb},.06)`);
       g.fillStyle = lg; g.fillRect(8, -half, len - 8, half * 2);
@@ -1208,6 +1211,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       else S.ctl = { kind, t0: performance.now() / 1000, aim: aim ?? null };
     },
     laneCount: (dir, kind) => laneCount(simRef.current, dir, kind),
+    threatened: () => { const B = simRef.current.bossAtk; return !!B && !B.done; },
     beat: (id) => { const S = simRef.current, now = performance.now() / 1000; S.beat = id ? { id, t0: now, end: now + BEAT_GOOD[1] + 0.05 } : null; },
     block: () => { heroBlock(simRef.current); sfxCtl("block"); },
     focusMul: () => 1 + FOCUS_MAX * (rushing(simRef.current) ? 1 : simRef.current.focus),

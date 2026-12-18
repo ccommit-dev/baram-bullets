@@ -49,7 +49,7 @@ import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_
 import { TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
 import { RESONANCE, RESONANCE_DUR, WEAPON_TWIST, affinityOf, comboLabel } from "./titans/skillCombo";
-import { BEAT_GOOD, CHARGE_FULL, CTL_LABEL, SKILL_CTL, dragDir, gradeBeat, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
+import { BEAT_GOOD, CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeBeat, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
 import { useHuntView } from "./titans/topdown/view";
 import { hunterStatusSrc, monsterArtName } from "./titans/topdown/sprites";
 import { dressFrom } from "./titans/topdown/gearDress";
@@ -3860,11 +3860,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (cdsRef.current[id] > 0) return;
     const now = performance.now();
     // 손맛 판정 — 위에서 보기에서만(옆 보기엔 조준 띠 · 박자 고리가 없다). 보상은 이 한 번만 최대 +30%: 피해(때리는 기술) 또는 지속 시간(강화 기술)
-    const ctlKind = topView && ctl ? SKILL_CTL[id] : undefined;
+    const ctlKind = topView && ctl ? ctlFor(id, weaponKindRef.current) : undefined;
     let ctlRes: CtlResult = { grade: "none", mult: 1 };
     if (ctl && ctlKind === "charge") ctlRes = gradeCharge(ctl.hold);
     else if (ctl && ctlKind === "aim" && ctl.aim) ctlRes = gradeLine(topdownRef.current?.laneCount(ctl.aim, "aim") ?? 0, "aim");
     else if (ctl && ctlKind === "dash") ctlRes = gradeLine(topdownRef.current?.laneCount(ctl.aim, "dash") ?? 0, "dash");
+    else if (ctl && ctlKind === "counter") {
+      // 반격 — 대장 예고 · 몬스터 웅크림 중이면 맞을 공격을 비켜 서며 쏘니 완벽, 아니면 쏘는 줄에 걸린 마릿수
+      ctlRes = topdownRef.current?.threatened() || monsterActionRef.current === "prepare" ? { grade: "perfect", mult: 1 + CTL_MAX, text: "반격!" } : gradeLine(topdownRef.current?.laneCount(ctl.aim, "counter") ?? 0, "counter");
+    }
     else if (ctlKind === "parry") { ctlRes = gradeParry(monsterActionRef.current); if (ctlRes.grade === "perfect") parryUntilRef.current = now + 700; }
     const ctlPower = ctl && ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined;
     setSkillVisual(id);
@@ -3881,7 +3885,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const resMul = resonant ? RESONANCE : 1, comboText = comboLabel(characterRef.current.activeCharacter, weaponKindRef.current, def.element, effect.kind === "hit" || effect.kind === "execute");
     setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul * (1 - kitPassive.skillCd) }));   // × 지팡이 (2026-10-27)
     const geo = castGeometry();
-    topdownRef.current?.cast(id, def.element, ctlKind || comboText ? { aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
+    topdownRef.current?.cast(id, def.element, ctlKind || comboText ? { aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, manual: !!ctl, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
     if (ctlKind === "rhythm") {
       // 박자 창 — BEAT_GOOD 동안 같은 단추가 다시 눌린다(skillFollowUp)
       beatRef.current = { id, t0: now, used: false };
@@ -5382,7 +5386,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const cd = cds[sk.id];
             const ready = learned && equipped && cd <= 0 && sk.slot !== "passive";
             // 손맛 조작(위에서 보기만) — 모으기 · 조준 · 박자 · 돌진 · 받아치기. 탭은 예전처럼 바로 나간다
-            const ctlKind = topView ? SKILL_CTL[sk.id] : undefined;
+            const ctlKind = topView ? ctlFor(sk.id, weaponKind) : undefined;
             const beatOpen = beatFor === sk.id;
             const parryNow = ready && ctlKind === "parry" && monsterAction === "prepare";
             const resonant = sk.slot !== "passive" && affinityOf(character.activeCharacter) === sk.element;   // 캐릭터 속성과 같은 스킬(skillCombo) — 칸에 "공명" 표
@@ -5401,7 +5405,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 }}
                 onPointerMove={(e) => {
                   const p = pressRef.current;
-                  if (!p || p.pid !== e.pointerId || (ctlKind !== "aim" && ctlKind !== "dash") || beatOpen) return;
+                  if (!p || p.pid !== e.pointerId || (ctlKind !== "aim" && ctlKind !== "dash" && ctlKind !== "counter") || beatOpen) return;
                   p.aim = dragDir(e.clientX - p.x, e.clientY - p.y);
                   topdownRef.current?.ctl(ctlKind, p.aim);
                 }}

@@ -384,6 +384,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
 }
 .titans-skill .skill-ctl.ctl-parry { background: #ffb4a3; }
 .titans-skill .skill-ctl.ctl-rhythm { background: #c8f2ff; }
+.titans-skill .skill-ctl.ctl-counter { background: #ffc08a; }   /* 반격(활 · 지팡이의 돌진 자리, 2026-12-18) */
 /* 공명(skillCombo, 2026-12-18) — 캐릭터 속성과 같은 스킬. 아래 가운데 보라 표(위는 조작 표 자리) + 칸 테두리 빛 */
 .titans-skill .skill-res {
   position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); z-index: 2; pointer-events: none;
