@@ -34,6 +34,22 @@
       "currency": "KRW"
     },
     {
+      "sku": "adventurer-mid",
+      "type": "소모성",
+      "name": "중급 모험가 세트",
+      "description": "스킬과 견갑 성장을 위한 패키지",
+      "price": 12000,
+      "currency": "KRW"
+    },
+    {
+      "sku": "adventurer-advanced",
+      "type": "소모성",
+      "name": "고급 모험가 세트",
+      "description": "후반 장비와 스킬 성장을 위한 패키지",
+      "price": 29000,
+      "currency": "KRW"
+    },
+    {
       "sku": "daily-deal",
       "type": "소모성",
       "name": "오늘의 보급",

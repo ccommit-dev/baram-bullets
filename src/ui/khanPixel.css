@@ -1,0 +1,71 @@
+/*
+ * 칸 성장 창 도트 판 (2026-12-18 사용자: "ui 삐져나가거나 웹스러운거 모두 … 그래픽 기반 그리게") — mongolPixelTheme 의 남색 웹 카드(둥근 모서리 · 1px 선)를
+ * 다른 창과 같은 도트 9칸 판(dotUi.css 의 --dot-*)으로 갈아입힌다. 자리 · 크기는 그대로, 판 그림과 글자색만. 맨 뒤에 불러 이긴다.
+ */
+html.skin-ui-dot #root :is(
+  .khan-growth-panel, .khan-subtabs button, .khan-stat-row, .khan-trait-card, .khan-trait-head, .khan-preset-chip, .khan-awake-card, .khan-awake-tier,
+  .khan-up-btn, .khan-trait-reset, .khan-preset-save, .khan-mult-bar, .khan-mult-btns button, .khan-dungeon-card, .khan-sweep-btn, .khan-close
+) {
+  border-style: solid !important; border-width: 4px !important; border-radius: 0 !important;
+  border-image-slice: 3 fill !important; border-image-width: 6px !important; border-image-repeat: stretch !important; border-image-outset: 0 !important;
+  border-image-source: var(--dot-frame, var(--dot-panel)) !important; background: transparent !important; box-shadow: none !important; image-rendering: pixelated;
+}
+/* 판 종류 — 바깥은 나무, 칸은 한지, 고른 탭은 금, 올리기는 초록, 못 올리면 회색 */
+html.skin-ui-dot #root .khan-growth-panel { --dot-frame: var(--dot-wood); position: relative; padding: 12px 10px 10px !important; }
+html.skin-ui-dot #root :is(.khan-subtabs button, .khan-mult-btns button) { --dot-frame: var(--dot-blue); color: #fff8e6 !important; text-shadow: 0 1px 0 #14234d; }
+html.skin-ui-dot #root :is(.khan-subtabs button.on, .khan-mult-btns button.on) { --dot-frame: var(--dot-gold); color: #3a2208 !important; text-shadow: none; }
+html.skin-ui-dot #root :is(.khan-stat-row, .khan-trait-card, .khan-trait-head, .khan-preset-chip, .khan-awake-card, .khan-awake-tier, .khan-mult-bar, .khan-dungeon-card) { --dot-frame: var(--dot-panel); color: #3a2a17 !important; }
+html.skin-ui-dot #root :is(.khan-up-btn, .khan-sweep-btn, .khan-preset-save) { --dot-frame: var(--dot-green); color: #fff !important; text-shadow: 0 1px 0 #1f4a12; }
+html.skin-ui-dot #root :is(.khan-up-btn:disabled, .khan-sweep-btn:disabled) { --dot-frame: var(--dot-gray); color: #4a4a4a !important; text-shadow: none; opacity: 1 !important; }
+html.skin-ui-dot #root .khan-trait-reset { --dot-frame: var(--dot-gray); color: #7a1d12 !important; }
+html.skin-ui-dot #root .khan-preset-chip.active { --dot-frame: var(--dot-gold); }
+html.skin-ui-dot #root .khan-awake-tier.current { --dot-frame: var(--dot-gold); }
+html.skin-ui-dot #root .khan-awake-tier:not(.unlocked) { filter: saturate(0.4); opacity: 0.85; }
+
+/* 한지 위 글자 — 남색 판용 밝은 글자(#f8f4e8 · 회청)가 크림 위에서 안 읽혔다 */
+html.skin-ui-dot #root .khan-growth-panel :is(.khan-stat-row, .khan-trait-card, .khan-trait-head, .khan-preset-chip, .khan-awake-card, .khan-awake-tier, .khan-mult-bar, .khan-dungeon-card) :is(strong, div, span, small, b) { color: #3a2a17 !important; }
+html.skin-ui-dot #root .khan-growth-panel :is(.khan-stat-row, .khan-trait-card, .khan-awake-tier, .khan-dungeon-card, .khan-preset-chip) small { color: #6b4e2c !important; }
+html.skin-ui-dot #root .khan-growth-panel .khan-trait-card small { color: #2f6b2a !important; font-weight: 700; }
+html.skin-ui-dot #root .khan-growth-panel .khan-awake-tier strong { color: #8a5a00 !important; }
+html.skin-ui-dot #root .khan-growth-panel .khan-up-btn :is(span) { color: inherit !important; }
+html.skin-ui-dot #root .khan-trait-card :is(.khan-up-btn, .khan-up-btn *) { color: #fff !important; }
+html.skin-ui-dot #root .khan-trait-card .khan-up-btn:disabled :is(span) { color: #4a4a4a !important; }
+
+/* 갈래 색 — 왼쪽 굵은 선 대신 이름 앞 작은 깃발 */
+html.skin-ui-dot #root .khan-trait-card { border-left-width: 4px !important; }
+html.skin-ui-dot #root .khan-trait-card strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; background: var(--branch, #b08b3a); box-shadow: 0 0 0 1px #3a2a17; }
+html.skin-ui-dot #root .khan-trait-card.branch-khan { --branch: #d84a3a; }
+html.skin-ui-dot #root .khan-trait-card.branch-steppe { --branch: #e0a92c; }
+html.skin-ui-dot #root .khan-trait-card.branch-tengri { --branch: #2fa7b8; }
+
+/* 특성 · 각성 아이콘 칸 (2026-12-18 사용자: "특성에 아이콘이 너무없네 추가" · "각성도 아이콘 없네 추가") */
+.khan-trait-card { display: grid !important; grid-template-columns: 40px 1fr auto !important; align-items: center; gap: 8px; }
+.khan-trait-icon, .khan-awake-icon { width: 40px; height: 40px; display: block; image-rendering: pixelated; object-fit: contain; }
+.khan-awake-tier { display: grid !important; grid-template-columns: 36px 1fr; column-gap: 6px; align-items: center; }
+.khan-awake-tier > .khan-awake-icon { grid-row: span 3; width: 36px; height: 36px; }
+.khan-awake-tier > :not(.khan-awake-icon) { grid-column: 2; min-width: 0; }
+
+/* 닫기 — 오른쪽 위 (2026-12-18 사용자: "우측 상단 x 버튼 추가") */
+.khan-close { position: absolute; top: -6px; right: -4px; z-index: 3; width: 34px; height: 34px; padding: 0 !important; font-size: 20px; font-weight: 900; line-height: 1; color: #3a2208; cursor: pointer; }
+html.skin-ui-dot #root .khan-close { --dot-frame: var(--dot-gold); color: #3a2208 !important; }
+.khan-growth-panel > .khan-subtabs { margin-right: 34px; }
+
+/* 칸 성장 창이 열린 동안 오른쪽 아이콘 줄을 숨긴다(사용자: "해당 탭에서는 우측 칸성장 아래 내용이 안보여야") — 판 오른쪽 단추가 아이콘에 덮였다 */
+html body #root .titans-layer.growth-open.page-khan:has(> .view-top) > .titans-growth-tabs,
+html body #root .titans-layer.growth-open.page-khan:has(> .view-top) > .titans-field.view-top > .inbox-btn { display: none !important; }
+html body #root .titans-layer.growth-open.page-khan:has(> .view-top) > .hub-inline > .titans-shop { right: 6px !important; }
+
+/* 하단 메뉴로 여는 칸 성장 · 장비 · 스킬 창은 스테이지 막대 바로 아래부터(2026-12-18 사용자: "장비나 스킬 인벤토리도 스크롤하지 않고 모두다 보이게 겹치지않게")
+   — 서랍이 아이콘 줄 아래(화면 절반)에서 시작해 가방 줄이 숙련 막대 밑으로 잘렸다. 여는 동안 아이콘 줄 · 우편함은 숨긴다 */
+@media (orientation: portrait) {
+  html body #root .titans-layer.growth-open:not(.is-management-page):is(.page-sword, .page-skills, .page-khan):has(> .view-top) > .hub-inline > .titans-shop {
+    top: calc(var(--td-head-h, 40px) + env(safe-area-inset-top, 0px) + 44px) !important;
+  }
+  html body #root .titans-layer.growth-open:not(.is-management-page):is(.page-sword, .page-skills):has(> .view-top) > .titans-growth-tabs,
+  html body #root .titans-layer.growth-open:not(.is-management-page):is(.page-sword, .page-skills):has(> .view-top) > .titans-field.view-top > :is(.inbox-btn, .hud-power) { display: none !important; }
+}
+/* 장비 창 한 화면 — 위에서 보기 서랍 안에서만 칸을 66 → 56px, 가방 칸도 같이(다 합쳐 54px 넘쳤다) */
+html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-slot { width: 56px !important; height: 56px !important; padding: 0 0 8px !important; }
+html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-slot img { width: 38px !important; height: 38px !important; }
+html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-mount-row .equip-slot { width: 56px !important; }
+html body #root .titans-layer.page-sword:has(> .view-top) .equip-window .equip-bag .equip-item { max-height: 58px; }

@@ -24,7 +24,7 @@ import { notifyStoreChanged } from "./prices";
 import { track } from "../analytics/events";
 
 /** Play Console에 등록할 상품 id — productCatalog의 id와 1:1 */
-export const PLAY_PRODUCT_IDS = ["gems-80", "gems-450", "gems-1200", "adventurer-starter", "daily-deal", "weekend-pack", "char-obsidian", "char-dawn", "patron-30d", "pack-wall", "pack-rebirth", "season-pass", "remove-ads", "char-ember", "char-frost", "gate-fund", "dodge-x3"] as const;
+export const PLAY_PRODUCT_IDS = ["gems-80", "gems-450", "gems-1200", "adventurer-starter", "adventurer-mid", "adventurer-advanced", "daily-deal", "weekend-pack", "char-obsidian", "char-dawn", "patron-30d", "pack-wall", "pack-rebirth", "season-pass", "remove-ads", "char-ember", "char-frost", "gate-fund", "dodge-x3"] as const;
 export type PlayProductId = (typeof PLAY_PRODUCT_IDS)[number];
 
 /**
@@ -77,6 +77,8 @@ export function purchaseGrant(productId: string): PurchaseGrantSpec | null {
     case "daily-deal": return { gems: 4, materials: 15, gold: 300 };   // 은화 ÷10 (2026-11-18)
     case "weekend-pack": return { gems: 30, materials: 60, idleBoostHours: 24 };
     case "adventurer-starter": return { gems: 8, gold: 500, materials: 10, shoulder: "scout" };
+    case "adventurer-mid": return { gems: 25, cores: 5, shoulder: "shadow", gold: 5000 };
+    case "adventurer-advanced": return { gems: 70, cores: 15, shoulder: "dragon", materials: 30 };
     case "char-obsidian": return { character: "obsidian" };
     case "char-dawn": return { character: "dawn" };
     case "char-ember": return { character: "ember" };

@@ -3,6 +3,8 @@ gems-80,published,managed_by_android,false,ko_KR; 붉은 보석 8; 성장 선택
 gems-450,published,managed_by_android,false,ko_KR; 붉은 보석 45; 보너스 5개 포함,true,7500000000,
 gems-1200,published,managed_by_android,false,ko_KR; 붉은 보석 120; 보너스 20개 포함,true,15000000000,
 adventurer-starter,published,managed_by_android,false,ko_KR; 초급 모험가 세트; 초반 성장 시간을 줄이는 입문 패키지,true,3900000000,
+adventurer-mid,published,managed_by_android,false,ko_KR; 중급 모험가 세트; 스킬과 견갑 성장을 위한 패키지,true,12000000000,
+adventurer-advanced,published,managed_by_android,false,ko_KR; 고급 모험가 세트; 후반 장비와 스킬 성장을 위한 패키지,true,29000000000,
 daily-deal,published,managed_by_android,false,ko_KR; 오늘의 보급; 하루 1회 · 커피 한 잔 값,true,1000000000,
 weekend-pack,published,managed_by_android,false,ko_KR; 주말 보급 상자; 토·일 한정 · 주 1회,true,5000000000,
 char-obsidian,published,managed_by_android,false,ko_KR; 캐릭터: 흑요석 검사; 전용 외형 + 방치 효율 +1%p + 고유 스킬,true,5900000000,
