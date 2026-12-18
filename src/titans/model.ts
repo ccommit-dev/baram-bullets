@@ -485,6 +485,9 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
   };
 }
 
+/** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.65초, 숙련을 다 올리면 0.29초).
+ *  한 방 피해는 같은 비율로 줄어 초당 피해는 그대로다(TitansGame swingShare). 무기 기술 · 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 초보다 잦지 않다 */
+export const AUTO_SWING_SCALE = 0.6, AUTO_SWING_MIN = 0.2;
 export function playerIdleDps(swordLevel: number): number {
   return Math.max(1, tapDamage(swordLevel) * 0.45);
 }

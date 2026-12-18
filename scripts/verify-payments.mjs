@@ -271,7 +271,7 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
     acknowledgePurchase: async (o) => { calls.push(`ack:${o.purchaseToken}`); },
   };
   const r = await store.buyWithStore(H, "gems-80");
-  ok("플레이: 자동 승인·자동 소비를 끄고 산다", calls[0] === "buy:gems-80:ack=false:consumable=false", calls[0]);
+  ok("플레이: 자동 승인·자동 소비를 끄고 산다 · 상품 ID 는 플레이 형식(밑줄)", calls[0] === "buy:gems_80:ack=false:consumable=false", calls[0]);
   ok("플레이: 소모성은 지급이 저장된 뒤에 소비한다", r.status === "granted" && calls[1] === "consume:tok1:saved=true" && !calls.some((c) => c.startsWith("ack:")), calls.join(" → "));
   calls.length = 0;
   globalThis.__play.purchaseProduct = async (o) => { calls.push("buy"); return { transactionId: "tok7", orderId: "GPA.7", productIdentifier: o.productIdentifier, purchaseToken: "tok7", purchaseState: "1", isAcknowledged: false }; };
@@ -288,22 +288,23 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
 {
   fresh(); env.setPaymentEnvironment("android");
   const consumed = [];
-  let owned = [{ transactionId: "tok2", orderId: "GPA.2", productIdentifier: "gems-450", purchaseToken: "tok2", purchaseState: "1" }, { transactionId: "tok3", orderId: "GPA.3", productIdentifier: "gems-80", purchaseToken: "tok3", purchaseState: "2" }];
+  let owned = [{ transactionId: "tok2", orderId: "GPA.2", productIdentifier: "gems_450", purchaseToken: "tok2", purchaseState: "1" }, { transactionId: "tok3", orderId: "GPA.3", productIdentifier: "gems_80", purchaseToken: "tok3", purchaseState: "2" }];
   globalThis.__play = {
     getPurchases: async () => ({ purchases: owned }),
-    getProducts: async () => ({ products: [{ identifier: "gems-450", priceString: "₩7,500" }] }),
+    getProducts: async (o) => ({ products: o.productIdentifiers.includes("gems_450") ? [{ identifier: "gems_450", priceString: "₩7,500" }] : [] }),
     consumePurchase: async (o) => { consumed.push(o.purchaseToken); },
     acknowledgePurchase: async () => undefined,
   };
   const r1 = await reconcile.reconcileStore(H);
   const gems1 = (await P()).redGems;
   ok("플레이 복구: 결제 완료된 구매를 한 번 지급하고 소비한다", r1.granted === 1 && gems1 > 0 && consumed.join() === "tok2", `${JSON.stringify(r1)} · 소비 ${consumed}`);
+  ok("플레이 가격: 밑줄 ID(gems_450)로 묻고 받은 가격은 카탈로그 ID(gems-450)에 붙인다", prices.priceLabel({ id: "gems-450", displayPrice: "₩0" }) === "₩7,500", prices.priceLabel({ id: "gems-450", displayPrice: "₩0" }));
   ok("플레이 복구: 대기 중 결제(purchaseState 2)는 지급하지 않는다", !(await has("purchase:gems-80:play:tok3")));
   const r2 = await reconcile.reconcileStore(H);
   ok("플레이 복구: 소비가 실패해 같은 구매가 또 와도 두 번 지급하지 않는다", r2.granted === 0 && (await P()).redGems === gems1, JSON.stringify(r2));
   // 회수
   await prog.updateCharacterProgress(H, (c) => ({ ...c, adFree: true, ownedCharacters: [...c.ownedCharacters, "obsidian"], claimedRewards: [...c.claimedRewards, "purchase:remove-ads:play:tok9", "purchase:char-obsidian:qa-123"] }));
-  owned = [{ transactionId: "tok9", orderId: "GPA.9", productIdentifier: "remove-ads", purchaseToken: "tok9", purchaseState: "1", isAcknowledged: true }];
+  owned = [{ transactionId: "tok9", orderId: "GPA.9", productIdentifier: "remove_ads", purchaseToken: "tok9", purchaseState: "1", isAcknowledged: true }];
   await reconcile.reconcileStore(H);
   ok("플레이 회수: 소유 목록에 있으면 그대로", (await P()).adFree === true);
   globalThis.__play.getPurchases = async () => { throw new Error("network"); };
