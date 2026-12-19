@@ -151,6 +151,7 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
       <CloseX onClose={onClose} />
       <p className="brand">매일 출석</p><h2 className="exit-title">30일 출석 보상</h2>
       <p className="attendance-progress">{Math.min(day, ATTENDANCE_DAYS)} / {ATTENDANCE_DAYS}일 / 7, 14, 21, 28일 큰 보상 / 30일째 용린 견갑</p>
+      <p className="attendance-progress">신규 첫날 보석 100개는 별도 환영 선물입니다. 이후 일반 출석 보상은 각 날짜의 안내를 확인하세요.</p>
       {/* 30칸을 한 판에 깔면 스크롤이 생겼다 — 15일씩 두 쪽, 오늘이 있는 쪽을 먼저 (2026-10-08 사용자: "스크롤 없이, 페이지를 추가하더라도 가독성") */}
       <div className="attendance-pages" role="tablist">
         {[0, 1].map((p) => <button key={p} type="button" role="tab" aria-selected={page === p} className={page === p ? "on" : ""} onClick={() => setPage(p)}>DAY {p * 15 + 1}~{p * 15 + 15}</button>)}

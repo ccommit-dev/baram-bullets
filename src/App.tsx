@@ -2081,7 +2081,7 @@ function App() {
                     disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                     onClick={() => { setSettingsOpen(false); setAttendanceByMenu(true); setAttendanceOpen(true); }}
                   >
-                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "30일"}</b>
+                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "30일"}</b>
                   </button>
                 )}
                 <button
@@ -2090,7 +2090,7 @@ function App() {
                   disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                   onClick={() => { setSettingsOpen(false); setEventOpen(true); }}
                 >
-                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "NEW"}</b>
+                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
                   <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
@@ -2362,7 +2362,7 @@ function App() {
                               <button key={ch.name} type="button" role="tab" aria-selected={c === shownChapter}
                                 className={`chapter-tab ${c === shownChapter ? "on" : ""} ${open ? "" : "locked"}`}
                                 onClick={() => setExpChapter(c)}>
-                                <b>{c + 1}장</b><small>{open ? `★${chStars}` : "잠김"}</small>
+                                <b>{c + 1}장</b><small>{open ? `★${chStars}` : `${c}장 대장 클리어`}</small>
                               </button>
                             );
                           })}

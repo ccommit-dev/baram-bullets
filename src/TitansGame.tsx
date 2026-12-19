@@ -4611,6 +4611,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; }
     onOpenEvents?.(t);
   };
+  useEffect(() => {
+    const openEventShop = () => { setTab("event-shop"); setNavPopup(null); };
+    const openJournalTarget = (event: Event) => {
+      const route = (event as CustomEvent<string>).detail;
+      if (route === "forge" || route === "tower") openContent(route);
+      else if (route === "heroes" || route === "pet" || route === "hub" || route === "character" || route === "sword") setTab(route);
+    };
+    window.addEventListener("dodgebullets:open-event-shop", openEventShop);
+    window.addEventListener("dodgebullets:journal-target", openJournalTarget);
+    return () => { window.removeEventListener("dodgebullets:open-event-shop", openEventShop); window.removeEventListener("dodgebullets:journal-target", openJournalTarget); };
+  }, []);
   const nextGoals = useMemo(() => {
     // 2026-10-28 스테이지 해금 없음 — 아직 없는 동료 중 골드로 가장 싸게 부를 수 있는 동료(뽑기로도 만난다)
     const nextAlly = HEROES.filter((h) => h.unlockStage < 9999 && save.heroes[h.id] <= 0 && SHOP_ALLY_GEM_COST[h.id] === undefined)
@@ -6087,7 +6098,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
                     </button>
                   ))}
-                  <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("season") ? " has-art" : ""}`} style={routineArt("season")} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick)}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
+                  <button type="button" className={`season-nav${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("season") ? " has-art" : ""}`} style={routineArt("season")} onClick={() => openEvents("season")}><img className="nav-icon-svg" src={assetUrl(skinHasFile("ui/idle/hub-season.png") ? "ui/idle/hub-season.png" : "ui/idle/star.png")} alt="" aria-hidden="true" /><span><b>시즌 패스 {seasonIndex(nowTick) + 1}</b><small>티어 {seasonTier(character.seasonPass.xp)} · {seasonDaysLeft(nowTick)}일 남음</small></span></button>
                 </div>
               </>
             )}
