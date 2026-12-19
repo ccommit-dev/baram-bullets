@@ -17,12 +17,25 @@
 .titans-field .hud-best-upgrade b { font-size: 15px; letter-spacing: .02em; }
 .titans-field .hud-best-upgrade small { font-size: 10.5px; font-weight: 700; opacity: .92; white-space: nowrap; }
 .titans-field .hud-best-upgrade:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 #1f4d1a; }
-.titans-field .hud-best-upgrade:disabled { filter: grayscale(.8) brightness(.85); cursor: default; }
-/* ▲강화 단추 3줄 (2026-12-09 자체평가) — 이름 Lv · 실제 값 전 → 후 · 값. 보조 글자 12px 아래로 내리지 않는다 */
-.titans-field .hud-best-upgrade { gap: 0; min-width: 132px; max-width: 184px; padding: 5px 10px 6px; background: linear-gradient(180deg, #3f8a31, #2b6420); background-color: #2f6b24; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
-.titans-field .hud-best-upgrade b { font-size: 14px; letter-spacing: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.titans-field .hud-best-upgrade small { font-size: 13px; line-height: 1.25; opacity: 1; }
+.titans-field .hud-best-upgrade:disabled,
+.titans-field .hud-best-upgrade.is-locked { filter: none; background: linear-gradient(180deg, #4b5563, #333b48); border-color: #64748b; color: #e2e8f0; box-shadow: 0 2px 0 #1e293b; cursor: default; animation: none; }
+/* ▲강화 단추 3줄 (2026-12-09 자체평가) — 이름 Lv · 실제 값 전 → 후 · 값. 살 수 있으면 밝게 깜빡임 */
+.titans-field .hud-best-upgrade { gap: 0; min-width: 118px; max-width: 148px; padding: 5px 8px 6px; background: linear-gradient(180deg, #49a838, #2f7a22); background-color: #2f7a22; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+.titans-field .hud-best-upgrade.is-affordable {
+  border-color: #ffe270;
+  background: linear-gradient(180deg, #56c242, #328824);
+  box-shadow: 0 3px 0 #1f4d1a, 0 0 14px rgba(255, 226, 112, .75);
+  animation: bu-affordable-pulse 1.15s ease-in-out infinite;
+}
+@keyframes bu-affordable-pulse {
+  0%, 100% { filter: brightness(1); box-shadow: 0 3px 0 #1f4d1a, 0 0 8px rgba(255, 226, 112, .55); }
+  50% { filter: brightness(1.18); box-shadow: 0 3px 0 #1f4d1a, 0 0 18px rgba(255, 232, 128, .95); }
+}
+@media (prefers-reduced-motion: reduce) { .titans-field .hud-best-upgrade.is-affordable { animation: none; } }
+.titans-field .hud-best-upgrade b { font-size: 13px; letter-spacing: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.titans-field .hud-best-upgrade small { font-size: 11.5px; line-height: 1.2; opacity: 1; }
 .titans-field .hud-best-upgrade small.bu-stat { color: #fffbe0; font-weight: 800; }
+.titans-field .hud-best-upgrade.is-locked small.bu-cost { color: #fde68a; font-weight: 800; }
 /* 골드 +N / −N 뜨는 숫자 · 테스트 재화 딱지 */
 .titans-wallet .titans-gold { position: relative; }
 /* 금화 칸 바로 아래에 떠올랐다 사라진다(body 로 띄움 — 지갑 줄은 overflow hidden) */
@@ -39,9 +52,27 @@
 body:has(.boss-pick, .reward-pop) .coach-bubble { display: none !important; }
 body:has(.reward-pop) .titans-layer .battle-alert.goal { visibility: hidden; }
 .coach-bubble { font-size: 14px; }
-/* 탭을 가리키는 안내(소환 · 훈련)는 아래 탭 줄을 덮었다(12-09 자체평가 그림 3) — 하늘 빈자리로 올리고 꼬리를 뗀다. 누르면 그 탭으로 간다 */
+/* 탭을 가리키는 안내(소환 · 훈련) — 탑뷰 사냥터에서는 강화 단추 바로 위에 띄워 화살표가 아래 단추를 향한다 */
 .coach-bubble:not(.coach-field) { bottom: auto; top: max(190px, 22%); }
 .coach-bubble:not(.coach-field)::after { display: none; }
+.titans-layer .coach-bubble.coach-above-upgrade {
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  white-space: nowrap;
+  max-width: min(240px, calc(100% - 16px));
+  animation: coach-above-in .28s ease-out both;
+}
+.titans-layer .coach-bubble.coach-above-upgrade::after {
+  display: block !important;
+  left: auto !important;
+  right: var(--coach-arrow-right, 44px);
+  bottom: -7px;
+  transform: rotate(45deg);
+}
+.coach-bubble .coach-arrow-icon { display: inline-block; color: #fde047; font-size: 12px; line-height: 1; animation: coach-arrow-bob .85s ease-in-out infinite; }
+@keyframes coach-above-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes coach-arrow-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 /* 옆 보기는 하늘 아래 끝에 마을 주민이 서 있어 두 줄 말풍선이 머리를 덮었다(2026-12-17 자체평가) — 한 줄로 펴고, 키 큰 폰은 다음 동료 줄 바로 아래로 올린다 */
 .titans-layer:not(:has(> .view-top)) .coach-bubble:not(.coach-field) { width: max-content; max-width: calc(100% - 24px); }
 @media (min-height: 700px) { .titans-layer:not(:has(> .view-top)) .coach-bubble:not(.coach-field) { top: max(176px, 19%); } }

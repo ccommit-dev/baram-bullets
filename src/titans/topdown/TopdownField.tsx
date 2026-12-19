@@ -260,7 +260,8 @@ function makeFloor(wd: number, hd: number, ground: string, accent: string): HTML
 /** 펫 = 그 몬스터의 아기 — 사냥터 몬스터 크기의 이만큼 */
 const PET_K = 0.6;
 function dotsFor(e: TdEntry, boss: boolean): number {
-  if (boss) return Math.max(2, Math.min(5, Math.round(110 / e.ch)));
+  // 보스는 졸개보다 확연히 크게(~50% 이상, 135~155px 안팎), 졸개는 54~68px 안팎으로 유지
+  if (boss) return Math.max(1.35, Math.min(3.5, 138 / e.ch));
   return e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)));
 }
 
@@ -361,6 +362,12 @@ function tintCanvas(w: number, h: number): HTMLCanvasElement {
 
 function pixShadow(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.fillStyle = "rgba(14,8,24,.42)";
+  if (s > 1.8) {
+    g.beginPath();
+    g.ellipse(Math.round(x), Math.round(y), Math.round(21 * Math.min(s, 2.8)), Math.round(7 * Math.min(s, 2.4)), 0, 0, Math.PI * 2);
+    g.fill();
+    return;
+  }
   for (const [dy, w] of [[-4, 8], [-1, 14], [2, 8]] as const) g.fillRect(Math.round(x - w * 1.5 * s), Math.round(y + dy * s), Math.round(w * 3 * s), Math.max(2, Math.round(3 * s)));
 }
 
@@ -641,7 +648,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   for (const m of S.mons) {
     const e = monsterEntry(idx, m); if (!e || !inView(m.x, m.y)) continue;
     const im = tdImage(e.file); const D = dotsFor(e, m.boss);
-    m.rad = (e.cw * D) * 0.36; m.top = e.ch * D;
+    m.w = e.cw * D; m.rad = m.w * 0.36; m.top = e.ch * D;
     ents.push({
       // 앞뒤 순서는 눈에 보이는 발끝으로(2026-12-18, 사용자: "몬스터 z방향이 계속 반대") — drawCell 이 발을 m.y 보다 2D 아래에 그린다
       y: m.y + 2 * D,
@@ -1169,8 +1176,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
     const ta = n.tag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
     const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
-    // 이름표가 붙은 대상(앵커 = target, 위 공격 예고와 같은 몸)의 숫자는 이름표(대장은 약점 배지까지) 위로 — 머리 위 같은 자리에 포개져 읽히지 않았다
-    const lift = tg && n.mon === tg.id ? (tg.boss ? 42 : 20) / zoom : 0;
+    // 보스 머리 위 큰 이름표 · 체력 막대와 겹치지 않도록 숫자를 그 위로 띄운다(일반 몬스터는 이름표 없음)
+    const lift = tg && n.mon === tg.id ? (tg.boss ? 62 : 10) / zoom : 0;
     // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
     const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
@@ -1337,12 +1344,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   useEffect(() => { if (import.meta.env.DEV) (window as unknown as { __topdown?: Sim }).__topdown = simRef.current; }, []);
   useEffect(() => { simRef.current.lowFx = props.lowFx; }, [props.lowFx]);
   useEffect(() => { simRef.current.weapon = props.weaponKind ?? "sword"; }, [props.weaponKind]);
-  // 새 만남 — 무리 마릿수: 앞 몬스터 + 무리 종류마다 2마리 더(대장은 혼자)
+  // 새 만남 — 동시에 보이는 일반 몬스터는 최대 5마리, 하나 잡을 때마다 1마리씩 채운다(보스는 진입 즉시 단독 등장)
   useEffect(() => {
-    if (!props.combat || props.encounterKey === lastEnc.current) return;
+    if ((!props.combat && !props.boss) || props.encounterKey === lastEnc.current) return;
     lastEnc.current = props.encounterKey;
     const keys = propsRef.current.monsterKeys;
-    const n = props.boss ? 1 : Math.min(props.lowFx ? 7 : 12, 4 + keys.length * 2);
+    const n = props.boss ? 1 : 5;
     spawnEncounter(simRef.current, keys, n, props.boss);
   }, [props.combat, props.encounterKey, props.boss, props.lowFx]);
   const allyKey = props.allies.map((a) => `${a.id}:${a.key}:${a.role}:${a.el}`).join(",");
@@ -1471,8 +1478,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
         if (tg && e) {
           const D = dotsFor(e, tg.boss), w = e.cw * D, h = e.ch * D;
-          // 대장 같은 큰 몸은 맵 위쪽에 서면 이름표가 위 HUD(스테이지 줄 · 체력 막대) 뒤로 숨었다 — 놀이 칸 위 끝 아래로 붙든다
-          const ty = Math.max(Math.round(S.view.y0 * zoom) + 18, Math.round((tg.y - cy - h + D * 2) * zoom)), tx = Math.round((tg.x - cx) * zoom);
+          // 대장 이름표 · 체력 막대가 위 HUD 나 오른쪽 아이콘 줄 뒤에 가리지 않도록 캔버스 안 안전 영역으로 붙든다
+          const rawTx = Math.round((tg.x - cx) * zoom);
+          const tx = tg.boss ? Math.max(92, Math.min(sizeRef.current.w - 144, rawTx)) : rawTx;
+          const ty = Math.max(Math.round(S.view.y0 * zoom) + (tg.boss ? 34 : 18), Math.round((tg.y - cy - h + D * 2) * zoom));
           targetAnchor.current.style.cssText = `transform:translate3d(${Math.round(tx - (w * zoom) / 2)}px,${ty}px,0);width:${w * zoom}px;height:${h * zoom}px;opacity:1`;
           // 주인공 명패와 대상 이름표가 겹치면(붙어 싸울 때) 명패를 접는다 — 이름표 둘이 포개져 읽히지 않았다(2026-12-15 리포트 5번)
           near = Math.abs(tx - hx) < 84 && Math.abs(ty - hy) < 30;
