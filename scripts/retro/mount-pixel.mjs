@@ -197,11 +197,12 @@ async function ownMount(id) {
   const left = Math.round((C304 - (ux1 - ux0 + 1) * sc) / 2 - ux0 * sc), top = Math.round(0.945 * C304) - Math.round((uy1 + 1) * sc);
   // 안장 = 다리 위 몸통 띠(다리 윗줄 위 8줄)의 가운데 열, 그 열의 맨 위 점
   const still = F.idle[0]; let bx0 = W, bx1 = -1; for (let y = Math.max(0, P.legTop - 8); y < P.legTop; y += 1) for (let x = 0; x < W; x += 1) if (op(still, x, y)) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); }
-  const seatX = Math.round((bx0 + bx1) / 2), topAt = (f) => { for (let y = 0; y < H; y += 1) if (op(f, seatX, y)) return y; return H; }, seatY = topAt(still);
+  // pose.json seat = [x, y] · idle = [dy × 4] — 날개 · 갈기가 안장 위로 솟은 탈것(2026-12-21 나노바나나 3 칸)은 맨 위 점이 안장이 아니라 직접 적는다
+  const seatX = P.seat ? P.seat[0] : Math.round((bx0 + bx1) / 2), topAt = (f) => { for (let y = 0; y < H; y += 1) if (op(f, seatX, y)) return y; return H; }, seatY = P.seat ? P.seat[1] : topAt(still);
   const PT = 6, PS = 4, h = H - PT, legTop = P.legTop - PT, cx = P.cx - PS, sxu = seatX - PS, syu = seatY - PT, t = Math.max(0, (legTop - syu) / legTop);
   const r4 = (v) => +((v * sc) / C304).toFixed(4);
   const move = (p) => [r4(p.dx + p.lean * t + (sxu - cx) * (p.sx - 1)), r4((syu - h) * (p.sy - 1) + p.dy), 0];
-  const ride = { idle: F.idle.map((f) => [0, r4(topAt(f) - seatY), 0]), walk: P.poses.walk.map(move), attack: P.poses.atk.map(move), guard: P.poses.guard.map(move) };
+  const ride = { idle: P.idle ? P.idle.map((dy) => [0, r4(dy), 0]) : F.idle.map((f) => [0, r4(topAt(f) - seatY), 0]), walk: P.poses.walk.map(move), attack: P.poses.atk.map(move), guard: P.poses.guard.map(move) };
   const sheet = Buffer.alloc(C304 * 6 * C304 * 4 * 4), SW = C304 * 6;
   for (const [row, [k]] of ROWS.entries()) for (const [col, f] of F[k].entries()) {
     const d = await scale(f);

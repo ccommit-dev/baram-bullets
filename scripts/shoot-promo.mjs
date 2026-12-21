@@ -2,6 +2,8 @@
 //   npm run build:web && node scripts/shoot-promo.mjs [outDir=art-gen/out/promo] [장면 접두,…]
 //   공개 빌드(dist)를 vite preview 5195 로 띄워 찍는다. BASE=https://ccommit-dev.github.io/baram-bullets/game/ 면 공개 사이트를 바로 찍는다.
 // 장면: 사냥터 · 성채 사냥터 · 초원 수비전 · 장비 · 스킬 · 캐릭터 · 유물 · 게르 캠프 · 상점 뽑기 · 장비 창 주인공(10-hero, 조립 장식용).
+// App Store 스크린샷(2026-12-21): STORE_SHOT=ios 면 6.9인치 iPhone 규격 1320×2868(CSS 440×956 × 3배율)로 찍는다 — store/screenshots-ios
+//   npm run build:web && DEF_WAIT=45000 STORE_SHOT=ios node scripts/shoot-promo.mjs store/screenshots-ios 01,02,03,04,05,06,08,09
 // scripts/store-screenshots.mjs 에서 갈라 나왔다 — 메뉴가 바뀌어(모험 → 캠프 · 출정 깃발) 장면 경로가 다르다. 조립은 scripts/make-promo-art.mjs
 import { mkdirSync } from "node:fs";
 import { launchBrowser } from "./launch-browser.mjs";
@@ -14,7 +16,7 @@ const server = process.env.BASE ? null : await preview({ preview: { port: 5195, 
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
-await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
+await page.setViewport(process.env.STORE_SHOT === "ios" ? { width: 440, height: 956, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
 
 /** 중반 진행 상태 — 4지역 · 26층, 모든 콘텐츠가 열린 계정 */
 const seed = async (stage = 26) => {

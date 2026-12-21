@@ -115,12 +115,12 @@ import { makeSupportAlly } from "./game/supportAlly";
 import { sfxAreaUnlock, sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
 import { AreaUnlockBanner } from "./AreaUnlockBanner";
 import { IdleQaPanel } from "./dev/IdleQaPanel";
-import { bindAndroidBackButton, exitAppNative, isNativePlatform, requestReviewOnce } from "./game/native";
+import { bindAndroidBackButton, exitAppNative, isNativePlatform, nativePlatformName, requestReviewOnce } from "./game/native";
 import { detectPaymentEnvironment, setPaymentEnvironment } from "./payments/environment";
 import { reconcileStore } from "./payments/reconcile";
 import { prepareSave } from "./save/runner";
 import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, starsForClear } from "./game/barrierLife";
-import { TUNING, syncBarrierLives } from "./game/arrows";
+import { ENTRY_HUD_BAND, TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
 import { SaveBackupModal } from "./SaveBackupModal";
 import { PlayCloudChoice } from "./ui/PlayCloudPanel";
@@ -476,6 +476,16 @@ function App() {
   const [exitOpen, setExitOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsMore, setSettingsMore] = useState(false);
+  // 설정 메뉴는 Esc · 메뉴 밖 누르기로 닫힌다(2026-12-21 라이브 재테스트 7번: "바깥 클릭 · Esc 로 안 닫혀 새로고침") — 뒤판(.settings-backdrop)이
+  //   다른 층 아래로 깔려도 문서에서 한 번 더 본다
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSettingsOpen(false); };
+    const onDown = (e: PointerEvent) => { const t = e.target as Element | null; if (!t?.closest?.(".settings-menu, .settings-toggle, .settings-backdrop")) setSettingsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("pointerdown", onDown, true); };
+  }, [settingsOpen]);
   const [creditsOpen, setCreditsOpen] = useState(false);   // 외부 그림 크레딧(2026-11-23, ui/credits)
   // 테스트 모드 — 빌드 라벨을 3초 안에 7번 탭하면 토글 (안드로이드 개발자 옵션식 숨은 제스처)
   // 출시 빌드(QA_BUILD false)에서는 제스처도 플래그도 없다 — 테스터 기기에 남은 qa-mode=1 도 무시
@@ -486,7 +496,7 @@ function App() {
   const tapBuildLabel = () => {
     // 한 번 탭하면 빌드 정보를 보여 준다 — 예전엔 아무 반응이 없어 고장 난 메뉴로 보였다 (2026-10-02)
     const env = paymentEnvironment();
-    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : "웹"}`);
+    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : env === "ios" ? "iOS" : "웹"}`);
     window.setTimeout(() => setSettingsToast(""), 2200);
     if (!QA_BUILD) return;
     const now = Date.now();
@@ -566,7 +576,7 @@ function App() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [settingsToast, setSettingsToast] = useState("");
   /** 사냥터를 다시 열 때 첫 탭 — 마이페이지 바로가기는 "hub"(모험 허브) */
-  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub">("sword");
+  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">("sword");
   // 인앱 브라우저 가로 안내 (2026-10-14) — 카카오톡 등에서 가로로 돌리면 도구줄이 화면을 먹는다. 한 번 닫으면 그 기기에선 다시 안 뜬다
   const [inAppLandscape, setInAppLandscape] = useState(false);
   useEffect(() => {
@@ -818,9 +828,9 @@ function App() {
         if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) whenScreenFree(() => { if (!cancelled) setAttendanceOpen(true); }, 2500);
       });
 
-      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
+      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · iOS · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
       // 재설치 영구 상품 복원 · 환불 회수 (payments/reconcile). 부팅을 기다리게 하지 않는다
-      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform());
+      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform(), nativePlatformName());
       setPaymentEnvironment(payEnv);
       void primeRewardedAds(payEnv);
       const applyReconcile = async (r: { granted: number; revoked: number; cores: number }) => {
@@ -1065,6 +1075,14 @@ function App() {
           }
           if (ts - skillHudTsRef.current > 100) {
             skillHudTsRef.current = ts;
+            // 위 HUD 의 아래 끝을 월드에 알린다 — 그 위(HUD 뒤)에서 내려오는 몬스터는 아직 조준하지 않는다(skillShots.targetable, 2026-12-21)
+            {
+              const cv = canvasRef.current?.getBoundingClientRect();
+              let bottom = 0;
+              if (cv) for (const e of document.querySelectorAll(".hud, .hud *")) { const r = e.getBoundingClientRect(); if (r.height > 0 && r.top - cv.top < world.height * 0.3) bottom = Math.max(bottom, r.bottom - cv.top); }
+              // 캔버스에 그리는 화살비 게이지(오른쪽 위, safeTop+76~102 · draw.ts)도 HUD 띠다 — 적 등장 줄과 같은 ENTRY_HUD_BAND
+              world.hudBottom = Math.round(Math.max(bottom, world.safeTop + ENTRY_HUD_BAND));
+            }
             // 기본 사격은 무기의 것 — 스킬이 없어도 독이 비지 않게 맨 앞에 (2026-09-29)
             const basic = world.rangedWeapon !== "none"
               ? [{ id: "basic" as const, lv: 0, ready: 1 - Math.max(0, world.basicTimer) / Math.max(0.01, basicCooldown(world)) }]
@@ -1089,7 +1107,8 @@ function App() {
             setRunHud({ level: world.runLevel, pct: Math.min(100, Math.round((world.runXp / runXpToNext(world.runLevel)) * 100)), tempo: world.tempo });
           }
           {
-            const t = { kills: world.enemyKills, coins: extractCoinValue(world, progressRef.current.talents) };
+            // 처치 수 — 활 · 스킬 무기로 쓰러뜨린 몬스터(skillKills)도 센다. 예전엔 검격 · 대시 · 반사 · 대장(enemyKills)만 세어 활로 다 잡아도 0 이었다(2026-12-21)
+            const t = { kills: world.enemyKills + world.skillKills, coins: extractCoinValue(world, progressRef.current.talents) };
             if (t.kills !== runTallyRef.current.kills || t.coins !== runTallyRef.current.coins) { runTallyRef.current = t; setRunTally(t); }
           }
           const stage = getStage(world.stageIndex);
@@ -2278,7 +2297,8 @@ function App() {
             // 마이페이지에서 성문 방어·비트·대장간을 바로 켜던 버그 (2026-10-14, 사용자: "마이 페이지 쪽에서는 모험 플레이할 수 있는 버그") —
             // 잠금(온보딩 단계)도 거치지 않고 출격했다. 이제 사냥터 말고는 모험 허브로 보내 잠금·안내를 거친다
             setProfileCodex(null);
-            setTitansStartTab(content === "titans" ? "sword" : "hub");
+            // 대장간 목표는 대장간 허브로 바로(2026-12-21) — 허브는 잠금 없이 열리고 작업장만 STAGE 14 전엔 미리 보기
+            setTitansStartTab(content === "titans" ? "sword" : content === "forge" ? "smithy" : "hub");
             setMode("titans");
           }}
           onBack={() => { setProfileCodex(null); setTitansStartTab("sword"); setMode("titans"); }}
@@ -2827,8 +2847,15 @@ function App() {
               );
             })()}
             {!extracted && worldRef.current && (
-              <p className="controls-hint">
-                철광석 ×{worldRef.current.enemyKills} · 속성 결정 ×{worldRef.current.perfectDodges} · 정제 강철 ×{worldRef.current.chests * 4} · 수비전 인장 ×{worldRef.current.expeditionSeals} · 보급 ×{worldRef.current.supplies}
+              // 받은 것만 적는다 — 0 개 줄("속성 결정 ×0")은 뺀다(2026-12-21 라이브 재테스트 6번) · 줄이 길면 접혀 내려간다(result-loot)
+              <p className="controls-hint result-loot">
+                {[
+                  ["철광석", worldRef.current.enemyKills],
+                  ["속성 결정", worldRef.current.perfectDodges],
+                  ["정제 강철", worldRef.current.chests * 4],
+                  ["수비전 인장", worldRef.current.expeditionSeals],
+                  ["보급", worldRef.current.supplies],
+                ].filter(([, n]) => (n as number) > 0).map(([name, n]) => `${name} ×${n}`).join(" · ")}
                 {worldRef.current.player.hp === worldRef.current.player.maxHp ? " · 노히트 설계도 판정" : ""}
               </p>
             )}

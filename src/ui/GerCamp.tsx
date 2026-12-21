@@ -1,7 +1,7 @@
 /**
  * 게르 캠프 로비 (2026-12-18, 사용자 설계 메모 "게르 캠프 로비") — 메뉴 단추를 여기저기 흩뿌리는 대신 캠프 한 화면이 허브다.
  * 모험 탭(hub) 자리를 대신한다. 그림 한 장(나노바나나 3 원본 → scripts/retro/camp-lobby.mjs → public/ui/camp/) 위 다섯 곳을 누른다.
- *   게르 = 휴식 · 방치 정산 · 대장장이 = 장비 강화 · 대장간 · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
+ *   게르 = 휴식 · 방치 정산 · 대장장이 = 대장간 허브(ui/Smithy) · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
  *   깃발 = 출정 준비(스킬 · 펫 · 변신) → 정복 지도 → 던전 고르기 → 준비 확인 → 출정
  * 펫 교체 · 변신은 아직 없는 기능이라 잠긴 빈 칸으로만 둔다(사용자 결정 2026-12-18).
  * 화면 상태(어느 단계 · 어느 곳)는 여기만 갖고, 실제로 여는 일은 TitansGame 이 넘긴 함수가 한다.
@@ -45,7 +45,8 @@ export function GerCamp(props: {
   power: string;
   skills: CampSkill[];
   /** 게르 — 오늘 방치 정산을 받았나(routine claim) · 오프라인 상한 시간 */
-  rest: { done: boolean; capHours: number };
+  /** lockStage: 균열(이벤트)이 아직 잠겼으면 열리는 사냥터 층 — 단추에 적어 눌러도 아무 일 없어 보이지 않게(2026-12-21 라이브 재테스트 1번) */
+  rest: { done: boolean; capHours: number; lockStage?: number };
   /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
@@ -62,7 +63,7 @@ export function GerCamp(props: {
   const [pick, setPick] = useState<Pick>(null);
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
-  const forge = card("forge"), expedition = card("expedition"), dodge = card("dodge");
+  const expedition = card("expedition"), dodge = card("dodge");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
@@ -139,15 +140,14 @@ export function GerCamp(props: {
       <>
         <b>게르 · 휴식</b>
         <p>떠나 있는 동안에도 사냥이 이어져요(최대 {props.rest.capHours}시간). {props.rest.done ? "오늘 정산은 받았어요 · 균열에서 2시간치를 바로 더 받을 수 있어요." : "쌓인 방치 보상을 균열에서 바로 정산해요."}</p>
-        <button type="button" onClick={props.onRest}>{props.rest.done ? "균열에서 더 정산하기 ›" : "방치 보상 정산하기 ›"}</button>
+        <button type="button" className={props.rest.lockStage ? "is-locked" : undefined} onClick={props.onRest}>{props.rest.lockStage ? `균열 · STAGE ${props.rest.lockStage}에 열려요` : props.rest.done ? "균열에서 더 정산하기 ›" : "방치 보상 정산하기 ›"}</button>
       </>
     );
     if (spot === "smith") return (
       <>
         <b>대장장이</b>
         <p>풀무 불이 딱 좋소. 칼을 이리 주시오.</p>
-        <button type="button" onClick={props.onGear}>장비 강화 ›</button>
-        {forge && <button type="button" className={forge.locked ? "tab-locked" : ""} onClick={() => (forge.locked ? locked(forge) : props.onGo(forge))}>{forge.label} · {forge.locked && forge.unlock ? forge.unlock.label : forge.remaining} ›</button>}
+        <button type="button" onClick={props.onGear}>대장간 ›</button>
       </>
     );
     if (spot === "merchant") return (

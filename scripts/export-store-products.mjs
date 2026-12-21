@@ -2,6 +2,7 @@
  * 스토어 등록 데이터 내보내기 (2026-10-12) — 카탈로그(src/economy/productCatalog.ts)와 PLAY_PRODUCT_IDS 에서
  *   store/play-in-app-products.csv   플레이 콘솔 › 수익 창출 › 인앱 상품 › "가져오기" 형식 (관리형 상품 일괄 등록)
  *   store/toss-in-app-products.json  앱인토스 콘솔 › 인앱결제 › 상품 등록에 그대로 옮겨 적을 값 (토스는 가져오기가 없다)
+ *   store/app-store-in-app-products.json  App Store Connect 인앱 구입 (2026-12-21) — scripts/asc-iap.mjs 가 이 파일대로 등록한다
  * 콘솔 등록은 계정이 필요해 사람 몫이지만, 값을 손으로 옮기다 틀리는 일은 이 파일로 막는다.
  *   node scripts/export-store-products.mjs          파일을 쓴다
  *   node scripts/export-store-products.mjs --check  카탈로그와 다르면 1 로 끝난다 (verify-payments 가 부른다)
@@ -39,7 +40,43 @@ const toss = JSON.stringify({
   products: rows.filter((r) => r.id !== "remove-ads").map((r) => ({ sku: r.id, type: r.permanent ? "영구(일회성)" : "소모성", name: r.name, description: r.description, price: r.won, currency: "KRW" })),
 }, null, 2) + "\n";
 
-const files = { "store/play-in-app-products.csv": csv, "store/toss-in-app-products.json": toss };
+// App Store (2026-12-21). 표시 이름 30자 · 설명 45자 제한이 있어 카탈로그 설명 대신 짧은 글을 따로 둔다(ko · en-US).
+// 올리는 상품 = 게임 상점에 실제로 보이는 것: 카탈로그 visible 이 true 인 상품. 광고 제거는 뺀다 — iOS 앱엔 광고가 없어 상점이 숨긴다(adsConfigured)
+// 앱 안에서 찾을 수 없는 상품을 심사에 내면 반려되고, 토스도 같은 이유로 뺐다
+const ASC_COPY = {
+  "gems-80": ["붉은 보석 8", "성장과 외형 구매에 쓰는 붉은 보석 8개", "Red Gems 8", "8 red gems for upgrades and looks"],
+  "gems-450": ["붉은 보석 45", "붉은 보석 45개 (보너스 5개 포함)", "Red Gems 45", "45 red gems, 5 bonus gems included"],
+  "gems-1200": ["붉은 보석 120", "붉은 보석 120개 (보너스 40개 포함)", "Red Gems 120", "120 red gems, 40 bonus gems included"],
+  "adventurer-starter": ["초급 모험가 세트", "초반 성장 시간을 줄이는 입문 패키지", "Starter Adventurer Set", "A starter pack to speed up early growth"],
+  "adventurer-mid": ["중급 모험가 세트", "스킬과 견갑 성장을 위한 패키지", "Adventurer Set II", "A pack for skill and shoulder gear growth"],
+  "adventurer-advanced": ["고급 모험가 세트", "후반 장비와 스킬 성장을 위한 패키지", "Adventurer Set III", "A pack for late-game gear and skills"],
+  "daily-deal": ["오늘의 보급", "하루 한 번 살 수 있는 보급품", "Daily Supply", "A supply pack you can buy once a day"],
+  "weekend-pack": ["주말 보급 상자", "토요일과 일요일에 주 1회 살 수 있는 상자", "Weekend Supply Box", "Once a week on Saturday or Sunday"],
+  "char-obsidian": ["캐릭터: 흑요석 검사", "전용 외형, 방치 효율 +1%p, 고유 스킬", "Hero: Obsidian Swordsman", "Unique look, +1%p idle gain, unique skill"],
+  "char-dawn": ["캐릭터: 새벽의 무희", "전용 외형, 방치 시간 +30분, 고유 스킬", "Hero: Dawn Dancer", "Unique look, +30 min idle time, unique skill"],
+  "char-ember": ["코스튬: 붉은 잔영", "전용 외형, 치명 확률 +1%p, 고유 스킬", "Costume: Ember Shade", "Unique look, +1%p crit chance, unique skill"],
+  "char-frost": ["코스튬: 서리 무희", "전용 외형, 대장 시간 +1초, 고유 스킬", "Costume: Frost Dancer", "Unique look, +1s boss timer, unique skill"],
+  "patron-30d": ["초원 후원 계약 30일", "30일 동안 매일 보석, 방치 시간 +2시간", "Steppe Patron 30 Days", "Daily gems and +2h idle time for 30 days"],
+  "dodge-x3": ["초원 수비전 ×3 배속", "초원 수비전 전투를 3배 속도로", "Steppe Defense x3 Speed", "Play Steppe Defense battles at 3x speed"],
+  "gate-fund": ["수비전 기금", "초원 수비전 단계를 깰 때마다 보석 지급", "Defense Fund", "Gems each time you clear a defense stage"],
+};
+const ascRows = rows.filter((r) => catalog.STORE_PRODUCTS.find((x) => x.id === r.id).visible === true && r.id !== "remove-ads");
+const ascMissing = ascRows.filter((r) => !ASC_COPY[r.id]).map((r) => r.id);
+if (ascMissing.length) throw new Error(`App Store 글(ASC_COPY)이 없는 상품: ${ascMissing.join(", ")}`);
+for (const [id, [koN, koD, enN, enD]] of Object.entries(ASC_COPY)) {
+  if (!ascRows.some((r) => r.id === id)) throw new Error(`ASC_COPY 에 올리지 않는 상품이 있다: ${id}`);
+  for (const n of [koN, enN]) if ([...n].length < 2 || [...n].length > 30) throw new Error(`${id}: 표시 이름은 2~30자 (${n})`);
+  for (const d of [koD, enD]) if ([...d].length > 45) throw new Error(`${id}: 설명은 45자 이하 (${d})`);
+}
+const appStore = JSON.stringify({
+  note: "App Store Connect 인앱 구입. productId 는 플레이와 같은 밑줄 ID(앱이 같은 ID 로 묻는다). type 은 앱의 영구/소모 구분(PERMANENT_PRODUCT_IDS)을 따른다. 가격은 대한민국 기준이고 다른 나라는 App Store 가 맞춘다. 등록: scripts/asc-iap.mjs",
+  products: ascRows.map((r) => {
+    const [koN, koD, enN, enD] = ASC_COPY[r.id];
+    return { productId: r.id.replace(/-/g, "_"), referenceName: `${r.name} (${r.id})`.slice(0, 64), type: r.permanent ? "NON_CONSUMABLE" : "CONSUMABLE", priceKRW: r.won, localizations: { ko: { name: koN, description: koD }, "en-US": { name: enN, description: enD } } };
+  }),
+}, null, 2) + "\n";
+
+const files = { "store/play-in-app-products.csv": csv, "store/toss-in-app-products.json": toss, "store/app-store-in-app-products.json": appStore };
 if (process.argv.includes("--check")) {
   const stale = Object.entries(files).filter(([f, body]) => !existsSync(f) || readFileSync(f, "utf8").replace(/\r\n/g, "\n") !== body);
   if (stale.length) { console.log("STALE " + stale.map(([f]) => f).join(", ") + " — node scripts/export-store-products.mjs"); process.exit(1); }

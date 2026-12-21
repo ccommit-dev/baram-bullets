@@ -110,6 +110,11 @@ html body #root .td-roll[data-quiet]::after { display: none !important; }
 /* ── 5-2. 전투 띠 넓히기 — 다음 목표 배너를 둘째 줄 가운데로(대장전은 그 줄에 원정대 체력 · 대장 시간이 있어 예전 자리),
  *        스킬이 셋 이하면 구르기를 하단 독 줄(강화 카드 왼쪽)로 내린다 ── */
 @media (orientation: portrait) {
-  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.boss) > .battle-alert-stack { top: 34px !important; right: 69px !important; width: min(210px, calc(100% - 160px)) !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.boss) > .battle-alert-stack { top: var(--hud-slot-field, 34px) !important; right: 69px !important; width: min(210px, calc(100% - 160px)) !important; }
   html body #root .titans-field.view-top:not(:has(.titans-skill:nth-of-type(4))) .td-roll.td-roll { right: 132px; bottom: 8px; }
 }
+
+/* ── 2026-12-21 라이브 재테스트 1번 — 잠긴 균열 단추는 잠긴 모양 · 안내 토스트는 관리 시트(.hub-sheet z 58) 위에.
+ *    가로 화면(데스크톱)에서 토스트가 z 40 이라 캠프 시트 뒤에 깔려, 잠금 안내가 떠도 "눌러도 무반응" 으로 보였다 ── */
+.camp-panel button.is-locked { filter: grayscale(.85); opacity: .78; }
+.titans-toast { z-index: 65; }

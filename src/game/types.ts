@@ -354,6 +354,11 @@ export type GameWorld = {
   countered: number;
   supplies: number;
   enemyKills: number;
+  /**
+   * 화면 위 HUD(웨이브 줄 · 화살비 게이지)의 아래 끝(캔버스 px) — 내려오는 몬스터는 이 줄 밑으로 나와야 조준 · 명중된다(2026-12-21 라이브 재테스트:
+   * 낮은 화면에서 적이 HUD 뒤에서 나와 거기서 맞아 죽고 주인공이 화면 밖으로 쐈다). 0 이면 제한 없음(밸런스 시뮬 · 테스트 월드)
+   */
+  hudBottom: number;
   perfectDodges: number;
   chests: number;
   expeditionSeals: number;

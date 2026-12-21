@@ -1,4 +1,4 @@
-import { HEROES, HERO_SPEED_MUL, formatGold, heroDps, tapDamage, type TitanHeroId } from "../titans/model";
+import { HEROES, HERO_SPEED_MUL, bigUnit, formatGold, heroDps, tapDamage, type TitanHeroId } from "../titans/model";
 import { combatPower, type CharacterProgress } from "../progression/model";
 import { effectiveStars, starMultiplier } from "../titans/allies";
 import { permanentEffects } from "../progression/crystalTree";
@@ -98,6 +98,6 @@ export function formatPower(raw: number): string {
   if (p < 10_000) return Math.round(p).toLocaleString();
   // formatGold stops at T, producing unbounded labels for late-game saves.
   if (!Number.isFinite(p)) return 'MAX';
-  if (p >= 1e15) return p.toExponential(2).replace('e+', 'e');
+  if (p >= 999.995e12) return bigUnit(p);
   return formatGold(Math.round(p));
 }

@@ -213,7 +213,10 @@ export function spawnFx(world: GameWorld, element: Element, x: number, y: number
 }
 
 /** 요격 대상 — 살아 있고 경고 중이 아니며 아직 반사되지 않은 화살 */
+/** 이번 프레임의 HUD 아래 끝(updateSkillShots 가 world.hudBottom 으로 채운다) — 그 위에서 내려오는 중인 몬스터는 아직 화면에 없는 것으로 본다 */
+let aimTop = 0;
 function targetable(a: Arrow): boolean {
+  if (aimTop > 0 && !a.boss && a.vy > 0 && a.y < aimTop + 6) return false;
   return a.active && a.warningMs <= 0 && !a.reflected && !a.bossEntering;
 }
 
@@ -429,6 +432,7 @@ export function bowHand(world: GameWorld): { x: number; y: number } {
 
 /** 매 프레임 — 쿨타임을 돌리고 다 찬 것을 쏜다 */
 export function updateSkillShots(world: GameWorld, dtSec: number): void {
+  aimTop = world.hudBottom;
   if (world.primedMs > 0) world.primedMs = Math.max(0, world.primedMs - dtSec * 1000);
   if (world.shotFlashMs > 0) world.shotFlashMs = Math.max(0, world.shotFlashMs - dtSec * 1000);
   const lv = world.skillLevels;
