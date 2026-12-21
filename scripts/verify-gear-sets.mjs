@@ -40,6 +40,8 @@ const afterBuy = async (gems) => { const t0 = Date.now(); for (let i = 0; i < 40
 const openShop = async () => { await clickText(".titans-bottom-nav button", "상점"); await sleep(500); await clickText(".hub-sheet-switch button", "꾸미기"); await sleep(300); await clickText(".shop-sub-tabs button", "장비"); await sleep(300); await clickText(".gear-filter button", "전체"); await sleep(200); for (let i = 0; i < 60 && !(await page.evaluate(() => { const b = document.querySelector(".gear-set-buy"); return !!b && !b.disabled; })); i += 1) await sleep(200); };
 const openEquip = async () => { await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비 성장"))?.click()); await sleep(500); await page.evaluate(() => document.querySelector(".equip-window")?.scrollIntoView({ block: "start" })); await sleep(300); };
 const center = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+// 끼고 벗기도 저장 대기열을 거친다 — 사냥이 도는 헤드리스(초당 7프레임 남짓)에서는 1~4초 걸려 0.35초 뒤에 보면 아직 옛 값이었다(2026-12-21). 바뀔 때까지 기다린다
+const settle = async (pred) => { for (let i = 0; i < 120; i += 1) { if (pred((await saved()).equippedGear ?? {})) { await sleep(300); return; } await sleep(50); } };
 const dragTo = async (fromSel, toSel) => { const a = await center(fromSel), to = await center(toSel); await page.touchscreen.touchStart(a.x, a.y); await sleep(40); for (let i = 1; i <= 8; i += 1) { await page.touchscreen.touchMove(a.x + ((to.x - a.x) * i) / 8, a.y + ((to.y - a.y) * i) / 8); await sleep(25); } await page.touchscreen.touchEnd(); await sleep(350); };
 
 // ── 효과 계산 ──
@@ -81,6 +83,7 @@ await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="h
 const bag1 = await page.evaluate(() => ({ items: [...document.querySelectorAll(".equip-item")].map((e) => e.dataset.item), shop: !!document.querySelector(".equip-shop-link"), info: document.querySelector(".equip-info b")?.textContent }));
 ok("투구 칸을 누르면 투구만 보이고 상점 칸이 있다", bag1.items.join() === "sword-helmet,spear-helmet" && bag1.shop && /무사 세트 0\/5/.test(bag1.info ?? ""), JSON.stringify(bag1));
 await dragTo('.equip-item[data-item="sword-helmet"]', '.equip-slot[data-equip-slot="helmet"]');
+await settle((g) => g.helmet === "sword-helmet");
 p = await saved();
 const slotA = await page.evaluate(() => ({ src: document.querySelector('.equip-slot[data-equip-slot="helmet"] img')?.src?.slice(-24), active: document.querySelector('.equip-slot[data-equip-slot="helmet"]').classList.contains("set-active"), info: document.querySelector(".equip-info b")?.textContent, e: [...document.querySelectorAll(".equip-item.on")].map((x) => x.dataset.item).join() }));
 ok("끌어다 끼면 칸 그림이 바뀌고 ✓ · 세트 1/5", p.equippedGear.helmet === "sword-helmet" && /set-sword-helmet/.test(slotA.src ?? "") && slotA.active && /1\/5 · 탭 피해 \+2\.5%/.test(slotA.info ?? "") && slotA.e === "sword-helmet", JSON.stringify(slotA));
@@ -88,13 +91,14 @@ if (OUT) await page.screenshot({ path: `${OUT}/gear-equip.png` });
 await dragTo('.equip-item[data-item="spear-helmet"]', '.equip-slot[data-equip-slot="boots"]');
 ok("다른 부위 칸에는 안 낀다", (await saved()).equippedGear.helmet === "sword-helmet" && !(await saved()).equippedGear.boots);
 await dragTo('.equip-item[data-item="spear-helmet"]', '.equip-slot[data-equip-slot="helmet"]');
+await settle((g) => g.helmet === "spear-helmet");
 ok("같은 칸에 놓으면 갈아 낀다", (await saved()).equippedGear.helmet === "spear-helmet");
 const ac = await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').classList.contains("set-active"));
 ok("다른 무기 세트면 ✓ 없음(검을 든 채 창 투구)", ac === false);
 const it = await center('.equip-item[data-item="spear-helmet"]');
-await page.touchscreen.tap(it.x, it.y); await sleep(350);
+await page.touchscreen.tap(it.x, it.y); await sleep(350); await settle((g) => !g.helmet);
 ok("낀 것을 다시 누르면 벗는다", !(await saved()).equippedGear.helmet, JSON.stringify((await saved()).equippedGear));
-await page.touchscreen.tap(it.x, it.y); await sleep(350);
+await page.touchscreen.tap(it.x, it.y); await sleep(350); await settle((g) => g.helmet === "spear-helmet");
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1800);
 ok("다시 들어와도 남는다", (await saved()).equippedGear.helmet === "spear-helmet");
 
@@ -125,12 +129,12 @@ await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(250);
 const mb = await page.evaluate(() => ({ copies: document.querySelector('.equip-item[data-item="sword-helmet"] .equip-copies')?.textContent, dot: document.querySelector(".equip-forge-link")?.classList.contains("has-ready"), tier: document.querySelector('.equip-item[data-item="sword-helmet"]')?.dataset.tier }));
 ok("가방: 여분 ×2 표시 · 대장간 단추에 점 · 아직 일반", mb.copies === "×2" && mb.dot && mb.tier === "N", JSON.stringify(mb));
-// 합성은 대장간 합성 탭(2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일")
+// 합성은 대장간 허브 합성 탭(2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일" · QA "대장간 단일 허브" — ui/Smithy)
 await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
-for (let i = 0; i < 60 && !(await page.$(".forge-tab-merge")); i += 1) await sleep(100);
-await page.evaluate(() => document.querySelector(".forge-tab-merge")?.click()); await sleep(300);
-const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), r.querySelector(".equip-merge-go")?.disabled, r.querySelector(".result small")?.textContent]), toggle: !!document.querySelector(".equip-merge-toggle") }));
-ok("대장간 합성 탭: 검 투구 줄은 준비(→ 희귀) · 창 투구 줄은 모자라 꺼짐 · 장비창 합성 단추는 없다", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, false, "희귀"], ["spear-helmet", false, true, "희귀"]]) && !mv.toggle, JSON.stringify(mv));
+for (let i = 0; i < 60 && !(await page.$(".smithy-tab-merge")); i += 1) await sleep(100);
+await page.evaluate(() => document.querySelector(".smithy-tab-merge")?.click()); await sleep(300);
+const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), !!r.querySelector(".equip-merge-go"), !!r.querySelector(".equip-merge-shop"), r.querySelector(".equip-merge-text em")?.textContent, r.querySelector(".result small")?.textContent]), toggle: !!document.querySelector(".equip-merge-toggle") }));
+ok("대장간 합성 탭: 검 투구 줄은 준비(3/3 → 희귀) · 창 투구 줄은 2/3 이라 상점 단추 · 장비창 합성 단추는 없다", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, true, false, "보유 3/3", "희귀"], ["spear-helmet", false, false, true, "보유 2/3", "희귀"]]) && !mv.toggle, JSON.stringify(mv));
 if (OUT) await page.screenshot({ path: `${OUT}/gear-merge.png` });
 await page.evaluate(() => document.querySelector('.equip-merge-row[data-merge="sword-helmet"] .equip-merge-go')?.click());
 for (let i = 0; i < 30 && ((await saved()).gearTiers ?? {})["sword-helmet"] !== "R"; i += 1) await sleep(60);

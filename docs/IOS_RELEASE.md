@@ -17,6 +17,9 @@
 - 아이콘과 스플래시: 말 탄 초원전사(`assets/icon.png`)로 바꿨다. 스플래시는 진남색 바탕(`#0b1220`) 가운데에 아이콘을 둔다.
 - CI: `.github/workflows/ios.yml`. 푸시마다 macOS 러너(`macos-26`, Xcode 26)에서 서명 없이 컴파일을 검사한다. 수동 실행에서 `testflight`를 켜면 서명해서 TestFlight에 올린다.
 - 개인정보처리방침(`docs/privacy.html`)에 Apple App Store와 iOS 앱을 넣었다.
+- 스토어 등록 글: `store/app-store-listing.md`(이름, 부제, 설명, 키워드, 연령 등급 답, 개인정보 라벨, 심사 메모). 스크린샷은 `store/screenshots-ios/`(6.9인치 1320×2868).
+- 앱 내 구입 등록: `scripts/asc-iap.mjs`가 `store/app-store-in-app-products.json`대로 15개를 만든다(현지화 ko와 en-US, 가격, 판매 국가, 심사 스크린샷). Actions에서 `register_iap`를 켜고 돌린다. 가짜 서버로 두 번 돌려 15개 생성, 두 번째는 0건 추가를 확인했다.
+- 다른 플랫폼 이름: iOS 화면에 Google Play, 안드로이드가 나오면 반려 사유(지침 2.3.10)라 환불 안내와 결제 불가 문구에서 뺐다.
 
 ## 사용자가 할 일
 
@@ -28,16 +31,18 @@
 4. App Store Connect에서 앱을 만든다. 번들 ID는 `com.ccommit.barambullets`다.
 5. 사용자 및 액세스 › 통합에서 **관리자** 역할 API 키를 만든다. 인증서와 프로필을 CI가 알아서 만들려면 관리자 역할이어야 한다.
 6. GitHub 저장소 Secrets에 네 개를 넣는다: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`(`.p8` 파일을 base64 한 값), `APPLE_TEAM_ID`.
-7. Actions › iOS Build › Run workflow에서 `testflight`를 켜고 돌린다. 처리가 끝나면 TestFlight에서 Sandbox 테스터로 결제를 확인한다.
+7. Actions › iOS Build › Run workflow에서 `register_iap`를 켜고 돌려 앱 내 구입 15개를 만든다.
+8. 같은 화면에서 `testflight`를 켜고 돌린다. 처리가 끝나면 TestFlight에서 Sandbox 테스터로 결제를 확인하고, 상점 화면을 찍어 `store/screenshots-ios/iap-review.png`로 넣은 뒤 `register_iap`를 한 번 더 돌린다(심사 스크린샷).
+9. `store/app-store-listing.md`대로 앱 정보, 연령 등급, 개인정보 라벨을 채우고 첫 앱 내 구입을 골라 앱과 같이 심사에 낸다.
 
 ## App Store 인앱 상품
 
 상품 ID는 플레이와 같다(밑줄). 앱이 같은 ID로 가격을 묻는다.
-플레이에 등록한 16개를 그대로 만들고, 플레이에서 뺀 `pack_wall`, `pack_rebirth`, `season_pass`는 만들지 않는다.
+플레이에 등록한 16개 가운데 광고 제거(`remove_ads`)를 뺀 15개다. iOS 앱엔 광고가 없어 게임 상점이 광고 제거를 숨기고(`adsConfigured`), 앱에서 찾을 수 없는 상품을 심사에 내면 반려된다. 토스도 같은 이유로 뺐다. 플레이에도 없는 `pack_wall`, `pack_rebirth`, `season_pass`는 게임에서 꺼져 있다.
+목록은 `node scripts/export-store-products.mjs`가 카탈로그에서 만들고, `verify-payments`가 어긋나면 실패한다.
 
 | 유형 | 상품 ID | 가격(원) |
 |---|---|---|
-| 비소모성 | remove_ads | 4,900 |
 | 비소모성 | char_obsidian | 5,900 |
 | 비소모성 | char_dawn | 5,900 |
 | 비소모성 | char_ember | 5,900 |
@@ -56,7 +61,7 @@
 
 비소모성과 소모성 구분은 `src/payments/store.ts`의 `PERMANENT_PRODUCT_IDS`와 같다.
 이 구분이 틀리면 재설치 복원이 어긋난다.
-App Store 가격은 정해진 가격표에서만 고를 수 있으니 가장 가까운 값을 고른다.
+App Store 가격은 정해진 가격점에서만 고를 수 있다. 등록 스크립트는 같은 원화 가격점을 고르고, 없으면 가장 가까운 값을 고른 뒤 경고를 남긴다.
 상품마다 심사용 스크린샷 한 장이 필요하다.
 첫 상품들은 앱 버전 심사와 함께 제출한다.
 

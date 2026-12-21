@@ -31,7 +31,11 @@ html body #root .titans-field .hud-best-upgrade .bu-finger { position: absolute;
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] .settings-label { font-size: 12px !important; }
 }
 
-/* ── 3. 잠긴 칸도 이름 그대로(2026-12-21 사용자: "ui 다 보이게") — 옛 판은 이름 자리를 열리는 STAGE 로 바꿔 무엇인지 안 보였다. 자물쇠만 붙이고, 누르면 열리는 층을 알린다(ladderLockHint) ── */
+/* ── 3. 잠긴 칸은 이름 아래에 열리는 STAGE (2026-12-21 QA: "STAGE 16"만 보여 무엇이 열리는지 몰랐다 → 이름 + 조건 두 줄) ── */
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock] { line-height: 1.05; }
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::after { content: attr(data-lock); display: block; font-size: 10px; letter-spacing: -0.06em; color: #ffe08a; }
+html body #root .titans-bottom-nav button.tab-locked > span[data-lock] { line-height: 1.05; }
+html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::after { content: attr(data-lock); display: block; font-size: 11px; color: #ffe08a; }
 /* 잠긴 칸 오른쪽 위 자물쇠(ui/buttons/lock.png, 나노바나나 3) */
 html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::before,
 html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::before { content: ""; position: absolute; top: 2px; right: 3px; width: 14px; height: 16px; background: url("/ui/buttons/lock.png") center / contain no-repeat; image-rendering: auto; }
@@ -45,3 +49,7 @@ html body #root .titans-layer .titans-bottom-nav button.tab-locked :is(.rail-ico
 html body #root .titans-layer .battle-alert-stack > .battle-alert.goal { height: auto !important; align-items: center !important; }
 html body #root .titans-layer .battle-alert-stack > .battle-alert.goal b { white-space: normal !important; text-overflow: clip !important; overflow: hidden !important; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: keep-all; line-height: 1.15 !important; min-width: 0; }
 html body #root .titans-layer .battle-alert-stack > .battle-alert.goal small { white-space: nowrap !important; flex: none; }
+/* ── 상점 이름 · 설명 잘림 (2026-12-21 QA, 360px): 세트 이름 칩은 줄바꿈, 접힌 상품 설명은 두 줄, 이벤트 상품 설명은 세 줄 ── */
+html body #root .titans-layer .gear-list-row strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+html body #root .hub-sheet .pkg-row:not(.is-open) > div > p { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; }
+html body #root :is(.hub-sheet, .titans-layer) .event-offer-card p { -webkit-line-clamp: 3 !important; }

@@ -28,7 +28,7 @@ const TOP_STEPS: Step[] = [
   { sel: ".titans-field .hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나예요. 누르면 바로 올려요" },
   { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
   { sel: ".td-roll", title: "구르기", text: "누르거나 화면을 휙 튕기면 굴러서 붉은 예고 자리를 피해요" },
-  { sel: ".titans-bottom-nav .nav-sword", title: "장비", text: "무기와 방어구를 끼우고 강화해요. 공격력이 바로 올라요" },
+  { sel: ".titans-bottom-nav .nav-sword", title: "장비", text: "무기와 방어구를 끼우고 바꿔요. 강화와 합성은 대장간에서 해요" },
   { sel: ".titans-bottom-nav .nav-skills", title: "스킬", text: "스킬을 끼워요. 캐릭터 무기에 따라 같은 스킬도 다르게 터져요" },
   { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "캐릭터마다 무기, 패시브, 고유 스킬이 달라요" },
   { sel: ".titans-bottom-nav .nav-relic", title: "유물", text: "모은 유물을 올려 사냥터 능력치를 영구히 올려요" },

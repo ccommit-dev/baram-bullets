@@ -326,7 +326,7 @@ export function EventCenter({
       if ((result.status === "granted" || result.status === "duplicate") && result.progress) onUpdated(result.progress);
       return;
     }
-    setRiftMessage("여기서는 결제할 수 없습니다. 토스 앱이나 안드로이드 앱에서 구매해 주세요");
+    setRiftMessage(paidStoreNote());
   };
 
   const claimJournal = async (entryId: string) => {
