@@ -1,7 +1,7 @@
 /**
  * 게르 캠프 로비 (2026-12-18, 사용자 설계 메모 "게르 캠프 로비") — 메뉴 단추를 여기저기 흩뿌리는 대신 캠프 한 화면이 허브다.
  * 모험 탭(hub) 자리를 대신한다. 그림 한 장(나노바나나 3 원본 → scripts/retro/camp-lobby.mjs → public/ui/camp/) 위 다섯 곳을 누른다.
- *   게르 = 휴식 · 방치 정산 · 대장장이 = 장비 강화 · 대장간 · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
+ *   게르 = 휴식 · 방치 정산 · 대장장이 = 대장간 허브(ui/Smithy) · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
  *   깃발 = 출정 준비(스킬 · 펫 · 변신) → 정복 지도 → 던전 고르기 → 준비 확인 → 출정
  * 펫 교체 · 변신은 아직 없는 기능이라 잠긴 빈 칸으로만 둔다(사용자 결정 2026-12-18).
  * 화면 상태(어느 단계 · 어느 곳)는 여기만 갖고, 실제로 여는 일은 TitansGame 이 넘긴 함수가 한다.
@@ -63,7 +63,7 @@ export function GerCamp(props: {
   const [pick, setPick] = useState<Pick>(null);
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
-  const forge = card("forge"), expedition = card("expedition"), dodge = card("dodge");
+  const expedition = card("expedition"), dodge = card("dodge");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
@@ -147,8 +147,7 @@ export function GerCamp(props: {
       <>
         <b>대장장이</b>
         <p>풀무 불이 딱 좋소. 칼을 이리 주시오.</p>
-        <button type="button" onClick={props.onGear}>장비 강화 ›</button>
-        {forge && <button type="button" className={forge.locked ? "tab-locked" : ""} onClick={() => (forge.locked ? locked(forge) : props.onGo(forge))}>{forge.label} · {forge.locked && forge.unlock ? forge.unlock.label : forge.remaining} ›</button>}
+        <button type="button" onClick={props.onGear}>대장간 ›</button>
       </>
     );
     if (spot === "merchant") return (
