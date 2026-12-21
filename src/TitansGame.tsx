@@ -318,7 +318,8 @@ const CASH_TAB_IDS: readonly string[] = ["gems-80", "gems-450", "gems-1200", "re
 const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
 const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategory, string])[]>> = {
   draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),   // 상자는 뺐다(2026-12-18 사용자: "뽑기>상자 제거")   // 동료 뽑기는 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다   // 캐릭터 뽑기(2026-12-09) — 동료 소환과 따로   // 동료 뽑기 · 비버 상자도 여기 하나로 (2026-11-03, 사용자: "뽑기는 상점탭에만 일원화")
-  style: [["gear", "장비"], ["character", "캐릭터"], ["pet", "펫"], ["mount", "탈것"], ["title", "칭호"], ["weapon", "외형"]],
+  // 탈것은 꾸미기에서 뺐다(2026-12-21 사용자: "꾸미기 탈것은 삭제") — 사냥 골드를 올리는 장비라 장비창 탈것 칸의 ＋상점에서만 연다
+  style: [["gear", "장비"], ["character", "캐릭터"], ["pet", "펫"], ["title", "칭호"], ["weapon", "외형"]],
 };
 const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" ? "draw" : "style");
 /**
@@ -6596,7 +6597,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {tab === "premium" && (
           <>
-            {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && (
+            {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && premiumCategory !== "mount" && (
               <FilterChips className="shop-sub-tabs" label="상점 종류" value={premiumCategory} items={SHOP_SUBTABS[shopGroupOf(premiumCategory)]!} onChange={setPremiumCategory} />
             )}
             {premiumCategory === "ally" && (
@@ -6911,6 +6912,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
               </section>
             )}
+            {premiumCategory === "mount" && <p className="premium-subhead style-subhead"><b>탈것</b><small>장비창 탈것 칸에서 엽니다</small></p>}
             {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드가 늘어납니다. 한 마리만 탈 수 있고 강화석으로 강화합니다.</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];
@@ -6939,8 +6941,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 </article>
               );
             })}
-            {premiumCategory === "weapon" && <p className="premium-subhead style-subhead"><b>무기 외형</b><small>검, 창, 활, 지팡이 모두 모습만 바뀝니다</small></p>}
-            {premiumCategory === "weapon" && Object.entries(WEAPON_SKINS).map(([skinId, def]) => {
+            {/* 무기 외형은 팔지 않는다(2026-12-21 사용자: "꾸미기 외형에 무기 삭제") — 이미 산 것만 남겨 해제 · 장착할 수 있게 */}
+            {premiumCategory === "weapon" && character.ownedWeaponSkins.length > 0 && <p className="premium-subhead style-subhead"><b>가진 무기 외형</b><small>더는 팔지 않습니다</small></p>}
+            {premiumCategory === "weapon" && Object.entries(WEAPON_SKINS).filter(([skinId]) => character.ownedWeaponSkins.includes(skinId)).map(([skinId, def]) => {
               const owned = character.ownedWeaponSkins.includes(skinId);
               const equipped = character.equippedWeaponSkin === skinId;
               return (

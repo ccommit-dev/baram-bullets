@@ -23,9 +23,10 @@ await reload(); await sleep(1200); await settle(); await sleep(400);
 const prog = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`)), H);
 const clickText = (sel, text) => page.evaluate(({ sel, text }) => { const el = [...document.querySelectorAll(sel)].find((b) => b.textContent.trim().includes(text)); el?.click(); return !!el; }, { sel, text });
 ok("처음엔 전장에 탈것이 없다", !(await page.$(".hero-mount")));
-const openShop = async () => { await clickText(".titans-bottom-nav button", "상점"); await sleep(300); await clickText(".hub-sheet-switch button", "꾸미기"); await sleep(300); await clickText(".shop-sub-tabs button", "탈것"); await sleep(500); };
+// 탈것은 꾸미기에서 뺐다(2026-12-21) — 장비창 탈것 칸의 ＋상점으로 연다
+const openShop = async () => { await clickText(".titans-bottom-nav button", "장비"); await sleep(500); await page.evaluate(() => document.querySelector("[data-equip-slot=mount]")?.click()); await sleep(300); await page.evaluate(() => document.querySelector(".equip-shop-link")?.click()); await sleep(600); };
 await openShop();
-ok("상점 꾸미기 → 탈것에 15종", (await page.$$(".mount-product")).length === 15);   // 2026-12-09 도트 15종(mount-pixel.mjs)
+ok("장비창 탈것 칸 ＋상점 → 탈것 15종", (await page.$$(".mount-product")).length === 15);   // 2026-12-09 도트 15종(mount-pixel.mjs)
 const card = (id) => `.mount-product[data-mount="${id}"]`;
 ok("비싼 탈것은 보석이 모자라면 못 산다(보석 70)", await page.$eval(`${card("wolf")} .mount-buy`, (b) => b.disabled));
 if (OUT) await page.screenshot({ path: `${OUT}/mount-shop.png` });
