@@ -408,7 +408,7 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   const c2 = fund.claimGateFundTier(c1.progress, "s3");
   const c3 = fund.claimGateFundTier(c1.progress, "s4");
   ok("기금: 깬 단계 수령 · 중복 수령 없음 · 못 깬 단계 불가", bought.gateFund.paid && c1.gems === 25 && c2.gems === 0 && c3.gems === 0);
-  ok("기금 합계 170 · 같은 금액 보석팩(8개, ₩1,500) 대비 ×3.2", fund.GATE_FUND_TOTAL_GEMS === 170 && Math.abs(fund.gemValueRatio(170, "₩9,900", "₩1,500", 8) - 3.22) < 0.01, String(fund.gemValueRatio(170, "₩9,900", "₩1,500", 8)));
+  ok("기금 합계 300(장 대장 다섯 단계 2026-12-21) · 같은 금액 보석팩(8개, ₩1,500) 대비 ×5.7", fund.GATE_FUND_TOTAL_GEMS === 300 && Math.abs(fund.gemValueRatio(300, "₩9,900", "₩1,500", 8) - 5.68) < 0.01, String(fund.gemValueRatio(300, "₩9,900", "₩1,500", 8)));
   ok("보석팩 보너스 %: 450 개 +12% · 1,200 개 +50% · 통화가 다르면 계산 안 함", fund.gemPackBonusPercent(450, "₩7,500", "₩1,500", 80) === 12 && fund.gemPackBonusPercent(1200, "₩15,000", "₩1,500", 80) === 50 && fund.gemPackBonusPercent(1200, "$12.99", "₩1,500", 80) === null);
   // 환불: 남은 단계만 거둔다
   const refunded = store.revokePurchase(c1.progress, "gate-fund", "play:f1").progress;
