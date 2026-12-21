@@ -42,6 +42,7 @@ writeFileSync(entry, [
   `export * as hub from "${root}/src/titans/hubCards";`,
   `export * as power from "${root}/src/ui/powerFormat";`,
   `export * as kit from "${root}/src/titans/characterKit";`,
+  `export * as charLv from "${root}/src/titans/characterLevel";`,
   `export * as secretShop from "${root}/src/game/secretMerchant";`,
   `export * as rec from "${root}/src/progression/recommend";`,
   `export * as riftSeal from "${root}/src/events/riftSealRules";`,
@@ -71,7 +72,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { cut, limitedAllies, kit, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -241,6 +242,17 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(기본 탭 +2% · 진홍 대장 피해 +8%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.02) < 1e-9 && Math.abs(withChar.bossDmg - 0.08) < 1e-9);
   const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade", "fox", "crimson"] }, {}, 10);
   ok("통합 전투력: 골드 · 치명 피해 · 대장 피해 패시브는 곱하지 않는다(전투 중 값)", Math.abs(pb.tap / pa.tap - 1) < 1e-9, `${(pb.tap / pa.tap).toFixed(4)}`);
+  // 캐릭터마다 레벨 (2026-12-21, titans/characterLevel) — 곡선 · 상한 · 장착 캐릭터만 전투력에 · 저장 정리
+  {
+    const L = charLv, need = (a, b) => { let t = 0; for (let l = a; l < b; l += 1) t += L.charExpNeed(l); return t; };
+    ok("캐릭터 레벨: 0 = Lv1 · 다음까지 12 · 경험치를 다 채우면 다음 레벨", L.charLevelInfo(0).level === 1 && L.charLevelInfo(0).need === 12 && L.charLevelInfo(11).level === 1 && L.charLevelInfo(12).level === 2 && L.charLevelInfo(12).into === 0);
+    ok("캐릭터 레벨: 최고 Lv 30 에서 멈춘다 · 공격 +58%", L.charLevelInfo(need(1, 30)).level === 30 && L.charLevelInfo(need(1, 30)).max && L.charLevelInfo(1e9).level === 30 && Math.abs(L.charAtkMulAt(30) - 1.58) < 1e-9, `Lv30 누적 ${need(1, 30)}`);
+    const p0 = { ...prog.emptyCharacterProgress(), ownedCharacters: ["fox"], characterExp: { fox: need(1, 11) } };
+    const tA = power.powerParts(p0, {}, 10), tB = power.powerParts({ ...p0, activeCharacter: "fox" }, {}, 10);
+    ok("캐릭터 레벨: 장착한 캐릭터 레벨만 전투력에 곱한다(가진 것 모두가 아니다)", Math.abs(tB.tap / tA.tap - 1.2) < 1e-9 && Math.abs(tB.base / tA.base - 1.2) < 1e-9, `${(tB.tap / tA.tap).toFixed(3)}`);
+    const n = prog.normalizeCharacterProgress({ ...prog.emptyCharacterProgress(), characterExp: { fox: 40.7, storm: -3, "<x>": 5, default: "9" } });
+    ok("캐릭터 레벨 저장 정리: 양수 정수만 · 이상한 키와 값은 버린다", JSON.stringify(n.characterExp) === '{"fox":40}' && JSON.stringify(prog.normalizeCharacterProgress({ ...prog.emptyCharacterProgress(), characterExp: undefined }).characterExp) === "{}", JSON.stringify(n.characterExp));
+  }
   // 실결제 캐릭터 상품 글자 = 표 (허위 표시 방지)
   for (const [pid, cid] of [["char-obsidian", "obsidian"], ["char-dawn", "dawn"], ["char-ember", "ember"], ["char-frost", "frost"]]) {
     const p = product.STORE_PRODUCTS.find((x) => x.id === pid);
