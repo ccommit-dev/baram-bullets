@@ -1,0 +1,497 @@
+/* ==========================================================================
+ * 2026-12-21 UI 개편 시안 전면 반영 (상점 · 장비 · 유물 · 펫/탈것 통합)
+ * 다크 옵시디언(#101522) + 몽골 금박(#e5b84b / #ffd466) + 텡그리 청옥(#4ce3d4)
+ * 하단 5칸 네비 · 우측 아이콘 줄 규격(readable1221 / feedback1221)은 건드리지 않는다.
+ * ========================================================================== */
+
+/* ── 1. 펫 · 탈것 통합 시트 (세그먼트 + 초원 마구간 쇼케이스 + 4열 탈것/5열 펫 그리드) ── */
+.titans-card.pet-panel.pet-mount-unified {
+  background: linear-gradient(180deg, #131a29 0%, #0d121d 100%) !important;
+  border: 2px solid #e5b84b !important;
+  border-radius: 10px !important;
+  color: #f3efe4 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 122, 0.22), 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+.pet-sub-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pet-sub-tabs > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #9aa8c2;
+  background: #171f31;
+  border: 2px solid #32405c;
+  cursor: pointer;
+}
+
+.pet-sub-tabs > button.on {
+  color: #1b1102;
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%);
+  border-color: #fff3c4;
+  box-shadow: 0 2px 0 #5f3a07;
+}
+
+.pet-sub-tabs > button em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.pet-stable-stage {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-radius: 8px;
+  border: 2px solid #485b7f;
+  background:
+    radial-gradient(ellipse at 50% 78%, rgba(76, 227, 212, 0.22) 0%, transparent 62%),
+    linear-gradient(180deg, #12233d 0%, #1d3c56 56%, #244026 57%, #142516 100%);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.45);
+}
+
+.pet-stable-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.pet-stable-slot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.pet-stable-figure {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 78px;
+  height: 62px;
+  border-radius: 8px;
+  background: rgba(10, 15, 25, 0.45);
+  border: 1px solid rgba(255, 212, 102, 0.35);
+  overflow: hidden;
+}
+
+.pet-stable-figure.is-mount > i {
+  display: block;
+  width: 64px;
+  height: 64px;
+  transform: scaleX(-1);
+  image-rendering: pixelated;
+}
+
+.pet-stable-figure.is-pet .pet-field-portrait {
+  height: 52px;
+}
+
+.pet-stable-empty {
+  align-self: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8fa0be;
+}
+
+.pet-stable-slot small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe8a3;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.pet-stable-plus {
+  font-size: 16px;
+  font-weight: 900;
+  color: #4ce3d4;
+  text-shadow: 0 1px 2px #000;
+}
+
+.pet-stable-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(10, 14, 24, 0.86);
+  border: 1px solid #354566;
+  font-size: 11px;
+  color: #b7c4da;
+}
+
+.pet-stable-summary b {
+  color: #4ce3d4;
+  font-weight: 900;
+}
+
+.pet-mount-unified .pet-panel-main {
+  background: linear-gradient(180deg, #1b2438 0%, #121827 100%) !important;
+  border: 2px solid #3c4d70 !important;
+  border-radius: 8px !important;
+  color: #f3efe4 !important;
+}
+
+.pet-mount-unified .pet-panel-info small {
+  color: #ffd466 !important;
+}
+
+.pet-mount-unified .pet-panel-info b {
+  color: #fff9e6 !important;
+}
+
+.pet-mount-unified .pet-panel-info span {
+  color: #c2cfe4 !important;
+}
+
+.pet-mount-unified .pet-panel-feed {
+  color: #1a1102 !important;
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%) !important;
+  border: 2px solid #fff3c4 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 2px 0 #5f3a07 !important;
+}
+
+.pet-mount-unified .pet-panel-feed:disabled {
+  color: #8492ab !important;
+  background: #1f283b !important;
+  border-color: #36445f !important;
+  box-shadow: none !important;
+}
+
+.mount-panel-art {
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0d1320;
+  border: 1px solid #3a4a6b;
+}
+
+.mount-panel-art > i {
+  display: block;
+  width: 68px;
+  height: 68px;
+  transform: scaleX(-1);
+  image-rendering: pixelated;
+}
+
+.mount-panel-actions {
+  display: grid;
+  gap: 5px;
+  min-width: 72px;
+}
+
+.mount-panel-equip {
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #05221e;
+  background: linear-gradient(180deg, #6ff2e4 0%, #26a69a 100%);
+  border: 2px solid #ccfff8;
+  box-shadow: 0 2px 0 #0d4a44;
+  cursor: pointer;
+}
+
+.mount-panel-equip.on {
+  color: #e2e8f0;
+  background: #222d44;
+  border-color: #50638a;
+  box-shadow: none;
+}
+
+.pet-mount-unified .pet-panel-grid > button,
+.mount-panel-grid > button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 3px 5px;
+  border-radius: 8px;
+  background: #161e30 !important;
+  border: 2px solid #344362 !important;
+  color: #eef2fa !important;
+  cursor: pointer;
+}
+
+.pet-mount-unified .pet-panel-grid > button.on,
+.mount-panel-grid > button.on {
+  border-color: #ffd466 !important;
+  background: linear-gradient(180deg, #2b354f 0%, #1c2438 100%) !important;
+  box-shadow: 0 0 10px rgba(255, 212, 102, 0.35);
+}
+
+.mount-panel-grid > button.selected {
+  outline: 2px solid #4ce3d4;
+  outline-offset: -2px;
+}
+
+.pet-mount-unified .pet-panel-grid > button.locked,
+.mount-panel-grid > button.locked {
+  background: #111724 !important;
+  opacity: 0.72;
+}
+
+.pet-mount-unified .pet-panel-grid small,
+.mount-panel-grid small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #f3efe4;
+}
+
+.pet-mount-unified .pet-panel-grid em,
+.mount-panel-grid em {
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+  color: #ffd466 !important;
+}
+
+.mount-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mount-panel-grid > button {
+  height: 86px;
+}
+
+.mount-grid-thumb {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+}
+
+.mount-grid-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mount-panel-grid > button.locked .mount-grid-thumb img {
+  filter: grayscale(0.75) brightness(0.65);
+}
+
+.pet-card-check {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 900;
+  color: #4ce3d4;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* 등급별 테두리 통일 (장비 · 유물 · 펫 · 탈것) */
+:is(.mount-panel-grid, .pet-panel-grid) > button[data-tier="R"] { border-color: #38bdf8 !important; }
+:is(.mount-panel-grid, .pet-panel-grid) > button[data-tier="SR"] { border-color: #c084fc !important; }
+:is(.mount-panel-grid, .pet-panel-grid) > button[data-tier="SSR"] { border-color: #fbbf24 !important; }
+:is(.mount-panel-grid, .pet-panel-grid) > button[data-tier="UR"],
+:is(.mount-panel-grid, .pet-panel-grid) > button[data-tier="LR"] { border-color: #fb7185 !important; }
+
+/* ── 2. 장비창 (GEAR) 다크 옵시디언 · 몽골 금박 · 청옥 받침대 ── */
+.titans-shop .equip-window {
+  background: linear-gradient(180deg, #131a29 0%, #0d121d 100%) !important;
+  border: 2px solid #e5b84b !important;
+  border-radius: 10px !important;
+  color: #f3efe4 !important;
+}
+
+.titans-shop .equip-window .equip-doll {
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(76, 227, 212, 0.2) 0%, transparent 58%),
+    linear-gradient(180deg, #101829 0%, #162136 100%) !important;
+  border-bottom: 1px solid #2e3d5b;
+  border-radius: 8px 8px 0 0;
+}
+
+.titans-shop .equip-window .equip-pad {
+  background: radial-gradient(ellipse at center, rgba(76, 227, 212, 0.45) 0%, rgba(229, 184, 75, 0.2) 55%, transparent 75%) !important;
+}
+
+.titans-shop .equip-window .equip-slot,
+.titans-shop .equip-window .equip-item {
+  background: #151e30 !important;
+  border: 2px solid #394a6b !important;
+  color: #f3efe4 !important;
+}
+
+.titans-shop .equip-window .equip-slot.selected,
+.titans-shop .equip-window .equip-item.on {
+  border-color: #ffd466 !important;
+  box-shadow: 0 0 10px rgba(255, 212, 102, 0.35) !important;
+}
+
+.titans-shop .equip-window .equip-stat {
+  background: rgba(10, 14, 24, 0.88) !important;
+  border: 1px solid #3a4c6e !important;
+  color: #4ce3d4 !important;
+}
+
+.titans-shop .equip-window .equip-stat small {
+  color: #b7c4da !important;
+}
+
+.titans-shop .equip-window .equip-forge-link {
+  background: linear-gradient(180deg, #6ff2e4 0%, #26a69a 100%) !important;
+  border: 2px solid #ccfff8 !important;
+  color: #05221e !important;
+  font-weight: 900 !important;
+}
+
+.titans-shop .equip-window .equip-sort {
+  background: #1b2438 !important;
+  border: 2px solid #455679 !important;
+  color: #e5ebf7 !important;
+}
+
+.titans-shop .equip-window .equip-sort.on {
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%) !important;
+  border-color: #fff3c4 !important;
+  color: #1b1102 !important;
+}
+
+/* ── 3. 유물창 (RELIC) 제단 요약 띠 & 다크/골드 카드 ── */
+.relic-tab-panel {
+  background: linear-gradient(180deg, #131a29 0%, #0d121d 100%) !important;
+  border: 2px solid #e5b84b !important;
+  border-radius: 10px !important;
+  color: #f3efe4 !important;
+}
+
+.relic-tab-panel .relic-tab-head {
+  background: #161f33 !important;
+  border-bottom: 1px solid #314161 !important;
+  color: #f3efe4 !important;
+}
+
+.relic-tab-panel .relic-tab-head > b {
+  color: #ffd466 !important;
+}
+
+.relic-tab-panel .relic-upgrade-all {
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%) !important;
+  border: 2px solid #fff3c4 !important;
+  color: #1b1102 !important;
+  font-weight: 900 !important;
+}
+
+.relic-total-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #0c111d;
+  border: 1px solid #354566;
+  font-size: 12px;
+  color: #b7c4da;
+}
+
+.relic-total-strip b {
+  color: #ffd466;
+  font-weight: 900;
+}
+
+.relic-total-strip b.is-ready {
+  color: #4ce3d4;
+}
+
+.relic-tab-panel .relic-row {
+  background: #161f31 !important;
+  border: 2px solid #32415f !important;
+  color: #f3efe4 !important;
+}
+
+.relic-tab-panel .relic-row.is-ready {
+  border-color: #4ce3d4 !important;
+  box-shadow: 0 0 10px rgba(76, 227, 212, 0.25) !important;
+}
+
+.relic-tab-panel .relic-row .relic-upgrade:not(:disabled) {
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%) !important;
+  border: 2px solid #fff3c4 !important;
+  color: #1b1102 !important;
+}
+
+/* ── 4. 상점 시트 (SHOP) 다크 옵시디언 · 몽골 금박 통일 ── */
+.hub-sheet {
+  background: linear-gradient(180deg, #131a29 0%, #0c101a 100%) !important;
+  border-top: 3px solid #e5b84b !important;
+  color: #f3efe4 !important;
+}
+
+.hub-sheet .hub-sheet-head {
+  background: #141c2c !important;
+  border-bottom: 2px solid #2f3e5c !important;
+}
+
+.hub-sheet .hub-sheet-title {
+  color: #ffd466 !important;
+}
+
+.hub-sheet .shop-merged-tabs > button {
+  background: #192236 !important;
+  border: 2px solid #344362 !important;
+  color: #aebcd4 !important;
+}
+
+.hub-sheet .shop-merged-tabs > button.on {
+  background: linear-gradient(180deg, #ffe27a 0%, #d89322 100%) !important;
+  border-color: #fff3c4 !important;
+  color: #1b1102 !important;
+  font-weight: 900 !important;
+}
+
+.hub-sheet .titans-card.premium-product-card,
+.hub-sheet .titans-card.gear-list-row,
+.hub-sheet .pkg-row {
+  background: #161f31 !important;
+  border: 2px solid #334362 !important;
+  color: #f3efe4 !important;
+}
+
+.hub-sheet .titans-card.premium-product-card strong,
+.hub-sheet .titans-card.gear-list-row strong {
+  color: #fff7e0 !important;
+}
+
+.hub-sheet .titans-card.premium-product-card p,
+.hub-sheet .titans-card.gear-list-row p {
+  color: #c2cfe4 !important;
+}
+
+.hub-sheet .titans-shop .mount-product .mount-skill {
+  color: #9eece3 !important;
+}
+
+.hub-sheet .titans-shop .mount-product .mount-skill b {
+  color: #ffd466 !important;
+}

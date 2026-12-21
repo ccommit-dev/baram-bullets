@@ -59,6 +59,7 @@ import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아�
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
 import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
 import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
+import "./ui/uiRedesign1221.css";   // 2026-12-21 상점 · 장비 · 유물 · 펫/탈것 통합 다크 옵시디언/몽골 골드 개편 (최종)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

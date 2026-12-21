@@ -65,12 +65,18 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
           <b>도감 ›</b>
         </button>
         <small>조각 {NEED}개 = ★ 한 단계 강화{ready > 0 ? <b className="relic-spare-total"> · 강화 가능 {ready}개</b> : null}{collecting > 0 ? ` · 모으는 중 ${collecting}종` : ""} · 대장 다시 잡기 {Math.round(chance * 100)}% · 환생해도 유지</small>
-        {ready > 1 && (
+        {ready > 0 && (
           <button type="button" className="relic-upgrade-all" onClick={onUpgradeAll}>
-            모두 강화
+            모두 강화 ({ready})
           </button>
         )}
       </header>
+      {/* 유물 개편 시안 요약 띠: 보유 유물 수 · 활성 세트 · 강화 가능 수 */}
+      <div className="relic-total-strip" role="status">
+        <span>보유 유물 <b>{owned}/{RELICS.length}</b></span>
+        <span>활성 세트 <b>{RELIC_FAMILIES.filter((f) => setActive(relics, f)).length}/{RELIC_FAMILIES.length}</b></span>
+        <span>강화 가능 <b className={ready > 0 ? "is-ready" : ""}>{ready}</b></span>
+      </div>
       {owned === 0 && ready === 0 && (
         <p className="relic-tab-empty">
           {/* 2026-11-23 (리소스 피드백 ⑦ "점선 상자 안 글 세 줄뿐") — 최고 등급 유물 셋을 흐린 실루엣으로 · 뽑기 바로가기 */}
