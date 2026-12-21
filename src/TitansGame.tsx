@@ -2988,6 +2988,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
       return;
     }
+    // 원거리 몬스터 탄(2026-12-21) — 일반 몬스터 덤빔과 같은 숫자만(대열 체력은 대장만 깎는다). 맞은 그림은 시뮬이 탄 쪽에서 그린다
+    if (e.kind === "mshot") {
+      if (!e.hit || huntBlocked() || bossRef.current) return;
+      const label = partyMaxHpLabel(saveRef.current.stage);
+      setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(label * (0.02 + Math.random() * 0.02))).toLocaleString()}`, key: performance.now(), boss: false });
+      return;
+    }
     if (!bossRef.current || partyDownRef.current) return;
     const consume = () => { lastBossHitLeftRef.current = bossLeftRef.current; };
     if (e.kind === "tele") { setMonsterAction("prepare"); return; }

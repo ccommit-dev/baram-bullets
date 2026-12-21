@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -345,6 +345,26 @@ function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: nu
 
 /** 스킬 조작 미리보기 — 맵 좌표(카메라 변환 안). 시각은 실제 시계(S.wall) */
 /** 대장 예고 판(2026-12-18) — 땅에 붉은 원(내려찍기 · 불덩이) · 띠(돌진). 안쪽이 예고 시간만큼 차오르고, 다 차면 친다 */
+/** 원거리 몬스터 조준(2026-12-21) — 쏜 몸에서 떨어질 자리까지 붉은 점선, 떨어질 자리에 차오르는 원. 날아가는 동안엔 원만 남는다 */
+function drawMonShots(g: CanvasRenderingContext2D, S: Sim, t: number) {
+  if (!S.mshots.length) return;
+  g.save();
+  for (const A of S.mshots) {
+    const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 16 * k)), rx = MSHOT_R, ry = MSHOT_R * 0.55;
+    if (A.land == null) {
+      // 밝은 땅에서도 보이게 어두운 테 위에 붉은 점선 · 쏠 몸 손끝에 차오르는 붉은 빛
+      g.lineCap = "round"; g.setLineDash([9, 7]); g.lineDashOffset = -t * 60;
+      g.strokeStyle = "rgba(60,10,0,.55)"; g.lineWidth = 5; g.beginPath(); g.moveTo(A.fx, A.fy); g.lineTo(A.x, A.y); g.stroke();
+      g.strokeStyle = `rgba(255,80,50,${0.7 + 0.3 * blink})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(A.fx, A.fy); g.lineTo(A.x, A.y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = `rgba(255,90,40,${0.55 + 0.35 * blink})`; g.beginPath(); g.arc(A.fx, A.fy, 5 + 7 * k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(255,240,200,.9)"; g.beginPath(); g.arc(A.fx, A.fy, 2 + 3 * k, 0, Math.PI * 2); g.fill();
+    }
+    g.lineWidth = 2; g.strokeStyle = `rgba(255,60,40,${0.7 + 0.3 * blink})`; g.fillStyle = `rgba(255,40,20,${0.14 + 0.1 * blink})`;
+    g.beginPath(); g.ellipse(A.x, A.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(A.x, A.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
 function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
   if (A.done && A.kind !== "shot") return;
   const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 18 * k));
@@ -688,6 +708,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (k > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${Math.round(255 - 90 * k)},${Math.round(255 - 75 * k)},${Math.round(255 - 35 * k)})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
   drawCtl(g, S, P.warn);
   if (S.bossAtk) drawBossTele(g, S.bossAtk, t);
+  drawMonShots(g, S, t);
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
