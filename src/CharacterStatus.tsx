@@ -3,7 +3,7 @@ import { MOUNT_DEFS, isMountId, mountSeatShift } from "./titans/mounts";
 import { mountAnimStyle } from "./titans/spriteAnim";
 import { heroFrameMs, heroFrames } from "./titans/spriteAnim";
 import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type ComponentProps, type CSSProperties } from "react";
 import { loadBeatRpg } from "./game/storage";
 import { skillTotal, SKILL_LABEL, type BeatRpgProgress, type SkillId } from "./beat/rpg";
 import { loadForgeSave } from "./forge/storage";
@@ -82,6 +82,17 @@ export type CodexSub = "monster" | "ally" | "relic" | "pet";
 // 동료 도감은 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다
 const CODEX_SUBS: readonly (readonly [CodexSub, string])[] = ([["monster", "몬스터"], ["ally", "동료"], ["relic", "유물"], ["pet", "펫"]] as const).filter(([k]) => ALLIES_ON || k !== "ally");
 
+/** 마이페이지 인형 — 대기 칸을 이 안에서만 넘긴다. 예전엔 칸 번호가 화면 전체 상태라 200ms마다 마이페이지 전체(숨긴 도감 · 펫 · 배지 목록까지)가
+ *  다시 그려졌다(2026-12-21 점검 1/7-2). idle 은 AI 보일링이 있어 느리게 돌려야 떨림이 아닌 호흡으로 읽힌다(anim.ts · spriteAnim 칸 수 · 속도) */
+function IdleHero(props: Omit<ComponentProps<typeof EquippedCharacter>, "mode" | "frame">) {
+  const [frame, setFrame] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setFrame((f) => (f + 1) % heroFrames("idle")), heroFrameMs("idle"));
+    return () => window.clearInterval(id);
+  }, []);
+  return <EquippedCharacter {...props} mode="idle" frame={frame} />;
+}
+
 export function CharacterStatus({
   insets,
   userHash,
@@ -104,7 +115,9 @@ export function CharacterStatus({
   const [loaded, setLoaded] = useState(false);
   // 사냥터 저장을 불러오기 전에는 환생 단추를 막는다 — 기본값(1층)으로 "받는 것 없음"을 보이는데 실제 지급은 저장본 층으로 했다
   const [titansLoaded, setTitansLoaded] = useState(false);
-  const [previewFrame, setPreviewFrame] = useState(0);
+  // 읽기에 실패한 저장이 있으면 영웅 카드에 "다시 불러오기"를 남긴다 — 예전엔 토스트 2.8초 뒤 숫자가 "…"에서 멈추고 환생 · 공유가 막힌 채 다시 받을 길이 없었다(2026-12-21 점검 1/7-3)
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [growthMessage, setGrowthMessage] = useState("");
   const riding = ridesVisually(progress.activeCharacter, isMountId(progress.activeMount));
   // 결과 문구는 화면 아래 토스트로 2.8초 (2026-10-21, 사용자: "마이페이지 동작을 안하네") — 예전엔 위 카드 맨 아래 한 줄이라
@@ -120,30 +133,33 @@ export function CharacterStatus({
     progress.equippedTheme && THEMES[progress.equippedTheme] ? THEMES[progress.equippedTheme].name : "",
   ].filter(Boolean);
   const [rebirthConfirm, setRebirthConfirm] = useState(false);
-
+  // 환생 확인은 6초 또는 탭을 옮기면 풀린다 — 예전엔 확인 문구가 토스트로 2.8초 만에 사라지고 단추는 "정말 환생하기"로 계속 남아
+  // 나중에 한 번 잘못 눌러도 사냥터가 초기화됐다(2026-12-21 점검 1/7-1)
   useEffect(() => {
-    // idle 프레임은 AI 보일링이 있어 느리게 돌려야 떨림이 아닌 호흡으로 읽힌다 (anim.ts 참조)
-    // 대기 칸 수·속도는 애니메이션 2판 배치(spriteAnim) — 예전 4칸 240ms 고정은 6칸 시트에서 0~3칸만 돌다 튀었다
-    const id = window.setInterval(() => setPreviewFrame((frame) => (frame + 1) % heroFrames("idle")), heroFrameMs("idle"));
-    return () => window.clearInterval(id);
-  }, []);
+    if (!rebirthConfirm) return;
+    const t = window.setTimeout(() => setRebirthConfirm(false), 6000);
+    return () => window.clearTimeout(t);
+  }, [rebirthConfirm]);
+  useEffect(() => { setRebirthConfirm(false); }, [mypageTab]);
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([loadBeatRpg(userHash), loadForgeSave(userHash), loadTitansSave(userHash)]).then(
+    // 따로 받아 된 것만 쓴다 — 하나(콘텐츠에서 뺀 비트 저장 등)만 실패해도 전부 막히던 것. 비트가 꺼져 있으면 아예 읽지 않는다
+    void Promise.allSettled([BEAT_ON ? loadBeatRpg(userHash) : Promise.resolve(null), loadForgeSave(userHash), loadTitansSave(userHash)]).then(
       ([nextBeat, nextForge, nextTitans]) => {
         if (cancelled) return;
-        setBeat(nextBeat);
-        setForge(nextForge);
-        setTitans(nextTitans);
-        setLoaded(true);
-        setTitansLoaded(true);
+        if (nextBeat.status === "fulfilled") setBeat(nextBeat.value);
+        if (nextForge.status === "fulfilled") setForge(nextForge.value);
+        if (nextTitans.status === "fulfilled") { setTitans(nextTitans.value); setLoaded(true); setTitansLoaded(true); }
+        const failed = [nextBeat, nextForge, nextTitans].some((r) => r.status === "rejected");
+        setLoadFailed(failed);
+        if (failed) setGrowthMessage("기록을 불러오지 못했습니다");
       },
-    ).catch(() => { if (!cancelled) setGrowthMessage("기록을 불러오지 못했습니다"); });
+    );
     return () => {
       cancelled = true;
     };
-  }, [refreshKey, userHash]);
+  }, [refreshKey, reloadKey, userHash]);
 
   const summary = useMemo(() => {
     const mastery = Math.max(beat ? skillTotal(beat.skills) : 0, totalSkillMastery(progress));
@@ -229,9 +245,6 @@ export function CharacterStatus({
     // 리셋이 생겼으므로 실수 방지 확인 단계
     if (!rebirthConfirm) {
       setRebirthConfirm(true);
-      setGrowthMessage(gains.rewarded
-        ? "사냥터 스테이지와 골드는 처음으로 돌아가고, 성급, 재련, 개척, 공유 재화는 남습니다. 한 번 더 누르면 환생합니다."
-        : `보상은 ${gains.rewardFrom}층부터라 지금은 받는 것이 없습니다. 그래도 환생하려면 한 번 더 누르세요.`);
       return;
     }
     setRebirthConfirm(false);
@@ -294,7 +307,7 @@ export function CharacterStatus({
           {/* 탄 시트가 없는 캐릭터(팩 없는 3D 여우)는 타지 않는다(anim.ridesVisually) — 탈것 그림도 깔지 않는다 */}
           <div className={`character-equipment-facing ${riding ? "is-riding" : ""}`} style={riding && isMountId(progress.activeMount) ? (() => { const [dx, dy] = mountSeatShift(MOUNT_DEFS[progress.activeMount].art); return { "--seat-dx": `${dx}%`, "--seat-dy": `${dy}%` } as CSSProperties; })() : undefined}>
             {riding && isMountId(progress.activeMount) && <div className="hero-mount status-mount" aria-hidden="true"><i style={mountAnimStyle(MOUNT_DEFS[progress.activeMount].art, "idle")} /></div>}
-            <EquippedCharacter riding={riding} worn={progress.equippedGear} wornLevels={progress.gearSetLevels} wornRunes={resonantRunesOf(progress.equippedGear, progress.gearSetLevels, progress.gearRunes)} mode="idle" frame={previewFrame} weaponKind={heroWeaponKind} weaponLevel={weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} evolution={progress.evolutionPath} character={progress.activeCharacter} weaponSkin={progress.equippedWeaponSkin} gear={{ shield: shieldTierOf(progress.dodgeBestStage), gloves: glovesTierOf(titans.equipmentTraining.weaponMastery), boots: bootsTierOf(progress.towerBestFloor) }} />
+            <IdleHero riding={riding} worn={progress.equippedGear} wornLevels={progress.gearSetLevels} wornRunes={resonantRunesOf(progress.equippedGear, progress.gearSetLevels, progress.gearRunes)} weaponKind={heroWeaponKind} weaponLevel={weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} evolution={progress.evolutionPath} character={progress.activeCharacter} weaponSkin={progress.equippedWeaponSkin} gear={{ shield: shieldTierOf(progress.dodgeBestStage), gloves: glovesTierOf(titans.equipmentTraining.weaponMastery), boots: bootsTierOf(progress.towerBestFloor) }} />
           </div>
         </div>
         <div className="character-identity">
@@ -309,6 +322,7 @@ export function CharacterStatus({
           <span>Lv.{progress.level} · 통합 전투력</span>
           <strong>{loaded ? formatPower(summary.combatPower) : "…"}</strong>
           <small>EXP {levelProgress.current}/{levelProgress.required}</small>
+          {loadFailed && <button type="button" className="character-reload" onClick={() => { setLoadFailed(false); setReloadKey((k) => k + 1); }}>다시 불러오기</button>}
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
@@ -540,6 +554,9 @@ export function CharacterStatus({
             <li><span>방치 산출</span> <b>{gains.rewarded && gains.walled ? "24시간 2배" : gains.rewarded ? "벽 조건 채우면 2배" : "없음"}</b></li>
             <li className="wide"><span>시작 스테이지</span> <b>늘 1층부터, 사다리와 유물은 유지</b></li>
           </ul>
+          {rebirthConfirm && <p className="rebirth-warn" role="alert">{gains.rewarded
+            ? "사냥터 스테이지와 골드는 처음으로 돌아가고, 성급, 재련, 개척, 공유 재화는 남습니다. 한 번 더 누르면 환생합니다."
+            : `보상은 ${gains.rewardFrom}층부터라 지금은 받는 것이 없습니다. 그래도 환생하려면 한 번 더 누르세요.`}</p>}
           <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
             {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : gains.rewarded ? `환생 ${progress.rebirthCount + 1}회째 시작` : "1층부터 다시 (보상 없음)"}
           </button>
