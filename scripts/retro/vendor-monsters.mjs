@@ -93,8 +93,8 @@ export const OWN = {
   //   네 번째 장(creatures-steppe-4.webp): 남은 받은 도트 대장 넷(멧돼지 왕은 오른쪽을 봐서 뒤집어 넣었다)
   "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("먹구름 거인"),
   // 펫 — 시트를 이 표로 굽는다. 위에서 보는 사냥터 시트는 topdown-sprites --monsters pet-<id> 가 nbatk 공격 띠와 함께 굽는다
-  "pet-slime": own("등불 해파리"), "pet-goblin": own("버섯 고슴도치"), "pet-wolf": own("방울 코기"), "pet-ogre": own("아기 판다"), "pet-dragon": own("보석 아기용"),
-  "pet-boss": own("흰 올빼미"), "pet-cat": own("천사 고양이"), "pet-frog": own("당근 토끼"), "pet-fox": own("목도리 여우"), "pet-penguin": own("털모자 펭귄"),
+  "pet-slime": own("아기 마멋"), "pet-goblin": own("마눌 고양이"), "pet-wolf": own("하닥 늑대"), "pet-ogre": own("아기 야크"), "pet-dragon": own("아기 쌍봉낙타"),
+  "pet-boss": own("검독수리"), "pet-cat": own("아기 눈표범"), "pet-frog": own("긴귀 날쥐"), "pet-fox": own("코사크 여우"), "pet-penguin": own("아기 망아지"),
 };
 Object.assign(VENDOR, OWN);
 
