@@ -8,8 +8,8 @@ import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul }
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
-import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ridesVisually } from "./titans/anim";
-import { cardSheetFor } from "./ui/charCard";
+import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } from "./titans/anim";
+import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { characterKit } from "./titans/characterKit";
@@ -5146,7 +5146,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       <header className="titans-header">
         <button type="button" className="titans-back" onClick={() => openContent("profile")}>
-          <span className="mypage-icon" aria-hidden="true" style={{ backgroundImage:`url(${heroPortrait()})`, backgroundSize:"cover", backgroundPosition:"center" }} />
+          <span className="mypage-icon" aria-hidden="true" style={{ backgroundImage:`url(${portraitFor(character.activeCharacter)})`, backgroundSize:"cover", backgroundPosition:"center" }} />
           <span className="mypage-label">마이페이지{character.activeTitle && TITLES[character.activeTitle] ? <small className="mypage-title" style={{ color:TITLES[character.activeTitle].color }}>{TITLES[character.activeTitle].name}</small> : null /* '칭호 미설정' 글자는 뺐다(2026-11-16 정리 — 늘 보이는 빈 값) */}</span>
         </button>
         {/* 환생 단추 (2026-11-03, 사용자: "마이페이지 오른쪽 여백에 환생하기 버튼 · 오버시 조건 요약") — 올리면(터치는 누르면) 조건 요약. 첫 탭이 바로 환생하지 않게 요약 안 단추로 진행 */}
@@ -6499,7 +6499,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </div>
             {/* 모험가 스킬 연계 (2026-10-06) — 스킬은 동료가 아니라 모험가가 쓴다: 초상 → 시전 순서 ①~④ → 패시브 */}
             <div className="hero-skill-combo" aria-label="모험가 스킬 시전 순서">
-              <span className="combo-hero" style={{ backgroundImage: `url(${heroPortrait()})`, backgroundSize: "contain", backgroundPosition: "center" }} aria-hidden="true" />
+              <span className="combo-hero" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})`, backgroundSize: "contain", backgroundPosition: "center" }} aria-hidden="true" />
               {SLOT_ORDER.map((slot, i) => {
                 const eq = save.skillInventory.equipped[slot];
                 const locked = !qaOpen && slotLevels(character)[slot] <= 0;
@@ -7179,7 +7179,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {topView && <button type="button" className={`nav-sword${growthOpen && tab === "sword" ? " on" : ""}`} onClick={() => toggleGrowth("sword")}><RailIcon k="sword" /><span>장비</span></button>}
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" />}</button>}
         <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>캠프</span></button>
-        <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${heroPortrait()})` }} /><span>캐릭터</span></button>
+        <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
         {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}</button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {ALLIES_ON && <button type="button" className={`nav-heroes${tab === "heroes" ? " on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 2600); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>}
