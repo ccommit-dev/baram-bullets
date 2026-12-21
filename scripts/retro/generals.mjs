@@ -11,6 +11,7 @@
 //   ride 는 hero-steppe.mjs 뒤에 돌린다(hero-steppe 가 ride-* 를 엉덩이 자르기로 다시 덮는다)
 import fs from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { outline, CW, CX, HH } from "./hero-steppe.mjs";
 sharp.cache(false);
@@ -220,10 +221,14 @@ async function ride(id, weapon) {
   console.log(id, "ride 사냥터 배율", s.toFixed(3), "옆 보기", sd.toFixed(3), "파일", names.length, "안장", cells.map((c) => c.seat.join(",")).join(" "));
 }
 
-const [cmd, ...ids] = process.argv.slice(2);
-const WEAPON = JSON.parse(fs.readFileSync(join(SRC, "weapons.json"), "utf8"));
-for (const id of ids) {
-  if (cmd === "prep") await prep(id);
-  else if (cmd === "ride") await ride(id, WEAPON[id]);
-  else { console.error("usage: generals.mjs prep|ride <id...>"); process.exit(1); }
+// 펫 시트(pets-steppe.mjs)도 같은 바탕 빼기 · 칸 상자 · 줄이기를 쓴다 — 불러올 때는 아래 명령을 돌리지 않는다
+export { load, png, keyBackground, cellBox, kcentroid };
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [cmd, ...ids] = process.argv.slice(2);
+  const WEAPON = JSON.parse(fs.readFileSync(join(SRC, "weapons.json"), "utf8"));
+  for (const id of ids) {
+    if (cmd === "prep") await prep(id);
+    else if (cmd === "ride") await ride(id, WEAPON[id]);
+    else { console.error("usage: generals.mjs prep|ride <id...>"); process.exit(1); }
+  }
 }
