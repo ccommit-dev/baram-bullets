@@ -12,6 +12,7 @@ import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ride
 import { cardSheetFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
+import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelOf } from "./titans/characterLevel";
 import { characterKit } from "./titans/characterKit";
 import type { SafeInsets } from "./game/toss";
 import {
@@ -124,7 +125,7 @@ import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSo
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearSetEnhanceCost, GEAR_ITEM_PRICE, GEAR_MERGE_COPIES, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
-import { WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, characterWeapon, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
 import type { Tier as AllyRarity } from "./titans/allyRoster";
 import { RelicTabPanel } from "./titans/RelicTabPanel";
@@ -1006,6 +1007,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const autoAttackAcc = useRef(0);
   /** 평타 AUTO 를 끈 동안 공격 단추를 누르고 있나(2026-12-21) — 누르는 동안만 자동 공격 간격대로 친다 */
   const attackHoldRef = useRef(false);
+  /** 캐릭터 경험치 — 처치마다 저장하지 않고 모았다가 10 이 차거나 대장을 잡으면 한 번에(titans/characterLevel) */
+  const charExpPendingRef = useRef<Record<string, number>>({});
   const burnAcc = useRef(0);
   /** L 보스 실패 후 광고 +10초 — 다음 보스 도전 1회에만 적용 */
   const bossRetryBonusRef = useRef(0);
@@ -2364,6 +2367,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         wasBoss && !qaUnlockOpen() && s.stage >= stageCeilingFor(characterRef.current.pioneeredArea);
       const advancing = wasBoss && !gateBlocked;
 
+      // 캐릭터 레벨(2026-12-21, titans/characterLevel) — 장착한 캐릭터가 경험치를 받는다. 10 이 모이거나 대장을 잡으면 저장하고, 레벨이 오르면 한 줄 알린다
+      {
+        const cid = characterRef.current.activeCharacter || "default", pend = charExpPendingRef.current;
+        pend[cid] = (pend[cid] ?? 0) + (wasBoss ? CHAR_EXP_BOSS : CHAR_EXP_KILL);
+        if (wasBoss || Object.values(pend).reduce((t, v) => t + v, 0) >= 10) {
+          charExpPendingRef.current = {};
+          const before = charLevelOf(characterRef.current, cid).level;
+          void updateCharacterProgress(userHash, (cur) => {
+            const ce = { ...cur.characterExp };
+            for (const [k, v] of Object.entries(pend)) ce[k] = (ce[k] ?? 0) + v;
+            return { ...cur, characterExp: ce };
+          }).then((next) => {
+            setCharacter(next);
+            const after = charLevelOf(next, cid).level;
+            if (after > before) flash(`${CHARACTER_LABEL[cid as CharacterSkinId] ?? "모험가"} Lv.${after}! 공격 +${Math.round((charAtkMulAt(after) - 1) * 100)}%`, 2000);
+          });
+        }
+      }
       setSave((prev) => ({
         ...prev,
         gold: prev.gold + goldGain,
@@ -2541,7 +2562,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     // 단단한 앞니(패시브) — 탭 기본 피해 상시 증가
     // × 대장 사다리 탭 피해 — 2026-10-22 아처 키우기 3번 (번개 강화는 2026-10-28 삭제)
-    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성
+    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성 · 장착 캐릭터 레벨(titans/characterLevel)
   }, [forgeBonus]);
 
   const computeTapHit = useCallback((forceCrit = false) => {
@@ -2709,7 +2730,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const impactMs = topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
+          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
@@ -5244,7 +5265,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
-        {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음) */}
+        {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음). 그림은 무기마다 나노바나나 3(scripts/retro/nb-ui-icons.mjs attack) */}
         {topView && !save.autoAttack && (
           <button
             type="button"
@@ -5256,7 +5277,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onLostPointerCapture={() => { attackHoldRef.current = false; }}
             onContextMenu={(e) => e.preventDefault()}
           >
-            <span aria-hidden="true">⚔</span><small>공격</small>
+            <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" /><small>공격</small>
           </button>
         )}
         {topView && (
@@ -5696,9 +5717,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {/* 전투력 (2026-12-07, 사용자: "유저가 성장 재미를 느끼게") — 전장 오른쪽 위에 늘. 무엇을 올리든 이 숫자가 오르고, 오르면 반짝인다(power-delta 와 같은 값) */}
         {!boss && !specialFight && (
-          <button type="button" className={`hud-power ${powerDelta ? "is-up" : ""}`} data-hud-power onPointerDown={(event) => event.stopPropagation()} onClick={() => setTab("sword")} title="통합 전투력: 누르면 장비 성장">
-            <i aria-hidden="true">⚔</i><b>{formatPower(powerNow)}</b>
-          </button>
+          // 2026-12-21(사용자: "내 캐릭터별 레벨, 전투력도 가시성좋게") — 앞에 장착 캐릭터 레벨, 바닥에 다음 레벨까지 경험치 띠
+          (() => {
+            const lv = charLevelOf(character);
+            return (
+              <button type="button" className={`hud-power ${powerDelta ? "is-up" : ""}`} data-hud-power data-char-lv={lv.level} style={{ "--xp": lv.max ? 1 : lv.into / lv.need } as CSSProperties} onPointerDown={(event) => event.stopPropagation()} onClick={() => setTab("sword")} title={`${CHARACTER_LABEL[(character.activeCharacter || "default") as CharacterSkinId] ?? "모험가"} Lv.${lv.level}${lv.max ? " (최고)" : ` · 경험치 ${lv.into}/${lv.need}`} · 통합 전투력: 누르면 장비 성장`}>
+                <em className="hud-lv">Lv.{lv.level}</em><i aria-hidden="true">⚔</i><b>{formatPower(powerNow)}</b>
+              </button>
+            );
+          })()
         )}
         {/* 다음 목표 한 줄 — 상단 토스트와 한 번에 하나만 표시 */}
         <div className="battle-alert-stack" onPointerDown={(event) => event.stopPropagation()}>
@@ -6249,9 +6276,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <article className="titans-card character-panel">
               <div className="character-stage">
                 <i className="character-stage-hero" style={{ backgroundImage: `url(${cardSheetFor(cur, weaponKind)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
-                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
+                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b>
+                  {/* 캐릭터 레벨 · 전투력(2026-12-21, titans/characterLevel) — 장착하고 사냥한 만큼 오른다 */}
+                  {(() => { const lv = charLevelOf(character, cur); return (
+                    <div className="character-stage-lv" data-char-lv={lv.level}>
+                      <em>Lv.{lv.level}</em>
+                      <span className="character-xp" aria-hidden="true"><i style={{ width: `${Math.round((lv.max ? 1 : lv.into / lv.need) * 100)}%` }} /></span>
+                      <small>{lv.max ? "최고 레벨" : `${lv.into} / ${lv.need}`}</small>
+                    </div>
+                  ); })()}
+                  <div className="character-stage-power"><i aria-hidden="true">⚔</i> 전투력 <b>{formatPower(powerNow)}</b><small>레벨 공격 +{Math.round((charAtkMul(character, cur) - 1) * 100)}%</small></div>
+                  <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
-              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />
+              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }}
+                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} />
               <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
             </article>
           );
