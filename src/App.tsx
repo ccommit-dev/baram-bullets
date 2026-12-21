@@ -2277,7 +2277,7 @@ function App() {
           <div className="overlay-content">
             <p className="brand">초원기사키우기</p>
             <i className="boot-wait-bar" aria-hidden="true" />
-            <span className="studio-mark"><img src={assetUrl("brand/ccommit-games.svg")} alt="" />C-COMMIT GAMES</span>
+            <span className="studio-mark"><img src={assetUrl("brand/ccommit-games-icon.png")} alt="CCOMMIT GAMES" />CCOMMIT GAMES</span>
           </div>
         </div>
       )}
