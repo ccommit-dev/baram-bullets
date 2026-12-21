@@ -14,6 +14,8 @@ const ok = (name, cond, detail = "") => results.push([cond ? "PASS" : "FAIL", na
 
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
@@ -34,6 +36,7 @@ await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await
   [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
 }).catch(() => {});
 await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
+await openInbox("idle-return");
 for (let i = 0; i < 40 && !(await page.$(".idle-simple .idle-loot")); i += 1) await sleep(150);
 await sleep(1300);   // 숫자 올라가기(0.95초) 끝
 

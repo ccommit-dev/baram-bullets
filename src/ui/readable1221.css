@@ -31,11 +31,7 @@ html body #root .titans-field .hud-best-upgrade .bu-finger { position: absolute;
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] .settings-label { font-size: 12px !important; }
 }
 
-/* ── 3. 잠긴 칸은 이름 자리에 열리는 STAGE — 이름은 DOM 에 남긴다(글자로 단추를 찾는 검사) ── */
-html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock] { font-size: 0 !important; }
-html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::after { content: attr(data-lock); font-size: 12px; letter-spacing: -0.08em; color: #ffe08a; }
-html body #root .titans-bottom-nav button.tab-locked > span[data-lock] { font-size: 0 !important; }
-html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::after { content: attr(data-lock); font-size: 13px; color: #ffe08a; }
+/* ── 3. 잠긴 칸도 이름 그대로(2026-12-21 사용자: "ui 다 보이게") — 옛 판은 이름 자리를 열리는 STAGE 로 바꿔 무엇인지 안 보였다. 자물쇠만 붙이고, 누르면 열리는 층을 알린다(ladderLockHint) ── */
 /* 잠긴 칸 오른쪽 위 자물쇠(ui/buttons/lock.png, 나노바나나 3) */
 html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::before,
 html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::before { content: ""; position: absolute; top: 2px; right: 3px; width: 14px; height: 16px; background: url("/ui/buttons/lock.png") center / contain no-repeat; image-rendering: auto; }

@@ -9,6 +9,8 @@ const ok = (name, cond, detail = "") => { results.push([cond ? "PASS" : "FAIL", 
 
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 100)));
@@ -33,9 +35,13 @@ const now = Date.now();
 // ── A. 신규 유저 ──
 await seed({ version: 5, onboardingStep: 0, idleClaimedAt: now, updatedAt: now }, { stage: 1, bestStage: 1, gold: 0, heroes: {}, totalTaps: 0, lastActiveAt: now });
 await closeModal();
-let r = await page.evaluate(() => ({ coach: document.querySelector(".coach-bubble")?.textContent?.trim(), locked: document.querySelectorAll(".tab-locked").length }));
+// 2026-12-21 첫 강화 안내는 말풍선 대신 목표 줄 "첫 목표"(.goal-train)
+// 새 저장은 표지(.title-start)가 먼저 덮는다 — 이야기는 본 것으로 두고 표지를 넘긴다
+await page.evaluate(() => { localStorage.setItem("dodgebullets:prologue-seen:v1", "1"); document.querySelector(".title-start")?.click(); });
+for (let i = 0; i < 20 && !(await page.$(".goal-train")); i += 1) await sleep(250);
+let r = await page.evaluate(() => ({ coach: document.querySelector(".goal-train")?.textContent?.trim(), locked: document.querySelectorAll(".tab-locked").length }));
 // 2026-12-11 탭 공격 삭제(사용자: "탭 누르면 공격하는 기능 삭제") — 코치 첫 단계가 곧 무기 훈련이다(동료 탭은 사냥터 3층 칸이라 그다음)
-ok("#1 신규 코치 1단계 = 무기 훈련 유도(탭 유도 단계 없음 · 동료는 3층 칸)", /훈련/.test(r.coach ?? "") && !/탭해서/.test(r.coach ?? ""), r.coach);
+ok("#1 신규 첫 목표 = 무기 강화(목표 줄 · 말풍선 없음)", /무기 강화/.test(r.coach ?? "") && !(await page.$(".coach-bubble")), r.coach);
 // 예전 #2(탭 피해 숫자 src-tap)를 뒤집었다 — 전장을 눌러도 공격하지 않고 저장의 탭 수도 그대로
 const tapFloats = new Set();
 for (let i = 0; i < 12; i++) {
@@ -56,6 +62,7 @@ await seed(
   { stage: 6, bestStage: 6, gold: 50000, heroes: { mia: 5, leon: 3, sera: 2, garen: 1 }, skillInventory: { learned: ["strike", "crit", "clone"], levels: { strike: 1, crit: 1, clone: 1 }, equipped: { starter: "strike" }, skillCores: 5 }, lastActiveAt: now - 3 * 3600 * 1000 },
 );
 // 2026-10-27 정산 창 완전 단순화(사용자) — 대장간 바로가기 · R/M/T 막대 · 병목 안내를 빼고 받은 것 · 받기만. 강화석이 받은 것에 보인다
+await openInbox("idle-return");
 r = await page.evaluate(() => ({ modal: !!document.querySelector(".idle-modal.idle-simple"), stone: [...document.querySelectorAll(".idle-loot article span")].some((x) => /강화석/.test(x.textContent)), claim: document.querySelector(".idle-claim")?.textContent, clutter: document.querySelectorAll(".idle-factors, .idle-bottleneck, .idle-forge-cta, .idle-rays").length }));
 ok("#10 정산 팝업 단순(받은 것에 강화석 · 받기 · 막대/병목/바로가기 없음)", r.modal && r.stone && /받기/.test(r.claim ?? "") && r.clutter === 0, JSON.stringify(r));
 await closeModal();

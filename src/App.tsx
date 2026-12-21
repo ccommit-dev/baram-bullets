@@ -84,7 +84,6 @@ const loadTitans = () => withChunkReload(() => import("./TitansGame"));
 const TitansGame = lazy(() => loadTitans().then((m) => ({ default: m.TitansGame })));
 const CharacterStatus = lazy(() => withChunkReload(() => import("./CharacterStatus")).then((m) => ({ default: m.CharacterStatus })));
 import { AttendanceModal, readAttendanceClaimedToday, readAttendanceDone } from "./AttendanceModal";
-import { whenScreenFree } from "./titans/huntPause";
 import { TOWER_DAILY_TICKETS, TOWER_TICKET_SEALS, buyTowerTicketWithSeals, consumeTowerTicket, refillTowerTickets } from "./game/towerTickets";
 import { SWEEP_MULTIPLIERS, applySweep, canSweep, sweepBudget, sweepStageIndex, sweepsLeft, type SweepMultiplier, type SweepReward } from "./game/sweep";
 import { MERCHANT_SEALS, applyDayChoice, dayEventFor, type DayEvent, type DayEventChoice } from "./game/dayEvents";
@@ -543,6 +542,10 @@ function App() {
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   /** 첫 접속 게임 가이드 (ui/GameGuide, 2026-10-26) — 처음 온 사람에게만 · 한 번 닫으면 끝 · 설정 메뉴에서 다시 연다 */
   const [guideOpen, setGuideOpen] = useState(false);
+  /** 설정 → 게임 가이드로 연 이야기만 진행법으로 이어진다 — 첫 접속은 이야기 한 번뿐, 창은 저절로 더 뜨지 않는다(2026-12-21 사용자: "ui 바로 띄우지 말고 퀘스트로만 가이드") */
+  const [guideAfterPrologue, setGuideAfterPrologue] = useState(false);
+  /** 오늘 받을 출석이 있다 — 창은 저절로 열지 않고 사냥터 우편함에 한 줄로 알린다(2026-12-21) */
+  const [attendanceDue, setAttendanceDue] = useState(false);
   /** 첫 화면(ui/TitleScreen, 2026-12-11) — 처음 온 사람 · 앱 첫 실행. 누르면 처음 온 사람은 진행법으로.
    *  undefined = 아직 판단 전 · null = 띄우지 않음(또는 눌러서 닫음). 사냥터(TitansGame)는 null 일 때만 띄운다 —
    *  첫 화면 뒤에서 전투 · 골드 · 퀘스트 · 안내가 먼저 돌던 문제(2026-12-17 평가: 20초에 골드 0 → 52 · STAGE 2/10 → 8/10) */
@@ -815,7 +818,8 @@ function App() {
         setAttendanceDone(done);
         // 자동으로 띄우는 건 부팅 때 이미 이벤트 칸(사다리)이 열린 저장만 — 첫 세션 6층에서 싸우는 도중 튀어나오지 않게. 테스트 모드도 실제 층으로 판단
         // 들어오자마자 띄우지 않고 전투 화면을 먼저 — 귀환 정산과 겹치면 그 창이 닫힌 뒤에 연다(titans/huntPause, 2026-12-18 리뷰)
-        if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) whenScreenFree(() => { if (!cancelled) setAttendanceOpen(true); }, 2500);
+        // 저절로 열지 않는다(2026-12-21 사용자: "ui 바로 띄우지 말고 퀘스트로만 가이드하고 ui 다 보이게") — 사냥터 우편함에 "출석 보상" 한 줄
+        if (!cancelled) setAttendanceDue(!done && !claimedToday);
       });
 
       // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · iOS · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
@@ -2102,7 +2106,7 @@ function App() {
                 <button type="button" role="menuitem" className="settings-orientation" onClick={cycleOrientation} aria-label={`화면 방향 ${ORIENTATION_LABEL[orientationPref]}`}>
                   <span>화면 방향</span><b className="set-value">{ORIENTATION_LABEL[orientationPref]}</b><small>자동 → 가로 → 세로</small>
                 </button>
-                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setPrologueOpen(true); }}>
+                <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setGuideAfterPrologue(true); setPrologueOpen(true); }}>
                   <span>게임 가이드</span><b>진행법</b><small>처음이라면 여기부터</small>
                 </button>
                 {/* 온보딩(§8) — 이벤트류는 마지막 단계(4)에서 열린다 */}
@@ -2330,6 +2334,8 @@ function App() {
           forgedWeaponLevel={progress.equippedWeaponLevel}
           armorLevel={progress.armorLevel}
           onOpenEvents={(tab) => { setEventTab(tab); setEventOpen(true); }}
+          attendanceDue={attendanceDue && !attendanceDone}
+          onOpenAttendance={() => { setAttendanceByMenu(true); setAttendanceOpen(true); }}
           onOpenCodex={(sub) => { setProfileCodex(sub); setMode("profile"); }}
           onOpenContent={(content) => {
             // 허브 카드 "끝없는 성벽" (2026-10-13 P0): 성문 메뉴로 가서 등반권이 있으면 바로 오른다
@@ -2925,11 +2931,11 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) setGuideOpen(true); else setPrologueOpen(true); } }} />}
-      {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped) markGuideSeen(); else setGuideOpen(true); }} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
+      {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
-        <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
+        <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); void readAttendanceClaimedToday(userHashRef.current).then((c) => setAttendanceDue(!c && !attendanceDone)); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
       )}
       {bootReady && appMode === "titans" && eventOpen && (
         <LazyBoundary label="이벤트" onBack={() => setEventOpen(false)}>
