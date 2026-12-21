@@ -1,0 +1,47 @@
+/* 2026-12-21 자체평가 세 가지 — 맨 뒤(focusPass · softIcons 뒤).
+ * 1. 살 수 있는 강화: 단추가 1.5초마다 10% 커졌다 작아지고, 오른쪽 위 빨간 점 · 골드가 비용 3배 넘은 채 10초면 손가락(ui/buttons/finger.png, 나노바나나 3)
+ * 3. 작은 글자 · 잘리는 띠 · 잠긴 칸 이유: 단추 안 글자 12px 이상 · 오른쪽 아이콘 줄 52px · 잠긴 칸은 이름 자리에 열리는 STAGE(data-lock) */
+
+/* ── 1. 살 수 있는 강화 ── */
+html body #root .titans-field .hud-best-upgrade.is-affordable { transform-origin: 100% 100%; animation: bu-buy-pulse 1.5s ease-in-out infinite; overflow: visible; }
+@keyframes bu-buy-pulse {
+  0%, 100% { scale: 1; filter: brightness(1); box-shadow: 0 3px 0 #1f4d1a, 0 0 8px rgba(255, 226, 112, .55); }
+  50% { scale: 1.1; filter: brightness(1.18); box-shadow: 0 3px 0 #1f4d1a, 0 0 18px rgba(255, 232, 128, .95); }
+}
+@media (prefers-reduced-motion: reduce) { html body #root .titans-field .hud-best-upgrade.is-affordable { animation: none; } }
+html body #root .titans-field .hud-best-upgrade .bu-ready { position: absolute; top: -6px; right: -6px; left: auto; bottom: auto; width: 14px; height: 14px; margin: 0; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px #fff8e6, 0 1px 2px rgba(0, 0, 0, .6); }
+html body #root .titans-field .hud-best-upgrade .bu-finger { position: absolute; right: 34px; bottom: calc(100% + 2px); width: 44px; height: 44px; object-fit: contain; image-rendering: auto; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .55)); animation: bu-finger-tap .7s ease-in-out infinite; }
+@keyframes bu-finger-tap { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
+
+/* ── 3. 단추 안 글자 12px 이상 ── */
+@media (orientation: portrait) {
+  html body #root .titans-field.view-top .hud-best-upgrade b { font-size: 13px !important; }
+  html body #root .titans-field.view-top .hud-best-upgrade small { font-size: 12px !important; line-height: 1.15 !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field > .battle-alert-stack > * { font-size: 12px !important; }
+
+  /* 오른쪽 아이콘 줄 — 46 → 52px, 이름 10 → 12px */
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs { width: 52px !important; }
+  html body #root .titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs > button:not(.rail-fold) { width: 52px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .gt-label { font-size: 12px !important; letter-spacing: -0.04em !important; white-space: nowrap !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .rail-fold { width: 52px !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn { width: 52px !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn::after { font-size: 12px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap { width: 52px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] { width: 52px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .settings-wrap > .settings-toggle.settings-toggle[class] .settings-label { font-size: 12px !important; }
+}
+
+/* ── 3. 잠긴 칸은 이름 자리에 열리는 STAGE — 이름은 DOM 에 남긴다(글자로 단추를 찾는 검사) ── */
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock] { font-size: 0 !important; }
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::after { content: attr(data-lock); font-size: 12px; letter-spacing: -0.08em; color: #ffe08a; }
+html body #root .titans-bottom-nav button.tab-locked > span[data-lock] { font-size: 0 !important; }
+html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::after { content: attr(data-lock); font-size: 13px; color: #ffe08a; }
+/* 잠긴 칸 오른쪽 위 자물쇠(ui/buttons/lock.png, 나노바나나 3) */
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .gt-label[data-lock]::before,
+html body #root .titans-bottom-nav button.tab-locked > span[data-lock]::before { content: ""; position: absolute; top: 2px; right: 3px; width: 14px; height: 16px; background: url("/ui/buttons/lock.png") center / contain no-repeat; image-rendering: auto; }
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked, html body #root .titans-bottom-nav button.tab-locked { position: relative; }
+/* 잠긴 칸은 아이콘만 흐리게 — 단추 전체(투명도 .5 · 회색 필터)를 흐리면 열림 STAGE 글자와 자물쇠까지 묻혔다 */
+html body #root .titans-layer:not(.is-management-page) > .titans-growth-tabs > button.tab-locked,
+html body #root .titans-layer .titans-bottom-nav button.tab-locked { opacity: 1 !important; filter: none !important; }
+html body #root .titans-layer .titans-growth-tabs > button.tab-locked .rail-icon,
+html body #root .titans-layer .titans-bottom-nav button.tab-locked :is(.rail-icon, .content-icon) { filter: grayscale(.9) brightness(.7) !important; opacity: .6 !important; }

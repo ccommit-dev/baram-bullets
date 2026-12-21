@@ -57,6 +57,7 @@ import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바
 import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/CloseX) — 맨 뒤
 import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
+import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -76,7 +77,9 @@ import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
 const ForgeGame = lazy(() => withChunkReload(() => import("./ForgeGame")).then((m) => ({ default: m.ForgeGame })));
-import { TitansGame } from "./TitansGame";
+// 사냥터 본체는 따로 받는다(2026-12-21 자체평가 "첫 플레이까지 8.6초") — 첫 묶음이 줄어 제목 화면 · 시작 이야기가 먼저 뜨고, 본체는 부팅 직후 미리 받아 둔다
+const loadTitans = () => withChunkReload(() => import("./TitansGame"));
+const TitansGame = lazy(() => loadTitans().then((m) => ({ default: m.TitansGame })));
 const CharacterStatus = lazy(() => withChunkReload(() => import("./CharacterStatus")).then((m) => ({ default: m.CharacterStatus })));
 import { AttendanceModal, readAttendanceClaimedToday, readAttendanceDone } from "./AttendanceModal";
 import { whenScreenFree } from "./titans/huntPause";
@@ -793,6 +796,7 @@ function App() {
       setMaxHp(1 + stats.extraLives);
       setHp(1 + stats.extraLives);
       setBootReady(true);
+      void loadTitans().catch(() => undefined);   // 제목 화면을 보는 동안 사냥터 본체를 미리 받는다
       // 끝없는 성벽 등반권 — 날짜가 바뀌었으면 무료분(3장)까지 채운다
       if (refillTowerTickets(character) !== character) void updateCharacterProgress(hash, (c) => refillTowerTickets(c)).then(setProgress);
       void Promise.all([readAttendanceDone(hash), readAttendanceClaimedToday(hash)]).then(([done, claimedToday]) => {
@@ -2294,6 +2298,7 @@ function App() {
       )}
 
       {bootReady && appMode === "titans" && titleOpen === null && (
+        <Suspense fallback={<div className="lazy-screen" aria-busy="true" />}>
         <TitansGame
           initialTab={titansStartTab}
           settingsNode={settingsNode}
@@ -2310,6 +2315,7 @@ function App() {
             setMode(content);
           }}
         />
+        </Suspense>
       )}
 
       {bootReady && appMode === "dodge" && gameState === "ready" && preloadStageBackgrounds() && (
@@ -2891,7 +2897,7 @@ function App() {
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
       {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) setGuideOpen(true); else setPrologueOpen(true); } }} />}
-      {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); setGuideOpen(true); }} />}
+      {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped) markGuideSeen(); else setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />

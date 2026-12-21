@@ -29,6 +29,8 @@ export const SHEETS = {
   "shoulders": [2, 2, ["g:scout", "g:shadow", "g:ogre", "g:dragon"]],
   // 버튼 아이콘(2026-12-18 사용자: "가독성 좋게 나노바나나3 에서 버튼 icon 다시 그려서") — 24px 로 보여서 굵은 외곽선 · 물건 하나. b: → public/ui/buttons/<id>.png
   "buttons": [3, 2, ["b:up-sword", "b:up-spear", "b:up-bow", "b:up-staff", "b:time", "b:gold"]],
+  // 2026-12-21 자체평가 — 살 수 있는 강화를 가리키는 손가락 · 잠긴 칸 자물쇠 (Gemini Enterprise 나노바나나 3)
+  "buttons2": [2, 1, ["b:finger", "b:lock"]],
 };
 
 // 타일 테두리 색 = 2026-12-14 업로드 판(apply-uploaded-mongol-ui.mjs)과 같은 원소 색

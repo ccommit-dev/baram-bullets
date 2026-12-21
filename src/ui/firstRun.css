@@ -35,11 +35,13 @@
 .prologue-scene img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; box-shadow: 0 0 0 3px #25131a, 0 0 0 6px #c99a3b; }
 .prologue-scene figcaption { display: grid; gap: 6px; text-align: center; }
 .prologue-scene b { font-size: 20px; color: #ffd84a; text-shadow: 0 2px 0 #25131a; }
-.prologue-scene p { margin: 0; font-size: 15px; line-height: 1.5; }
+.prologue-scene p { margin: 0; font-size: 15px; line-height: 1.5; word-break: keep-all; }
 .prologue-dots { display: flex; gap: 8px; }
 .prologue-dots i { width: 8px; height: 8px; background: #5a4a6e; box-shadow: 0 0 0 2px #25131a; }
 .prologue-dots i.on { background: #ffd84a; }
-.prologue-next { padding: 11px 26px; font-size: 17px; font-weight: 800; color: #fff; background: #2f8f3a; border: 0; box-shadow: 0 0 0 3px #25131a, inset 0 -4px #1d5e25; cursor: pointer; }
-.prologue-skip { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; padding: 6px 12px; font-size: 13px; font-weight: 700; color: #fff8e6; background: rgba(0, 0, 0, .45); border: 0; box-shadow: 0 0 0 2px #25131a; cursor: pointer; }
+.prologue-next { min-height: 48px; padding: 11px 26px; font-size: 17px; font-weight: 800; color: #fff; background: #2f8f3a; border: 0; box-shadow: 0 0 0 3px #25131a, inset 0 -4px #1d5e25; cursor: pointer; }
+/* 건너뛰기 = 아래 "다음" 옆 큰 단추(2026-12-21 자체평가 — 위 구석 작은 글자였다). 높이 48 · 폭 110 이상 */
+.prologue-actions { display: flex; gap: 10px; align-items: stretch; }
+.prologue-skip { min-width: 110px; min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 800; color: #fff8e6; background: #4a3a5e; border: 0; box-shadow: 0 0 0 3px #25131a, inset 0 -4px #2e2340; cursor: pointer; }
 @keyframes prologue-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (max-height: 700px) { .prologue-scene { width: min(100%, 300px); } .prologue-scene p { font-size: 14px; } }
