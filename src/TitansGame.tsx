@@ -2607,7 +2607,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const hm = saveRef.current.huntMods;
     // 캐릭터 패시브 갈래(2026-12-18, titans/characterKit) — 대장 · 승급전 피해, 남은 체력 30% 아래 처형 피해
     const hpMaxNow = specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current);
-    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1);
+    //   2026-12-21 장수 둘: HP 70% 이상 적(선제 · 이순신) · 대장 아닌 일반 몬스터(도쿠가와)
+    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1 + passive.mobDmg) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (hpRef.current >= hpMaxNow * 0.7 ? 1 + passive.openDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1);
     // DEV 측정 모드 (scripts/_probe-weapon-dps2.mjs) — 치명을 굴리지 않고 기댓값으로. 운석 같은 큰 한 방 몇 번의 치명이 측정을 ±15% 흔들었다
     if (import.meta.env.DEV && (window as unknown as { __huntProbe?: { expectCrit?: boolean } }).__huntProbe?.expectCrit) {
       return { dmg: base * hm.tapMul * clone * kit * (1 + Math.min(1, critChance) * (3.2 * hm.critDmgMul * khanFxRef.current.critDmgMul * (1 + passive.critDmg) - 1)), crit: false, base: base * hm.tapMul };

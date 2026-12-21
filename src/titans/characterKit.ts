@@ -17,8 +17,10 @@ import { skinTable } from "../skin/skinPack";
 
 /** 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 열두 명이 서로 다른 능력치를 하나씩 갖게 여섯을 더했다.
  *  tapDmg · allyDmg 만 통합 전투력(ui/powerFormat)에 곱한다 — 나머지는 치명 · 대장 · 처형 · 스킬 · 골드처럼 전투 중에만 오르내리는 값이다 */
-export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain";
-export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain"];
+//  2026-12-21 장수 둘(이순신 · 도쿠가와)을 더하며 둘을 더 열었다 — 새 계산이 아니라 처형(execDmg) · 대장(bossDmg)과 같은 피해식 조건 곱 한 칸씩(TitansGame computeTapHit):
+//  openDmg = 적 HP 70% 이상일 때(선제), mobDmg = 대장 · 승급전이 아닌 일반 몬스터
+export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain" | "openDmg" | "mobDmg";
+export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain", "openDmg", "mobDmg"];
 export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
 export type UniqueSkill = {
   name: string;
@@ -61,6 +63,9 @@ export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
   azure: { passive: { stat: "skillDmg", value: 0.1 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
   rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", mult: 8, hits: 2, heal: 0.15 } },
   jade: { passive: { stat: "goldGain", value: 0.08 }, skill: { name: "비취 관통", cooldownSec: 20, look: "crit", mult: 5, hits: 2, critHit: true } },
+  // 2026-12-21 장수 둘 — 이순신은 학익진(연타 + 동료 고무), 도쿠가와는 버티며 쿨을 당기는 진(타격 + 회복 + 쿨 당김)
+  yisunsin: { passive: { stat: "openDmg", value: 0.15 }, skill: { name: "학익진", cooldownSec: 22, look: "thunderLink", mult: 6, hits: 2, war: 1.15, warSec: 6 } },
+  tokugawa: { passive: { stat: "mobDmg", value: 0.06 }, skill: { name: "인내의 진", cooldownSec: 20, look: "stoneGuard", mult: 10, heal: 0.12, cdCut: 2 } },
 });
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
@@ -87,6 +92,8 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "skillDmg" ? `스킬 피해 +${pct(p.value)}%`
     : p.stat === "skillCd" ? `스킬 쿨 -${pct(p.value)}%`
     : p.stat === "goldGain" ? `사냥 골드 +${pct(p.value)}%`
+    : p.stat === "openDmg" ? `HP 70%↑ 적 피해 +${pct(p.value)}%`
+    : p.stat === "mobDmg" ? `일반 몬스터 피해 +${pct(p.value)}%`
     : `동료 피해 +${pct(p.value)}%`;
 }
 /** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투 */

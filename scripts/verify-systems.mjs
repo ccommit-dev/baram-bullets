@@ -225,7 +225,8 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
 // ── 캐릭터 패시브 · 고유 스킬 (2026-12-09, 사용자: "패시브 추가랑 영구스킬도 하나씩 각자") — titans/characterKit ──
 {
   const K = kit.CHARACTER_KIT, ids = Object.keys(K);
-  ok("캐릭터 12종 모두 패시브 · 고유 스킬 — 패시브 줄 · 스킬 이름이 서로 다르다", ids.length === 12 && new Set(ids.map((id) => kit.passiveLabel(K[id].passive))).size === 12 && new Set(ids.map((id) => K[id].skill.name)).size === 12, ids.map((id) => `${id}:${kit.passiveLabel(K[id].passive)}/${K[id].skill.name}`).join(" "));
+  // 2026-12-21 사용자: "몽골 유명 장수들로 · 이순신이나 도쿠가와 이에야스 같은 장수도 추가" — 12 → 14(새 능력치 둘은 피해식 조건 곱 한 칸씩)
+  ok("캐릭터 14종 모두 패시브 · 고유 스킬 — 패시브 줄 · 스킬 이름이 서로 다르다", ids.length === 14 && new Set(ids.map((id) => kit.passiveLabel(K[id].passive))).size === 14 && new Set(ids.map((id) => K[id].skill.name)).size === 14, ids.map((id) => `${id}:${kit.passiveLabel(K[id].passive)}/${K[id].skill.name}`).join(" "));
   ok("고유 스킬 연출은 있는 슬롯 스킬을 빌린다", ids.every((id) => model.SKILLS.some((s) => s.id === K[id].skill.look)));
   // 세기 — 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎. SP · 코어로 키우는 스킬 칸이 주력으로 남게
   const strike = model.SKILLS.find((s) => s.id === "strike"), strikeRate = skills.SKILL_EFFECTS.strike.mult / strike.cooldownSec;
@@ -235,7 +236,7 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   ok("고유 스킬 효과는 탭 · 연타 · 확정 치명 · 대장 특효 · 쿨 당김 · 처형 · 고무 · 회복만(치명 버프 · 분신 · 가속 · 화상 · 빙결 없음 — 슬롯 버프 값을 덮지 않는다)", ids.every((id) => Object.keys(K[id].skill).every((k) => ["name", "cooldownSec", "look", "mult", "lowMult", "war", "warSec", "heal", "hits", "critHit", "bossMult", "cdCut"].includes(k))));
   // 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 숫자만 다른 게 아니라 능력치 · 효과 갈래가 서로 달라야 한다
   const shape = (s) => ["mult", "lowMult", "war", "heal", "hits", "critHit", "bossMult", "cdCut"].filter((k) => s[k]).join("+");
-  ok("캐릭터 12종: 패시브 능력치 갈래 12가지 · 고유 스킬 효과 갈래 12가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 12 && new Set(ids.map((id) => shape(K[id].skill))).size === 12, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
+  ok("캐릭터 14종: 패시브 능력치 갈래 14가지 · 고유 스킬 효과 갈래 14가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 14 && new Set(ids.map((id) => shape(K[id].skill))).size === 14, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
   const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
   ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([, v]) => v > 0), JSON.stringify(all));
   const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);

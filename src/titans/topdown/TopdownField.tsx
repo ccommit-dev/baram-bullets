@@ -255,6 +255,14 @@ const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
+/** 탄 사람 시트(2026-12-21, 사용자: "캐릭터 탈것에 따라 말가이 포즈 아닌 캐릭터 리소스 수정") — 캐릭터마다 나노바나나 3 으로 정말 말에 앉은 옆모습 4칸을 그려
+ *  (말은 순초록 한 덩어리로 그려 빼고) 전투 시트와 같은 312 단위로 구웠다(scripts/retro/generals.mjs ride). 칸: 대기 · 달리기 · 공격 들기 · 공격 치기.
+ *  안장 자리 = 칸의 RIDER_SEAT. 예전엔 서 있는 칸을 허리에서 자르고 코드로 다리를 그려 탈것 등에 서 있는 것처럼 보였다 */
+const RIDER_SHEETS = import.meta.glob("../../ui/riders/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const riderSheetUrl = (hero: string): string | undefined => RIDER_SHEETS[`../../ui/riders/${hero}.png`];
+const RIDER_CELL = 360, RIDER_SEAT: readonly [number, number] = [174, 253], RIDER_UNIT = 312;   // 칸은 360(칼 끝 여유) · 배율은 전투 시트 312 단위(scripts/retro/generals.mjs)
+/** 앉은 시트 배율(서 있는 몸 대비) · 안장 위 내려앉힘(칸 단위) — 탈것 등 높이(안장 꼭대기)보다 엉덩이가 조금 파묻혀야 다리가 옆구리로 내려온다 */
+const RIDER_K = 1.15, RIDER_DROP = 28;
 // 칸 안으로 옮기거나 줄여 넣은 칸(<시트>.shift.json — normalize-malgai · nb-hunter-sheet). 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다.
 // 거꾸로 그려 몸 자리 · 크기는 예전 그대로 — 칸째 그려 칼 궤적 · 망토 · 창끝 · 시전 효과가 칸 끝에서 잘리던 것(2026-12-18)
 type CellFit = Record<string, [number, number, number?]>;
@@ -1069,6 +1077,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         heroTall = riding || mounted ? 120 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
         const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const riderIm = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
+        if (riding && riderIm) {
+          // 앉은 시트 — 공격 · 시전은 들기(2) → 치기(3), 나머지는 대기 칸(0). 걸음 들썩임은 탈것 칸의 안장 높이가 준다
+          // 달리는 동안은 달리는 칸(1: 몸을 숙이고 망토가 날린다) — 오르내림은 탈것 칸의 안장 자리(mountAt)가 맡는다
+          const rf = atk ? (atkK < KI ? 2 : 3) : casting ? (mo.cast < 0.5 ? 2 : 3) : Hh.moving ? 1 : 0, RS = (size / RIDER_UNIT) * RIDE_F * RIDER_K, sm = still(mo);
+          const rideAt = (x: number, y: number, s: "left" | "right", mountToo = true) => rideGroup(x, y, mo, () => {
+            const seat = mountAt(x, y, s, mountToo);
+            heroXf(seat.x, seat.y, sm, () => { g.save(); g.translate(seat.x, seat.y); g.scale(s === "left" ? -RS : RS, RS); g.drawImage(riderIm, rf * RIDER_CELL, 0, RIDER_CELL, RIDER_CELL, -RIDER_SEAT[0], -RIDER_SEAT[1] + RIDER_DROP, RIDER_CELL, RIDER_CELL); g.restore(); });
+          });
+          ghosts((p) => rideAt(p.x, p.y, sideOf(p.dir)));
+          rideAt(Hh.x, Hh.y, side);
+          heroGlow(mo, () => rideAt(Hh.x, Hh.y, side, false));
+          return;
+        }
         if (riding) {
           // 탄 채로는 옆을 보는 칸 — 공격 · 시전은 옆 공격 줄(2), 나머지는 달리기 줄(1)의 한 칸(몸을 앞으로 숙이고 무기를 든 칸). 예전엔 정면 대기 줄(0)이라
           //   탈것은 옆을 보는데 탄 사람만 화면을 봤다. 허리 줄 · 다리 줄기는 칸마다 잰다(riderCell) — 캐릭터마다 키 · 칸 안 자리가 달라 말가이 값 하나로는 떠 보였다
@@ -1615,7 +1637,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     io.observe(cv);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.1, (now - last) / 1000);   // 늦은 프레임도 10fps 까지는 제 시간대로
+      // 늦은 프레임도 10fps 까지는 제 시간대로. 0 아래로도 자른다 — 첫 rAF 시각이 시작 때 잰 performance.now() 보다 이를 수 있어 dt 가 음수가 되면
+      //   걸음(ph)이 음수가 되고 탈것 칸 번호(ph % 4)가 -1 이 되어 그리기가 멈췄다(창을 열고 닫으면 다시 생긴다)
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
       // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다

@@ -19,6 +19,7 @@ export const AFFINITY: Readonly<Record<string, El>> = {
   ember: "fire", frost: "wind", dawn: "light",
   fox: "wind", jade: "earth",
   storm: "wind", azure: "light",
+  yisunsin: "wind", tokugawa: "earth",
 };
 export const affinityOf = (character: string | undefined): El => (character ? AFFINITY[character] : undefined) ?? "blade";
 export const RESONANCE = 1.35, RESONANCE_DUR = 1.3;

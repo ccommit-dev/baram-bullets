@@ -23,6 +23,7 @@ export const CHARACTER_WEAPON: Readonly<Record<string, WeaponKind>> = {
   ember: "spear", frost: "spear", dawn: "spear",
   fox: "bow", jade: "bow",
   storm: "staff", azure: "staff",
+  yisunsin: "sword", tokugawa: "spear",
 };
 export const characterWeapon = (id: string | undefined): WeaponKind | undefined => (id ? CHARACTER_WEAPON[id] : undefined);
 /** 대장간 · 강화 화면 이름 */
