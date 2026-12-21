@@ -328,9 +328,10 @@ export function SkillPanel({
       {tab === "upgrade" && (<>
       {/* 무기 탈착 — 캐릭터는 그대로, 활/지팡이만 바꿔 끼운다 (사용자 지시 2026-09-28) */}
       <div className="exp-weapon-row">
-        <b>무기: 활, 지팡이</b>
+        <b>무기: 캐릭터 무기</b>
         <div>
-          {RANGED_WEAPONS.filter((w) => (GATE_WEAPONS as readonly string[]).includes(w.id)).map((w) => {
+          {/* 캐릭터마다 무기 하나(2026-12-21) — 이 캐릭터의 무기만 보인다. 바꾸려면 캐릭터를 바꾼다 */}
+          {RANGED_WEAPONS.filter((w) => w.id === weapon || (!(RANGED_WEAPONS.some((r) => r.id === weapon)) && (GATE_WEAPONS as readonly string[]).includes(w.id))).map((w) => {
             const unlocked = weaponUnlocked(w, dodgeBestStage);
             const on = weapon === w.id;
             return (

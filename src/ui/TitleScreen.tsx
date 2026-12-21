@@ -1,3 +1,4 @@
+import { assetUrl } from "../asset";
 import { mongolIconUrl } from "../pixel/spriteManifest";
 import "./firstRun.css";
 
@@ -21,6 +22,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
       </div>
       <button type="button" className="title-start" onClick={(e) => { e.stopPropagation(); onStart(); }}>화면을 눌러 시작</button>
       <small className="title-note">로그인 없이 바로 시작해요 · 기록은 이 기기에 저장돼요</small>
+      <span className="studio-mark"><img src={assetUrl("brand/ccommit-games.svg")} alt="" />C-COMMIT GAMES</span>
     </div>
   );
 }

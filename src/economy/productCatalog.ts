@@ -67,7 +67,7 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   // 성문 원정 기금 (2026-10-02) — 한 번 사면 성문을 깰 때마다 보석. 수비 보급(소모성)은 BM 간결화로 뺐다 (2026-10-08)
   // 성문 방어 ×3 배속 (2026-10-12, 사용자: "댐원정 X3 유료 결제 아이템") — 영구. 시간 절약형(가이드 3.6 플레이 효율), 밸런스는 그대로
   { id: "dodge-x3", kind: "entitlement", name: "초원 수비전 ×3 배속", description: "초원 수비전 전투 속도 ×3 — 한 판이 1/3 시간", displayPrice: "₩2,900", badge: "영구", contents: ["초원 수비전 ×3 배속 버튼"], visible: true },
-  { id: "gate-fund", kind: "entitlement", name: "수비전 기금", description: "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
+  { id: "gate-fund", kind: "entitlement", name: "수비전 기금", description: "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "1~5장 대장 돌파 보석 15 · 20 · 25 · 30 · 40", "모두 달성 시 보석 ×300 (달성한 단계만큼 받는다)"], visible: true },
   // G 시즌 패스 유료 트랙 — 이벤트 센터 시즌 탭에서 판매 (패키지 탭에는 숨김)
   { id: "season-pass", kind: "entitlement", name: "시즌 패스", description: "4주 시즌 유료 트랙 — 보석 60 · 조각 선택권 3 · 시즌 스킨 · 무기 이펙트", displayPrice: "₩7,900", badge: "시즌", contents: ["유료 트랙 30단"], visible: false },
 ]);

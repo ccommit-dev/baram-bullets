@@ -4,7 +4,7 @@ import { OWN_FILTERS, RelicCodex, type OwnFilter } from "./CodexPanels";
 import { assetUrl } from "../asset";
 import "./relicGacha.css";
 import {
-  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicId, type RelicState,
+  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_FULL_MUL, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicNoGain, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicId, type RelicState,
 } from "./relics";
 import { TIERS, TIER_LABEL } from "./summonLevel";
 /* 2026-10-28 (사용자: "사냥터 스킬탭, 유물탭에 등급별 이 내용은 삭제하고 … 윤곽선으로만 등급 참고") — 등급 글자 칩을 걷고 아이콘 윤곽선 색(동료 등급색)으로만.
@@ -85,7 +85,8 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
         <p className="relic-set-chips">
           {RELIC_FAMILIES.filter((f) => familyOwned(relics, f) > 0).map((f) => (
             <span key={f} className={`relic-set-chip ${setActive(relics, f) ? "on" : ""} ${setFull(relics, f) ? "full" : ""}`} data-family={f} title={RELIC_SET[f].name}>
-              {RELIC_FAMILY_LABEL[f]} {familyOwned(relics, f)}/{RELIC_SET_NEED}{setFull(relics, f) ? " ✔✔" : setActive(relics, f) ? " ✔" : ""}
+              {/* 분모는 다음 목표 — 3종 전엔 세트(3), 3종부터는 전부(4) · 켜진 칩엔 효과 문구, 4종이면 ×1.5. 예전엔 "4/3" 이 되고 효과는 완성 순간 팝업에만 나왔다(2026-12-21 점검 3/7-3) */}
+              {RELIC_FAMILY_LABEL[f]} {familyOwned(relics, f)}/{familyOwned(relics, f) < RELIC_SET_NEED ? RELIC_SET_NEED : RELICS.filter((r) => r.family === f).length}{setFull(relics, f) ? ` ✔✔ ${RELIC_SET[f].blurb} ×${RELIC_SET_FULL_MUL}` : setActive(relics, f) ? ` ✔ ${RELIC_SET[f].blurb}` : ""}
             </span>
           ))}
         </p>
@@ -121,7 +122,7 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
               ) : (
                 <button type="button" className={`quest-buy relic-consume relic-upgrade ${ok ? "" : "is-short"}`} data-relic={r.id} disabled={!ok} onClick={() => onUpgrade(r.id)}>
                   <b>{stars === 0 ? "획득" : "강화"}</b>
-                  <small>{ok ? `★${stars} → ★${stars + 1}` : `조각 ${NEED - have}개 더`}</small>
+                  <small>{ok ? `★${stars} → ★${stars + 1}` : relicNoGain(relics, r.id) ? "상한 · 효과 없음" : `조각 ${NEED - have}개 더`}</small>
                 </button>
               )}
             </li>

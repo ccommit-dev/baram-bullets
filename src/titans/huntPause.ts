@@ -3,12 +3,13 @@
  * 2026-12-17 리뷰: 귀환 정산 · 진행법 같은 창 뒤에서 전투 · 보스 시간 · 퀘스트 골드가 계속 돌아 창을 닫으면 층이 2~6칸 지나 있었다.
  * 2026-12-18 리뷰: 장비 · 캐릭터 같은 패널(화면 82%)을 열고 12초 읽는 동안에도 STAGE 4/10 → 6/10 으로 흘렀다 — 패널도 같이 멈춘다.
  * 창마다 상태를 TitansGame 으로 끌어오지 않고 화면에 보이는 창으로 판단한다 — App 쪽 창(출석 · 이벤트 · 성벽 안내)도 같이 잡힌다.
- * 전장 위 작은 카드(순간 제안 .moment-offer)는 aria-modal 이 없어 멈추지 않는다
+ * 전장 위 작은 카드(순간 제안 .moment-offer)는 aria-modal 이 없어 멈추지 않는다.
+ * 퀘스트 서랍과 그 안의 자동 진행 창(data-hunt-live)은 멈추지 않는다(2026-12-21 사용자: "퀘스트볼때 게임 멈추지않게")
  */
 export function huntBlocked(): boolean {
   if (typeof document === "undefined") return false;
   // 패널 틀(.hub-inline)은 display: contents 라 제 상자가 없다 — 그땐 자식 상자로 본다
-  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause]')) if (el.getClientRects().length > 0 || [...el.children].some((c) => c.getClientRects().length > 0)) return true;
+  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause]')) if (!el.hasAttribute("data-hunt-live") && (el.getClientRects().length > 0 || [...el.children].some((c) => c.getClientRects().length > 0))) return true;
   return false;
 }
 

@@ -96,3 +96,20 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 @keyframes cg-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes creature-twinkle { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .cg-figure > i, .cg-reveal, .cg-reveal::after, .character-gacha-pool > span::after { animation: none !important; } }
+
+/* 캐릭터 레벨 · 전투력 (2026-12-21, 사용자: "내 캐릭터별 레벨, 전투력도 가시성좋게", titans/characterLevel) */
+.character-panel .character-stage-lv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.character-panel .character-stage-lv em { font-style: normal; font-weight: 900; font-size: 17px; line-height: 1.2; color: #ffe08a; background: #3b2415; padding: 1px 8px; border-radius: 6px; }
+.character-panel .character-stage-lv .character-xp { display: block; height: 9px; border-radius: 5px; background: rgba(59, 36, 21, .18); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(59, 36, 21, .4); }
+.character-panel .character-stage-lv .character-xp i { display: block; height: 100%; background: linear-gradient(90deg, #3fa85a, #8fd862); }
+.character-panel .character-stage-lv small { font-size: 11px; font-weight: 800; color: #6b5338; white-space: nowrap; }
+.character-panel .character-stage-power { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; font-size: 13px; font-weight: 800; color: #3b2415; }
+.character-panel .character-stage-power b { font-size: 19px; line-height: 1.15; color: #a3271c; }
+.character-panel .character-stage-power small { font-size: 11px; font-weight: 800; color: #1f7a3c; }
+.character-skin-row .character-skin-chip { position: relative; }
+.character-skin-row .character-skin-chip .skin-lv { position: absolute; top: 3px; left: 3px; z-index: 2; font-style: normal; font-size: 11px; font-weight: 900; line-height: 1; padding: 2px 4px; border-radius: 4px; background: #3b2415; color: #ffe08a; pointer-events: none; }
+.character-skin-row .character-skin-chip .skin-power { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 900; line-height: 1.15; color: #a3271c; }
+.character-skin-row .character-skin-chip .skin-power i { font-style: normal; font-size: 10px; }
+/* 장착 칩은 글자를 모두 진갈색으로 덮는다(unify.css .active *) — 레벨 딱지 · 전투력은 제 색을 지킨다 */
+.character-skin-row .character-skin-chip.active .skin-lv { color: #ffe08a !important; }
+.character-skin-row .character-skin-chip.active .skin-power { color: #a3271c !important; }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="C-Commit Games">
+  <!-- C-Commit Games 스튜디오 표식 (2026-12-21, 직접 그림) — 열린 고리(C)와 커밋 점 · 줄 -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#14203a" stroke="#e0b04a" stroke-width="3"/>
+  <path d="M43.5 21.5 A15 15 0 1 0 43.5 42.5" fill="none" stroke="#f4d27a" stroke-width="6" stroke-linecap="round"/>
+  <line x1="32" y1="32" x2="56" y2="32" stroke="#f4d27a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="6.5" fill="#14203a" stroke="#ffffff" stroke-width="3.5"/>
+</svg>

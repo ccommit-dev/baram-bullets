@@ -69,16 +69,20 @@ export type Mon = {
 };
 /** 대장 예고 공격(2026-12-18, 사용자: "보스몬스터가 가까이 있지도 않는데 때림" · "공격도 너무 안함 너무쉬움") —
  *  땅에 붉은 예고(BOSS_TELE 초) → 내려찍기(원) · 돌진(띠) · 불덩이(원, 날아오는 탄). 예고가 끝날 때 그 자리에 있으면 맞는다. 걷기 · 구르기로 피한다 */
-export type BossAtkKind = "slam" | "charge" | "shot";
+//   2026-12-21 사용자: "보스마다 공격패턴과 스킬이 다양했으면" — nova 땅울림(대장 둘레 큰 원, 멀어져야 산다) · volley 세 갈래 불덩이(원 셋) · rain 화살비(주인공 둘레 작은 원 다섯).
+//   대장마다 BOSS_STYLES 한 줄을 받아(그림 키로 고정) 그 순서대로 쓴다
+export type BossAtkKind = "slam" | "charge" | "shot" | "nova" | "volley" | "rain";
 export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
   /** 원 가운데(내려찍기 · 불덩이) 또는 돌진 끝 · 돌진 시작 */
   x: number; y: number; fx: number; fy: number; r: number;
   /** 자동 사냥이 이 예고를 구르기로 피할까(예고마다 한 번 AUTO_ROLL_CHANCE 로 정한다) */
   autoRoll?: boolean;
   /** 결과를 냈나(불덩이는 탄이 닿을 때) */
-  done?: boolean; land?: number };
+  done?: boolean; land?: number;
+  /** 원이 여럿인 공격(세 갈래 · 화살비)의 나머지 원 가운데 */
+  pts?: { x: number; y: number }[] };
 /** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
-export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind }
+export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind } | { kind: "ger" }
   | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm } | { kind: "mshot"; hit: boolean };
 /** 원거리 몬스터(2026-12-21, 사용자: "원거리 적도 추가") — 무리 셋 중 하나는 뒤(RANGED_BACK)에 서서 쏜다.
  *  붉은 조준선 MSHOT_TELE 초 → 탄이 그 자리로 날아가 떨어진다. 그때 원 안에 있으면 맞고, 걷기 · 구르기로 피한다. 피해는 일반 몬스터와 같은 숫자만(대열 체력은 대장만 깎는다) */
@@ -92,7 +96,8 @@ export type MonShot = { id: number; t0: number; at: number; x: number; y: number
  *  형태: 칸 각성(금빛)이 기본, 신수 백호를 타고 있으면 백호 빙의(흰 빛 · 발톱) — 같은 신수 탈것에 같은 빙의가 겹친 최종 연출. 청룡 · 주작 · 현무는 얻는 길이 아직 없다 */
 export type AwakenForm = "khan" | "baekho";
 //   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
-export const AWK_HITS = 660,   /* 2026-12-21 평타 3배 → 220 × 3 */ AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+//   2026-12-21 평타가 0.6 → 0.2 배 간격으로 잦아져(AUTO_SWING_SCALE, 사용자 "기본공속 3배") 같은 시간에 타격이 3배 — 게이지 빠르기를 그대로 두려고 220 → 660
+export const AWK_HITS = 660, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
 export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
@@ -106,11 +111,17 @@ export const AWAKEN_FORM: Record<AwakenForm, { name: string; rgb: string; aura: 
 /** 들판 아이템(2026-12-18, 사용자: "던전 스테이지에 너무 단조로워 … 체력, 공속, 거대화하거나 변신 … 어려운 보스 이길수 있게") —
  *  대장전 동안 ITEM_GAP 초마다 주인공 둘레에 떨어진다(일반 몬스터는 ITEM_DROP 확률). 걸어가 밟으면 줍는다 — 자동은 줍지 않으니 손으로 움직인 만큼 이득.
  *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(질풍 — 빨라지고 치명, 각성 게이지도 조금 채운다). 효과 수치는 TitansGame 이 건다 */
-export type ItemKind = "heal" | "haste" | "giant" | "wolf";
+//   2026-12-21 사용자: "여러 종류의 아이템도 스폰해줘 던전에" — gold 금화 주머니(처치 골드 몇 번 몫) · shield 매듭 방패(그동안 대장 · 몬스터 공격을 막는다) · bomb 불씨 단지(둘레 폭발 · 지금 상대에 큰 피해).
+//   대장전 밖에서도 FIELD_ITEM_GAP 초마다 하나씩 떨어지고, 게르에 들어가면 회복과 함께 하나를 내준다
+export type ItemKind = "heal" | "haste" | "giant" | "wolf" | "gold" | "shield" | "bomb";
 export type Item = { id: number; kind: ItemKind; x: number; y: number; t0: number };
 export const ITEM_GAP = [8, 11] as const, ITEM_FIRST = 3, ITEM_LIFE = 10, ITEM_MAX = 2, ITEM_PICK = 38, ITEM_DROP = 0.03, ITEM_BUFF_SEC = 8;
 //   wolf 는 정식 각성(AwakenForm)과 갈라 "질풍"이라 부르고(빠르기 · 치명 8초 그대로), 주우면 각성 게이지도 ITEM_WOLF_AWK 만큼 채운다
-export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 질풍" };
+export const ITEM_LABEL: Record<ItemKind, string> = { heal: "마유주 · 체력 회복", haste: "바람 깃털 · 공격 속도", giant: "칸의 투구 · 거대화", wolf: "푸른 늑대 혼 · 질풍", gold: "금화 주머니", shield: "매듭 방패 · 공격 막기", bomb: "불씨 단지 · 폭발" };
+/** 아이템 빛깔(발밑 고리 · 줍는 반짝임) — 그리는 쪽과 같이 쓴다 */
+export const ITEM_RGB: Record<ItemKind, string> = { heal: "140,255,160", haste: "255,240,120", giant: "255,170,60", wolf: "120,200,255", gold: "255,214,90", shield: "180,220,255", bomb: "255,120,60" };
+/** 대장전 밖 들판 아이템 간격(초) · 게르 휴식(2026-12-21 사용자: "맵에있는 게르에 들어가면 피가찬다") — 문 앞 GER_REACH px 안에 서면 회복 + 아이템 하나, 게르마다 GER_CD 초에 한 번 */
+export const FIELD_ITEM_GAP = [16, 24] as const, GER_REACH = 52, GER_CD = 45;
 export const ITEM_WOLF_AWK = 0.25;
 /** 시전 몸짓(2026-12-15, 사용자: "스킬에 따른 애니메이션 이펙트로 개별로 다르게") — skillFx 가 스킬마다 고른다 */
 export type CastKind = "raise" | "slash" | "spin" | "leap" | "dash" | "guard" | "channel" | "throw" | "vanish";
@@ -205,6 +216,8 @@ export type Sim = {
   events: FieldEvent[];
   /** 들판 아이템 · 다음 대장전 아이템 시각 */
   items: Item[]; itemNext: number;
+  /** 아이템 간격이 지금 어느 쪽인가(대장전 · 들판) — 바뀌면 첫 아이템 시각을 다시 잡는다 */
+  itemMode?: "boss" | "field";
   /** 각성 게이지(0~1) · 각성이 끝나는 시각(S.t, 0 = 아님) · 시작 시각 · 형태 · 마무리를 냈나 · 탄 탈것(그리는 쪽이 넣는다 — 백호를 타면 백호 빙의) */
   awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
   rnd: () => number;
@@ -875,36 +888,63 @@ export const BOSS_TELE = 0.6, BOSS_FIRST = 1.6, BOSS_GAP: [number, number] = [1.
 export const SLAM_R = 64, CHARGE_HALF = 30, SHOT_R = 46, SHOT_SP = 520;
 /** 자동 이동은 돌진 예고를 보고 이만큼(초) 뒤에 옆으로 비킨다(내려찍기 · 불덩이는 자동으로 피하지 않는다) */
 export const AUTO_EVADE_DELAY = 0.3;
+/** 대장 공격 버릇 — 이름(예고 때 머리 위 글자) · 공격 순서 · 멀 때 쓰는 원거리 · 간격 배율 · 예고 시간 배율 */
+export type BossStyle = { id: string; seq: BossAtkKind[]; ranged: BossAtkKind; gap: number; tele: number; names: Partial<Record<BossAtkKind, string>> };
+export const BOSS_STYLES: BossStyle[] = [
+  { id: "brute", seq: ["slam", "slam", "nova", "charge"], ranged: "shot", gap: 1, tele: 1, names: { nova: "땅울림!", slam: "내려찍기" } },
+  { id: "archer", seq: ["volley", "charge", "rain", "shot"], ranged: "volley", gap: 0.9, tele: 1, names: { volley: "세 갈래 불덩이!", rain: "화살비!" } },
+  { id: "shaman", seq: ["rain", "nova", "shot", "slam"], ranged: "rain", gap: 1.05, tele: 1.1, names: { rain: "저주의 비!", nova: "영혼 파동!" } },
+  { id: "rider", seq: ["charge", "charge", "slam", "volley"], ranged: "volley", gap: 0.85, tele: 0.9, names: { charge: "돌진!", volley: "말 위 연사!" } },
+  { id: "titan", seq: ["nova", "slam", "rain", "volley", "charge"], ranged: "rain", gap: 0.95, tele: 1.05, names: { nova: "대지 진동!", rain: "낙석!", volley: "불벼락!" } },
+];
+/** 대장 그림 키로 버릇을 고른다 — 같은 대장은 언제나 같은 버릇 */
+export function bossStyle(key: string): BossStyle { let h = 7; for (let i = 0; i < key.length; i += 1) h = (h * 31 + key.charCodeAt(i)) >>> 0; return BOSS_STYLES[h % BOSS_STYLES.length]; }
+export const NOVA_R = 150, RAIN_R = 40, VOLLEY_SPREAD = 78;
 /** 예고 판 안인가(맞는 자리) */
 export function inBossZone(B: BossAtk, x: number, y: number): boolean {
   if (B.kind === "charge") {
     const lx = B.x - B.fx, ly = B.y - B.fy, l2 = lx * lx + ly * ly || 1, u = Math.max(0, Math.min(1, ((x - B.fx) * lx + (y - B.fy) * ly) / l2));
     return Math.hypot(x - (B.fx + lx * u), y - (B.fy + ly * u)) <= CHARGE_HALF;
   }
-  return ((x - B.x) / B.r) ** 2 + ((y - B.y) / (B.r * 0.55)) ** 2 <= 1;
+  const inside = (cx: number, cy: number) => ((x - cx) / B.r) ** 2 + ((y - cy) / (B.r * 0.55)) ** 2 <= 1;
+  return inside(B.x, B.y) || !!B.pts?.some((p) => inside(p.x, p.y));
 }
 function bossStart(S: Sim, B: Mon) {
   const H = S.hero, d = Math.hypot(H.x - B.x, H.y - B.y), seq = S.bossSeq++;
   const lineOk = !S.walk || clear(S.walk, B.x, B.y, H.x, H.y, true);
-  // 멀면 돌진(길이 트였을 때) · 불덩이, 가까우면 내려찍기 · 돌진 — 셋을 돌려 가며
-  let kind: BossAtkKind = d > 170 ? (lineOk && seq % 2 === 0 ? "charge" : "shot") : seq % 3 === 2 && lineOk ? "charge" : "slam";
-  if (kind === "charge" && !lineOk) kind = "shot";
-  const at = S.t + BOSS_TELE;
+  // 대장 버릇(BOSS_STYLES)의 순서대로 — 멀면 가까이 치는 것(내려찍기 · 땅울림) 대신 돌진(길이 트였을 때) · 버릇의 원거리
+  const st = bossStyle(B.key);
+  let kind: BossAtkKind = st.seq[seq % st.seq.length];
+  if (d > 170 && (kind === "slam" || kind === "nova")) kind = lineOk && seq % 2 === 0 ? "charge" : st.ranged;
+  if (kind === "charge" && !lineOk) kind = st.ranged;
+  const tele = BOSS_TELE * st.tele * (kind === "nova" || kind === "rain" ? 1.35 : 1);
+  const at = S.t + tele;
+  const nm = st.names[kind];
+  if (nm) S.nums.push({ x: B.x, y: B.y - (B.top ?? 120) - 16, text: nm, kind: "tag", t0: S.t, mon: null, total: 0 });
   if (kind === "charge") {
     const ux = (H.x - B.x) / (d || 1), uy = (H.y - B.y) / (d || 1), len = d + Math.max(70, bossBody(B) + 30);   // 주인공을 꿰뚫고 몸 하나 지나서 선다
     let ex = B.x + ux * len, ey = B.y + uy * len;
     if (S.walk) for (let k = 1; k <= 12; k += 1) { const q = len * (k / 12); if (!walkable(S.walk, B.x + ux * q, B.y + uy * q)) { ex = B.x + ux * (q - 20); ey = B.y + uy * (q - 20); break; } }
     S.bossAtk = { kind, t0: S.t, at, id: B.id, x: ex, y: ey, fx: B.x, fy: B.y, r: CHARGE_HALF };
+  } else if (kind === "nova") S.bossAtk = { kind, t0: S.t, at, id: B.id, x: B.x, y: B.y, fx: B.x, fy: B.y, r: NOVA_R };
+  else if (kind === "volley") {
+    // 주인공 자리 + 옆으로 두 개(대장 → 주인공 줄에 수직)
+    const ux = (H.x - B.x) / (d || 1), uy = (H.y - B.y) / (d || 1), px = -uy * VOLLEY_SPREAD, py = ux * VOLLEY_SPREAD;
+    S.bossAtk = { kind, t0: S.t, at, id: B.id, x: H.x, y: H.y, fx: B.x, fy: B.y, r: SHOT_R, pts: [{ x: H.x + px, y: H.y + py }, { x: H.x - px, y: H.y - py }] };
+  } else if (kind === "rain") {
+    // 주인공 자리 + 둘레 넷(빈틈이 생기게 고리 위 무작위)
+    const a0 = S.rnd() * Math.PI * 2, pts = [0, 1, 2, 3].map((i) => { const a = a0 + (i * Math.PI) / 2 + (S.rnd() - 0.5) * 0.6, r = 70 + S.rnd() * 40; return { x: H.x + Math.cos(a) * r, y: H.y + Math.sin(a) * r * 0.6 }; });
+    S.bossAtk = { kind, t0: S.t, at, id: B.id, x: H.x, y: H.y, fx: B.x, fy: B.y, r: RAIN_R, pts };
   } else S.bossAtk = { kind, t0: S.t, at, id: B.id, x: H.x, y: H.y, fx: B.x, fy: B.y, r: kind === "slam" ? SLAM_R : SHOT_R };
   B.atkT = undefined;
-  S.events.push({ kind: "tele", atk: kind, ms: Math.round(BOSS_TELE * 1000) });
+  S.events.push({ kind: "tele", atk: kind, ms: Math.round(tele * 1000) });
 }
 function bossResolve(S: Sim, A: BossAtk) {
   const H = S.hero, hit = inBossZone(A, H.x, H.y);
   A.done = true;
   if (hit && invulnerable(S)) { S.events.push({ kind: "dodge", atk: A.kind }); heroText(S, "회피!"); sparkle(S, H.x, H.y - 40, "200,240,255", 10, 70); }
   else if (hit) S.events.push({ kind: "hit", atk: A.kind });
-  else if (A.kind !== "shot" || Math.hypot(H.x - A.x, H.y - A.y) < A.r * 2.2) { S.events.push({ kind: "dodge", atk: A.kind }); heroText(S, "피함!"); }
+  else if ((A.kind !== "shot" && A.kind !== "volley") || Math.hypot(H.x - A.x, H.y - A.y) < A.r * 2.2) { S.events.push({ kind: "dodge", atk: A.kind }); heroText(S, "피함!"); }
 }
 function stepBoss(S: Sim, t: number) {
   const B = alive(S).find((m) => m.boss);
@@ -912,7 +952,8 @@ function stepBoss(S: Sim, t: number) {
   const A = S.bossAtk;
   if (!A) { if (t >= S.bossNext && (B.born == null || t - B.born > 0.6)) bossStart(S, B); return; }
   if (A.id !== B.id) { S.bossAtk = null; return; }
-  if (!A.done && t >= A.at - (A.kind === "slam" ? 0.24 : 0) && !B.leap && A.kind !== "shot") {
+  const ranged = A.kind === "shot" || A.kind === "volley";
+  if (!A.done && t >= A.at - (A.kind === "slam" ? 0.24 : 0) && !B.leap && (A.kind === "slam" || A.kind === "charge")) {
     if (A.kind === "slam") {
       // 내려찍기 — 예고 끝 0.24초 전에 뛰어올라 원 가장자리(주인공 쪽 반대)에 내려앉는다
       //  착지는 주인공 옆, 대장 몸이 주인공을 덮지 않을 만큼 떨어진 자리(큰 대장이 주인공 위에 내려앉던 것, 2026-12-18)
@@ -922,20 +963,25 @@ function stepBoss(S: Sim, t: number) {
     } else B.leap = { fx: B.x, fy: B.y, tx: A.x, ty: A.y, t0: t, dur: 0.26, h: 0 };
   }
   if (!A.done && t >= A.at) {
-    if (A.kind === "shot") {
-      // 불덩이 — 예고가 끝나면 대장 손에서 떠나 원 가운데로 날아간다(닿을 때 맞는다)
-      A.done = true; A.land = t + Math.hypot(A.x - B.x, A.y - B.y) / SHOT_SP;
-      shoot(S, { x: B.x, y: B.y - (B.top ?? 120) * 0.55 }, { x: A.x, y: A.y }, "fireball", 54, SHOT_SP, { f: "explosion", w: 110, dur: 0.4, kind: "px" });
+    if (ranged) {
+      // 불덩이 — 예고가 끝나면 대장 손에서 떠나 원 가운데로 날아간다(닿을 때 맞는다). 세 갈래는 원마다 한 발, 가장 먼 것이 닿을 때 판정
+      const hand = { x: B.x, y: B.y - (B.top ?? 120) * 0.55 }, all = [{ x: A.x, y: A.y }, ...(A.pts ?? [])];
+      A.done = true; A.land = t + Math.max(...all.map((p) => Math.hypot(p.x - B.x, p.y - B.y))) / SHOT_SP;
+      for (const p of all) shoot(S, hand, p, "fireball", 54, SHOT_SP, { f: "explosion", w: 110, dur: 0.4, kind: "px" });
       B.atkT = t;
+    } else if (A.kind === "nova" || A.kind === "rain") {
+      bossResolve(S, A); B.atkT = t;
+      if (A.kind === "nova") { addFx(S, { f: "explosion", x: A.x, y: A.y - 10, w: 300, dur: 0.5, kind: "px" }); S.rings.push({ x: A.x, y: A.y, t0: t, rgb: "255,120,80", big: true }); S.rings.push({ x: A.x, y: A.y, t0: t + 0.1, rgb: "255,200,120", big: true }); burst(S, A.x, A.y - 6, "200,160,110", 18, 320); juice(S, { shake: 14, punch: 0.06, freeze: 0.07 }); }
+      else { for (const p of [{ x: A.x, y: A.y }, ...(A.pts ?? [])]) { addFx(S, { f: "explosion", x: p.x, y: p.y - 8, w: 90, dur: 0.36, kind: "px" }); burst(S, p.x, p.y - 4, "220,180,120", 5, 140); } juice(S, { shake: 9, punch: 0.04 }); }
     } else {
       bossResolve(S, A); B.atkT = t;
       if (A.kind === "slam") { addFx(S, { f: "explosion", x: A.x, y: A.y - 10, w: 150, dur: 0.42, kind: "px" }); S.rings.push({ x: A.x, y: A.y, t0: t, rgb: "255,120,80", big: true }); burst(S, A.x, A.y - 6, "200,160,110", 12, 220); juice(S, { shake: 12, punch: 0.05, freeze: 0.06 }); }
       else { addFx(S, { f: "dust", x: B.x, y: B.y - 2, w: 80, dur: 0.34, kind: "px", under: true }); juice(S, { shake: 7 }); }
     }
   }
-  if (A.kind === "shot" && A.done && A.land != null && t >= A.land) { A.land = undefined; A.done = false; bossResolve(S, A); juice(S, { shake: 8 }); }
-  const over = A.kind === "shot" ? A.done && A.land === undefined : A.done && !B.leap;
-  if (over) { S.bossAtk = null; S.bossNext = t + BOSS_GAP[0] + S.rnd() * (BOSS_GAP[1] - BOSS_GAP[0]); }
+  if (ranged && A.done && A.land != null && t >= A.land) { A.land = undefined; A.done = false; bossResolve(S, A); juice(S, { shake: 8 }); }
+  const over = ranged ? A.done && A.land === undefined : A.done && !B.leap;
+  if (over) { const g = bossStyle(B.key).gap; S.bossAtk = null; S.bossNext = t + (BOSS_GAP[0] + S.rnd() * (BOSS_GAP[1] - BOSS_GAP[0])) * g; }
 }
 
 /** 원거리 몬스터 쏘기 — 대장이 없을 때만. 한 번에 둘까지 조준한다 */
@@ -1189,7 +1235,7 @@ export const HERO_DASH_RANGE = 340;   // 검 · 창 자동 돌진 거리 — 대
 const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
-const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.34], ["haste", 0.24], ["giant", 0.21], ["wolf", 0.21]];
+const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.24], ["haste", 0.16], ["giant", 0.13], ["wolf", 0.13], ["gold", 0.12], ["shield", 0.11], ["bomb", 0.11]];
 export const WOLF_MOVE = 1.35, GIANT_SCALE = 1.45;
 function pickKind(S: Sim): ItemKind { let r = S.rnd(); for (const [k, w] of ITEM_KINDS) { if ((r -= w) <= 0) return k; } return "heal"; }
 /** 아이템 하나를 (x, y) 가까이 걸을 수 있는 땅에 떨군다 */
@@ -1202,15 +1248,39 @@ export function dropItem(S: Sim, x: number, y: number, kind: ItemKind = pickKind
   S.items.push({ id: S.nid++, kind, x: px, y: py, t0: S.t });
   sparkle(S, px, py - 14, "255,240,170", 8, 40);
 }
+/** 게르 휴식(2026-12-21) — 지도에 그려진 게르(bgObstacles kind g) 문 앞(발 아래쪽)에 서면 회복 사건 + 아이템 하나. 게르마다 GER_CD 초에 한 번, 쓴 게르는 그리는 쪽이 흐리게 */
+function stepGers(S: Sim) {
+  const H = S.hero, t = S.t;
+  for (const k of S.blocks) {
+    if (!k.ger || (k.gerT !== undefined && t - k.gerT < GER_CD)) continue;
+    const door = k.b + (k.flipY ? -(k.d + 10) : k.d + 10), dx = H.x - k.a, dy = H.y - door;
+    if (dx * dx + dy * dy > GER_REACH * GER_REACH) continue;
+    k.gerT = t;
+    S.events.push({ kind: "ger" });
+    heroText(S, "게르 휴식 · 체력 회복");
+    sparkle(S, H.x, H.y - 30, "140,255,160", 22, 90); S.rings.push({ x: H.x, y: H.y, t0: t, rgb: "140,255,160", big: true });
+    juice(S, { punch: 0.06, flash: ["140,255,160", 0.16] });
+    if (S.items.length < ITEM_MAX + 1) { const kinds: ItemKind[] = ["gold", "shield", "bomb", "haste", "giant", "wolf"]; dropItem(S, k.a + (S.rnd() < 0.5 ? -1 : 1) * (50 + S.rnd() * 30), door + (k.flipY ? -40 : 40), kinds[Math.floor(S.rnd() * kinds.length)]); }
+    return;
+  }
+}
 /** 대장전 아이템 — 주인공에서 110~200px, 대장 쪽은 피해 떨군다 · 밟으면 줍는다 · ITEM_LIFE 뒤 사라진다 */
 function stepItems(S: Sim) {
   const t = S.t, H = S.hero, B = S.mons.find((m) => m.boss && m.dead === null);
-  if (!B) S.itemNext = t + ITEM_FIRST;
-  else if (t >= S.itemNext && S.items.length < ITEM_MAX) {
+  const mode = B ? "boss" : "field";
+  if (S.itemMode !== mode) { S.itemMode = mode; S.itemNext = t + (B ? ITEM_FIRST : FIELD_ITEM_GAP[0]); }
+  if (!B) {
+    // 대장전 밖 들판 — 느긋하게 하나씩(대장이 나오면 대장전 간격으로 바뀐다)
+    if (t >= S.itemNext) {
+      if (S.items.length < ITEM_MAX) { const a = S.rnd() * Math.PI * 2, d = 120 + S.rnd() * 80; dropItem(S, H.x + Math.cos(a) * d, H.y + Math.sin(a) * d); }
+      S.itemNext = t + FIELD_ITEM_GAP[0] + S.rnd() * (FIELD_ITEM_GAP[1] - FIELD_ITEM_GAP[0]);
+    }
+  } else if (t >= S.itemNext && S.items.length < ITEM_MAX) {
     const away = Math.atan2(H.y - B.y, H.x - B.x), a = away + (S.rnd() - 0.5) * 2.2, d = 110 + S.rnd() * 90;
     dropItem(S, H.x + Math.cos(a) * d, H.y + Math.sin(a) * d);
     S.itemNext = t + ITEM_GAP[0] + S.rnd() * (ITEM_GAP[1] - ITEM_GAP[0]);
   }
+  stepGers(S);
   if (!S.items.length) return;
   S.items = S.items.filter((it) => {
     if (t - it.t0 > ITEM_LIFE) return false;
@@ -1219,9 +1289,10 @@ function stepItems(S: Sim) {
     if (it.kind === "giant") H.giantUntil = until; else if (it.kind === "wolf") { H.wolfUntil = until; gainAwaken(S, ITEM_WOLF_AWK); } else if (it.kind === "haste") H.hasteUntil = until;
     S.events.push({ kind: "pickup", item: it.kind });
     heroText(S, ITEM_LABEL[it.kind]);
-    const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
+    const rgb = ITEM_RGB[it.kind];
     sparkle(S, H.x, H.y - 30, rgb, 18, 80); S.rings.push({ x: H.x, y: H.y, t0: t, rgb, big: true });
-    juice(S, { punch: 0.08, flash: [rgb, 0.18] });
+    if (it.kind === "bomb") { S.rings.push({ x: H.x, y: H.y, t0: t + 0.08, rgb, big: true }); sparkle(S, H.x, H.y - 10, "255,200,90", 26, 150); juice(S, { shake: 9, punch: 0.14, flash: [rgb, 0.3] }); }
+    else juice(S, { punch: 0.08, flash: [rgb, 0.18] });
     return false;
   });
 }

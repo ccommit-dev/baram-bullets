@@ -159,11 +159,12 @@ export function idleRate(
 ): number {
   const arcane = progress.evolutionPath === "arcane" ? 0.03 : 0;
   const raw =
-    IDLE.baseRate + activeSlotLevelSum(progress, equipped) * IDLE.ratePerSlotLevel + arcane;
+    IDLE.baseRate + activeSlotLevelSum(progress, equipped) * IDLE.ratePerSlotLevel;
   // 균형 편성 시너지(§2)는 캡 밖 가산 — 상한을 다 채운 뒤에도 편성이 의미를 갖게
   // 흑요석 검사(유료 캐릭터) 패시브 +1%p — 카탈로그가 약속한 효과의 실제 구현
   const obsidian = progress.ownedCharacters.includes("obsidian") ? CHARACTER_PASSIVE.obsidianIdleRate : 0;
-  return Math.min(IDLE.rateCap, raw) + partySynergies(fieldedParty(progress.partyIds, stageCeilingFor(progress.pioneeredArea), progress.claimedRewards)).effects.idleRateBonus + obsidian;
+  // 진화 계통(공명술사 · 검성 · 수호자)은 결정을 써서 고른 효과라 상한 밖에서 더한다 — 상한 안이면 칸 레벨 합 13 · 배율 3 · 시간 14 에 닿은 뒤 0 이 됐다(2026-12-21 점검 6/7-2, 탈것과 같은 이유)
+  return Math.min(IDLE.rateCap, raw) + arcane + partySynergies(fieldedParty(progress.partyIds, stageCeilingFor(progress.pioneeredArea), progress.claimedRewards)).effects.idleRateBonus + obsidian;
 }
 
 /** M — 산출 배율. forge · 환생 · 끝없는 성벽이 올린다. */
@@ -182,7 +183,7 @@ export function idleMultiplier(progress: CharacterProgress): number {
   const pet = activePetEffect(progress.pets, progress.activePet, "multiplier");
   // 전설 이상 탈것(2026-11-09) — 보석으로 사는 효과라 상한 밖에서 더한다(새벽의 무희 · 후원 계약처럼). 상한 안이면 후반(배율 3.0)엔 비룡 +13.4% 가 0 이었다
   const mount = activeMountIdle(progress.mounts ?? {}, progress.activeMount ?? "");
-  return Math.min(IDLE.multCap, 1 + forge + crystals + tower + reforge + evolution + collection + pet) + mount;
+  return Math.min(IDLE.multCap, 1 + forge + crystals + tower + reforge + collection + pet) + mount + evolution;
 }
 
 /**
@@ -200,7 +201,7 @@ export function idleCapHours(progress: CharacterProgress): number {
   // 새벽의 무희(+30분)·원정 후원 계약(+2h)은 캡 밖 가산 — 유료 효과가 T 상한에 먹히지 않게
   const dawn = progress.ownedCharacters.includes("dawn") ? CHARACTER_PASSIVE.dawnCapHours : 0;
   const patron = progress.patronUntil > Date.now() ? PATRON.capHours : 0;
-  return Math.min(IDLE.hoursCap, IDLE.hoursBase + dodge + attendance + evolution) + pet + dawn + patron;
+  return Math.min(IDLE.hoursCap, IDLE.hoursBase + dodge + attendance) + evolution + pet + dawn + patron;
 }
 
 /** 개척된 지역 인덱스(1~5)에서 진입 가능한 최대 스테이지. */
@@ -365,7 +366,7 @@ export function idleBottleneck(
     // 그때는 자주 들어오는 것 말고 방법이 없으므로 균열(즉시 정산)로 안내한다.
     // 늘릴 길을 차례로 — 수비전 진행 · 출석(3일마다 +1시간). 예전엔 수비전만 봐서 출석이 모자라 12시간에 잘려도 "이미 최대 14시간"이라 했다(2026-12-18 점검 6/7)
     const attendHours = Math.min(IDLE.attendanceHoursCap, Math.floor(progress.attendanceStreak / 3));
-    const inCap = IDLE.hoursBase + Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage) * IDLE.hoursPerDodgeStage + attendHours + (progress.evolutionPath === "guardian" ? 2 : 0);
+    const inCap = IDLE.hoursBase + Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage) * IDLE.hoursPerDodgeStage + attendHours;
     const room = inCap < IDLE.hoursCap;
     const viaDodge = room && progress.dodgeBestStage < DODGE_STAGE_COUNT;
     const viaAttend = room && attendHours < IDLE.attendanceHoursCap;

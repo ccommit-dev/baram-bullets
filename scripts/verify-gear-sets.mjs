@@ -19,7 +19,7 @@ const missing = []; page.on("response", (r) => { if (r.status() === 404 && /gear
 const seed = async (extra = {}, w = 390, h = 844) => {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  const progress = { version: 5, onboardingStep: 4, level: 40, redGems: 2000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], equippedWeaponKind: "sword", ownedShoulders: ["scout"], equippedShoulder: "scout", ...extra };
+  const progress = { version: 5, activeCharacter: "crimson", ownedCharacters: ["crimson"], onboardingStep: 4, level: 40, redGems: 2000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], equippedWeaponKind: "sword", ownedShoulders: ["scout"], equippedShoulder: "scout", ...extra };
   const titans = { stage: 12, bestStage: 40, gold: 2000000, heroes: { mia: 26 }, lastActiveAt: now };
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
@@ -79,7 +79,7 @@ await seed({ ownedGear: ["sword-helmet", "spear-helmet", "sword-boots"], equippe
 await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(250);
 const bag1 = await page.evaluate(() => ({ items: [...document.querySelectorAll(".equip-item")].map((e) => e.dataset.item), shop: !!document.querySelector(".equip-shop-link"), info: document.querySelector(".equip-info b")?.textContent }));
-ok("투구 칸을 누르면 투구만 보이고 상점 칸이 있다", bag1.items.join() === "sword-helmet,spear-helmet" && bag1.shop && /기사 세트 0\/5/.test(bag1.info ?? ""), JSON.stringify(bag1));
+ok("투구 칸을 누르면 투구만 보이고 상점 칸이 있다", bag1.items.join() === "sword-helmet,spear-helmet" && bag1.shop && /무사 세트 0\/5/.test(bag1.info ?? ""), JSON.stringify(bag1));
 await dragTo('.equip-item[data-item="sword-helmet"]', '.equip-slot[data-equip-slot="helmet"]');
 p = await saved();
 const slotA = await page.evaluate(() => ({ src: document.querySelector('.equip-slot[data-equip-slot="helmet"] img')?.src?.slice(-24), active: document.querySelector('.equip-slot[data-equip-slot="helmet"]').classList.contains("set-active"), info: document.querySelector(".equip-info b")?.textContent, e: [...document.querySelectorAll(".equip-item.on")].map((x) => x.dataset.item).join() }));
@@ -123,11 +123,14 @@ ok("일반 배율은 1(옛 저장 힘 그대로) · 희귀는 효과가 오른�
 await seed({ ownedGear: ["sword-helmet", "spear-helmet"], equippedGear: { helmet: "sword-helmet" }, gearCopies: { "sword-helmet": 2, "spear-helmet": 1 } });
 await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(250);
-const mb = await page.evaluate(() => ({ copies: document.querySelector('.equip-item[data-item="sword-helmet"] .equip-copies')?.textContent, dot: document.querySelector(".equip-merge-toggle")?.classList.contains("has-ready"), tier: document.querySelector('.equip-item[data-item="sword-helmet"]')?.dataset.tier }));
-ok("가방: 여분 ×2 표시 · 합성 단추에 점 · 아직 일반", mb.copies === "×2" && mb.dot && mb.tier === "N", JSON.stringify(mb));
-await page.evaluate(() => document.querySelector(".equip-merge-toggle")?.click()); await sleep(250);
-const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), r.querySelector(".equip-merge-go")?.disabled, r.querySelector(".result small")?.textContent]), bagHidden: document.querySelector(".equip-bag")?.hidden }));
-ok("합성 판: 검 투구 줄은 준비(→ 희귀) · 창 투구 줄은 모자라 꺼짐 · 가방은 숨김", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, false, "희귀"], ["spear-helmet", false, true, "희귀"]]) && mv.bagHidden === true, JSON.stringify(mv));
+const mb = await page.evaluate(() => ({ copies: document.querySelector('.equip-item[data-item="sword-helmet"] .equip-copies')?.textContent, dot: document.querySelector(".equip-forge-link")?.classList.contains("has-ready"), tier: document.querySelector('.equip-item[data-item="sword-helmet"]')?.dataset.tier }));
+ok("가방: 여분 ×2 표시 · 대장간 단추에 점 · 아직 일반", mb.copies === "×2" && mb.dot && mb.tier === "N", JSON.stringify(mb));
+// 합성은 대장간 합성 탭(2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일")
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".forge-tab-merge")); i += 1) await sleep(100);
+await page.evaluate(() => document.querySelector(".forge-tab-merge")?.click()); await sleep(300);
+const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), r.querySelector(".equip-merge-go")?.disabled, r.querySelector(".result small")?.textContent]), toggle: !!document.querySelector(".equip-merge-toggle") }));
+ok("대장간 합성 탭: 검 투구 줄은 준비(→ 희귀) · 창 투구 줄은 모자라 꺼짐 · 장비창 합성 단추는 없다", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, false, "희귀"], ["spear-helmet", false, true, "희귀"]]) && !mv.toggle, JSON.stringify(mv));
 if (OUT) await page.screenshot({ path: `${OUT}/gear-merge.png` });
 await page.evaluate(() => document.querySelector('.equip-merge-row[data-merge="sword-helmet"] .equip-merge-go')?.click());
 for (let i = 0; i < 30 && ((await saved()).gearTiers ?? {})["sword-helmet"] !== "R"; i += 1) await sleep(60);

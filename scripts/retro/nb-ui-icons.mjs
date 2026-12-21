@@ -28,6 +28,10 @@ const SHEETS = {
     "public/ui/khan/trait-tengriCooldown.png", "public/ui/khan/trait-tengriRadiance.png", "public/ui/khan/awake-0.png", "public/ui/khan/awake-1.png",
     "public/ui/khan/awake-2.png", "public/ui/khan/awake-3.png", "public/ui/khan/awake-4.png", "public/ui/khan/awake-5.png",
   ] },
+  // 공격 단추(2026-12-21, 평타 AUTO 를 끄면 나오는 단추) — 무기마다 한 장: 검 · 창 · 활 · 지팡이. 2x2 판
+  attack: { cols: 2, rows: 2, base: 32, scale: 3, cells: [
+    "public/ui/buttons/attack-sword.png", "public/ui/buttons/attack-spear.png", "public/ui/buttons/attack-bow.png", "public/ui/buttons/attack-staff.png",
+  ] },
   // 비트 표지 — 4x4 판의 앞 세 줄(아래 줄은 빈 자홍). 꽉 찬 장면이라 바탕을 빼지 않는다. 64점 → 256px
   beat: { cols: 4, rows: 4, base: 64, scale: 4, keep: true, cells: [
     ["public/beat/covers/glockenspiel-garden.png", "public/skinpacks/retro/art/covers-glockenspiel-garden.png"], ["public/beat/covers/toy-box-tune.png", "public/skinpacks/retro/art/covers-toy-box-tune.png"],

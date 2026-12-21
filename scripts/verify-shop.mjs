@@ -135,8 +135,8 @@ ok("패키지 탭 6묶음(광고 제거/매일·주말/보석/패스·영구/1�
 
 // 든 것 줄(2026-12-18 사용자 상품 표) — 카드마다 그림 + 수량, 그림이 다 뜬다. 성문 원정 기금은 실제 지급 총량(170, 예전 카드 글자 1,700)
 r = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".premium-product-card[data-product]")].map((c) => [c.dataset.product, [...c.querySelectorAll(".paid-content")].map((x) => ({ kind: x.dataset.kind, text: x.textContent, img: !!x.querySelector("img")?.naturalWidth }))])));
-ok("패키지 카드 든 것 줄: 오늘의 보급 보석 4 · 강화석 15 · 은화 300 · 후원 계약 3칸 · 기금 총 170 · 그림 모두 뜸",
-  JSON.stringify(r["daily-deal"]?.map((x) => x.kind + x.text)) === JSON.stringify(["gems4", "materials15", "silver300"]) && r["patron-30d"]?.length === 3 && r["gate-fund"]?.[0]?.text === "총 170" && Object.values(r).flat().every((x) => x.img),
+ok("패키지 카드 든 것 줄: 오늘의 보급 보석 4 · 강화석 15 · 은화 300 · 후원 계약 3칸 · 기금 총 300 · 그림 모두 뜸",
+  JSON.stringify(r["daily-deal"]?.map((x) => x.kind + x.text)) === JSON.stringify(["gems4", "materials15", "silver300"]) && r["patron-30d"]?.length === 3 && r["gate-fund"]?.[0]?.text === "총 300" && Object.values(r).flat().every((x) => x.img),
   JSON.stringify(r));
 
 // ── G. 시즌 패스: 모험 팝업 진입 · 수령 · 유료 트랙 구매(QA) ──

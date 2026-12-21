@@ -12,6 +12,7 @@ import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } fr
 import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
+import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelOf } from "./titans/characterLevel";
 import { characterKit } from "./titans/characterKit";
 import type { SafeInsets } from "./game/toss";
 import {
@@ -122,16 +123,16 @@ import { SKILL_DOCK_EVENT, skillDockLeft } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
-import { gearSetEnhanceCost, GEAR_ITEM_PRICE, GEAR_MERGE_COPIES, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
+import { gearSetEnhanceCost, GEAR_ITEM_PRICE, GEAR_MERGE_COPIES, canMergeGear, gearTierOf, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
-import { WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { characterWeapon, WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
 import type { Tier as AllyRarity } from "./titans/allyRoster";
 import { RelicTabPanel } from "./titans/RelicTabPanel";
 import { buyQuest, claimQuestBonus, planAutoQuests, QUESTS, questBlock, questBonusAmount, questBonusLeftMs, questCost, questPay, tickQuests } from "./titans/quests";
 import { climbLadder, ladderEffects, perkForStage, LADDER_LABEL } from "./titans/bossLadder";
 import { freeCrystals, permanentEffects } from "./progression/crystalTree";
-import { drawRelicShards, grantRelicShards, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
+import { drawRelicShards, grantRelicShards, relicNoGain, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
 import { RelicIcon } from "./titans/RelicIcon";
 import type { Tier as RelicTierRank } from "./titans/allyRoster";
 import "./titans/skillTab.css";
@@ -166,7 +167,8 @@ import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/huntMoments";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { MOUNT_SKILLS } from "./titans/mountKit";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
@@ -304,7 +306,7 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   // 펫 (2026-12-18, 사용자: "캐릭터에 있지말고 펫 icon으로 빼서 정리") — 캐릭터 시트 안에 있던 동행 펫 칸을 오른쪽 아이콘 줄의 펫 시트로
   pet: { kicker: "PET", title: "펫", desc: "같이 사냥할 펫을 고르고 간식을 줍니다. 부화 펫은 그 몬스터 1,000마리, 상점 펫은 상점에서 데려옵니다." },
   heroes: { kicker: "ALLY ARCHIVE", title: "동료", desc: "보유 동료를 편성하고 역할, 속성, 성급을 관리하세요." },
-  premium: { kicker: "PREMIUM SHOP", title: "상점", desc: "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." },
+  premium: { kicker: "PREMIUM SHOP", title: "상점", desc: ALLIES_ON ? "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." : "재화, 성장 패키지, 외형 상품을 확인하세요." },
   "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "수비전 시즌 한정 보급품과 성장 재료를 교환하세요." },
   "event-shop2": { kicker: "SPECIAL SUPPLY", title: "특별 상점", desc: "주간 도전과 출석을 위한 기간 한정 패키지입니다." },
 };
@@ -752,6 +754,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const monsterActionRef = useRef(monsterAction);
   monsterActionRef.current = monsterAction;
   const parryUntilRef = useRef(0);
+  /** 매듭 방패 아이템(위에서 보기 들판, 2026-12-21) — 이때까지 대장 · 몬스터 공격을 막는다 */
+  const shieldUntilRef = useRef(0);
   const beatRef = useRef<{ id: TitanSkillId; t0: number; used: boolean } | null>(null);
   const [beatFor, setBeatFor] = useState<TitanSkillId | null>(null);
   const pressRef = useRef<{ id: TitanSkillId; pid: number; t0: number; x: number; y: number; aim: { x: number; y: number } | null } | null>(null);
@@ -1006,6 +1010,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, []);
   const allyAttackAcc = useRef<Record<TitanHeroId, number>>(Object.fromEntries(ALLY_IDS.map((id, index) => [id, (index * .17) % 1])) as Record<TitanHeroId, number>);
   const autoAttackAcc = useRef(0);
+  /** 평타 AUTO 를 끈 동안 공격 단추를 누르고 있나(2026-12-21) — 누르는 동안만 자동 공격 간격대로 친다 */
+  const attackHoldRef = useRef(false);
+  /** 캐릭터 경험치 — 처치마다 저장하지 않고 모았다가 10 이 차거나 대장을 잡으면 한 번에(titans/characterLevel) */
+  const charExpPendingRef = useRef<Record<string, number>>({});
   const burnAcc = useRef(0);
   /** L 보스 실패 후 광고 +10초 — 다음 보스 도전 1회에만 적용 */
   const bossRetryBonusRef = useRef(0);
@@ -1031,6 +1039,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const castSkillRef = useRef<(id: TitanSkillId) => void>(() => {});
   /** 캐릭터 고유 스킬 (2026-12-09, titans/characterKit) — 남은 쿨(초, 배속 반영)은 캐릭터를 바꿔도 이어진다(바꿔 끼워 연달아 쏘지 못하게). 첫 전투 몇 초 뒤 첫 발 */
   const uniqueCdRef = useRef(5);
+  /** 탈것 고유 스킬 쿨(2026-12-21, titans/mountKit) — 탄 탈것이 있을 때만 준다 */
+  const mountCdRef = useRef(8);
+  const castMountRef = useRef<() => void>(() => {});
   const castUniqueRef = useRef<() => void>(() => {});
   /**
    * 저사양 판정 (점검표 #12) — 코어 4개 이하 또는 메모리 3GB 이하면 이펙트·숫자
@@ -2368,6 +2379,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         wasBoss && !qaUnlockOpen() && s.stage >= stageCeilingFor(characterRef.current.pioneeredArea);
       const advancing = wasBoss && !gateBlocked;
 
+      // 캐릭터 레벨(2026-12-21, titans/characterLevel) — 장착한 캐릭터가 경험치를 받는다. 10 이 모이거나 대장을 잡으면 저장하고, 레벨이 오르면 한 줄 알린다
+      {
+        const cid = characterRef.current.activeCharacter || "default", pend = charExpPendingRef.current;
+        pend[cid] = (pend[cid] ?? 0) + (wasBoss ? CHAR_EXP_BOSS : CHAR_EXP_KILL);
+        if (wasBoss || Object.values(pend).reduce((t, v) => t + v, 0) >= 10) {
+          charExpPendingRef.current = {};
+          const before = charLevelOf(characterRef.current, cid).level;
+          void updateCharacterProgress(userHash, (cur) => {
+            const ce = { ...cur.characterExp };
+            for (const [k, v] of Object.entries(pend)) ce[k] = (ce[k] ?? 0) + v;
+            return { ...cur, characterExp: ce };
+          }).then((next) => {
+            setCharacter(next);
+            const after = charLevelOf(next, cid).level;
+            if (after > before) flash(`${CHARACTER_LABEL[cid as CharacterSkinId] ?? "모험가"} Lv.${after}! 공격 +${Math.round((charAtkMulAt(after) - 1) * 100)}%`, 2000);
+          });
+        }
+      }
       setSave((prev) => ({
         ...prev,
         gold: prev.gold + goldGain,
@@ -2545,7 +2574,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     // 단단한 앞니(패시브) — 탭 기본 피해 상시 증가
     // × 대장 사다리 탭 피해 — 2026-10-22 아처 키우기 3번 (번개 강화는 2026-10-28 삭제)
-    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성
+    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성 · 장착 캐릭터 레벨(titans/characterLevel)
   }, [forgeBonus]);
 
   const computeTapHit = useCallback((forceCrit = false) => {
@@ -2630,6 +2659,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 캐릭터 고유 스킬 — 자동 스위치 · 스킬 칸과 무관. 쿨은 슬롯 스킬처럼 배속 dt 로 준다
       uniqueCdRef.current = Math.max(0, uniqueCdRef.current - dt);
       if (uniqueCdRef.current <= 0 && battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden") castUniqueRef.current();
+      // 탈것 고유 스킬 — 탄 동안만. 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다
+      if (characterRef.current.activeMount) {
+        mountCdRef.current = Math.max(0, mountCdRef.current - dt);
+        if (mountCdRef.current <= 0 && uniqueCdRef.current > 1 && battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden") castMountRef.current();
+      }
 
       const buff = buffsRef.current;
       const inv = saveRef.current.skillInventory;
@@ -2699,7 +2733,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
-        if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
+        // 평타 AUTO(2026-12-21) — 끄면 위에서 보기 공격 단추를 누르는 동안만 친다. 쌓인 시간은 한 간격까지만 둬서 누르자마자 첫 방이 나가고, 연사는 자동과 같은 간격이다(초당 피해 그대로). 옆 보기는 단추가 없어 늘 자동
+        const swingOn = saveRef.current.autoAttack || !topdownRef.current || attackHoldRef.current;
+        if (!swingOn) autoAttackAcc.current = Math.min(autoAttackAcc.current, autoInterval);
+        if (swingOn && autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
           // 밀린 휘두름(2026-12-21) — 공속 3배로 간격(0.22초 · 강한 판 0.07초)이 이 고리(110ms)와 비슷하거나 짧아졌다. 한 틱에 하나만 치면
           //   무거운 기기 · 각성 · 질풍에서 휘두름이 틱 수에 묶여 초당 피해가 줄었다(자동 브라우저 6fps 에서 각성 ×1.2 가 ×1.0). 밀린 만큼 숫자를 이어서 넣는다(그림은 한 번)
           const swings = Math.min(4, Math.floor(autoAttackAcc.current / autoInterval));
@@ -2713,7 +2750,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const impactMs = topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          for (let k = 0; k < swings; k += 1) applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: (impactMs ?? fly ?? 0) + Math.round(k * autoInterval * 1000) });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
+          for (let k = 0; k < swings; k += 1) applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: (impactMs ?? fly ?? 0) + Math.round(k * autoInterval * 1000) });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
@@ -2907,6 +2944,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const td = topdownRef.current;
         if (td && (bossRef.current || !td.inReach(false))) return;
         if (performance.now() < parryUntilRef.current) { parryUntilRef.current = 0; if (bossRef.current) lastBossHitLeftRef.current = bossLeftRef.current; topdownRef.current?.block(); return; }
+        if (td && performance.now() < shieldUntilRef.current) { td.block(); return; }   // 매듭 방패(들판 아이템, 2026-12-21)
         if (td && td.dodging()) { td.evade(); return; }
         // 일반 몬스터는 1.5초마다 덤벼 매번 막으면 절반을 방어 자세로 보낸다 — 1.6초에 한 번만
         if (ridesVisually(characterRef.current.activeCharacter, isMountId(characterRef.current.activeMount)) && performance.now() > rideGuardUntilRef.current + 1100) {
@@ -2978,8 +3016,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   //   예고를 보고 피할 수 있는 만큼 맞으면 BOSS_TELE_HIT_MUL 배 · 적어도 BOSS_HIT_MIN_FRAC. 피하면 그 몫은 사라진다(받아치기와 같다)
   const onTopdownField = useCallback((e: FieldEvent) => {
     // 들판 아이템(2026-12-18) — 대장전 밖에서도 줍는다. 회복은 대열 체력 35% · 공속은 자동 공격 간격 ×0.6 · 거대화는 피해 ×GIANT_DMG · 변신은 치명 +50%, 모두 ITEM_BUFF_SEC 초
+    // 게르 휴식(2026-12-21) — 대열 체력 60% 회복(쓰러졌으면 그대로)
+    if (e.kind === "ger") {
+      if (!partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + 0.6); setPartyHp(partyHpRef.current); }
+      sfxUpgrade();
+      return;
+    }
     if (e.kind === "pickup") {
       const now = performance.now(), until = now + ITEM_BUFF_SEC * 1000;
+      // 2026-12-21 새 아이템 — 금화 주머니(일반 처치 골드 8마리 몫) · 매듭 방패(그동안 맞지 않는다) · 불씨 단지(평타 한 방 × 6 을 지금 상대에)
+      if (e.item === "gold") { const g = Math.max(1, Math.floor(killGold(saveRef.current.stage, false, chestRef.current) * 8)); setSave((prev) => ({ ...prev, gold: prev.gold + g })); sfxUpgrade(); return; }
+      if (e.item === "shield") { shieldUntilRef.current = until; sfxUpgrade(); return; }
+      if (e.item === "bomb") {
+        sfxHuntBurst("fire");
+        const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
+        applyDamageRef.current?.(swing * 6, true, { source: "hero", label: "불씨 단지" });
+        return;
+      }
       if (e.item === "heal") { if (!partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + 0.35); setPartyHp(partyHpRef.current); } }
       else if (e.item === "haste") setBuffs((b) => ({ ...b, hasteUntil: Math.max(b.hasteUntil, until), hasteMult: Math.min(now < b.hasteUntil ? b.hasteMult : 1, 0.6) }));
       else if (e.item === "giant") giantUntilRef.current = until;
@@ -3000,6 +3053,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 원거리 몬스터 탄(2026-12-21) — 일반 몬스터 덤빔과 같은 숫자만(대열 체력은 대장만 깎는다). 맞은 그림은 시뮬이 탄 쪽에서 그린다
     if (e.kind === "mshot") {
       if (!e.hit || huntBlocked() || bossRef.current) return;
+      if (performance.now() < shieldUntilRef.current) { topdownRef.current?.block(); return; }   // 매듭 방패(들판 아이템)는 탄도 막는다
       const label = partyMaxHpLabel(saveRef.current.stage);
       setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(label * (0.02 + Math.random() * 0.02))).toLocaleString()}`, key: performance.now(), boss: false });
       return;
@@ -3011,6 +3065,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setMonsterAction("attack");
     window.setTimeout(() => setMonsterAction("idle"), 420);
     if (performance.now() < parryUntilRef.current) { parryUntilRef.current = 0; consume(); topdownRef.current?.block(); return; }
+    if (performance.now() < shieldUntilRef.current) { consume(); topdownRef.current?.block(); return; }
     const stageNow = saveRef.current.stage, label = partyMaxHpLabel(stageNow);
     const T = Math.max(1, specialRef.current ? specialTimeSec(specialRef.current, bossTimeRef.current) : bossTimeRef.current);
     const left = bossLeftRef.current, gap = Math.max(0.3, Math.min(5, lastBossHitLeftRef.current - left));
@@ -3648,19 +3703,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setCharacter(next);
     if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid])}`);
   };
-  // 장비 합성 (2026-11-20, equipment/gearSets mergeGear) — 가진 파츠 + 여분 2개 = 한 등급 위. id 없으면 모두 합성
-  const mergeGearPiece = async (id?: GearItemId) => {
-    const next = await updateCharacterProgress(userHash, (c) => {
-      if (id) { const r = mergeGear(id, c.ownedGear, c.gearTiers, c.gearCopies); return r ? { ...c, gearTiers: r.tiers, gearCopies: r.copies } : c; }
-      const all = mergeAllGear(c.ownedGear, c.gearTiers, c.gearCopies);
-      return all.merged > 0 ? { ...c, gearTiers: all.tiers, gearCopies: all.copies } : c;
-    });
-    if (JSON.stringify(next.gearTiers) === JSON.stringify(character.gearTiers)) return;   // 합성할 게 없었다
-    setCharacter(next);
-    sfxPurchase();
-    if (id) flash(`${gearItemName(id)} 합성! ${TIER_LABEL[gearTierOf(next.gearTiers, id)]} · ${gearItemEffectText(id, next.gearSetLevels[id] ?? 0, gearTierOf(next.gearTiers, id))}`);
-    else flash(`모두 합성! · ${gearSetSummary(next.equippedGear, weaponKindRef.current, next.gearSetLevels, next.gearTiers)}`);
-  };
   // 무기 세트 파츠 (2026-11-04, equipment/gearSets) — 빈 칸이면 산 것을 바로 낀다
   const buyGear = async (ids: GearItemId[], price: number, label: string) => {
     const missing = ids.filter((id) => !character.ownedGear.includes(id));
@@ -3673,7 +3715,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setCharacter(next);
       setRedGems(next.redGems);
       const have = next.gearCopies[copyOf] ?? 0;
-      flash(have >= GEAR_MERGE_COPIES ? `${label} 여분 ${have}개, 장비 성장에서 합성할 수 있습니다` : `${label} 여분 ${have}/${GEAR_MERGE_COPIES}`);
+      flash(have >= GEAR_MERGE_COPIES ? `${label} 여분 ${have}개, 대장간 합성 탭에서 합칠 수 있습니다` : `${label} 여분 ${have}/${GEAR_MERGE_COPIES}`);
       return;
     }
     const next = await updateCharacterProgress(userHash, (c) => {
@@ -3710,11 +3752,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash(next.activeMount === mid ? `${MOUNT_DEFS[mid].name} 장착` : `${MOUNT_DEFS[mid].name} 내림`);
   };
   const upgradeMount = async (mid: MountId) => {
-    const cost = mountUpgradeCost(character.mounts[mid] ?? 0, mid);
+    const cost = mountUpgradeCost(mountLevel(character.mounts, mid), mid);
     if (cost === null || character.enhancementMaterials < cost) return;
     sfxUpgrade();
     const next = await updateCharacterProgress(userHash, (current) => {
-      const lv = current.mounts[mid] ?? 0, c = mountUpgradeCost(lv, mid);
+      const lv = mountLevel(current.mounts, mid), c = mountUpgradeCost(lv, mid);
       return c === null || current.enhancementMaterials < c ? current : { ...current, enhancementMaterials: current.enhancementMaterials - c, mounts: { ...current.mounts, [mid]: lv + 1 } };
     });
     setCharacter(next);
@@ -4151,9 +4193,29 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!topView) flash(`${sk.name}!`);
   };
 
+  // 탈것 고유 스킬(2026-12-21, 사용자: "탑승했을때 펫트마다 고유 스킬 추가" · "몽골 기마궁술 스킬?") — 캐릭터 고유 스킬과 같은 길(탭 한 방 × mult · 회복 · 공격 버프)
+  const castMount = () => {
+    const mid = characterRef.current.activeMount;
+    if (!mid || !isMountId(mid)) return;
+    const sk = MOUNT_SKILLS[mid], look = SKILLS.find((s) => s.id === sk.look);
+    if (!look) return;
+    mountCdRef.current = sk.cooldownSec;
+    const now = performance.now(), geo = castGeometry();
+    topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: sk.name });
+    if (geo) { spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my); spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS); }
+    for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
+      const { dmg } = computeTapHit(false);
+      applyDamage(dmg * sk.mult, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
+    }
+    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
+    if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal); setPartyHp(partyHpRef.current); }
+    if (!topView) flash(`${sk.name}!`);
+  };
+
   useEffect(() => {
     castSkillRef.current = castSkill;
     castUniqueRef.current = castUnique;
+    castMountRef.current = castMount;
   });
 
 
@@ -4616,7 +4678,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const shown = HEROES.filter((h) => save.heroes[h.id] > 0 || h.id === next?.id || h.id === "mia" || SHOP_ALLY_GEM_COST[h.id] !== undefined);
     return [...shown.filter((h) => !shopLocked(h)), ...shown.filter(shopLocked)];
   }, [save.heroes]);
-  const openAllyDraw = () => { setPremiumCategory("ally"); setTab("premium"); };
+  // 동료 콘텐츠 제외 중(progression/contentCut)엔 동료 뽑기 대신 스킬 뽑기 — 추천 단추(runAdvice "gacha")가 탭 목록에서 뺀 동료 칸(보석 동료 · 조각팩 · 동료 뽑기)을 열었다(2026-12-21 점검 2/7-1)
+  const openAllyDraw = () => { setPremiumCategory(ALLIES_ON ? "ally" : "skill"); setTab("premium"); };
   // retention-5: 뽑기 페이지에서 픽업 회전 D-2 이하면 보석 1,200 제안(천장 절반) — 창은 회전 종료까지
   useEffect(() => {
     if (!allyDrawOpen || gacha.rotationPool <= 2) return;
@@ -5255,6 +5318,21 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
+        {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음). 그림은 무기마다 나노바나나 3(scripts/retro/nb-ui-icons.mjs attack) */}
+        {topView && !save.autoAttack && (
+          <button
+            type="button"
+            className="td-attack td-ignore"
+            aria-label="공격"
+            onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); attackHoldRef.current = true; }}
+            onPointerUp={() => { attackHoldRef.current = false; }}
+            onPointerCancel={() => { attackHoldRef.current = false; }}
+            onLostPointerCapture={() => { attackHoldRef.current = false; }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" /><small>공격</small>
+          </button>
+        )}
         {topView && (
           <TopdownField
             ref={topdownRef}
@@ -5575,14 +5653,28 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
         <div ref={skillDockRef} className="titans-skill-dock" onPointerDown={(e) => e.stopPropagation()}>
           <div className="battle-qol" role="group" aria-label="전투 편의">
+            {/* AUTO 둘(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 평타는 위에서 보기만(옆 보기는 공격 단추가 없어 늘 자동) */}
+            {topView && (
+              <button
+                type="button"
+                className={`qol-btn qol-auto ${save.autoAttack ? "on" : ""}`}
+                data-auto="attack"
+                title={save.autoAttack ? "평타 자동: 끄면 공격 단추를 누르는 동안만 칩니다" : "평타 수동: 공격 단추를 누르는 동안 칩니다"}
+                aria-pressed={save.autoAttack}
+                onClick={() => { attackHoldRef.current = false; setSave((prev) => ({ ...prev, autoAttack: !prev.autoAttack })); }}
+              >
+                <small>평타</small>AUTO
+              </button>
+            )}
             <button
               type="button"
-              className={`qol-btn ${save.autoSkill ? "on" : ""}`}
-              title="쿨타임 찬 스킬 자동 시전"
+              className={`qol-btn qol-auto ${save.autoSkill ? "on" : ""}`}
+              data-auto="skill"
+              title="스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다"
               aria-pressed={save.autoSkill}
               onClick={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
             >
-              AUTO
+              <small>스킬</small>AUTO
             </button>
             <button
               type="button"
@@ -5656,6 +5748,25 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </button>
             );
           })}
+          {/* 저절로 나가는 스킬 둘(2026-12-21, 사용자: "ui도 차용") — 캐릭터 고유 · 탄 탈것. 둥근 칸 · 쿨 부채꼴로 스킬 줄 위 오른쪽에. 누르는 단추가 아니다 */}
+          {topView && (() => {
+            const u = characterKit(character.activeCharacter || "default").skill, ucd = uniqueCdRef.current;
+            const mid = isMountId(character.activeMount) ? character.activeMount : null, ms = mid ? MOUNT_SKILLS[mid] : null, mcd = mountCdRef.current;
+            return (
+              <div className="auto-skill-row" aria-label="저절로 나가는 스킬">
+                <span className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`}>
+                  <SkillIcon id={u.look} /><i className="auto-skill-tag">고유</i>
+                  {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
+                </span>
+                {ms && (
+                  <span className={`auto-skill mount ${mcd <= 0 ? "ready" : ""}`} title={`${ms.name} · 탈것 스킬 · 쿨 ${ms.cooldownSec}초`}>
+                    <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i>
+                    {mcd > 0 && <i className="auto-skill-cd" style={{ "--cd": mcd / ms.cooldownSec } as CSSProperties} aria-hidden="true" />}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
         </div>
         {/* 결제 타이밍 카드 (retention-2~5): 무료 +10초 → 순간 제안 1장. 창이 닫히면 상점 패키지 탭에 정가로 남는다 */}
         {freeRetryCard && (
@@ -5678,9 +5789,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {/* 전투력 (2026-12-07, 사용자: "유저가 성장 재미를 느끼게") — 전장 오른쪽 위에 늘. 무엇을 올리든 이 숫자가 오르고, 오르면 반짝인다(power-delta 와 같은 값) */}
         {!boss && !specialFight && (
-          <button type="button" className={`hud-power ${powerDelta ? "is-up" : ""}`} data-hud-power onPointerDown={(event) => event.stopPropagation()} onClick={() => setTab("sword")} title="통합 전투력: 누르면 장비 성장">
-            <i aria-hidden="true">⚔</i><b>{formatPower(powerNow)}</b>
-          </button>
+          // 2026-12-21(사용자: "내 캐릭터별 레벨, 전투력도 가시성좋게") — 앞에 장착 캐릭터 레벨, 바닥에 다음 레벨까지 경험치 띠
+          (() => {
+            const lv = charLevelOf(character);
+            return (
+              <button type="button" className={`hud-power ${powerDelta ? "is-up" : ""}`} data-hud-power data-char-lv={lv.level} style={{ "--xp": lv.max ? 1 : lv.into / lv.need } as CSSProperties} onPointerDown={(event) => event.stopPropagation()} onClick={() => setTab("sword")} title={`${CHARACTER_LABEL[(character.activeCharacter || "default") as CharacterSkinId] ?? "모험가"} Lv.${lv.level}${lv.max ? " (최고)" : ` · 경험치 ${lv.into}/${lv.need}`} · 통합 전투력: 누르면 장비 성장`}>
+                <em className="hud-lv">Lv.{lv.level}</em><i aria-hidden="true">⚔</i><b>{formatPower(powerNow)}</b>
+              </button>
+            );
+          })()
         )}
         {/* 다음 목표 한 줄 — 상단 토스트와 한 번에 하나만 표시 */}
         <div className="battle-alert-stack" onPointerDown={(event) => event.stopPropagation()}>
@@ -5731,14 +5848,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <RailIcon k="relic" /><span className="gt-label" data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}
         </button>
         {/* 펫 (2026-12-18, 사용자: "펫 icon으로 빼서") — 그림은 지금 데리고 다니는 펫(없으면 등불 해파리)의 선 칸 */}
-        {topView && <button type="button" className={`rail-pet${tab === "pet" ? " on" : ""}`} aria-label="펫" title="펫" onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span className="gt-label">펫</span></button>}
         {topView && <button type="button" className={`rail-shop${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} aria-label="상점" title="상점" onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setGrowthOpen(false); setTab("premium"); }}><RailIcon k="shop" /><span className="gt-label" data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>}
         <button type="button" className="growth-drawer-close" aria-label="서랍 닫기" onClick={() => setGrowthOpen(false)}>▾</button>
       </div>
 
       {questAuto && (
         <div className="inbox-backdrop quest-auto-backdrop" role="presentation" onClick={() => setQuestAuto(null)}>
-          <section className="inbox-sheet quest-auto-sheet" role="dialog" aria-modal="true" aria-label="퀘스트 자동 진행" onClick={(event) => event.stopPropagation()}>
+          <section className="inbox-sheet quest-auto-sheet" role="dialog" aria-modal="true" data-hunt-live="" aria-label="퀘스트 자동 진행" onClick={(event) => event.stopPropagation()}>
             <header><b>퀘스트 자동 진행</b><button type="button" className="inbox-close" aria-label="닫기" onClick={() => setQuestAuto(null)}>×</button></header>
             <p className="quest-auto-line">골드 <b>{formatGold(questAuto.cost)}</b>를 써서 퀘스트 <b>{questAuto.count}단계</b>를 올립니다. 가진 골드의 절반까지만 씁니다.</p>
             <div className="quest-auto-actions">
@@ -5787,7 +5903,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 관리 페이지(동료·뽑기·상점)는 전장을 가리는 전체 페이지가 아니라 하단 바 위로 올라오는 시트다 (사용자 지시: 하단 UI) */}
       {MANAGEMENT_PAGE_COPY[tab] && <div className={`hub-sheet-backdrop ${sheetClosing ? "closing" : ""}`} onClick={closeSheet} aria-hidden="true" />}
       {/* 장비 성장·스킬은 전장 아래 인라인, 관리 페이지(동료·뽑기·상점)는 같은 섹션을 시트로 띄운다 */}
-      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView) ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
+      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
         {MANAGEMENT_PAGE_COPY[tab] && <button type="button" className="hub-sheet-handle" onClick={closeSheet} aria-label="닫기 · 아래로 밀어도 닫힌다" onPointerDown={(e) => { sheetDragY.current = e.clientY; }} onPointerMove={(e) => { if (sheetDragY.current !== null && e.clientY - sheetDragY.current > 36) { sheetDragY.current = null; closeSheet(); } }} onPointerUp={() => { sheetDragY.current = null; }}><i /></button>}
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
@@ -5926,21 +6042,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             (() => {
               // 탈것 칸 (2026-11-18) — 탄 탈것 그림 · Lv · 등급(꾸미기 등급 = 보석 값)
               const mid = isMountId(character.activeMount) ? character.activeMount : null;
-              return { id: "mount" as const, label: "탈것", icon: mid ? assetUrl(`titans/mounts/${mid}.webp`) : null, level: mid ? `Lv.${character.mounts[mid] ?? 1}` : undefined, tier: mid ? cosmeticTier(MOUNT_DEFS[mid].gemPrice) : undefined };
+              return { id: "mount" as const, label: "탈것", icon: mid ? assetUrl(`titans/mounts/${mid}.webp`) : null, level: mid ? `Lv.${mountLevel(character.mounts, mid)}` : undefined, tier: mid ? cosmeticTier(MOUNT_DEFS[mid].gemPrice) : undefined };
             })(),
           ];
           const bag: EquipBagItem[] = [
-            ...WEAPON_KINDS.map((k): EquipBagItem => ({ key: k, slot: "weapon", label: WEAPON_LABEL[k], level: `+${lvOf(k)}`, icon: assetUrl(weaponBadgePath(k, lvOf(k))), on: wantedWeaponKind === k, pending: wantedWeaponKind === k && weaponKind !== k, title: `${weaponStatText(k)} · ${WEAPON_TECH[k].desc}`, className: "weapon-kind-chip", tier: weaponEquipTier(lvOf(k)) })),
+            ...WEAPON_KINDS.filter((k) => !characterWeapon(character.activeCharacter) || k === characterWeapon(character.activeCharacter)).map((k): EquipBagItem => ({ key: k, slot: "weapon", label: WEAPON_LABEL[k], level: `+${lvOf(k)}`, icon: assetUrl(weaponBadgePath(k, lvOf(k))), on: wantedWeaponKind === k, pending: wantedWeaponKind === k && weaponKind !== k, title: `${weaponStatText(k)} · ${WEAPON_TECH[k].desc}`, className: "weapon-kind-chip", tier: weaponEquipTier(lvOf(k)) })),
             ...(character.ownedShoulders ?? []).map((id): EquipBagItem => ({ key: id, slot: "shoulder", label: SHOULDER_DEFINITIONS[id].name.replace(" 견갑", ""), icon: shoulderIconUrl(id), on: equippedShoulder === id && !character.equippedGear.shoulder, title: `${SHOULDER_DEFINITIONS[id].name} · ${SHOULDER_DEFINITIONS[id].effect}`, tier: shoulderEquipTier(SHOULDER_DEFINITIONS[id].grade) })),
-            ...MOUNT_IDS.filter((mid) => (character.mounts[mid] ?? 0) > 0).map((mid): EquipBagItem => ({ key: `mount:${mid}`, slot: "mount", label: MOUNT_DEFS[mid].name.split(" ").pop() ?? MOUNT_DEFS[mid].name, level: `Lv.${character.mounts[mid]}`, icon: assetUrl(`titans/mounts/${mid}.webp`), on: character.activeMount === mid, title: `${MOUNT_DEFS[mid].name} · 사냥 골드 +${(mountGoldBonus(mid, character.mounts[mid] ?? 1) * 100).toFixed(1)}% (${character.activeMount === mid ? "누르면 내림" : "끌어 놓거나 누르면 탑승"})`, tier: cosmeticTier(MOUNT_DEFS[mid].gemPrice) })),
+            ...MOUNT_IDS.filter((mid) => (character.mounts[mid] ?? 0) > 0).map((mid): EquipBagItem => ({ key: `mount:${mid}`, slot: "mount", label: MOUNT_DEFS[mid].name.split(" ").pop() ?? MOUNT_DEFS[mid].name, level: `Lv.${mountLevel(character.mounts, mid)}`, icon: assetUrl(`titans/mounts/${mid}.webp`), on: character.activeMount === mid, title: `${MOUNT_DEFS[mid].name} · 사냥 골드 +${(mountGoldBonus(mid, mountLevel(character.mounts, mid)) * 100).toFixed(1)}% (${character.activeMount === mid ? "누르면 내림" : "끌어 놓거나 누르면 탑승"})`, tier: cosmeticTier(MOUNT_DEFS[mid].gemPrice) })),
             ...character.ownedGear.map((id): EquipBagItem => ({ key: id, slot: gearItemSlot(id), label: gearItemSetLabel(id), icon: assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id))), on: character.equippedGear[gearItemSlot(id)] === id, title: `${gearItemName(id)} · ${gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}`, tier: gearTierOf(character.gearTiers, id), copies: isLimitedGear(id) ? undefined : character.gearCopies[id] ?? 0, mergeable: canMergeGear(id, character.ownedGear, character.gearTiers, character.gearCopies), nextTier: isLimitedGear(id) ? null : nextGearTier(gearTierOf(character.gearTiers, id)), nextIcon: isLimitedGear(id) || !nextGearTier(gearTierOf(character.gearTiers, id)) ? undefined : assetUrl(gearItemIconPath(id, nextGearTier(gearTierOf(character.gearTiers, id)) ?? "N")) })),
           ];
           return (
             <EquipWindow
               slots={slots}
               bag={bag}
-              onMerge={(key) => void mergeGearPiece(key && isGearItemId(key) ? key : undefined)}
-              mergeNeed={GEAR_MERGE_COPIES}
               stats={[
                 { key: "tap", label: "탭 피해", value: formatGold(Math.round(tapBaseNow())), title: "버프와 치명타를 빼고 탭 한 번에 주는 피해" },
                 { key: "power", label: "전투력", value: formatPower(unifiedPower(character, save.heroes, save.equipmentTraining.weaponMastery)), title: "마이페이지의 통합 전투력과 같은 값" },
@@ -5963,7 +6077,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   {slot === "mount" ? (() => {
                     const mid = isMountId(character.activeMount) ? character.activeMount : null;
                     if (!mid) return <><b>탈것 없음</b><small className="mount-info">가방의 탈것을 끌어다 놓거나 누르면 탑니다. 사냥 골드가 오릅니다.</small></>;
-                    const lv = character.mounts[mid] ?? 1, cost = mountUpgradeCost(lv, mid);
+                    const lv = Math.max(1, mountLevel(character.mounts, mid)), cost = mountUpgradeCost(lv, mid);
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
                         <span><b><em className={`tier-chip tier-${cosmeticTier(MOUNT_DEFS[mid].gemPrice)}`}>{TIER_LABEL[cosmeticTier(MOUNT_DEFS[mid].gemPrice)]}</em> {MOUNT_DEFS[mid].name} Lv.{lv}</b>
@@ -6231,9 +6345,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <article className="titans-card character-panel">
               <div className="character-stage">
                 <i className="character-stage-hero" style={{ backgroundImage: `url(${cardSheetFor(cur, weaponKind)})`, backgroundSize: `${heroFrames("idle") * 100}% 100%`, animationTimingFunction: `steps(${heroFrames("idle")})`, ["--stage-end" as string]: `${(heroFrames("idle") / Math.max(1, heroFrames("idle") - 1)) * 100}%` }} aria-hidden="true" />
-                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b><span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
+                <div className="character-stage-info"><small>장착 중</small><b>{CHARACTER_LABEL[cur]}</b>
+                  {/* 캐릭터 레벨 · 전투력(2026-12-21, titans/characterLevel) — 장착하고 사냥한 만큼 오른다 */}
+                  {(() => { const lv = charLevelOf(character, cur); return (
+                    <div className="character-stage-lv" data-char-lv={lv.level}>
+                      <em>Lv.{lv.level}</em>
+                      <span className="character-xp" aria-hidden="true"><i style={{ width: `${Math.round((lv.max ? 1 : lv.into / lv.need) * 100)}%` }} /></span>
+                      <small>{lv.max ? "최고 레벨" : `${lv.into} / ${lv.need}`}</small>
+                    </div>
+                  ); })()}
+                  <div className="character-stage-power"><i aria-hidden="true">⚔</i> 전투력 <b>{formatPower(powerNow)}</b><small>레벨 공격 +{Math.round((charAtkMul(character, cur) - 1) * 100)}%</small></div>
+                  <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
-              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }} />
+              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }}
+                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} />
               <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
             </article>
           );
@@ -6924,7 +7049,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드가 늘어납니다. 한 마리만 탈 수 있고 강화석으로 강화합니다.</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];
-              const lv = character.mounts[mid] ?? 0;
+              const lv = mountLevel(character.mounts, mid);
               const on = character.activeMount === mid;
               const cost = mountUpgradeCost(lv, mid);
               return (
@@ -6933,6 +7058,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <div>
                     <strong><em className="tier-chip">{TIER_LABEL[cosmeticTier(def.gemPrice)]}</em>{def.name}{lv > 0 && <> <em>{`Lv.${lv}/${MOUNT_MAX_LEVEL}`}</em></>}</strong>
                     <span className="mount-traits">{MOUNT_TRAITS[mid].map((t) => <em key={t}>{t}</em>)}</span>
+                    <p className="mount-skill"><b>{MOUNT_SKILLS[mid].name}</b> {MOUNT_SKILLS[mid].desc} (쿨 {MOUNT_SKILLS[mid].cooldownSec}초)</p>
                     <p>사냥 골드 +{(mountGoldBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{cost !== null ? ` · 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : lv >= MOUNT_MAX_LEVEL ? " · 최대" : ""}</p>
                     {MOUNT_DEFS[mid].idleBase > 0 && <p className="mount-idle">방치 보상 +{(mountIdleBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{lv > 0 && lv < MOUNT_MAX_LEVEL ? ` · 다음 +${(mountIdleBonus(mid, lv + 1) * 100).toFixed(1)}%` : ""}</p>}
                   </div>
@@ -7089,7 +7215,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <span className="skin-thumb" style={{ backgroundImage: `url(${skinDef.url})` }} aria-hidden="true" />
                   <div>
                     <strong>{skinDef.name} <em>코스튬</em>{pickupDeal && <i className="skin-pickup">픽업 -20%</i>}</strong>
-                    <p>{skinDef.desc} · 동료 탭에서 장착/해제</p>
+                    <p>{skinDef.desc}{ALLIES_ON ? " · 동료 탭에서 장착/해제" : ""}</p>
                   </div>
                   <button
                     type="button"
@@ -7189,6 +7315,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>캠프</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
         {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}</button>}
+        {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
+        {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {ALLIES_ON && <button type="button" className={`nav-heroes${tab === "heroes" ? " on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 2600); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>}
         <button type="button" className={`nav-shop ${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}><ContentIcon name="shop" /><span data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>
@@ -7384,7 +7512,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       const have = character.allyShards[r.id] ?? 0;
                       return need === null
                         ? <li>성급 <b>★{st} 최대</b></li>
-                        : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need ? " · 동료 탭에서 승급" : ""}</li>;
+                        : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need && ALLIES_ON ? " · 동료 탭에서 승급" : ""}</li>;
                     })()}
                     {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 초원 수비전으로 개척해야 출전</li>}
                     {canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 && <li className="trial">체험 출전 · 피해 ×{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE {h.unlockStage} 개척 시 제 힘)</li>}
@@ -7554,7 +7682,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               return (
                 <details key={`relic-${b}`} className="rates-tier rates-other" data-rates={`relic-${b}`}>
                   <summary><b>유물 · {RELIC_BANNER_LABEL[b]}</b> {tiers.map((t) => `${TIER_LABEL[t]} ${((tr[t] ?? 0) * 100).toFixed(1)}%`).join(" · ")}</summary>
-                  <table><tbody>{rates.filter((x) => tiers.includes(relicDef(x.id).tier)).map((x) => <tr key={x.id}><td>{TIER_LABEL[relicDef(x.id).tier]} · {relicDef(x.id).name}</td><td>{x.rate > 0 ? `${(x.rate * 100).toFixed(2)}%` : "완성 · 제외"}</td></tr>)}</tbody></table>
+                  <table><tbody>{rates.filter((x) => tiers.includes(relicDef(x.id).tier)).map((x) => <tr key={x.id}><td>{TIER_LABEL[relicDef(x.id).tier]} · {relicDef(x.id).name}</td><td>{x.rate > 0 ? `${(x.rate * 100).toFixed(2)}%` : relicNoGain(merged, x.id) ? "상한 · 제외" : "완성 · 제외"}</td></tr>)}</tbody></table>
                 </details>
               );
             })}

@@ -190,7 +190,9 @@ export const QA_MODE_KEY = "dodgebullets:qa-mode";
  * 플래그가 없어 false 로 접히고, 우회 코드와 그 localStorage 키 문자열이 번들에서 빠진다 — scripts/check-release-build.mjs 가 확인한다.
  * 예전에는 TEST_PHASE = true 하나라 출시 빌드에서도 ₩ 상품이 무료로 지급됐다.
  */
-export const QA_BUILD: boolean = import.meta.env.DEV || import.meta.env.VITE_QA_BUILD === "true";
+// iOS · 안드로이드 앱 안에서는 QA 빌드(디버그 APK · native:sync:qa 로 만든 iOS)여도 출시처럼 돈다 — 재화 · 해금 우회 없음(2026-12-21, 사용자: "ios/안드로이드는 모두다 릴리즈로"). QA 는 웹(GitHub Pages)과 개발 서버만
+const IN_NATIVE_APP = typeof window !== "undefined" && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+export const QA_BUILD: boolean = import.meta.env.DEV || (import.meta.env.VITE_QA_BUILD === "true" && !IN_NATIVE_APP);
 /** 테스트 단계 — QA 빌드에서는 기본으로 켜진다(보석 ∞ · 테스트 구매). 출시 빌드에서는 존재하지 않는다 */
 export const TEST_PHASE = QA_BUILD;
 /** localStorage `dodgebullets:test-phase` = "0" 이면 테스트 단계를 끈다 — 검증 하니스가 실제 경제(보석 차감·구매 게이트)를 볼 때 쓴다 */
@@ -264,7 +266,8 @@ export function qaUnlockAll(): boolean {
     if (v === "1") return true;
     if (v === "0") return false;
     // 2026-12-18 QA 평가("배포 빌드에 테스트 표기가 없게 · QA 플래그로 분리") — 공개 사이트 · 디버그 APK 는 주소 ?test=1 을 한 번 연 기기만 기본 켜짐. 개발 서버는 예전처럼 켜짐
-    return typeof localStorage === "undefined" || (import.meta.env.DEV ? localStorage.getItem(TEST_PHASE_KEY) !== "0" : localStorage.getItem(TEST_PHASE_KEY) === "1");
+    // 2026-12-21 사용자: "웹버전은 테스트 on 으로 모든 재화나 해금 다 풀리게" — 웹 QA 빌드는 다시 기본 켜짐(주소 ?test=0 이면 끔). 12-18 QA 평가 때 ?test=1 기기만 켜던 것을 되돌린다
+    return typeof localStorage === "undefined" || localStorage.getItem(TEST_PHASE_KEY) !== "0";
   } catch { return false; }
 }
 /**
@@ -272,11 +275,7 @@ export function qaUnlockAll(): boolean {
  * 개발 서버, 주소 ?test=1 을 연 기기, 테스트 스위치를 한 번이라도 켠 기기에서만 보인다. 일반 플레이어가 공개 사이트에서 보는 설정에는 없다. 출시 빌드는 늘 false
  */
 export function qaToolsVisible(): boolean {
-  if (!QA_BUILD) return false;
-  if (import.meta.env.DEV) return true;
-  try {
-    return localStorage.getItem(TEST_PHASE_KEY) === "1" || localStorage.getItem(QA_MODE_KEY) === "1" || localStorage.getItem(QA_MONEY_KEY) === "1" || localStorage.getItem(QA_PROFILE_KEY) === "fresh";
-  } catch { return false; }
+  return QA_BUILD;   // 2026-12-21 웹은 테스트가 기본 켜짐이라 끄고 켜는 줄도 늘 보인다(앱 안에서는 QA_BUILD 가 false)
 }
 export const QA_GEMS_AMOUNT = 999_999;
 /**
@@ -294,7 +293,7 @@ export function qaMoneyEnabled(): boolean {
     const v = localStorage.getItem(QA_MONEY_KEY);
     if (v === "1") return true;
     if (v === "0") return false;
-    return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) === "1";   // 2026-12-18 QA 평가 — 공개 사이트도 ?test=1 을 연 기기만 기본 켜짐(qaUnlockAll 과 같은 규칙)
+    return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) !== "0";   // 2026-12-21 웹 QA 빌드는 기본 켜짐(qaUnlockAll 과 같은 규칙) · 개발 서버는 검사들이 은화 감소를 보므로 꺼짐   // 2026-12-18 QA 평가 — 공개 사이트도 ?test=1 을 연 기기만 기본 켜짐(qaUnlockAll 과 같은 규칙)
   } catch { return false; }
 }
 /**

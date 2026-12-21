@@ -322,7 +322,75 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     const d = dirTo(S, o); pose(S, "throw", 0.34, d, o.el); sigil(S, o.el, false);
     later(S, 0.12, () => { const end = laneEnd(S, d); shoot(S, heroAt(S), end, "kunai", 64, 900, { f: "thin-leaf", w: 160, dur: 0.26, kind: "px" }); lightning(S, [heroAt(S), end], "150,240,170", 2); inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, 0.04 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "150,240,170", 6, 230); })); juice(S, { shake: 6, freeze: 0.05 }); });
   },
+
+  /* ── 탈것 고유 스킬(m:<탈것>, 2026-12-21) — 효과는 mountKit, 연출은 갈래 여섯(돌진 · 내려찍기 · 회오리 · 발톱 · 포효 · 쉼터)과 기마 사법 둘 ── */
+  "m:horse": (S, o) => mountArchery(S, o, 5, "arrow", "255,214,150"),
+  "m:drake": (S, o) => { mountArchery(S, o, 5, "arrow", "255,226,120"); later(S, 0.42, () => mountArchery(S, o, 5, "arrow", "255,226,120", true)); },
+  "m:boar": (S, o) => mountDash(S, o, "dust", "cut-blade", "220,180,120"),
+  "m:ram": (S, o) => mountDash(S, o, "rock", "cut-earth", "240,190,90"),
+  "m:yak": (S, o) => mountDash(S, o, "ice", "cut-ice", "170,230,255"),
+  "m:unicorn": (S, o) => { mountDash(S, o, "spark", "cut-light", "255,180,240"); later(S, 0.3, () => { const H = S.hero; addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 110, dur: 0.5, kind: "px" }); sparkle(S, H.x, H.y - 40, "200,255,220", 16, 70); }); },
+  "m:bear": (S, o) => mountSlam(S, o, "rockspike", "200,160,110"),
+  "m:ostrich": (S, o) => mountSlam(S, o, "explosion", "190,140,255"),
+  "m:panda": (S, o) => mountWhirl(S, o, "whirl-leaf", "150,240,170"),
+  "m:camel": (S, o) => mountWhirl(S, o, "whirl-earth", "240,200,120"),
+  "m:wolf": (S, o) => mountClaw(S, o, 3, "214,240,255"),
+  "m:raptor": (S, o) => mountClaw(S, o, 4, "170,240,110"),
+  "m:deer": (S, o) => mountRoar(S, o, "circ-ice", "120,200,255"),
+  "m:lion": (S, o) => mountRoar(S, o, "circ-light", "255,240,170"),
+  "m:capy": (S, o) => {   // 등불 쉼터 — 등불이 켜지며 초록 빛이 둘레를 채운다
+    const H = S.hero; pose(S, "channel", 0.5, undefined, o.el); sigil(S, o.el, true);
+    later(S, 0.12, () => { addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 130, dur: 0.6, kind: "px" }); S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: "140,255,160", big: true }); sparkle(S, H.x, H.y - 46, "140,255,160", 20, 90); juice(S, { flash: ["140,255,160", 0.18] }); });
+    bump(S, { x: H.x, y: H.y - 20 }, 110, "255,230,150", 0.6);
+  },
 };
+/** 기마 사법(밤색 말 · 백마) — 탄 채 옆으로 빠지며 몸을 돌려 뒤쪽 무리에 화살 부채. back = 두 번째 연사(반대로 빠진다) */
+function mountArchery(S: Sim, o: CastOpt, n: number, img: string, rgb: string, back = false) {
+  const H = S.hero, d = dirTo(S, o), side = back ? -1 : 1, step = unit(-d.y * side - d.x * 0.4, d.x * side - d.y * 0.4);
+  pose(S, "throw", 0.42, d, o.el); if (!back) sigil(S, o.el, false);
+  addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 70, dur: 0.34, kind: "px", under: true });
+  warpHero(S, H.x + step.x * 70, H.y + step.y * 50, 0.18);
+  const ms = nearest(S, n);
+  for (let i = 0; i < n; i += 1) later(S, 0.12 + i * 0.05, () => {
+    const m = ms[i % Math.max(1, ms.length)];
+    const a = (i - (n - 1) / 2) * 0.12, c = Math.cos(a), sn = Math.sin(a), dd = { x: d.x * c - d.y * sn, y: d.x * sn + d.y * c };
+    shoot(S, heroAt(S), m && m.dead === null ? m : laneEnd(S, dd), img, 44, 880, { f: "cut-fire", w: 64, dur: 0.2, kind: "px" });
+  });
+  later(S, 0.3, () => { sparkle(S, S.hero.x, S.hero.y - 40, rgb, 8, 50); juice(S, { shake: 4 }); });
+}
+/** 돌진 갈래 — 앞줄을 꿰뚫고 지나가며 지나온 길에 베기 */
+function mountDash(S: Sim, o: CastOpt, trail: string, cut: string, rgb: string) {
+  const d = dirTo(S, o), H = S.hero, from = { x: H.x, y: H.y }, len = DASH_LEN;
+  pose(S, "dash", 0.26, d, o.el); sigil(S, o.el, false);
+  const lane = inLaneMons(S, d, len, 40);
+  warpHero(S, H.x + d.x * len, H.y + d.y * len, 0.16);
+  along(from, { x: from.x + d.x * len, y: from.y + d.y * len }, 4).forEach((p, i) => later(S, 0.05 + i * 0.04, () => addFx(S, { f: trail, x: p.x, y: p.y - 6, w: 66, dur: 0.34, kind: "px", under: true })));
+  later(S, 0.2, () => { lane.forEach((m) => { m.hitT = S.t; m.hitP = 1; addFx(S, { f: cut, x: m.x, y: m.y - 22, w: 90, dur: 0.24, kind: "px", rot: Math.atan2(d.y, d.x) }); spray(S, m.x, m.y - 22, d.x, d.y, rgb, 6, 220); }); juice(S, { shake: 6, freeze: 0.05 }); });
+}
+/** 내려찍기 갈래 — 뛰어올라 대상 옆에 떨어지며 터진다 */
+function mountSlam(S: Sim, o: CastOpt, f: string, rgb: string) {
+  const H = S.hero, m = aimMon(S), p = m ? { x: m.x, y: m.y } : { x: H.x + dirTo(S, o).x * 90, y: H.y + dirTo(S, o).y * 90 };
+  pose(S, "leap", 0.4, dirTo(S, o), o.el); sigil(S, o.el, true);
+  const r = m ? (m.rad ?? 20) + 24 : 0, d = unit(p.x - H.x, p.y - H.y);
+  if (Math.hypot(p.x - H.x, p.y - H.y) > r + 6) warpHero(S, p.x - d.x * r, p.y - d.y * r, 0.26);
+  later(S, 0.28, () => { addFx(S, { f, x: p.x, y: p.y - 14, w: 150, dur: 0.5, kind: "px" }); S.rings.push({ x: p.x, y: p.y, t0: S.t, rgb, big: true }); burst(S, p.x, p.y - 6, rgb, 12, 240); bump(S, { x: p.x, y: p.y - 14 }, 100, rgb, 1); juice(S, { shake: 11, punch: 0.05, freeze: 0.07 }); });
+}
+/** 회오리 갈래 — 제자리에서 세 번 휩쓴다 */
+function mountWhirl(S: Sim, o: CastOpt, f: string, rgb: string) {
+  const H = S.hero; pose(S, "spin", 0.6, undefined, o.el); sigil(S, o.el, false);
+  for (let i = 0; i < 3; i += 1) later(S, 0.08 + i * 0.16, () => { addFx(S, { f, x: H.x, y: H.y - 24, w: 170, dur: 0.3, kind: "px" }); bump(S, { x: H.x, y: H.y - 20 }, 120, rgb, 0.8); juice(S, { shake: 3 }); });
+}
+/** 발톱 갈래 — 가까운 몸들을 번갈아 할퀸다 */
+function mountClaw(S: Sim, o: CastOpt, n: number, rgb: string) {
+  pose(S, "slash", 0.2 + n * 0.08, dirTo(S, o), o.el); sigil(S, o.el, false);
+  const ms = nearest(S, n);
+  for (let i = 0; i < n; i += 1) later(S, 0.06 + i * 0.08, () => { const m = ms[i % Math.max(1, ms.length)]; const p = m ? { x: m.x, y: m.y - 22 } : aim(S); addFx(S, { f: "claw", x: p.x, y: p.y, w: 90, dur: 0.24, kind: "px", flip: i % 2 === 1 }); if (m) { m.hitT = S.t; m.hitP = 0.9; } sparkle(S, p.x, p.y, rgb, 5, 40); juice(S, { shake: 3, freeze: 0.03 }); });
+}
+/** 포효 갈래 — 둘레로 퍼지는 고리 · 맞은 몸이 움찔 */
+function mountRoar(S: Sim, o: CastOpt, f: string, rgb: string) {
+  const H = S.hero; pose(S, "raise", 0.5, undefined, o.el); sigil(S, o.el, true);
+  later(S, 0.14, () => { addFx(S, { f, x: H.x, y: H.y - 20, w: 220, dur: 0.45, kind: "px" }); S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb, big: true }); S.rings.push({ x: H.x, y: H.y, t0: S.t + 0.1, rgb, big: true }); bump(S, { x: H.x, y: H.y - 20 }, 150, rgb, 0.8); juice(S, { shake: 8, flash: [rgb, 0.18] }); });
+}
 /** 표에 없는 스킬(새 스킬) — 원소로 */
 const BY_EL: Record<string, string> = { blade: "strike", fire: "emberCut", wind: "galeChain", earth: "stoneGuard", light: "thunderLink" };
 

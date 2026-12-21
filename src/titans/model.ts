@@ -124,6 +124,8 @@ export type TitansSave = {
   totalTaps: number;
   /** QoL — 스킬 자동 시전 (쿨타임 찬 액티브를 자동 사용) */
   autoSkill: boolean;
+  /** QoL — 평타 자동 (2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리"). 끄면 위에서 보기 공격 단추를 누르는 동안만 친다. 옛 저장은 켬 */
+  autoAttack: boolean;
   /** QoL — 전투 배속. 공격·보스 타이머·쿨타임에 대칭 적용이라 밸런스 중립 */
   battleSpeed: 1 | 2;
   lastActiveAt: number;
@@ -344,6 +346,7 @@ export function defaultTitansSave(): TitansSave {
     totalKills: 0,
     totalTaps: 0,
     autoSkill: false,
+    autoAttack: true,
     battleSpeed: 1,
     lastActiveAt: Date.now(),
     huntMods: emptyHuntMods(),
@@ -471,6 +474,7 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
     totalKills: n(value.totalKills, 0),
     totalTaps: n(value.totalTaps, 0),
     autoSkill: value.autoSkill === true,
+    autoAttack: value.autoAttack !== false,
     battleSpeed: value.battleSpeed === 2 ? 2 : 1,
     lastActiveAt: n(value.lastActiveAt, Date.now(), Date.now()),
     // 사냥 강화 3택은 뺐다(2026-10-21, 사용자: "사냥터에서도 3개중 하나 선택하는 내용은 제거") → 2026-12-07 성장 검토 P1(사용자 승인)로 대장 도전 앞에서만 1장.
@@ -485,9 +489,9 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
   };
 }
 
-/** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.65초, 숙련을 다 올리면 0.29초).
+/** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.49초, 숙련을 다 올리면 0.22초. 2026-12-21 사용자 "공격속도 … 차용" 으로 0.6 → 0.45).
  *  한 방 피해는 같은 비율로 줄어 초당 피해는 그대로다(TitansGame swingShare). 무기 기술 · 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 초보다 잦지 않다 */
-export const AUTO_SWING_SCALE = 0.2, AUTO_SWING_MIN = 0.07;   // 2026-12-21 사용자 "기본공속 3배 빠르게" — 0.6 → 0.2(1.08초 → 0.22초), 상한도 0.2 → 0.07 로 같이 내려 강한 판에서도 3배가 남는다
+export const AUTO_SWING_SCALE = 0.2, AUTO_SWING_MIN = 0.07;   // 2026-12-21 사용자 "기본공속 3배 빠르게" — 0.6 → 0.2(1.08초 → 0.22초, 같은 날 main 의 0.45 는 이 값으로 덮는다 — 사용자가 3배를 적었다), 상한도 0.2 → 0.07 로 같이 내려 강한 판에서도 3배가 남는다
 export function playerIdleDps(swordLevel: number): number {
   return Math.max(1, tapDamage(swordLevel) * 0.45);
 }

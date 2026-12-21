@@ -1,5 +1,6 @@
 import { assetUrl } from "../asset";
 import type { EventGrant } from "../economy/eventShop";
+import { CURRENCY_ICON_PATH } from "./CurrencyIcon";
 
 /**
  * 보상 아이콘 — 텍스트 라벨("보석 35")만 있던 시즌 패스·토벌령·주간 도전·원정 일지·이벤트 상점에 실제 에셋을 붙인다.
@@ -10,16 +11,16 @@ export type RewardIconKind =
   | "gold" | "silver" | "shoulderShards" | "forgeTickets" | "seasonXp";
 
 const ICON_PATH: Record<RewardIconKind, string> = {
-  gems: "ui/rewards/gem.png",
+  gems: CURRENCY_ICON_PATH.gem,   // 재화 셋(보석 · 골드 · 은화)은 지갑과 같은 그림
   materials: "ui/attendance/enhance-stone.png",
   shards: "ui/rewards/ally-shard.png",
   cores: "ui/attendance/skill-orb.png",
   boost: "ui/rewards/boost.png",
   allySkin: "ui/rewards/ally-skin.png",
   weaponFx: "ui/rewards/weapon-fx.png",
-  gold: "ui/attendance/gold.png",
+  gold: CURRENCY_ICON_PATH.gold,
   /** 은화 = 공유 코인(sharedCoins) — 사냥터 골드와 다른 재화라 다른 그림(2026-11-13, 골드는 하나) */
-  silver: "ui/attendance/silver.png",
+  silver: CURRENCY_ICON_PATH.silver,
   shoulderShards: "ui/attendance/shoulder-shards.png",
   forgeTickets: "ui/rewards/forge-ticket.png",
   seasonXp: "ui/rewards/season-xp.png",

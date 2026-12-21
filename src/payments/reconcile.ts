@@ -6,9 +6,9 @@
  *   4. 회수 — 환불된 영구 상품을 거둔다. 조회가 실패·타임아웃·구버전(undefined)이면 **아무것도 회수하지 않는다**
  * 소모성 상품(보석·패키지·시즌 패스)의 환불은 서버 없이는 알 수 없다 — 최소안의 한계 (docs/PAYMENTS.md).
  */
-import { paymentEnvironment } from "./environment";
+import { isStoreApp, paymentEnvironment } from "./environment";
 import { setStorePrices } from "./prices";
-import { playBillingAvailable, playOwnedPurchases, playPrices, playRecover, playTxId } from "./playBilling";
+import { listenStoreUpdates, playBillingAvailable, playOwnedPurchases, playPrices, playRecover, playTxId } from "./playBilling";
 import { tossOrderHistory, tossPrices, tossRecoverPending } from "./tossIap";
 import { grantDurably, isConsumableProduct, isPermanentProduct, PLAY_PRODUCT_IDS, purchaseGrant, revokeConsumable, revokePurchase, setBillingReady } from "./store";
 import { loadCharacterProgress, updateCharacterProgress } from "../progression/storage";
@@ -58,10 +58,11 @@ async function run(userHash: string): Promise<ReconcileSummary> {
         else await revoke(order.sku, order.orderId);
       }
     }
-  } else if (env === "android") {
+  } else if (isStoreApp(env)) {
     const ready = await playBillingAvailable();
     setBillingReady(ready);
     if (!ready) return summary;
+    await listenStoreUpdates(grant);
     const prices = await playPrices(PLAY_PRODUCT_IDS);
     if (prices) setStorePrices(prices);
     const owned = await playOwnedPurchases();
@@ -71,7 +72,7 @@ async function run(userHash: string): Promise<ReconcileSummary> {
       const ownedTx = new Set(owned.map(playTxId).filter(Boolean));
       const progress = await loadCharacterProgress(userHash);
       for (const key of progress.claimedRewards) {
-        const m = /^purchase:([^:]+):(play:.+)$/.exec(key);
+        const m = /^purchase:([^:]+):((?:play|ios):.+)$/.exec(key);
         if (!m || !isPermanentProduct(m[1]) || ownedTx.has(m[2])) continue;
         await revoke(m[1], m[2]);
       }

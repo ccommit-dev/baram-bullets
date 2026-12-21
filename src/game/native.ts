@@ -15,6 +15,16 @@ export function isNativePlatform(): boolean {
   }
 }
 
+/** 네이티브 플랫폼 이름 — "ios" · "android", 웹이면 "web" */
+export function nativePlatformName(): string {
+  try {
+    const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+    return cap?.getPlatform?.() ?? "web";
+  } catch {
+    return "web";
+  }
+}
+
 const REVIEW_ASKED_KEY = "dodgebullets:reviewAsked:v1";
 
 /**

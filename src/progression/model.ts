@@ -1,4 +1,5 @@
 import { GEAR_ENHANCE_MAX, normalizeGearLevels } from "../equipment/parts";
+import { normalizeCharacterExp } from "../titans/characterLevel";
 import { characterWeapon, normalizeWeaponKind, type WeaponKind } from "../titans/weapons";
 import { emptyBeatCosmetics, normalizeBeatCosmetics } from "../beat/shop";
 import { legacySeenMonsters } from "../titans/bestiary";
@@ -136,6 +137,8 @@ export type CharacterProgress = {
   ownedCharacters: string[];
   /** 장착 캐릭터 ("default" = 기본 소년) */
   activeCharacter: string;
+  /** 캐릭터마다 쌓인 경험치 (2026-12-21, titans/characterLevel) — 장착하고 사냥한 만큼. 레벨 · 공격 배율은 여기서 계산한다 */
+  characterExp: Record<string, number>;
   /** 성급 조각팩 주간 구매 기록 — { week: "2026-35", bought: { luna: 2 } } */
   weeklyShardPacks: { week: string; bought: Partial<Record<TitanHeroId, number>> };
   /** 콘텐츠별 오늘의 첫 클리어 날짜 (YYYY-MM-DD) — 첫 클리어 2배 판정 */
@@ -359,6 +362,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     idleBoostUntil: 0,
     ownedCharacters: [],
     activeCharacter: "default",
+    characterExp: {},
     weeklyShardPacks: { week: "", bought: {} },
     firstClearDates: { hunt: "", dodge: "", forge: "", beat: "" },
     pets: { slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0, cat: 0, frog: 0, fox: 0, penguin: 0 },
@@ -716,6 +720,7 @@ export function normalizeCharacterProgress(
       ? [...new Set(raw.ownedCharacters.filter((id): id is string => typeof id === "string"))].slice(0, 20)
       : [],
     activeCharacter: typeof raw.activeCharacter === "string" ? raw.activeCharacter : "default",
+    characterExp: normalizeCharacterExp(raw.characterExp),
     weeklyShardPacks:
       raw.weeklyShardPacks && typeof raw.weeklyShardPacks.week === "string"
         ? { week: raw.weeklyShardPacks.week, bought: { ...(raw.weeklyShardPacks.bought ?? {}) } }

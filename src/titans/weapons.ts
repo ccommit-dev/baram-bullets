@@ -16,8 +16,9 @@ export const WEAPON_KINDS: readonly WeaponKind[] = ["sword", "spear", "bow", "st
 
 export const WEAPON_LABEL: Record<WeaponKind, string> = { sword: "검", spear: "창", bow: "활", staff: "지팡이" };
 /** 캐릭터 고정 무기 (2026-12-18 사용자: "궁수인데 아직도 칼을쓰네 무기별 동작 다시하게") — 직업은 팩 이름(scripts/retro/texts.mjs)이 말한다.
- *  기본 주인공(말가이 대장군)만 네 무기를 고른다. 장착 무기는 저장 정규화(progression/model)가 이 값으로 맞춘다 — 사냥터 그림 · 공격 · 성문 방어가 모두 따라온다 */
+ *  2026-12-21 사용자: "캐릭터마다 무기는 1개만 지정되면서 쓰게" — 기본 주인공(말가이 대장군)도 활 하나(몽골 기마 궁수). 예전엔 네 무기를 골랐다. 장착 무기는 저장 정규화(progression/model)가 이 값으로 맞춘다 — 사냥터 그림 · 공격 · 성문 방어가 모두 따라온다 */
 export const CHARACTER_WEAPON: Readonly<Record<string, WeaponKind>> = {
+  default: "bow",
   obsidian: "sword", crimson: "sword", shadow: "sword", rose: "sword",
   ember: "spear", frost: "spear", dawn: "spear",
   fox: "bow", jade: "bow",

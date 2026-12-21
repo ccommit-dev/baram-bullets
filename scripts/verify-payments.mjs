@@ -317,6 +317,60 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   ok("플레이 회수: 성공한 조회에서 사라진 영구 상품(환불)을 거두고, QA 지급은 건드리지 않는다", r3.revoked === 1 && p3.adFree === false && p3.ownedCharacters.includes("obsidian"), JSON.stringify(r3));
 }
 
+// ── iOS (2026-12-21): 같은 플러그인의 StoreKit 2 — transactionId 만 오고, 마무리는 acknowledgePurchase(=finish) 하나 ──
+{
+  globalThis.window.Capacitor = { isPluginAvailable: () => true, getPlatform: () => "ios" };
+  ok("iOS: 네이티브 iOS 는 ios 환경, 안드로이드는 android, 웹은 web", env.detectPaymentEnvironment("mock", true, "ios") === "ios" && env.detectPaymentEnvironment("mock", true, "android") === "android" && env.detectPaymentEnvironment("mock", false, "web") === "web" && env.detectPaymentEnvironment("sdk", true, "ios") === "toss");
+  fresh(); env.setPaymentEnvironment("ios");
+  store.setBillingReady(false);
+  const note0 = store.paidStoreNote();
+  store.setBillingReady(true);
+  ok("iOS: 결제를 못 쓰면 App Store 를 확인하라고 하고, 준비되면 유료 상품이 보인다", /App Store 확인/.test(note0) && store.paidStoreVisible() === true, note0);
+  const calls = [];
+  globalThis.__play = {
+    purchaseProduct: async (o) => { calls.push(`buy:${o.productIdentifier}:ack=${o.autoAcknowledgePurchases}`); return { transactionId: "2000001", productIdentifier: o.productIdentifier }; },
+    consumePurchase: async () => { calls.push("consume"); throw new Error("consumePurchase is only available on Android"); },
+    acknowledgePurchase: async (o) => { calls.push(`finish:${o.purchaseToken}:saved=${(await P()).claimedRewards.some((k) => k.endsWith(`:ios:${o.purchaseToken}`))}`); },
+  };
+  const r = await store.buyWithStore(H, "gems-80");
+  ok("iOS: 소모성도 지급이 저장된 뒤 finish(transactionId) — 안드로이드 전용 소비는 부르지 않는다 · 기록은 ios:", r.status === "granted" && calls.join() === "buy:gems_80:ack=false,finish:2000001:saved=true", calls.join(" → "));
+  calls.length = 0;
+  globalThis.__play.purchaseProduct = async (o) => { calls.push("buy"); return { transactionId: "2000002", productIdentifier: o.productIdentifier }; };
+  await store.buyWithStore(H, "char-ember");
+  ok("iOS: 영구 상품도 finish 하나", calls.join() === "buy,finish:2000002:saved=true" && (await P()).ownedCharacters.includes("ember") && (await has("purchase:char-ember:ios:2000002")), calls.join());
+  calls.length = 0; storageThrows = true;
+  globalThis.__play.purchaseProduct = async (o) => ({ transactionId: "2000003", productIdentifier: o.productIdentifier });
+  const rFail = await store.buyWithStore(H, "gems-450");
+  storageThrows = false;
+  ok("iOS: 저장이 실패하면 finish 하지 않는다 (다음 실행에 다시 온다)", rFail.status === "pending" && calls.length === 0, `${rFail.status} · ${calls.join()}`);
+
+  // 정산: 복원 · 환불 회수 · 실행 때 플러그인이 끝낸 거래 알림
+  fresh(); env.setPaymentEnvironment("ios");
+  let listener = null;
+  let owned = [{ transactionId: "2000010", productIdentifier: "remove_ads" }, { transactionId: "2000011", productIdentifier: "char_dawn", revocationDate: "2026-12-20T00:00:00Z" }];
+  globalThis.__play = {
+    getPurchases: async () => ({ purchases: owned }),
+    getProducts: async () => ({ products: [{ identifier: "gems_80", priceString: "₩1,500" }] }),
+    acknowledgePurchase: async () => { throw new Error("Transaction not found or already finished"); },
+    addListener: async (ev, cb) => { if (ev === "transactionUpdated") listener = cb; return { remove() {} }; },
+  };
+  const r1 = await reconcile.reconcileStore(H);
+  const p1 = await P();
+  ok("iOS 복원: 재설치 뒤 영구 상품(광고 제거)을 되살리고, 환불된 거래(revocationDate)는 지급하지 않는다", r1.granted === 1 && p1.adFree === true && !p1.ownedCharacters.includes("dawn"), JSON.stringify(r1));
+  ok("iOS 가격: 앱스토어 가격을 카탈로그 ID 에 붙인다", prices.priceLabel({ id: "gems-80", displayPrice: "₩0" }) === "₩1,500");
+  ok("iOS: 실행 때 끝난 거래 알림(transactionUpdated)을 한 번만 듣는다", typeof listener === "function");
+  const g0 = (await P()).redGems;
+  listener({ transactionId: "2000020", productIdentifier: "gems_450" });
+  listener({ transactionId: "2000020", productIdentifier: "gems_450" });
+  await new Promise((res) => setTimeout(res, 30));
+  const g1 = (await P()).redGems;
+  ok("iOS: 지급 전에 죽은 소모성은 알림으로 지급하고, 같은 거래가 두 번 와도 한 번만", g1 > g0 && (await has("purchase:gems-450:ios:2000020")) && (await P()).claimedRewards.filter((k) => k === "purchase:gems-450:ios:2000020").length === 1, `${g0} → ${g1}`);
+  owned = [{ transactionId: "2000010", productIdentifier: "remove_ads", revocationDate: "2026-12-21T00:00:00Z" }];
+  const r2 = await reconcile.reconcileStore(H);
+  ok("iOS 회수: 환불(revocationDate)된 영구 상품을 거둔다", r2.revoked === 1 && (await P()).adFree === false, JSON.stringify(r2));
+  globalThis.window.Capacitor = { isPluginAvailable: () => true };
+}
+
 // ── 리뷰 반영 (2026-10-02) ──
 {
   // #6 플레이 대기 결제: 플러그인이 거부로 돌려준다 → "대기"
@@ -408,7 +462,7 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   const c2 = fund.claimGateFundTier(c1.progress, "s3");
   const c3 = fund.claimGateFundTier(c1.progress, "s4");
   ok("기금: 깬 단계 수령 · 중복 수령 없음 · 못 깬 단계 불가", bought.gateFund.paid && c1.gems === 25 && c2.gems === 0 && c3.gems === 0);
-  ok("기금 합계 170 · 같은 금액 보석팩(8개, ₩1,500) 대비 ×3.2", fund.GATE_FUND_TOTAL_GEMS === 170 && Math.abs(fund.gemValueRatio(170, "₩9,900", "₩1,500", 8) - 3.22) < 0.01, String(fund.gemValueRatio(170, "₩9,900", "₩1,500", 8)));
+  ok("기금 합계 300(장 대장 다섯 단계 2026-12-21) · 같은 금액 보석팩(8개, ₩1,500) 대비 ×5.7", fund.GATE_FUND_TOTAL_GEMS === 300 && Math.abs(fund.gemValueRatio(300, "₩9,900", "₩1,500", 8) - 5.68) < 0.01, String(fund.gemValueRatio(300, "₩9,900", "₩1,500", 8)));
   ok("보석팩 보너스 %: 450 개 +12% · 1,200 개 +50% · 통화가 다르면 계산 안 함", fund.gemPackBonusPercent(450, "₩7,500", "₩1,500", 80) === 12 && fund.gemPackBonusPercent(1200, "₩15,000", "₩1,500", 80) === 50 && fund.gemPackBonusPercent(1200, "$12.99", "₩1,500", 80) === null);
   // 환불: 남은 단계만 거둔다
   const refunded = store.revokePurchase(c1.progress, "gate-fund", "play:f1").progress;

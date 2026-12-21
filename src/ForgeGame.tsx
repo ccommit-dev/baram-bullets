@@ -43,6 +43,9 @@ import { EXPEDITION_SKILLS, WEAPON_FORGE_MAX, weaponForgeCooldownMul, weaponForg
 import { NAMES } from "./ui/names";
 import { CurrencyIcon } from "./ui/CurrencyIcon";
 import { BEAT_ON } from "./beat/beatOn";
+import { GearMergePanel, type GearMergeRow } from "./titans/GearMergePanel";
+import { GEAR_MERGE_COPIES, canMergeGear, gearItemIconPath, gearItemName, gearTierOf, isLimitedGear, mergeAllGear, mergeGear, nextGearTier } from "./equipment/gearSets";
+import type { CharacterProgress } from "./progression/model";
 
 /** Original delays were ~650/720ms; 3× faster ≈ 217/240. */
 const FORGE_MS = 220;
@@ -55,7 +58,7 @@ type ForgeGameProps = {
 };
 
 /** 모드 선택 첫 화면(title)은 없앴다 — 대장간을 열면 바로 강화 화면 (2026-10-02). weapons = 성문 방어의 활·지팡이 */
-type ForgeView = "forge" | "exchange" | "armor" | "weapons" | "gear";
+type ForgeView = "forge" | "exchange" | "armor" | "weapons" | "gear" | "merge";
 type ForgePhase = "idle" | "forging" | "success" | "failure" | "sold";
 
 const MATERIAL_GUIDE = [
@@ -104,6 +107,8 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
   const [talents, setTalents] = useState<TalentId[]>([]);
   const [goldClaimed, setGoldClaimed] = useState(0);
   const [pickOpen, setPickOpen] = useState(false);
+  // 장비 합성 (2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일") — 장비창 가방 위에 있던 합성을 대장간 합성 탭으로
+  const [gearBag, setGearBag] = useState<Pick<CharacterProgress, "ownedGear" | "gearTiers" | "gearCopies">>({ ownedGear: [], gearTiers: {}, gearCopies: {} });
   const timerRef = useRef<number | null>(null);
   const firstClearRef = useRef("");
   const bestStageRef = useRef(1);   // 경험치를 최고 사냥 층에 묶는다(progression/balance forgeSuccessExp)
@@ -154,6 +159,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
       if (progress.equippedWeaponKind !== "sword") setSelWeapon(progress.equippedWeaponKind);
       setTalents(progress.talents);
       setGoldClaimed(progress.masteryGoldClaimed);
+      setGearBag({ ownedGear: progress.ownedGear, gearTiers: progress.gearTiers, gearCopies: progress.gearCopies });
       setPhase(forge.pendingFailure ? "failure" : "idle");
       setReady(true);
     });
@@ -172,6 +178,22 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
   const tier = tierAt(save.level);
   /** 첫 탭은 장착 무기 — 검이 아니면 무기 카드 화면으로 */
   const effView: ForgeView = view === "forge" && equippedKind !== "sword" ? "weapons" : view;
+  const mergeRows = useMemo((): GearMergeRow[] => gearBag.ownedGear.filter((id) => !isLimitedGear(id)).map((id) => {
+    const tier = gearTierOf(gearBag.gearTiers, id), next = nextGearTier(tier);
+    return { key: id, icon: assetUrl(gearItemIconPath(id, tier)), tier, copies: gearBag.gearCopies[id] ?? 0, mergeable: canMergeGear(id, gearBag.ownedGear, gearBag.gearTiers, gearBag.gearCopies), nextTier: next, nextIcon: next ? assetUrl(gearItemIconPath(id, next)) : undefined };
+  }).filter((r) => (r.copies ?? 0) > 0 || r.mergeable), [gearBag]);
+  const mergePiece = async (key?: string) => {
+    const id = gearBag.ownedGear.find((g) => g === key);
+    const next = await updateCharacterProgress(userHash, (c) => {
+      if (id) { const r = mergeGear(id, c.ownedGear, c.gearTiers, c.gearCopies); return r ? { ...c, gearTiers: r.tiers, gearCopies: r.copies } : c; }
+      const all = mergeAllGear(c.ownedGear, c.gearTiers, c.gearCopies);
+      return all.merged > 0 ? { ...c, gearTiers: all.tiers, gearCopies: all.copies } : c;
+    });
+    if (JSON.stringify(next.gearTiers) === JSON.stringify(gearBag.gearTiers)) return;   // 합성할 게 없었다
+    setGearBag({ ownedGear: next.ownedGear, gearTiers: next.gearTiers, gearCopies: next.gearCopies });
+    haptic("success");
+    flashToast(id ? `${gearItemName(id)} 합성 성공` : "모두 합성했습니다");
+  };
   const equipKind = async (k: WeaponKind) => {
     if (k === equippedKind) return;
     const next = await updateCharacterProgress(userHash, (c) => ({ ...c, equippedWeaponKind: k }));
@@ -659,7 +681,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
           <section className="forge-title-row">
             <div>
               <p className="forge-kicker">BLACKSMITH</p>
-              <h1>{view === "armor" ? "보호구 강화하기" : effView === "weapons" ? `${WEAPON_FORGE_NAME[equippedKind]} 강화` : view === "gear" ? "장비 강화" : "검 강화하기"}</h1>
+              <h1>{view === "merge" ? "장비 합성" : view === "armor" ? "보호구 강화하기" : effView === "weapons" ? `${WEAPON_FORGE_NAME[equippedKind]} 강화` : view === "gear" ? "장비 강화" : "검 강화하기"}</h1>
             </div>
             <div className="forge-best">
               최고 기록
@@ -684,12 +706,13 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
             </button>
             <button type="button" className={view === "armor" ? "on" : ""} onClick={() => setView("armor")}>보호구</button>
             <button type="button" className={view === "gear" ? "on" : ""} onClick={() => setView("gear")}>장비</button>
+            <button type="button" className={`forge-tab-merge ${view === "merge" ? "on" : ""} ${mergeRows.some((r) => r.mergeable) ? "has-ready" : ""}`} onClick={() => setView("merge")}>합성</button>
           </div>
 
           {/* 무기 바꾸기 (2026-10-27) — 장착 무기가 사냥터 · 댐 방어전 공용. 첫 탭은 장착 무기를 강화한다 */}
           {view === "forge" && (
             <div className="forge-weapon-kinds" role="group" aria-label="장착 무기">
-              {WEAPON_KINDS.map((k) => (
+              {WEAPON_KINDS.filter((k) => k === equippedKind).map((k) => (   // 캐릭터마다 무기 하나(2026-12-21) — 지금 무기만
                 <button key={k} type="button" data-tier={weaponEquipTier(k === "sword" ? save.level : Math.round((expForge[k] * 15) / 20))} className={equippedKind === k ? "on" : ""} aria-pressed={equippedKind === k} onClick={() => void equipKind(k)}>
                   <img src={assetUrl(weaponBadgePath(k, k === "sword" ? save.level : Math.round((expForge[k] * 15) / 20)))} alt="" aria-hidden="true" />
                   <b>{WEAPON_LABEL[k]}</b><small>+{k === "sword" ? save.level : expForge[k]}</small>
@@ -697,7 +720,11 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
               ))}
             </div>
           )}
-          {effView === "forge" ? (
+          {view === "merge" ? (
+            <section className="forge-panel forge-merge-panel" aria-label="장비 합성">
+              <GearMergePanel rows={mergeRows} mergeNeed={GEAR_MERGE_COPIES} onMerge={(key) => void mergePiece(key)} />
+            </section>
+          ) : effView === "forge" ? (
             <>
               <section className={`forge-stage forge-phase-${phase}`} style={swordStyle}>
                 <div className="forge-embers" aria-hidden="true">

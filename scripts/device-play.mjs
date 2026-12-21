@@ -180,13 +180,13 @@ let fpsB = await measureFps(5);
 if (fpsB.fps < 30) { await sleep(8000); const again = await measureFps(5); if (again.fps > fpsB.fps) fpsB = { ...again, retried: true }; }
 ok("B 사냥터 FPS ≥ 30 (미달 시 8초 뒤 재측정)", fpsB.fps >= 30, JSON.stringify(fpsB));
 // 모험가 스킬 AUTO — 진짜 탭으로 켜고, 시전 연출(투사체·명중·이름표)이 도는 동안 FPS 를 같은 실행 안에서 비교 (2026-10-06)
-await tap(".qol-btn", "AUTO");
+await tap('.qol-btn[data-auto="skill"]');
 await page.evaluate(() => { window.__casts = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element && n.matches(".skill-shot.shot-shot, .skill-shot.shot-beam")) window.__casts += 1; }).observe(document.querySelector(".titans-field"), { childList: true, subtree: true }); });
 const fpsAuto = await measureFps(8);
 const casts = await page.evaluate(() => window.__casts);
 await shot("b1b-auto-cast");
 ok("B AUTO 스킬 시전 중 FPS — 시전 없을 때의 75% 이상 · 시전이 실제로 나갔다", casts >= 1 && fpsAuto.fps >= Math.min(30, fpsB.fps * 0.75), `없음 ${fpsB.fps} · 시전 중 ${fpsAuto.fps} · 시전 ${casts}회`);
-await tap(".qol-btn", "AUTO");
+await tap('.qol-btn[data-auto="skill"]');
 await tap(".advice-alert"); await sleep(1200);
 const adv = await page.evaluate(() => [...document.querySelectorAll(".advice-row b")].map((b) => b.textContent));
 ok("B 구매 추천 시트가 열린다 (진짜 탭)", adv.length >= 1, adv.join(" | "));
