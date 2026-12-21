@@ -749,7 +749,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       draw: () => {
         if (!im) return;
         const k = m.dead === null ? 0 : (t - m.dead) / 0.45;
-        const flip = e.mode === "side" ? Hh.x > m.x : false;
+        // 원화는 왼쪽을 본다 — 오른쪽을 볼 때 뒤집는다. 보는 쪽은 sim 이 정한다(가는 쪽 · 주인공 쪽, 2026-12-21)
+        const flip = e.mode === "side" ? (m.face ? m.face === "right" : Hh.x > m.x) : false;
         const col = e.mode === "4dir" ? DIR_INDEX[m.dir] : Math.floor(m.ph) % Math.max(1, e.n ?? 4);
         const row = e.mode === "4dir" ? Math.floor(m.ph) % 4 : 0;
         // 몬스터 몸짓(2026-12-14) — 걷기 4칸만 돌아 주인공 곁에 서 있기만 하던 것을: 교전 고리에서 주기적으로 달려들고(예비 동작 → 돌진 → 복귀),

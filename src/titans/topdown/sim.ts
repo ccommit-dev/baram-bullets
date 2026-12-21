@@ -56,6 +56,12 @@ export type Mon = {
   w?: number;
   /** 이번 틱에 걸었나 — 걷기 칸 · 숨쉬기 그림을 가른다 */
   mv?: boolean;
+  /** 옆모습 그림이 보는 쪽 — 제 걸음으로 먼 길을 갈 땐 가는 쪽, 자리에 서 있거나 칠 땐 주인공 쪽(2026-12-21). 없으면 주인공 쪽 */
+  face?: "left" | "right";
+  /** 실제로 움직인 가로 속도(0.2초 평균, px/s) — 보는 쪽을 정한다. 걸으려던 방향은 장애물 미끄럼 · 간격 밀림으로 실제와 달랐다 */
+  svx?: number;
+  /** 마지막으로 돈 시각 — 0.3초 안엔 다시 돌지 않는다(문턱 근처에서 좌우로 깜빡이지 않게) */
+  faceT?: number;
   /** 장애물에 부딪혀 돌던 쪽 · 이 시각까지는 길 거리 지도를 따라 돌아간다(걷기 칸) */
   side?: number; pathT?: number;
   /** 피격(2026-12-15, 사용자: "몬스터 피격 애니메이션 이펙트 추가") — 맞은 세기 0~1(평타 0.45 · 치명 0.75 · 스킬 1) · 주인공에게 덤빈 시각(그림만) */
@@ -1399,12 +1405,13 @@ export function step(S: Sim, dtReal: number) {
       // 대장 몸 날리기(내려찍기 도약 · 돌진) — 걷기 대신 정해진 길로
       const L = m.leap, k = Math.min(1, (t - L.t0) / L.dur), e = L.h ? k : 1 - (1 - k) ** 2;
       m.x = L.fx + (L.tx - L.fx) * e; m.y = L.fy + (L.ty - L.fy) * e; m.mv = true; m.ph += dt * 10;
+      if (Math.abs(L.tx - L.fx) > 4) m.face = L.tx > L.fx ? "right" : "left";
       if (k >= 1) m.leap = undefined;
       continue;
     }
     // 예고 중엔 대장이 서서 힘을 모은다(걸어오지 않는다)
-    if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; continue; }
-    const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36);
+    if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; if (Math.abs(H.x - m.x) > 6) m.face = H.x > m.x ? "right" : "left"; continue; }
+    const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36), x0m = m.x;
     // 목표 자리: 보스는 영웅 오른쪽 정면, 일반 몬스터는 영웅 오른쪽 부채꼴 자리
     let gx: number, gy: number;
     if (m.boss) {
@@ -1436,6 +1443,10 @@ export function step(S: Sim, dtReal: number) {
     else if (gd > 6) {
       const moveSp = Math.min(m.sp * 1.45, gd / Math.max(dt, 0.016));
       mx = (gdx / gd) * moveSp; my = (gdy / gd) * moveSp;
+      // 물러나지 않기(2026-12-21) — 자리는 주인공을 따라 움직여, 주인공이 다가가면 앞쪽 몬스터가 주인공을 본 채 뒷걸음질로 물러났다(걷는 표본의 30%).
+      //   주인공에게서 멀어지는 몫은 버리고 옆으로 자리 찾기만 둔다. 너무 붙으면 아래 보호 구역이 오른쪽으로 민다. 피해와 처치는 바깥 전투가 정한다(heroHurt · killTarget)
+      const hd0 = Math.hypot(dx, dy) || 1, along = (mx * dx + my * dy) / hd0;
+      if (along < 0) { mx -= (along * dx) / hd0; my -= (along * dy) / hd0; }
     }
     // 몬스터 간격 유지: 두 몸 평균 너비 × 1.85 이상(몸 사이 85% 이상 빈 틈)
     for (const o of live) {
@@ -1461,6 +1472,12 @@ export function step(S: Sim, dtReal: number) {
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
     slide(S, m, mx, my, dt, wp ? 4 : Math.min(16, mr * 0.5), r.x0 - 6, r.x1 + 6, r.y0, r.y1 + 4);
     m.mv = Math.hypot(mx, my) > 12; m.dir = wp && m.mv ? dirOf(mx, my) : dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
+    // 보는 쪽(2026-12-21, 사용자: "뒤로 오면서 다가온다") — 주인공만 보게 했더니, 자리(주인공 오른쪽)로 돌아 들어가거나 바위를 따라 미끄러질 때
+    //   몸은 주인공을 보고 발은 반대로 가 뒷걸음질로 보였다. 실제로 움직인 속도(0.2초 평균)가 빠르면 가는 쪽, 거의 서 있으면 주인공 쪽을 본다
+    const vxNow = (m.x - x0m) / Math.max(dt, 1e-3);
+    m.svx = (m.svx ?? 0) + (vxNow - (m.svx ?? 0)) * Math.min(1, dt / 0.2);
+    const want = !stun && Math.abs(m.svx) > Math.max(24, m.sp * 0.4) ? (m.svx > 0 ? "right" : "left") : Math.abs(dx) > 6 ? (dx > 0 ? "right" : "left") : m.face;
+    if (want && want !== m.face && (!m.face || t - (m.faceT ?? -9) >= 0.3)) { m.face = want; m.faceT = t; }
   }
   // 알갱이
   for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.2, dt); }
