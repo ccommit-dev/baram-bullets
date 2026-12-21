@@ -12,6 +12,8 @@ import { updateCharacterProgress } from "../progression/storage";
 import { characterPerk, characterUnique } from "./characterPerk";
 import { qaUnlockOpen } from "../progression/qaUnlock";
 import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, GACHA_POOL, applyGacha, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
+import { charLevelOf } from "../titans/characterLevel";
+import { formatPower } from "./powerFormat";
 import "./characterTab.css";
 
 type Props = {
@@ -23,6 +25,8 @@ type Props = {
   only?: readonly CharacterSkinId[];
   /** 실결제 캐릭터를 누르면 상점으로 */
   onOpenShop?: () => void;
+  /** 이 캐릭터를 장착했을 때 통합 전투력(계산 단위) — 주면 가진 캐릭터 칩에 전투력을 적는다(아래 메뉴 캐릭터 탭, 2026-12-21) */
+  powerOf?: (skin: CharacterSkinId) => number;
 };
 
 /** 캐릭터 썸네일 — 대기 시트 1프레임. 판(정사각)에 시트를 바로 깔면 옆 칸이 비쳐(도트 주인공은 칸 끝까지 그림) 칸 하나 크기 틀을 안에 둔다 */
@@ -52,7 +56,7 @@ function sourceLine(skin: CharacterSkinId, p: CharacterProgress): string {
   return "";
 }
 
-export function CharacterPicker({ progress, userHash, onChange, onMessage, only, onOpenShop }: Props) {
+export function CharacterPicker({ progress, userHash, onChange, onMessage, only, onOpenShop, powerOf }: Props) {
   const [confirmChar, setConfirmChar] = useState<CharacterSkinId | null>(null);
   const qa = qaUnlockOpen();
   const equip = (skin: CharacterSkinId, msg: string) =>
@@ -97,7 +101,10 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
         return (
           <button key={skin} type="button" className={`character-skin-chip ${active ? "active" : ""} ${looks ? "" : "locked"} ${ready ? "ready" : ""} ${confirmChar === skin ? "confirm" : ""}`} data-skin={skin} data-source={CHARACTER_ACQUIRE[skin].kind} aria-pressed={active} onClick={() => pick(skin)}>
             <Thumb skin={skin} />
+            {/* 캐릭터 레벨(2026-12-21, titans/characterLevel) — 가진 캐릭터만. 그림 왼쪽 위 딱지 */}
+            {owned && <em className="skin-lv" data-char-lv={charLevelOf(progress, skin).level}>Lv.{charLevelOf(progress, skin).level}</em>}
             <b>{CHARACTER_LABEL[skin]}</b>
+            {owned && powerOf && <span className="skin-power"><i aria-hidden="true">⚔</i>{formatPower(powerOf(skin))}</span>}
             <small>{active ? "장착 중" : owned ? characterPerk(skin) : sourceLine(skin, progress)}</small>
           </button>
         );

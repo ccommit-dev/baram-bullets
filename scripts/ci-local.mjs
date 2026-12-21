@@ -37,10 +37,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const WORK = join(tmpdir(), "baram-ci-local");
 const PASSED = join(WORK, "passed");
 // CI 단계가 쓰지 않는 무거운 폴더 — 꺼내지 않는다(eslint 도 android · ios · docs/game 은 무시한다).
+// 안드로이드 매니페스트 · games-ids.xml 은 늘 꺼낸다 — verify-play-cloud 가 Play 게임즈 ID 자리를 둘 다 읽어, 네이티브를 안 건드린 커밋이 모두 이 단계에서 깨졌다(2026-12-21)
 // art-gen 은 단언이 읽는 작은 설정(anim-layout.json 등)만 — 256KB 넘는 원화 · 모델은 뺀다. android/ 는 Gradle 단계 때만
 // 사이트 · 문서 중 단언이 읽는 것만 꺼낸다: docs/rates.html(verify-payments 가 export-rates-page --check 로 견준다)
+const PLAY_IDS_FILES = new Set(["android/app/src/main/AndroidManifest.xml", "android/app/src/main/res/values/games-ids.xml"]);
 const skipFile = (path, size, android) =>
-  (path.startsWith("docs/") && path !== "docs/rates.html") || path.startsWith("ios/") || (!android && path.startsWith("android/")) || (path.startsWith("art-gen/") && size > 262_144);
+  (path.startsWith("docs/") && path !== "docs/rates.html") || path.startsWith("ios/") || (!android && path.startsWith("android/") && !PLAY_IDS_FILES.has(path)) || (path.startsWith("art-gen/") && size > 262_144);
 // Gradle 만 깨뜨릴 수 있는 경로 — 이게 바뀐 푸시만 Gradle 단계를 돈다
 const ANDROID_PATHS = /^(android\/|capacitor\.config\.ts$|package(-lock)?\.json$|\.github\/workflows\/android\.yml$)/;
 
@@ -134,7 +136,7 @@ function androidSdk() {
 
 const gradlew = (dir) => (process.platform === "win32" ? `"${join(dir, "android", "gradlew.bat")}"` : "./gradlew");   // Windows cmd 는 cwd 의 gradlew.bat 을 못 찾는다
 
-// android.yml debug-apk 잡: native:sync(출시와 같은 웹 빌드 + cap sync) → gradlew assembleDebug. 앱 빌드에는 QA 플래그가 없다(2026-12-21)
+// android.yml debug-apk 잡: native:sync:qa(QA 웹 빌드 + cap sync) → gradlew assembleDebug
 async function gradleSteps(dir) {
   const sdk = androidSdk();
   const java = spawnSync(process.platform === "win32" ? "java.exe" : "java", ["-version"], { encoding: "utf8" });
@@ -143,7 +145,7 @@ async function gradleSteps(dir) {
     return [];
   }
   const steps = [
-    { name: "Android: 웹 빌드", cmd: "node node_modules/vite/bin/vite.js build", cwd: dir },
+    { name: "Android: QA 웹 빌드", cmd: "node node_modules/vite/bin/vite.js build", cwd: dir, env: { VITE_QA_BUILD: "true" } },
     { name: "Android: cap sync android", cmd: "node node_modules/@capacitor/cli/bin/capacitor sync android", cwd: dir },
     { name: "Android: gradlew assembleDebug", cmd: `${gradlew(dir)} assembleDebug --no-daemon -q`, cwd: join(dir, "android"), expect: "app/build/outputs/apk/debug/app-debug.apk" },
     // release-aab 잡(키가 있을 때만 CI 에서 돈다): 플래그 없는 웹 빌드 → sync → bundleRelease.
