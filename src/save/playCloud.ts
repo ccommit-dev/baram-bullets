@@ -18,7 +18,7 @@ import { PLAY_CLOUD_PREFIX } from "./keys";
 import { SAVE_SCHEMA } from "./migrations";
 
 /** 플레이 콘솔 › Play 게임즈 서비스 › 설정의 프로젝트 ID. 콘솔 설정 전에는 비워 둔다 */
-export const PLAY_GAMES_PROJECT_ID = "";
+export const PLAY_GAMES_PROJECT_ID = "1041926729595";
 
 const SLOT = "main";
 /** 앱이 뒤로 갈 때마다 올리되, 너무 잦지 않게 */
@@ -81,13 +81,15 @@ export function playCloudAvailable(): boolean {
   }
 }
 
-async function plugin(): Promise<PlayGamesApi> {
+// 플러그인 프록시를 async 함수에서 그대로 돌려주면 Promise 가 .then 을 찾아 부르고, 프록시는 그것을
+// 네이티브 "PlayGames.then()" 호출로 보내 거부한다(2026-12-21 에뮬레이터 실측). toss.ts 의 Preferences 와 같은 함정이라 평범한 객체로 감싼다
+async function plugin(): Promise<{ pg: PlayGamesApi }> {
   if (!api) {
     const mod = await import("@idleflowgames/capacitor-play-games");
+    await mod.PlayGames.initialize();
     api = mod.PlayGames;
-    await api.initialize();
   }
-  return api;
+  return { pg: api };
 }
 
 function readLink(hash: string): Link | null {
@@ -192,7 +194,7 @@ export function connectPlayCloud(hash: string, interactive: boolean): Promise<Cl
   if (!playCloudAvailable()) return Promise.resolve(setStatus({ kind: "off" }));
   return serial(async () => {
     try {
-      const pg = await plugin();
+      const { pg } = await plugin();
       const res = await pg.signIn({ silent: !interactive });
       if (!res.signedIn) {
         player = null;
@@ -253,7 +255,7 @@ export async function startPlayCloud(hash: string): Promise<void> {
   try {
     const { App } = await import("@capacitor/app");
     await App.addListener("pause", () => { void uploadPlayCloud(hash, { throttle: true }); });
-    const pg = await plugin();
+    const { pg } = await plugin();
     // 안드로이드 설정에서 계정을 바꾸거나 로그아웃하면 다시 본다(다른 계정이면 고르기로 돌아간다)
     await pg.addListener("signInStateChanged", () => { void connectPlayCloud(hash, false); });
   } catch {

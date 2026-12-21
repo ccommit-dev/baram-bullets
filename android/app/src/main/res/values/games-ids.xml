@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play 게임즈 서비스 프로젝트 ID. src/save/playCloud.ts PLAY_GAMES_PROJECT_ID 와 같아야 한다 -->
+    <string name="game_services_project_id" translatable="false">1041926729595</string>
+</resources>

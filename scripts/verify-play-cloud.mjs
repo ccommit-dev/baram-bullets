@@ -25,7 +25,7 @@ export const Storage = undefined;
 export const GoogleAdMob = undefined;
 `);
 writeFileSync(join(dir, "fake-empty.js"), "export default {}; export const Preferences = undefined;");
-writeFileSync(join(dir, "fake-pg.js"), "globalThis.__pgImports = (globalThis.__pgImports ?? 0) + 1; export const PlayGames = new Proxy({}, { get: (_, k) => globalThis.__pg?.[k] });");
+writeFileSync(join(dir, "fake-pg.js"), "globalThis.__pgImports = (globalThis.__pgImports ?? 0) + 1; export const PlayGames = new Proxy({}, { get: (_, k) => k === \"then\" ? (_res, rej) => rej(new Error(\"\\\"PlayGames.then()\\\" is not implemented on android\")) : globalThis.__pg?.[k] });");
 writeFileSync(join(dir, "fake-app.js"), "export const App = { addListener: async (ev, fn) => { (globalThis.__appListeners ??= {})[ev] = fn; return { remove() {} }; } };");
 
 const SRC = join(root, "src/save/playCloud.ts");
