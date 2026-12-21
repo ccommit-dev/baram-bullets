@@ -6505,7 +6505,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <div className="pet-panel-info">
                   <small>동행 펫</small>
                   <b>{pid ? `${PET_DEFS[pid].name} Lv.${lv}` : "없음"}</b>
-                  <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터를 1,000마리 잡으면 그 아기가 부화해요 · 상점에서도 데려와요"}</span>
+                  <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : "1,000마리 잡으면 부화해요 · 상점에서도 데려와요"}</span>
                 </div>
                 {pid && (cost !== null
                   ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < cost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {cost}</small></button>
