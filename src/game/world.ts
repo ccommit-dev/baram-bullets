@@ -72,6 +72,7 @@ export function createWorld(width: number, height: number, dpr: number): GameWor
     countered: 0,
     supplies: 0,
     enemyKills: 0,
+    hudBottom: 0,
     perfectDodges: 0,
     chests: 0,
     expeditionSeals: 0,
