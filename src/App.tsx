@@ -338,7 +338,8 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   { const kind = world.rangedWeapon, wl = weaponHuntLevel(kind, p.equippedWeaponLevel, p.expeditionWeaponForge);
     world.weaponArt = p.equippedWeaponSkin && WEAPON_SKINS[p.equippedWeaponSkin] ? weaponSkinIcon(p.equippedWeaponSkin, kind, wl) : weaponIconPath(kind, wl); }
   // 동료 출격 (game/supportAlly.ts, 2026-11-11) — 편성에 있는 동료만. 같은 동료면 판 중 타이머 · 자리를 그대로 둔다
-  const sid = p.supportAlly && p.partyIds.includes(p.supportAlly) ? p.supportAlly : null;
+  // 동료 콘텐츠 제외 중(progression/contentCut)엔 출격도 없다 — 12-17 이전 편성이 남은 계정만 기본 사격 16~38%를 더 받았다(2026-12-21 점검 2/7-2)
+  const sid = ALLIES_ON && p.supportAlly && p.partyIds.includes(p.supportAlly) ? p.supportAlly : null;
   if (!sid) world.supportAlly = null;
   else {
     const fresh = makeSupportAlly(supportAllyDef(sid, p));
@@ -2527,7 +2528,7 @@ function App() {
                 onEquipChip={handleEquipChip}
                 weapon={gateWeaponKind(progress)}
                 onEquipWeapon={handleEquipWeapon}
-                supportParty={progress.partyIds.map((id) => supportAllyDef(id, progress))}
+                supportParty={ALLIES_ON ? progress.partyIds.map((id) => supportAllyDef(id, progress)) : []}
                 supportAlly={progress.supportAlly}
                 onPickSupportAlly={handlePickSupportAlly}
                 onUpgrade={handleUpgradeSkill}

@@ -306,7 +306,7 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   // 펫 (2026-12-18, 사용자: "캐릭터에 있지말고 펫 icon으로 빼서 정리") — 캐릭터 시트 안에 있던 동행 펫 칸을 오른쪽 아이콘 줄의 펫 시트로
   pet: { kicker: "PET", title: "펫", desc: "같이 사냥할 펫을 고르고 간식을 줍니다. 부화 펫은 그 몬스터 1,000마리, 상점 펫은 상점에서 데려옵니다." },
   heroes: { kicker: "ALLY ARCHIVE", title: "동료", desc: "보유 동료를 편성하고 역할, 속성, 성급을 관리하세요." },
-  premium: { kicker: "PREMIUM SHOP", title: "상점", desc: "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." },
+  premium: { kicker: "PREMIUM SHOP", title: "상점", desc: ALLIES_ON ? "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." : "재화, 성장 패키지, 외형 상품을 확인하세요." },
   "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "수비전 시즌 한정 보급품과 성장 재료를 교환하세요." },
   "event-shop2": { kicker: "SPECIAL SUPPLY", title: "특별 상점", desc: "주간 도전과 출석을 위한 기간 한정 패키지입니다." },
 };
@@ -4661,7 +4661,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const shown = HEROES.filter((h) => save.heroes[h.id] > 0 || h.id === next?.id || h.id === "mia" || SHOP_ALLY_GEM_COST[h.id] !== undefined);
     return [...shown.filter((h) => !shopLocked(h)), ...shown.filter(shopLocked)];
   }, [save.heroes]);
-  const openAllyDraw = () => { setPremiumCategory("ally"); setTab("premium"); };
+  // 동료 콘텐츠 제외 중(progression/contentCut)엔 동료 뽑기 대신 스킬 뽑기 — 추천 단추(runAdvice "gacha")가 탭 목록에서 뺀 동료 칸(보석 동료 · 조각팩 · 동료 뽑기)을 열었다(2026-12-21 점검 2/7-1)
+  const openAllyDraw = () => { setPremiumCategory(ALLIES_ON ? "ally" : "skill"); setTab("premium"); };
   // retention-5: 뽑기 페이지에서 픽업 회전 D-2 이하면 보석 1,200 제안(천장 절반) — 창은 회전 종료까지
   useEffect(() => {
     if (!allyDrawOpen || gacha.rotationPool <= 2) return;
@@ -7195,7 +7196,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <span className="skin-thumb" style={{ backgroundImage: `url(${skinDef.url})` }} aria-hidden="true" />
                   <div>
                     <strong>{skinDef.name} <em>코스튬</em>{pickupDeal && <i className="skin-pickup">픽업 -20%</i>}</strong>
-                    <p>{skinDef.desc} · 동료 탭에서 장착/해제</p>
+                    <p>{skinDef.desc}{ALLIES_ON ? " · 동료 탭에서 장착/해제" : ""}</p>
                   </div>
                   <button
                     type="button"
@@ -7492,7 +7493,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       const have = character.allyShards[r.id] ?? 0;
                       return need === null
                         ? <li>성급 <b>★{st} 최대</b></li>
-                        : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need ? " · 동료 탭에서 승급" : ""}</li>;
+                        : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need && ALLIES_ON ? " · 동료 탭에서 승급" : ""}</li>;
                     })()}
                     {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 초원 수비전으로 개척해야 출전</li>}
                     {canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 && <li className="trial">체험 출전 · 피해 ×{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE {h.unlockStage} 개척 시 제 힘)</li>}

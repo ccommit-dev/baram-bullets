@@ -143,6 +143,7 @@ export type SynergyEffects = {
 
 /** 편성 조합에서 발동하는 시너지 — 편성 화면과 전투가 같은 함수를 쓴다. */
 export function partySynergies(party: TitanHeroId[]): { list: Synergy[]; effects: SynergyEffects } {
+  if (!ALLIES_ON) party = [];   // 동료 콘텐츠 제외 — partyRoleEffects 와 같이 시너지도 없다
   const roles = party.map((id) => ALLY_ROLE[id]);
   const melee = roles.filter((r) => r === "melee" || r === "tank").length;
   const ranged = roles.filter((r) => r === "ranged").length;
