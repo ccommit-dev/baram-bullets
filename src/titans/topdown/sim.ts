@@ -27,7 +27,7 @@ export const AUTO_RETURN_MS = 5000;
  *  손으로 고른 대상을 치거나(탭 잠금) 스틱으로 움직이는 중에 주인공이 친 한 방 = 1/FOCUS_HITS, 스킬 명중 = FOCUS_SKILL.
  *  2초 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
 export const FOCUS_MAX = 0.3;
-export const FOCUS_HITS = 25;   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
+export const FOCUS_HITS = 75;   // 2026-12-21 평타가 3배 잦아져(AUTO_SWING_SCALE 0.6 → 0.2) 25 → 75 — 질주까지 걸리는 시간은 그대로   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
 export const FOCUS_SKILL = 0.1;
 export const FOCUS_DECAY_SEC = 12;
 export const RUSH_SEC = 5;
@@ -86,7 +86,7 @@ export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind
  *  형태: 칸 각성(금빛)이 기본, 신수 백호를 타고 있으면 백호 빙의(흰 빛 · 발톱) — 같은 신수 탈것에 같은 빙의가 겹친 최종 연출. 청룡 · 주작 · 현무는 얻는 길이 아직 없다 */
 export type AwakenForm = "khan" | "baekho";
 //   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
-export const AWK_HITS = 220, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+export const AWK_HITS = 660,   /* 2026-12-21 평타 3배 → 220 × 3 */ AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
 export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
@@ -565,7 +565,7 @@ export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: num
 /** 평타 한 번의 길이 · 치는 칸(초) — 들기(0 ~ ATK_IMPACT) → 치기(번쩍 · 베기 띠 · 화살이 손을 떠남) → 거두기.
  *  손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 · 스킬 타이밍 손맛"): 예전엔 0.2초 동작이 시작하는 순간에 베기 띠와 숫자가 나와
  *  칼을 들기도 전에 맞았다. 이제 그림 · 숫자 · 히트스톱이 치는 칸에 함께 온다. 피해 · 체력 계산은 그대로 바로 한다 */
-export const ATK_DUR = 0.26, ATK_IMPACT = 0.09;
+export const ATK_DUR = 0.14, ATK_IMPACT = 0.05;   // 2026-12-21 평타 간격이 0.22초로 줄어(공속 3배) 한 번 휘두름도 0.26 → 0.14초 — 길면 앞 휘두름에 줄 서서 3배가 안 보인다
 /** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬.
  *  돌려주는 값 = 맞는 그림이 나올 때까지(ms) — 근접은 치는 칸, 활 · 지팡이는 손을 떠난 탄이 꽂히는 때 */
 /** 기본 공격 3연계 배율 — 1타 · 2타 · 3타(한 바퀴 평균 1, 끊겨도 1타 · 2타까지의 평균이 1 아래로 거의 안 내려간다). 3타는 크게 · 밀치고 · 짧게 멈춘다 */
