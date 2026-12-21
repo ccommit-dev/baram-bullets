@@ -2252,10 +2252,12 @@ function App() {
       </div>
 
       {!bootReady && (
-        <div className="game-overlay">
+        <div className="game-overlay boot-wait" role="status" aria-live="polite">
+          {/* 저장을 읽는 동안(대개 한 순간) — 0.7초를 넘길 때만 막대가 보인다(feedback1221.css). 부팅 화면과 같은 스튜디오 표식 */}
           <div className="overlay-content">
-            <p className="brand">통합 성장 허브</p>
-            <p className="subtitle">준비 중…</p>
+            <p className="brand">초원기사키우기</p>
+            <i className="boot-wait-bar" aria-hidden="true" />
+            <span className="studio-mark"><img src={assetUrl("brand/ccommit-games.svg")} alt="" />C-COMMIT GAMES</span>
           </div>
         </div>
       )}

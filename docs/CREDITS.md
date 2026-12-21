@@ -12,6 +12,7 @@
 | 부드러운 유물 28 · 사냥터 스킬 20 · 성문 방어 스킬 16 (`icons/relics-*` · `titans-*` · `skills-*`, 2026-12-18, 나노바나나 3 (Google Gemini)) — 위 두 줄과 유물 도트 판을 갈음 | `soft-icons/<id>.webp` (시트 5장에서 자름) | `scripts/retro/nb-soft-icons.mjs` — 바탕 알파 · lanczos · 스킬 타일은 원소 색 테 |
 | 버튼 아이콘 6 (`ui/buttons/*`: 무기 강화 넷 · 시간 추가 · 골드, 2026-12-18, 나노바나나 3 (Google Gemini)) | `soft-icons/b-<id>.webp` (시트 1장에서 자름) | `scripts/retro/nb-soft-icons.mjs` buttons — 바탕 알파 · lanczos 96px |
 | 버튼 아이콘 2 (`ui/buttons/finger.png` 강화 가리키는 손가락 · `lock.png` 잠긴 칸 자물쇠, 2026-12-21, 나노바나나 3 (Google Gemini)) | `soft-icons/b-finger.webp` · `b-lock.webp` (시트 1장에서 자름) | `scripts/retro/nb-soft-icons.mjs` buttons2 — 바탕 알파 · lanczos 96px |
+| 사냥터 들판 아이템 3 (`ui/items/gold.png` 금화 주머니 · `shield.png` 매듭 방패 · `bomb.png` 불씨 단지, 2026-12-21, 나노바나나 3 (Google Gemini)) | `soft-icons/b-gold.webp` · `r-glacier-shield.webp` · `d-meteor.webp` | sharp 96px contain |
 | 재화 아이콘 5 (금화 · 은화 · 보석 · 강화석 · 원정 인장) | `currency.webp` | 같은 모듈 — 32점 |
 | 위에서 보는 사냥터 지역 배경 5 (`topdown/bg/*.png`) | `bg-<지역>.webp` | `scripts/retro/topdown-world.mjs` — 폭 412점 · 64색 |
 | 사냥터 전투 표현 — 도트 숫자(금 · 은) · CRITICAL! · STUN · BUFF! 글자 그림 · 검기 · 마법구 · 폭발 · 장막 · 상태 아이콘 (`topdown/hunter/*`) | `hunter/` (2026-12-14 사용자가 나노바나나 2 로 그린 시안 26장에서 잘라 냄) | `scripts/retro/nb-hunter.mjs` — 원본 2.4px = 1점 k-centroid. 쉼표 · 점 · K · M · B · T 는 숫자 색 결로 직접 그림 |

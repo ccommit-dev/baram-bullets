@@ -79,7 +79,7 @@ await seed({ ownedGear: ["sword-helmet", "spear-helmet", "sword-boots"], equippe
 await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(250);
 const bag1 = await page.evaluate(() => ({ items: [...document.querySelectorAll(".equip-item")].map((e) => e.dataset.item), shop: !!document.querySelector(".equip-shop-link"), info: document.querySelector(".equip-info b")?.textContent }));
-ok("투구 칸을 누르면 투구만 보이고 상점 칸이 있다", bag1.items.join() === "sword-helmet,spear-helmet" && bag1.shop && /기사 세트 0\/5/.test(bag1.info ?? ""), JSON.stringify(bag1));
+ok("투구 칸을 누르면 투구만 보이고 상점 칸이 있다", bag1.items.join() === "sword-helmet,spear-helmet" && bag1.shop && /무사 세트 0\/5/.test(bag1.info ?? ""), JSON.stringify(bag1));
 await dragTo('.equip-item[data-item="sword-helmet"]', '.equip-slot[data-equip-slot="helmet"]');
 p = await saved();
 const slotA = await page.evaluate(() => ({ src: document.querySelector('.equip-slot[data-equip-slot="helmet"] img')?.src?.slice(-24), active: document.querySelector('.equip-slot[data-equip-slot="helmet"]').classList.contains("set-active"), info: document.querySelector(".equip-info b")?.textContent, e: [...document.querySelectorAll(".equip-item.on")].map((x) => x.dataset.item).join() }));

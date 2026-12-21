@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, ITEM_LIFE, ITEM_RGB, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -346,7 +346,7 @@ function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: nu
 /** 스킬 조작 미리보기 — 맵 좌표(카메라 변환 안). 시각은 실제 시계(S.wall) */
 /** 대장 예고 판(2026-12-18) — 땅에 붉은 원(내려찍기 · 불덩이) · 띠(돌진). 안쪽이 예고 시간만큼 차오르고, 다 차면 친다 */
 function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
-  if (A.done && A.kind !== "shot") return;
+  if (A.done && A.kind !== "shot" && A.kind !== "volley") return;
   const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 18 * k));
   g.save();
   g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.16 + 0.1 * blink})`;
@@ -359,11 +359,17 @@ function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
     g.fillStyle = "rgba(255,230,200,.85)";
     for (let q = 1; q <= 3; q += 1) { const x = (len * q) / 4; g.beginPath(); g.moveTo(x + 10, 0); g.lineTo(x - 6, -10); g.lineTo(x - 6, 10); g.closePath(); g.fill(); }
   } else {
+    // 원이 여럿이면(세 갈래 · 화살비, 2026-12-21) 원마다 같은 판 · 땅울림은 대장 둘레 큰 원에 바깥으로 퍼지는 물결
     const rx = A.r, ry = A.r * 0.55;
-    g.beginPath(); g.ellipse(A.x, A.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-    if (!A.done) { g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(A.x, A.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
-    g.strokeStyle = "rgba(255,230,200,.8)"; g.lineWidth = 1.5; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(A.x - rx * 0.3, A.y); g.lineTo(A.x + rx * 0.3, A.y); g.moveTo(A.x, A.y - ry * 0.3); g.lineTo(A.x, A.y + ry * 0.3); g.stroke();
+    for (const p of [{ x: A.x, y: A.y }, ...(A.pts ?? [])]) {
+      g.save(); g.setLineDash([]); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.16 + 0.1 * blink})`;
+      g.beginPath(); g.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      if (!A.done) { g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(p.x, p.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
+      if (A.kind === "nova" && !A.done) for (let q = 0; q < 3; q += 1) { const w = ((t * 1.6 + q / 3) % 1); g.strokeStyle = `rgba(255,200,140,${0.6 * (1 - w)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x, p.y, rx * w, ry * w, 0, 0, Math.PI * 2); g.stroke(); }
+      g.strokeStyle = "rgba(255,230,200,.8)"; g.lineWidth = 1.5; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(p.x - rx * 0.3, p.y); g.lineTo(p.x + rx * 0.3, p.y); g.moveTo(p.x, p.y - ry * 0.3); g.lineTo(p.x, p.y + ry * 0.3); g.stroke();
+      g.restore();
+    }
   }
   g.restore();
 }
@@ -681,11 +687,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
+  // 게르 휴식 자리(2026-12-21) — 쉴 수 있는 게르 문 앞에 초록 고리와 + 표시. 쉬고 나면 GER_CD 초 동안 지운다
+  for (const k of S.blocks) {
+    if (!k.ger || (k.gerT !== undefined && t - k.gerT < GER_CD)) continue;
+    const dy = k.b + (k.flipY ? -(k.d + 10) : k.d + 10);
+    if (!inView(k.a, dy, 80)) continue;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3 + k.a);
+    g.save(); g.strokeStyle = `rgba(140,255,160,${0.45 + 0.35 * pulse})`; g.lineWidth = 3; g.beginPath(); g.ellipse(k.a, dy, 26 + 4 * pulse, 9 + 1.5 * pulse, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "rgba(60,200,100,0.92)"; const cy = dy - 34 - 3 * pulse; g.fillRect(k.a - 3, cy - 9, 6, 18); g.fillRect(k.a - 9, cy - 3, 18, 6); g.restore();
+  }
   // 들판 아이템(2026-12-18) — 발밑 빛 고리 위에서 둥실 · 사라지기 2초 전부터 깜빡인다. 그림은 public/ui/items/<kind>.png(나노바나나 3)
   for (const it of S.items) {
     const im = generatedImage(assetUrl(`ui/items/${it.kind}.png`)), age = t - it.t0, bob = Math.sin(t * 4 + it.id) * 3, sz = 34;
     if (age > ITEM_LIFE - 2 && Math.floor(t * 8) % 2) continue;
-    const rgb = it.kind === "heal" ? "140,255,160" : it.kind === "haste" ? "255,240,120" : it.kind === "giant" ? "255,170,60" : "120,200,255";
+    const rgb = ITEM_RGB[it.kind];
     ents.push({ y: it.y, shadow: () => { g.save(); g.fillStyle = `rgba(${rgb},${0.22 + 0.12 * Math.sin(t * 6)})`; g.beginPath(); g.ellipse(it.x, it.y, 20, 7, 0, 0, Math.PI * 2); g.fill(); g.restore(); },
       draw: () => { const y = it.y - sz - 4 + bob; if (im) g.drawImage(im, it.x - sz / 2, y, sz, sz); else { g.fillStyle = `rgb(${rgb})`; g.fillRect(it.x - 8, y + 9, 16, 16); } } });
   }
@@ -1289,7 +1304,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
-    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h" || n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    // 큰 숫자 · 치명은 처음에 크게 튀었다가 줄어든다(2026-12-21, 사용자: "이펙트 차용" — 방치형 RPG 의 터지는 피해 숫자). 0.12 → 0.16초 · 튀는 폭 ×3 → ×5
+    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
     const ta = n.tag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
     const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
@@ -1299,7 +1315,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
-    const ns = n.kind === "big" ? 1.55 : n.kind === "c" ? 1.35 : n.kind === "h" ? 1.25 : n.kind === "s" ? 0.8 : 1;
+    const ns = n.kind === "big" ? 1.8 : n.kind === "c" ? 1.6 : n.kind === "h" ? 1.35 : n.kind === "s" ? 0.8 : 1;
     const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
     if (!drew && n.text) {
       g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);

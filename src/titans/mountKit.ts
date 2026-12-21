@@ -1,0 +1,29 @@
+import type { MountId } from "./mounts";
+import type { TitanSkillId } from "./model";
+
+/**
+ * 탈것 고유 스킬 (2026-12-21, 사용자: "탑승했을때 펫트마다 고유 스킬 추가" · "몽골 기마궁술 스킬?") — 탄 탈것마다 하나, 캐릭터 고유 스킬처럼 쿨마다 저절로 나간다.
+ * 피해는 탭 한 방(computeTapHit) × mult 를 hits 번. heal 은 대열 체력, war 는 공격 배율 버프(warSec 초).
+ * 연출은 skillFx SEQ["m:<id>"] (위에서 보기). look 은 소리와 원소를 빌릴 슬롯 스킬이다.
+ * 밤색 말 "기마 사법" 은 몽골 기마 궁수가 달리며 몸을 돌려 쏘던 사법(파르티아 사법)이고, 백마 "천마 연사" 가 그 위 단계다.
+ * 세기는 캐릭터 고유 스킬(용기의 일격 15초 · ×7)의 절반 남짓 — 탈것 값(보석 30 · 60 · 100 · 200)이 오를수록 조금씩 세다.
+ */
+export type MountSkill = { name: string; cooldownSec: number; look: TitanSkillId; mult: number; hits?: number; heal?: number; war?: number; warSec?: number; desc: string };
+
+export const MOUNT_SKILLS: Record<MountId, MountSkill> = {
+  boar: { name: "엄니 돌진", cooldownSec: 14, look: "strike", mult: 5, desc: "앞줄을 들이받고 지나갑니다" },
+  horse: { name: "기마 사법", cooldownSec: 12, look: "crit", mult: 2, hits: 3, desc: "달리며 몸을 돌려 화살 다섯 발을 쏩니다" },
+  capy: { name: "등불 쉼터", cooldownSec: 18, look: "stoneGuard", mult: 3, heal: 0.1, desc: "등불 빛으로 체력을 채웁니다" },
+  ram: { name: "뿔 박치기", cooldownSec: 14, look: "strike", mult: 5, desc: "뿔로 앞줄을 밀어냅니다" },
+  deer: { name: "늑대 울음", cooldownSec: 18, look: "warcry", mult: 3, war: 1.1, warSec: 6, desc: "울음으로 6초 동안 공격이 오릅니다" },
+  bear: { name: "곰 내려찍기", cooldownSec: 15, look: "meteor", mult: 7, desc: "뛰어올라 대상을 내려찍습니다" },
+  panda: { name: "대나무 회오리", cooldownSec: 14, look: "galeChain", mult: 2.5, hits: 3, desc: "둘레를 세 번 휩씁니다" },
+  yak: { name: "눈사태 돌진", cooldownSec: 15, look: "frostEdge", mult: 7, desc: "얼음을 뿌리며 들이받습니다" },
+  camel: { name: "모래 폭풍", cooldownSec: 15, look: "galeChain", mult: 2.5, hits: 3, desc: "모래바람이 둘레를 휩씁니다" },
+  ostrich: { name: "그리폰 급강하", cooldownSec: 14, look: "meteor", mult: 8, desc: "날아올라 대상에게 떨어집니다" },
+  wolf: { name: "백호 발톱", cooldownSec: 13, look: "voidFinish", mult: 3.5, hits: 3, desc: "가까운 셋을 발톱으로 할큅니다" },
+  lion: { name: "설원 포효", cooldownSec: 16, look: "warcry", mult: 6, war: 1.12, warSec: 6, desc: "포효로 둘레를 치고 공격이 오릅니다" },
+  raptor: { name: "연속 할퀴기", cooldownSec: 12, look: "crit", mult: 2.5, hits: 4, desc: "눈앞의 적을 네 번 할큅니다" },
+  drake: { name: "천마 연사", cooldownSec: 12, look: "crit", mult: 3, hits: 4, desc: "백마 위에서 금빛 화살을 두 번 쏟아붓습니다" },
+  unicorn: { name: "무지개 질주", cooldownSec: 16, look: "thunderLink", mult: 7, heal: 0.08, desc: "무지개 길로 달리며 체력도 채웁니다" },
+};

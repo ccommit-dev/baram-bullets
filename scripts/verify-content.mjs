@@ -71,7 +71,8 @@ const WSTEP = (1 / 60) / arrows.TUNING.pace;
 arrows.TUNING.gameSpeed = 1;
 {
   const g = skills.gateWeaponKind;
-  ok("성문 방어 무기는 활 · 지팡이만: 사냥터 검/창 → 성문 방어 칸(없으면 활) · 사냥터 활/지팡이는 그대로", g({ equippedWeaponKind: "sword", expeditionWeapon: "staff" }) === "staff" && g({ equippedWeaponKind: "spear", expeditionWeapon: "spear" }) === "bow" && g({ equippedWeaponKind: "staff", expeditionWeapon: "bow" }) === "staff" && g({}) === "bow" && skills.GATE_WEAPONS.join() === "bow,staff");
+  // 2026-12-21 사용자: "캐릭터마다 무기는 1개만" · "초원 수비전 캐릭터가 변경된거로" — 캐릭터 무기가 먼저(검 · 창 캐릭터도 제 무기), 캐릭터가 없을 때만 예전 규칙
+  ok("성문 방어 무기 = 캐릭터 무기(기본 주인공 활 · 진홍 검 · 잔영 창 · 뇌우 지팡이) · 캐릭터가 없으면 활 · 지팡이 칸", g({ activeCharacter: "default", equippedWeaponKind: "sword" }) === "bow" && g({ activeCharacter: "crimson", expeditionWeapon: "bow" }) === "sword" && g({ activeCharacter: "ember" }) === "spear" && g({ activeCharacter: "storm" }) === "staff" && g({ equippedWeaponKind: "sword", expeditionWeapon: "staff" }) === "staff" && g({ equippedWeaponKind: "staff", expeditionWeapon: "bow" }) === "staff" && g({}) === "bow" && skills.GATE_WEAPONS.join() === "bow,staff");
 }
 const mk = () => { const w = world.createWorld(390, 700, 1); world.applyStats(w, shop.statsFromLevels(shop.emptyShopLevels())); world.resetRun(w, 0); return w; };
 // 적이 들어오는 줄(2026-11-23, arrows.enemyEntryTop) — 시뮬 화면은 예전처럼 맨 위(밸런스 그대로), 키 큰 화면만 HUD 띠 아래로. 낙하 거리는 시뮬보다 짧아지지 않는다
