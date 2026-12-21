@@ -1,8 +1,8 @@
 /**
- * 초원전사키우기 릴스(유도 광고 플레이어블) 그림 준비 (2026-12-14 2판) — 초원전사 그림만 작은 webp data URI 로.
+ * 초원기사키우기 릴스(유도 광고 플레이어블) 그림 준비 (2026-12-14 2판) — 초원전사 그림만 작은 webp data URI 로.
  *   node scripts/reels/prep-art.mjs   → art-gen/out/reels/art.json  { sprites: { key: { src, w, h } } }
  * 1판은 "origin/main 에 있으면 된다"였다. 그런데 main 의 도트 팩에는 옛 그림(꼬마 동료 · 탈것 · 펫 · 성문 배경 · 대장간 검 · 유물 · 곡 표지)이 남아 있어
- * 사용자가 "최신 리소스가 아니다, 초원전사키우기 리소스 기준으로만"이라고 했다. 그래서 출처를 허용 목록(ALLOW · STEPPE_IDS)으로 묶고, 밖을 읽으면 멈춘다.
+ * 사용자가 "최신 리소스가 아니다, 초원기사키우기 리소스 기준으로만"이라고 했다. 그래서 출처를 허용 목록(ALLOW · STEPPE_IDS)으로 묶고, 밖을 읽으면 멈춘다.
  *   origin/main — 말가이 시트(src/ui/malgai-*) · public/mongol-px · mongol-reference-sheet(아이콘 칸) · 탑뷰 지역 지도 · 팩의 초원 짐승(creatures-steppe-1~4 로 다시 그린 id, vendor-monsters.mjs 6판)
  *   HEAD(로컬 커밋) — 사용자 나노바나나 2 시안 26~45 를 오린 vendor/nanobanana/hunter/**(reels/ 는 이 릴스용)
  * 시안 한 장짜리 그림(동료 · 펫 · 탈것 · 게르 골렘 · 초원 늑대)은 own-derive.mjs 와 같은 방식(늘이기 · 기울이기 · 옮기기만)으로 동작 칸을 만든다.
@@ -22,7 +22,7 @@ const sprites = {};
 const used = new Set();
 
 const ALLOW = [
-  /^src\/ui\/malgai-(combat|horse)-v2\.(png|shift\.json)$/, /^src\/ui\/malgai-bow-v1\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
+  /^src\/ui\/malgai-(combat|horse)-v2\.(png|shift\.json)$/, /^src\/ui\/malgai-bow-v2\.png$/, /^src\/ui\/mongol-reference-sheet\.png$/,
   /^public\/mongol-px\//, /^public\/skinpacks\/retro\/topdown\/bg\//, /^public\/skinpacks\/retro\/manifest\.json$/,
   /^public\/skinpacks\/retro\/topdown\/hunter\/fx\/boom-anim\.png$/,
   /^scripts\/retro\/vendor\/nanobanana\/hunter\//, /^public\/skinpacks\/retro\/allies\/[a-z0-9-]+\.webp$/,
@@ -49,8 +49,8 @@ const HUNTER = "scripts/retro/vendor/nanobanana/hunter/";
 const cut = (rel) => live(HUNTER + rel, LOCAL);
 // 게임 팩(HEAD) — 게임 경로 → 팩 파일은 manifest 의 files 표로 찾는다. 릴스가 게임과 같은 그림을 쓰는 것만 허용한다
 const MANL = JSON.parse(live("public/skinpacks/retro/manifest.json", LOCAL));
-const GAME_FILES = [/^titans\/relics\/[a-z-]+\.png$/, /^titans\/gear\/set-[a-z]+-[a-z]+\.png$/, /^titans\/gear\/icon\/[a-z]+-g\d\.png$/, /^titans\/gear\/shoulder-dragon\.png$/, /^titans\/mounts\/[a-z]+\.webp$/];
-const GAME_SHEETS = new Set(["moss-golem-clean", "pet-slime", "pet-goblin", "pet-wolf"]);
+const GAME_FILES = [/^titans\/relics\/[a-z-]+\.png$/, /^dodge\/skills\/[a-z]+\.png$/, /^titans\/gear\/set-[a-z]+-[a-z]+\.png$/, /^titans\/gear\/icon\/[a-z]+-g\d\.png$/, /^titans\/gear\/shoulder-dragon\.png$/, /^titans\/mounts\/[a-z]+\.webp$/];
+const GAME_SHEETS = new Set(["moss-golem-clean", "pet-slime", "pet-dragon", "pet-wolf"]);
 function gameFile(p) {
   if (!GAME_FILES.some((re) => re.test(p)) || !MANL.files[p]) throw new Error(`게임 팩 파일이 아니다: ${p}`);
   return live(`public/skinpacks/retro/${MANL.files[p]}`, LOCAL, true);
@@ -186,21 +186,18 @@ const range = (n) => [...Array(n).keys()];
 
 // ── 주인공 — 말가이 검 시트. 대기 · 걷기 4칸, 베기 4칸을 8칸 키에 두 번씩(장면이 hero:attack:5 를 직접 쓴다)
 await character("hero", live("src/ui/malgai-combat-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" }, liveFit("src/ui/malgai-combat-v2.shift.json"));
-// 활 든 주인공 — 게임 탑뷰가 활을 장착했을 때 그리는 같은 4×4 말가이 시트(TopdownField bowSheetUrl, 220716d2 — 아직 이 브랜치에만 있어 HEAD 에서 읽는다). 성문 방어 두 편은 화살을 쏘니 이 시트를 쓴다
-await character("hero-bow", live("src/ui/malgai-bow-v1.png", LOCAL), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
+// 활 든 주인공 — 게임 탑뷰가 활을 장착했을 때 그리는 같은 4×4 말가이 시트(TopdownField bowSheetUrl → malgai-bow-v2). 성문 방어 두 편은 화살을 쏘니 이 시트를 쓴다
+await character("hero-bow", live("src/ui/malgai-bow-v2.png"), 4, 4, [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n >> 1, 2])], 150, { raw: "smooth" });
 // 말 탄 주인공 — 게임 탑뷰가 밤색 말(horse)을 탔을 때 그리는 그 시트(TopdownField horseHero). 대기는 게임처럼 첫 칸에 멈춘다
 await character("ride-horse", live("src/ui/malgai-horse-v2.png"), 4, 2, [...range(4).map((n) => ["idle", n, 0, 0]), ...range(4).map((n) => ["walk", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 1])], 190, { raw: "smooth" });
 
 // ── 몬스터 · 대장 — 팩 시트 4×4(대기 · 준비 · 공격 · 피격). 왼쪽을 본다(팩이 그렇게 구웠다)
 const MONPLAN = [...range(4).map((n) => ["idle", n, n, 0]), ...range(4).map((n) => ["attack", n, n, 2]), ...[0, 1].map((n) => ["hit", n, 0, 0])];   // 피격 = 대기 첫 칸. 팩의 피격 칸은 몸이 통째로 하얗게 칠해져 연타 · 조각 연출에서 흰 덩어리로 보였다. 번쩍임 · 찌그러짐은 엔진이 얹는다(2026-12-15)
 for (const id of STEPPE_IDS) await character(id, packSheet(id), 4, 4, MONPLAN, BOSS_IDS.has(id) ? 200 : 130, { flip: BAKED_MIRROR.has(id), raw: "px" });
-// 게임 팩 시트 — 성문 방어 1장 대장 호박 기사(draw.ts BOSS_SPRITE moss-golem-clean) · 펫 셋(pets.ts slime · goblin · wolf 의 아기). 왼쪽을 본다 — 펫은 장면이 뒤집어 그린다
+// 게임 팩 시트 — 성문 방어 1장 대장 호박 기사(draw.ts BOSS_SPRITE moss-golem-clean) · 펫 셋(pets.ts slime · dragon · wolf 의 아기. goblin 아기의 방치 조각은 동료를 끈 뒤 보이지 않아 뺐다 2026-12-18). 왼쪽을 본다 — 펫은 장면이 뒤집어 그린다
 await character("moss-golem-clean", gameSheet("moss-golem-clean"), 4, 4, MONPLAN, 200, { raw: "px" });
-for (const id of ["pet-slime", "pet-goblin", "pet-wolf"]) await character(id, gameSheet(id), 4, 4, MONPLAN, 120, { raw: "px" });
+for (const id of ["pet-slime", "pet-dragon", "pet-wolf"]) await character(id, gameSheet(id), 4, 4, MONPLAN, 120, { raw: "px" });
 
-// ── 동료 — 게임 동료 시트 8 × 4 칸(대기 6 · 걷기 6 · 공격 8 · 피격 4, scripts/retro/ally-vendor.mjs). 몸 키 약 80 점을 1.5배로, 오른쪽을 본다. 이름 · 등급은 장면이 allies.ts 그대로 적는다
-const ALLY_PLAN = [...range(6).map((n) => ["idle", n, n, 0]), ...range(6).map((n) => ["walk", n, n, 1]), ...range(8).map((n) => ["attack", n, n, 2]), ...range(4).map((n) => ["hit", n, n, 3])];
-for (const id of ["toto", "lulu", "haha", "mia", "leon", "reed", "brook", "hawk", "ari", "garen", "marina"]) await character(id, live(`public/skinpacks/retro/allies/${id}.webp`, LOCAL), 8, 4, ALLY_PLAN, 0, { px: 1.5 });
 // ── 탈것 카드 — 게임 탈것 아이콘(mounts.ts → titans/mounts/<id>.webp: 밤색 말 · 푸른 늑대 · 백호 · 백마). 아이콘이 왼쪽을 보니 뒤집어 오른쪽으로
 for (const id of ["horse", "deer", "wolf", "drake"]) await single(`mount-${id}`, gameFile(`titans/mounts/${id}.webp`), 120, "left", "right");
 
@@ -223,18 +220,14 @@ for (const k of ["sword", "spear", "bow", "staff"]) for (const p of ["helmet", "
   for (const [k, c] of [["fire", { r: 255, g: 140, b: 60 }], ["ice", { r: 120, g: 220, b: 255 }], ["bolt", { r: 255, g: 230, b: 90 }]]) await flat(`arrow:${k}`, arrow, 14, { tint: c });
 }
 // 스킬 — 참고 시트 불 칸 · 시안 빙결 · mongol-px 번개 · 날개 · 시안 폭발(운석)
-await flat("skill:fire", await refTile(...RT.fire), 72);
-await flat("skill:ice", cut("status/st-freeze.png"), 72);
-await flat("skill:bolt", live("public/mongol-px/icons/skills/lightning.png"), 72);
-await flat("skill:holy", live("public/mongol-px/icons/skills/wings.png"), 72);
-await flat("skill:meteor", cut("fx/boom.png"), 72);
+// 스킬 무기 — 게임 초원 수비전 스킬 아이콘(dodge/skills/<id> → 팩 icons/skills-<id>, 2026-12-18 나노바나나 3 부드러운 그림). 도트가 아니라 px 를 쓰지 않는다
+for (const k of ["fire", "ice", "bolt", "holy", "meteor"]) await flat(`skill:${k}`, gameFile(`dodge/skills/${k}.png`), 72);
 // 유물 — 게임 유물 아이콘(relics.ts relicIconUrl). 불 계열 셋 + 다른 계열 여섯(계열마다 하나)
-for (const id of ["ember-ring", "lava-heart", "sun-core", "snow-crystal", "beaver-crown", "feather-fan", "mountain-heart", "galaxy-pearl", "mermaid-harp"]) await flat(`relic:${id}`, gameFile(`titans/relics/${id}.png`), 76, { px: true });
+for (const id of ["ember-ring", "lava-heart", "sun-core", "snow-crystal", "beaver-crown", "feather-fan", "mountain-heart", "galaxy-pearl", "mermaid-harp"]) await flat(`relic:${id}`, gameFile(`titans/relics/${id}.png`), 76);   // 유물 아이콘은 12-18 부터 부드러운 그림 — 도트(px)로 그리지 않는다
 
-// ── 배경 — 사냥터 지역 = 몽골 배경 다섯(사냥터 stage 배경과 같은 그림), 전장의 북 = 카라코룸 성
+// ── 배경 — 사냥터 지역 = 몽골 배경 다섯(옆 보기 사냥터 stage 배경과 같은 그림)
 const AREA_BG = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
 for (const [k, a] of Object.entries(AREA_BG)) await backdrop(`bg:${k}`, live(`public/mongol-px/backgrounds/${a}/backdrop.png`));
-await backdrop("bg:beat", live("public/mongol-px/backgrounds/area4-karakoram/backdrop.png"));
 // 성문 방어 = 위에서 본 지역 지도(초원 · 고비) + 성문 줄(GATE_Y 312)에 선 게르 진지. 그림 크기 = 화면 G.bg(-60, 526) 칸의 2배
 {
   const W = 720, H = 1052, gateImgY = (312 + 60) * 2;

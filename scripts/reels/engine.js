@@ -1,4 +1,4 @@
-/* 초원전사키우기 릴스 엔진 — 9:16 플레이어블 광고 공용 런타임 (2026-10-23).
+/* 초원기사키우기 릴스 엔진 — 9:16 플레이어블 광고 공용 런타임 (2026-10-23).
  * window.RF_ART(그림) · window.RF_SCENE(시나리오)을 읽는다. 논리 화면 360x640.
  * 피드 약속(replayform 메시지): 부모 -> {replayform: 'pause'|'resume'|'restart'|'mute'|'key'}, 자식 -> {source: 'replayform', event, data}
  *   event: ready · start · choice · climax · end · cta · replay · swipe · wheel · key
@@ -443,7 +443,7 @@ function drawHud() {
   // 위: 브랜드 칩 + 소리 단추
   G.rr(22, 11, 152, 28, 14, 'rgba(14,23,48,.86)', '#e4b657', 2);
   medal(26, 25, 17);
-  G.text('초원전사키우기', 108, 26, { size: 15, color: '#f0cf86' });
+  G.text('초원기사키우기', 108, 26, { size: 15, color: '#f0cf86' });
   G.rr(MUTE_BTN.x, MUTE_BTN.y, MUTE_BTN.w, MUTE_BTN.h, 10, 'rgba(14,23,48,.86)', 'rgba(228,182,87,.55)', 1.5);
   G.sprite(SND.muted ? 'ui:snd-off' : 'ui:snd-on', MUTE_BTN.x + 17, MUTE_BTN.y + 15, { ay: 0.5 });
   // 아래: 자막 판
@@ -514,7 +514,7 @@ function drawEnd() {
     G.text(p.name, 180, 238, { size: 18, color: lost ? '#e5ebfb' : '#3b2206' });
   }
   medal(62, 286, 19);
-  G.text('초원전사키우기', 200, 287, { size: 31, stroke: '#0e1730', sw: 7, grad: true });
+  G.text('초원기사키우기', 200, 287, { size: 31, stroke: '#0e1730', sw: 7, grad: true });
   if (S.lost) G.text(S.lost.title, 180, 328, { size: 27, color: '#fca5a5', stroke: '#0e1730', sw: 6 });
   (S.lost ? S.lost.lines : SCENE.endLines || []).forEach((l, i) => G.text(l, 180, (S.lost ? 370 : 334) + i * 30, { size: i === 0 ? 20 : 17, color: i === 0 ? '#fff' : '#c8d3ee' }));
   const pulse = 1 + Math.sin(S.endT * 6) * 0.04;

@@ -1,5 +1,5 @@
 /* 릴스 · 탈것 — 걸어서 사냥하던 주인공이 보석을 모아 밤색 말에 올라탄다. 전장 어디든 누르면 공격(릴스 규칙 — 게임은 자동 공격).
- * 처치 보상은 골드뿐(지역 배율 titans/model HUNTING_AREAS). 처치 수로 일일 퀘스트 막대가 차면 보석이 들어온다(진행 · 보상 값은 짧은 광고용으로 줄였다).
+ * 처치 보상은 골드뿐(지역 배율 titans/model HUNTING_AREAS). 세 마리를 잡을 때마다 보석이 들어온다(릴스 압축 — 게임 보석은 승급전 · 이벤트 · 출석에서 얻는다. docs/REELS.md).
  * 탈것 이름 · 보석 값 · 사냥 골드는 titans/mounts MOUNT_DEFS 그대로. 주인공이 탄 그림은 게임 탑뷰에 밤색 말(horse)뿐이라(TopdownField horseHero · malgai-horse-v2)
  * 밤색 말이 목표, 다른 셋(푸른 늑대 · 백호 · 백마)은 다음 탈것 카드로만 보여 준다. 카드 그림은 게임 탈것 아이콘(titans/mounts/<id>)이다. 제한 시간 안에 보석 30 을 못 모으면 진다. 타면 말 타고 돌진해 화면 끝까지 몬스터를 날리고 골드가 터진다 */
 window.RF_SCENE = (() => {
@@ -51,7 +51,7 @@ window.RF_SCENE = (() => {
     if (K.quest >= QUEST_KILLS) {
       K.quest = 0; K.gems += QUEST_GEMS; K.questPop = 0.35; K.done += 1;
       K.fly.push({ t: 0 }); G.sfx('merge'); G.ring(180, 134, '#7ee081', 110, 0.3); G.ring(62, 100, '#ff8fa3', 70, 0.4);
-      G.float(`일일 퀘스트 완료 · 보석 +${QUEST_GEMS}`, 180, 236, '#ff8fa3', 19, 1);
+      G.float(`3마리 처치 · 보석 +${QUEST_GEMS}`, 180, 236, '#ff8fa3', 19, 1);
       if (!K.saidTime) { K.saidTime = true; G.caption('보석 30 이면 밤색 말!'); }
     }
   }
@@ -172,11 +172,11 @@ window.RF_SCENE = (() => {
       G.bar(78, 92, 226, 18, K.gemShown / MOUNTS[GOAL].price, '#e11d48', 'rgba(0,0,0,.35)');
       G.sprite('gem', 62, 111, { s: 0.42 });
       G.text(`보석 ${KIT.fmt(K.gemShown)} / ${MOUNTS[GOAL].price}`, 191, 101, { size: 14, color: '#fff', stroke: '#0e1730', sw: 4 });
-      // 일일 퀘스트 — 처치 수로 차고, 다 차면 보석
+      // 처치 막대 — 처치 수로 차고, 다 차면 보석(릴스 압축)
       const qs = 1 + K.questPop * 0.25;
       ctx.save(); ctx.translate(180, 134); ctx.scale(qs, qs);
       G.rr(-132, -14, 264, 28, 12, 'rgba(14,23,48,.88)', '#7ee081', 2);
-      G.text('일일 퀘스트', -86, 0, { size: 13, color: '#bbf7d0' });
+      G.text('보석 막대', -86, 0, { size: 13, color: '#bbf7d0' });
       G.bar(-44, -8, 104, 16, K.quest / QUEST_KILLS, '#22c55e', 'rgba(0,0,0,.35)');
       G.text(`처치 ${K.quest}/${QUEST_KILLS}`, 8, 0, { size: 13, color: '#fff', stroke: '#0e1730', sw: 3 });
       G.sprite('gem', 76, 9, { s: 0.3 });
@@ -202,7 +202,7 @@ window.RF_SCENE = (() => {
         ctx.fillStyle = gr; ctx.fillRect(K.rider.x - 170, K.rider.y - 230, 360, 300);
       }
       KIT.unit(G, { ...K.rider, s: K.rider.s + K.rideT * 0.32, flash: K.finale >= 0 && K.finale < 0.34 ? 0.45 : K.rideT * 1.4, flashC: K.finale >= 0 ? '#e4b657' : '#fff' }, G.t);
-      // 퀘스트 보상 보석이 날아간다
+      // 처치 막대 보석이 날아간다
       for (const f of K.fly) { const k = f.t * f.t; G.sprite('gem', 256 + (62 - 256) * k, 143 + (111 - 143) * k, { s: 0.42 - f.t * 0.12, alpha: 1 - f.t * 0.3 }); }
       // 탈것 카드
       for (let i = 0; i < MOUNTS.length; i++) {
