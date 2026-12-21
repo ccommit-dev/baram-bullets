@@ -57,7 +57,7 @@
 /* 일반(N) 은 회색이면 탁하다 — 연두 타일(등급 차례: 일반 연두 · 희귀 파랑 · 영웅 보라 · 전설 주황 · 신화 빨강 · 초월 무지개) */
 .titans-layer .equip-window :is(.equip-slot, .equip-bag .equip-item)[data-tier="N"] { --t: #3fae4a; --t2: #a6ec8f; }
 /* tiers.css 의 판(--tf-plate) · 테를 꽉 찬 타일이 덮는다 — 같은 특이도라 뒤에서 한 번 더 */
-.titans-layer .equip-window :is(.equip-slot, .equip-bag .equip-item)[data-tier]:not([data-tier="LR"]) { background: linear-gradient(180deg, var(--t2) 0%, var(--t) 100%) !important; border: 3px solid var(--t-deep, var(--eb-ink)) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), inset 0 -6px 0 rgba(0, 0, 0, .14), 0 3px 0 var(--eb-ink) !important; border-radius: 13px !important; }
+.titans-layer .equip-window :is(.equip-slot, .equip-bag .equip-item)[data-tier]:not([data-tier="LR"], [data-tier="GSSSSR"]) { background: linear-gradient(180deg, var(--t2) 0%, var(--t) 100%) !important; border: 3px solid var(--t-deep, var(--eb-ink)) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5), inset 0 -6px 0 rgba(0, 0, 0, .14), 0 3px 0 var(--eb-ink) !important; border-radius: 13px !important; }
 .titans-layer .equip-window .equip-slot[data-tier] > small, .titans-layer .equip-window .equip-bag .equip-item[data-tier] > span { background: var(--eb-ink) !important; }
 
 /* 능력치 칩 — 남색 알약 */
