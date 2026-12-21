@@ -17,11 +17,8 @@
 .inbox-sheet header .inbox-claim-all { margin-right: 44px; padding: 5px 12px; border: 0; border-radius: 10px; background: #2b8235; color: #fff; font-weight: 900; font-size: 13px; }
 /* 재화 한눈에 — 묶음 제목 · 이름 앞 그림 · 제목이 X 밑에 깔리지 않게 · 흐름 글은 잘리지 않고 줄바꿈 */
 .titans-layer .wallet-sheet-title { padding-right: 44px; }
-.titans-layer .wallet-sheet-rows .ws-group { margin: 6px 0 0; font-size: 12px; font-weight: 900; color: #8a5a1e; letter-spacing: .02em; }
+.titans-layer .wallet-sheet-rows .ws-group { margin: 8px 0 0; font-size: 13px; font-weight: 900; color: #7a4d16; letter-spacing: .02em; }
 .titans-layer .wallet-sheet-rows .ws-group:first-child { margin-top: 0; }
-.titans-layer .wallet-sheet-row .ws-name { display: inline-flex; align-items: center; gap: 5px; }
-.titans-layer .wallet-sheet-row .ws-name .reward-icon { flex: none; }
-.titans-layer .wallet-sheet-row .ws-flow { white-space: normal; overflow: visible; text-overflow: clip; font-size: 12px; }
 /* 출석 — 새 계정 첫날 환영 선물 칸 */
 .attendance-grid > .welcome > b { color: #b4571b; }
 /* 모험가 이벤트 — 탭 아래 역할 한 줄 */
