@@ -457,6 +457,9 @@ const BOSS_PICK_ON = false;
  *  2026-12-17 리뷰: 보스 실패 뒤 벽 돌파 세트 제안과 "벽 도달" 알림이 닫아도 돌아오면 다시 떴다(useState 라 다시 그릴 때 비었다) */
 const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], alerts: [] };
 
+/** 다음 목표 배너가 펼쳐져 있는 시간 — 그 뒤엔 빨간 점 */
+const GOAL_PEEK_MS = 8000;
+
 export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, settingsNode, initialTab }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
@@ -665,7 +668,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 귀환 정산을 띄울 차례를 기다리는 중이면 취소 함수(titans/huntPause whenScreenFree) */
   const idleGateRef = useRef<(() => void) | null>(null);
   /** 사냥터 오른쪽 아이콘 줄을 접었나(위에서 보기 · 세로) — 저장해 다음에도 */
-  const [railFolded, setRailFolded] = useState(() => { try { return localStorage.getItem("hunt-rail-folded") === "1"; } catch { return false; } });
+  // 오른쪽 아이콘 줄은 기본 접힘(2026-12-21 라이브 점검 1번: 캐릭터가 오른쪽으로 가면 줄 밑에서 싸웠다) — 펴 두면 그대로 기억한다. 접혀도 알릴 것이 있으면 접기 단추에 빨간 점
+  const [railFolded, setRailFolded] = useState(() => { try { return localStorage.getItem("hunt-rail-folded") !== "0"; } catch { return true; } });
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
@@ -2857,7 +2861,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setBattlePhase("combat");
         }
         if (left <= 0 && !specialLost) {
-          { const ups = upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current); flash(partyDownRef.current ? "원정대가 쓰러졌다 · 동료를 키워 다시 도전!" : ups === 0 ? "보스 실패 · 조금 모자랐습니다. 다시 도전하세요" : ups ? `보스 실패 · 무기 강화 ${ups}번이면 잡을 수 있습니다` : "보스 실패 · 스킬을 강화해 다시 도전하세요", 2600); }
+          // 대장전 피해 기록은 아래 spawn 이 비우므로 여기서 한 번 센다
+          const failUps = upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current);
+          { const ups = failUps; const head = partyDownRef.current ? "쓰러졌습니다" : "보스 실패"; flash(ups === 0 ? `${head} · 조금 모자랐습니다. 다시 도전하세요` : ups ? `${head} · 무기 강화 ${ups}번이면 잡을 수 있습니다` : `${head} · 스킬을 강화해 다시 도전하세요`, 2600); }   // 동료는 꺼져 있다(contentCut) — 예전 "동료를 키워" 대신 할 일 하나
           if (partyDownRef.current) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); }
           partyDownRef.current = false;
           // 벽 미터 (RETENTION D): 제한시간 동안 깎은 비율 — 추천 배너가 정량 게이지로 보여준다
@@ -2870,7 +2876,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           // 벽은 실패가 아니라 이정표다: 최초 도달 시 보석 보상 + 돌파 3택 배너,
           // 그리고 wallAreas 기록이 환생 조건(3지역)을 채운다.
           bossFailStreakRef.current += 1;
-          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now(), ups: upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current), weaponAt: saveRef.current.equipmentTraining.weaponMastery };
+          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now(), ups: failUps, weaponAt: saveRef.current.equipmentTraining.weaponMastery };
           sfxBossFail();
           sessionBossFailsRef.current += 1;
           void scheduleLocalNotification(NOTIFY_ID.bossRetry, "보스 재도전 준비 완료", `Stage ${saveRef.current.stage} 보스가 기다립니다. 동료를 레벨업하고 다시 도전하세요.`, new Date(Date.now() + 30 * 60000));
@@ -4846,6 +4852,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const g = open[0];
     return g ? { art: g.art, small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
   })();
+  // 다음 목표 배너는 내용이 바뀔 때 한 번 8초 보이고 빨간 점으로 접힌다(2026-12-21 라이브 점검 1번: 코치 배너가 늘 떠 전투를 가렸다). 점을 누르면 다시 펼친다
+  const goalKey = nextLine?.text ?? "";
+  const [goalPeek, setGoalPeek] = useState({ key: "", until: 0 });
+  useEffect(() => { if (goalKey && goalKey !== goalPeek.key) setGoalPeek({ key: goalKey, until: Date.now() + GOAL_PEEK_MS }); }, [goalKey, goalPeek.key]);
+  const goalFresh = !topView || (goalKey === goalPeek.key && nowTick < goalPeek.until);   // 접기는 위에서 보기(공개판 화면)만 — 옆 보기는 개발 서버 검사용
   const runAdvice = (a: AdviceAction) => {
     setAdviceOpen(false);
     if (a.kind === "content") openContent(a.content);
@@ -5610,7 +5621,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             }}
           >
             {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); const ups = f.ups == null ? null : Math.max(0, f.ups - (save.equipmentTraining.weaponMastery - (f.weaponAt ?? 0))); return <>다시 도전 ›<small className="auto-boss-note">{ups != null ? (ups > 0 ? `무기 강화 ${ups}번 더 · ` : "이제 잡을 수 있습니다 · ") : need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
-            {perkForStage(character.bossLadder, save.stage) && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
+            {/* 동료가 꺼진 동안(contentCut) 동료 피해 보상 줄은 뺀다 — 다시 도전 단추가 세 줄로 커져 화면을 덮었다(2026-12-21) */}
+            {perkForStage(character.bossLadder, save.stage) && (ALLIES_ON || perkForStage(character.bossLadder, save.stage) !== "ally") && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
           </button>
         )}
         {/* L 보상형 광고: 보스 실패 후 +10초 — 미연동이면 자리 없음 */}
@@ -5802,7 +5814,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {/* 다음 목표 한 줄 — 상단 토스트와 한 번에 하나만 표시 */}
         <div className="battle-alert-stack" onPointerDown={(event) => event.stopPropagation()}>
-          {!toast && nextLine && !specialFight && (
+          {!toast && nextLine && !specialFight && !goalFresh && (
+            // 접힌 다음 목표 — 빨간 점 하나. 누르면 다시 8초 펼친다
+            <button type="button" className="goal-dot" aria-label={`다음 목표 · ${nextLine.text}`} title={nextLine.text} onClick={() => setGoalPeek({ key: goalKey, until: Date.now() + GOAL_PEEK_MS })}>
+              {nextLine.art ? <img src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" /> : <b aria-hidden="true">!</b>}
+            </button>
+          )}
+          {!toast && nextLine && !specialFight && goalFresh && (
             <button type="button" className={`${nextLine.cls}${nextLine.art ? " has-art" : ""}`} onClick={nextLine.run}>
               {/* 2026-12-18 "추천하는거에 아이템 리소스를 보여서" — 부를 동료 초상 · 배울 스킬 그림 */}
               {nextLine.art && <img className="goal-art" src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" />}
