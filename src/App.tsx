@@ -114,7 +114,7 @@ import { makeSupportAlly } from "./game/supportAlly";
 import { sfxAreaUnlock, sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
 import { AreaUnlockBanner } from "./AreaUnlockBanner";
 import { IdleQaPanel } from "./dev/IdleQaPanel";
-import { bindAndroidBackButton, exitAppNative, isNativePlatform, requestReviewOnce } from "./game/native";
+import { bindAndroidBackButton, exitAppNative, isNativePlatform, nativePlatformName, requestReviewOnce } from "./game/native";
 import { detectPaymentEnvironment, setPaymentEnvironment } from "./payments/environment";
 import { reconcileStore } from "./payments/reconcile";
 import { prepareSave } from "./save/runner";
@@ -485,7 +485,7 @@ function App() {
   const tapBuildLabel = () => {
     // 한 번 탭하면 빌드 정보를 보여 준다 — 예전엔 아무 반응이 없어 고장 난 메뉴로 보였다 (2026-10-02)
     const env = paymentEnvironment();
-    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : "웹"}`);
+    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : env === "ios" ? "iOS" : "웹"}`);
     window.setTimeout(() => setSettingsToast(""), 2200);
     if (!QA_BUILD) return;
     const now = Date.now();
@@ -817,9 +817,9 @@ function App() {
         if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) whenScreenFree(() => { if (!cancelled) setAttendanceOpen(true); }, 2500);
       });
 
-      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
+      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · iOS · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
       // 재설치 영구 상품 복원 · 환불 회수 (payments/reconcile). 부팅을 기다리게 하지 않는다
-      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform());
+      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform(), nativePlatformName());
       setPaymentEnvironment(payEnv);
       void primeRewardedAds(payEnv);
       const applyReconcile = async (r: { granted: number; revoked: number; cores: number }) => {

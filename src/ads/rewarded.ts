@@ -40,7 +40,7 @@ type TossAdEvent = { type: string };
 type TossAdCall = ((a: { options?: { adGroupId: string }; onEvent: (e: TossAdEvent) => void; onError: (e: unknown) => void }) => () => void) & { isSupported: () => boolean };
 type TossAdMob = { loadAppsInTossAdMob: TossAdCall; showAppsInTossAdMob: TossAdCall };
 let tossAds: { admob: TossAdMob } | null = null;
-export async function primeRewardedAds(env: "toss" | "android" | "web"): Promise<void> {
+export async function primeRewardedAds(env: "toss" | "android" | "ios" | "web"): Promise<void> {
   if (env !== "toss" || !TOSS_AD_GROUP_ID) return;
   try {
     const mod = (await import("@apps-in-toss/web-framework")) as unknown as { GoogleAdMob?: TossAdMob };
