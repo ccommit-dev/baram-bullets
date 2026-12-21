@@ -64,7 +64,8 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
         <button type="button" className="relic-tab-dex" onClick={() => setDex(true)}>
           <b>도감 ›</b>
         </button>
-        <small>조각 {NEED}개 = ★ 한 단계 강화{ready > 0 ? <b className="relic-spare-total"> · 강화 가능 {ready}개</b> : null}{collecting > 0 ? ` · 모으는 중 ${collecting}종` : ""} · 대장 조각 {Math.round(chance * 100)}%</small>
+        {/* 가운뎃점은 하나까지 — 할 일(강화 가능 · 모으는 중)이 있으면 그것만, 없으면 규칙과 대장 조각 확률 */}
+        <small>{ready > 0 || collecting > 0 ? <>{ready > 0 && <b className="relic-spare-total">강화 가능 {ready}개</b>}{ready > 0 && collecting > 0 && " · "}{collecting > 0 && `모으는 중 ${collecting}종`}</> : <>조각 {NEED}개 = ★ 한 단계 강화 · 대장 조각 {Math.round(chance * 100)}%</>}</small>
         {ready > 1 && (
           <button type="button" className="relic-upgrade-all" onClick={onUpgradeAll}>
             모두 강화
