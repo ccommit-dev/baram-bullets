@@ -12,7 +12,7 @@ import { CHARACTER_ACQUIRE, CHARACTER_SKINS, heroPortrait, preloadHeroLook, ride
 import { cardSheetFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
-import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelOf } from "./titans/characterLevel";
+import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
 import { characterKit } from "./titans/characterKit";
 import type { SafeInsets } from "./game/toss";
 import {
@@ -1012,6 +1012,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const attackHoldRef = useRef(false);
   /** 캐릭터 경험치 — 처치마다 저장하지 않고 모았다가 10 이 차거나 대장을 잡으면 한 번에(titans/characterLevel) */
   const charExpPendingRef = useRef<Record<string, number>>({});
+  const charExpSavedAtRef = useRef(0);
   const burnAcc = useRef(0);
   /** L 보스 실패 후 광고 +10초 — 다음 보스 도전 1회에만 적용 */
   const bossRetryBonusRef = useRef(0);
@@ -2377,9 +2378,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {
         const cid = characterRef.current.activeCharacter || "default", pend = charExpPendingRef.current;
         pend[cid] = (pend[cid] ?? 0) + (wasBoss ? CHAR_EXP_BOSS : CHAR_EXP_KILL);
-        if (wasBoss || Object.values(pend).reduce((t, v) => t + v, 0) >= 10) {
+        // 저장은 대장 · 레벨 오름 · 10초에 한 번만. 10 처치마다 저장하면 저장 줄이 밀려 장비 장착 같은 다른 저장이 5~13초 늦었다(2026-12-21 verify-gear-sets)
+        const before = charLevelOf(characterRef.current, cid).level;
+        const levelUp = charLevelInfo((characterRef.current.characterExp?.[cid] ?? 0) + (pend[cid] ?? 0)).level > before;
+        const nowMs = performance.now();
+        if (wasBoss || levelUp || (Object.values(pend).reduce((t, v) => t + v, 0) >= 10 && nowMs - charExpSavedAtRef.current >= 10_000)) {
           charExpPendingRef.current = {};
-          const before = charLevelOf(characterRef.current, cid).level;
+          charExpSavedAtRef.current = nowMs;
           void updateCharacterProgress(userHash, (cur) => {
             const ce = { ...cur.characterExp };
             for (const [k, v] of Object.entries(pend)) ce[k] = (ce[k] ?? 0) + v;
