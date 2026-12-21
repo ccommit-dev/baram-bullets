@@ -29,3 +29,10 @@
 /* 장비창 가방 칸 — "지팡이 +12" 처럼 이름 + 레벨이 한 줄에 안 들어가 이름이 잘렸다(2026-12-18 QA 평가). 레벨은 이름 아래 줄로 */
 .titans-layer .equip-window .equip-bag .equip-item span { white-space: normal !important; font-size: 11px !important; line-height: 1.1 !important; letter-spacing: -.3px; }
 .titans-layer .equip-window .equip-bag .equip-item span em { display: block; font-size: 10px !important; line-height: 1.05; }
+/* 스킬 탭 (2026-12-21, 사용자: "스킬 ui 깨지는거 수정") — 시전 칸 이름이 두 줄로 늘며 칸 높이가 들쭉날쭉하고 흰 글자 테두리가 아이콘 아래 테를 덮었다.
+   한 줄 · 말줄임 · 진갈색 글자로. 주 단추의 비용(58G)은 회갈색이라 초록 단추 위에서 읽히지 않았다 — 단추 글자색을 따른다 */
+.titans-layer .hero-skill-combo .combo-step b.combo-name.combo-name { display: block; max-width: 100%; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; font-size: 12px; line-height: 1.2; color: #3b2415; text-shadow: none; -webkit-text-stroke: 0; }
+.titans-layer .hero-skill-combo .combo-step:is(.locked, :not(.on)) b.combo-name.combo-name { color: #6b5a45; }
+.titans-shop > .skill-learn-card:not(.is-open) > .skill-card-actions > button.is-main > small { color: inherit !important; opacity: .9; margin-left: 2px; }
+/* 펼친 판은 한 줄 전체라 그 앞줄에 빈 칸이 두셋 생겼다 — 뒤 판이 빈 칸을 채운다 */
+.titans-shop:has(> .skill-learn-card) { grid-auto-flow: row dense !important; }
