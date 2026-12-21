@@ -49,6 +49,7 @@ import { skinPackDir } from "../../skin/skinPack";
 import { fxImage, loadChars3Index, loadHunterIndex, loadTopdownIndex, loadWorldIndex, tdImage, type C3Entry, type HunterIndex, type TdEntry, type TdIndex, type WeaponArt, type WorldFx, type WorldIndex } from "./sprites";
 import "./topdown.css";
 import { huntBlocked } from "../huntPause";
+import { MOUNT_DEFS, isMountId } from "../mounts";
 
 export type TopdownHandle = {
   canAutoAttack(): boolean;
@@ -1586,6 +1587,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       S.mount = P.activeMount ?? "";
+      S.heroMove = isMountId(S.mount) ? 1 + MOUNT_DEFS[S.mount].move : 1;   // 탈것 등급 이동 속도(activeMount 는 가진 탈것만 온다)
       step(S, dt);
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }

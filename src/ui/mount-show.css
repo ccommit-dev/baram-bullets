@@ -79,3 +79,5 @@
 
 /* 방치 보상 줄 (2026-11-09, B3) — 전설 이상 탈것 두 번째 효과 */
 .titans-shop .mount-product p.mount-idle { margin-top: 0 !important; color: #0f766e !important; font-weight: 800; }
+/* 이동 속도(2026-12-21) — 등급마다 하나. 골드 줄 바로 아래 같은 굵기 */
+.titans-shop .mount-product p.mount-move { margin-top: 0 !important; color: #1d4ed8 !important; font-weight: 800; }

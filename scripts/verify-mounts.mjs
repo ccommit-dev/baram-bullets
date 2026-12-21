@@ -27,6 +27,8 @@ const openShop = async () => { await clickText(".titans-bottom-nav button", "상
 await openShop();
 ok("상점 꾸미기 → 탈것에 15종", (await page.$$(".mount-product")).length === 15);   // 2026-12-09 도트 15종(mount-pixel.mjs)
 const card = (id) => `.mount-product[data-mount="${id}"]`;
+const moveText = await page.evaluate(() => ["boar", "deer", "wolf", "unicorn"].map((id) => document.querySelector(`.mount-product[data-mount="${id}"] .mount-move`)?.textContent ?? ""));
+ok("카드마다 등급 이동 속도(멧돼지 10 · 푸른 늑대 20 · 백호 30 · 유니콘 40%)", moveText.join("|") === "이동 속도 +10%|이동 속도 +20%|이동 속도 +30%|이동 속도 +40%", moveText.join("|"));
 ok("비싼 탈것은 보석이 모자라면 못 산다(보석 70)", await page.$eval(`${card("wolf")} .mount-buy`, (b) => b.disabled));
 if (OUT) await page.screenshot({ path: `${OUT}/mount-shop.png` });
 const gems0 = (await prog()).redGems;
@@ -65,5 +67,10 @@ const url = "data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text
 const M = await import(url);
 ok("미보유 효과 0 · 최대 레벨에서 멈춤 · 비룡 Lv.10 = 골드 +14.2% · 방치 +13.4% · 강화비 등급별(멧돼지 30 · 비룡 70, 2026-11-09)", M.mountGoldBonus("boar", 0) === 0 && M.mountUpgradeCost(10) === null && M.mountUpgradeCost(0) === null && Math.abs(M.mountGoldBonus("drake", 99) - 0.142) < 1e-9 && Math.abs(M.mountIdleBonus("drake", 10) - 0.134) < 1e-9 && M.mountIdleBonus("boar", 5) === 0 && M.mountUpgradeCost(3) === 90 && M.mountUpgradeCost(3, "drake") === 210);
 ok("장착 안 했으면 효과 0", M.activeMountGold({ boar: 5 }, "") === 0 && M.activeMountGold({ boar: 5 }, "boar") > 0 && M.activeMountGold({}, "boar") === 0);
+// 이동 속도는 등급마다 하나(2026-12-21, 사용자: "탈것중별로 이동속도 빠르게 등급별 추가") — 같은 등급(강화비)은 같은 값, 등급이 오를수록 빠르다
+const moveByTier = new Map(); let sameInTier = true;
+for (const id of M.MOUNT_IDS) { const d = M.MOUNT_DEFS[id]; if (moveByTier.has(d.upCost) && moveByTier.get(d.upCost) !== d.move) sameInTier = false; moveByTier.set(d.upCost, d.move); }
+const tiers = [...moveByTier.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+ok("이동 속도: 영웅 +10% · 전설 +20% · 신화 +30% · 초월 +40%, 같은 등급은 같은 값", sameInTier && tiers.join(",") === "0.1,0.2,0.3,0.4", tiers.join(","));
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

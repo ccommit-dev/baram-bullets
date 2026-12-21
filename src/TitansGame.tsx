@@ -6246,7 +6246,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
                         <span><b><em className={`tier-chip tier-${cosmeticTier(MOUNT_DEFS[mid].gemPrice)}`}>{TIER_LABEL[cosmeticTier(MOUNT_DEFS[mid].gemPrice)]}</em> {MOUNT_DEFS[mid].name} Lv.{lv}</b>
-                          <small className="mount-info">사냥 골드 +{(mountGoldBonus(mid, lv) * 100).toFixed(1)}%{MOUNT_DEFS[mid].idleBase > 0 ? ` · 방치 +${(mountIdleBonus(mid, lv) * 100).toFixed(1)}%` : ""}{cost !== null ? ` → 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : " (최대)"}</small></span>
+                          <small className="mount-info">사냥 골드 +{(mountGoldBonus(mid, lv) * 100).toFixed(1)}%{MOUNT_DEFS[mid].idleBase > 0 ? ` · 방치 +${(mountIdleBonus(mid, lv) * 100).toFixed(1)}%` : ""}{cost !== null ? ` → 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : " (최대)"}</small>
+                          <small className="mount-move">이동 속도 +{Math.round(MOUNT_DEFS[mid].move * 100)}%</small></span>
                         <button type="button" className="equip-smithy-link mount-smithy-link" onClick={() => openSmithy("enhance")}>강화는 대장간 ›</button>
                         <button type="button" className="mount-unequip" onClick={() => void equipMount(mid)}>내리기</button>
                       </div>
@@ -7146,7 +7147,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
               </section>
             )}
-            {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드가 늘어납니다. 한 마리만 탈 수 있고 강화석으로 강화합니다.</p>}
+            {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드와 이동 속도가 오릅니다. 등급이 높을수록 빠릅니다.</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];
               const lv = mountLevel(character.mounts, mid);
@@ -7160,6 +7161,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <span className="mount-traits">{MOUNT_TRAITS[mid].map((t) => <em key={t}>{t}</em>)}</span>
                     <p className="mount-skill"><b>{MOUNT_SKILLS[mid].name}</b> {MOUNT_SKILLS[mid].desc} (쿨 {MOUNT_SKILLS[mid].cooldownSec}초)</p>
                     <p>사냥 골드 +{(mountGoldBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{cost !== null ? ` · 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : lv >= MOUNT_MAX_LEVEL ? " · 최대" : ""}</p>
+                    <p className="mount-move">이동 속도 +{Math.round(def.move * 100)}%</p>
                     {MOUNT_DEFS[mid].idleBase > 0 && <p className="mount-idle">방치 보상 +{(mountIdleBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{lv > 0 && lv < MOUNT_MAX_LEVEL ? ` · 다음 +${(mountIdleBonus(mid, lv + 1) * 100).toFixed(1)}%` : ""}</p>}
                   </div>
                   <span className="mount-actions">

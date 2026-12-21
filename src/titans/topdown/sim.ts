@@ -218,6 +218,8 @@ export type Sim = {
   itemMode?: "boss" | "field";
   /** 각성 게이지(0~1) · 각성이 끝나는 시각(S.t, 0 = 아님) · 시작 시각 · 형태 · 마무리를 냈나 · 탄 탈것(그리는 쪽이 넣는다 — 백호를 타면 백호 빙의) */
   awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
+  /** 탈것 등급 이동 속도 배율(1 = 걸어서, 1.4 = 초월 탈것) — 그리는 쪽이 넣는다(MOUNT_DEFS.move, 2026-12-21) */
+  heroMove: number;
   rnd: () => number;
 };
 
@@ -237,7 +239,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroMove: 1, rnd,
   };
   snapCam(S);
   return S;
@@ -1272,7 +1274,8 @@ export function step(S: Sim, dtReal: number) {
   if (S.walk) { if (t < (S.farT ?? -9)) S.walk.far = true; flowFrom(S.walk, H.x, H.y, t); }
   let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
-  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
+  const mv = S.heroMove || 1;   // 탈것 등급 이동 속도 — 손 이동 · 자동 걸음 · 돌아다니기에 곱한다(달려들기 400 은 그대로)
+  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * mv * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
     const m = target(S), BA = S.bossAtk;
     // 자동 — 돌진 띠만 AUTO_EVADE_DELAY 뒤 옆으로 걸어 비킨다. 내려찍기 · 불덩이는 손으로(걷기 · 구르기) 피해야 한다
@@ -1285,7 +1288,7 @@ export function step(S: Sim, dtReal: number) {
       let ex: number, ey: number;
       if (BA.kind === "charge") { const lx = BA.x - BA.fx, ly = BA.y - BA.fy, ll = Math.hypot(lx, ly) || 1, sd = (H.x - BA.fx) * (-ly / ll) + (H.y - BA.fy) * (lx / ll) >= 0 ? 1 : -1; ex = (-ly / ll) * sd; ey = (lx / ll) * sd; }
       else { ex = H.x - BA.x; ey = H.y - BA.y; const el = Math.hypot(ex, ey); if (el < 2) { ex = 1; ey = 0; } else { ex /= el; ey /= el; } }
-      vx = ex * HERO_AUTO_SP; vy = ey * HERO_AUTO_SP;
+      vx = ex * HERO_AUTO_SP * mv; vy = ey * HERO_AUTO_SP * mv;
     }
     else if (m) {
       // 곧게 안 보이면(강 · 바위 너머) 길을 따라 다음 자리로 — 멈출 거리는 곧게 보일 때만
@@ -1301,7 +1304,7 @@ export function step(S: Sim, dtReal: number) {
       const dx = gx - H.x, dy = gy - H.y, d = Math.hypot(dx, dy);
       const stop = flank ? 4 : wp ? 0 : melee ? (m.boss ? bossBody(m) + BOSS_STOP_GAP : normalStop) : m.boss ? bossBody(m) + 74 : 118;
       if (d > stop && d > 0.5) {
-        const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
+        const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP * mv) * (rushing(S) ? RUSH_MOVE : 1);
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
         vx = (dx / d) * cappedSpeed; vy = (dy / d) * cappedSpeed;
       }
@@ -1311,7 +1314,7 @@ export function step(S: Sim, dtReal: number) {
       let dx = S.roam.x - H.x, dy = S.roam.y - H.y, d = Math.hypot(dx, dy);
       if (d < 12 || S.stuck > 1) { S.roam = roamPoint(S); S.stuck = 0; dx = S.roam.x - H.x; dy = S.roam.y - H.y; d = Math.hypot(dx, dy) || 1; }
       if (S.walk && !clear(S.walk, H.x, H.y, S.roam.x, S.roam.y)) { const wp = towardGoal(S.walk, H.x, H.y, S.roam.x, S.roam.y); if (wp) { onPath = true; dx = wp.x - H.x; dy = wp.y - H.y; d = Math.hypot(dx, dy) || 1; } }
-      vx = (dx / d) * ROAM_SP; vy = (dy / d) * ROAM_SP;
+      vx = (dx / d) * ROAM_SP * mv; vy = (dy / d) * ROAM_SP * mv;
     }
   }
   const hx0 = H.x, hy0 = H.y;
@@ -1336,7 +1339,7 @@ export function step(S: Sim, dtReal: number) {
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
   if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9 * Math.min(1.8, Math.max(1, spd / HERO_AUTO_SP) ** 0.6); }
   // 돌진(근접 무기가 대상에게 달려드는 400) — 박차는 먼지 · 잔상 · 멈출 때 미끄럼 먼지(그림만, 2026-12-14)
-  const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP + 40;
+  const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP * mv + 40;
   if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "step-dust", x: H.x, y: H.y - 12, w: 56, dur: 0.34, kind: "px", under: true }); }
   if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
   H.dashing = dashing;
