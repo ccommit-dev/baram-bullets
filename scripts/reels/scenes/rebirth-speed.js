@@ -1,5 +1,5 @@
 /* 릴스 · 환생 질주 — 1막: abyss 지역 대표 대장 abyss-titan('마지막 대장' — 팩 이름표 · 지역 이름은 12-10 콘셉트 이름이라 쓰지 않는다)에게 제한 시간 안에 못 이긴다. 대장 2연패 = 그 지역의 벽(progression/rebirth WALL_BOSS_LOSSES). 첫 환생 조건은 벽 2곳이라(REBIRTH_WALL_AREAS) 벽 1/2 에서 시작해 2/2 를 채운다.
- * 2막: 환생하면 1층부터 탭으로 달려 제한 시간 안에 예전 최고 30층을 넘긴다. 넘는 순간 '신기록!' · 최고 31층 돌파(TitansGame 신기록 · titans/huntMoments HuntStamp). 결정 +16 · 출발 골드 5,991 = rebirthCrystals(30) · rebirthStartGold(30).
+ * 2막: 환생하면 1층부터 탭으로 달려 제한 시간 안에 예전 최고 30층을 넘긴다. 넘는 순간 '신기록!' · 최고 31층 돌파(TitansGame 신기록 · titans/huntMoments HuntStamp). 결정 +26 · 출발 골드 6,181 = rebirthCrystals(30) + KEY_CRYSTALS · rebirthStartGold(30). 게임은 손 환생이 언제든 되고 열쇠 결정(KEY_CRYSTALS 10)만 벽을 채운 환생에 붙는다(2026-12-18) — 릴스는 벽을 채운 뒤에만 단추를 연다(docs/REELS.md 압축 표).
  * 가만히 있으면 환생 단추 앞에서 지고, 2막은 탭이 없으면 30층에 닿지 못한다. 2막 배경 · 몬스터는 층마다 실제 지역(HUNTING_AREAS stageFrom · normalKinds, 오우거는 art.json 에 없어 뺐다) */
 window.RF_SCENE = (() => {
   const BTN = { x: 70, y: 472, w: 220, h: 64 };
@@ -148,7 +148,7 @@ window.RF_SCENE = (() => {
       }
       if (K.mode === 'ready') {
         K.wait = Math.max(0, K.wait - dt);
-        if (K.wait <= 0) { G.lose('벽에 막혀 멈췄어요', ['환생 단추가 열렸는데…', `환생하면 ${GAIN}`]); return; }
+        if (K.wait <= 0) { G.lose('벽에 막혀 멈췄어요', ['벽까지 채웠는데…', `환생하면 ${GAIN}`]); return; }
         if (G.idle > 0.7) G.hint(180, BTN.y + 32); else G.hint(null);
         return;
       }
@@ -187,7 +187,7 @@ window.RF_SCENE = (() => {
         KIT.bossBar(G, '마지막 대장', K.hp, 128);
         if (K.mode === 'wall') KIT.clock(G, K.left, WALL_SEC, 158, '제한 시간 ');
         const done = K.mode === 'ready';
-        G.text(done ? '조건 완료 — 환생할 수 있어요' : '마지막 대장 2연패 → 2/2', 180, 196, { size: 14, color: done ? '#f0abfc' : '#fff3d0', stroke: '#0e1730', sw: 4 });
+        G.text(done ? '벽 2곳 완료 — 열쇠 결정 +10' : '마지막 대장 2연패 → 2/2', 180, 196, { size: 14, color: done ? '#f0abfc' : '#fff3d0', stroke: '#0e1730', sw: 4 });
         G.text(`벽 ${done ? 2 : 1}/2 · 대장 ${K.losses}패`, 180, 216, { size: 14, color: '#fca5a5', stroke: '#0e1730', sw: 4 });
         KIT.unit(G, K.boss, G.t);
       } else if (K.mode === 'run' || K.mode === 'done') {
@@ -211,7 +211,7 @@ window.RF_SCENE = (() => {
         const ready = K.mode === 'ready', p = ready ? 1 + Math.sin(G.t * 6) * 0.05 : 1;
         ctx.save(); ctx.translate(180, BTN.y + 32); ctx.scale(p, p);
         G.rr(-110, -32, 220, 64, 18, ready ? '#a855f7' : 'rgba(255,255,255,.08)', '#1b294c', 4);
-        G.text(ready ? '환생하기 ✦' : '대장 2연패면 열려요', 0, ready ? -9 : 0, { size: ready ? 22 : 16, color: ready ? '#fff' : '#d6d3d1' });
+        G.text(ready ? '환생하기 ✦' : '벽을 채우면 결정 +10 더', 0, ready ? -9 : 0, { size: ready ? 22 : 16, color: ready ? '#fff' : '#d6d3d1' });
         if (ready) G.text(GAIN, 0, 16, { size: 14, color: '#f5e1ff' });
         ctx.restore();
         if (ready) KIT.clock(G, K.wait, WAIT, 546, '벽 앞에서 ');
