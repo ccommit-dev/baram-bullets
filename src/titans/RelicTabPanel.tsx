@@ -64,7 +64,13 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
         <button type="button" className="relic-tab-dex" onClick={() => setDex(true)}>
           <b>도감 ›</b>
         </button>
-        <small>조각 {NEED}개 = ★ 한 단계 강화{ready > 0 ? <b className="relic-spare-total"> · 강화 가능 {ready}개</b> : null}{collecting > 0 ? ` · 모으는 중 ${collecting}종` : ""} · 대장 다시 잡기 {Math.round(chance * 100)}% · 환생해도 유지</small>
+        {/* 2026-12-21 플레이 점검 — 가운뎃점 다섯 개로 이은 한 줄이 "대장 다시 / 잡기" 처럼 낱말 중간에서 꺾여 무슨 말인지 몰랐다. 사실 하나에 줄 하나 */}
+        <small className="relic-head-lines">
+          {ready > 0 || collecting > 0 ? <span className="relic-head-state">{ready > 0 ? <b className="relic-spare-total">강화 가능 {ready}개</b> : null}{ready > 0 && collecting > 0 ? " / " : ""}{collecting > 0 ? `모으는 중 ${collecting}종` : ""}</span> : null}
+          <span>조각 {NEED}개를 모으면 ★ 한 단계 강화합니다</span>
+          <span>대장을 다시 잡으면 {Math.round(chance * 100)}% 확률로 조각이 나옵니다</span>
+          <span>유물은 환생해도 남습니다</span>
+        </small>
         {ready > 1 && (
           <button type="button" className="relic-upgrade-all" onClick={onUpgradeAll}>
             모두 강화

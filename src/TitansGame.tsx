@@ -4762,11 +4762,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       });
     }
     if (nextSkill) {
-      const ok = skillPoints >= nextSkill.learnSpCost && save.skillInventory.skillCores >= nextSkill.learnCoreCost;
+      const spOk = skillPoints >= nextSkill.learnSpCost, cores = save.skillInventory.skillCores, ok = spOk && cores >= nextSkill.learnCoreCost;
+      // 모자란 쪽을 보인다(2026-12-21 플레이 점검) — SP 만 적어 "SP 4/4" 인데도 못 배우는 까닭(스킬 코어)이 안 보였다. 괄호로 묶고 숫자 앞은 NBSP — 좁은 폰에서 "·" 가 줄 끝에 매달렸다
       goals.push({
         id: "skill",
         label: "다음 스킬",
-        value: ok ? `${nextSkill.name} 학습 가능` : `${nextSkill.name} · SP ${skillPoints}/${nextSkill.learnSpCost}`,
+        value: ok ? `${nextSkill.name} 학습 가능` : !spOk ? `${nextSkill.name} (SP\u00a0${skillPoints}/${nextSkill.learnSpCost})` : `${nextSkill.name} (코어\u00a0${cores}/${nextSkill.learnCoreCost})`,
         ratio: ok ? 1 : Math.min(skillPoints / nextSkill.learnSpCost, save.skillInventory.skillCores / Math.max(1, nextSkill.learnCoreCost)),
         done: ok,
         onClick: () => setTab("skills"),
@@ -6035,7 +6036,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
-          <section className="inbox-sheet" role="dialog" aria-label="우편함" onClick={(event) => event.stopPropagation()}>
+          {/* aria-modal (2026-12-21 플레이 점검) — 뒤를 덮는 창이라 사냥터를 멈추고 골드 "+1" 이 창 위로 새지 않게(huntPause · clarity.css). 구매 추천 · 소환 결과 · 확률 공시도 같다 */}
+          <section className="inbox-sheet" role="dialog" aria-modal="true" aria-label="우편함" onClick={(event) => event.stopPropagation()}>
             <header><b>우편함</b>{inboxItems.filter((it) => it.claim).length > 1 && <button type="button" className="inbox-claim-all" onClick={() => { setInboxOpen(false); inboxItems.filter((it) => it.claim).forEach((it) => it.run()); }}>모두 받기</button>}</header>
             <CloseX onClose={() => setInboxOpen(false)} />
             {inboxItems.length === 0 ? <p className="inbox-empty">새 소식이 없습니다</p> : inboxItems.map((it) => (
@@ -6048,7 +6050,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {adviceOpen && (
         <div className="advice-backdrop" role="presentation" onClick={() => setAdviceOpen(false)}>
-          <div className="advice-sheet" role="dialog" aria-label="구매 추천" onClick={(e) => e.stopPropagation()}>
+          <div className="advice-sheet" role="dialog" aria-modal="true" aria-label="구매 추천" onClick={(e) => e.stopPropagation()}>
             <header><b>구매 추천</b><small>지금 가진 재화로 살 수 있는 것 · 효과 순</small><button type="button" className="hub-sheet-close" onClick={() => setAdviceOpen(false)} aria-label="닫기">×</button></header>
             <WalletBar testGems={qaGemsEnabled()} items={[{ kind: "gem", amount: redGems }, { kind: "gold", amount: save.gold, label: "골드" }, { kind: "silver", amount: character.sharedCoins, label: "은화" }, { kind: "stone", amount: character.enhancementMaterials }, { kind: "seal", amount: character.expeditionSeals }]} />
             <ol className="advice-list">
@@ -7271,7 +7273,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             })}
             {/* 재화 팩 — 수량이 진행도 비례라 후반에도 유의미하다. 그림은 상자 · 물약(2026-11-24, Sketchfab CC BY → 셀 렌더 art-gen/blender/sketchfab_icons.py) */}
             {premiumCategory === "currency" && paidStoreVisible() && cashProducts.length > 0 && <>
-              <p className="list-note cash-head">현금 결제 · 보석 팩은 팩마다 첫 구매 2배</p>
+              <p className="list-note cash-head">현금 결제 / 보석 팩은 팩마다 첫 구매 2배</p>
               {cashProducts.map((product) => renderPaidCard(product))}
               <p className="list-note cash-head">보석으로 사기</p>
             </>}
@@ -7531,7 +7533,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {/* 소환 연출 — 카드가 순서대로 뒤집히고 등급색으로 빛난다. 새 동료/중복 조각을 구분해 보여준다 */}
       {gachaReveal && (
-        <div className={`gacha-reveal gacha-result ${gachaReveal.some((r) => TIER_RANK[r.rarity] >= TIER_RANK.SSR) ? "has-ssr" : gachaReveal.some((r) => r.rarity === "SR") ? "has-sr" : ""}`} role="dialog" aria-label="소환 결과" onClick={() => {
+        <div className={`gacha-reveal gacha-result ${gachaReveal.some((r) => TIER_RANK[r.rarity] >= TIER_RANK.SSR) ? "has-ssr" : gachaReveal.some((r) => r.rarity === "SR") ? "has-sr" : ""}`} role="dialog" aria-modal="true" aria-label="소환 결과" onClick={() => {
           // 차례로 뜨는 중이면 첫 탭은 모두 공개(카드당 0.18초), 다 떴으면 닫기
           if (!gachaRevealAll && Date.now() - gachaRevealAtRef.current < gachaReveal.length * 180 + 300 + (gachaReveal.length >= GACHA_LAST_COUNT ? GACHA_LAST_PAUSE_MS : 0)) {
             if (gachaBestSfxRef.current) { window.clearTimeout(gachaBestSfxRef.current); gachaBestSfxRef.current = 0; sfxRelicReveal(gachaReveal[gachaReveal.length - 1].rarity); }
@@ -7741,7 +7743,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         );
       })()}
       {showGachaRates && (
-        <div className="gacha-reveal gacha-rates" role="dialog" aria-label="소환 확률 공시" onClick={() => setShowGachaRates(false)}>
+        <div className="gacha-reveal gacha-rates" role="dialog" aria-modal="true" aria-label="소환 확률 공시" onClick={() => setShowGachaRates(false)}>
           <div className="gacha-rates-sheet" onClick={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setShowGachaRates(false)} />
             <strong>소환 · 뽑기 확률 공시</strong>

@@ -43,13 +43,14 @@ function Figure({ skin }: { skin: CharacterSkinId }) {
 }
 
 /** 안 가진 캐릭터를 눌렀을 때 알림에 붙는 패시브 · 고유 스킬 (2026-12-09) — 사기 전에 무엇이 붙는지 보인다 */
-const kitLine = (skin: CharacterSkinId) => `패시브 ${characterPerk(skin)} · 고유 스킬 ${characterUnique(skin).name}`;
+const kitLine = (skin: CharacterSkinId) => `패시브 ${characterPerk(skin)} / 고유 스킬 ${characterUnique(skin).name}`;
 /** 안 가진 캐릭터 칩 아래 한 줄 — 얻는 길 */
 // 뽑기 판(GACHA_POOL)에도 든 보석 · 해금 캐릭터가 한 길만 적혀 "상점 상품인데 뽑기에 있다"로 엇갈려 보였다(2026-12-18 QA 평가) — 뽑기 확률을 함께
 function sourceLine(skin: CharacterSkinId, p: CharacterProgress): string {
   const a = CHARACTER_ACQUIRE[skin];
-  const draw = a.kind !== "gacha" && GACHA_POOL.some((g) => g.id === skin) ? ` · 뽑기 ${gachaRate(skin)}%` : "";
-  if (a.kind === "gems") return `상점 · 보석 ${a.cost}${draw}`;
+  // 칸이 좁아 "상점 · 보석 60 · 뽑기 8%" 가 둘째 줄을 "·" 로 시작했다(2026-12-21 플레이 점검) — 길은 " / " 로 가른다
+  const draw = a.kind !== "gacha" && GACHA_POOL.some((g) => g.id === skin) ? ` / 뽑기 ${gachaRate(skin)}%` : "";
+  if (a.kind === "gems") return `보석 ${a.cost}${draw}`;
   if (a.kind === "paid") return "상점 상품";
   if (a.kind === "gacha") return `뽑기 ${gachaRate(skin)}%`;
   if (a.kind === "unlock") { const u = unlockStatus(skin, p); return (u ? (u.met ? "해금! 눌러 받기" : `${u.label} ${u.have}/${u.need}`) : "해금") + draw; }

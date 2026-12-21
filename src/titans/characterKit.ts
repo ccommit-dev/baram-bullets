@@ -89,12 +89,17 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "goldGain" ? `사냥 골드 +${pct(p.value)}%`
     : `동료 피해 +${pct(p.value)}%`;
 }
-/** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투 */
+/** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투.
+ *  항목 사이는 " / " (2026-12-21 플레이 점검: "탭 ×7 · 확정 치명 · 쿨 15초" 처럼 가운뎃점이 셋 넘게 이어져 카드에서 줄이 "·" 로 시작했다) */
 export function uniqueSkillLabel(s: UniqueSkill): string {
   const parts: string[] = [];
-  if (s.mult) parts.push(`탭 ×${s.mult}${s.hits && s.hits > 1 ? ` ${s.hits}연타` : ""}${s.critHit ? " · 확정 치명" : ""}${s.bossMult ? ` · 대장 ×${s.bossMult}` : ""}${s.lowMult ? ` · HP 30%↓ ×${s.lowMult}` : ""}`);
+  if (s.mult) parts.push(`탭 ×${s.mult}${s.hits && s.hits > 1 ? ` ${s.hits}연타` : ""}`);
+  if (s.critHit) parts.push("확정 치명");
+  if (s.bossMult) parts.push(`대장 ×${s.bossMult}`);
+  if (s.lowMult) parts.push(`HP 30%↓ ×${s.lowMult}`);
   if (s.cdCut) parts.push(`스킬 쿨 -${s.cdCut}초`);
   if (s.war) parts.push(`동료 ×${s.war} ${s.warSec}초`);
   if (s.heal) parts.push(`원정대 체력 +${pct(s.heal)}%`);
-  return `${parts.join(" · ")} · 쿨 ${s.cooldownSec}초`;
+  // 항목 안 띄어쓰기는 NBSP — 좁은 카드에서 "확정 / 치명" 처럼 한 항목이 두 줄로 갈렸다. 줄은 " / " 에서만 바뀐다
+  return [...parts, `쿨 ${s.cooldownSec}초`].map((p) => p.replace(/ /g, "\u00a0")).join(" / ");
 }

@@ -54,6 +54,8 @@
 .titans-layer .equip-window :is(.equip-slot, .equip-item)[data-tier]::after { top: -8px !important; left: -6px !important; right: auto !important; border: 2px solid var(--eb-ink); box-shadow: none !important; z-index: 3; }
 /* +n 강화 — tiers.css 의 짙은 네모 바탕을 걷고 오른쪽 위 흰 글자로 */
 .titans-layer .equip-window .equip-slot[data-tier] > em, .titans-layer .equip-window .equip-slot > em { top: 2px !important; bottom: auto !important; right: 4px !important; padding: 0 !important; background: none !important; border-radius: 0 !important; line-height: 1.1 !important; }
+/* 탈것 칸은 "Lv.3" 으로 길어 왼쪽 위 등급 꼬리표("영웅")가 L 을 덮었다(2026-12-21 플레이 점검) — 이름 바로 위 오른쪽으로 내린다 */
+.titans-layer .equip-window .equip-slot[data-equip-slot="mount"] > em { top: auto !important; bottom: 19px !important; right: 3px !important; }
 /* 일반(N) 은 회색이면 탁하다 — 연두 타일(등급 차례: 일반 연두 · 희귀 파랑 · 영웅 보라 · 전설 주황 · 신화 빨강 · 초월 무지개) */
 .titans-layer .equip-window :is(.equip-slot, .equip-bag .equip-item)[data-tier="N"] { --t: #3fae4a; --t2: #a6ec8f; }
 /* tiers.css 의 판(--tf-plate) · 테를 꽉 찬 타일이 덮는다 — 같은 특이도라 뒤에서 한 번 더 */
