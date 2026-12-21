@@ -62,7 +62,7 @@ function cellBox(P, c, nx) {
   const lab = new Int32Array((x1 - x0) * H).fill(-1), boxes = [];
   for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) {
     const k = y * (x1 - x0) + (x - x0); if (lab[k] >= 0 || S[at(x, y) + 3] < 40) continue;
-    const b = { x0: x, y0: y, x1: x, y1: y, n: 0 }, st = [[x, y]]; lab[k] = boxes.length;
+    const b = { id: boxes.length, x0: x, y0: y, x1: x, y1: y, n: 0 }, st = [[x, y]]; lab[k] = boxes.length;
     while (st.length) {
       const [px, py] = st.pop(); b.n++; b.x0 = Math.min(b.x0, px); b.x1 = Math.max(b.x1, px); b.y0 = Math.min(b.y0, py); b.y1 = Math.max(b.y1, py);
       for (const [qx, qy] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]]) {
@@ -77,7 +77,7 @@ function cellBox(P, c, nx) {
   const big = boxes[0], keep = new Set(boxes.filter((b) => b === big || (b.n > 40 && b.x1 >= big.x0 - 14 && b.x0 <= big.x1 + 14 && b.y1 >= big.y0 - 14 && b.y0 <= big.y1 + 14)));
   const box = [...keep].reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }), { ...big });
   const w = box.x1 - box.x0 + 1, h = box.y1 - box.y0 + 1, d = new Uint8Array(w * h * 4);
-  const idx = new Map(boxes.map((b, i) => [i, keep.has(b)]));
+  const idx = new Map(boxes.map((b) => [b.id, keep.has(b)]));   // lab 은 찾은 순서 번호 — 크기로 정렬한 자리로 찾으면 위쪽 작은 덩어리(든 지팡이)가 먼저 찾힌 칸이 통째로 빈다
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const k = (box.y0 + y) * (x1 - x0) + (box.x0 + x - x0);
     if (lab[k] < 0 || !idx.get(lab[k])) continue;
