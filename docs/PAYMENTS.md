@@ -59,8 +59,8 @@ Worker 판정 기준(`server/src/iap.js`): 구글이 `400 · 404 · 410` 이면 
 1. **이 변경을 main 에 머지한다.** Cloudflare 시크릿이 있으면 `.github/workflows/server.yml` 이 Worker 를 바로 배포한다. 시크릿 `GOOGLE_PLAY_SA_JSON` 이 없는 동안 `/iap/verify` 는 503 만 내고, 주소가 든 앱 빌드가 없으니 판매에는 영향이 없다.
 2. **Google Cloud 서비스 계정을 만든다.** [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 고르거나 만든다. API 및 서비스 › 라이브러리에서 **Google Play Android Developer API** 를 사용 설정한다. IAM 및 관리자 › 서비스 계정 › 서비스 계정 만들기로 계정을 만든다(Cloud IAM 역할은 주지 않아도 된다). 그 계정의 키 탭 › 키 추가 › 새 키 만들기 › JSON 으로 키 파일을 받는다. 키 파일은 저장소에 넣지 않는다. 이미 있는 업로드용 계정(`PLAY_SERVICE_ACCOUNT_JSON`)을 써도 동작은 하지만, 인터넷에 열린 Worker 에 두는 키라 보기 권한만 가진 계정을 따로 만드는 편이 낫다.
 3. **Play Console 에서 권한을 준다.** Play Console › 사용자 및 권한 › 새 사용자 초대에 서비스 계정 이메일(`…@….iam.gserviceaccount.com`)을 넣는다. 앱 권한에 초원기사키우기를 추가하고 **재무 데이터, 주문, 취소 설문조사 응답 보기**를 켠다. 이 검증에 필요한 것은 이 권한 하나다. **주문 및 구독 관리**는 나중에 서버에서 승인·환불까지 할 때만 필요하다. 권한이 퍼지기까지 최대 하루가 걸릴 수 있고, 그동안 Worker 는 `503 permission` 으로 답한다.
-4. **Worker 에 시크릿을 넣는다.** `cd server` 뒤 `npx wrangler secret put GOOGLE_PLAY_SA_JSON` 을 실행하고 JSON 파일 내용 전체를 붙여 넣는다. 시크릿은 다음 배포를 기다리지 않고 바로 적용된다.
-5. **Worker 를 확인한다.** 가짜 토큰으로 물었을 때 `{"status":"invalid","reason":"unknown token"}` 이 오면 인증과 권한이 통한 것이다. `503` 과 `"permission"` 또는 `"auth"` 가 오면 3단계 권한이 아직 퍼지지 않았거나 키가 틀린 것이다.
+4. **Worker 에 시크릿을 넣는다.** 받은 JSON 키는 여러 줄이라 대화식 프롬프트에 붙여 넣으면 첫 줄만 들어간다. 파일을 파이프로 넘긴다. `server` 폴더에서 `Get-Content <키 파일 경로>.json -Raw | npx wrangler secret put GOOGLE_PLAY_SA_JSON`. 시크릿은 다음 배포를 기다리지 않고 바로 적용된다.
+5. **Worker 를 확인한다.** 가짜 토큰으로 물었을 때 `{"status":"invalid","reason":"unknown token"}` 이 오면 인증과 권한이 통한 것이다. `503` 과 `"not configured"` 면 시크릿이 없거나 JSON 으로 읽히지 않는 것이다(4단계를 다시). `"permission"` 이나 `"auth"` 면 3단계 권한이 아직 퍼지지 않았거나 키가 틀린 것이다. 하루가 지나도 `"permission"` 이면 앱 권한에 **주문 및 구독 관리**도 켜 본다.
 
    ```powershell
    Invoke-RestMethod -Method Post -Uri "https://<워커 주소>.workers.dev/iap/verify" -ContentType "text/plain" -Body '{"productId":"remove_ads","purchaseToken":"fake-token-for-check"}'
