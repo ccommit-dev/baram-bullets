@@ -3,6 +3,7 @@
  */
 import { CloseX } from "../ui/CloseX";
 import { assetUrl } from "../asset";
+import { CURRENCY_ICON_PATH } from "../ui/CurrencyIcon";
 import { bestiaryThumb } from "./bestiary";
 import { formatGold } from "./model";
 import { HERO_RANKS, heroRankDef, type HeroRankDef } from "./promotion";
@@ -34,7 +35,7 @@ export function PromotionPoster({
         <p className="urgent-rule">체력 <b>{formatGold(hp)}</b> · <b>{timeSec}초</b> 안에 처치</p>
         <div className="urgent-reward promo-reward" aria-label="보상">
           <span><b data-promo="atk">주인공 공격 +{Math.round(next.atkBonus * 100)}%</b></span>
-          <span><img src={assetUrl("ui/rewards/gem.png")} alt="붉은 보석" /><b data-promo="gems">{next.gems}</b></span>
+          <span><img src={assetUrl(CURRENCY_ICON_PATH.gem)} alt="붉은 보석" /><b data-promo="gems">{next.gems}</b></span>
         </div>
         <p className="urgent-deadline">지금 <b className="promo-now" style={{ color: cur.color }}>{cur.title}</b>{cur.atkBonus > 0 ? ` · 공격 +${Math.round(cur.atkBonus * 100)}%` : ""} · 져도 잃는 것은 없어요</p>
         <ul className="urgent-today" aria-label="등급">
