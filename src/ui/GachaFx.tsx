@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { assetUrl } from "../asset";
 
 /**
  * 뽑기 빛·폭죽 (2026-10-16, 사용자: "가챠 이펙트 원복하고 원래 내용에 조금 더 화려하게 — 폭죽이라던지 조명 연산 이펙트").
@@ -20,11 +21,16 @@ const PALETTE: Record<Tier, string[]> = {
 };
 const CORE: Record<Tier, string> = { N: "#94a3b8", R: "#38bdf8", SR: "#a855f7", SSR: "#fbbf24", UR: "#f43f5e", LR: "#2dd4bf" };
 const ROCKETS: Record<Tier, number> = { N: 2, R: 3, SR: 6, SSR: 11, UR: 16, LR: 22 };
+// 초원풍 (2026-12-21 사용자: "뽑기 이펙트도 다시 그려줘 초원 몽고풍에서 멋있게") — 하늘빛 하닥(비단 띠) · 흰 비단 · 금실.
+// 소환: 빛 알갱이 절반이 하닥 띠가 되어 소용돌이친다. 공개: 하늘(텡그리) 햇살이 천천히 돌고 하닥 띠가 바람에 흔들리며 내려온다.
+const KHADAG = ["#8ecdf5", "#bfe3fa", "#ffffff", "#f5d77a", "#6fb8ec"];
+const RIBBONS: Record<Tier, number> = { N: 6, R: 10, SR: 16, SSR: 24, UR: 30, LR: 36 };
 
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; s: number; drag: number; g: number; tw: number; px: number; py: number };
 type Rocket = { x: number; y: number; vx: number; vy: number; ty: number; c: string; at: number; big: boolean; willow: boolean };
 type Light = { x: number; y: number; r: number; life: number; max: number; c: string; a: number };
 type Ring = { x: number; y: number; life: number; max: number; c: string; r: number };
+type Ribbon = { x: number; y: number; vy: number; ph: number; f: number; amp: number; len: number; w: number; c: string };
 
 const hexA = (hex: string, a: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -50,7 +56,8 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
     const END = reduce ? 0.6 : phase === "summon" ? 1.35 : tier === "LR" ? 8 : tier === "UR" ? 7 : top ? 6 : 4.5;
 
     // 소환: 빛 알갱이 — 각도·반지름·각속도
-    const motes = phase === "summon" ? Array.from({ length: tier === "LR" ? 200 : tier === "UR" ? 160 : tier === "SSR" ? 120 : tier === "SR" ? 90 : 64 }, () => ({ a: Math.random() * Math.PI * 2, r0: 0.45 + Math.random() * 0.35, w: 1.6 + Math.random() * 1.8, c: pick(), s: 1.2 + Math.random() * 2.2, d: Math.random() * 0.35 })) : [];
+    const motes = phase === "summon" ? Array.from({ length: tier === "LR" ? 200 : tier === "UR" ? 160 : tier === "SSR" ? 120 : tier === "SR" ? 90 : 64 }, () => ({ a: Math.random() * Math.PI * 2, r0: 0.45 + Math.random() * 0.35, w: 1.6 + Math.random() * 1.8, c: pick(), s: 1.2 + Math.random() * 2.2, d: Math.random() * 0.35, rib: Math.random() < 0.45, k: KHADAG[(Math.random() * KHADAG.length) | 0] })) : [];
+    const ribbons: Ribbon[] = [];
 
     const burst = (x: number, y: number, c: string, big: boolean, willow: boolean) => {
       const n = (big ? 110 : 70) + ((Math.random() * 20) | 0);
@@ -71,6 +78,7 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
       lights.push({ x: cx(), y: cy(), r: Math.max(W, H) * 0.9, life: 0, max: 1.1, c: core, a: 0.55 });
       rings.push({ x: cx(), y: cy(), life: 0, max: 0.7, c: core, r: Math.max(W, H) * 0.7 });
       if (!reduce) {
+        for (let k = 0; k < RIBBONS[tier]; k += 1) ribbons.push({ x: W * (0.05 + Math.random() * 0.9), y: -20 - Math.random() * H * 0.8, vy: 70 + Math.random() * 70, ph: Math.random() * 6.3, f: 2 + Math.random() * 2.5, amp: 8 + Math.random() * 16, len: 30 + Math.random() * 34, w: 4 + Math.random() * 3, c: Math.random() < 0.6 ? KHADAG[(Math.random() * KHADAG.length) | 0] : pick() });
         const n = ROCKETS[tier];
         for (let k = 0; k < n; k += 1) {
           const x = W * (0.12 + ((k * 0.618) % 1) * 0.76);
@@ -101,6 +109,14 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
           const a = m.a + m.w * t * (1 + mk * 2);
           const x = cx() + Math.cos(a) * r, y = cy() + Math.sin(a) * r * 0.82;
           const ta = a - 0.25, tr = r * 1.06;
+          if (m.rib) {
+            // 하닥 띠 — 지나온 길을 따라 휘는 넓은 비단 띠(가운데가 바깥으로 부푼다)
+            const ra = a - 0.7, ma = a - 0.35, mr = r * 1.12;
+            ctx.strokeStyle = hexA(m.k, 0.55 * (1 - mk * 0.4)); ctx.lineWidth = m.s * 1.9; ctx.lineCap = "round"; ctx.beginPath();
+            ctx.moveTo(cx() + Math.cos(ra) * r, cy() + Math.sin(ra) * r * 0.82);
+            ctx.quadraticCurveTo(cx() + Math.cos(ma) * mr, cy() + Math.sin(ma) * mr * 0.82, x, y); ctx.stroke();
+            continue;
+          }
           ctx.strokeStyle = hexA(m.c, 0.35 * (1 - mk * 0.5)); ctx.lineWidth = m.s * 0.8; ctx.beginPath(); ctx.moveTo(cx() + Math.cos(ta) * tr, cy() + Math.sin(ta) * tr * 0.82); ctx.lineTo(x, y); ctx.stroke();
           ctx.fillStyle = hexA(m.c, 0.9); ctx.beginPath(); ctx.arc(x, y, m.s, 0, Math.PI * 2); ctx.fill();
         }
@@ -135,6 +151,23 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
         ctx.strokeStyle = hexA(R.c, 0.7 * (1 - k)); ctx.lineWidth = 6 * (1 - k) + 1;
         ctx.beginPath(); ctx.arc(R.x, R.y, R.r * (0.15 + 0.85 * Math.sqrt(k)), 0, Math.PI * 2); ctx.stroke();
       }
+      // 하늘 햇살 — 공개 첫 2.6초, 가운데에서 천천히 도는 금빛 살
+      if (phase === "reveal" && t < 2.6 && !reduce) {
+        const k = t / 2.6, a0 = t * 0.35, n = 16, R = Math.max(W, H) * 0.75, al = 0.2 * (1 - k) * Math.min(1, t * 4);
+        for (let i = 0; i < n; i += 1) {
+          const a = a0 + (i / n) * Math.PI * 2;
+          ctx.fillStyle = hexA(i % 2 ? "#fde68a" : core, al); ctx.beginPath(); ctx.moveTo(cx(), cy()); ctx.arc(cx(), cy(), R, a - 0.07, a + 0.07); ctx.closePath(); ctx.fill();
+        }
+      }
+      // 하닥 띠 — 바람에 흔들리며 내려온다. 끝나기 1.2초 전부터 옅어진다
+      for (let i = ribbons.length - 1; i >= 0; i -= 1) {
+        const b = ribbons[i]; b.y += b.vy * dt; b.ph += b.f * dt;
+        if (b.y - b.len > H + 20 || t > END) { ribbons.splice(i, 1); continue; }
+        if (b.y < -b.len) continue;
+        ctx.strokeStyle = hexA(b.c, 0.8 * Math.min(1, (END - t) / 1.2)); ctx.lineWidth = b.w; ctx.lineCap = "round"; ctx.beginPath();
+        for (let q = 0; q <= 6; q += 1) { const yy = b.y - (q / 6) * b.len, xx = b.x + Math.sin(b.ph + q * 0.9) * b.amp * (0.4 + q / 10); if (q === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
+        ctx.stroke();
+      }
       // 불꽃 알갱이 — 공기 저항 · 중력 · 꼬리 · 반짝임
       for (let i = sparks.length - 1; i >= 0; i -= 1) {
         const s = sparks[i]; s.life += dt; const k = s.life / s.max;
@@ -148,7 +181,7 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
         ctx.fillStyle = hexA(s.c, 0.22 * a); ctx.beginPath(); ctx.arc(s.x, s.y, s.s * 3.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = hexA("#ffffff", 0.85 * a); ctx.beginPath(); ctx.arc(s.x, s.y, s.s * 0.7, 0, Math.PI * 2); ctx.fill();
       }
-      if (t < END || sparks.length || lights.length) raf = requestAnimationFrame(frame);
+      if (t < END || sparks.length || lights.length || ribbons.length) raf = requestAnimationFrame(frame);
       else { ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, W, H); }
     };
     raf = requestAnimationFrame(frame);
@@ -157,4 +190,10 @@ export function GachaFx({ tier, phase }: { tier: Tier; phase: "summon" | "reveal
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", fit); ctx.globalCompositeOperation = "source-over"; ctx.clearRect(0, 0, cv.width, cv.height); };
   }, [tier, phase]);
   return <canvas ref={ref} className={`gacha-fx gacha-fx-${phase} tier-${tier.toLowerCase()}`} aria-hidden="true" />;
+}
+
+/** 소환진 가운데 문양(2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 게르 천창(토오노) 바퀴 · 구름 무늬 금테 · 하닥 띠. 예전 별 꼴 선(svg)을 대신한다.
+ *  원본 = 나노바나나 3(nb-soft-icons.mjs summon 시트 → public/ui/gacha/steppe-sigil.webp). 등급 색은 둘레 빛(--tier)으로 낸다 */
+export function SteppeSigil() {
+  return <img className="steppe-sigil" src={assetUrl("ui/gacha/steppe-sigil.webp")} alt="" aria-hidden="true" draggable={false} />;
 }

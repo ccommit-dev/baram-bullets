@@ -63,7 +63,7 @@ import "./ui/walletSheet.css";   // 2026-12-07 재화 한눈에
 import { WEAK_LABEL, WEAK_MUL, WEAK_WINDOW_MS, allyHitsWeak, partyWeakMatches, rollBossWeak, skillHitsWeak, type BossWeak } from "./titans/bossWeak";
 import { ALLY_FEATURES, allyFeatureEffects } from "./titans/allyFeatures";
 import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
-import { GachaFx } from "./ui/GachaFx";
+import { GachaFx, SteppeSigil } from "./ui/GachaFx";
 import { BOSS_ATTACK_GAP_MS, BOSS_HIT_MIN_FRAC, BOSS_TELE_HIT_MUL, MOB_ATTACK_GAP_MS, bossHitFraction, bossPace, partyMaxHpLabel } from "./titans/bossPressure";
 import { AllyArt, MonsterArt, PetArt, allyIdleCell, formationCells, monsterAssetFor, monsterVisibleMargin } from "./titans/SpriteArt";
 import { AllyIcon, TierStars, allyPortraitPath } from "./titans/AllyIcon";
@@ -6037,7 +6037,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <button type="button" className={`rail-relic${tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} aria-expanded={growthOpen && tab === "relic"} onClick={() => toggleGrowth("relic")}>
           <RailIcon k="relic" /><span className="gt-label" data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}
         </button>
-        {/* 펫 (2026-12-18, 사용자: "펫 icon으로 빼서") — 그림은 지금 데리고 다니는 펫(없으면 등불 해파리)의 선 칸 */}
+        {/* 펫 (2026-12-18, 사용자: "펫 icon으로 빼서") — 그림은 지금 데리고 다니는 펫(없으면 아기 마멋)의 선 칸 */}
         {topView && <button type="button" className={`rail-shop${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} aria-label="상점" title="상점" onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setGrowthOpen(false); setTab("premium"); }}><RailIcon k="shop" /><span className="gt-label" data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>}
         <button type="button" className="growth-drawer-close" aria-label="서랍 닫기" onClick={() => setGrowthOpen(false)}>▾</button>
       </div>
@@ -6989,13 +6989,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   const fmt = (n: number) => (banner === "gold" ? formatGold(n) : n.toLocaleString());
                   const pool = RELICS.filter((r) => bannerTiers.includes(r.tier));
                   const ownedInPool = pool.filter((r) => relicStars(character.relics, r.id) >= 1).length;
-                  const face = pool.filter((r) => r.tier === topTier)[0] ?? pool[0];
                   const ratesOpen = showRelicRates && relicShopBanner === banner;
                   const off = Math.round((1 - cost.ten / (cost.single * 10)) * 100);
                   return (
                     <Fragment key={banner}>
                       <article className={`titans-card premium-product-card relic-draw-product  draw-row banner-${banner}`} data-banner={banner}>
-                        <span className={`relic-product-thumb rarity-${topTier.toLowerCase()}`} aria-hidden="true"><RelicIcon id={face.id} /></span>
+                        {/* 배너 얼굴 = 내는 재화가 담긴 상자(2026-12-21 사용자: IMG_1138 아이콘 수정) — 그 풀의 최고 유물 그림은 무슨 뽑기인지 알려 주지 못했다 */}
+                        <span className={`relic-product-thumb banner-thumb rarity-${topTier.toLowerCase()}`} aria-hidden="true"><img className="soft-icon" src={assetUrl(`ui/buttons/banner-${banner}.png`)} alt="" /></span>
                         <div>
                           <strong>{RELIC_BANNER_LABEL[banner]} 유물</strong>
                           <span className="draw-row-sub">{open > 0 ? <>{TIER_LABEL[bannerTiers[0]]} ~ {TIER_LABEL[topTier]} · 보유 {ownedInPool}/{pool.length}</> : "모두 ★5 로 모았어요"}</span>
@@ -7544,7 +7544,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div className="gacha-summon-circle">
             <i className="ring r1" /><i className="ring r2" /><i className="ring r3" />
             <i className="sparks" aria-hidden="true" /><i className="sparks s2" aria-hidden="true" />
-            <svg viewBox="0 0 200 200" aria-hidden="true"><polygon className="sigil" points="100,18 128,72 186,80 143,120 156,180 100,150 44,180 57,120 14,80 72,72" /><circle className="sigil-ring" cx="100" cy="100" r="88" /></svg>
+            <SteppeSigil />
             <b>{gachaSummoning.count === 10 ? "10회 소환" : "소환"}</b>
             <small>{gachaSummoning.tier === "SSR" ? "전설의 기운이 감돕니다" : gachaSummoning.tier === "SR" ? "영웅의 기운" : "동료가 응답합니다"}</small>
           </div>
@@ -7693,7 +7693,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div className="gacha-summon-circle">
             <i className="ring r1" /><i className="ring r2" /><i className="ring r3" />
             <i className="sparks" aria-hidden="true" /><i className="sparks s2" aria-hidden="true" />
-            <svg viewBox="0 0 200 200" aria-hidden="true"><polygon className="sigil" points="100,18 128,72 186,80 143,120 156,180 100,150 44,180 57,120 14,80 72,72" /><circle className="sigil-ring" cx="100" cy="100" r="88" /></svg>
+            <SteppeSigil />
             <b>{relicSummoning.count >= 10 ? "유물 10회" : "유물 뽑기"}</b>
             <small>{TIER_RANK[relicSummoning.tier] >= TIER_RANK.UR ? "오래된 힘이 깨어납니다" : TIER_RANK[relicSummoning.tier] >= TIER_RANK.SSR ? "전설의 유물이 빛납니다" : "유물이 응답합니다"}</small>
           </div>
@@ -7729,7 +7729,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div className="gacha-summon-circle">
             <i className="ring r1" /><i className="ring r2" /><i className="ring r3" />
             <i className="sparks" aria-hidden="true" /><i className="sparks s2" aria-hidden="true" />
-            <svg viewBox="0 0 200 200" aria-hidden="true"><polygon className="sigil" points="100,18 128,72 186,80 143,120 156,180 100,150 44,180 57,120 14,80 72,72" /><circle className="sigil-ring" cx="100" cy="100" r="88" /></svg>
+            <SteppeSigil />
             <b>{skillSummoning.count >= 10 ? "스킬 10회" : "스킬 뽑기"}</b>
             <small>{TIER_RANK[skillSummoning.tier] >= TIER_RANK.UR ? "전설의 비기가 깨어납니다" : TIER_RANK[skillSummoning.tier] >= TIER_RANK.SSR ? "숨은 기술이 빛납니다" : "기술이 응답합니다"}</small>
           </div>

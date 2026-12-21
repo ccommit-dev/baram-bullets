@@ -40,3 +40,16 @@
 @media (prefers-reduced-motion: reduce) {
   .gacha-reveal .gacha-card.is-last { animation: gacha-pop .5s both; }
 }
+
+/* 초원 소환진 (2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 별 꼴 선(svg) 대신 토오노 문양(SteppeSigil). 돌며 들어오고 둘레가 등급 색(--tier)으로 빛난다.
+ * 안쪽 고리 둘(r2 · r3)은 문양 위에 겹쳐 지저분해서 끄고, 바깥 고리 하나만 문양 둘레에 남긴다 */
+.gacha-summon-circle .steppe-sigil { position: relative; width: 94%; height: auto; image-rendering: auto !important; pointer-events: none; user-select: none; filter: drop-shadow(0 0 10px var(--tier)) drop-shadow(0 0 24px var(--tier)); animation: steppe-sigil-in 1.2s cubic-bezier(.2, .8, .2, 1) both, steppe-sigil-glow .6s ease-in-out .6s infinite alternate; }
+.gacha-summon-circle .ring.r2, .gacha-summon-circle .ring.r3 { display: none; }
+/* 신화 · 초월 소환진도 제 색 — 파랑(기본)으로 떨어지고 있었다 */
+.gacha-summoning.tier-ur { --tier: #fb7185; }
+.gacha-summoning.tier-lr { --tier: #5eead4; }
+.gacha-summon-circle .ring.r1 { inset: -5%; }
+@keyframes steppe-sigil-in { 0% { transform: scale(.35) rotate(-150deg); opacity: 0; } 55% { opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes steppe-sigil-glow { from { filter: drop-shadow(0 0 8px var(--tier)) drop-shadow(0 0 18px var(--tier)); } to { filter: drop-shadow(0 0 14px var(--tier)) drop-shadow(0 0 34px var(--tier)) brightness(1.12); } }
+@media (prefers-reduced-motion: reduce) { .gacha-summon-circle .steppe-sigil { animation: none; } }
+
