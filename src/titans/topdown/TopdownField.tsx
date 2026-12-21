@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -672,6 +672,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     for (let q = 0; q < 4; q += 1) { const an = q * Math.PI / 2 + t * 2; g.beginPath(); g.moveTo(lk.x + Math.cos(an) * rw * 0.75, lk.y + Math.sin(an) * rw * 0.29); g.lineTo(lk.x + Math.cos(an) * rw * 1.2, lk.y + Math.sin(an) * rw * 0.46); g.stroke(); }
     g.restore();
   }
+  // 다음에 칠 대상(2026-12-21, 사용자: "대시 예상 대상 아이콘 확실하게 명시 추가") — 자동일 때 주인공이 달려들(검 · 창) · 쏠(활 · 지팡이) 몬스터 발밑에 도는 점선 고리,
+  //   머리 위(이름표 위)에는 아래를 가리키는 표. 검 · 창이 돌진 거리 안이면 붉게 "돌진", 그 밖은 금빛. 탭 잠금 중엔 잠금 고리가 대신한다
+  const pin = tg && tg.dead === null && !lk && !S.manual ? tg : null;
+  const pinDash = !!pin && (S.weapon === "sword" || S.weapon === "spear") && !canHeroAutoAttack(S) && Math.hypot(pin.x - Hh.x, pin.y - Hh.y) <= HERO_DASH_RANGE;   // 아직 닿지 않아 달려들 거리일 때만
+  const pinCol = pinDash ? "#ff5a3c" : "#ffd34d";
+  if (pin) {
+    const e = monsterEntry(idx, pin), rw = e ? (e.cw * dotsFor(e, pin.boss)) / 2 + 6 : 30;
+    g.save(); g.strokeStyle = pinCol; g.lineWidth = 2.5; g.globalAlpha = 0.9; g.setLineDash([7, 5]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.ellipse(pin.x, pin.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
   // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다(곱하기). 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
   { const B = S.mons.find((m) => m.boss && m.dead === null), k = B ? Math.min(1, (t - (B.born ?? t)) / 1.2) : 0;
@@ -1279,6 +1289,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.fillStyle = "#ffd34d"; g.strokeStyle = "#3b2415"; g.lineWidth = 2;
     g.beginPath(); g.roundRect(tx, ty, 22, 14, 4); g.fill(); g.stroke();
     g.fillStyle = "#3b2415"; g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("나", tx + 11, ty + 7.5);
+    g.restore();
+  }
+  // 다음에 칠 대상 표 — 몸 위에 그려 가려지지 않게 머리 바로 위에
+  if (pin) {
+    const hx = pin.x, hy = pin.y - (pin.top ?? 56) * 0.78 - 4 + Math.sin(t * 6) * 3;   // 칸 높이(top)엔 머리 위 빈칸이 있어 0.78
+    g.save(); g.lineJoin = "round"; g.fillStyle = pinCol; g.strokeStyle = "#3b2415"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(hx - 10, hy - 13); g.lineTo(hx + 10, hy - 13); g.lineTo(hx, hy); g.closePath(); g.stroke(); g.fill();
+    if (pinDash) { g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "bottom"; g.strokeText("돌진", hx, hy - 15); g.fillStyle = "#fff4e0"; g.fillText("돌진", hx, hy - 15); }
     g.restore();
   }
   // 피해 숫자

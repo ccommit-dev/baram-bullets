@@ -1138,7 +1138,8 @@ function roamPoint(S: Sim): { x: number; y: number } {
   return q;
 }
 
-const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_DASH_RANGE = 340, HERO_MAN_SP = 100, ROAM_SP = 46;
+export const HERO_DASH_RANGE = 340;   // 검 · 창 자동 돌진 거리 — 대상 표(TopdownField)가 같이 본다
+const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
 const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.34], ["haste", 0.24], ["giant", 0.21], ["wolf", 0.21]];
