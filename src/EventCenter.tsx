@@ -403,7 +403,6 @@ export function EventCenter({
     <div className="exit-modal event-modal" role="dialog" aria-modal="true">
       <div className="exit-card event-card">
         <CloseX className="screen-x" onClose={onClose} />
-        <p className="brand">모험 이벤트</p>
         <h2 className="exit-title">모험가 이벤트</h2>
         <div className="event-tabs">
           {(["daily", "rift", "weekly", "season", "journal"] as EventTab[]).map((id) => (
@@ -422,11 +421,12 @@ export function EventCenter({
         </div>
         {/* 다섯 탭이 모두 기간형 보상이라 역할이 겹쳐 보였다(2026-12-18 QA 평가) — 탭마다 주기 · 하는 일 · 대표 보상을 한 줄로 */}
         <p className="event-role-line" data-tab={tab}>{({
-          daily: "매일: 토벌 목표를 다 채우면 보석, 핫타임엔 보석과 강화석",
-          rift: `매일 ${riftAttemptsFor(progress.patronUntil)}회 20초 막기 · 요일별 보상과 이벤트 배율 적용`,
-          weekly: "매주 그림자 시험: 승리 보상은 은화와 견갑 조각이며 주간 기록이 쌓입니다",
-          season: "시즌 XP 단계마다 보상. 시즌이 끝나면 안 받은 보상은 사라집니다",
-          journal: "리셋 없는 누적 기록. 칸을 채울 때마다 보상",
+          // 짧게(2026-12-21 사용자: "ui text 간단 요약정리") — 한 줄에 주기와 보상만
+          daily: "매일 토벌 목표를 채우고 보석을 받습니다",
+          rift: `하루 ${riftAttemptsFor(progress.patronUntil)}번, 20초 동안 막습니다`,
+          weekly: "매주 목표 셋과 그림자 시험",
+          season: "단계마다 보상, 시즌이 끝나면 사라집니다",
+          journal: "끝없는 누적 기록, 채우면 보상",
         } as Record<EventTab, string>)[tab]}</p>
 
         {tab === "daily" && (
@@ -462,8 +462,8 @@ export function EventCenter({
               );
             })()}
             {hotMsg && <p className="shop-toast">{hotMsg}</p>}
-            <p>이벤트 코인 {progress.eventCoins.toLocaleString()}개 보유 · 상점의 이벤트 탭에서 교환할 수 있습니다.</p>
-            <button type="button" onClick={() => { onClose(); window.dispatchEvent(new Event("dodgebullets:open-event-shop")); }}>이벤트 교환 상점으로 이동</button>
+            <p className="event-coin-line"><span><i className="coin-mark" aria-hidden="true" />이벤트 코인 <b>{progress.eventCoins.toLocaleString()}</b></span>
+              <button type="button" onClick={() => { onClose(); window.dispatchEvent(new Event("dodgebullets:open-event-shop")); }}>교환 상점</button></p>
             <p className="hottime-note">핫타임 {HOT_TIME_WINDOWS.map((w) => `${w.label} ${hotTimeHours(w)}`).join(" · ")}</p>
             {daily.map((m) => {
               const key = `daily:${dateKey()}:${m.id}`;
@@ -510,12 +510,13 @@ export function EventCenter({
               </div>
             )}
             <p>
-              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 많이 막을수록 보상이 커집니다(최대 ×1.3).
-              <br />
-              기본 산정: 방치 {formatDuration(RIFT_SECONDS)}치 / 효율 {(riftYield.rate * 100).toFixed(0)}% / 방치 배율 ×{riftYield.multiplier.toFixed(2)}
-              <br />아래 수치는 요일·이벤트·계단 보너스가 반영된 C등급 기준입니다. 은화 ×{weekdayRift().goldMult} · 강화석 ×{weekdayRift().matMult} · 이벤트 ×{riftEventFor()?.mult ?? 1} · 계단 ×{climbRiftMult(climb).toFixed(2)}
-              <br />막음 점수에 따른 은화·강화석: C 0~6점 ×1.0, B 7~13점 ×1.1, A 14~19점 ×1.2, S 20점 이상 ×1.3. 경험치와 조각은 등급 배율이 적용되지 않습니다.
+              <b>20초 동안 쏟아지는 몬스터</b>를 막습니다. 많이 막을수록 보상이 커집니다(최대 ×1.3).
             </p>
+              <details className="rift-calc"><summary>보상 계산</summary>
+              방치 {formatDuration(RIFT_SECONDS)}치, 효율 {(riftYield.rate * 100).toFixed(0)}%, 방치 배율 ×{riftYield.multiplier.toFixed(2)}
+              <br />아래 수치는 C등급 기준입니다. 은화 ×{weekdayRift().goldMult} / 강화석 ×{weekdayRift().matMult} / 이벤트 ×{riftEventFor()?.mult ?? 1} / 계단 ×{climbRiftMult(climb).toFixed(2)}
+              <br />등급 배율: C 0~6점 ×1.0, B 7~13점 ×1.1, A 14~19점 ×1.2, S 20점 이상 ×1.3(은화와 강화석만)
+              </details>
             <div className="rift-week" aria-label="요일 균열 일정">
               {weekdayRiftSchedule().map((slot) => (
                 <span key={slot.day} className={slot.today ? "today" : ""} title={`${slot.rift.name} · ${slot.rift.desc}`}>
@@ -558,8 +559,8 @@ export function EventCenter({
                   <img src={assetUrl(bestiaryThumb(face.art))} alt="" aria-hidden="true" />
                   <div>
                     <b>균열 계단 · 제 {climb.floor}층</b>
-                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}층 · 균열 미리보기에 정산 +{bonus}% 반영 · 사냥터 {climbStage(climb.floor)}층 대장과 같은 체력</small>
-                    <small>계단 1층마다 상대 사냥터 기준은 2층씩 오릅니다.</small>
+                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}층 · 균열 보상 +{bonus}%</small>
+                    <small>상대: 사냥터 {climbStage(climb.floor)}층 대장</small>
                     <small className="journal-reward reward-row">
                       <RewardChip kind="materials" label={`강화석 ${rw.stones}`} />
                       {rw.gems > 0 && <RewardChip kind="gems" label={`보석 ${rw.gems}`} />}
@@ -579,7 +580,7 @@ export function EventCenter({
         {tab === "weekly" && (
           <section className="journal-event weekly-challenge">
             <h3>주간 도전</h3>
-            <p className="journal-note">이번 주({save.week}) 목표 3가지 · 다음 초기화 {nextWeeklyReset().toLocaleString("ko-KR", { month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" })} · 약 {Math.max(1, Math.ceil((nextWeeklyReset().getTime() - Date.now()) / 3600000))}시간 남음 (기기 시간 기준)</p>
+            <p className="journal-note">초기화까지 {(() => { const h = Math.max(1, Math.ceil((nextWeeklyReset().getTime() - Date.now()) / 3600000)); return h >= 24 ? `${Math.floor(h / 24)}일 ${h % 24}시간` : `${h}시간`; })()}</p>
             <div className="event-list journal-list">
               {weeklyChallenges(save.week).map((ch) => {
                 const current = ch.progressOf(save);
@@ -594,7 +595,7 @@ export function EventCenter({
                       <small className="journal-reward"><RewardChip kind={ch.reward.kind} label={weeklyRewardLabel(ch.reward)} /></small>
                     </div>
                     <button disabled={!done || claimed} onClick={() => void claimWeekly(ch.id)}>
-                      {claimed ? "완료" : done ? "받기" : "진행중"}
+                      {claimed ? "완료" : done ? "받기" : "진행 중"}
                     </button>
                   </article>
                 );
@@ -607,14 +608,11 @@ export function EventCenter({
           <section className="weekly-event shadow-arena">
             <img className="shadow-crest" src={assetUrl("ui/idle/shadow-seal.png")} alt="" aria-hidden="true" />
             <h3>주간 랭크 시험</h3>
-            <p className="shadow-note">
-              실제 유저와의 대전이 아닙니다. 주차마다 고정되는 <b>그림자 상대</b> 3인과 전투력을 겨룹니다.
-            </p>
+            <p className="shadow-note">이번 주 <b>그림자 상대</b> 셋과 전투력을 겨룹니다.</p>
             <p className="shadow-power">
-              시험 기준 전투력 <strong>{formatPower(power)}</strong> · 주간 기록 +
-              {save.shadowBonus.toFixed(2)} (전투력·피해에 적용되지 않음)
+              시험 전투력 <strong>{formatPower(power)}</strong> · 주간 기록 +{save.shadowBonus.toFixed(2)}
             </p>
-            <p className="shadow-note">사냥터 통합 전투력 {huntPower === null ? "불러오는 중" : formatPower(huntPower)} · 랭크 시험은 별도 진행도 전투력으로 판정합니다.</p>
+            <p className="shadow-note">사냥터 전투력 {huntPower === null ? "불러오는 중" : formatPower(huntPower)}과는 따로 잽니다.</p>
             <div className="shadow-list">
               {opponents.map((opponent) => {
                 const cleared = save.shadowCleared.includes(opponent.id);
@@ -652,10 +650,10 @@ export function EventCenter({
             <section className="season-pass" aria-label="시즌 패스">
               <header className="season-head">
                 <div>
-                  <small>SEASON {sp.season + 1} · D-{daysLeft} · {new Date(SEASON_EPOCH + sp.season * SEASON.days * 86400000).toISOString().slice(0, 10)} ~ {new Date(SEASON_EPOCH + (sp.season + 1) * SEASON.days * 86400000).toISOString().slice(0, 10)} (UTC 기준 종료){daysLeft <= 3 ? " · 미수령 보상은 시즌 종료 시 소멸" : ""}</small>
+                  <small>SEASON {sp.season + 1} · D-{daysLeft} · {new Date(SEASON_EPOCH + sp.season * SEASON.days * 86400000).toISOString().slice(0, 10)} ~ {new Date(SEASON_EPOCH + (sp.season + 1) * SEASON.days * 86400000).toISOString().slice(0, 10)} 끝{daysLeft <= 3 ? " · 미수령 보상은 시즌 종료 시 소멸" : ""}</small>
                   <b>{tierNow}/{SEASON.tiers}단</b>
                   <i className="season-xp"><em style={{ width: `${Math.min(100, ((sp.xp % SEASON.xpPerTier) / SEASON.xpPerTier) * 100)}%` }} /></i>
-                  <span>다음 단까지 {Math.max(0, tierNow >= SEASON.tiers ? 0 : SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier))} XP / 일일 루틴 보상 수령 {SEASON.xp.routine}, 토벌령 전체 완료 {SEASON.xp.missionsAll}, 주간 목표 보상 수령 {SEASON.xp.weeklyChallenge}, 차원 균열 정산 {SEASON.xp.rift}</span>
+                  <span>다음 단까지 {Math.max(0, tierNow >= SEASON.tiers ? 0 : SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier))} XP</span>
                 </div>
                 {sp.paid ? <span className="season-paid-badge">유료 트랙 활성</span> : !(paidStoreVisible() && productOnSale(SEASON.productId)) ? <span className="season-paid-badge">{paidStoreNote()}</span> : (
                   <button type="button" className="cta season-buy" onClick={() => void buySeasonPass()}>유료 트랙 {priceLabel({ id: SEASON.productId, displayPrice: SEASON.paidPriceLabel })}<small>보석 {paidGemTotal(sp.season)} · 조각 선택 3 · 시즌 스킨 · 무기 이펙트</small><span className="season-perks"><RewardIcon kind="gems" size={18} /><RewardIcon kind="shards" size={18} /><RewardIcon kind="allySkin" size={18} /><RewardIcon kind="weaponFx" size={18} /></span></button>
@@ -698,9 +696,6 @@ export function EventCenter({
           <section className="journal-event">
             <img className="journal-crest" src={assetUrl("ui/idle/journal.png")} alt="" aria-hidden="true" />
             <h3>모험 일지</h3>
-            <p className="journal-note">
-              시즌도 리셋도 없는 누적 기록입니다. 목표를 달성하면 이 화면의 받기 버튼으로 바로 수령합니다.
-            </p>
             <div className="event-list journal-list">
               {JOURNAL_ENTRIES.map((entry) => {
                 const { current, goal } = entry.progressOf(progress);
@@ -718,11 +713,11 @@ export function EventCenter({
                         <em style={{ width: `${Math.min(100, (current / goal) * 100)}%` }} />
                       </i>
                       <small className="journal-reward"><RewardChip kind={entry.reward.kind} label={journalRewardLabel(entry.reward)} /></small>
-                      {!done && <button type="button" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("dodgebullets:journal-target", { detail: route })); }}>관련 콘텐츠로 이동</button>}
                     </div>
-                    <button disabled={!done || claimed} onClick={() => void claimJournal(entry.id)}>
-                      {claimed ? "완료" : done ? "받기" : "진행중"}
-                    </button>
+                    {/* 단추 하나(2026-12-21 사용자: "모험가 이벤트 ui 고급스럽게" · "ui text 간단 요약") — 못 채웠으면 그 콘텐츠로 가는 '이동', 채웠으면 '받기'. 옛 판은 이동 단추와 회색 '진행중'이 같이 있었다 */}
+                    {!done && !claimed
+                      ? <button type="button" className="journal-go" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("dodgebullets:journal-target", { detail: route })); }}>이동</button>
+                      : <button disabled={claimed} onClick={() => void claimJournal(entry.id)}>{claimed ? "완료" : "받기"}</button>}
                   </article>
                 );
               })}

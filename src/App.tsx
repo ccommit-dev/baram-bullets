@@ -58,6 +58,7 @@ import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/Clos
 import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
 import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
+import "./ui/eventLux.css";   // 2026-12-21 모험가 이벤트 고급 판 — 남색 머리띠 · 금 탭 · 금 테 양피지 칸
 import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
