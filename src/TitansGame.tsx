@@ -132,7 +132,7 @@ import { RelicTabPanel } from "./titans/RelicTabPanel";
 import { buyQuest, claimQuestBonus, planAutoQuests, QUESTS, questBlock, questBonusAmount, questBonusLeftMs, questCost, questPay, tickQuests } from "./titans/quests";
 import { climbLadder, ladderEffects, perkForStage, LADDER_LABEL } from "./titans/bossLadder";
 import { freeCrystals, permanentEffects } from "./progression/crystalTree";
-import { drawRelicShards, grantRelicShards, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
+import { drawRelicShards, grantRelicShards, relicNoGain, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
 import { RelicIcon } from "./titans/RelicIcon";
 import type { Tier as RelicTierRank } from "./titans/allyRoster";
 import "./titans/skillTab.css";
@@ -168,7 +168,7 @@ import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/hu
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
@@ -3735,11 +3735,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash(next.activeMount === mid ? `${MOUNT_DEFS[mid].name} 장착` : `${MOUNT_DEFS[mid].name} 내림`);
   };
   const upgradeMount = async (mid: MountId) => {
-    const cost = mountUpgradeCost(character.mounts[mid] ?? 0, mid);
+    const cost = mountUpgradeCost(mountLevel(character.mounts, mid), mid);
     if (cost === null || character.enhancementMaterials < cost) return;
     sfxUpgrade();
     const next = await updateCharacterProgress(userHash, (current) => {
-      const lv = current.mounts[mid] ?? 0, c = mountUpgradeCost(lv, mid);
+      const lv = mountLevel(current.mounts, mid), c = mountUpgradeCost(lv, mid);
       return c === null || current.enhancementMaterials < c ? current : { ...current, enhancementMaterials: current.enhancementMaterials - c, mounts: { ...current.mounts, [mid]: lv + 1 } };
     });
     setCharacter(next);
@@ -6025,13 +6025,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             (() => {
               // 탈것 칸 (2026-11-18) — 탄 탈것 그림 · Lv · 등급(꾸미기 등급 = 보석 값)
               const mid = isMountId(character.activeMount) ? character.activeMount : null;
-              return { id: "mount" as const, label: "탈것", icon: mid ? assetUrl(`titans/mounts/${mid}.webp`) : null, level: mid ? `Lv.${character.mounts[mid] ?? 1}` : undefined, tier: mid ? cosmeticTier(MOUNT_DEFS[mid].gemPrice) : undefined };
+              return { id: "mount" as const, label: "탈것", icon: mid ? assetUrl(`titans/mounts/${mid}.webp`) : null, level: mid ? `Lv.${mountLevel(character.mounts, mid)}` : undefined, tier: mid ? cosmeticTier(MOUNT_DEFS[mid].gemPrice) : undefined };
             })(),
           ];
           const bag: EquipBagItem[] = [
             ...WEAPON_KINDS.filter((k) => !characterWeapon(character.activeCharacter) || k === characterWeapon(character.activeCharacter)).map((k): EquipBagItem => ({ key: k, slot: "weapon", label: WEAPON_LABEL[k], level: `+${lvOf(k)}`, icon: assetUrl(weaponBadgePath(k, lvOf(k))), on: wantedWeaponKind === k, pending: wantedWeaponKind === k && weaponKind !== k, title: `${weaponStatText(k)} · ${WEAPON_TECH[k].desc}`, className: "weapon-kind-chip", tier: weaponEquipTier(lvOf(k)) })),
             ...(character.ownedShoulders ?? []).map((id): EquipBagItem => ({ key: id, slot: "shoulder", label: SHOULDER_DEFINITIONS[id].name.replace(" 견갑", ""), icon: shoulderIconUrl(id), on: equippedShoulder === id && !character.equippedGear.shoulder, title: `${SHOULDER_DEFINITIONS[id].name} · ${SHOULDER_DEFINITIONS[id].effect}`, tier: shoulderEquipTier(SHOULDER_DEFINITIONS[id].grade) })),
-            ...MOUNT_IDS.filter((mid) => (character.mounts[mid] ?? 0) > 0).map((mid): EquipBagItem => ({ key: `mount:${mid}`, slot: "mount", label: MOUNT_DEFS[mid].name.split(" ").pop() ?? MOUNT_DEFS[mid].name, level: `Lv.${character.mounts[mid]}`, icon: assetUrl(`titans/mounts/${mid}.webp`), on: character.activeMount === mid, title: `${MOUNT_DEFS[mid].name} · 사냥 골드 +${(mountGoldBonus(mid, character.mounts[mid] ?? 1) * 100).toFixed(1)}% (${character.activeMount === mid ? "누르면 내림" : "끌어 놓거나 누르면 탑승"})`, tier: cosmeticTier(MOUNT_DEFS[mid].gemPrice) })),
+            ...MOUNT_IDS.filter((mid) => (character.mounts[mid] ?? 0) > 0).map((mid): EquipBagItem => ({ key: `mount:${mid}`, slot: "mount", label: MOUNT_DEFS[mid].name.split(" ").pop() ?? MOUNT_DEFS[mid].name, level: `Lv.${mountLevel(character.mounts, mid)}`, icon: assetUrl(`titans/mounts/${mid}.webp`), on: character.activeMount === mid, title: `${MOUNT_DEFS[mid].name} · 사냥 골드 +${(mountGoldBonus(mid, mountLevel(character.mounts, mid)) * 100).toFixed(1)}% (${character.activeMount === mid ? "누르면 내림" : "끌어 놓거나 누르면 탑승"})`, tier: cosmeticTier(MOUNT_DEFS[mid].gemPrice) })),
             ...character.ownedGear.map((id): EquipBagItem => ({ key: id, slot: gearItemSlot(id), label: gearItemSetLabel(id), icon: assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id))), on: character.equippedGear[gearItemSlot(id)] === id, title: `${gearItemName(id)} · ${gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}`, tier: gearTierOf(character.gearTiers, id), copies: isLimitedGear(id) ? undefined : character.gearCopies[id] ?? 0, mergeable: canMergeGear(id, character.ownedGear, character.gearTiers, character.gearCopies), nextTier: isLimitedGear(id) ? null : nextGearTier(gearTierOf(character.gearTiers, id)), nextIcon: isLimitedGear(id) || !nextGearTier(gearTierOf(character.gearTiers, id)) ? undefined : assetUrl(gearItemIconPath(id, nextGearTier(gearTierOf(character.gearTiers, id)) ?? "N")) })),
           ];
           return (
@@ -6060,7 +6060,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   {slot === "mount" ? (() => {
                     const mid = isMountId(character.activeMount) ? character.activeMount : null;
                     if (!mid) return <><b>탈것 없음</b><small className="mount-info">가방의 탈것을 끌어다 놓거나 누르면 탑니다. 사냥 골드가 오릅니다.</small></>;
-                    const lv = character.mounts[mid] ?? 1, cost = mountUpgradeCost(lv, mid);
+                    const lv = Math.max(1, mountLevel(character.mounts, mid)), cost = mountUpgradeCost(lv, mid);
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
                         <span><b><em className={`tier-chip tier-${cosmeticTier(MOUNT_DEFS[mid].gemPrice)}`}>{TIER_LABEL[cosmeticTier(MOUNT_DEFS[mid].gemPrice)]}</em> {MOUNT_DEFS[mid].name} Lv.{lv}</b>
@@ -7031,7 +7031,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드가 늘어납니다. 한 마리만 탈 수 있고 강화석으로 강화합니다.</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];
-              const lv = character.mounts[mid] ?? 0;
+              const lv = mountLevel(character.mounts, mid);
               const on = character.activeMount === mid;
               const cost = mountUpgradeCost(lv, mid);
               return (
@@ -7663,7 +7663,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               return (
                 <details key={`relic-${b}`} className="rates-tier rates-other" data-rates={`relic-${b}`}>
                   <summary><b>유물 · {RELIC_BANNER_LABEL[b]}</b> {tiers.map((t) => `${TIER_LABEL[t]} ${((tr[t] ?? 0) * 100).toFixed(1)}%`).join(" · ")}</summary>
-                  <table><tbody>{rates.filter((x) => tiers.includes(relicDef(x.id).tier)).map((x) => <tr key={x.id}><td>{TIER_LABEL[relicDef(x.id).tier]} · {relicDef(x.id).name}</td><td>{x.rate > 0 ? `${(x.rate * 100).toFixed(2)}%` : "완성 · 제외"}</td></tr>)}</tbody></table>
+                  <table><tbody>{rates.filter((x) => tiers.includes(relicDef(x.id).tier)).map((x) => <tr key={x.id}><td>{TIER_LABEL[relicDef(x.id).tier]} · {relicDef(x.id).name}</td><td>{x.rate > 0 ? `${(x.rate * 100).toFixed(2)}%` : relicNoGain(merged, x.id) ? "상한 · 제외" : "완성 · 제외"}</td></tr>)}</tbody></table>
                 </details>
               );
             })}
