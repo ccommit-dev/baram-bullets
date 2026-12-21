@@ -150,8 +150,11 @@ jobs:
         if: env.HAS_KEYSTORE == 'true'
         run: npm ci
 
+      # 플레이 구매 서버 검증 주소 — 저장소 Variables 의 IAP_VERIFY_URL. 비어 있으면 검증 없이 예전 그대로 (docs/PAYMENTS.md)
       - name: Build web and sync to native
         if: env.HAS_KEYSTORE == 'true'
+        env:
+          VITE_IAP_VERIFY_URL: ${{ vars.IAP_VERIFY_URL }}
         run: npm run native:sync
 
       # 출시 번들에 테스트 우회(무료 지급·보석 무제한·7탭)가 남아 있으면 여기서 멈춘다

@@ -18,8 +18,12 @@
  *     환불된 거래는 revocationDate 가 붙은 채 남는다 — 소유로 치지 않는다(회수 대상).
  *   - 플러그인은 실행 때 끝나지 않은 거래를 스스로 finish 하고 transactionUpdated 로 알린다. 지급 전에 앱이 죽은 소모성은
  *     그 알림으로만 다시 온다 — listenStoreUpdates 가 받아 지급한다(멱등).
+ *
+ * 서버 검증 (2026-12-21, 안드로이드 · VITE_IAP_VERIFY_URL 이 있을 때만 — payments/verify): 지급하기 **전에** 구매 토큰을 Worker 에 묻는다.
+ *   invalid 면 지급 · 승인하지 않고, 응답이 없으면 지급을 미루고 승인하지 않는다(정산이 3일 안에 다시 묻는다). 주소가 없으면 예전 그대로.
  */
 import type { PurchaseResult } from "./adapter";
+import { iapVerifyUrl, verifyPlayPurchase, type VerifyVerdict } from "./verify";
 
 export type PlayPurchase = {
   transactionId: string;
@@ -79,6 +83,12 @@ function completed(p: PlayPurchase): boolean {
   return !p.purchaseState || p.purchaseState === "1";
 }
 
+/** 지급 전 서버 검증 — 안드로이드이고 검증 주소가 있을 때만 묻는다. iOS · 주소 없음은 valid(예전 그대로). 구글에는 플레이 SKU 로 */
+async function serverVerdict(p: PlayPurchase, productId: string): Promise<VerifyVerdict> {
+  if (isIos() || !iapVerifyUrl()) return "valid";
+  return verifyPlayPurchase(toPlaySku(productId), p.purchaseToken || p.transactionId);
+}
+
 /** 지급이 끝난 뒤 — 소모성은 소비, 영구 상품은 승인. 실패해도 다음 실행 복구가 다시 한다 */
 async function finish(billing: Billing, p: PlayPurchase, consumable: boolean): Promise<void> {
   if (isIos()) {
@@ -110,6 +120,9 @@ export async function playPurchase(productId: string, consumable: boolean, grant
   if (!completed(purchase)) return { status: "pending", productId };
   const txId = playTxId(purchase);
   if (!txId) return { status: "cancelled", productId };
+  const verdict = await serverVerdict(purchase, productId);
+  if (verdict === "invalid") return { status: "cancelled", productId };   // 구글에 없는 구매 — 지급도 승인도 하지 않는다
+  if (verdict === "unavailable") return { status: "pending", productId };   // 확인 못 함 — 승인하지 않고 둔다, 정산이 다시 묻는다
   let ok = false;
   try { ok = await grant(txId); } catch { ok = false; }
   if (!ok) return { status: "pending", productId };   // 승인하지 않고 둔다 — 복구가 다시 지급
@@ -133,8 +146,11 @@ export async function playOwnedPurchases(): Promise<PlayPurchase[] | null> {
   }
 }
 
-/** 복구 — 결제 완료된 구매를 지급(멱등)하고 소비·승인한다. 지급한 건수 */
-export async function playRecover(owned: PlayPurchase[], isConsumable: (productId: string) => boolean, grant: (productId: string, transactionId: string) => Promise<boolean>): Promise<number> {
+/**
+ * 복구 — 결제 완료된 구매를 지급(멱등)하고 소비·승인한다. 지급한 건수.
+ * alreadyGranted: 이미 지급 기록이 있는 구매는 서버에 다시 묻지 않는다 — 영구 상품마다 실행 · 복귀 때마다 묻지 않게
+ */
+export async function playRecover(owned: PlayPurchase[], isConsumable: (productId: string) => boolean, grant: (productId: string, transactionId: string) => Promise<boolean>, alreadyGranted: (productId: string, transactionId: string) => boolean = () => false): Promise<number> {
   const loaded = await loadBilling();
   if (!loaded) return 0;
   let done = 0;
@@ -142,6 +158,7 @@ export async function playRecover(owned: PlayPurchase[], isConsumable: (productI
     if (!completed(p) || !p.productIdentifier) continue;
     const txId = playTxId(p);
     if (!txId) continue;
+    if (!alreadyGranted(p.productIdentifier, txId) && (await serverVerdict(p, p.productIdentifier)) !== "valid") continue;   // invalid · 확인 못 함 — 지급 · 승인하지 않는다
     let ok = false;
     try { ok = await grant(p.productIdentifier, txId); } catch { ok = false; }
     if (!ok) continue;

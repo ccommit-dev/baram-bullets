@@ -8,6 +8,7 @@
  *   WS   /ws            hello → welcome(접속자 · 최근 채팅 · 소식 · 랭킹) 뒤 chat · status · score · name
  *   POST /api/events    운영 지표(2026-12-08) — 익명 설치 id + 이벤트 몇 개(text/plain JSON, 16KB · 50건 상한) → Durable Object "Metrics"
  *   GET  /api/metrics   지표 요약 — Authorization: Bearer <METRICS_KEY>(wrangler secret). 키가 없으면 404
+ *   POST /iap/verify    구글 플레이 인앱 구매 토큰 검증(2026-12-21, src/iap.js) — 시크릿 GOOGLE_PLAY_SA_JSON 이 없으면 503 "not configured"
  *
  * 공개 인터넷이라 지키는 것:
  *   - WebSocket 은 허용한 게임 주소(Origin)에서만 — wrangler.toml ALLOWED_ORIGINS + localhost
@@ -19,6 +20,7 @@
  */
 import { DurableObject } from "cloudflare:workers";
 import { MAX_BODY, SCHEMA, cleanBatch, ingest, metrics } from "./metrics.js";
+import { handleIapVerify } from "./iap.js";
 
 const CHAT_LEN = 100, CHAT_GAP_MS = 800, CHAT_KEEP = 40, FEED_KEEP = 30, BOARD_TOP = 50, BOARD_KEEP = 500;
 const PER_IP = 4, MAX_CONN = 300, PRESENCE_MS = 1500;
@@ -49,6 +51,8 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/healthz") return json({ status: "ok" });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...corsHeaders(req, env), "access-control-allow-methods": "GET", "access-control-max-age": "86400" } });
+    // 결제 검증 — 앱이 text/plain JSON 으로 POST 한다(미리 묻기 없음). Origin 으로 막지 않는다: 진짜 토큰 없이는 얻을 것이 없다
+    if (url.pathname === "/iap/verify") return handleIapVerify(req, env, corsHeaders(req, env));
     const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
     if (url.pathname === "/ws") {
       if (req.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });

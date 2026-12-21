@@ -67,7 +67,9 @@ async function run(userHash: string): Promise<ReconcileSummary> {
     if (prices) setStorePrices(prices);
     const owned = await playOwnedPurchases();
     if (owned) {
-      await playRecover(owned, isConsumableProduct, grant);
+      // 이미 지급 기록이 있는 구매는 서버 검증을 다시 묻지 않는다(지급은 멱등 — 영구 상품을 실행 · 복귀마다 묻지 않게)
+      const before = new Set((await loadCharacterProgress(userHash)).claimedRewards);
+      await playRecover(owned, isConsumableProduct, grant, (productId, transactionId) => before.has(`purchase:${productId}:${transactionId}`));
       // 플레이에서 산 영구 상품인데 소유 목록에서 사라졌다 = 환불·취소. 조회가 성공했을 때만 (owned 가 null 이면 여기 오지 않는다)
       const ownedTx = new Set(owned.map(playTxId).filter(Boolean));
       const progress = await loadCharacterProgress(userHash);

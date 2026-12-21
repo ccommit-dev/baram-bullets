@@ -7,6 +7,8 @@ declare module "*.css" {
 
 interface ImportMetaEnv {
   readonly VITE_COMMUNITY_URL?: string;
+  /** 플레이 구매 서버 검증 주소(Worker POST /iap/verify). 비어 있으면 검증하지 않는다 (payments/verify.ts · docs/PAYMENTS.md) */
+  readonly VITE_IAP_VERIFY_URL?: string;
   /** 온라인(접속자 · 채팅 · 랭킹) 서버 — 사이트 빌드만 넣는다(src/online/config.ts) */
   readonly VITE_ONLINE_URL?: string;
   /** 운영 지표만 보낼 주소(스토어 빌드용 · 없으면 VITE_ONLINE_URL) */

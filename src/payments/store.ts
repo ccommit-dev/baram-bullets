@@ -8,8 +8,8 @@
  * - grantPurchase(): 검증된 구매 1건을 진행도에 지급한다. transactionId를 claimedRewards에 남겨
  *   같은 영수증이 두 번 지급되지 않게 한다.
  *
- * 영수증 검증: 현재는 플러그인이 돌려준 결과를 신뢰한다(로컬). 서버 검증을 붙일 때는
- * verifyReceipt()만 교체하면 된다 (LIVEOPS §3.5 — 서버 검증 도입 시 개인정보 방침 재작성).
+ * 영수증 검증: 플레이는 VITE_IAP_VERIFY_URL 이 있으면 지급 전에 서버(Worker /iap/verify)에 묻는다(payments/verify · playBilling).
+ * 없으면 플러그인이 돌려준 결과를 신뢰한다(로컬). 토스는 로컬 (LIVEOPS §3.5 — 서버 검증 도입 시 개인정보 방침 재작성).
  */
 import { FIRST_DOUBLE_IDS, PATRON, STORE_PRODUCTS, dealKey, dealState } from "../economy/productCatalog";
 import { closeMomentOffer, momentBonusGems } from "../economy/momentOffers";

@@ -9,6 +9,7 @@
 | `GET /api/boards` | 랭킹 — 사냥터 최고 층 · 성문 방어 최고 점수 (CORS: 허용 주소만) |
 | `GET /api/online` | 접속자 수 |
 | `WS /ws` | `hello` → `welcome`, 이후 `chat` · `status` · `score` · `name` |
+| `POST /iap/verify` | 구글 플레이 인앱 구매 토큰 검증 — 시크릿 `GOOGLE_PLAY_SA_JSON` 이 없으면 503 (설정: `docs/PAYMENTS.md` "플레이 구매 서버 검증") |
 | `POST /api/events` | 운영 지표 — 익명 설치 id + 이벤트 몇 개(text/plain JSON, 16KB · 50건). 허용 주소에서만 |
 | `GET /api/metrics` | 지표 요약 — `Authorization: Bearer <METRICS_KEY>`. 키가 없으면 404 (`?qa=1` 이면 테스트 모드 설치 포함) |
 

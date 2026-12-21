@@ -34,9 +34,12 @@ writeFileSync(entry, [
   `export * as moments from "${root}/src/economy/momentOffers";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
-await build({
-  entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node",
-  define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.PROD": "true", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined" },
+// 서버 검증(payments/verify · 2026-12-21): 기존 시험은 전부 검증 주소 **없는** 번들로 돈다(= 예전 그대로인지). 주소가 있는 번들은 따로 만들어 끝에서 시험한다
+const VERIFY_URL = "https://verify.test/iap/verify";
+const outVerify = join(dir, "bundle-verify.mjs");
+for (const [file, verifyUrl] of [[out, "undefined"], [outVerify, JSON.stringify(VERIFY_URL)]]) await build({
+  entryPoints: [entry], bundle: true, format: "esm", outfile: file, platform: "node",
+  define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.PROD": "true", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.VITE_IAP_VERIFY_URL": verifyUrl },
   plugins: [{ name: "fakes", setup(b) {
     b.onResolve({ filter: /^@apps-in-toss\/web-framework$/ }, () => ({ path: join(dir, "fake-toss.js") }));
     b.onResolve({ filter: /^@capgo\/native-purchases$/ }, () => ({ path: join(dir, "fake-play.js") }));
@@ -59,7 +62,18 @@ globalThis.window.Capacitor = { isPluginAvailable: () => true };
 globalThis.document ??= { createElement: () => ({ style: {}, getContext: () => null }), body: { appendChild() {}, removeChild() {} } };
 
 const { store, reconcile, env, prices, prog, catalog, fund, moments } = await import(pathToFileURL(out).href);
+const V = await import(pathToFileURL(outVerify).href);
 rmSync(dir, { recursive: true, force: true });
+
+// 검증 서버 흉내 — 검증 주소로 가는 fetch 만 가로챈다. 주소 없는 번들은 한 번도 부르면 안 된다
+const realFetch = globalThis.fetch;
+const verifyCalls = [];
+let verifyReply = async () => new Response(JSON.stringify({ status: "valid" }), { status: 200 });
+globalThis.fetch = async (url, init) => {
+  if (String(url) !== VERIFY_URL) return realFetch(url, init);
+  verifyCalls.push(JSON.parse(init.body));
+  return verifyReply();
+};
 
 let failed = 0;
 const ok = (name, cond, detail = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`); if (!cond) failed += 1; };
@@ -505,6 +519,127 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   ok("주말 보급 결제: 보석 30 · 강화석 60 · 가속 24h · 환불 장부(ledger) 기록", w.applied && w.progress.redGems === p0.redGems + 30 && w.progress.enhancementMaterials === p0.enhancementMaterials + 60 && w.progress.idleBoostUntil === sat + 24 * 3600000 && w.progress.claimedRewards.includes("ledger:weekend-pack:play:wk1:30"));
   // 중급 · 고급 모험가는 2026-12-18 다시 판다(사용자: "초보자/중급/고급 패키지") — 개척 축하 · 성문 수비 보급만 계속 없다
   ok("카탈로그 묶음: 광고 제거 묶음이 첫 번째(2026-11-02) · 매일·주말이 그다음 · 개척 축하·성문 수비 보급 없음 · 중급/고급 모험가 있음", catalog.PAID_GROUPS[0].ids.join(",") === "remove-ads" && catalog.PAID_GROUPS[1].ids.join(",") === "daily-deal,weekend-pack" && ["pack-pioneer", "gate-supply"].every((id) => !store.PLAY_PRODUCT_IDS.includes(id)) && ["adventurer-mid", "adventurer-advanced"].every((id) => store.PLAY_PRODUCT_IDS.includes(id)));
+}
+
+// ── 서버 검증 (2026-12-21) — 검증 주소가 없으면 예전 그대로, 있으면 지급 전에 묻고 invalid · 응답 없음은 지급 · 승인하지 않는다 ──
+{
+  ok("검증 주소 없음: 위의 플레이 · iOS 시험 내내 검증 서버를 한 번도 부르지 않았다(예전 그대로)", verifyCalls.length === 0, `${verifyCalls.length}번`);
+  globalThis.window.Capacitor = { isPluginAvailable: () => true, getPlatform: () => "android" };
+  const reply = (status, body) => async () => new Response(JSON.stringify(body), { status });
+  const freshV = () => { fresh(); V.prices.setStorePrices(null); V.env.setPaymentEnvironment("android"); V.store.setBillingReady(true); verifyCalls.length = 0; };
+  const hasV = async (key) => (await V.prog.loadCharacterProgress(H)).claimedRewards.includes(key);
+  const calls = [];
+  const play = (tok) => ({
+    purchaseProduct: async (o) => { calls.push("buy"); return { transactionId: tok, orderId: "GPA.v", productIdentifier: o.productIdentifier, purchaseToken: tok, purchaseState: "1", isAcknowledged: false }; },
+    consumePurchase: async (o) => { calls.push(`consume:${o.purchaseToken}`); },
+    acknowledgePurchase: async (o) => { calls.push(`ack:${o.purchaseToken}`); },
+  });
+
+  // 실시간 — valid
+  freshV(); calls.length = 0; globalThis.__play = play("tokV1"); verifyReply = reply(200, { status: "valid" });
+  const rValid = await V.store.buyWithStore(H, "gems-80");
+  ok("검증 valid: 플레이 SKU(gems_80)와 구매 토큰을 묻고, 지급 · 저장 뒤 소비한다", rValid.status === "granted" && verifyCalls.length === 1 && verifyCalls[0].productId === "gems_80" && verifyCalls[0].purchaseToken === "tokV1" && (await hasV("purchase:gems-80:play:tokV1")) && calls.join() === "buy,consume:tokV1", `${rValid.status} · ${calls.join()} · ${JSON.stringify(verifyCalls)}`);
+
+  // 실시간 — invalid · 503 · 네트워크 오류 · 깨진 응답: 지급 · 소비 · 승인 모두 없음 (토큰은 경우마다 따로 — invalid 토큰은 그 실행 동안 기억된다)
+  let n = 0;
+  for (const [label, rep2, want] of [
+    ["invalid", reply(200, { status: "invalid", reason: "unknown token" }), "cancelled"],
+    ["503 미설정", reply(503, { status: "unavailable", reason: "not configured" }), "pending"],
+    ["네트워크 오류", async () => { throw new TypeError("network"); }, "pending"],
+    ["깨진 응답", async () => new Response("<html>bad gateway</html>", { status: 502 }), "pending"],
+  ]) {
+    freshV(); calls.length = 0; globalThis.__play = play(`tokX${(n += 1)}`); verifyReply = rep2;
+    const r = await V.store.buyWithStore(H, "remove-ads");
+    const p = await V.prog.loadCharacterProgress(H);
+    ok(`검증 ${label}: 지급하지 않고 승인 · 소비도 하지 않는다 (결과 ${want})`, r.status === want && !p.adFree && !p.claimedRewards.some((k) => k.startsWith("purchase:remove-ads:")) && calls.join() === "buy", `${r.status} · ${calls.join()}`);
+  }
+
+  // 복구 — 응답이 없으면 지급 · 소비하지 않고 두었다가, 다음 정산에서 valid 면 지급 · 소비
+  freshV(); calls.length = 0;
+  globalThis.__play = { ...play("-"), getPurchases: async () => ({ purchases: [{ transactionId: "tokR", productIdentifier: "gems_450", purchaseToken: "tokR", purchaseState: "1", isAcknowledged: false }] }), getProducts: async () => ({ products: [] }) };
+  verifyReply = reply(503, { status: "unavailable", reason: "google 500" });
+  const r1 = await V.reconcile.reconcileStore(H);
+  ok("검증 복구 · 응답 없음: 지급 · 소비하지 않는다(다음 정산이 다시 묻는다)", r1.granted === 0 && !(await hasV("purchase:gems-450:play:tokR")) && calls.length === 0 && verifyCalls.length === 1 && verifyCalls[0].productId === "gems_450", `${JSON.stringify(r1)} · ${calls.join()}`);
+  verifyReply = reply(200, { status: "valid" });
+  const r2 = await V.reconcile.reconcileStore(H);
+  ok("검증 복구 · 다음 정산에서 valid: 지급하고 소비한다", r2.granted === 1 && (await hasV("purchase:gems-450:play:tokR")) && calls.join() === "consume:tokR", `${JSON.stringify(r2)} · ${calls.join()}`);
+
+  // 복구 — invalid(가짜 영구 상품): 지급 · 승인하지 않고, 같은 실행에서는 다시 묻지 않는다
+  freshV(); calls.length = 0;
+  globalThis.__play = { ...play("-"), getPurchases: async () => ({ purchases: [{ transactionId: "tokF", productIdentifier: "remove_ads", purchaseToken: "tokF", purchaseState: "1", isAcknowledged: true }] }), getProducts: async () => ({ products: [] }) };
+  verifyReply = reply(200, { status: "invalid", reason: "unknown token" });
+  await V.reconcile.reconcileStore(H);
+  await V.reconcile.reconcileStore(H);
+  const pF = await V.prog.loadCharacterProgress(H);
+  ok("검증 복구 · invalid: 가짜 영구 상품을 복원하지 않고 승인하지 않는다 · 같은 실행에서 다시 묻지 않는다", !pF.adFree && !pF.claimedRewards.some((k) => k.startsWith("purchase:remove-ads:")) && calls.length === 0 && verifyCalls.length === 1, `${calls.join()} · 물음 ${verifyCalls.length}`);
+
+  // 복구 — 이미 지급 기록이 있는 영구 상품은 묻지 않는다(실행 · 복귀마다 서버를 부르지 않게)
+  freshV(); calls.length = 0;
+  await V.prog.updateCharacterProgress(H, (c) => ({ ...c, adFree: true, claimedRewards: [...c.claimedRewards, "purchase:remove-ads:play:tokOld"] }));
+  globalThis.__play = { ...play("-"), getPurchases: async () => ({ purchases: [{ transactionId: "tokOld", productIdentifier: "remove_ads", purchaseToken: "tokOld", purchaseState: "1", isAcknowledged: true }] }), getProducts: async () => ({ products: [] }) };
+  verifyReply = reply(503, { status: "unavailable" });
+  await V.reconcile.reconcileStore(H);
+  ok("검증 복구: 이미 지급한 영구 상품은 서버에 묻지 않고 그대로 둔다", verifyCalls.length === 0 && (await V.prog.loadCharacterProgress(H)).adFree === true, `물음 ${verifyCalls.length}`);
+
+  // iOS — Worker 는 구글 플레이만 안다: 검증 주소가 있어도 묻지 않는다
+  globalThis.window.Capacitor = { isPluginAvailable: () => true, getPlatform: () => "ios" };
+  freshV(); V.env.setPaymentEnvironment("ios"); calls.length = 0; globalThis.__play = play("777"); verifyReply = reply(503, { status: "unavailable" });
+  const rIos = await V.store.buyWithStore(H, "gems-80");
+  ok("검증: iOS 는 검증 주소가 있어도 묻지 않는다(예전 그대로 지급 · 마무리)", rIos.status === "granted" && verifyCalls.length === 0, `${rIos.status} · 물음 ${verifyCalls.length}`);
+  globalThis.window.Capacitor = { isPluginAvailable: () => true };
+}
+
+// ── 서버 검증 Worker (server/src/iap.js) — 가짜 구글로 판정 · 인증 · 응답 모양 ──
+{
+  const { generateKeyPairSync, createVerify } = await import("node:crypto");
+  const iap = await import(pathToFileURL(`${root}/server/src/iap.js`).href);
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
+  const env = { GOOGLE_PLAY_SA_JSON: JSON.stringify({ client_email: "sa@test.iam.example", private_key: privateKey, token_uri: "https://oauth.test/token" }) };
+  let oauth = 0, jwtOk = false, google = { status: 200, body: { purchaseState: 0, consumptionState: 0, purchaseType: 0 } }, lastApi = "";
+  const outer = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u === "https://oauth.test/token") {
+      oauth += 1;
+      const [h, c, sig] = new URLSearchParams(String(init.body)).get("assertion").split(".");
+      const claims = JSON.parse(Buffer.from(c, "base64url").toString());
+      jwtOk = createVerify("RSA-SHA256").update(`${h}.${c}`).verify(publicKey, Buffer.from(sig, "base64url")) && claims.scope === "https://www.googleapis.com/auth/androidpublisher" && claims.aud === "https://oauth.test/token";
+      return new Response(JSON.stringify({ access_token: "at-1", expires_in: 3600 }), { status: 200 });
+    }
+    if (u.startsWith("https://androidpublisher.googleapis.com/")) { lastApi = u; return new Response(JSON.stringify(google.body), { status: google.status }); }
+    return outer(url, init);
+  };
+  const call = async (e, body) => { const res = await iap.handleIapVerify(new Request("https://w.test/iap/verify", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), e); const text = await res.text(); return { code: res.status, body: JSON.parse(text), text }; };
+  const good = { productId: "remove_ads", purchaseToken: "tok.SECRET-123456" };
+  try {
+    iap.resetIapCache();
+    const nc = await call({}, good);
+    ok("Worker: 시크릿이 없으면 503 not configured", nc.code === 503 && nc.body.status === "unavailable" && nc.body.reason === "not configured", JSON.stringify(nc.body));
+    const v = await call(env, good);
+    ok("Worker: 서비스 계정 JWT(RS256) 서명이 맞고, 패키지 · 상품 · 토큰으로 구글에 묻는다 → valid", v.code === 200 && v.body.status === "valid" && jwtOk && lastApi.endsWith("/applications/com.ccommit.barambullets/purchases/products/remove_ads/tokens/tok.SECRET-123456"), `${v.code} ${JSON.stringify(v.body)} jwt=${jwtOk}`);
+    await call(env, good);
+    ok("Worker: 액세스 토큰은 다시 받지 않는다(캐시)", oauth === 1, `oauth ${oauth}번`);
+    const cases = [
+      ["구글 404(없는 토큰)", { status: 404, body: { error: { message: "x" } } }, 200, "invalid"],
+      ["구글 400", { status: 400, body: {} }, 200, "invalid"],
+      ["구글 403(권한 아직 없음) — 거절하지 않는다", { status: 403, body: {} }, 503, "unavailable"],
+      ["구글 500", { status: 500, body: {} }, 503, "unavailable"],
+      ["취소된 구매(purchaseState 1)", { status: 200, body: { purchaseState: 1 } }, 200, "invalid"],
+      ["대기 중 결제(purchaseState 2)", { status: 200, body: { purchaseState: 2 } }, 503, "unavailable"],
+      ["이미 소비된 토큰(재사용)", { status: 200, body: { purchaseState: 0, consumptionState: 1 } }, 200, "invalid"],
+      ["다른 상품의 토큰", { status: 200, body: { purchaseState: 0, productId: "gems_80" } }, 200, "invalid"],
+    ];
+    for (const [label, g, code, status] of cases) {
+      google = g;
+      const r = await call(env, good);
+      ok(`Worker: ${label} → ${code} ${status}`, r.code === code && r.body.status === status && !r.text.includes("SECRET"), `${r.code} ${JSON.stringify(r.body)}`);
+    }
+    const bad = await call(env, "not json");
+    const badId = await call(env, { productId: "../x", purchaseToken: "tok.SECRET-123456" });
+    ok("Worker: 모양이 틀린 요청은 구글에 묻지 않고 400 invalid", bad.code === 400 && badId.code === 400 && badId.body.status === "invalid");
+  } finally {
+    globalThis.fetch = outer;
+  }
 }
 
 {
