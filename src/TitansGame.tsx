@@ -810,6 +810,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const sumFloatRef = useRef<{ id: number; total: number; at: number; bump: number; timer: number; x: number; y: number } | null>(null);
   /** 몬스터 번쩍임 간격 · 히트스톱 간격 — 동료 넷이 연타해도 몬스터가 늘 보이게 */
   const lastFlashRef = useRef(0);
+  const lastSmallFxRef = useRef(0);
   const hitStopAtRef = useRef({ big: 0, small: 0 });
   /** 타격음 간격 — 동료 넷 연타가 소리를 덮지 않게 평타 70ms · 탄 110ms (2026-10-21) */
   const sfxAtRef = useRef({ hit: 0, shoot: 0 });
@@ -2142,6 +2143,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 몬스터 번쩍임 · 찌그러짐 · 타격 그림 — 탄이 날아가는 스킬은 꽂히는 순간(delayMs)에
       const hitFx = () => {
         const pn = performance.now();
+        // 평타 DOM 맞는 그림은 0.3초에 한 번(2026-12-21) — 공속 3배로 평타가 초당 4~5번이 되자 맞을 때마다 setImpact · setMonsterHit · pushFx 가
+        //   전장을 두세 번씩 다시 그려(휴대폰 한 번 ~100ms) 메인 스레드를 채웠다. 위에서 보기의 타격 그림은 캔버스(topdownRef.hit)가 매번 그리고, 소리는 따로 70ms 문턱
+        if (!big && pn - lastSmallFxRef.current < 300) { if (pn - sfxAtRef.current.hit > 70) { sfxAtRef.current.hit = pn; sfxHuntHit(hitEl); } return; }
+        if (!big) lastSmallFxRef.current = pn;
         // 번쩍임은 한 번 짧게 — 동료 넷이 연타하면 0.15초 안 재타격은 번쩍임을 다시 켜지 않아 몬스터 제 색이 보인다
         if (big || pn - lastFlashRef.current > 150) {
           lastFlashRef.current = pn;
@@ -2695,7 +2700,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
         if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
-          autoAttackAcc.current %= autoInterval;
+          // 밀린 휘두름(2026-12-21) — 공속 3배로 간격(0.22초 · 강한 판 0.07초)이 이 고리(110ms)와 비슷하거나 짧아졌다. 한 틱에 하나만 치면
+          //   무거운 기기 · 각성 · 질풍에서 휘두름이 틱 수에 묶여 초당 피해가 줄었다(자동 브라우저 6fps 에서 각성 ×1.2 가 ×1.0). 밀린 만큼 숫자를 이어서 넣는다(그림은 한 번)
+          const swings = Math.min(4, Math.floor(autoAttackAcc.current / autoInterval));
+          autoAttackAcc.current = Math.min(autoInterval, autoAttackAcc.current - swings * autoInterval);
           attackUntil.current = performance.now() + ATTACK_CLIP_MS;
           animModeRef.current = "attack";
           animResetRef.current = true;
@@ -2705,11 +2713,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const impactMs = topdownRef.current?.heroAttack();
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
+          for (let k = 0; k < swings; k += 1) applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: (impactMs ?? fly ?? 0) + Math.round(k * autoInterval * 1000) });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
-          weaponTechRef.current += 1;
+          weaponTechRef.current += swings;
           if (weaponTechRef.current >= tech.every) {
             weaponTechRef.current = 0;
             const mul = bossRef.current && tech.bossMul ? tech.bossMul : tech.mul;
