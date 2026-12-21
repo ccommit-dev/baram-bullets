@@ -4,7 +4,7 @@
 //   색은 세트(검 기사 = 강철 · 창 창기병 = 진홍 · 활 숲 사수 = 숲색 · 지팡이 현자 = 보라)의 4단 사다리에 원래 밝기를 옮긴다.
 //   등급: 영웅 이상 = 금 테 줄, 전설 이상 = 보석 한 점, 신화 = 그리는 쪽이 발밑 빛을 더 깐다(gearGlow).
 //   DOM 없이 돌아서(픽셀 배열만) 노드 검사에서 그대로 부를 수 있다.
-import type { Tier } from "../allyRoster";
+import type { GearTier as Tier } from "../allyRoster";
 import { gearItemKind, gearTierOf, isLimitedGear, type EquippedGear, type GearTiers } from "../../equipment/gearSets";
 
 export type DressSlot = "helmet" | "armor" | "gloves" | "boots" | "shoulder";
@@ -26,7 +26,7 @@ export const SET_RAMP: Record<DressKind, [number, number, number][]> = {
 const CREST: Record<DressKind, [number, number, number]> = { sword: hex("#4aa8ff"), spear: hex("#ff3b3b"), bow: hex("#9be05a"), staff: hex("#ffd34d") };
 const GOLD = [hex("#b8862b"), hex("#ffd34d")];
 const GEM: Record<DressKind, [number, number, number]> = { sword: hex("#5fe0ff"), spear: hex("#ff6ad5"), bow: hex("#ffe14d"), staff: hex("#7dffb0") };
-const RANK: Record<Tier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 4 };
+const RANK: Record<Tier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 4, GSR: 4, GSSR: 4, GSSSR: 4, GSSSSR: 4 };   // 신화 위 네 등급(장비 합성)은 입은 모습이 신화와 같다 — 아이콘 · 판에서 갈린다
 export const tierRank = (t: Tier) => RANK[t] ?? 0;
 
 /** 열쇠 — 같은 주인공 · 같은 장비면 다시 칠하지 않는다 */

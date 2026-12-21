@@ -8,7 +8,7 @@
 import type { WeaponKind } from "../titans/weapons";
 import { LIMITED_GEAR_BOSS_BONUS, type LimitedGearId } from "../titans/limitedAllies";
 import { josa } from "../ui/josa";
-import type { Tier } from "../titans/allyRoster";
+import type { GearTier as Tier } from "../titans/allyRoster";
 
 export type GearSetSlot = "helmet" | "armor" | "gloves" | "boots" | "shoulder";
 export const GEAR_SET_SLOTS: readonly GearSetSlot[] = ["helmet", "armor", "gloves", "boots", "shoulder"];
@@ -49,8 +49,10 @@ export function gearItemSetLabel(id: GearItemId): string { return isLimitedGear(
  * 일반 · 희귀 = set-<id>.png · 영웅 · 전설 = -2(앞면 금 테 보석 · 금 징 · 별빛) · 신화 = -3(큰 빛 보석 · 금 날개 · 테두리 빛).
  * 그림은 art-gen/blender/gear_icons.py tier_dress → scripts/assemble-gear.mjs. 한정 장비는 합성이 없어 늘 기본
  */
+//   신화 위 네 등급(SR · SSR · SSSR · SSSSR, 2026-12-18)은 등급마다 따로 그린 -4 ~ -7 (나노바나나 3, scripts/retro/nb-gear-plus.mjs)
+const PLUS_ICON_STEP: Partial<Record<Tier, number>> = { GSR: 4, GSSR: 5, GSSSR: 6, GSSSSR: 7 };
 export function gearItemIconPath(id: GearItemId, tier: Tier = "N"): string {
-  const step = isLimitedGear(id) ? 1 : tier === "UR" || tier === "LR" ? 3 : tier === "SR" || tier === "SSR" ? 2 : 1;
+  const step = isLimitedGear(id) ? 1 : PLUS_ICON_STEP[tier] ?? (tier === "UR" || tier === "LR" ? 3 : tier === "SR" || tier === "SSR" ? 2 : 1);
   return `titans/gear/set-${id}${step > 1 ? `-${step}` : ""}.png`;
 }
 export function gearItemEffectText(id: GearItemId, level = 0, tier: Tier = "N"): string { if (isLimitedGear(id)) return `${LIMITED_GEAR[id].allyName} 출전 중이면 대장 피해 +${pct(LIMITED_GEAR_BOSS_BONUS)}%`; const k = gearItemKind(id); return `${josa(WEAPON_NAME[k], "을/를")} 들면 ${STAT_LABEL[k]} +${pct(gearItemPieceBonus(id, level, tier))}%`; }
@@ -72,8 +74,9 @@ export function gearSetEnhanceCost(level: number): { coins: number; materials: n
  * 갖고 있는 파츠 + 같은 파츠 여분 2개 = 한 등급 위. 일반 → 희귀 → 영웅 → 전설 → 신화(끝). 강화(+n) · 룬은 그대로 남는다.
  * 등급은 부위 효과에 곱한다(강화와 곱). 일반은 정확히 1 — 옛 저장(등급 없음 = 일반)을 불러와도 힘이 안 변한다.
  * 여분은 상점에서 이미 가진 파츠를 다시 사서 얻는다. 한정 장비(autumn-gloves)는 한 사람 하나 · 부위 효과 0 이라 합성하지 않는다. */
-export const GEAR_TIERS: readonly Tier[] = ["N", "R", "SR", "SSR", "UR"];
-export const GEAR_TIER_MUL: Record<Tier, number> = { N: 1, R: 1.2, SR: 1.45, SSR: 1.75, UR: 2.1, LR: 2.1 };
+//   2026-12-18 신화 뒤에 네 등급을 더 잇는다(이름표 SR → SSR → SSSR → SSSSR, 사용자: "4단계 더 · SR SSR SSSR SSSSR 느낌으로"). 합성 규칙(3개 → 한 등급 위)은 같다
+export const GEAR_TIERS: readonly Tier[] = ["N", "R", "SR", "SSR", "UR", "GSR", "GSSR", "GSSSR", "GSSSSR"];
+export const GEAR_TIER_MUL: Record<Tier, number> = { N: 1, R: 1.2, SR: 1.45, SSR: 1.75, UR: 2.1, LR: 2.1, GSR: 2.45, GSSR: 2.85, GSSSR: 3.3, GSSSSR: 3.8 };
 /** 한 등급 올리는 데 드는 여분 — 갖고 있는 것 1 + 여분 2 = 3개 합성 */
 export const GEAR_MERGE_COPIES = 2;
 export type GearTiers = Partial<Record<GearItemId, Tier>>;

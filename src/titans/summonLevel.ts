@@ -7,7 +7,7 @@
  *   무과금 첫 초월이 운에 따라 1년 넘게 걸리던 것(평균 약 545일)을 천장으로 끊는다.
  * 뽑기 풀(누가 나오나)은 여전히 개척 지역 안 — 지역에 없는 등급의 확률은 있는 등급에 비례해 나눈다(titans/gacha.ts).
  */
-import type { Tier } from "./allyRoster";
+import type { GearTier, Tier } from "./allyRoster";
 
 export const TIERS: readonly Tier[] = ["N", "R", "SR", "SSR", "UR", "LR"];
 
@@ -48,7 +48,7 @@ export function tierRates(level: number): Record<Tier, number> {
   return Object.fromEntries(TIERS.map((t, i) => [t, row[i] / sum])) as Record<Tier, number>;
 }
 
-export const TIER_LABEL: Record<Tier, string> = { N: "일반", R: "희귀", SR: "영웅", SSR: "전설", UR: "신화", LR: "초월" };
-export const TIER_COLOR: Record<Tier, string> = { N: "#cbd5e1", R: "#7dd3fc", SR: "#c4b5fd", SSR: "#fcd34d", UR: "#fb7185", LR: "#5eead4" };
+export const TIER_LABEL: Record<GearTier, string> = { N: "일반", R: "희귀", SR: "영웅", SSR: "전설", UR: "신화", LR: "초월", GSR: "SR", GSSR: "SSR", GSSSR: "SSSR", GSSSSR: "SSSSR" };
+export const TIER_COLOR: Record<GearTier, string> = { N: "#cbd5e1", R: "#7dd3fc", SR: "#c4b5fd", SSR: "#fcd34d", UR: "#fb7185", LR: "#5eead4", GSR: "#f87171", GSSR: "#60a5fa", GSSSR: "#c084fc", GSSSSR: "#fde68a" };
 /** 높은 등급일수록 큰 순서 — 정렬 · 비교용 */
-export const TIER_RANK: Record<Tier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 5 };
+export const TIER_RANK: Record<GearTier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 5, GSR: 6, GSSR: 7, GSSSR: 8, GSSSSR: 9 };
