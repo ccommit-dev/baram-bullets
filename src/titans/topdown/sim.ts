@@ -27,7 +27,7 @@ export const AUTO_RETURN_MS = 5000;
  *  손으로 고른 대상을 치거나(탭 잠금) 스틱으로 움직이는 중에 주인공이 친 한 방 = 1/FOCUS_HITS, 스킬 명중 = FOCUS_SKILL.
  *  2초 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
 export const FOCUS_MAX = 0.3;
-export const FOCUS_HITS = 25;   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
+export const FOCUS_HITS = 75;   // 2026-12-21 기본 공속 3배(HERO_SPEED_MUL)로 25 → 75 · 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
 export const FOCUS_SKILL = 0.1;
 export const FOCUS_DECAY_SEC = 12;
 export const RUSH_SEC = 5;
@@ -91,7 +91,8 @@ export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind
 export type AwakenForm = "khan" | "baekho";
 //   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
 //   2026-12-21 평타가 0.6 → 0.45 배 간격으로 잦아져(AUTO_SWING_SCALE) 같은 시간에 타격이 1.33배 — 게이지 빠르기를 그대로 두려고 220 → 290
-export const AWK_HITS = 290, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+//   2026-12-21 기본 공속 3배(HERO_SPEED_MUL) — 같은 시간 타격이 3배라 290 → 870
+export const AWK_HITS = 870, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
 export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
@@ -588,11 +589,13 @@ export const COMBO_RESET = 1.2;
 /** 3타 밀치기(px, 대장은 ⅓) */
 const COMBO_PUSH = 16;
 /** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다) */
-export function heroAttack(S: Sim, chain = false): number {
+export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
   const H = S.hero, m = target(S);
+  // 휘두름 길이는 공격 간격 안으로(2026-12-21 기본 공속 3배: 간격 0.16초 < ATK_DUR — 줄이지 않으면 기다림이 0.2초까지 밀려 숫자가 칼보다 늦었다)
+  const dur = Math.max(0.1, Math.min(ATK_DUR, maxDur));
   // 앞 휘두름이 아직 돌고 있으면 그 끝에 이어 붙인다(최대 0.2초) — 예전엔 atkT 를 새로 찍어 앞 동작이 중간에 잘렸다(공속이 빠를 때 · 검 기술 두 번째 칼)
   const prevEnd = H.atkT + (H.atkDur ?? ATK_DUR), wait = Math.max(0, Math.min(0.2, prevEnd - S.t));
-  H.atkT = S.t + wait; H.atkDur = wait > 0 ? ATK_DUR * 0.8 : ATK_DUR;
+  H.atkT = S.t + wait; H.atkDur = wait > 0 ? dur * 0.8 : dur;
   if (!chain) {
     const gap = S.t - (H.comboT ?? -99), win = Math.max(COMBO_RESET, (H.comboGap ?? 0) * 1.5);
     H.comboN = gap > win ? 1 : ((H.comboN ?? 0) % 3) + 1;

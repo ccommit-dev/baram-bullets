@@ -491,7 +491,12 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
 
 /** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.49초, 숙련을 다 올리면 0.22초. 2026-12-21 사용자 "공격속도 … 차용" 으로 0.6 → 0.45).
  *  한 방 피해는 같은 비율로 줄어 초당 피해는 그대로다(TitansGame swingShare). 무기 기술 · 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 초보다 잦지 않다 */
-export const AUTO_SWING_SCALE = 0.45, AUTO_SWING_MIN = 0.2;
+export const AUTO_SWING_SCALE = 0.45, AUTO_SWING_MIN = 0.1;
+/** 기본 공속 3배(2026-12-21, 사용자: "기본공속 3배로") — 평타 간격을 이만큼 더 줄이되 한 방 피해는 그대로 둬서 주인공 평타 · 무기 기술의 초당 피해가 이 배가 된다.
+ *  위 AUTO_SWING_SCALE 은 피해를 같이 나눠 빠르기만 바꿨는데, 라이브 점검에서 느린 원인이 휘두름 수가 아니라 처치까지 20타라는 비율이었다.
+ *  몬스터 체력은 2배로 올리지 않는다 — 5층 피해의 59~71% 가 스킬이라(probe 실측) 주인공 몫만 3배인데 체력을 2배로 하면 처치가 오히려 느려진다.
+ *  간격은 AUTO_SWING_MIN(초당 10번) 아래로 안 내려가고, 거기 걸리면 한 방 피해를 늘려 초당 피해를 맞춘다. 무기 기술 주기 · 집중 · 각성 게이지는 같은 배로 늘렸다 */
+export const HERO_SPEED_MUL = 3;
 export function playerIdleDps(swordLevel: number): number {
   return Math.max(1, tapDamage(swordLevel) * 0.45);
 }
@@ -511,8 +516,13 @@ export function monsterHp(stage: number, boss: boolean): number {
   const base = 14 * Math.pow(1.38, stage - 1);
   // 첫 세션 곡선 (RETENTION E): Stage 1~4는 HP를 감쇠해 신규가 5분 안에 Stage 5(원정 개방)에
   // 닿게 한다. scripts/first-session-probe.mjs로 측정 — 감쇠 없이는 547초가 걸렸다.
-  const earlyRelief = stage < 5 ? 0.4 + 0.08 * (stage - 1) : 1;
-  return Math.max(8, Math.floor(base * earlyRelief * (boss ? 11 : 1)));
+  // 2026-12-21 초반 난이도(라이브 점검: 4층 23 → 5층 50 으로 한 층에 2.2배 뛰어 5층 대장에서 막혔다) — 감쇠를 9층까지 늘려 층마다 1.5배 남짓으로 오르게 한다
+  const earlyRelief = stage < 9 ? 0.4 + 0.075 * (stage - 1) : 1;
+  return Math.max(8, Math.floor(base * earlyRelief * (boss ? bossHpMul(stage) : 1)));
+}
+/** 대장 체력 배율 — 5층까지 8배, 6~9층에 11배로 오른다(2026-12-21 초반 난이도: 11배 고정이면 5층 대장이 30초에 558 을 깎아야 했다) */
+export function bossHpMul(stage: number): number {
+  return stage <= 5 ? 8 : stage < 10 ? 8 + (stage - 5) * 0.6 : 11;
 }
 
 /**
@@ -589,6 +599,22 @@ export function tapDamage(swordLevel: number): number {
   // 단계마다 최소 +1 (2026-10-22, 아처 키우기 "효과가 안 보이는 강화" 피하기) — 예전 floor(1.2·1.145^n) 는 Lv1~6 이 전부 2 라 무기 숙련을 올려도 탭 피해가 그대로였다.
   // 지수 성장은 그대로 두고 단계만큼 더해 초반에도 숫자가 오른다(후반은 지수 항이 압도해 거의 같다)
   return Math.max(2, Math.floor(1 + swordLevel + 1.2 * (Math.pow(1.145, swordLevel - 1) - 1)));
+}
+
+/**
+ * 대장 실패 안내(2026-12-21 라이브 점검 3번: "전투력 +10% 권장" 만으로는 무엇을 할지 몰랐다) — 이번 판에 넣은 피해로 "무기 강화 N번이면 잡는다" 를 센다.
+ * 평타는 한 방 평균을 숙련 비율(playerIdleDps)로 키우되 한 방은 정수(1 이상)라 내림한다 — 초반 1짜리 평타는 몇 번 강화해도 1 이다. 무기 기술은 tapDamage 비율.
+ * 나머지(스킬 · 펫 · 화상)는 그대로 둔다. 1.1배 여유(치명 · 걷는 시간 흔들림). 0 = 강화 없이 다시 하면 된다 · null = 무기만으로는 12번 안에 못 잡는다(스킬을 키울 때)
+ */
+export function upgradesToBeatBoss(d: { all: number; auto: number; autoN: number; tech: number }, bossHp: number, mastery: number): number | null {
+  if (d.autoN <= 0 && d.tech <= 0) return null;
+  const other = Math.max(0, d.all - d.auto - d.tech), need = bossHp * 1.1, hit = d.autoN > 0 ? d.auto / d.autoN : 0;
+  for (let n = 0; n <= 12; n += 1) {
+    const auto = d.autoN * Math.max(1, Math.floor(hit * playerIdleDps(mastery + n) / playerIdleDps(mastery)));
+    const tech = d.tech * tapDamage(mastery + n) / tapDamage(mastery);
+    if (other + auto + tech >= need) return n;
+  }
+  return null;
 }
 
 export function swordUpgradeCost(level: number): number {

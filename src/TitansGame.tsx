@@ -36,11 +36,13 @@ import {
   playerIdleDps,
   AUTO_SWING_MIN,
   AUTO_SWING_SCALE,
+  HERO_SPEED_MUL,
   huntingArea,
   stageClearBonus,
   equipmentTrainingCost,
   SURPRISE_GIFT_GEMS,
   tapDamage,
+  upgradesToBeatBoss,
   type TitanHeroId,
   type TitanMonsterKind,
   type TitanSkillId,
@@ -810,6 +812,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const floatId = useRef(0);
   const fxId = useRef(0);
   /** 평타 합산 숫자 — 지금 올라가는 숫자에 더한다 (2026-10-21, 사용자: "피해 숫자는 연타를 하나로 합쳐 올라가게") */
+  /** 평타 치명 글자를 마지막으로 따로 띄운 때 — 공속 3배(2026-12-21)로 치명이 초당 1~2번이라, 1초 안의 다음 치명은 합산 숫자에 더한다 */
+  const heroCritFloatAtRef = useRef(0);
   const sumFloatRef = useRef<{ id: number; total: number; at: number; bump: number; timer: number; x: number; y: number } | null>(null);
   /** 몬스터 번쩍임 간격 · 히트스톱 간격 — 동료 넷이 연타해도 몬스터가 늘 보이게 */
   const lastFlashRef = useRef(0);
@@ -1202,7 +1206,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     else if (b.id) { const id = b.id; setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, heroes: { ...prev.heroes, [id]: prev.heroes[id] + 1 } })); }
   };
   /** 대장 자동 도전 (2026-12-07, 사용자: "스킵을 안 눌러도 자동 보스까지") — 진 대장은 그때 전투력 · 시각을 적어 두고, 10% 강해지거나 60초 뒤에 다시 덤빈다 */
-  const autoBossFailRef = useRef<{ power: number; at: number } | null>(null);
+  const autoBossFailRef = useRef<{ power: number; at: number; ups?: number | null; weaponAt?: number } | null>(null);
+  /** 이번 대장전에 넣은 피해 — 전부 · 평타(합 · 횟수) · 무기 기술. 실패하면 "무기 강화 N번이면 잡아요" 를 이 몫으로 센다(2026-12-21 라이브 점검 3번) */
+  const bossFightDmgRef = useRef({ all: 0, auto: 0, autoN: 0, tech: 0 });
   const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
   useEffect(() => { powerDeltaRef.current.armedAt = performance.now() + 4000; }, []);
   useEffect(() => {
@@ -1221,6 +1227,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
   const spawn = useCallback((stage: number, nextWave: number, asBoss: boolean, special: SpecialFight | null = null) => {
     relicBurnPoolRef.current = 0;   // 앞 대상에 모인 화상이 새 몬스터에 떨어지지 않게
+    bossFightDmgRef.current = { all: 0, auto: 0, autoN: 0, tech: 0 };
     const isChest = !asBoss && (Math.random() < 0.04 || (import.meta.env.DEV && !!(window as unknown as { __huntForceGolden?: boolean }).__huntForceGolden));
     // 특수 대결 — 체력 · 시간은 종류마다 (현상범: 아래 층 대장의 55% · 2/3 시간, 수호자: 문턱 아래 층 대장의 1.1배 · 대장 시간)
     const mhp = special ? specialHp(special, stage) : monsterHp(stage, asBoss) * (isChest ? 1.6 : 1);
@@ -2120,6 +2127,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (topdownRef.current && (opts?.source === "hero" || opts?.source === "tap" || (opts?.source === "skill" && opts?.skill))) mul *= topdownRef.current.awakenMul();
       // 맞힌 한 방은 적어도 1 — 1 보다 작은 피해(낮은 레벨 동료 · 배율 1 미만 대장)를 내림해 "-0 약점!" 이 떴다(2026-12-17 리뷰)
       const dealt = Math.max(1, Math.floor(raw * mul));
+      if (bossRef.current && !specialRef.current) {
+        const b = bossFightDmgRef.current;
+        b.all += dealt;
+        if (opts?.source === "hero" && opts?.fromAlly === "tap") { b.auto += dealt; b.autoN += 1; } else if (opts?.source === "hero") b.tech += dealt;
+      }
       if (import.meta.env.DEV) {
         // 탭 · 자동(주인공 자동 공격) · 기술(무기 기술) · 동료 · 스킬(스킬 · 화상 · 번개)
         const k = opts?.fromAlly && opts.fromAlly !== "tap" ? "ally" : opts?.source === "hero" ? (opts?.fromAlly === "tap" ? "auto" : "tech") : opts?.source === "skill" ? "skill" : "tap";
@@ -2142,7 +2154,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             : "blade";
       const big = crit || (opts?.source === "ally" && !!opts?.label);
       const physical = !opts?.skill && opts?.label !== "화상" && (!opts?.fromAlly || opts.fromAlly === "tap" || ALLY_ROLE[opts.fromAlly] === "melee" || ALLY_ROLE[opts.fromAlly] === "tank");
-      const merge = !big && !label && !opts?.delayMs && (opts?.source === "ally" || opts?.source === "hero");   // 탭은 손가락 자리에 따로 (verify-checklist #2)
+      const heroAutoCrit = crit && opts?.fromAlly === "tap" && opts?.source === "hero" && !label;
+      const critQuiet = heroAutoCrit && performance.now() - heroCritFloatAtRef.current < 1000;
+      if (heroAutoCrit && !critQuiet) heroCritFloatAtRef.current = performance.now();
+      const merge = (!big || critQuiet) && !label && !opts?.delayMs && (opts?.source === "ally" || opts?.source === "hero");   // 탭은 손가락 자리에 따로 (verify-checklist #2)
       pushFloat(dealt, crit, merge ? undefined : opts?.clientX, merge ? undefined : opts?.clientY, opts?.source ?? "hero", opts?.hue, label, opts?.skill, opts?.delayMs, merge);
       // [연쇄 번개]·녹스 치명 연계 — 치명 스킬 명중 뒤 한 번 더 (한 단계만, chain 표시로 재귀 차단)
       if (crit && opts?.source === "skill" && !opts?.chain) {
@@ -2438,7 +2453,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const spGain = !BEAT_ON && advancing && clearedStage + 1 > characterRef.current.titanBestStage ? SP_PER_NEW_STAGE : 0;
         // 보스 처치 보상은 막혀도 그대로 준다 — 잡은 건 잡은 것이다.
         void grantCharacterReward(userHash, `titans:${clearedStage}:${Date.now()}`, {
-          exp: Math.round(PROGRESSION_BALANCE.titans.bossExpBase + clearedStage * PROGRESSION_BALANCE.titans.bossExpPerStage),
+          exp: Math.round((PROGRESSION_BALANCE.titans.bossExpBase + clearedStage * PROGRESSION_BALANCE.titans.bossExpPerStage) * (clearedStage <= PROGRESSION_BALANCE.titans.earlyExpUntil ? PROGRESSION_BALANCE.titans.earlyExpMul : 1)),
           lastContent: "titans",
         }).then(() =>
           updateCharacterProgress(userHash, (current) => ({
@@ -2687,7 +2702,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
         // 빠른 평타(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 위 간격(예전 그대로)을 AUTO_SWING_SCALE 배로 줄여 더 자주 휘두르고,
         //   한 방 피해(아래 swingShare)는 같은 비율로 줄여 초당 피해 · 밸런스는 예전 그대로다. 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 아래로는 안 내려간다
-        const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE), swingShare = autoInterval / slowInterval;
+        //   기본 공속 3배(2026-12-21, HERO_SPEED_MUL) — 간격만 ÷3 하고 한 방은 그대로: 주인공 초당 피해 ×3
+        const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE / HERO_SPEED_MUL), swingShare = autoInterval * HERO_SPEED_MUL / slowInterval;
         // 화상(불꽃 장작 타·용암 북 울림) — 0.5초 단위로 몰아서 넣어 피해 숫자 도배를 막는다
         if (now < buff.burnUntil && buff.burnPerSec > 0 && (!buff.burnBossOnly || bossRef.current)) {
           burnAcc.current += dt;
@@ -2731,14 +2747,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const swingOn = saveRef.current.autoAttack || !topdownRef.current || attackHoldRef.current;
         if (!swingOn) autoAttackAcc.current = Math.min(autoAttackAcc.current, autoInterval);
         if (swingOn && autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
-          autoAttackAcc.current %= autoInterval;
+          // 남은 시간은 한 간격까지 넘긴다(2026-12-21 공속 3배) — % 로 버리면 프레임이 간격보다 긴 기기(초당 8~20프레임)에서 평타가 프레임 수에 묶였다
+          autoAttackAcc.current = Math.min(autoAttackAcc.current - autoInterval, autoInterval);
           attackUntil.current = performance.now() + ATTACK_CLIP_MS;
           animModeRef.current = "attack";
           animResetRef.current = true;
           setAnimMode("attack");
           setFrameIdx(0);
           // 위에서 보기는 캔버스가 치는 칸 · 탄이 꽂히는 때를 안다 — 맞는 그림(숫자 · 번쩍임 · 히트스톱)을 그때에(2026-12-14 손맛)
-          const impactMs = topdownRef.current?.heroAttack();
+          const impactMs = topdownRef.current?.heroAttack(autoInterval * 0.95);
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
           applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: impactMs ?? fly });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
@@ -2840,7 +2857,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setBattlePhase("combat");
         }
         if (left <= 0 && !specialLost) {
-          flash(partyDownRef.current ? "원정대가 쓰러졌다 · 동료를 키워 다시 도전!" : "보스 실패 · 다시 도전!");
+          { const ups = upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current); flash(partyDownRef.current ? "원정대가 쓰러졌다 · 동료를 키워 다시 도전!" : ups === 0 ? "보스 실패 · 조금 모자랐습니다. 다시 도전하세요" : ups ? `보스 실패 · 무기 강화 ${ups}번이면 잡을 수 있습니다` : "보스 실패 · 스킬을 강화해 다시 도전하세요", 2600); }
           if (partyDownRef.current) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); }
           partyDownRef.current = false;
           // 벽 미터 (RETENTION D): 제한시간 동안 깎은 비율 — 추천 배너가 정량 게이지로 보여준다
@@ -2853,7 +2870,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           // 벽은 실패가 아니라 이정표다: 최초 도달 시 보석 보상 + 돌파 3택 배너,
           // 그리고 wallAreas 기록이 환생 조건(3지역)을 채운다.
           bossFailStreakRef.current += 1;
-          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now() };
+          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now(), ups: upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current), weaponAt: saveRef.current.equipmentTraining.weaponMastery };
           sfxBossFail();
           sessionBossFailsRef.current += 1;
           void scheduleLocalNotification(NOTIFY_ID.bossRetry, "보스 재도전 준비 완료", `Stage ${saveRef.current.stage} 보스가 기다립니다. 동료를 레벨업하고 다시 도전하세요.`, new Date(Date.now() + 30 * 60000));
@@ -2972,7 +2989,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     };
     // 맞으면 가끔 바로 되받아친다(기질 counter 확률) — 일반 몬스터는 1초 안에 쓰러져 정해진 주기로는 한 번도 못 덤볐다
     monsterCounterRef.current = () => {
-      if (performance.now() < busyUntil + 250 || Math.random() >= temper.counter * AUTO_SWING_SCALE) return;
+      if (performance.now() < busyUntil + 250 || Math.random() >= temper.counter * AUTO_SWING_SCALE / HERO_SPEED_MUL) return;   // 맞을 때마다 굴리는 확률 — 평타가 잦아진 만큼 나눠 초당 반격 수는 그대로
       if (bossRef.current && topdownRef.current) return;   // 위에서 보기 대장은 예고 공격만
       strike(200);
     };
@@ -4485,7 +4502,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const iv = window.setInterval(() => {
       if (battlePhaseRef.current !== "combat" || huntBlocked()) return;   // 창 뒤에서 대장전이 저절로 시작되지 않게
       const f = autoBossFailRef.current, now = Date.now(), since = now - bossReadyAtRef.current;
-      if (!f ? since < 2500 : powerNowRef.current >= f.power * 1.1 ? since < 1200 : now < f.at + 60_000) return;
+      const upsDone = !!f && f.ups != null && saveRef.current.equipmentTraining.weaponMastery - (f.weaponAt ?? 0) >= f.ups;   // 안내한 강화를 다 했으면 바로 다시 도전
+      if (!f ? since < 2500 : powerNowRef.current >= f.power * 1.1 || upsDone ? since < 1200 : now < f.at + 60_000) return;
       window.clearInterval(iv);
       tryBossChallenge();
     }, 200);
@@ -5591,7 +5609,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               tryBossChallenge();
             }}
           >
-            {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); return <>다시 도전 ›<small className="auto-boss-note">{need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
+            {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); const ups = f.ups == null ? null : Math.max(0, f.ups - (save.equipmentTraining.weaponMastery - (f.weaponAt ?? 0))); return <>다시 도전 ›<small className="auto-boss-note">{ups != null ? (ups > 0 ? `무기 강화 ${ups}번 더 · ` : "이제 잡을 수 있습니다 · ") : need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
             {perkForStage(character.bossLadder, save.stage) && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
           </button>
         )}

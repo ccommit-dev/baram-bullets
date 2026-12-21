@@ -61,7 +61,8 @@ ok("④ 심연 층당 처치 골드 ≈ ×1.30 (예전 ×1.26)", step > 1.28 && 
 ok("④ 24층 전 골드는 그대로", M.killGoldOldUnit(20, false, false) === Math.max(1, Math.floor(5 * Math.pow(1.26, 19) * M.huntingArea(20).rewardMultiplier)));
 
 // ⑤ 무기 — 창은 대장 특화 · 활은 탭 1.0 + 자동 공격 속도
-ok("⑤ 무기: 창 탭 ×1.12 · 대장 ×1.25 · 활 탭 ×1.15 · 활 자동 ×1.25 · 활 기술 4탭 ×2.2", W.WEAPON_EFFECTS.spear.tapMul === 1.12 && W.WEAPON_EFFECTS.spear.bossMul === 1.25 && W.WEAPON_EFFECTS.bow.tapMul === 1.15 && W.WEAPON_EFFECTS.bow.autoSpeedMul === 1.25 && W.WEAPON_TECH.bow.every === 4 && W.WEAPON_TECH.bow.mul === 2.2);
+// 2026-12-21 기본 공속 3배 — 무기 기술 주기 · 배율도 3배(옛 4탭 ×2.2 와 시간 간격 · 몫이 같다)
+ok("⑤ 무기: 창 탭 ×1.12 · 대장 ×1.25 · 활 탭 ×1.15 · 활 자동 ×1.25 · 활 기술 12번 ×6.6(옛 4탭 ×2.2 의 3배)", W.WEAPON_EFFECTS.spear.tapMul === 1.12 && W.WEAPON_EFFECTS.spear.bossMul === 1.25 && W.WEAPON_EFFECTS.bow.tapMul === 1.15 && W.WEAPON_EFFECTS.bow.autoSpeedMul === 1.25 && W.WEAPON_TECH.bow.every === 12 && Math.abs(W.WEAPON_TECH.bow.mul - 6.6) < 1e-9 && Object.values(W.WEAPON_TECH).every((t) => t.every % 3 === 0));
 // ⑤ 동료 곡선
 const H = (id) => M.HEROES.find((h) => h.id === id);
 ok("⑤ 마리나 ×2 (190 · 5300) · 오리온 ×0.4 (30000 · 460000) — 골드 효율 그대로", H("marina").baseDps === 190 && H("marina").baseCost === 5300 && H("orion").baseDps === 30000 && H("orion").baseCost === 460000 && H("orion").unlockStage === 30);

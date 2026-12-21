@@ -26,7 +26,10 @@ export function TechGauge({ name, every, count }: { name: string; every: number;
   return (
     <div className={`tech-gauge ${left === 1 ? "is-ready" : ""}`} data-left={left} aria-label={`${name}까지 공격 ${left}번`}>
       <small>{left === 1 ? `다음 공격 ${name}!` : name}</small>
-      <span aria-hidden="true">{Array.from({ length: every - 1 }, (_, i) => <i key={i} className={i < count ? "on" : ""} />)}</span>
+      {/* 칸이 많으면(2026-12-21 공속 3배로 주기 18~24) 점 대신 차오르는 막대 하나 */}
+      {every > 9
+        ? <span aria-hidden="true" className="tech-bar"><i className="on" style={{ width: `${Math.round((count / (every - 1)) * 100)}%` }} /></span>
+        : <span aria-hidden="true">{Array.from({ length: every - 1 }, (_, i) => <i key={i} className={i < count ? "on" : ""} />)}</span>}
     </div>
   );
 }
