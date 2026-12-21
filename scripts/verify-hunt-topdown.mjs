@@ -185,8 +185,10 @@ const autoToggle = (which, on) => page.evaluate((which, on) => { const b = docum
 const autoSkill = (on) => autoToggle("skill", on);
 ok("자동 스킬 단추가 있다", await autoSkill(false));
 await sleep(900);
-// 평타 AUTO(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 끄면 공격 단추가 나오고 누르는 동안만 친다. 휘두른 횟수 = 주인공 atkT 가 바뀐 횟수
-const swings = (ms) => page.evaluate((ms) => new Promise((res) => { let n = 0, last = window.__topdown?.hero.atkT; const t0 = performance.now(); const f = () => { const a = window.__topdown?.hero.atkT; if (a !== last) { n += 1; last = a; } if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(n); }; f(); }), ms);
+// 평타 AUTO(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 끄면 공격 단추가 나오고 누르는 동안만 친다.
+// 평타 횟수 = DEV 피해 장부의 #auto(주인공 자동 공격만). 휘두름 그림(atkT)은 캐릭터 고유 스킬도 쓰므로 세지 않는다. 맞는 숫자가 0.3초쯤 늦게 오니 창 끝에 기다린다
+const autoHits = () => page.evaluate(() => { const d = window.__huntState?.().dmg ?? {}; return (d["#auto"] ?? 0) + (d["#auto@boss"] ?? 0); });
+const swings = async (ms) => { await sleep(400); const a = await autoHits(); await sleep(ms); return (await autoHits()) - a; };
 ok("평타 자동 단추가 있다(켜짐이 기본)", await page.evaluate(() => document.querySelector('.qol-btn[data-auto="attack"]')?.getAttribute("aria-pressed") === "true"));
 await autoToggle("attack", false); await sleep(400);
 const atkBtn = await page.evaluate(() => { const r = document.querySelector(".td-attack")?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
