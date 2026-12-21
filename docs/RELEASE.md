@@ -7,13 +7,13 @@
 | 빌드 | 명령 | 테스트 우회 | 쓰는 곳 |
 |---|---|---|---|
 | 개발 서버 | `npm run dev` | 열림 (DEV) | 로컬 |
-| QA 웹 | `GITHUB_PAGES=true VITE_QA_BUILD=true npx vite build --outDir docs/game --emptyOutDir` | 열림 | GitHub Pages 데모 |
-| QA 앱 | CI 디버그 APK (`npm run native:sync:qa`) | 열림 | 기기 설치 테스트 |
+| QA 웹 | `GITHUB_PAGES=true VITE_QA_BUILD=true npx vite build --outDir docs/game --emptyOutDir` | 열림 (기본 켜짐: 전부 해금 + 재화 무제한, 주소 `?test=0` 이면 끔) | GitHub Pages 데모 |
+| QA 앱 | CI 디버그 APK (`npm run native:sync:qa`) | 없음 (앱 안에서는 QA 빌드도 출시처럼 돈다, 2026-12-21) | 기기 설치 테스트 |
 | **출시 앱** | CI `release-aab` 잡 (`npm run native:sync`) | **없음** | 플레이 스토어 |
 | **출시 토스** | `npm run build` (`ait build`) | **없음** | 앱인토스 |
 
 - **[완료]** 출시 빌드에는 무료 지급·보석 무제한·7탭 테스트 모드·무료 상점이 번들에 남지 않는다. `node scripts/check-release-build.mjs` 가 매 푸시와 출시 잡에서 확인한다.
-- QA 앱에서는 결제가 늘 **무료 테스트 구매**로 간다 — 실결제는 출시 앱을 내부 테스트 트랙으로 올려서만 시험된다.
+- iOS · 안드로이드 앱 안(Capacitor 네이티브)에서는 `VITE_QA_BUILD=true` 로 만든 번들이어도 `QA_BUILD` 가 false 다(`src/progression/storage.ts`). 디버그 APK 와 iOS 도 재화 · 해금 우회와 무료 테스트 구매가 없다. 테스트 우회는 QA 웹과 개발 서버에서만 쓴다.
 
 ## 2. 서명 · 버전
 
