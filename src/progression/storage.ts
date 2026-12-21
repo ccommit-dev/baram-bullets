@@ -297,6 +297,15 @@ export function qaMoneyEnabled(): boolean {
     return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) === "1";   // 2026-12-18 QA 평가 — 공개 사이트도 ?test=1 을 연 기기만 기본 켜짐(qaUnlockAll 과 같은 규칙)
   } catch { return false; }
 }
+/**
+ * 유료 상품 보이기 (2026-12-21, 사용자: "테스트 버전엔 유료물품 on/off 추가") — QA 빌드에서 "0" 이면 ₩ 상품(재화 · 패키지 · 특별 제안 · 시즌 유료 트랙)을
+ * 숨겨 유료 없이 도는 판을 본다. 키가 없으면 보인다(지금까지와 같다). 설정의 '테스트 · 유료 상품' 줄이 1/0 을 쓴다. 출시 빌드는 늘 true(키 문자열도 빠진다)
+ */
+export const QA_PAID_KEY = "dodgebullets:qa-paid";
+export function qaPaidVisible(): boolean {
+  if (!QA_BUILD) return true;
+  try { return localStorage.getItem(QA_PAID_KEY) !== "0"; } catch { return true; }
+}
 const QA_PURSE = { sharedCoins: 99_000_000, enhancementMaterials: 999_000, shoulderShards: 99_000, expeditionSeals: 999_000, eventCoins: 999_000, skillPoints: 9_999, towerTickets: 99, beatTicketsBought: 99 } as const;
 /** 모자라면 채운 진행도, 넉넉하면 그대로(같은 객체) */
 function qaTopUp(p: CharacterProgress): CharacterProgress {

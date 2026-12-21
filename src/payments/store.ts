@@ -14,7 +14,7 @@
 import { FIRST_DOUBLE_IDS, PATRON, STORE_PRODUCTS, dealKey, dealState } from "../economy/productCatalog";
 import { closeMomentOffer, momentBonusGems } from "../economy/momentOffers";
 import { normalizeSeason } from "../economy/seasonPass";
-import { QA_BUILD, readProgressReliably, testModeEnabled, updateCharacterProgress } from "../progression/storage";
+import { QA_BUILD, qaPaidVisible, readProgressReliably, testModeEnabled, updateCharacterProgress } from "../progression/storage";
 import type { CharacterProgress, ShoulderId } from "../progression/model";
 import { paymentEnvironment } from "./environment";
 import { playPurchase } from "./playBilling";
@@ -57,6 +57,7 @@ export const REFUND_NOTE = "결제 안내 · 유료 상품은 구매 후 7일 �
 
 /** 유료 상품이 안 보일 때 대신 띄울 문구 — 환경마다 이유가 다르다 */
 export function paidStoreNote(): string {
+  if (QA_BUILD && !qaPaidVisible()) return "테스트 설정에서 유료 상품을 껐습니다";
   const env = paymentEnvironment();
   if (env === "android") return billingReady === null ? "결제를 불러오는 중입니다…" : "이 기기에서는 결제를 쓸 수 없습니다 (Google Play 확인)";
   if (env === "toss") return "결제를 불러오는 중입니다…";
@@ -65,6 +66,7 @@ export function paidStoreNote(): string {
 
 /** 유료 상품을 화면에 보일까 — 실결제가 되거나 QA 빌드(테스트 구매)일 때만. 웹 출시 빌드에서는 숨긴다 */
 export function paidStoreVisible(): boolean {
+  if (QA_BUILD && !qaPaidVisible()) return false;   // 테스트 · 유료 상품 끔(2026-12-21)
   return paymentsConfigured() || QA_BUILD;
 }
 

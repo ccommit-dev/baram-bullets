@@ -7,7 +7,7 @@ import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageB
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
 import { ladderOpen, ladderStep } from "./progression/ladder";
-import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaToolsVisible, qaUnlockAll } from "./progression/storage";
+import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PAID_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaPaidVisible, qaToolsVisible, qaUnlockAll } from "./progression/storage";
 import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -1983,6 +1983,12 @@ function App() {
                   <button type="button" role="menuitem" className="settings-qa-money" disabled={freshProfileActive()} aria-pressed={qaMoneyEnabled()}
                     onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
                     <span>테스트 · 재화 무제한</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={qaMoneyEnabled()} />}<small>모든 재화가 늘 가득 차고 유료 상품은 결제 없이 받습니다</small>
+                  </button>
+                )}
+                {QA_BUILD && qaToolsVisible() && (
+                  <button type="button" role="menuitem" className="settings-qa-paid" aria-pressed={qaPaidVisible()}
+                    onClick={() => { try { localStorage.setItem(QA_PAID_KEY, qaPaidVisible() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
+                    <span>테스트 · 유료 상품</span><SwitchTag on={qaPaidVisible()} /><small>끄면 재화, 패키지, 특별 제안의 유료 상품을 숨깁니다</small>
                   </button>
                 )}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
