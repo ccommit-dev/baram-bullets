@@ -675,7 +675,7 @@ function App() {
 
   // 배경 음악 (2026-10-26, ui/bgm.ts) — 화면마다 한 곡. 비트 수련은 곡이 게임이라 끄고, 성문 방어는 전투 중엔 자기 음악(SoundController)이 있어 메뉴에서만
   useEffect(() => {
-    setBgmScene(appMode === "titans" ? "hunt" : appMode === "forge" ? "forge" : appMode === "profile" ? "menu" : appMode === "dodge" ? (gameState === "playing" ? "off" : "dodge") : "off");
+    setBgmScene(appMode === "titans" ? "hunt" : appMode === "forge" ? "forge" : appMode === "profile" ? "menu" : appMode === "dodge" ? "dodge" : "off");   // 성문 방어 전투 중에도 초원 곡(2026-12-21 사용자: "초원수비대 bgm 수정" — 전투 중엔 곡을 끄고 합성 마림바가 울렸다)
   }, [appMode, gameState]);
 
   // 부팅이 끝나고 저장을 읽은 뒤 한 번만 판단 — 기존 사용자는 띄우지 않고 본 것으로 기록(업데이트 뒤 갑자기 뜨지 않게)
