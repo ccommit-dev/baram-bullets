@@ -121,6 +121,8 @@ import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, star
 import { TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
 import { SaveBackupModal } from "./SaveBackupModal";
+import { PlayCloudChoice } from "./ui/PlayCloudPanel";
+import { startPlayCloud } from "./save/playCloud";
 import { copyToClipboard } from "./game/backup";
 import { errorLogCount, serializeErrorLog } from "./game/errlog";
 import { ContentIcon } from "./ui/ContentIcon";
@@ -796,6 +798,7 @@ function App() {
       setMaxHp(1 + stats.extraLives);
       setHp(1 + stats.extraLives);
       setBootReady(true);
+      void startPlayCloud(hash);   // 안드로이드 앱 · Play 게임즈 설정이 있을 때만 (save/playCloud)
       void loadTitans().catch(() => undefined);   // 제목 화면을 보는 동안 사냥터 본체를 미리 받는다
       // 끝없는 성벽 등반권 — 날짜가 바뀌었으면 무료분(3장)까지 채운다
       if (refillTowerTickets(character) !== character) void updateCharacterProgress(hash, (c) => refillTowerTickets(c)).then(setProgress);
@@ -2920,6 +2923,7 @@ function App() {
       {bootReady && backupOpen && (
         <SaveBackupModal userHash={userHashRef.current} onClose={() => setBackupOpen(false)} />
       )}
+      {bootReady && !backupOpen && <PlayCloudChoice userHash={userHashRef.current} />}
       {settingsToast && <div className="titans-toast settings-copy-toast">{settingsToast}</div>}
       {inAppLandscape && (() => {
         const fm = fullscreenMode();

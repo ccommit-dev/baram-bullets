@@ -12,6 +12,9 @@ on:
       - "scripts/verify-payments.mjs"
       - "scripts/verify-save-migration.mjs"
       - "scripts/save-fixtures/**"
+      - "scripts/verify-play-cloud.mjs"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "android/app/src/main/res/values/games-ids.xml"
       - "package.json"
       - "package-lock.json"
       - "tsconfig*.json"
@@ -66,6 +69,10 @@ jobs:
       # 세이브 마이그레이션 — 옛 저장 표본이 새 판에서 열리는지 · 저장 키 등록 · 출시 ID 가 매핑 없이 사라지지 않았는지 (docs/SAVE_MIGRATION.md)
       - name: Save migration (old save fixtures · key registry · shipped ids)
         run: node scripts/verify-save-migration.mjs
+
+      # Play 게임즈 저장 — 새 기기가 클라우드 진행을 덮지 않는지 · 계정이 바뀌면 멈추는지 · 프로젝트 ID 와 안드로이드 리소스 (save/playCloud)
+      - name: Play Games saves (fake Play Games)
+        run: node scripts/verify-play-cloud.mjs
 
       - name: Web build
         run: npm run build:web

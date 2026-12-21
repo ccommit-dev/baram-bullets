@@ -1,6 +1,7 @@
 import { CloseX } from "./ui/CloseX";
 import { useState } from "react";
 import { copyToClipboard, exportSave, importSave } from "./game/backup";
+import { PlayCloudPanel } from "./ui/PlayCloudPanel";
 
 type Props = {
   userHash: string;
@@ -112,6 +113,8 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
         )}
 
         {message && <p className="backup-message">{message}</p>}
+
+        <PlayCloudPanel userHash={userHash} />
 
         <button type="button" className="cta cta-ghost" onClick={onClose}>
           닫기

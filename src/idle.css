@@ -1039,6 +1039,9 @@
 }
 .backup-danger { background: linear-gradient(135deg, #fb7185, #f43f5e); color: #fff; }
 .backup-message { margin: 0; color: #fcd34d; font-size: 11.5px; line-height: 1.5; }
+/* Play 게임즈 저장 칸 (ui/PlayCloudPanel) — 백업 창 안에서 위와 선으로 나눈다 */
+.play-cloud { display: flex; flex-direction: column; gap: 8px; width: 100%; padding-top: 10px; border-top: 1px solid var(--ui-line); }
+.play-cloud-title { margin: 0; font-weight: 700; font-size: 12.5px; text-align: left; }
 
 .settings-copy-toast { z-index: 130; }
 

@@ -47,4 +47,6 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
 /** 마이그레이션이 쓰는 키 — 저장 판 번호와 이전 직전 사본 */
 export const SAVE_META_PREFIX = "dodgebullets:save-meta:";
 export const SAVE_SNAPSHOT_PREFIX = "dodgebullets:save-snapshot:";
-export const SYSTEM_KEY_PREFIXES: readonly string[] = [SAVE_META_PREFIX, SAVE_SNAPSHOT_PREFIX];
+/** Play 게임즈 저장 칸과 이 기기의 연결(save/playCloud) — 기기에만 남긴다. 백업에 들어가면 다른 기기가 남의 칸을 자기 것으로 여긴다 */
+export const PLAY_CLOUD_PREFIX = "dodgebullets:play-cloud:";
+export const SYSTEM_KEY_PREFIXES: readonly string[] = [SAVE_META_PREFIX, SAVE_SNAPSHOT_PREFIX, PLAY_CLOUD_PREFIX];

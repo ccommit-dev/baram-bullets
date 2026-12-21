@@ -9,6 +9,9 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.13.0'
         classpath 'com.google.gms:google-services:4.4.4'
+        // Play 게임즈 플러그인(@idleflowgames/capacitor-play-games)이 Kotlin 이다 — 아래 subprojects 참고.
+        // 2.0.21 = 로컬 알림 플러그인이 원래 쓰던 판. 2.4.21 은 윈도에서 드라이브가 다른 node_modules 정션의 증분 캐시를 못 닫는다
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -16,6 +19,16 @@ buildscript {
 }
 
 apply from: "variables.gradle"
+
+// @idleflowgames/capacitor-play-games 는 AGP 9 의 내장 Kotlin 을 전제로 kotlin {} 블록을 쓴다(2026-12-21).
+// 이 프로젝트는 AGP 8 이라 그 모듈에만 Kotlin 플러그인을 건다 — 라이브러리 플러그인이 걸리는 순간, kotlin {} 를 읽기 전에
+subprojects {
+    if (project.name == 'idleflowgames-capacitor-play-games') {
+        project.pluginManager.withPlugin('com.android.library') {
+            project.apply plugin: 'org.jetbrains.kotlin.android'
+        }
+    }
+}
 
 allprojects {
     repositories {
