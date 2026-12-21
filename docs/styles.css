@@ -535,9 +535,8 @@ h1 em {
   background: linear-gradient(160deg, #54d6d0, #17447b 70%);
 }
 .titan-art img {
-  object-fit: contain;
-  filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.5));
-  transform: scale(1.08);
+  object-fit: cover;
+  object-position: 47% center;
 }
 .features {
   display: grid;
@@ -1024,4 +1023,14 @@ footer .logo {
     transform: none;
     transition: none;
   }
+}
+
+/* 2026-12-21 한글 제목이 글자 중간에서 끊기지 않게 */
+h1,
+h2,
+h3,
+.hero-desc,
+.game-info p,
+.feature-list p {
+  word-break: keep-all;
 }
