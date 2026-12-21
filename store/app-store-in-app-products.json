@@ -1,0 +1,245 @@
+{
+  "note": "App Store Connect 인앱 구입. productId 는 플레이와 같은 밑줄 ID(앱이 같은 ID 로 묻는다). type 은 앱의 영구/소모 구분(PERMANENT_PRODUCT_IDS)을 따른다. 가격은 대한민국 기준이고 다른 나라는 App Store 가 맞춘다. 등록: scripts/asc-iap.mjs",
+  "products": [
+    {
+      "productId": "gems_80",
+      "referenceName": "붉은 보석 8 (gems-80)",
+      "type": "CONSUMABLE",
+      "priceKRW": 1500,
+      "localizations": {
+        "ko": {
+          "name": "붉은 보석 8",
+          "description": "성장과 외형 구매에 쓰는 붉은 보석 8개"
+        },
+        "en-US": {
+          "name": "Red Gems 8",
+          "description": "8 red gems for upgrades and looks"
+        }
+      }
+    },
+    {
+      "productId": "gems_450",
+      "referenceName": "붉은 보석 45 (gems-450)",
+      "type": "CONSUMABLE",
+      "priceKRW": 7500,
+      "localizations": {
+        "ko": {
+          "name": "붉은 보석 45",
+          "description": "붉은 보석 45개 (보너스 5개 포함)"
+        },
+        "en-US": {
+          "name": "Red Gems 45",
+          "description": "45 red gems, 5 bonus gems included"
+        }
+      }
+    },
+    {
+      "productId": "gems_1200",
+      "referenceName": "붉은 보석 120 (gems-1200)",
+      "type": "CONSUMABLE",
+      "priceKRW": 15000,
+      "localizations": {
+        "ko": {
+          "name": "붉은 보석 120",
+          "description": "붉은 보석 120개 (보너스 40개 포함)"
+        },
+        "en-US": {
+          "name": "Red Gems 120",
+          "description": "120 red gems, 40 bonus gems included"
+        }
+      }
+    },
+    {
+      "productId": "adventurer_starter",
+      "referenceName": "초급 모험가 세트 (adventurer-starter)",
+      "type": "CONSUMABLE",
+      "priceKRW": 3900,
+      "localizations": {
+        "ko": {
+          "name": "초급 모험가 세트",
+          "description": "초반 성장 시간을 줄이는 입문 패키지"
+        },
+        "en-US": {
+          "name": "Starter Adventurer Set",
+          "description": "A starter pack to speed up early growth"
+        }
+      }
+    },
+    {
+      "productId": "adventurer_mid",
+      "referenceName": "중급 모험가 세트 (adventurer-mid)",
+      "type": "CONSUMABLE",
+      "priceKRW": 12000,
+      "localizations": {
+        "ko": {
+          "name": "중급 모험가 세트",
+          "description": "스킬과 견갑 성장을 위한 패키지"
+        },
+        "en-US": {
+          "name": "Adventurer Set II",
+          "description": "A pack for skill and shoulder gear growth"
+        }
+      }
+    },
+    {
+      "productId": "adventurer_advanced",
+      "referenceName": "고급 모험가 세트 (adventurer-advanced)",
+      "type": "CONSUMABLE",
+      "priceKRW": 29000,
+      "localizations": {
+        "ko": {
+          "name": "고급 모험가 세트",
+          "description": "후반 장비와 스킬 성장을 위한 패키지"
+        },
+        "en-US": {
+          "name": "Adventurer Set III",
+          "description": "A pack for late-game gear and skills"
+        }
+      }
+    },
+    {
+      "productId": "daily_deal",
+      "referenceName": "오늘의 보급 (daily-deal)",
+      "type": "CONSUMABLE",
+      "priceKRW": 1000,
+      "localizations": {
+        "ko": {
+          "name": "오늘의 보급",
+          "description": "하루 한 번 살 수 있는 보급품"
+        },
+        "en-US": {
+          "name": "Daily Supply",
+          "description": "A supply pack you can buy once a day"
+        }
+      }
+    },
+    {
+      "productId": "weekend_pack",
+      "referenceName": "주말 보급 상자 (weekend-pack)",
+      "type": "CONSUMABLE",
+      "priceKRW": 5000,
+      "localizations": {
+        "ko": {
+          "name": "주말 보급 상자",
+          "description": "토요일과 일요일에 주 1회 살 수 있는 상자"
+        },
+        "en-US": {
+          "name": "Weekend Supply Box",
+          "description": "Once a week on Saturday or Sunday"
+        }
+      }
+    },
+    {
+      "productId": "char_obsidian",
+      "referenceName": "캐릭터: 흑요석 검사 (char-obsidian)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 5900,
+      "localizations": {
+        "ko": {
+          "name": "캐릭터: 흑요석 검사",
+          "description": "전용 외형, 방치 효율 +1%p, 고유 스킬"
+        },
+        "en-US": {
+          "name": "Hero: Obsidian Swordsman",
+          "description": "Unique look, +1%p idle gain, unique skill"
+        }
+      }
+    },
+    {
+      "productId": "char_dawn",
+      "referenceName": "캐릭터: 새벽의 무희 (char-dawn)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 5900,
+      "localizations": {
+        "ko": {
+          "name": "캐릭터: 새벽의 무희",
+          "description": "전용 외형, 방치 시간 +30분, 고유 스킬"
+        },
+        "en-US": {
+          "name": "Hero: Dawn Dancer",
+          "description": "Unique look, +30 min idle time, unique skill"
+        }
+      }
+    },
+    {
+      "productId": "patron_30d",
+      "referenceName": "초원 후원 계약 30일 (patron-30d)",
+      "type": "CONSUMABLE",
+      "priceKRW": 5500,
+      "localizations": {
+        "ko": {
+          "name": "초원 후원 계약 30일",
+          "description": "30일 동안 매일 보석, 방치 시간 +2시간"
+        },
+        "en-US": {
+          "name": "Steppe Patron 30 Days",
+          "description": "Daily gems and +2h idle time for 30 days"
+        }
+      }
+    },
+    {
+      "productId": "char_ember",
+      "referenceName": "코스튬: 붉은 잔영 (char-ember)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 5900,
+      "localizations": {
+        "ko": {
+          "name": "코스튬: 붉은 잔영",
+          "description": "전용 외형, 치명 확률 +1%p, 고유 스킬"
+        },
+        "en-US": {
+          "name": "Costume: Ember Shade",
+          "description": "Unique look, +1%p crit chance, unique skill"
+        }
+      }
+    },
+    {
+      "productId": "char_frost",
+      "referenceName": "코스튬: 서리 무희 (char-frost)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 5900,
+      "localizations": {
+        "ko": {
+          "name": "코스튬: 서리 무희",
+          "description": "전용 외형, 대장 시간 +1초, 고유 스킬"
+        },
+        "en-US": {
+          "name": "Costume: Frost Dancer",
+          "description": "Unique look, +1s boss timer, unique skill"
+        }
+      }
+    },
+    {
+      "productId": "gate_fund",
+      "referenceName": "수비전 기금 (gate-fund)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 9900,
+      "localizations": {
+        "ko": {
+          "name": "수비전 기금",
+          "description": "초원 수비전 단계를 깰 때마다 보석 지급"
+        },
+        "en-US": {
+          "name": "Defense Fund",
+          "description": "Gems each time you clear a defense stage"
+        }
+      }
+    },
+    {
+      "productId": "dodge_x3",
+      "referenceName": "초원 수비전 ×3 배속 (dodge-x3)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 2900,
+      "localizations": {
+        "ko": {
+          "name": "초원 수비전 ×3 배속",
+          "description": "초원 수비전 전투를 3배 속도로"
+        },
+        "en-US": {
+          "name": "Steppe Defense x3 Speed",
+          "description": "Play Steppe Defense battles at 3x speed"
+        }
+      }
+    }
+  ]
+}
