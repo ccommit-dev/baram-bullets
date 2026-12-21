@@ -64,9 +64,17 @@ export function mountGoldBonus(id: MountId, level: number): number {
   const def = MOUNT_DEFS[id];
   return def.base + def.perLevel * (Math.min(MOUNT_MAX_LEVEL, level) - 1);
 }
+/**
+ * 탈것의 지금 레벨 (2026-12-21 점검 3/7-2) — 레벨 옮기기(mountCarryOver)가 살 때 한 번뿐이라, 이미 사 둔 탈것으로 갈아타면 가장 키운 탈것에 쓴 강화석이 묻혔다
+ * (멧돼지 Lv10 · 밤색 말 Lv1 → 밤색 말을 타면 +2%). 가진 탈것은 저장 레벨과 옮겨 올 레벨 중 큰 쪽 — 효과 · 표시 · 강화 시작이 모두 이 값을 쓴다. 미보유 = 0
+ */
+export function mountLevel(mounts: Partial<Record<MountId, number>>, id: MountId): number {
+  const own = mounts[id] ?? 0;
+  return own <= 0 ? 0 : Math.max(own, mountCarryOver(mounts, id));
+}
 /** 장착한 탈것의 사냥 골드 증가 */
 export function activeMountGold(mounts: Partial<Record<MountId, number>>, active: string): number {
-  return isMountId(active) ? mountGoldBonus(active, mounts[active] ?? 0) : 0;
+  return isMountId(active) ? mountGoldBonus(active, mountLevel(mounts, active)) : 0;
 }
 /** 다음 레벨 강화석 — 최대면 null. 등급마다 Lv 당 값(upCost, 30 · 40 · 50 · 70) */
 export function mountUpgradeCost(level: number, id: MountId = "boar"): number | null {
@@ -97,5 +105,5 @@ export function mountIdleBonus(id: MountId, level: number): number {
 }
 /** 장착한 탈것의 방치 보상 증가 — progression/idle.ts 가 펫처럼 상한 안에서 더한다 */
 export function activeMountIdle(mounts: Partial<Record<MountId, number>>, active: string): number {
-  return isMountId(active) ? mountIdleBonus(active, mounts[active] ?? 0) : 0;
+  return isMountId(active) ? mountIdleBonus(active, mountLevel(mounts, active)) : 0;
 }

@@ -59,21 +59,26 @@
   radial-gradient(circle, transparent 0 2px, #9fd4ff 2.2px 3px, transparent 3.4px) 76% 76% / 100% 100% no-repeat;
   animation: rg-rise 2.2s ease-in infinite; }
 
-/* 빛 쓸기 — UR · LR */
-.relic-gem > .rg-shine { display: none; position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; border-radius: 18%;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0; }
-.relic-gem:is(.rg-ur, .rg-lr) > .rg-shine { display: block; animation: rg-shine 2.8s ease-in-out infinite; }
+/* 빛 쓸기 — UR · LR. 빛 띠(::before)를 transform 으로 옮긴다 — 예전엔 background-position 을 움직여 아이콘마다 2.8초 내내 다시 칠했다(2026-12-21 점검 4/7-3) */
+.relic-gem > .rg-shine { display: none; position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; border-radius: 18%; }
+.relic-gem > .rg-shine::before { content: ""; position: absolute; inset: 0; transform: translateX(-160%); will-change: transform;
+  background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .55) 50%, transparent 80%); }
+.relic-gem:is(.rg-ur, .rg-lr) > .rg-shine { display: block; }
+.relic-gem:is(.rg-ur, .rg-lr) > .rg-shine::before { animation: rg-shine 2.8s ease-in-out infinite; }
 
 @keyframes rg-spin { to { transform: rotate(360deg); } }
 @keyframes rg-pulse { from { transform: scale(.94); } to { transform: scale(1.06); } }
 @keyframes rg-rise { 0% { transform: translateY(6%); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-30%); opacity: 0; } }
 @keyframes rg-twinkle { from { opacity: .25; transform: scale(.92); } to { opacity: 1; transform: scale(1.04); } }
-@keyframes rg-shine { 0%, 55% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+@keyframes rg-shine { 0%, 55% { transform: translateX(-160%); } 100% { transform: translateX(160%); } }
 
 /* 목록에선 일반 · 희귀는 멈춘 채(가볍게) — 움직임은 영웅 이상 */
 .relic-row .relic-gem:is(.rg-n, .rg-r) > .rg-fx { animation: none; opacity: .7; }
+/* 목록의 광선 · 빛 쓸기는 전설(SSR) 이상 첫 줄 하나만 — 높은 등급부터 깔려 그 아래 줄은 멈춘다 */
+.relic-row:is(.rarity-ssr, .rarity-ur, .rarity-lr) ~ .relic-row .relic-gem > .rg-rays,
+.relic-row:is(.rarity-ssr, .rarity-ur, .rarity-lr) ~ .relic-row .relic-gem > .rg-shine::before { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .relic-gem > :is(.rg-aura, .rg-rays, .rg-fx, .rg-shine) { animation: none !important; }
+  .relic-gem > :is(.rg-aura, .rg-rays, .rg-fx), .relic-gem > .rg-shine::before { animation: none !important; }
 }
 
 /* 뽑기 결과 — 아이콘을 크게 */

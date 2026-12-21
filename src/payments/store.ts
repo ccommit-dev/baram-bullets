@@ -16,7 +16,7 @@ import { closeMomentOffer, momentBonusGems } from "../economy/momentOffers";
 import { normalizeSeason } from "../economy/seasonPass";
 import { QA_BUILD, readProgressReliably, testModeEnabled, updateCharacterProgress } from "../progression/storage";
 import type { CharacterProgress, ShoulderId } from "../progression/model";
-import { paymentEnvironment } from "./environment";
+import { isStoreApp, paymentEnvironment, storeName } from "./environment";
 import { playPurchase } from "./playBilling";
 import { tossPurchase } from "./tossIap";
 import type { PurchaseResult } from "./adapter";
@@ -46,19 +46,19 @@ export function setBillingReady(ready: boolean): void {
   notifyStoreChanged();
 }
 
-/** 이 환경에서 실결제가 되는가 — 토스 미니앱이거나, 결제 플러그인이 붙은 안드로이드 */
+/** 이 환경에서 실결제가 되는가 — 토스 미니앱이거나, 결제 플러그인이 붙은 네이티브 앱(안드로이드 · iOS) */
 export function paymentsConfigured(): boolean {
   const env = paymentEnvironment();
-  return env === "toss" || (env === "android" && billingReady === true);
+  return env === "toss" || (isStoreApp(env) && billingReady === true);
 }
 
 /** 청약철회 안내 (전자상거래법 17조 6항 — 철회가 제한되는 상품은 그 사실을 구매 전에 알린다, 2026-12-18). 유료 상품 목록 아래에 늘 띄운다 */
-export const REFUND_NOTE = "결제 안내 · 유료 상품은 구매 후 7일 안에 쓰지 않았다면 청약철회(환불)할 수 있어요. 이미 쓴 상품, 받는 즉시 적용되는 혜택(가속 · 광고 제거 등), 첫 구매 2배 같은 덤은 청약철회가 제한돼요. 환불은 결제한 스토어(Google Play · 토스)에서 신청해요.";
+export const REFUND_NOTE = "결제 안내 · 유료 상품은 구매 후 7일 안에 쓰지 않았다면 청약철회(환불)할 수 있어요. 이미 쓴 상품, 받는 즉시 적용되는 혜택(가속 · 광고 제거 등), 첫 구매 2배 같은 덤은 청약철회가 제한돼요. 환불은 결제한 스토어(Google Play, App Store, 토스)에서 신청해요.";
 
 /** 유료 상품이 안 보일 때 대신 띄울 문구 — 환경마다 이유가 다르다 */
 export function paidStoreNote(): string {
   const env = paymentEnvironment();
-  if (env === "android") return billingReady === null ? "결제를 불러오는 중입니다…" : "이 기기에서는 결제를 쓸 수 없습니다 (Google Play 확인)";
+  if (isStoreApp(env)) return billingReady === null ? "결제를 불러오는 중입니다…" : `이 기기에서는 결제를 쓸 수 없습니다 (${storeName(env)} 확인)`;
   if (env === "toss") return "결제를 불러오는 중입니다…";
   return "유료 상품은 토스 앱과 안드로이드 앱에서 구매할 수 있습니다.";
 }

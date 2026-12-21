@@ -49,6 +49,24 @@ export function preloadRocks(chapter: number, img: Img): void {
   for (const s of ["pebble", "chunk", "shard", "boulder", "blast", "bit0", "bit1", "bit2", "bit3"] as const) img(rockPath(chapter, s));
 }
 
+/** 얼어붙은 바위 그림 — 바위 그림마다 한 번, 바위 모양 위에만(source-atop) 푸른 빛을 덮어 둔다(2026-12-21 점검 4/7-2).
+ *  예전엔 ctx.filter 로 그렸는데 사파리 계열 웹뷰(토스 iOS)는 캔버스 필터를 지원하지 않는 판이 많아 얼린 바위가 그대로 보였고,
+ *  지원하는 기기에서도 필터 층 때문에 67~100ms 프레임이 몰렸다 */
+const frozen = new WeakMap<object, HTMLCanvasElement | null>();
+function frozenOf(pic: CanvasImageSource): CanvasImageSource {
+  const had = frozen.get(pic);
+  if (had !== undefined) return had ?? pic;
+  const w = (pic as HTMLImageElement).naturalWidth || (pic as { width: number }).width, h = (pic as HTMLImageElement).naturalHeight || (pic as { height: number }).height;
+  let c: HTMLCanvasElement | null = null;
+  if (typeof document !== "undefined" && w > 0 && h > 0) {
+    c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    if (x) { x.drawImage(pic, 0, 0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(200,230,255,.45)"; x.fillRect(0, 0, w, h); } else c = null;
+  }
+  frozen.set(pic, c);
+  return c ?? pic;
+}
+
 /** 개체마다 금 무늬 씨앗 — 풀(pool)에서 다시 쓰이면 새 무늬(체력이 가득 차 있을 때 다시 뽑는다) */
 const seeds = new WeakMap<Arrow, number>();
 let seedCounter = 1;
@@ -92,15 +110,11 @@ export function drawRock(ctx: CanvasRenderingContext2D, a: Arrow, size: number, 
   ctx.fillStyle = "rgba(0,0,0,.26)";
   ctx.beginPath(); ctx.ellipse(a.x, a.y + size * 0.42, size * 0.36, size * 0.1, 0, 0, Math.PI * 2); ctx.fill();
   if (a.kind === "explosive") { ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 12; }
-  if (a.chilledMs > 0) ctx.filter = "saturate(.4) brightness(1.2)";
   ctx.translate(a.x + jitter, a.y);
   ctx.scale(1, press);
   ctx.rotate(rot);
-  ctx.drawImage(pic, -box / 2, -box / 2, box, box);
+  ctx.drawImage(a.chilledMs > 0 ? frozenOf(pic) : pic, -box / 2, -box / 2, box, box);
   ctx.shadowBlur = 0;
-  // 빙결 필터는 몸통 한 번에만 — 켠 채 금 · 번쩍임까지 그리면 그리기마다 필터 층이 새로 생겨 67~100ms 프레임이 몰렸다
-  // (2026-11-13 verify-dodge-hud ×2 배속 게임 시간 0.4~0.6배 — 괴물 그림은 몸통 한 번이라 괜찮았다)
-  ctx.filter = "none";
   // 금 — 깎인 만큼 늘어난다(세 갈래 × 두세 마디). 뾰족 바위는 폭이 좁아 가로를 줄인다
   const dmg = a.maxHp > 0 ? 1 - Math.max(0, a.hp) / a.maxHp : 0;
   if (dmg > 0.04) {

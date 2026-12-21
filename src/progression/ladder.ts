@@ -38,10 +38,12 @@ const LADDER_ALL: readonly LadderStep[] = [
   // balance-sim 균형형 1일 5층 · 2일 10 · 3일 11 · 4일 15 · 5일 16 · 6일 19 · 7일 21 · 10일 24 — 예전엔 2일차에 넷(이벤트 · 의뢰 · 승급전 · 비트)이 한꺼번에 열렸다.
   // 긴급 의뢰 · 승급전은 사냥터 전장 안의 싸움이라 그대로 둔다
   { id: "beat", stage: 11, name: "비트 수련", gives: "SP(스킬 포인트) · 은화" },
-  { id: "forge", stage: 14, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
-  { id: "relic", stage: 16, name: "유물", gives: "사냥터 능력치 영구 상승" },
-  { id: "rift", stage: 18, name: "균열", gives: "방치 보상 즉시 정산" },
-  { id: "tower", stage: 21, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
+  // 비트(11)를 뺀 뒤 3일차(11층)에 열리는 게 없었다 — 대장간 14→11 · 유물 16→15 · 균열 18→16 · 천탑 21→19 로 당겨 3~6일차에 하루 하나씩(2026-12-21 점검 6/7-1).
+  // 7일차(21층)는 스킬 첫 칸 Lv2(20층, progression/idle) 가 받는다
+  { id: "forge", stage: 11, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
+  { id: "relic", stage: 15, name: "유물", gives: "사냥터 능력치 영구 상승" },
+  { id: "rift", stage: 16, name: "균열", gives: "방치 보상 즉시 정산" },
+  { id: "tower", stage: 19, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
   { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 
@@ -78,5 +80,6 @@ export function nextLadder(huntBest: number): LadderStep | null {
 /** 잠긴 진입점을 눌렀을 때 — "무엇을 하면 열리는지" 한 줄 */
 export function ladderLockHint(id: LadderId): string {
   const s = ladderStep(id);
-  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림. 얻는 것: ${s.gives}`;
+  // 대장간은 첫 지역 개척(onboarding)도 있어야 열린다 — 층만 말하면 11층에 와도 안 열려 헷갈린다
+  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림${id === "forge" ? "(초원 수비전으로 첫 지역 개척도 필요)" : ""}. 얻는 것: ${s.gives}`;
 }

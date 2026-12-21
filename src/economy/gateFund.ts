@@ -23,6 +23,12 @@ export const GATE_FUND_TIERS: GateFundTier[] = [
   { id: "s4", label: "4스테이지 돌파", gems: 40, done: (p) => cleared(p, 3) },
   { id: "star6", label: "수비전 별 6개", gems: 30, done: (p) => totalStars(p) >= 6 },
   { id: "star12", label: "수비전 별 12개", gems: 50, done: (p) => totalStars(p) >= 12 },
+  // 장 대장(10 · 20 · 30 · 40 · 50 스테이지) — 예전 단계는 4스테이지 · 별 12개에서 끝나 1장 중반 뒤로는 기금이 할 일이 없었다(2026-12-21 점검 6/7-3)
+  { id: "c1", label: "1장 대장 돌파", gems: 15, done: (p) => cleared(p, 9) },
+  { id: "c2", label: "2장 대장 돌파", gems: 20, done: (p) => cleared(p, 19) },
+  { id: "c3", label: "3장 대장 돌파", gems: 25, done: (p) => cleared(p, 29) },
+  { id: "c4", label: "4장 대장 돌파", gems: 30, done: (p) => cleared(p, 39) },
+  { id: "c5", label: "5장 대장 돌파", gems: 40, done: (p) => cleared(p, 49) },
 ];
 
 export const GATE_FUND_TOTAL_GEMS = GATE_FUND_TIERS.reduce((s, t) => s + t.gems, 0);

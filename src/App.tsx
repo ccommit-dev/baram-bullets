@@ -114,7 +114,7 @@ import { makeSupportAlly } from "./game/supportAlly";
 import { sfxAreaUnlock, sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
 import { AreaUnlockBanner } from "./AreaUnlockBanner";
 import { IdleQaPanel } from "./dev/IdleQaPanel";
-import { bindAndroidBackButton, exitAppNative, isNativePlatform, requestReviewOnce } from "./game/native";
+import { bindAndroidBackButton, exitAppNative, isNativePlatform, nativePlatformName, requestReviewOnce } from "./game/native";
 import { detectPaymentEnvironment, setPaymentEnvironment } from "./payments/environment";
 import { reconcileStore } from "./payments/reconcile";
 import { prepareSave } from "./save/runner";
@@ -338,7 +338,8 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   { const kind = world.rangedWeapon, wl = weaponHuntLevel(kind, p.equippedWeaponLevel, p.expeditionWeaponForge);
     world.weaponArt = p.equippedWeaponSkin && WEAPON_SKINS[p.equippedWeaponSkin] ? weaponSkinIcon(p.equippedWeaponSkin, kind, wl) : weaponIconPath(kind, wl); }
   // 동료 출격 (game/supportAlly.ts, 2026-11-11) — 편성에 있는 동료만. 같은 동료면 판 중 타이머 · 자리를 그대로 둔다
-  const sid = p.supportAlly && p.partyIds.includes(p.supportAlly) ? p.supportAlly : null;
+  // 동료 콘텐츠 제외 중(progression/contentCut)엔 출격도 없다 — 12-17 이전 편성이 남은 계정만 기본 사격 16~38%를 더 받았다(2026-12-21 점검 2/7-2)
+  const sid = ALLIES_ON && p.supportAlly && p.partyIds.includes(p.supportAlly) ? p.supportAlly : null;
   if (!sid) world.supportAlly = null;
   else {
     const fresh = makeSupportAlly(supportAllyDef(sid, p));
@@ -484,7 +485,7 @@ function App() {
   const tapBuildLabel = () => {
     // 한 번 탭하면 빌드 정보를 보여 준다 — 예전엔 아무 반응이 없어 고장 난 메뉴로 보였다 (2026-10-02)
     const env = paymentEnvironment();
-    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : "웹"}`);
+    setSettingsToast(`초원기사키우기 · 빌드 ${BUILD_LABEL} · ${env === "toss" ? "토스" : env === "android" ? "안드로이드" : env === "ios" ? "iOS" : "웹"}`);
     window.setTimeout(() => setSettingsToast(""), 2200);
     if (!QA_BUILD) return;
     const now = Date.now();
@@ -816,9 +817,9 @@ function App() {
         if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) whenScreenFree(() => { if (!cancelled) setAttendanceOpen(true); }, 2500);
       });
 
-      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
+      // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · iOS · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
       // 재설치 영구 상품 복원 · 환불 회수 (payments/reconcile). 부팅을 기다리게 하지 않는다
-      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform());
+      const payEnv = detectPaymentEnvironment(key.source, isNativePlatform(), nativePlatformName());
       setPaymentEnvironment(payEnv);
       void primeRewardedAds(payEnv);
       const applyReconcile = async (r: { granted: number; revoked: number; cores: number }) => {
@@ -2527,7 +2528,7 @@ function App() {
                 onEquipChip={handleEquipChip}
                 weapon={gateWeaponKind(progress)}
                 onEquipWeapon={handleEquipWeapon}
-                supportParty={progress.partyIds.map((id) => supportAllyDef(id, progress))}
+                supportParty={ALLIES_ON ? progress.partyIds.map((id) => supportAllyDef(id, progress)) : []}
                 supportAlly={progress.supportAlly}
                 onPickSupportAlly={handlePickSupportAlly}
                 onUpgrade={handleUpgradeSkill}

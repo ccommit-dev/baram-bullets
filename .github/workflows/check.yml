@@ -25,6 +25,9 @@ on:
       - "index.html"
       - "public/**"
       - ".github/workflows/check.yml"
+      # 확률 공시 페이지 — Payment logic 단계가 export-rates-page --check 로 게임 확률과 견준다. 이것만 고친 푸시도 검사한다(2026-12-21 점검 7/7-2)
+      - "docs/rates.html"
+      - "scripts/export-rates-page*"
   pull_request:
     branches: [main]
   workflow_dispatch:

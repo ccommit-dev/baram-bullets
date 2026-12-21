@@ -197,6 +197,19 @@ export function relicMaxed(state: RelicState, id: RelicId): boolean {
   return (state[id] ?? 0) >= RELIC_SHARDS_PER_STAR * RELIC_MAX_STAR;
 }
 
+/**
+ * 더 올려도 효과가 하나도 늘지 않는 유물(2026-12-21 점검 3/7-1) — ★1 이상인데 다음 ★ 몫이 종류별 합계 상한(RELIC_STAT_CAP)에 다 먹힌다.
+ * 빙하 방패 ★5 면 서리 뿔피리 · 강가 돌은 ★ 를 올려도 0초인데 뽑기 · 대장 조각이 계속 나오고 강화 단추도 눌렸다. ★0 은 세트 칸 때문에 남긴다
+ */
+export function relicNoGain(state: RelicState, id: RelicId): boolean {
+  const stars = relicStars(state, id);
+  if (stars < 1 || stars >= RELIC_MAX_STAR) return false;
+  const d = relicDef(id);
+  return cappedStatTotal({ ...state, [id]: (stars + 1) * RELIC_SHARDS_PER_STAR }, d.stat) - cappedStatTotal(state, d.stat) <= 1e-9;
+}
+/** 조각이 더 나올 수 있는 유물 — 다 모았거나 올려도 효과가 없는 것은 뽑기 · 대장 조각에서 뺀다 */
+function relicOpen(state: RelicState, id: RelicId): boolean { return !relicMaxed(state, id) && !relicNoGain(state, id); }
+
 /** 계열에서 ★1 이상인 유물 수 */
 export function familyOwned(state: RelicState, family: RelicFamily): number {
   return RELICS.filter((r) => r.family === family && relicStars(state, r.id) >= 1).length;
@@ -224,7 +237,7 @@ export function grantRelicShards(state: RelicState, n: number, rng: () => number
   const next: RelicState = { ...state };
   const got: RelicId[] = [];
   for (let i = 0; i < n; i++) {
-    const open = RELICS.filter((r) => !relicMaxed(next, r.id));
+    const open = RELICS.filter((r) => relicOpen(next, r.id));
     if (!open.length) break;
     const unowned = open.filter((r) => relicStars(next, r.id) < 1);
     // 몰아주기는 영웅(SR) 이하만 — 조각 하나뿐인 전설 이상이 있으면 다음 조각이 100% 그쪽으로 가 무게(초월 약 0.2%)를 건너뛰었다(2026-12-18 점검 3/7).
@@ -351,13 +364,13 @@ export const RELIC_IN_PROGRESS_WEIGHT = 3;
 /** 지금 한 번 뽑을 때 각 유물이 나올 확률 — 다 모은 유물은 0 · 다 모은 등급은 남은 등급끼리 비례 · 등급 안은 ★1 전 유물 가중 */
 export function relicDrawRates(state: RelicState, banner: RelicBanner): { id: RelicId; rate: number }[] {
   const tierRates = RELIC_BANNER_RATES[banner];
-  const openOf = (t: Tier) => RELICS.filter((r) => r.tier === t && !relicMaxed(state, r.id));
+  const openOf = (t: Tier) => RELICS.filter((r) => r.tier === t && relicOpen(state, r.id));
   const weightOf = (id: RelicId) => { const n = state[id] ?? 0; return n > 0 && n < RELIC_SHARDS_PER_STAR ? RELIC_IN_PROGRESS_WEIGHT : 1; };   // ★1 전(조각 1 ~ 2)만
   const live = (Object.keys(tierRates) as Tier[]).filter((t) => openOf(t).length > 0);
   const sum = live.reduce((a, t) => a + (tierRates[t] ?? 0), 0);
   const tierWeight = new Map(live.map((t) => [t, openOf(t).reduce((a, r) => a + weightOf(r.id), 0)]));
   return RELICS.map((r) => {
-    if (!live.includes(r.tier) || relicMaxed(state, r.id) || sum <= 0) return { id: r.id, rate: 0 };
+    if (!live.includes(r.tier) || !relicOpen(state, r.id) || sum <= 0) return { id: r.id, rate: 0 };
     return { id: r.id, rate: ((tierRates[r.tier] ?? 0) / sum) * (weightOf(r.id) / (tierWeight.get(r.tier) ?? 1)) };
   });
 }
@@ -412,7 +425,7 @@ export function relicSpareUsable(state: RelicState, spare: RelicState, id: Relic
  * 예전 '소진'은 ★ 가 안 올라도 남은 조각을 모두 밀어 넣어, 넣은 조각 · 남은 조각 두 칸에 조각이 흩어졌다(카드의 "2/3" · "조각 5" 가 둘 다 넣은 조각).
  */
 export function relicUpgradable(state: RelicState, spare: RelicState, id: RelicId): boolean {
-  return relicStars(state, id) < RELIC_MAX_STAR && (spare[id] ?? 0) >= RELIC_SHARDS_PER_STAR;
+  return relicStars(state, id) < RELIC_MAX_STAR && !relicNoGain(state, id) && (spare[id] ?? 0) >= RELIC_SHARDS_PER_STAR;
 }
 
 export function upgradeRelic(state: RelicState, spare: RelicState, id: RelicId): { state: RelicState; spare: RelicState; ok: boolean } {

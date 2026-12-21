@@ -10,6 +10,7 @@
  */
 import { skinTable } from "../skin/skinPack";
 import type { TitanMonsterKind } from "./model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 /** 상점 펫 (2026-11-24, 사용자: "sketchfab … 동료 · 캐릭터" → "펫 4종 추가") — 몬스터의 아기가 아니라 도감 처치로는 안 나오고 상점(보석)에서만 데려온다.
  * Sketchfab CC BY 모델을 셀 그림체로 다시 렌더(art-gen/blender/sketchfab_monsters.py · 크레딧 src/ui/credits.ts).
@@ -34,16 +35,21 @@ export type PetDef = {
   unit: string;
 };
 
+/** 조각 축(고블린 · 개구리)은 동료 조각을 빨리 모으는 효과다. 동료 콘텐츠 제외 중엔 조각이 보이지 않게 쌓이기만 해 장착해도 달라지는 게 없었고,
+ *  개구리는 보석 30에 빈 효과를 팔았다(2026-12-21 점검 2/7-3) — 꺼져 있는 동안은 슬라임과 같은 골드 축으로 돌린다. 동료가 돌아오면 원래 값 */
+const SHARD_PET = (id: "goblin" | "frog", name: string): PetDef => ALLIES_ON
+  ? { id, name, passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" }
+  : { id, name, passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" };
 export const PET_DEFS: Record<PetId, PetDef> = skinTable<Record<PetId, PetDef>>({
   slime: { id: "slime", name: "아기 슬라임", passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" },
-  goblin: { id: "goblin", name: "꼬마 고블린", passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" },
+  goblin: SHARD_PET("goblin", "꼬마 고블린"),
   wolf: { id: "wolf", name: "아기 늑대", passive: "bossTime", desc: "보스 제한시간 연장", base: 3, perLevel: 0.5, unit: "초" },
   ogre: { id: "ogre", name: "꼬마 설인", passive: "materials", desc: "방치 강화석 증가", base: 0.2, perLevel: 0.04, unit: "%" },
   dragon: { id: "dragon", name: "새끼 용", passive: "capHours", desc: "방치 시간 캡 연장", base: 1, perLevel: 0.1, unit: "시간" },
   boss: { id: "boss", name: "타이탄의 그림자", passive: "multiplier", desc: "방치 배율 증가", base: 0.05, perLevel: 0.01, unit: "" },
   // 상점 펫 — 값은 같은 축 기존 펫 그대로(고양이 = 슬라임 · 개구리 = 고블린 · 여우 = 늑대 · 펭귄 = 오우거)
   cat: { id: "cat", name: "아기 고양이", passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" },
-  frog: { id: "frog", name: "노랑 개구리", passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" },
+  frog: SHARD_PET("frog", "노랑 개구리"),
   fox: { id: "fox", name: "꼬마 병아리", passive: "bossTime", desc: "보스 제한시간 연장", base: 3, perLevel: 0.5, unit: "초" },
   penguin: { id: "penguin", name: "통통 새", passive: "materials", desc: "방치 강화석 증가", base: 0.2, perLevel: 0.04, unit: "%" },
 });
@@ -65,8 +71,8 @@ export function petAttackMul(level: number): number {
 /** 상점 바로 부화 값(붉은 보석, 2026-10-28) — 도감 1,000 처치 대신. 효과가 큰 펫일수록 비싸다. 이미 부화했으면 팔지 않는다 */
 /** 종 특징 (2026-12-11, 사용자 피드백 8 "펫 · 탈것 특징별 등급 및 특색") — 상점 카드 칩. 탈것의 MOUNT_TRAITS 와 같은 자리 · 둘째 칩은 효과 축 */
 export const PET_TRAITS: Record<PetId, readonly string[]> = skinTable<Record<PetId, readonly string[]>>({
-  slime: ["말랑 점프", "골드 냄새"], goblin: ["풀잎 몸", "조각 줍기"], wolf: ["그림자 발톱", "대장 붙잡기"], ogre: ["큰 주먹", "강화석 캐기"], dragon: ["작은 날개", "긴 낮잠"], boss: ["폭풍 꼬리", "방치 배율"],
-  cat: ["살금 걸음", "골드 냄새"], frog: ["혀 낚시", "조각 줍기"], fox: ["삐약 경보", "대장 붙잡기"], penguin: ["통통 배", "강화석 캐기"],
+  slime: ["말랑 점프", "골드 냄새"], goblin: ["풀잎 몸", ALLIES_ON ? "조각 줍기" : "골드 냄새"], wolf: ["그림자 발톱", "대장 붙잡기"], ogre: ["큰 주먹", "강화석 캐기"], dragon: ["작은 날개", "긴 낮잠"], boss: ["폭풍 꼬리", "방치 배율"],
+  cat: ["살금 걸음", "골드 냄새"], frog: ["혀 낚시", ALLIES_ON ? "조각 줍기" : "골드 냄새"], fox: ["삐약 경보", "대장 붙잡기"], penguin: ["통통 배", "강화석 캐기"],
 });
 export const PET_GEM_PRICE: Record<PetId, number> = { slime: 30, goblin: 30, wolf: 42, ogre: 42, dragon: 60, boss: 80, cat: 30, frog: 30, fox: 42, penguin: 42 };   // 보석 ÷10 (2026-11-18)
 
