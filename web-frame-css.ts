@@ -15,8 +15,22 @@ export const WEB_FRAME_W = 460;
 const ON = ":where(html.web-frame)";
 const OFF = ":where(html:not(.web-frame))";
 
+/** 괄호 밖 쉼표에서만 자른다 — split(",") 는 .a:is(.b, .c) 를 괄호 안에서 잘라 선택자 뜻을 바꿨다(2026-12-21 점검 7/7-3) */
+function splitTop(selector: string): string[] {
+  const out: string[] = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
+    else if (ch === "," && depth === 0) { out.push(selector.slice(from, i)); from = i + 1; }
+  }
+  out.push(selector.slice(from));
+  return out;
+}
+
 function scope(selector: string, prefix: string, onRoot: string): string {
-  return selector.split(",").map((s) => {
+  return splitTop(selector).map((s) => {
     const t = s.trim();
     if (/^(html|:root)\b/.test(t)) return t.replace(/^(html|:root)/, (m) => `${m}${onRoot}`);
     return `${prefix} ${t}`;
@@ -25,7 +39,11 @@ function scope(selector: string, prefix: string, onRoot: string): string {
 
 function rulesIn(at: AtRule): Rule[] {
   const out: Rule[] = [];
-  at.each((n) => { if (n.type === "rule") out.push(n as Rule); });
+  at.each((n) => {
+    if (n.type === "rule") out.push(n as Rule);
+    // @media 바로 아래 규칙만 옮길 수 있다 — @supports · @layer 속 규칙은 말없이 빠져 PC 기둥에서 꺼진 채 남았다(2026-12-21 점검 7/7-3). keyframes 는 옮길 필요가 없다
+    else if (n.type === "atrule" && !/keyframes$/.test((n as AtRule).name)) throw (n as AtRule).error(`web-frame-css: 폭 · 방향 @media 안의 @${(n as AtRule).name} 은 PC 기둥 변환이 못 옮겨요 — @media 를 그 안쪽으로 넣어 풀어 써 주세요 (${at.params})`);
+  });
   return out;
 }
 
