@@ -181,9 +181,20 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
 // 자동으로 나간 돌진 스킬은 스틱과 달리 스킬 쪽을 보고 몸을 날린다(의도) — 스틱만 재게 자동 스킬을 끄고, 나가던 돌진이 끝나길 기다린다
-const autoSkill = (on) => page.evaluate((on) => { const b = [...document.querySelectorAll(".qol-btn[aria-pressed]")].find((x) => x.textContent.includes("AUTO")); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, on);
+const autoToggle = (which, on) => page.evaluate((which, on) => { const b = document.querySelector(`.qol-btn[data-auto="${which}"]`); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, which, on);
+const autoSkill = (on) => autoToggle("skill", on);
 ok("자동 스킬 단추가 있다", await autoSkill(false));
 await sleep(900);
+// 평타 AUTO(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 끄면 공격 단추가 나오고 누르는 동안만 친다. 휘두른 횟수 = 주인공 atkT 가 바뀐 횟수
+const swings = (ms) => page.evaluate((ms) => new Promise((res) => { let n = 0, last = window.__topdown?.hero.atkT; const t0 = performance.now(); const f = () => { const a = window.__topdown?.hero.atkT; if (a !== last) { n += 1; last = a; } if (performance.now() - t0 < ms) requestAnimationFrame(f); else res(n); }; f(); }), ms);
+ok("평타 자동 단추가 있다(켜짐이 기본)", await page.evaluate(() => document.querySelector('.qol-btn[data-auto="attack"]')?.getAttribute("aria-pressed") === "true"));
+await autoToggle("attack", false); await sleep(400);
+const atkBtn = await page.evaluate(() => { const r = document.querySelector(".td-attack")?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
+const offSw = await swings(3000);
+let holdSw = 0; if (atkBtn) { await page.touchscreen.touchStart(atkBtn.x, atkBtn.y); holdSw = await swings(3000); await page.touchscreen.touchEnd(); }
+await autoToggle("attack", true); await sleep(300);
+const gone = await page.evaluate(() => !document.querySelector(".td-attack"));
+ok("평타 자동을 끄면 저절로 치지 않고 · 공격 단추를 누르는 동안 친다 · 다시 켜면 단추가 사라진다", !!atkBtn && offSw === 0 && holdSw >= 2 && gone, `끔 ${offSw}회 · 누름 ${holdSw}회 · 단추 ${JSON.stringify(atkBtn)} · 켠 뒤 단추 없음 ${gone}`);
 // 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다 — 지도 가운데에 가장 가까운 곳(가장자리면 카메라가 더 못 간다). 방향마다 여기서 다시 시작한다(걷다가 바위에 닿으면 멈춰 서서 몬스터를 본다)
 const toOpen = () => page.evaluate(() => {
   const S = window.__topdown, W = S.walk; if (!W) return;

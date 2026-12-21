@@ -1004,6 +1004,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, []);
   const allyAttackAcc = useRef<Record<TitanHeroId, number>>(Object.fromEntries(ALLY_IDS.map((id, index) => [id, (index * .17) % 1])) as Record<TitanHeroId, number>);
   const autoAttackAcc = useRef(0);
+  /** 평타 AUTO 를 끈 동안 공격 단추를 누르고 있나(2026-12-21) — 누르는 동안만 자동 공격 간격대로 친다 */
+  const attackHoldRef = useRef(false);
   const burnAcc = useRef(0);
   /** L 보스 실패 후 광고 +10초 — 다음 보스 도전 1회에만 적용 */
   const bossRetryBonusRef = useRef(0);
@@ -2693,7 +2695,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
-        if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
+        // 평타 AUTO(2026-12-21) — 끄면 위에서 보기 공격 단추를 누르는 동안만 친다. 쌓인 시간은 한 간격까지만 둬서 누르자마자 첫 방이 나가고, 연사는 자동과 같은 간격이다(초당 피해 그대로). 옆 보기는 단추가 없어 늘 자동
+        const swingOn = saveRef.current.autoAttack || !topdownRef.current || attackHoldRef.current;
+        if (!swingOn) autoAttackAcc.current = Math.min(autoAttackAcc.current, autoInterval);
+        if (swingOn && autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
           autoAttackAcc.current %= autoInterval;
           attackUntil.current = performance.now() + ATTACK_CLIP_MS;
           animModeRef.current = "attack";
@@ -5239,6 +5244,21 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
+        {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음) */}
+        {topView && !save.autoAttack && (
+          <button
+            type="button"
+            className="td-attack td-ignore"
+            aria-label="공격"
+            onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); attackHoldRef.current = true; }}
+            onPointerUp={() => { attackHoldRef.current = false; }}
+            onPointerCancel={() => { attackHoldRef.current = false; }}
+            onLostPointerCapture={() => { attackHoldRef.current = false; }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            <span aria-hidden="true">⚔</span><small>공격</small>
+          </button>
+        )}
         {topView && (
           <TopdownField
             ref={topdownRef}
@@ -5559,14 +5579,28 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
         <div ref={skillDockRef} className="titans-skill-dock" onPointerDown={(e) => e.stopPropagation()}>
           <div className="battle-qol" role="group" aria-label="전투 편의">
+            {/* AUTO 둘(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 평타는 위에서 보기만(옆 보기는 공격 단추가 없어 늘 자동) */}
+            {topView && (
+              <button
+                type="button"
+                className={`qol-btn qol-auto ${save.autoAttack ? "on" : ""}`}
+                data-auto="attack"
+                title={save.autoAttack ? "평타 자동: 끄면 공격 단추를 누르는 동안만 칩니다" : "평타 수동: 공격 단추를 누르는 동안 칩니다"}
+                aria-pressed={save.autoAttack}
+                onClick={() => { attackHoldRef.current = false; setSave((prev) => ({ ...prev, autoAttack: !prev.autoAttack })); }}
+              >
+                <small>평타</small>AUTO
+              </button>
+            )}
             <button
               type="button"
-              className={`qol-btn ${save.autoSkill ? "on" : ""}`}
-              title="쿨타임 찬 스킬 자동 시전"
+              className={`qol-btn qol-auto ${save.autoSkill ? "on" : ""}`}
+              data-auto="skill"
+              title="스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다"
               aria-pressed={save.autoSkill}
               onClick={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
             >
-              AUTO
+              <small>스킬</small>AUTO
             </button>
             <button
               type="button"
