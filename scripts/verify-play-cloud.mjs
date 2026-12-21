@@ -7,7 +7,7 @@
  *   2. 클라우드가 비면 첫 연결에 올린다 · 다른 기기가 그사이 쓰면 올리지 않고 고르기로 돌아간다
  *   3. 계정이 바뀌면 옛 계정 연결을 쓰지 않는다 · 모든 읽기 · 쓰기에 expectedPlayerId
  *   4. 막 쓴 뒤 목록이 늦게 따라와도 남이 쓴 것으로 보지 않는다(내용 시각 + 체크섬)
- *   5. 앱보다 새 판 클라우드는 불러오지 않고, 덮어쓰지도 않는다
+ *   5. 앱보다 새 판 클라우드는 불러오지 않고, "이 기기 진행으로 저장"으로도 덮지 않는다
  *   6. 안드로이드 앱이 아니거나 프로젝트 ID 가 없으면 플러그인을 부르지 않는다
  *   7. PLAY_GAMES_PROJECT_ID 와 안드로이드 리소스(games-ids.xml · 매니페스트 APP_ID)가 같이 움직인다
  */
@@ -223,9 +223,12 @@ const M = await load("123456789");
   const before = srv.slots.get("P-A").data;
   localStorage.setItem(T + H, JSON.stringify({ stage: 2, bestStage: 2 }));
   await M.cloud.connectPlayCloud(H, false);
+  const st = M.cloud.cloudStatus();
   const r = await M.cloud.restorePlayCloud(H);
   await M.cloud.uploadPlayCloud(H);
-  ok(!r.ok && bestStage() === 2 && srv.slots.get("P-A").data === before && M.cloud.cloudStatus().kind === "conflict", `앱보다 새 판은 불러오지도 덮지도 않는다 — ${r.ok ? "불러옴" : r.reason}`);
+  await M.cloud.uploadPlayCloud(H, { force: true });   // 불러오기가 막히자 "이 기기 진행으로 저장"을 누른 경우
+  ok(st.kind === "conflict" && st.cloudNewer === true, `새 판 클라우드는 고르기 창에 업데이트 안내로 — cloudNewer ${st.cloudNewer}`);
+  ok(!r.ok && bestStage() === 2 && srv.slots.get("P-A").data === before && srv.writes === 0 && M.cloud.cloudStatus().kind === "conflict", `앱보다 새 판은 불러오지도 덮지도 않는다(강제 저장 포함) — ${r.ok ? "불러옴" : r.reason}, 쓰기 ${srv.writes}`);
 }
 
 // ── 7. 프로젝트 ID 와 안드로이드 리소스 ──

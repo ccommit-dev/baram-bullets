@@ -71,7 +71,12 @@ export function PlayCloudPanel({ userHash }: { userHash: string }) {
           </button>
         </>
       )}
-      {s.kind === "conflict" && (
+      {s.kind === "conflict" && s.cloudNewer && (
+        <p className="backup-note">
+          {s.playerName} 계정의 진행(STAGE {s.cloudStage})은 더 새 버전 앱에서 저장됐습니다. 앱을 업데이트한 뒤 불러오세요.
+        </p>
+      )}
+      {s.kind === "conflict" && !s.cloudNewer && (
         <>
           <p className="backup-note">
             {s.playerName} 계정에 다른 진행이 있습니다. 어느 쪽으로 이어 할지 골라 주세요.

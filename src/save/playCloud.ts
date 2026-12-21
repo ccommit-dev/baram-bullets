@@ -15,6 +15,7 @@
 import { exportSave, importSave } from "../game/backup";
 import { storageGet } from "../game/toss";
 import { PLAY_CLOUD_PREFIX } from "./keys";
+import { SAVE_SCHEMA } from "./migrations";
 
 /** 플레이 콘솔 › Play 게임즈 서비스 › 설정의 프로젝트 ID. 콘솔 설정 전에는 비워 둔다 */
 export const PLAY_GAMES_PROJECT_ID = "";
@@ -37,7 +38,8 @@ export type CloudStatus =
   | { kind: "off" }
   | { kind: "signed-out" }
   | { kind: "synced"; playerName: string; syncedAt: number | null }
-  | { kind: "conflict"; playerName: string; cloudStage: number; cloudAt: number; localStage: number }
+  /** cloudNewer — 클라우드 진행을 이 앱보다 새 판 앱이 썼다. 불러올 수 없고, 덮어쓰기도 막는다(업데이트한 기기의 진행이 사라진다) */
+  | { kind: "conflict"; playerName: string; cloudStage: number; cloudAt: number; localStage: number; cloudNewer: boolean }
   | { kind: "error"; message: string };
 
 let api: PlayGamesApi | null = null;
@@ -124,6 +126,15 @@ function contentIdOf(data: string): string | undefined {
   }
 }
 
+function schemaOf(data: string): number {
+  try {
+    const v = (JSON.parse(data) as { schema?: unknown }).schema;
+    return typeof v === "number" && Number.isInteger(v) ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
@@ -152,22 +163,22 @@ async function check(hash: string, pg: PlayGamesApi, upload: boolean): Promise<C
     writeLink(hash, link);
   }
   const meta = await cloudMeta(pg, player.id);
-  if (meta && meta.modifiedAt !== link.syncedAt && link.contentId) {
-    // 이 기기가 마지막에 쓴 그 글이면 남이 쓴 것이 아니다 — 목록이 늦었을 뿐
+  if (meta && meta.modifiedAt !== link.syncedAt) {
     const { snapshot } = await pg.loadSnapshot({ name: SLOT, expectedPlayerId: player.id });
-    if (snapshot && contentIdOf(snapshot.data) === link.contentId) {
+    // 이 기기가 마지막에 쓴 그 글이면 남이 쓴 것이 아니다 — 목록이 늦었을 뿐
+    if (snapshot && link.contentId && contentIdOf(snapshot.data) === link.contentId) {
       link = { ...link, syncedAt: snapshot.modifiedAt };
       writeLink(hash, link);
+    } else {
+      return setStatus({
+        kind: "conflict",
+        playerName: player.name,
+        cloudStage: Math.floor(meta.progressValue ?? 0),
+        cloudAt: meta.modifiedAt,
+        localStage: await localStage(hash),
+        cloudNewer: snapshot ? schemaOf(snapshot.data) > SAVE_SCHEMA : false,
+      });
     }
-  }
-  if (meta && meta.modifiedAt !== link.syncedAt) {
-    return setStatus({
-      kind: "conflict",
-      playerName: player.name,
-      cloudStage: Math.floor(meta.progressValue ?? 0),
-      cloudAt: meta.modifiedAt,
-      localStage: await localStage(hash),
-    });
   }
   if (!meta || upload) {
     await write(pg, hash, player.id);
@@ -202,6 +213,8 @@ export function uploadPlayCloud(hash: string, opts: { force?: boolean; throttle?
   return serial(async () => {
     if (!api || !player) return status;
     if (!opts.force && status.kind !== "synced") return status;
+    // "이 기기 진행으로 저장"은 고르기 창에서만, 그리고 새 판 앱이 쓴 클라우드 진행은 덮지 않는다
+    if (opts.force && (status.kind !== "conflict" || status.cloudNewer)) return status;
     if (opts.throttle && Date.now() - lastUploadAt < MIN_UPLOAD_GAP_MS) return status;
     try {
       if (opts.force) {
