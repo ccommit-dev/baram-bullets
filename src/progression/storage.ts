@@ -190,7 +190,9 @@ export const QA_MODE_KEY = "dodgebullets:qa-mode";
  * 플래그가 없어 false 로 접히고, 우회 코드와 그 localStorage 키 문자열이 번들에서 빠진다 — scripts/check-release-build.mjs 가 확인한다.
  * 예전에는 TEST_PHASE = true 하나라 출시 빌드에서도 ₩ 상품이 무료로 지급됐다.
  */
-export const QA_BUILD: boolean = import.meta.env.DEV || import.meta.env.VITE_QA_BUILD === "true";
+// 2026-12-21 사용자: "테스트는 바람불렛 웹으로만, 앱 빌드는 모두 테스트기능 없이 live로" — QA 웹 빌드를 앱(Capacitor) 안에 넣어도 꺼진다(이중 잠금)
+const inNativeApp = (): boolean => typeof window !== "undefined" && !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+export const QA_BUILD: boolean = import.meta.env.DEV || (import.meta.env.VITE_QA_BUILD === "true" && !inNativeApp());
 /** 테스트 단계 — QA 빌드에서는 기본으로 켜진다(보석 ∞ · 테스트 구매). 출시 빌드에서는 존재하지 않는다 */
 export const TEST_PHASE = QA_BUILD;
 /** localStorage `dodgebullets:test-phase` = "0" 이면 테스트 단계를 끈다 — 검증 하니스가 실제 경제(보석 차감·구매 게이트)를 볼 때 쓴다 */

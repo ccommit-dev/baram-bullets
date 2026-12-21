@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 개발 서버 | `npm run dev` | 열림 (DEV) | 로컬 |
 | QA 웹 | `GITHUB_PAGES=true VITE_QA_BUILD=true npx vite build --outDir docs/game --emptyOutDir` | 열림 | GitHub Pages 데모 |
-| QA 앱 | CI 디버그 APK (`npm run native:sync:qa`) | 열림 | 기기 설치 테스트 |
+| 디버그 앱 | CI 디버그 APK (`npm run native:sync`) | **없음** (2026-12-21부터 앱은 모두 live) | 기기 설치 테스트 |
 | **출시 앱** | CI `release-aab` 잡 (`npm run native:sync`) | **없음** | 플레이 스토어 |
 | **출시 토스** | `npm run build` (`ait build`) | **없음** | 앱인토스 |
 

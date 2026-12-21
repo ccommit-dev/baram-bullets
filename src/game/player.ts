@@ -1,3 +1,4 @@
+import { drawDefenseHero } from "./defenseHero";
 import type { GameWorld, Player } from "./types";
 import { predecode } from "../ui/predecode";
 import { footFractions } from "../ui/heroFoot";
@@ -202,6 +203,9 @@ export function drawStickman(
   ctx.beginPath();
   ctx.ellipse(p.x, floorY - 2, p.radius * 1.9 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // 고른 캐릭터의 도트 뒷모습(game/defenseHero, 2026-12-21) — 시트를 받기 전에만 아래 옛 옆모습 그림
+  if (drawDefenseHero(ctx, world)) return;
 
   const sheetMode: "idle" | "walk" = HERO_ANIM && p.anim === "run" ? "walk" : "idle";
   const idleHero = getExpeditionHero(sheetMode, world.rangedWeapon);

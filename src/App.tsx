@@ -58,6 +58,7 @@ import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/Clos
 import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
 import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
+import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -174,7 +175,9 @@ import {
   type DailyId, type SupplyId,
 } from "./game/expeditionOps";
 import { applySkillLevels, collectionCooldownMul, LOADOUT_MAX, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
-import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, gateWeaponKind, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
+import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, gateBasicLevel, gateWeaponKind, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
+import { characterKit } from "./titans/characterKit";
+import { cardSheetFor } from "./ui/charCard";
 import { SkillPanel } from "./game/SkillPanel";
 import { consumeAdReward, rewardedAvailability, showRewarded } from "./ads/rewarded";
 import { LockIcon } from "./ui/LockIcon";
@@ -318,10 +321,14 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   const hi = (a: number, b: number) => Math.max(a, b) as 0 | 1 | 2 | 3;
   world.player.gear = { helmet: hi(helmetTierOf(p.armorLevel ?? 0), gearTierOfEnhance(ge.helmet)), armor: hi(chestTierOf(p.equippedShoulder), gearTierOfEnhance(ge.armor)), weapon: weaponTierOf(p.equippedWeaponLevel), shield: shieldTierOf(p.dodgeBestStage), gloves: gearTierOfEnhance(ge.gloves), boots: hi(bootsTierOf(p.towerBestFloor), gearTierOfEnhance(ge.boots)) };
   // 무기 4종 (2026-10-27) — 댐 방어전 무기 = 사냥터 장착 무기. 기본 사격 단계 = 그 무기의 단계(검은 대장간 0~15 → 0~20), 물리 스킬 배수도 장착 물리 무기의 단계
-  // 2026-12-11 성문 방어는 활 · 지팡이만(gateWeaponKind) — 사냥터 무기가 검 · 창이면 성문 방어 칸의 활 · 지팡이를 쓴다
+  // 2026-12-21 성문 방어 무기 = 캐릭터 고정 무기(gateWeaponKind). 검 · 창은 물리 스킬 배수도 그 무기 단계로(2026-12-11 이전 규칙)
   const wk = gateWeaponKind(p);
-  world.weaponForge = { ...p.expeditionWeaponForge };
-  world.basicLevel = p.expeditionWeaponForge[wk];
+  world.basicLevel = gateBasicLevel(p);
+  world.weaponForge = wk === "sword" || wk === "spear" ? { ...p.expeditionWeaponForge, bow: world.basicLevel } : { ...p.expeditionWeaponForge };
+  world.character = p.activeCharacter;   // 성문 방어 주인공 그림 = 고른 캐릭터(game/defenseHero)
+  { const sk = characterKit(p.activeCharacter).skill;
+    const EL = { emberCut: "fire", frostEdge: "ice", thunderLink: "bolt", voidFinish: "shadow", meteor: "meteor", crit: "wind" } as const;
+    world.charSkill = { name: sk.name, cd: sk.cooldownSec, timer: sk.cooldownSec * 0.4, hits: Math.min(3, sk.hits ?? 1), mul: 2.5, bossMul: sk.bossMult ? 1.6 : 1, heal: sk.heal ? sk.heal * 0.5 : 0, element: (EL as Record<string, "fire" | "ice" | "bolt" | "shadow" | "meteor" | "wind">)[sk.look] ?? "holy", casts: 0 }; }
   world.loadout = p.expeditionLoadout.filter((id) => (p.expeditionSkills[id] ?? 0) > 0);
   // 테스트 모드에서 낀 잠긴 무기는 테스트 모드를 끄면 활로 쏜다 — 읽을 때만 바꾸고 저장은 그대로 (2026-10-16)
   const wdef = WEAPON_BY_ID[wk];
@@ -396,7 +403,7 @@ function App() {
   const [speedMul, setSpeedMul] = useState(1);
   const speedRef = useRef(1);
   /** 스킬 슬롯 — 자동 발사라 쿨타임이 안 보이면 내 스킬이 도는지 알 수 없다 */
-  const [skillHud, setSkillHud] = useState<{ id: ExpeditionSkillId | "basic"; lv: number; ready: number; linked?: boolean }[]>([]);
+  const [skillHud, setSkillHud] = useState<{ id: ExpeditionSkillId | "basic" | "char"; lv: number; ready: number; linked?: boolean }[]>([]);
   const skillHudTsRef = useRef(0);
   /** 효과음 — 로직이 센 값(world.sfx)과 마지막으로 본 값을 비교해 여기서 낸다 */
   const sfxSeenRef = useRef({ shot: 0, hit: 0, boom: 0, freeze: 0, zap: 0, thud: 0, learn: 0 });
@@ -999,7 +1006,8 @@ function App() {
         // 손 떼면 느려짐 (input.FOCUS_SLOW) — 키보드로 좌우를 누르고 있으면 끈 것과 같다. 3택 · 일시 정지 · 쓰러지는 동안은 보통 속도
         {
           const inp = inputRef.current;
-          const want = stateRef.current === "playing" && !dyingRef.current && world.focusArmed && !inp.pointerActive && !inp.left && !inp.right && !tutorialSlow;
+          // ×2 · ×3 를 고르면 손을 떼도 느려지지 않는다 — 자동 조준으로 손을 뗀 채 ×2 를 누르면 0.3 × 2 = 0.6 배라 빨라진 줄 몰랐다(2026-12-21 사용자: "X2 버튼 클릭해도 두배로 안빨라짐")
+          const want = stateRef.current === "playing" && !dyingRef.current && world.focusArmed && !inp.pointerActive && !inp.left && !inp.right && !tutorialSlow && speedRef.current === 1;
           const k = rawMs / (want ? FOCUS_SLOW.inMs : FOCUS_SLOW.outMs);
           world.focusSlow = want ? Math.min(1, world.focusSlow + k) : Math.max(0, world.focusSlow - k);
           dtSec *= 1 - (1 - FOCUS_SLOW.scale) * world.focusSlow;
@@ -1061,7 +1069,9 @@ function App() {
               : [];
             // 장착한 순서대로(정비에서 고른 칸 순서) — 예전엔 스킬 정의 순서라 칸 자리가 고른 것과 달랐다 (2026-11-09)
             const order = (id: string) => { const k = ((world.loadout ?? []) as string[]).indexOf(id); return k < 0 ? 99 : k; };
-            setSkillHud([...basic, ...EXPEDITION_SKILLS
+            const cs = world.charSkill;
+            const charSlot = cs && world.rangedWeapon !== "none" ? [{ id: "char" as const, lv: 0, ready: 1 - Math.max(0, cs.timer) / Math.max(0.01, cs.cd) }] : [];
+            setSkillHud([...charSlot, ...basic, ...EXPEDITION_SKILLS
               .filter((d) => d.id !== "ultimate" && !!world.runSkills[d.id] && (world.skillLevels[d.id] ?? 0) > 0)
               .sort((a, b) => order(a.id) - order(b.id))
               .map((d) => {
@@ -2219,7 +2229,7 @@ function App() {
                     // ×3 는 유료(dodge-x3). 미보유면 ×2 에서 안내만 하고 ×1 로 돌아간다 (2026-10-12)
                     const cur = speedRef.current;
                     const next = cur === 1 ? 2 : cur === 2 ? (progress.dodgeSpeed3 ? 3 : 1) : 1;
-                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 › 패키지의 '초원 수비전 ×3 배속'", "영구 ₩2,900", false);
+                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 패키지", "초원 수비전 ×3 배속 · 영구 ₩2,900", false);   // 긴 제목이 한 줄(20px · nowrap)로 화면 밖까지 나갔다(2026-12-21 사용자: "3배 문구 위치 수정")
                     speedRef.current = next;
                     setSpeedMul(next);
                   }}
@@ -2519,7 +2529,7 @@ function App() {
                 supportAlly={progress.supportAlly}
                 onPickSupportAlly={handlePickSupportAlly}
                 onUpgrade={handleUpgradeSkill}
-                basicLevel={progress.expeditionWeaponForge[gateWeaponKind(progress)]}
+                basicLevel={gateBasicLevel(progress)}
                 accountLevel={progress.level}
                 loadout={progress.expeditionLoadout}
                 onToggleLoadout={handleToggleLoadout}
@@ -2627,7 +2637,13 @@ function App() {
           </div>
           {skillHud.length > 0 && (
             <div className="skill-dock" style={{ paddingBottom: insets.bottom, paddingRight: insets.right, paddingLeft: insets.left }} aria-label="장착 스킬">
-              {skillHud.map((s) => (
+              {skillHud.map((s) => s.id === "char" ? (
+                // 캐릭터 고유 스킬 칸(2026-12-21) — 캐릭터 카드 첫 칸 얼굴 · 이름은 title
+                <span key="char" className={`skill-slot skill-slot-char ${s.ready >= 1 ? "on" : ""} ${s.ready < 0.12 ? "fired" : ""}`} data-tier="char" title={`고유 스킬 ${characterKit(progress.activeCharacter).skill.name}`}>
+                  <i className="char-face" aria-hidden="true" style={{ backgroundImage: `url(${cardSheetFor(progress.activeCharacter, gateWeaponKind(progress))})` }} />
+                  <i style={{ height: `${Math.round((1 - Math.min(1, s.ready)) * 100)}%` }} />
+                </span>
+              ) : (
                 // 2026-11-09 (사용자: "댐 방어전 스킬 ui 조금 더 고급지고 스킬에 연관된 거로") — 스킬 무기 그림 메달 · 등급 테두리(data-tier) · 짝 무기면 '연계'
                 <span key={s.id} className={`skill-slot ${s.ready >= 1 ? "on" : ""} ${s.ready < 0.12 ? "fired" : ""} ${s.linked ? "is-linked" : ""}`} data-tier={s.id === "basic" ? "basic" : SKILL_TIER[s.id]} data-el={s.id === "basic" ? "basic" : SKILL_BY_ID[s.id].element} title={s.id === "basic" ? "기본 사격" : `${SKILL_BY_ID[s.id].weapon}${s.linked ? " · 무기 연계(재사용 −3.5%)" : ""}`}>
                   <img src={assetUrl(s.id === "basic" ? `dodge/skills/basic-${gateWeaponKind(progress)}.png` : `dodge/skills/${SKILL_BY_ID[s.id].icon}.png`)} alt="" aria-hidden="true" />

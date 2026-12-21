@@ -486,6 +486,31 @@ export function updateSkillShots(world: GameWorld, dtSec: number): void {
     }
   }
 
+  // ── 캐릭터 고유 스킬 (2026-12-21, 사용자: "초원 수비전 캐릭터가 변경된거로 진행되게 수정 스킬까지 같이반영") — 쿨마다 큰 한 방(연사면 여러 발).
+  //   세기는 기본 사격 ×2.5 한 발 · 쿨 12~25초라 초당 피해 +5~10% 안팎(성장 벽을 건드리지 않는 크기). 회복 스킬은 방어막을 채운다
+  const cs = world.charSkill;
+  if (cs && world.rangedWeapon !== "none") {
+    cs.timer -= dtSec;
+    if (cs.timer <= 0) {
+      const boss = world.arrows.find((a) => a.boss && targetable(a));
+      const ts = boss && cs.bossMul > 1 ? [boss, ...nearest(world, cs.hits - 1, px, py).filter((a) => a !== boss)] : nearest(world, cs.hits, px, py);
+      if (ts.length) {
+        const hand = bowHand(world);
+        ts.forEach((t, i) => {
+          const ang = aimAt(t, 900) + (i - (ts.length - 1) / 2) * 0.08;
+          spawn(world, { element: cs.element, basic: true, vx: Math.cos(ang) * 900, vy: Math.sin(ang) * 900, radius: 18, lifeMs: 1400, power: 1, damage: BASIC_DAMAGE * basicDamageMul(world.basicLevel) * cs.mul * (t.boss ? cs.bossMul : 1) });
+        });
+        if (cs.heal > 0) world.barrierHp = Math.min(world.barrierMaxHp, world.barrierHp + world.barrierMaxHp * cs.heal);
+        spawnFx(world, cs.element, hand.x, hand.y, 46, 420);
+        world.heroAura = { element: cs.element, ms: 520 };
+        world.sfx.zap += 1;
+        recoil(world, aimAt(ts[0]), hand);
+        cs.timer = cs.cd;
+        cs.casts += 1;
+      } else cs.timer = 0.2;
+    }
+  }
+
   // ── 동료 출격 (game/supportAlly.ts, 2026-11-11) — 주인공 뒤를 따라가며 1.5초마다 속성 화살 한 발. 기본 사격 방식(basic + 속성) · 위력 0(대장은 못 깎는다)
   const sa = world.supportAlly;
   if (sa) {

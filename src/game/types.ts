@@ -458,6 +458,10 @@ export type GameWorld = {
   skillTimers: Record<ExpeditionSkillId, number>;
   /** 장착한 원거리 무기 — 계열이 맞는 스킬의 쿨타임을 줄인다 */
   rangedWeapon: RangedWeaponId;
+  /** 고른 캐릭터(CharacterProgress.activeCharacter) — 성문 방어 주인공 그림(game/defenseHero, 2026-12-21) */
+  character?: string;
+  /** 캐릭터 고유 스킬(titans/characterKit) — 성문 방어에서도 쿨마다 저절로 (2026-12-21, 사용자: "스킬까지 같이반영"). mul = 기본 사격 한 발의 배수 */
+  charSkill?: { name: string; cd: number; timer: number; hits: number; mul: number; bossMul: number; heal: number; element: "basic" | "fire" | "ice" | "bolt" | "shadow" | "meteor" | "wind" | "holy"; casts: number };
   /** 낀 세트 파츠 — 그림만(효과는 사냥터 값) */
   wornGear?: EquippedGear;
   /** 손에 든 무기 그림(asset 경로, 2026-11-23) — 사냥터와 같은 장비 그림 · 단계 · 외형. 없으면 그 무기 1단계 */

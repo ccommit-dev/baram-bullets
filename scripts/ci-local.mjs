@@ -134,7 +134,7 @@ function androidSdk() {
 
 const gradlew = (dir) => (process.platform === "win32" ? `"${join(dir, "android", "gradlew.bat")}"` : "./gradlew");   // Windows cmd 는 cwd 의 gradlew.bat 을 못 찾는다
 
-// android.yml debug-apk 잡: native:sync:qa(QA 웹 빌드 + cap sync) → gradlew assembleDebug
+// android.yml debug-apk 잡: native:sync(출시와 같은 웹 빌드 + cap sync) → gradlew assembleDebug. 앱 빌드에는 QA 플래그가 없다(2026-12-21)
 async function gradleSteps(dir) {
   const sdk = androidSdk();
   const java = spawnSync(process.platform === "win32" ? "java.exe" : "java", ["-version"], { encoding: "utf8" });
@@ -143,7 +143,7 @@ async function gradleSteps(dir) {
     return [];
   }
   const steps = [
-    { name: "Android: QA 웹 빌드", cmd: "node node_modules/vite/bin/vite.js build", cwd: dir, env: { VITE_QA_BUILD: "true" } },
+    { name: "Android: 웹 빌드", cmd: "node node_modules/vite/bin/vite.js build", cwd: dir },
     { name: "Android: cap sync android", cmd: "node node_modules/@capacitor/cli/bin/capacitor sync android", cwd: dir },
     { name: "Android: gradlew assembleDebug", cmd: `${gradlew(dir)} assembleDebug --no-daemon -q`, cwd: join(dir, "android"), expect: "app/build/outputs/apk/debug/app-debug.apk" },
     // release-aab 잡(키가 있을 때만 CI 에서 돈다): 플래그 없는 웹 빌드 → sync → bundleRelease.

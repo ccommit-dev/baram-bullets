@@ -4,6 +4,7 @@ import type { Tier } from "../titans/allyRoster";
 import { STAGES, getStage } from "./stages";
 import { qaUnlockOpen } from "../progression/qaUnlock";
 import { COIN_UNIT } from "../economy/units";
+import { characterWeapon, type WeaponKind } from "../titans/weapons";
 
 /**
  * 성문 방어 영구 스킬 — **속성 화살** (2026-09-29).
@@ -49,17 +50,26 @@ export const RANGED_WEAPONS: RangedWeaponDef[] = skinTable<RangedWeaponDef[]>([
   { id: "staff", name: "수정 지팡이", desc: "마력탄(×1.1) + 일제 사격 · 마법 화살(불, 얼음, 번개) 재사용 −12%", affinity: "magic", unlockStage: 2 },
 ]);
 
-/** 성문 방어에서 고를 수 있는 무기 (2026-12-11, 사용자: "성문 지키기는 활과 지팡이로만 설정할수 있게") — 성벽 위에서 쏘는 콘텐츠라 검 · 창은 뺀다 */
+/** 성문 방어에서 고를 수 있는 무기 (2026-12-11, 사용자: "성문 지키기는 활과 지팡이로만 설정할수 있게") — 성벽 위에서 쏘는 콘텐츠라 검 · 창은 뺀다.
+ *  2026-12-21 캐릭터마다 무기 하나(titans/weapons CHARACTER_WEAPON)라 성문 방어도 그 무기를 쓴다 — 검은 검기, 창은 던지는 창(draw.ts 예전 사격). 이 목록은 고정 무기가 없는 옛 저장에만 */
 export const GATE_WEAPONS: readonly ("bow" | "staff")[] = ["bow", "staff"];
 const isGateWeapon = (k: unknown): k is "bow" | "staff" => k === "bow" || k === "staff";
 /**
  * 성문 방어 무기 — 사냥터 장착 무기가 활 · 지팡이면 그것(예전처럼 공용), 검 · 창이면 성문 방어 칸(expeditionWeapon)의 활 · 지팡이, 없으면 활.
  * 사냥터 무기(equippedWeaponKind)는 바꾸지 않는다 — 읽을 때만 고른다
  */
-export function gateWeaponKind(p: { equippedWeaponKind?: unknown; expeditionWeapon?: unknown }): "bow" | "staff" {
+export function gateWeaponKind(p: { equippedWeaponKind?: unknown; expeditionWeapon?: unknown; activeCharacter?: unknown }): WeaponKind {
+  const fixed = characterWeapon(typeof p.activeCharacter === "string" ? p.activeCharacter : undefined);
+  if (fixed) return fixed;
   if (isGateWeapon(p.equippedWeaponKind)) return p.equippedWeaponKind;
   if (isGateWeapon(p.expeditionWeapon)) return p.expeditionWeapon;
   return "bow";
+}
+
+/** 성문 방어 기본 사격 단계(0~20) — 검은 대장간 검 단계(0~15)를 20 눈금으로 */
+export function gateBasicLevel(p: { equippedWeaponKind?: unknown; expeditionWeapon?: unknown; activeCharacter?: unknown; equippedWeaponLevel: number; expeditionWeaponForge: WeaponForgeLevels }): number {
+  const wk = gateWeaponKind(p);
+  return wk === "sword" ? Math.round((Math.min(15, p.equippedWeaponLevel) * 20) / 15) : p.expeditionWeaponForge[wk];
 }
 
 export const WEAPON_BY_ID: Record<string, RangedWeaponDef> =
