@@ -36,6 +36,7 @@ import { SEASON, SEASON_EPOCH, addSeasonXp, claimSeasonTier, claimableTiers, fre
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { ALLIES_ON } from "./progression/contentCut";
+import { riftCharExp } from "./titans/characterLevel";
 import { BEAT_ON } from "./beat/beatOn";
 
 /** Derive the next reset from the same key used by eventSave, including year boundaries. */
@@ -252,10 +253,11 @@ export function EventCenter({
         const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds, current.allyStars);
         shards[target] = (shards[target] ?? 0) + 1;
       }
-      return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
+      const cid = current.activeCharacter || "default", characterExp = { ...current.characterExp, [cid]: (current.characterExp[cid] ?? 0) + riftCharExp(r.mult) };
+      return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, characterExp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
     });
     onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp(current, SEASON.xp.rift)));
-    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · EXP +${base.exp.toLocaleString()} · 강화석 +${materials}${ALLIES_ON ? ` · 동료 조각 +${base.shards}` : ""}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
+    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · 캐릭터 EXP +${riftCharExp(r.mult)} · 계정 EXP +${base.exp.toLocaleString()} · 강화석 +${materials}${ALLIES_ON ? ` · 동료 조각 +${base.shards}` : ""}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
   };
   const enterRift = () => {
     riftChainRef.current = riftChainRef.current.then(enterRiftOnce).catch(() => undefined);
@@ -840,7 +842,8 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
       </div>
       <div className={`rift-run-loot ${tl.loot ? "show" : ""}`}>
         <RewardChip kind="silver" label={`은화 +${formatGold(run.gold)}`} />
-        <RewardChip kind="seasonXp" label={`EXP +${run.exp.toLocaleString()}`} />
+        <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(1)}~`} />
+        <RewardChip kind="seasonXp" label={`계정 EXP +${run.exp.toLocaleString()}`} />
         <RewardChip kind="materials" label={`강화석 +${run.materials}`} />
         {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${run.shards}`} />}
         {run.mult > 1 && <small>이벤트 ×{run.mult}</small>}

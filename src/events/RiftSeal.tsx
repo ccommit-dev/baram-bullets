@@ -13,6 +13,7 @@ import { EquippedCharacter } from "../ui/EquippedCharacter";
 import { heroFrames } from "../titans/spriteAnim";
 import { RewardChip } from "../ui/RewardIcon";
 import { formatGold } from "../titans/model";
+import { riftCharExp } from "../titans/characterLevel";
 import { ALLIES_ON } from "../progression/contentCut";
 import {
   RIFT_BOSS_AT_MS, RIFT_BOSS_HP, RIFT_BOSS_SCORE, RIFT_COMBO_GAP_MS, RIFT_MONSTER_HP, RIFT_SEAL_MS, RIFT_WALK_MS,
@@ -170,7 +171,8 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
           <span>막은 몬스터 {result.score} · 최고 연타 {combo.best} · 보상 ×{result.mult.toFixed(1)}</span>
           <div className="rs-loot">
             <RewardChip kind="silver" label={`은화 +${formatGold(Math.floor(base.gold * result.mult))}`} />
-            <RewardChip kind="seasonXp" label={`EXP +${base.exp.toLocaleString()}`} />
+            <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(result.mult)}`} />
+            <RewardChip kind="seasonXp" label={`계정 EXP +${base.exp.toLocaleString()}`} />
             <RewardChip kind="materials" label={`강화석 +${Math.floor(base.materials * result.mult)}`} />
             {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${base.shards}`} />}   {/* 동료 제외 중엔 미리보기처럼 숨긴다(2026-12-18 QA 평가: 미리보기에 없던 조각 +2) */}
             {base.mult > 1 && <small>이벤트 ×{base.mult}</small>}

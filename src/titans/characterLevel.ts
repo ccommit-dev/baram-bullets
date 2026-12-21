@@ -13,6 +13,9 @@ export const CHAR_ATK_PER_LEVEL = 0.02;
 /** 몬스터 한 마리 · 대장 한 마리 경험치 */
 export const CHAR_EXP_KILL = 1;
 export const CHAR_EXP_BOSS = 5;
+/** 균열 한 판 — 장착 캐릭터 경험치(대장 둘 몫 × 등급 배율). 균열 EXP 는 계정 경험치로만 가 캐릭터 레벨이 안 올랐다(2026-12-21 라이브 점검 5번) */
+export const CHAR_EXP_RIFT = 10;
+export function riftCharExp(mult: number): number { return Math.max(1, Math.round(CHAR_EXP_RIFT * (mult || 1))); }
 
 /** lv 에서 lv+1 로 가는 데 드는 경험치 */
 export function charExpNeed(lv: number): number {
