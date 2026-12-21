@@ -1808,6 +1808,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const place = () => {
       const r = document.querySelector(".titans-field .titans-hp")?.getBoundingClientRect();
       if (r && r.height > 0) document.documentElement.style.setProperty("--hud-slot-top", `${Math.round(r.bottom + 6)}px`);
+      // 같은 줄을 전장 기준으로도 — 다음 목표 배너가 STAGE 줄을 덮지 않게 그 아래에 둔다(2026-12-21 라이브 재테스트 3번)
+      const f = document.querySelector(".titans-field")?.getBoundingClientRect();
+      if (r && f && r.height > 0) document.documentElement.style.setProperty("--hud-slot-field", `${Math.round(r.bottom - f.top + 4)}px`);
     };
     place();
     const t = window.setInterval(place, 1500);
@@ -2619,6 +2622,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
 
   // Player/ally auto attacks + boss timer. Damage lands with each visible attack.
+  // 사냥이 멈춘 벽시계 시각 — 그동안 워밍업 남은 시간 표시도 멈춘다(2026-12-21 라이브 재테스트: 장비 패널 뒤에서 워밍업 숫자가 계속 줄었다)
+  const huntPausedWallRef = useRef(0);
   useEffect(() => {
     if (!ready) return;
     let last = performance.now(), pausedAt = 0;
@@ -2626,7 +2631,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const now = performance.now();
       // 전면 창(귀환 정산 · 진행법 · 출석 …)이나 패널이 떠 있으면 이 틱을 통째로 쉰다 — 자동 공격 · 스킬 · 보스 시간 · 쿨 · 퀘스트 골드 모두(titans/huntPause).
       // last 를 지금으로 당겨 창을 닫은 첫 틱에 밀린 시간이 한꺼번에 흐르지 않게 한다
-      if (huntBlocked()) { if (!pausedAt) pausedAt = now; last = now; return; }
+      if (huntBlocked()) { if (!pausedAt) { pausedAt = now; huntPausedWallRef.current = Date.now(); } last = now; return; }
+      huntPausedWallRef.current = 0;
       // 워밍업(골드 ×2 5분)은 벽시계라 창 뒤에서도 줄었다 — 멈춘 만큼 뒤로 민다(2026-12-18 리뷰)
       if (pausedAt) {
         const ms = now - pausedAt;
@@ -4833,6 +4839,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const g = open[0];
     return g ? { art: g.art, small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
   })();
+  // 다음 목표 배너는 내용이 바뀔 때 10초 보이고 접힌다 · 90초마다 10초 다시(2026-12-21 라이브 재테스트 3번: "학습 가능" 배너가 계속 떠 STAGE 제목을 가렸다)
+  const goalKey = nextLine?.text ?? "";
+  const [goalShown, setGoalShown] = useState({ key: "", at: 0 });
+  useEffect(() => { if (goalKey !== goalShown.key) setGoalShown({ key: goalKey, at: Date.now() }); }, [goalKey, goalShown.key]);
+  const goalFresh = goalKey === goalShown.key && (nowTick - goalShown.at) % 90000 < 10000;
   const runAdvice = (a: AdviceAction) => {
     setAdviceOpen(false);
     if (a.kind === "content") openContent(a.content);
@@ -4846,7 +4857,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!fieldArtKey || character.seenMonsters.includes(fieldArtKey) || fieldArtKey === "golden-lion-clean") return;
     void updateCharacterProgress(userHash, (current) => (current.seenMonsters.includes(fieldArtKey) ? current : { ...current, seenMonsters: [...current.seenMonsters, fieldArtKey] })).then(setCharacter).catch(() => {});
   }, [fieldArtKey, character.seenMonsters, userHash]);
-  const warmupLeft = Math.max(0, character.warmupUntil - nowTick);
+  const warmupLeft = Math.max(0, character.warmupUntil - (huntPausedWallRef.current || nowTick));
   const idlePreview = useMemo(
     () => (character.sessionCount <= 3 ? computeIdleYield(character, save.stage, save.skillInventory.equipped, 8 * 3600) : null),
     [character, save.stage, save.skillInventory.equipped],
@@ -5789,7 +5800,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {/* 다음 목표 한 줄 — 상단 토스트와 한 번에 하나만 표시 */}
         <div className="battle-alert-stack" onPointerDown={(event) => event.stopPropagation()}>
-          {!toast && nextLine && !specialFight && (
+          {!toast && nextLine && goalFresh && !specialFight && (
             <button type="button" className={`${nextLine.cls}${nextLine.art ? " has-art" : ""}`} onClick={nextLine.run}>
               {/* 2026-12-18 "추천하는거에 아이템 리소스를 보여서" — 부를 동료 초상 · 배울 스킬 그림 */}
               {nextLine.art && <img className="goal-art" src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" />}
@@ -6225,7 +6236,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             cards={hubCardList}
             power={formatPower(powerNow)}
             skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
-            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
+            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character), lockStage: ladderOpen("events", huntBest) ? undefined : ladderStep("events").stage }}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) }}
             onRest={() => openEvents("rift")}
             onGear={() => toggleGrowth("sword")}

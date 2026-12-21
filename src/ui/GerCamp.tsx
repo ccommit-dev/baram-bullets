@@ -45,7 +45,8 @@ export function GerCamp(props: {
   power: string;
   skills: CampSkill[];
   /** 게르 — 오늘 방치 정산을 받았나(routine claim) · 오프라인 상한 시간 */
-  rest: { done: boolean; capHours: number };
+  /** lockStage: 균열(이벤트)이 아직 잠겼으면 열리는 사냥터 층 — 단추에 적어 눌러도 아무 일 없어 보이지 않게(2026-12-21 라이브 재테스트 1번) */
+  rest: { done: boolean; capHours: number; lockStage?: number };
   /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
@@ -139,7 +140,7 @@ export function GerCamp(props: {
       <>
         <b>게르 · 휴식</b>
         <p>떠나 있는 동안에도 사냥이 이어져요(최대 {props.rest.capHours}시간). {props.rest.done ? "오늘 정산은 받았어요 · 균열에서 2시간치를 바로 더 받을 수 있어요." : "쌓인 방치 보상을 균열에서 바로 정산해요."}</p>
-        <button type="button" onClick={props.onRest}>{props.rest.done ? "균열에서 더 정산하기 ›" : "방치 보상 정산하기 ›"}</button>
+        <button type="button" className={props.rest.lockStage ? "is-locked" : undefined} onClick={props.onRest}>{props.rest.lockStage ? `균열 · STAGE ${props.rest.lockStage}에 열려요` : props.rest.done ? "균열에서 더 정산하기 ›" : "방치 보상 정산하기 ›"}</button>
       </>
     );
     if (spot === "smith") return (
