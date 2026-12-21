@@ -129,7 +129,9 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
       window.addEventListener("dodge-volume-change", () => { if (master && enabled) master.gain.value = loadVolume("sfx"); });
     }
     if (ctx.state === "suspended") {
-      await ctx.resume().catch(() => {});
+      // resume() 은 사용자 몸짓이 없다고 보는 브라우저(자동 클릭 · 일부 WebView)에서 끝나지 않고 매달린다 — 기다리면 그 뒤 일(출전 시작 · 사운드 켜기)이 멈췄다
+      // (2026-12-18 QA 평가: "스테이지 1-1 시작을 4번 눌러도 전투 진입 안 됨"). 0.3초만 기다리고 넘어간다. 늦게 풀리면 그때부터 소리가 난다
+      await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => window.setTimeout(r, 300))]);
     }
     if (!unlocked) { plinkWarm(ctx, [pew, hitLight, coin, zap], 4); plinkWarm(ctx, [roundStart, hurt, jumpSoft, dash, whoosh, success, kaChing, explosionSmall, ice, thud, powerup], 1); }
     unlocked = true;

@@ -41,12 +41,14 @@ function Figure({ skin }: { skin: CharacterSkinId }) {
 /** 안 가진 캐릭터를 눌렀을 때 알림에 붙는 패시브 · 고유 스킬 (2026-12-09) — 사기 전에 무엇이 붙는지 보인다 */
 const kitLine = (skin: CharacterSkinId) => `패시브 ${characterPerk(skin)} · 고유 스킬 ${characterUnique(skin).name}`;
 /** 안 가진 캐릭터 칩 아래 한 줄 — 얻는 길 */
+// 뽑기 판(GACHA_POOL)에도 든 보석 · 해금 캐릭터가 한 길만 적혀 "상점 상품인데 뽑기에 있다"로 엇갈려 보였다(2026-12-18 QA 평가) — 뽑기 확률을 함께
 function sourceLine(skin: CharacterSkinId, p: CharacterProgress): string {
   const a = CHARACTER_ACQUIRE[skin];
-  if (a.kind === "gems") return `상점 · 보석 ${a.cost}`;
+  const draw = a.kind !== "gacha" && GACHA_POOL.some((g) => g.id === skin) ? ` · 뽑기 ${gachaRate(skin)}%` : "";
+  if (a.kind === "gems") return `상점 · 보석 ${a.cost}${draw}`;
   if (a.kind === "paid") return "상점 상품";
   if (a.kind === "gacha") return `뽑기 ${gachaRate(skin)}%`;
-  if (a.kind === "unlock") { const u = unlockStatus(skin, p); return u ? (u.met ? "해금! 눌러 받기" : `${u.label} ${u.have}/${u.need}`) : "해금"; }
+  if (a.kind === "unlock") { const u = unlockStatus(skin, p); return (u ? (u.met ? "해금! 눌러 받기" : `${u.label} ${u.have}/${u.need}`) : "해금") + draw; }
   return "";
 }
 
@@ -72,14 +74,14 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
       }).then((next) => { onChange(next); onMessage(next.ownedCharacters.includes(skin) ? `${name} 해금 · 장착!` : `${u.label} 를 채우면 받습니다`); });
       return;
     }
-    if (qa) { equip(skin, `${name} 입어 보기 (테스트 모드 — 얻는 길: ${sourceLine(skin, progress)})`); return; }
-    if (u) { onMessage(`${name} — ${u.label}에서 해금 (${u.have}/${u.need}) · ${kitLine(skin)}`); return; }
-    if (a.kind === "gacha") { onMessage(`${name} — 캐릭터 뽑기에서 ${gachaRate(skin)}% 확률로 나옵니다 · ${kitLine(skin)}`); return; }
-    if (a.kind === "paid") { onMessage(`${name} — 상점 · 캐릭터·코스튬 상품입니다 · ${kitLine(skin)}`); onOpenShop?.(); return; }
+    if (qa) { equip(skin, `${name} 입어 보기 (테스트 모드, 얻는 길: ${sourceLine(skin, progress)})`); return; }
+    if (u) { onMessage(`${name}: ${u.label}에서 해금 (${u.have}/${u.need}) / ${kitLine(skin)}`); return; }
+    if (a.kind === "gacha") { onMessage(`${name}: 캐릭터 뽑기 ${gachaRate(skin)}% / ${kitLine(skin)}`); return; }
+    if (a.kind === "paid") { onMessage(`${name}: 상점의 캐릭터·코스튬 상품 / ${kitLine(skin)}`); onOpenShop?.(); return; }
     if (a.kind !== "gems") return;
     const gemCost = a.cost;
     if (progress.redGems < gemCost) { onMessage(`보석 ${gemCost}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
-    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${name} — 보석 ${gemCost}개 · ${kitLine(skin)}. 한 번 더 누르면 구매합니다`); return; }
+    if (confirmChar !== skin) { setConfirmChar(skin); onMessage(`${name}: 보석 ${gemCost}개 / ${kitLine(skin)}. 한 번 더 누르면 구매합니다`); return; }
     setConfirmChar(null);
     void updateCharacterProgress(userHash, (current) =>
       current.ownedCharacters.includes(skin) || current.redGems < gemCost ? current : { ...current, redGems: current.redGems - gemCost, ownedCharacters: [...current.ownedCharacters, skin], activeCharacter: skin },
@@ -118,7 +120,7 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
       .then((next) => {
         onChange(next);
         setLast((prev) => ({ id: pick, dup, n: (prev?.n ?? 0) + 1 }));
-        onMessage(dup ? `${CHARACTER_LABEL[pick]} — 이미 가진 캐릭터, 보석 ${CHARACTER_GACHA_REFUND} 돌려받음` : `새 캐릭터! ${CHARACTER_LABEL[pick]} — 눌러서 장착하세요`);
+        onMessage(dup ? `${CHARACTER_LABEL[pick]}: 이미 가진 캐릭터라 보석 ${CHARACTER_GACHA_REFUND}개를 돌려받았습니다` : `새 캐릭터 ${CHARACTER_LABEL[pick]}! 눌러서 장착하세요`);
       })
       .finally(() => setBusy(false));
   };

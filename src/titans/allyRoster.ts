@@ -95,7 +95,7 @@ export const NEW_ALLIES: readonly NewAllyDef[] = skinTable<readonly NewAllyDef[]
   { id: "cat", name: "밤고양이 감자", tier: "R", role: "melee", element: "fire", stage: 9, hue: 250, attackType: "냥냥 펀치", attackInterval: 0.85, feature: "통통한 앞발로 연달아 친다", move: "냥냥 연타", desc: "앞발이 번쩍번쩍", fx: "slash", shop: true },
   { id: "duck", name: "방패기사 덕", tier: "SR", role: "tank", element: "water", stage: 12, hue: 45, attackType: "방패 찌르기", attackInterval: 1.1, feature: "방패로 막고 검으로 찌른다", move: "방패 돌진", desc: "방패를 앞세워 몰아친다", fx: "slash", shop: true },
   { id: "squirrel", name: "도토리 다람쥐 레드", tier: "SR", role: "ranged", element: "earth", stage: 14, hue: 15, attackType: "도토리 던지기", attackInterval: 0.9, feature: "도토리를 연달아 던진다", move: "도토리 폭탄", desc: "도토리가 터진다", fx: "arrow", shop: true },
-  { id: "autumn", name: "단풍 사냥꾼 오텀", tier: "UR", role: "ranged", element: "earth", stage: 16, hue: 22, attackType: "단풍 화살", attackInterval: 1.0, feature: "대장 사냥 — 대장에게 ×1.2 · 일반 몬스터 ×0.82", move: "낙엽 화살비", desc: "붉은 낙엽이 화살이 되어 대장에게 쏟아진다", fx: "arrow" },
+  { id: "autumn", name: "단풍 사냥꾼 오텀", tier: "UR", role: "ranged", element: "earth", stage: 16, hue: 22, attackType: "단풍 화살", attackInterval: 1.0, feature: "대장 사냥: 대장에게 ×1.2, 일반 몬스터 ×0.82", move: "낙엽 화살비", desc: "붉은 낙엽이 화살이 되어 대장에게 쏟아진다", fx: "arrow" },
   // ── 견종 · 동물 동료 (2026-12-01) — 그림은 kaykit_allies + lib/retriever_head 갈래(판다 · 시바 · 너구리 · 코기 · 달마시안 · 사자).
   //    뽑기 셋은 층으로 열린다(같은 등급 안에서 한 명당 확률만 조금 묽어진다). 상점 셋은 보석 전용(allies SHOP_ALLY_GEM_COST). 힘은 같은 층 · 같은 등급 곡선 그대로 ──
   { id: "bao", name: "대나무 판다 바오", tier: "R", role: "tank", element: "earth", stage: 16, hue: 100, attackType: "대나무 방패", attackInterval: 1.45, feature: "대나무 방패로 받아친다", move: "대나무 방벽", desc: "대나무가 솟아 막아 준다" },

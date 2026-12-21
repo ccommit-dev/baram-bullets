@@ -13,6 +13,7 @@ import { EquippedCharacter } from "../ui/EquippedCharacter";
 import { heroFrames } from "../titans/spriteAnim";
 import { RewardChip } from "../ui/RewardIcon";
 import { formatGold } from "../titans/model";
+import { ALLIES_ON } from "../progression/contentCut";
 import {
   RIFT_BOSS_AT_MS, RIFT_BOSS_HP, RIFT_BOSS_SCORE, RIFT_COMBO_GAP_MS, RIFT_MONSTER_HP, RIFT_SEAL_MS, RIFT_WALK_MS,
   riftCritChance, riftGrade, riftGradeMult, riftSpawnGapMs, riftTapDamage, type RiftGrade,
@@ -171,7 +172,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
             <RewardChip kind="silver" label={`은화 +${formatGold(Math.floor(base.gold * result.mult))}`} />
             <RewardChip kind="seasonXp" label={`EXP +${base.exp.toLocaleString()}`} />
             <RewardChip kind="materials" label={`강화석 +${Math.floor(base.materials * result.mult)}`} />
-            <RewardChip kind="shards" label={`조각 +${base.shards}`} />
+            {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${base.shards}`} />}   {/* 동료 제외 중엔 미리보기처럼 숨긴다(2026-12-18 QA 평가: 미리보기에 없던 조각 +2) */}
             {base.mult > 1 && <small>이벤트 ×{base.mult}</small>}
           </div>
           <button type="button" className="cta rs-close">받기</button>

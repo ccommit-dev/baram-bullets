@@ -23,7 +23,7 @@ export const ROUTINE_REWARD_GEMS = 2;   // 보석 ÷10 (2026-11-18) — 예전 1
 export const ROUTINE_HELP: Record<RoutineItem["id"], string> = {
   claim: "방치로 쌓인 골드·경험치를 받는다",
   rift: "방치 2시간치 골드·EXP·강화석·조각을 즉시 정산 (하루 3회, 요일마다 보상 축이 다름)",
-  mission: BEAT_ON ? "오늘 보스·성문·강화·비트를 1회씩 → 골드·강화석, 4종 완주 시 보석 +1" : "오늘 보스·성문·강화를 1회씩 → 골드·강화석, 3종 완주 시 보석 +1",
+  mission: BEAT_ON ? "보스, 수비전, 강화, 비트를 하루 1번씩 하면 골드와 강화석, 모두 하면 보석 +1" : "보스, 수비전, 강화를 하루 1번씩 하면 골드와 강화석, 모두 하면 보석 +1",
   forge: "대장간에서 북 강화 1회 성공 — 첫 성공은 경험치 2배",
   expedition: "동료를 보내 두면 시간이 지난 뒤 강화석·조각을 들고 돌아온다",
 }; // K: 무과금 주 300 보석 경로 (10→15)
@@ -40,7 +40,7 @@ export function routineItems(progress: CharacterProgress, events: EventSave, now
     { id: "claim", label: "정산", detail: claimedToday ? "오늘 수령" : "방치 보상 받기", done: claimedToday, go: { kind: "claim" } },
     { id: "rift", label: "균열", detail: riftLeft === 0 ? `${riftMax}/${riftMax} 완료` : `${riftMax - riftLeft}/${riftMax}`, done: riftLeft === 0, go: { kind: "events", tab: "rift" } },
     // "토벌" 과 별도의 "일일 퀘스트" 버튼이 같은 화면·같은 설명으로 두 번 있었다 — 진행 상태가 보이는 이쪽만 남기고 이름을 합쳤다 (2026-09-18)
-    { id: "mission", label: "일일 퀘스트", detail: missionsDone ? "모두 수령" : "미수령", done: missionsDone, go: { kind: "events", tab: "daily" } },
+    { id: "mission", label: "토벌령", detail: missionsDone ? "모두 수령" : "미수령", done: missionsDone, go: { kind: "events", tab: "daily" } },
     { id: "forge", label: "강화", detail: forgedToday ? "오늘 성공" : "1회 성공", done: forgedToday, go: { kind: "content", content: "forge" } },
     { id: "expedition", label: "파견", detail: expeditionActive ? "진행 중" : "보내기", done: expeditionActive, go: { kind: "tab", tab: "expedition" } },
   ];

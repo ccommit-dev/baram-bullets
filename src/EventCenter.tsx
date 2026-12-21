@@ -1,3 +1,4 @@
+import { formatPower, unifiedPower } from "./ui/powerFormat";
 import { CloseX } from "./ui/CloseX";
 import { HERO_ATTACK_IMPACT, heroFrames } from "./titans/spriteAnim";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -31,11 +32,19 @@ type EventTab = "daily" | "rift" | "weekly" | "journal" | "season";   // 2026-10
 import { grantChest } from "./economy/chests";
 import { MISSION_ALL_DONE_GEMS, RIFT_SECONDS, dailyMissionsDone, dateKey, loadEventSave, riftAttemptsFor, saveEventSave, type EventSave } from "./events/eventSave";
 import { weeklyChallenges, weeklyRewardLabel } from "./events/weekly";
-import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
+import { SEASON, SEASON_EPOCH, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { ALLIES_ON } from "./progression/contentCut";
 import { BEAT_ON } from "./beat/beatOn";
+
+/** Derive the next reset from the same key used by eventSave, including year boundaries. */
+function nextWeeklyReset(now = new Date()): Date {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const current = weekKey(now);
+  while (weekKey(next) === current) next.setDate(next.getDate() + 1);
+  return next;
+}
 
 /**
  * 해금된 슬롯을 전부 장착한 것으로 간주한 맵.
@@ -74,6 +83,13 @@ export function EventCenter({
   initialTab?: "daily" | "rift" | "weekly" | "journal" | "season";
 }) {
   const [tab, setTab] = useState<EventTab>("daily");
+  const [huntPower, setHuntPower] = useState<number | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void loadTitansSave(userHash).then((s) => { if (active) setHuntPower(unifiedPower(progress, s.heroes, s.equipmentTraining.weaponMastery)); });
+    return () => { active = false; };
+  }, [open, userHash, progress]);
   const [allTiers, setAllTiers] = useState(false);
   const [save, setSave] = useState<EventSave | null>(null);
   /** 균열 진입 차례 줄 (아래 enterRift) — 훅은 조기 return 위에 */
@@ -105,7 +121,7 @@ export function EventCenter({
   /** 균열 막기 한 판 (2026-12-07, events/riftSeal) — 진입 때 횟수만 쓰고, 보상은 판이 끝나 등급이 나온 뒤 준다. granted 는 두 번 주지 않게 */
   const [riftGame, setRiftGame] = useState<{ key: number; base: RiftBase } | null>(null);
   const riftPendingRef = useRef<{ base: RiftBase; granted: boolean } | null>(null);
-  const [duel, setDuel] = useState<{ name: string; title: string; win: boolean; playerRoll: number; opponentRoll: number; bonus: number } | null>(null);
+  const [duel, setDuel] = useState<{ name: string; title: string; win: boolean; playerRoll: number; opponentRoll: number; bonus: number; silver: number } | null>(null);
 
   useEffect(() => {
     void loadEventSave(userHash).then(setSave);
@@ -139,7 +155,7 @@ export function EventCenter({
     const did = (k: keyof CharacterProgress["firstClearDates"]) => (progress.firstClearDates[k] === today ? 1 : 0);
     return [
       { id: "hunt", title: "오늘 보스 처치", desc: "사냥터 보스 1마리", axis: "S", icon: "hunt" as ContentIconName, value: did("hunt"), goal: 1 },
-      { id: "pioneer", title: "오늘 성문 방어", desc: "성문 방어 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
+      { id: "pioneer", title: "오늘 초원 수비전", desc: "초원 수비전 1회 완주", axis: "T", icon: "dodge" as ContentIconName, value: did("dodge"), goal: 1 },
       { id: "forge", title: "오늘 장비 강화", desc: "대장간 강화 1회 성공", axis: "M", icon: "forge" as ContentIconName, value: did("forge"), goal: 1 },
       { id: "beat", title: "오늘 비트 수련", desc: "1곡 클리어", axis: "R", icon: "beat" as ContentIconName, value: did("beat"), goal: 1 },
     ].filter((m) => BEAT_ON || m.id !== "beat");   // 비트 수련은 콘텐츠에서 뺐다(2026-12-18)
@@ -306,11 +322,11 @@ export function EventCenter({
     if (import.meta.env.DEV || testModeEnabled()) { onUpdated((await grantPurchase(userHash, SEASON.productId, `qa-${Date.now()}`)).progress); return; }
     if (paymentsConfigured()) {
       const result = await buyWithStore(userHash, SEASON.productId);
-      if (result.status === "pending") { setRiftMessage("결제 확인 중입니다 — 확인되면 앱을 다시 열 때 자동으로 지급됩니다"); return; }
+      if (result.status === "pending") { setRiftMessage("결제 확인 중입니다. 확인되면 앱을 다시 열 때 지급됩니다"); return; }
       if ((result.status === "granted" || result.status === "duplicate") && result.progress) onUpdated(result.progress);
       return;
     }
-    setRiftMessage("이 환경에서는 결제할 수 없습니다 — 토스 앱 또는 안드로이드 앱에서 구매해 주세요");
+    setRiftMessage("여기서는 결제할 수 없습니다. 토스 앱이나 안드로이드 앱에서 구매해 주세요");
   };
 
   const claimJournal = async (entryId: string) => {
@@ -344,7 +360,7 @@ export function EventCenter({
   const challengeShadow = async (opponent: ShadowOpponent) => {
     if (save.shadowCleared.includes(opponent.id)) return;
     const result = resolveShadow(progress, opponent);
-    setDuel({ name: opponent.name, title: opponent.title, win: result.win, playerRoll: result.playerRoll, opponentRoll: result.opponentRoll, bonus: opponent.bonus });
+    setDuel({ name: opponent.name, title: opponent.title, win: result.win, playerRoll: result.playerRoll, opponentRoll: result.opponentRoll, bonus: opponent.bonus, silver: 200 * (1 + opponents.indexOf(opponent)) });
     if (!result.win) {
       setShadowLog({
         id: opponent.id,
@@ -404,6 +420,14 @@ export function EventCenter({
             </button>
           ))}
         </div>
+        {/* 다섯 탭이 모두 기간형 보상이라 역할이 겹쳐 보였다(2026-12-18 QA 평가) — 탭마다 주기 · 하는 일 · 대표 보상을 한 줄로 */}
+        <p className="event-role-line" data-tab={tab}>{({
+          daily: "매일: 토벌 목표를 다 채우면 보석, 핫타임엔 보석과 강화석",
+          rift: `매일 ${riftAttemptsFor(progress.patronUntil)}회 20초 막기 · 요일별 보상과 이벤트 배율 적용`,
+          weekly: "매주 그림자 시험: 승리 보상은 은화와 견갑 조각이며 주간 기록이 쌓입니다",
+          season: "시즌 XP 단계마다 보상. 시즌이 끝나면 안 받은 보상은 사라집니다",
+          journal: "리셋 없는 누적 기록. 칸을 채울 때마다 보상",
+        } as Record<EventTab, string>)[tab]}</p>
 
         {tab === "daily" && (
           <div className="event-list">
@@ -438,6 +462,8 @@ export function EventCenter({
               );
             })()}
             {hotMsg && <p className="shop-toast">{hotMsg}</p>}
+            <p>이벤트 코인 {progress.eventCoins.toLocaleString()}개 보유 · 상점의 이벤트 탭에서 교환할 수 있습니다.</p>
+            <button type="button" onClick={() => { onClose(); window.dispatchEvent(new Event("dodgebullets:open-event-shop")); }}>이벤트 교환 상점으로 이동</button>
             <p className="hottime-note">핫타임 {HOT_TIME_WINDOWS.map((w) => `${w.label} ${hotTimeHours(w)}`).join(" · ")}</p>
             {daily.map((m) => {
               const key = `daily:${dateKey()}:${m.id}`;
@@ -484,9 +510,11 @@ export function EventCenter({
               </div>
             )}
             <p>
-              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 두드려 막을수록 보상이 커져요(최대 ×1.3).
+              균열이 열리면 <b>20초 동안 몬스터가 쏟아집니다</b>. 많이 막을수록 보상이 커집니다(최대 ×1.3).
               <br />
-              기본 보상 = 방치 {formatDuration(RIFT_SECONDS)}치 · 현재 효율 {(riftYield.rate * 100).toFixed(0)}% · 배율 ×{riftYield.multiplier.toFixed(2)} 기준
+              기본 산정: 방치 {formatDuration(RIFT_SECONDS)}치 / 효율 {(riftYield.rate * 100).toFixed(0)}% / 방치 배율 ×{riftYield.multiplier.toFixed(2)}
+              <br />아래 수치는 요일·이벤트·계단 보너스가 반영된 C등급 기준입니다. 은화 ×{weekdayRift().goldMult} · 강화석 ×{weekdayRift().matMult} · 이벤트 ×{riftEventFor()?.mult ?? 1} · 계단 ×{climbRiftMult(climb).toFixed(2)}
+              <br />막음 점수에 따른 은화·강화석: C 0~6점 ×1.0, B 7~13점 ×1.1, A 14~19점 ×1.2, S 20점 이상 ×1.3. 경험치와 조각은 등급 배율이 적용되지 않습니다.
             </p>
             <div className="rift-week" aria-label="요일 균열 일정">
               {weekdayRiftSchedule().map((slot) => (
@@ -519,7 +547,7 @@ export function EventCenter({
               disabled={save.riftAttempts >= riftAttemptsFor(progress.patronUntil)}
               onClick={() => void enterRift()}
             >
-              균열 진입 {save.riftAttempts}/{riftAttemptsFor(progress.patronUntil)}
+              균열 진입 · 사용 {save.riftAttempts}/{riftAttemptsFor(progress.patronUntil)}회
             </button>
             {/* 균열 계단 (2026-11-11, titans/riftClimb.ts) — 싸움은 사냥터에서. 주 단추(균열 진입) 아래 */}
             {(() => {
@@ -529,8 +557,9 @@ export function EventCenter({
                 <div className="rift-climb" data-climb="box">
                   <img src={assetUrl(bestiaryThumb(face.art))} alt="" aria-hidden="true" />
                   <div>
-                    <b>균열 계단 · 제 {climb.floor}단</b>
-                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}단 · 정산 +{bonus}% · {climbStage(climb.floor)}층 대장</small>
+                    <b>균열 계단 · 제 {climb.floor}층</b>
+                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}층 · 균열 미리보기에 정산 +{bonus}% 반영 · 사냥터 {climbStage(climb.floor)}층 대장과 같은 체력</small>
+                    <small>계단 1층마다 상대 사냥터 기준은 2층씩 오릅니다.</small>
                     <small className="journal-reward reward-row">
                       <RewardChip kind="materials" label={`강화석 ${rw.stones}`} />
                       {rw.gems > 0 && <RewardChip kind="gems" label={`보석 ${rw.gems}`} />}
@@ -550,7 +579,7 @@ export function EventCenter({
         {tab === "weekly" && (
           <section className="journal-event weekly-challenge">
             <h3>주간 도전</h3>
-            <p className="journal-note">이번 주({save.week}) 3가지 — 요일 균열과 함께 돌아갑니다. 월요일에 새 목표로 바뀝니다.</p>
+            <p className="journal-note">이번 주({save.week}) 목표 3가지 · 다음 초기화 {nextWeeklyReset().toLocaleString("ko-KR", { month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" })} · 약 {Math.max(1, Math.ceil((nextWeeklyReset().getTime() - Date.now()) / 3600000))}시간 남음 (기기 시간 기준)</p>
             <div className="event-list journal-list">
               {weeklyChallenges(save.week).map((ch) => {
                 const current = ch.progressOf(save);
@@ -582,9 +611,10 @@ export function EventCenter({
               실제 유저와의 대전이 아닙니다. 주차마다 고정되는 <b>그림자 상대</b> 3인과 전투력을 겨룹니다.
             </p>
             <p className="shadow-power">
-              내 전투력 <strong>{power.toLocaleString()}</strong> · 주간 보너스 +
-              {save.shadowBonus.toFixed(2)}
+              시험 기준 전투력 <strong>{formatPower(power)}</strong> · 주간 기록 +
+              {save.shadowBonus.toFixed(2)} (전투력·피해에 적용되지 않음)
             </p>
+            <p className="shadow-note">사냥터 통합 전투력 {huntPower === null ? "불러오는 중" : formatPower(huntPower)} · 랭크 시험은 별도 진행도 전투력으로 판정합니다.</p>
             <div className="shadow-list">
               {opponents.map((opponent) => {
                 const cleared = save.shadowCleared.includes(opponent.id);
@@ -598,7 +628,7 @@ export function EventCenter({
                       <small>{opponent.title}</small>
                       <b>{opponent.name}</b>
                       <span>
-                        전투력 {opponent.power.toLocaleString()} · 승리 시 +{opponent.bonus.toFixed(2)}
+                        시험 기준 {formatPower(opponent.power)} · 승리 기록 +{opponent.bonus.toFixed(2)} · 은화 {200 * (1 + opponents.indexOf(opponent))} · 견갑 조각 10{ALLIES_ON ? " · 동료 조각 3" : ""}
                       </span>
                       {log && <em className={log.win ? "win" : "lose"}>{log.text}</em>}
                     </div>
@@ -622,10 +652,10 @@ export function EventCenter({
             <section className="season-pass" aria-label="시즌 패스">
               <header className="season-head">
                 <div>
-                  <small>SEASON {sp.season + 1} · D-{daysLeft}{daysLeft <= 3 ? " · 미수령 보상은 시즌 종료 시 소멸" : ""}</small>
+                  <small>SEASON {sp.season + 1} · D-{daysLeft} · {new Date(SEASON_EPOCH + sp.season * SEASON.days * 86400000).toISOString().slice(0, 10)} ~ {new Date(SEASON_EPOCH + (sp.season + 1) * SEASON.days * 86400000).toISOString().slice(0, 10)} (UTC 기준 종료){daysLeft <= 3 ? " · 미수령 보상은 시즌 종료 시 소멸" : ""}</small>
                   <b>{tierNow}/{SEASON.tiers}단</b>
                   <i className="season-xp"><em style={{ width: `${Math.min(100, ((sp.xp % SEASON.xpPerTier) / SEASON.xpPerTier) * 100)}%` }} /></i>
-                  <span>다음 단까지 {SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier)} XP · 루틴 {SEASON.xp.routine} · 토벌 완주 {SEASON.xp.missionsAll} · 주간 도전 {SEASON.xp.weeklyChallenge} · 균열 {SEASON.xp.rift}</span>
+                  <span>다음 단까지 {Math.max(0, tierNow >= SEASON.tiers ? 0 : SEASON.xpPerTier - (sp.xp % SEASON.xpPerTier))} XP / 일일 루틴 보상 수령 {SEASON.xp.routine}, 토벌령 전체 완료 {SEASON.xp.missionsAll}, 주간 목표 보상 수령 {SEASON.xp.weeklyChallenge}, 차원 균열 정산 {SEASON.xp.rift}</span>
                 </div>
                 {sp.paid ? <span className="season-paid-badge">유료 트랙 활성</span> : !(paidStoreVisible() && productOnSale(SEASON.productId)) ? <span className="season-paid-badge">{paidStoreNote()}</span> : (
                   <button type="button" className="cta season-buy" onClick={() => void buySeasonPass()}>유료 트랙 {priceLabel({ id: SEASON.productId, displayPrice: SEASON.paidPriceLabel })}<small>보석 {paidGemTotal(sp.season)} · 조각 선택 3 · 시즌 스킨 · 무기 이펙트</small><span className="season-perks"><RewardIcon kind="gems" size={18} /><RewardIcon kind="shards" size={18} /><RewardIcon kind="allySkin" size={18} /><RewardIcon kind="weaponFx" size={18} /></span></button>
@@ -651,8 +681,8 @@ export function EventCenter({
                         return (
                           <li key={t} data-tier={t} className={`season-tier ${reached ? "reached" : ""} ${t === tierNow + 1 ? "next" : ""} ${gap ? "after-gap" : ""}`}>
                             <b>{t}</b>
-                            <button type="button" className={`season-cell free ${sp.claimedFree.includes(t) ? "claimed" : ""}`} disabled={!freeOpen.includes(t)} onClick={() => void claimSeason("free", t)}><RewardIcon kind={fr.kind} size={20} />{rewardLabel(fr)}{sp.claimedFree.includes(t) ? " ✓" : ""}</button>
-                            <button type="button" className={`season-cell paid ${sp.claimedPaid.includes(t) ? "claimed" : ""} ${sp.paid ? "" : "locked"}`} disabled={!paidOpen.includes(t)} onClick={() => void claimSeason("paid", t)}><RewardIcon kind={pr.kind} size={20} />{rewardLabel(pr)}{sp.claimedPaid.includes(t) ? " ✓" : sp.paid ? "" : <> <LockIcon /></>}</button>
+                            <button type="button" className={`season-cell free ${sp.claimedFree.includes(t) ? "claimed" : ""}`} disabled={!freeOpen.includes(t)} onClick={() => void claimSeason("free", t)}>무료 · <RewardIcon kind={fr.kind} size={20} />{rewardLabel(fr)}{sp.claimedFree.includes(t) ? " ✓" : ""}</button>
+                            <button type="button" className={`season-cell paid ${sp.claimedPaid.includes(t) ? "claimed" : ""} ${sp.paid ? "" : "locked"}`} disabled={!paidOpen.includes(t)} onClick={() => void claimSeason("paid", t)}>유료 · <RewardIcon kind={pr.kind} size={20} />{rewardLabel(pr)}{sp.claimedPaid.includes(t) ? " ✓" : sp.paid ? "" : <> <LockIcon /></>}</button>
                           </li>
                         );
                       })}
@@ -669,13 +699,14 @@ export function EventCenter({
             <img className="journal-crest" src={assetUrl("ui/idle/journal.png")} alt="" aria-hidden="true" />
             <h3>모험 일지</h3>
             <p className="journal-note">
-              시즌도 리셋도 없는 누적 기록입니다. 목표를 달성하면 언제든 받을 수 있습니다.
+              시즌도 리셋도 없는 누적 기록입니다. 목표를 달성하면 이 화면의 받기 버튼으로 바로 수령합니다.
             </p>
             <div className="event-list journal-list">
               {JOURNAL_ENTRIES.map((entry) => {
                 const { current, goal } = entry.progressOf(progress);
                 const done = current >= goal;
                 const claimed = progress.journalClaimed.includes(entry.id);
+                const route = entry.id.startsWith("forge-") ? "forge" : entry.id.startsWith("tower-") ? "tower" : entry.id.startsWith("stars-") ? "heroes" : entry.id.startsWith("pet-") ? "pet" : entry.id.startsWith("pioneer-") ? "hub" : entry.id.startsWith("rebirth-") ? "character" : "sword";
                 return (
                   <article key={entry.id} className={claimed ? "claimed" : ""}>
                     <div>
@@ -687,6 +718,7 @@ export function EventCenter({
                         <em style={{ width: `${Math.min(100, (current / goal) * 100)}%` }} />
                       </i>
                       <small className="journal-reward"><RewardChip kind={entry.reward.kind} label={journalRewardLabel(entry.reward)} /></small>
+                      {!done && <button type="button" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("dodgebullets:journal-target", { detail: route })); }}>관련 콘텐츠로 이동</button>}
                     </div>
                     <button disabled={!done || claimed} onClick={() => void claimJournal(entry.id)}>
                       {claimed ? "완료" : done ? "받기" : "진행중"}
@@ -810,7 +842,7 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
         <RewardChip kind="silver" label={`은화 +${formatGold(run.gold)}`} />
         <RewardChip kind="seasonXp" label={`EXP +${run.exp.toLocaleString()}`} />
         <RewardChip kind="materials" label={`강화석 +${run.materials}`} />
-        <RewardChip kind="shards" label={`조각 +${run.shards}`} />
+        {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${run.shards}`} />}
         {run.mult > 1 && <small>이벤트 ×{run.mult}</small>}
       </div>
     </div>
@@ -836,7 +868,7 @@ export function duelSwings(playerRoll: number, opponentRoll: number): DuelSwing[
   return out;
 }
 const DUEL_SWING_MS = 520;
-function DuelOverlay({ duel, progress, onClose }: { duel: { name: string; title: string; win: boolean; playerRoll: number; opponentRoll: number; bonus: number }; progress: CharacterProgress; onClose: () => void }) {
+function DuelOverlay({ duel, progress, onClose }: { duel: { name: string; title: string; win: boolean; playerRoll: number; opponentRoll: number; bonus: number; silver: number }; progress: CharacterProgress; onClose: () => void }) {
   const swings = useMemo(() => duelSwings(duel.playerRoll, duel.opponentRoll), [duel.playerRoll, duel.opponentRoll]);
   const meMax = Math.max(1, duel.opponentRoll), foeMax = Math.max(1, duel.playerRoll);
   // step: -1 = 다가서기 · 0..n-1 = 몇 번째 공격 · n = 결과
@@ -870,7 +902,7 @@ function DuelOverlay({ duel, progress, onClose }: { duel: { name: string; title:
         <b className="duel-vs">{done ? (duel.win ? "승리" : "패배") : "VS"}</b>
         <div className="duel-side foe"><b>{duel.name}</b><i className="duel-bar foe"><em style={{ width: `${(foeHp / foeMax) * 100}%` }} /></i><span>{Math.floor(duel.opponentRoll).toLocaleString()}</span></div>
       </div>
-      {done && <small className="duel-result">{duel.win ? `주간 보너스 +${duel.bonus.toFixed(2)} · 은화·견갑 조각${ALLIES_ON ? "·동료 조각" : ""} 획득` : ALLIES_ON ? "전투력을 올려 다시 도전하세요 — 장비 강화·동료 성급이 전투력을 올립니다" : "전투력을 올려 다시 도전하세요 — 장비 강화가 전투력을 올립니다"}</small>}
+      {done && <small className="duel-result">{duel.win ? `주간 기록 +${duel.bonus.toFixed(2)} · 은화 ${duel.silver} · 견갑 조각 10${ALLIES_ON ? " · 동료 조각 3" : ""} 획득` : ALLIES_ON ? "장비 강화와 동료 성급으로 전투력을 올리고 다시 도전하세요" : "장비를 강화해 전투력을 올리고 다시 도전하세요"}</small>}
     </div>
   );
 }

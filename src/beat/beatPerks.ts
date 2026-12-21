@@ -12,13 +12,13 @@ export type BeatPerkId = "kick" | "ensemble" | "dropBurst" | "feverLong" | "heal
 export type BeatPerkDef = { id: BeatPerkId; label: string; desc: string; icon: "kick" | "allies" | "drop" | "fever" | "heal" | "combo" | "weak" };
 
 export const BEAT_PERKS: BeatPerkDef[] = [
-  { id: "kick", label: "킥 강타", desc: "킥 피해 +40% · 점수 +10% · 클리어 골드 +15%", icon: "kick" },
-  { id: "ensemble", label: "합주", desc: "스네어·햇 피해 +40% · 판정 창 +18ms · 점수 +12%", icon: "allies" },
-  { id: "dropBurst", label: "드롭 폭발", desc: "스킬 피해 +50% · 피버 충전 +35% · 골드 +15%", icon: "drop" },
+  { id: "kick", label: "킥 강타", desc: "킥 피해 +40% / 점수 +10% / 클리어 골드 +15%", icon: "kick" },
+  { id: "ensemble", label: "합주", desc: "스네어·햇 피해 +40% / 판정 창 +18ms / 점수 +12%", icon: "allies" },
+  { id: "dropBurst", label: "드롭 폭발", desc: "스킬 피해 +50% / 피버 충전 +35% / 골드 +15%", icon: "drop" },
   { id: "feverLong", label: "긴 피버", desc: "피버 지속 +2초 · 피버 중 점수 +15%", icon: "fever" },
   { id: "healPlus", label: "숨 고르기", desc: "최대 HP +2", icon: "heal" },
-  { id: "comboResonance", label: "콤보 공명", desc: "콤보 피해 ×1.5 · 첫 MISS 한 번은 콤보 · HP 유지 · 점수 +15%", icon: "combo" },
-  { id: "weakTracker", label: "약점 추적", desc: "약점 피해 ×3.5 · 약점 적중 +60점 · 골드 +15% (장 대장 곡)", icon: "weak" },
+  { id: "comboResonance", label: "콤보 공명", desc: "콤보 피해 ×1.5 / 첫 MISS에도 콤보·HP 유지 / 점수 +15%", icon: "combo" },
+  { id: "weakTracker", label: "약점 추적", desc: "약점 피해 ×3.5 / 약점 적중 +60점 / 골드 +15% (장 대장 곡)", icon: "weak" },
 ];
 
 export const BEAT_PERK_BY_ID: Record<BeatPerkId, BeatPerkDef> = Object.fromEntries(BEAT_PERKS.map((p) => [p.id, p])) as Record<BeatPerkId, BeatPerkDef>;

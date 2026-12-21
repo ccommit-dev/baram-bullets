@@ -21,7 +21,7 @@ export class LazyBoundary extends Component<Props, State> {
     return (
       <div className="lazy-failed" role="alert">
         <b>{this.props.label ?? "화면"}을 불러오지 못했어요</b>
-        <small>인터넷이 잠깐 끊겼거나 새 버전이 올라왔어요. 다시 시도하면 대부분 바로 열립니다.</small>
+        <small>인터넷이 잠깐 끊겼거나 새 버전이 나왔어요. 다시 시도하면 대부분 열려요.</small>
         <div>
           <button type="button" className="lazy-retry" onClick={() => window.location.reload()}>다시 시도</button>
           <button type="button" className="lazy-back" onClick={() => { this.setState({ failed: false }); this.props.onBack(); }}>사냥터로</button>

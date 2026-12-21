@@ -178,7 +178,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
     baseCost: 230,
     baseDps: 6,
     hue: 145,
-    feature: "약점 표식 — 보스 약점 창 +2초", attackType: "원거리 화살", attackInterval: 1.05,
+    feature: "약점 표식: 보스 약점 창 +2초", attackType: "원거리 화살", attackInterval: 1.05,
   },
   {
     id: "sera",
@@ -198,7 +198,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
     baseCost: 3_600,
     baseDps: 120,
     hue: 42,
-    feature: "느리지만 강력한 대검 내려찍기", attackType: "중량 근접", attackInterval: 1.55,
+    feature: "느리지만 묵직한 대검 내려찍기", attackType: "중량 근접", attackInterval: 1.55,
   },
   {
     id: "ari",
@@ -218,7 +218,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
     baseCost: 65_000,
     baseDps: 3_200,
     hue: 310,
-    feature: "치명 연계 — 치명 스킬 명중 뒤 +30% 추가 타", attackType: "치명 연격", attackInterval: .62,
+    feature: "치명 연계: 치명 스킬 명중 뒤 +30% 추가 타", attackType: "치명 연격", attackInterval: .62,
   },
   // luna·volt는 상점 전용 동료 — unlockStage 대신 보석 구매로 해금된다 (allies.ts 참조).
   // unlockStage 9999는 "스테이지로는 열리지 않음"의 표기.
@@ -230,7 +230,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
     baseCost: 18_500,
     baseDps: 1_100,
     hue: 48,
-    feature: "성광 결박 — 빙결 지속 +30%", attackType: "광역 성광", attackInterval: 1.4,
+    feature: "성광 결박: 빙결 지속 +30%", attackType: "광역 성광", attackInterval: 1.4,
   },
   {
     id: "volt",
@@ -263,7 +263,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
     hue: 50,
     feature: "빛으로 재해석된 마력탄 — 광역 성광 폭발", attackType: "범위 성광", attackInterval: 1.25,
   },
-  { id:"pyro", name:"화염검 파이로", role:"화염 근접 딜러", unlockStage:8, baseCost:1_750, baseDps:55, hue:12, feature:"화상 중첩 — 화상 틱 피해 ×1.5", attackType:"화염 쌍검", attackInterval:.78 },
+  { id:"pyro", name:"화염검 파이로", role:"화염 근접 딜러", unlockStage:8, baseCost:1_750, baseDps:55, hue:12, feature:"화상 중첩: 화상 틱 피해 ×1.5", attackType:"화염 쌍검", attackInterval:.78 },
   // 마리나 · 오리온 (2026-10-27 난이도 감사): 마리나는 12층 동료 중 가장 약해 아무도 안 쓰고(95 — 10층 가렌의 0.8배), 오리온은 30층에 34층 실프의 2.7배라
   // 30~40층을 혼자 건너뛰게 했다 → 마리나 ×2 · 오리온 ×0.4. 값도 같은 배율이라 골드 효율(EFF_PTS 기준점)은 그대로
   { id:"marina", name:"파도사제 마리나", role:"회복 지원", unlockStage:12, baseCost:5_300, baseDps:190, hue:195, feature:"아군 회복과 물 보호막", attackType:"수류 마법", attackInterval:1.45 },
@@ -273,7 +273,7 @@ export const ALL_HEROES: TitanHeroDef[] = [
   { id:"iris", name:"빙결술사 아이리스", role:"제어 원거리", unlockStage:26, baseCost:84_000, baseDps:4_300, hue:205, feature:"적 공격 속도를 낮추는 빙결", attackType:"빙결 창", attackInterval:1.18 },
   { id:"cain", name:"뇌광검 카인", role:"치명 근접", unlockStage:30, baseCost:210_000, baseDps:11_500, hue:55, feature:"치명타마다 연쇄 번개", attackType:"뇌광 발도", attackInterval:.58 },
   { id:"sylph", name:"정령왕 실프", role:"바람 지원", unlockStage:34, baseCost:470_000, baseDps:28_000, hue:135, feature:"파티 공격 속도 강화", attackType:"정령 탄환", attackInterval:.82 },
-  { id:"orion", name:"성창 오리온", role:"보스 전문", unlockStage:30, baseCost:460_000, baseDps:30_000, hue:225, feature:"성창 — 보스에게 피해 +15%", attackType:"성창 투척", attackInterval:1.05 },
+  { id:"orion", name:"성창 오리온", role:"보스 전문", unlockStage:30, baseCost:460_000, baseDps:30_000, hue:225, feature:"성창: 보스에게 피해 +15%", attackType:"성창 투척", attackInterval:1.05 },
   { id:"ember", name:"불사조 엠버", role:"전설 광역 딜러", unlockStage:48, baseCost:2_800_000, baseDps:210_000, hue:350, feature:"전장을 태우는 불사조 폭발", attackType:"불사조 강하", attackInterval:1.3 },
 ];
 
@@ -291,18 +291,18 @@ export const ALL_SKILLS: TitanSkillDef[] = skinTable<TitanSkillDef[]>([
   // 2026-10-07 비버 키우기: 이름만 북·도토리·댐 테마로 (id · 효과 · 수치 불변 — 저장 호환)
   // 2026-10-28 (사용자: "스킬에 북 내용 모두 바뀐 장비 버전으로") — 무기가 북에서 검 · 창 · 활 · 지팡이로 바뀌어 북 · 박자 · 합주 이름을 걷었다(id 그대로)
   // ── 시동기 4종: 탭 배율 단발 + 서로 다른 부가 효과 ──
-  { id: "strike", name: "도토리 일격", desc: "기본 시동기 — 장착 무기로 한 방(검 베기 · 창 찌르기 · 활 화살 · 지팡이 마탄)", slot: "starter", element: "blade", learnSpCost: 2, learnCoreCost: 0, maxLevel: 20, cooldownSec: 12, durationSec: 0 },
+  { id: "strike", name: "도토리 일격", desc: "장착 무기로 한 방 치는 기본 시동기", slot: "starter", element: "blade", learnSpCost: 2, learnCoreCost: 0, maxLevel: 20, cooldownSec: 12, durationSec: 0 },
   { id: "pierce", name: "통나무 관통", desc: "가장 강한 단발 시동기 — 무기로 꿰뚫는다", slot: "starter", element: "blade", learnSpCost: 3, learnCoreCost: 1, maxLevel: 20, cooldownSec: 10, durationSec: 0 },
-  { id: "emberCut", name: "불꽃 장작 타", desc: "타격 후 화상 — 초당 탭 피해가 이어진다 · 얼음 물방울과 함께면 열충격(탭 ×6)", slot: "starter", element: "fire", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 9, durationSec: 5 },
-  { id: "frostEdge", name: "얼음 물방울", desc: "타격 후 빙결 — 보스 제한시간이 멈춘다 · 불꽃 장작 타와 함께면 열충격(탭 ×6)", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 11, durationSec: 4 },
+  { id: "emberCut", name: "불꽃 장작 타", desc: "타격 후 화상으로 초당 탭 피해. 얼음 물방울과 함께 쓰면 열충격(탭 ×6)", slot: "starter", element: "fire", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 9, durationSec: 5 },
+  { id: "frostEdge", name: "얼음 물방울", desc: "타격 후 빙결로 보스 제한시간 정지. 불꽃 장작 타와 함께 쓰면 열충격(탭 ×6)", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 11, durationSec: 4 },
   // ── 연계 A 4종: 치명 · 짧은 치명 · 동료 강화 · 영웅 가속 ──
-  { id: "crit", name: "급소 노리기", desc: "치명 확률 대폭 상승 — 무기 끝이 급소를 찾는다", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 22, durationSec: 8 },
+  { id: "crit", name: "급소 노리기", desc: "치명 확률 대폭 상승", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 22, durationSec: 8 },
   { id: "waterStep", name: "물수제비 스텝", desc: "짧고 자주 — 치명 확률 상승", slot: "linkA", element: "wind", learnSpCost: 5, learnCoreCost: 1, maxLevel: 20, cooldownSec: 18, durationSec: 7 },
-  { id: "stoneGuard", name: "댐 방벽 함성", desc: "동료 전원의 공격력 강화 — 후반 핵심", slot: "linkA", element: "earth", learnSpCost: 6, learnCoreCost: 2, maxLevel: 20, cooldownSec: 21, durationSec: 9 },
+  { id: "stoneGuard", name: "댐 방벽 함성", desc: "동료 전원의 공격력 강화", slot: "linkA", element: "earth", learnSpCost: 6, learnCoreCost: 2, maxLevel: 20, cooldownSec: 21, durationSec: 9 },
   { id: "galeChain", name: "급류 연타", desc: "영웅 자동 공격 속도 2배", slot: "linkA", element: "wind", learnSpCost: 7, learnCoreCost: 2, maxLevel: 20, cooldownSec: 16, durationSec: 6 },
   // ── 연계 B 4종: 분신 · 동료 번개 · 강한 분신 · 보스 화상 ──
-  { id: "clone", name: "불씨 분신 공격", desc: "탭 피해 2배 — 분신이 같은 무기로 함께 친다", slot: "linkB", element: "fire", learnSpCost: 6, learnCoreCost: 2, maxLevel: 20, cooldownSec: 30, durationSec: 10 },
-  { id: "thunderLink", name: "번개 결속", desc: "동료 공격에 번개 — 동료 피해 상승", slot: "linkB", element: "light", learnSpCost: 8, learnCoreCost: 2, maxLevel: 20, cooldownSec: 25, durationSec: 9 },
+  { id: "clone", name: "불씨 분신 공격", desc: "분신이 같은 무기로 함께 쳐 탭 피해 2배", slot: "linkB", element: "fire", learnSpCost: 6, learnCoreCost: 2, maxLevel: 20, cooldownSec: 30, durationSec: 10 },
+  { id: "thunderLink", name: "번개 결속", desc: "동료 공격에 번개를 실어 피해 상승", slot: "linkB", element: "light", learnSpCost: 8, learnCoreCost: 2, maxLevel: 20, cooldownSec: 25, durationSec: 9 },
   { id: "bloodMoon", name: "붉은 달 연격", desc: "짧고 강한 분신 — 탭 피해 2.4배", slot: "linkB", element: "blade", learnSpCost: 9, learnCoreCost: 3, maxLevel: 20, cooldownSec: 28, durationSec: 8 },
   { id: "dragonBreath", name: "용암 숨결", desc: "보스 전용 화상 — 초당 탭 피해 ×10", slot: "linkB", element: "fire", learnSpCost: 10, learnCoreCost: 3, maxLevel: 20, cooldownSec: 30, durationSec: 10 },
   // ── 마무리 4종: 파티 고무 · 최대 단발 · 빙결 · 처형 ──

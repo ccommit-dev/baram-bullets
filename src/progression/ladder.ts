@@ -29,7 +29,7 @@ const LADDER_ALL: readonly LadderStep[] = [
   { id: "quest", stage: 2, name: "퀘스트", gives: "시간마다 골드" },
   { id: "allies", stage: 3, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
   { id: "skills", stage: 4, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
-  { id: "dodge", stage: 5, name: "성문 방어", gives: "강화석 · 새 지역(사냥터 층 상한)" },
+  { id: "dodge", stage: 5, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한)" },
   // 이벤트 · 상점은 첫 몇 분(6층) — 출석 · 일일 임무 · 상점이 5일차(16층)에야 열리면 다시 들어올 이유가 늦게 생긴다(2026-11-16, balance-sim 균형형 1일 5층 · 5일 16층)
   { id: "events", stage: 6, name: "이벤트 · 상점", gives: "일일 보상 · 보석" },
   { id: "urgent", stage: 7, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
@@ -41,7 +41,7 @@ const LADDER_ALL: readonly LadderStep[] = [
   { id: "forge", stage: 14, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
   { id: "relic", stage: 16, name: "유물", gives: "사냥터 능력치 영구 상승" },
   { id: "rift", stage: 18, name: "균열", gives: "방치 보상 즉시 정산" },
-  { id: "tower", stage: 21, name: "끝없는 성벽", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
+  { id: "tower", stage: 21, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
   { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 
@@ -78,5 +78,5 @@ export function nextLadder(huntBest: number): LadderStep | null {
 /** 잠긴 진입점을 눌렀을 때 — "무엇을 하면 열리는지" 한 줄 */
 export function ladderLockHint(id: LadderId): string {
   const s = ladderStep(id);
-  return `${s.name} — 사냥터 STAGE ${s.stage}에서 열림 · 얻는 것: ${s.gives}`;
+  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림. 얻는 것: ${s.gives}`;
 }

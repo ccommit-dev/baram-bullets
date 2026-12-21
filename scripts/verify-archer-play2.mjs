@@ -169,7 +169,7 @@ const bossFail = async () => {
   const ready = await tapUntilBoss();
   await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
   await sleep(34000);   // 제한시간(30초)을 넘긴다
-  await page.evaluate(() => [...document.querySelectorAll(".moment-offer button")].find((b) => /괜찮아요|나중에/.test(b.textContent))?.click());
+  await page.evaluate(() => [...document.querySelectorAll(".moment-offer button")].find((b) => /괜찮아요|나중에/.test(b.textContent) || b.classList.contains("win-x"))?.click());
   return ready;
 };
 const r1 = await bossFail();

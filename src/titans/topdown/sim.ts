@@ -49,8 +49,11 @@ export type Mon = {
   id: number; key: string; x: number; y: number; sp: number; ph: number; dir: Dir; boss: boolean;
   /** 쓰러지기 시작한 시각(초) — 0.45초 동안 사라진다 */
   dead: number | null; hitT: number; enc: number;
-  /** 그림 몸 반지름(px) — 그리는 쪽(TopdownField)이 시트 크기로 채운다. 없으면 20 */
+  /** 지연 처치 예약 여부 — 다음 만남 리필 때 이미 죽기로 예정된 몬스터를 살아 있는 수에서 뺀다 */
+  dying?: boolean;
+  /** 그림 몸 반지름(px) · 그려지는 몸 너비(px) — 그리는 쪽(TopdownField)이 시트 크기로 채운다 */
   rad?: number;
+  w?: number;
   /** 이번 틱에 걸었나 — 걷기 칸 · 숨쉬기 그림을 가른다 */
   mv?: boolean;
   /** 장애물에 부딪혀 돌던 쪽 · 이 시각까지는 길 거리 지도를 따라 돌아간다(걷기 칸) */
@@ -109,6 +112,9 @@ export type Actor = { x: number; y: number; dir: Dir; moving: boolean; ph: numbe
 /** 들판의 동료 — slot = 대열 자리 번호, tid = 둘러싼 몬스터, joinT = 합류한 시각(뒤늦게 출전한 동료만 달려와 빛난다) */
 export type AllyRole = "melee" | "ranged" | "tank" | "healer";
 export type Ally = Actor & { id: string; key: string; role: AllyRole; el: string; slot: number; joinT?: number; pathT?: number; face: "left" | "right" };
+/** 들판의 펫(2026-12-18, 설계 메모 "펫 기능 추가" — 꺼진 동료 대신 전투 동행) — key = 그 몬스터의 사냥터 시트 이름(아기로 작게 그린다).
+ *  주인공 뒤 옆에서 따라 걷고, petPounce 마다 대상 몬스터에 뛰어들었다(PET_HIT 에 닿는다) 걸어 돌아온다. hop = 이번 뛰어듦의 출발 · 닿을 자리 */
+export type Pet = Actor & { key: string; pathT?: number; face: "left" | "right"; hop?: { fx: number; fy: number; tx: number; ty: number } };
 /** 그림 한 장면 — px = 도트 띠(world.json, 원본 색 그대로 덮어 그림) · glow = 빛 띠(fx/*.webp, 더해 그림) */
 export type Fx = { f: string; x: number; y: number; w: number; t0: number; dur: number; kind: "px" | "glow"; under?: boolean; rot?: number; flip?: boolean };
 export type Proj = { x: number; y: number; tx: number; ty: number; sp: number; img: string; w: number; target: number | null; hit?: Omit<Fx, "x" | "y" | "t0">; t0: number };
@@ -132,7 +138,7 @@ export type Sim = {
   /** 캔버스 (0,0) 이 맵의 어디인가 */
   cam: { x: number; y: number };
   sized: boolean;
-  hero: Actor; allies: Ally[]; mons: Mon[];
+  hero: Actor; allies: Ally[]; mons: Mon[]; pet: Pet | null;
   /** 이번 만남의 앞 몬스터 그림 이름 — 이름표(논리 대상)와 맞는 종을 먼저 노린다 */
   lead?: string;
   projs: Proj[]; fx: Fx[]; nums: Num[]; rings: Ring[]; marks: Mark[]; parts: Part[]; zaps: Zap[];
@@ -185,7 +191,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
   const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   const rect = worldFor(view), cx = (rect.x0 + rect.x1) / 2, cy = (rect.y0 + rect.y1) / 2;
   const S: Sim = {
-    t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [],
+    t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
     shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, rnd,
@@ -201,7 +207,7 @@ export function setView(S: Sim, v: Rect) {
     S.sized = true;
     const o = S.rect, r = worldFor(v), sx = (r.x1 - r.x0) / Math.max(1, o.x1 - o.x0), sy = (r.y1 - r.y0) / Math.max(1, o.y1 - o.y0);
     const map = (p: { x: number; y: number }) => { p.x = r.x0 + (p.x - o.x0) * sx; p.y = r.y0 + (p.y - o.y0) * sy; };
-    map(S.hero); for (const a of S.allies) map(a); for (const m of S.mons) map(m); map(S.roam);
+    map(S.hero); for (const a of S.allies) map(a); if (S.pet) map(S.pet); for (const m of S.mons) map(m); map(S.roam);
     S.rect = r;
   }
   snapCam(S);
@@ -215,7 +221,9 @@ export function visible(S: Sim): Rect {
 }
 function camGoal(S: Sim, lead: { x: number; y: number }) {
   const v = S.view, r = S.rect;
-  const gx = S.hero.x + lead.x - (v.x0 + v.x1) / 2, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * 0.55);
+  // 영웅을 화면 왼쪽(36% 지점)에 두고 오른쪽 부채꼴 무리 · 대장이 가운데~오른쪽에 넓게 펼쳐지게
+  const anchorX = S.manual ? (v.x0 + v.x1) * 0.5 : v.x0 + (v.x1 - v.x0) * 0.36;
+  const gx = S.hero.x + lead.x - anchorX, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * 0.55);
   // 맵 밖을 비추지 않게(맵이 놀이 칸보다 좁으면 가운데)
   const minX = r.x0 - v.x0, maxX = r.x1 - v.x1, minY = r.y0 - v.y0, maxY = r.y1 - v.y1;
   return { x: minX > maxX ? (minX + maxX) / 2 : clamp(gx, minX, maxX), y: minY > maxY ? (minY + maxY) / 2 : clamp(gy, minY, maxY) };
@@ -226,14 +234,14 @@ const alive = (S: Sim) => S.mons.filter((m) => m.dead === null);
 /** 대장 몸 반지름(2026-12-18, 사용자: "몬스터/보스간 공격 범위 판정 어색한거") — rad 는 그림 칸 폭 × 0.36 이라 큰 대장(82)은 보이는 몸보다 넓다.
  *  주인공이 대장 곁에 서는 거리 · 칼이 닿는 거리 · 밀어내기 · 내려찍기 착지를 모두 이 몸에서 잰다. 예전 고정 78 · 88 은 큰 대장 몸 한가운데여서 주인공이 대장 몸에 묻혀 싸웠다 */
 export const bossBody = (m: Mon) => (m.rad ?? 60) * 0.8;
-/** 대장 옆구리 자리 — 주인공이 있는 쪽 먼저, 설 수 없으면 반대쪽, 둘 다 막혔으면 null */
+/** 대장 옆구리 자리 — 영웅이 왼쪽에 서서 오른쪽 대장을 마주 보는 자리를 우선, 막혔으면 반대쪽 */
 function flankSpot(S: Sim, m: Mon, gap: number): { x: number; y: number } | null {
-  const H = S.hero, side = H.x >= m.x ? 1 : -1, y = m.y + clamp(H.y - m.y, -12, 12);
-  for (const s of [side, -side]) { const x = m.x + s * (bossBody(m) + gap); if (x > S.rect.x0 + 12 && x < S.rect.x1 - 12 && heroFree(S, x, y)) return { x, y }; }
+  const H = S.hero, y = m.y + clamp(H.y - m.y, -10, 10);
+  for (const s of [-1, 1]) { const x = m.x + s * (bossBody(m) + gap); if (x > S.rect.x0 + 12 && x < S.rect.x1 - 12 && heroFree(S, x, y)) return { x, y }; }
   return null;
 }
 /** 대장 몸에서 — 주인공이 서는 틈 · 칼이 닿는 틈 · 대장을 밀어내는 틈(밀어내기 < 서기 < 닿기 여야 서로 밀지 않고 친다) */
-export const BOSS_STOP_GAP = 30, BOSS_SWING_GAP = 48, BOSS_PUSH_GAP = 20;
+export const BOSS_STOP_GAP = 36, BOSS_SWING_GAP = 54, BOSS_PUSH_GAP = 26;
 
 /** 주인공 자리에서 가장 가까운 트인 자리 — 둘레(가로 170 · 위 190 · 아래 130px)에 나무 · 천막 · 바위 그림과 물이 걸리지 않는 곳. 그런 곳이 없으면 걸리는 것이 가장 적은 곳 */
 function openGround(S: Sim, W: Walk): { x: number; y: number } {
@@ -279,13 +287,13 @@ function spawnSpot(S: Sim, x: number, y: number, r: Rect): { x: number; y: numbe
   return openNear(W, H.x + Math.cos(a) * 90, H.y + Math.sin(a) * 60, 20) ?? { x: H.x, y: H.y };
 }
 
-/** 새 만남 — 무리를 카메라가 비추는 칸의 사방 가장자리에서 들여보낸다. keys 는 그릴 그림 이름(앞 몬스터 먼저), n 마리를 돌려 가며 */
+/** 새 만남 — 보스는 오른쪽 앞자리에 단독 등장, 일반 무리는 오른쪽 부채꼴 가장자리에서 1마리씩 채운다 */
 export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean) {
   S.enc += 1;
   S.lead = keys[0];
-  // Only a boss encounter replaces the normal crowd. Survivors otherwise
-  // remain on the field when the next logical target is spawned.
-  if (boss || alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
+  // 보스전은 일반 졸개를 즉시 비워 보스만 단독으로 구분되게 한다
+  if (boss) S.mons = [];
+  else if (alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
   S.bossAtk = null; S.bossSeq = 0;
   // 첫 예고는 내려와 자리 잡은 뒤(등장 0.6초 + 1초)
   if (boss) S.bossNext = S.t + BOSS_FIRST;
@@ -294,27 +302,33 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
   const r = { x0: Math.max(W.x0, v.x0), x1: Math.min(W.x1, v.x1), y0: Math.max(W.y0, v.y0), y1: Math.min(W.y1, v.y1) };
   const w = r.x1 - r.x0, h = r.y1 - r.y0;
   if (boss) {
-    // 대장은 위쪽 가장자리에서 걸어 내려온다 — 큰 사건: 번개 · 흔들림 · 잠깐 멈춤
+    // 대장은 영웅 오른쪽에 크고 뚜렷하게 단독 등장(오른쪽 아이콘 줄에 가리지 않게 맵 오른쪽 끝에서 여유를 둔다)
     if (S.walk) flowFrom(S.walk, S.hero.x, S.hero.y, S.t, true);
-    const at = spawnSpot(S, clamp(S.hero.x, r.x0 + w * 0.25, r.x1 - w * 0.25), r.y0 + 6, r), x = at.x;
-    S.mons.push({ id: S.nid++, key: keys[0], x, y: at.y, sp: 34, ph: 0, dir: "down", boss: true, dead: null, hitT: -9, enc: S.enc, born: S.t });
-    S.marks.push({ x, y: r.y0 - 8, side: 0, t0: S.t });
-    lightning(S, [{ x, y: r.y0 - 80 }, { x, y: r.y0 + 20 }], "255,120,120");
+    const rightSafe = Math.min(r.x1 - 110, W.x1 - 170);
+    const preferX = clamp(S.hero.x + 145, r.x0 + w * 0.42, Math.max(r.x0 + w * 0.42, rightSafe));
+    const preferY = clamp(S.hero.y, r.y0 + h * 0.38, r.y1 - 44);
+    const at = spawnSpot(S, preferX, preferY, r), x = at.x;
+    S.mons.push({ id: S.nid++, key: keys[0], x, y: at.y, sp: 38, ph: 0, dir: "left", boss: true, dead: null, hitT: -9, enc: S.enc, born: S.t });
+    S.marks.push({ x: Math.min(r.x1 + 8, x + 28), y: at.y - 24, side: 1, t0: S.t });
+    lightning(S, [{ x, y: at.y - 120 }, { x, y: at.y }], "255,120,120");
     juice(S, { shake: 12, flash: ["255,90,90", 0.35], freeze: 0.18 });
     return;
   }
   if (S.walk) flowFrom(S.walk, S.hero.x, S.hero.y, S.t, true);
-  const side0 = Math.floor(S.rnd() * 4);
-  // 2026-12-14: 남은 무리만으로 칸이 차면 앞 몬스터 종이 하나도 없어, 이름표(앞 몬스터 이름)가 다른 종(토끼에 "외눈 픽셀잎") 위에 떴다 — 앞 종은 꼭 하나 들인다
-  const needed = Math.max(alive(S).some((m) => m.key === keys[0]) ? 0 : 1, n - alive(S).length);
+  const active = alive(S).filter((m) => !m.dying);
+  // 최대 n마리(게임에서는 5마리)까지 유지하며 하나 잡을 때마다 하나씩 오른쪽 가장자리에서 채운다
+  const needed = Math.max(active.length === 0 ? 1 : 0, n - active.length);
+  const fanAngles = [0, -0.78, 0.78, -0.38, 0.38, -1.05, 1.05];
   for (let i = 0; i < needed; i += 1) {
-    const side = (side0 + i) % 4, u = 0.12 + S.rnd() * 0.76;
-    // 가장자리 바로 안쪽 — 처음 프레임부터 보이게(만남이 1~3초라 밖에서 걸어 들어오면 다 오기 전에 끝난다)
-    // 2026-12-14: 강 · 허공 위나 강 건너 먼 곳에 나오지 않게 — 걸을 칸이고 길로 너무 돌지 않는 자리(spawnSpot)
-    const at = spawnSpot(S, side === 1 ? r.x1 - 4 : side === 3 ? r.x0 + 4 : r.x0 + w * u, side === 0 ? r.y0 + 4 : side === 2 ? r.y1 - 2 : r.y0 + h * u, r);
+    const slotIdx = (active.length + i) % fanAngles.length;
+    const ang = fanAngles[slotIdx] + (S.rnd() - 0.5) * 0.14;
+    const dist = 165 + (slotIdx >= 3 ? 65 : 0) + S.rnd() * 35;
+    const rawX = clamp(S.hero.x + Math.cos(ang) * dist, Math.min(r.x1 - 24, S.hero.x + 95), r.x1 - 12);
+    const rawY = clamp(S.hero.y + Math.sin(ang) * dist * 0.85, r.y0 + 28, r.y1 - 16);
+    const at = spawnSpot(S, rawX, rawY, r);
     const x = at.x, y = at.y;
-    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 58 + S.rnd() * 26, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03 });
-    if (i < 8) S.marks.push({ x: side === 1 ? r.x1 + 10 : side === 3 ? r.x0 - 10 : x, y: side === 0 ? r.y0 - 10 : side === 2 ? r.y1 + 10 : y, side, t0: S.t + i * 0.03 });
+    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 66 + S.rnd() * 20, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03 });
+    if (i < 5) S.marks.push({ x: r.x1 + 10, y, side: 1, t0: S.t + i * 0.03 });
   }
 }
 
@@ -334,7 +348,7 @@ export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); S.bossAt
 export function killTarget(S: Sim) {
   const m = target(S); if (!m) return;
   const wait = (S.hero.impactAt ?? -9) - S.t;
-  if (wait > 0 && wait < 0.8) later(S, wait + 0.02, () => { if (m.dead === null && S.mons.includes(m)) kill(S, m); });
+  if (wait > 0 && wait < 0.8) { m.dying = true; later(S, wait + 0.02, () => { if (m.dead === null && S.mons.includes(m)) kill(S, m); }); }
   else kill(S, m);
 }
 
@@ -398,8 +412,8 @@ export function canHeroAutoAttack(S: Sim): boolean {
   const m = target(S);
   if (!m) return false;
   if (S.weapon === "bow" || S.weapon === "staff") return true;
-  // 근접은 물 건너로 치지 않는다(2026-12-14) — 강가에서 건너편을 베면 막힌 것처럼 안 보인다
-  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : 46 + (m.rad ?? 20)) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
+  // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
 }
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
@@ -529,10 +543,22 @@ export function heroAttack(S: Sim, chain = false): number {
 }
 /** 이번 한 방의 연계 배율(TitansGame 이 자동 공격 피해에 곱한다) */
 export function comboMul(S: Sim): number { return COMBO_MUL[Math.max(0, Math.min(2, (S.hero.comboN ?? 1) - 1))]; }
-/** 연계 숫자 — 주인공 옆에 잠깐(머리 위 체력 막대를 덮지 않게) */
+/** 연계 숫자 — 영웅 왼쪽 위에 잠깐(오른쪽 몬스터 · 머리 위 체력 막대와 겹치지 않게) */
 function comboText(S: Sim, n: number) {
   S.nums = S.nums.filter((x) => x.kind !== "combo");
-  S.nums.push({ x: S.hero.x + 40, y: S.hero.y - 62, text: n === 3 ? "3연격!" : `${n}연격`, kind: "combo", t0: S.t, mon: null, total: n });
+  S.nums.push({ x: S.hero.x - 44, y: S.hero.y - 78, text: n === 3 ? "3연격!" : `${n}연격`, kind: "combo", t0: S.t, mon: null, total: n });
+}
+
+/** 겹치지 않는 숫자 자리 — 같은 높이 근처에 최근 숫자가 있으면 위로 쌓고 살짝 어긋나게 */
+function clearNumPos(S: Sim, x: number, y: number): { x: number; y: number } {
+  let nx = x, ny = y;
+  for (let tries = 0; tries < 5; tries += 1) {
+    const clash = S.nums.some((n) => n.kind !== "combo" && S.t - n.t0 < 0.55 && Math.abs(n.x - nx) < 34 && Math.abs(n.y - ny) < 22);
+    if (!clash) break;
+    ny -= 24;
+    nx += (tries % 2 === 0 ? 1 : -1) * 10;
+  }
+  return { x: nx, y: ny };
 }
 
 export type HitIn = { text: string; amount: number; crit: boolean; big: boolean; skill: boolean; el: El; label?: string; ally: boolean; skillId?: string; tag?: string;
@@ -565,13 +591,17 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
     if (h.skill) S.rings.push({ x: px, y: py + 14, t0: S.t, rgb: EL_RGB[h.el] ?? "255,230,160", big: true });
     juice(S, h.skill ? { shake: 6, punch: 0.05, freeze: 0.05 } : { shake: 4, punch: 0.04, freeze: 0.04 });
     if (!h.skill) burst(S, px, py, "255,200,90", 8, 200);
-    S.nums.push({ x: cm ? cm.x : x, y: (cm ? headY(cm) : y) - 6, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: cm?.id ?? null, total: h.amount, label: h.label, tag: h.tag ?? (h.crit && !h.skill ? "critical" : undefined) });
+    const pos = clearNumPos(S, cm ? cm.x : x, (cm ? headY(cm) : y) - 6);
+    S.nums.push({ x: pos.x, y: pos.y, text: h.text, kind: h.skill ? "big" : "c", t0: S.t, mon: cm?.id ?? null, total: h.amount, label: h.label, tag: h.tag ?? (h.crit && !h.skill ? "critical" : undefined) });
   } else {
     if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: body + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
     if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
     const nk = h.ally ? "s" : h.hero ? "h" : "n", cur = S.nums.find((n) => n.mon === (m?.id ?? null) && n.kind === nk && S.t - n.t0 < 0.6);
     if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; }
-    else S.nums.push({ x, y, text: h.text, kind: nk, t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
+    else {
+      const pos = clearNumPos(S, x, y);
+      S.nums.push({ x: pos.x, y: pos.y, text: h.text, kind: nk, t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
+    }
   }
   const cap = S.lowFx ? 10 : 24;
   if (S.nums.length > cap) S.nums.splice(0, S.nums.length - cap);
@@ -864,34 +894,87 @@ function allySpot(S: Sim, g: { x: number; y: number }): { x: number; y: number }
   return { x: H.x, y: H.y };
 }
 
+/** 주인공 곁 자리(g)로 걷는다 — 동료 · 펫이 같이 쓴다. 강 · 바위에 가렸으면 몬스터와 같은 길 거리 지도로 돌아오고(다리로 건넌다),
+ *  주인공이 순간이동으로 강을 건너 길이 너무 멀면 g 에 바로 놓고 null(다시 들어옴) */
+function follow(S: Sim, A: Actor & { pathT?: number }, g: { x: number; y: number }, dt: number): { vx: number; wp: boolean; d: number } | null {
+  const H = S.hero, r = S.rect, t = S.t;
+  if (S.walk && !clear(S.walk, A.x, A.y, g.x, g.y)) A.pathT = t + 0.4;
+  const onPath = !!S.walk && (A.pathT ?? -9) > t, far = onPath ? pathDist(S.walk!, A.x, A.y) : 0;
+  if (far > 900) { A.x = g.x; A.y = g.y; A.pathT = -9; return null; }
+  const wp = onPath ? towardHero(S.walk!, A.x, A.y) : null;
+  const dx = (wp ?? g).x - A.x, dy = (wp ?? g).y - A.y, d = Math.hypot(dx, dy), left = wp ? Math.max(far, d) : d;
+  // 주인공이 돌진(400) · 순간이동을 해도 뒤처지지 않게 멀수록 빨라진다. 선 동료는 자리가 조금 흔들려도 발을 떼지 않는다
+  const sp = !wp && d < (A.moving ? 5 : 20) ? 0 : Math.min(460, Math.max(70, left * 3.4));
+  let vx = d > 0 ? (dx / d) * sp : 0, vy = d > 0 ? (dy / d) * sp : 0;
+  if (sp > 0 && sp * dt > d) { vx = dx / dt; vy = dy / dt; }
+  // 몸이 겹치지 않게 — 동료 · 펫끼리 · 주인공과
+  for (const o of [H, ...S.allies, ...(S.pet ? [S.pet] : [])]) {
+    if (o === A) continue;
+    const ex = A.x - o.x, ey = (A.y - o.y) * 1.5, e = Math.hypot(ex, ey), rr = o === H ? 38 : 34;
+    if (e < rr && e > 0.01) { vx += (ex / e) * (rr - e) * 5; vy += (ey / e) * (rr - e) * 3.4; }
+  }
+  A.x = clamp(A.x + vx * dt, r.x0 + 8, r.x1 - 8); A.y = clamp(A.y + vy * dt, r.y0 + 30, r.y1 - 4);
+  slide(S, A, vx, vy, dt, wp ? 4 : ALLY_FOOT, r.x0 + 8, r.x1 - 8, r.y0 + 30, r.y1 - 4);
+  const v = Math.hypot(vx, vy);
+  A.moving = v > 22;
+  if (A.moving) A.ph += dt * Math.min(15, 6 + v / 26);
+  return { vx, wp: !!wp, d };
+}
+
+/** 펫 뛰어듦 — 닿는 시각(TitansGame 피해 그림 fxDelayMs 240 과 같다) · 닿은 채 머무는 끝(그 뒤 걸어 돌아온다) */
+export const PET_HIT = 0.24, PET_HOP = 0.42, PET_REACH = 150;
+/** 펫 자리 — 주인공 뒤(바라보는 반대쪽) 아래. 동료 앞줄 첫 자리([-46, 24])와 겹치지 않게 조금 안쪽 */
+const PET_SPOT = [-30, 20] as const;
+
+/** 장착 펫 — key 가 바뀌면 주인공 곁에서 새로 나타난다(합류 고리). null = 들판에 없음 */
+export function setPet(S: Sim, key: string | null) {
+  if (!key) { S.pet = null; return; }
+  if (S.pet) { S.pet.key = key; return; }
+  const H = S.hero, hs = H.face === "left" ? -1 : 1, x = H.x + PET_SPOT[0] * hs, y = H.y + PET_SPOT[1];
+  S.pet = { ...actor(x, y), key, face: hs < 0 ? "left" : "right" };
+  S.rings.push({ x, y: y - 4, t0: S.t, rgb: "255,230,160", big: false });
+}
+
+/** 펫 한 번 덤빔 — 주인공이 치는 몬스터(target) 옆으로 뛰어든다. 피해 숫자는 TitansGame(applyDamage source ally) 그대로 */
+export function petPounce(S: Sim) {
+  const P = S.pet, m = target(S);
+  if (!P || !m) return;
+  const side = P.x <= m.x ? -1 : 1, rr = (m.rad ?? 20) + 8;
+  P.atkT = S.t; P.face = side < 0 ? "right" : "left";
+  // 멀리 있는 대상(무리가 아직 걸어오는 중)이면 PET_REACH 만큼만 그쪽으로 — 0.24초에 맵을 가로질러 날지 않게(옆 보기도 24~240px 로 묶었다)
+  let tx = m.x + side * rr, ty = m.y + 2;
+  const dx = tx - P.x, dy = ty - P.y, d = Math.hypot(dx, dy);
+  if (d > PET_REACH) { tx = P.x + (dx / d) * PET_REACH; ty = P.y + (dy / d) * PET_REACH; }
+  P.hop = { fx: P.x, fy: P.y, tx, ty };
+}
+
+function stepPet(S: Sim, dt: number) {
+  const P = S.pet;
+  if (!P) return;
+  const H = S.hero, t = S.t, k = t - P.atkT;
+  if (P.hop && k < PET_HOP) {
+    // 뛰어드는 동안은 땅을 밟지 않는다(장애물 · 물 위를 넘는다) — 닿은 뒤엔 그 자리에 잠깐 머문다
+    const u = Math.min(1, k / PET_HIT), e = 1 - (1 - u) * (1 - u);
+    P.x = P.hop.fx + (P.hop.tx - P.hop.fx) * e; P.y = P.hop.fy + (P.hop.ty - P.hop.fy) * e; P.moving = false;
+    return;
+  }
+  P.hop = undefined;
+  const hs = H.face === "left" ? -1 : 1, g = allySpot(S, { x: H.x + PET_SPOT[0] * hs, y: H.y + PET_SPOT[1] });
+  const w = follow(S, P, g, dt), m = target(S);
+  const look = w && P.moving && Math.abs(w.vx) > 18 ? w.vx : m ? m.x - P.x : hs;
+  if (Math.abs(look) > 4) P.face = look < 0 ? "left" : "right";
+}
+
 function stepAllies(S: Sim, dt: number) {
-  const H = S.hero, r = S.rect, t = S.t, m = target(S), hs = H.face === "left" ? -1 : 1;
+  const H = S.hero, t = S.t, m = target(S), hs = H.face === "left" ? -1 : 1;
   for (const A of S.allies) {
     const [ox, oy] = (isFront(A) ? FRONT_SLOTS : BACK_SLOTS)[A.slot % 6];
     // 대상이 주인공에게서 멀면(아직 걸어오는 중) 근접도 대열에 선다 — 혼자 앞서 달려가지 않게
     const fight = !!m && isFront(A) && Math.hypot(m.x - H.x, m.y - H.y) < 190 + (m.rad ?? 20);
     const g = allySpot(S, fight ? flank(S, A, m!) : { x: H.x + ox * hs, y: H.y + oy });
-    // 강 · 바위에 가렸으면 몬스터와 같은 길 거리 지도로 돌아온다(다리로 건넌다). 주인공이 순간이동으로 강을 건너 길이 너무 멀면 주인공 곁에 다시 들어온다
-    if (S.walk && !clear(S.walk, A.x, A.y, g.x, g.y)) A.pathT = t + 0.4;
-    const onPath = !!S.walk && (A.pathT ?? -9) > t, far = onPath ? pathDist(S.walk!, A.x, A.y) : 0;
-    if (far > 900) { A.x = g.x; A.y = g.y; A.joinT = t; A.pathT = -9; continue; }
-    const wp = onPath ? towardHero(S.walk!, A.x, A.y) : null;
-    const dx = (wp ?? g).x - A.x, dy = (wp ?? g).y - A.y, d = Math.hypot(dx, dy), left = wp ? Math.max(far, d) : d;
-    // 주인공이 돌진(400) · 순간이동을 해도 뒤처지지 않게 멀수록 빨라진다. 선 동료는 자리가 조금 흔들려도 발을 떼지 않는다
-    const sp = !wp && d < (A.moving ? 5 : 20) ? 0 : Math.min(460, Math.max(70, left * 3.4));
-    let vx = d > 0 ? (dx / d) * sp : 0, vy = d > 0 ? (dy / d) * sp : 0;
-    if (sp > 0 && sp * dt > d) { vx = dx / dt; vy = dy / dt; }
-    // 몸이 겹치지 않게 — 동료끼리 · 주인공과
-    for (const o of [H, ...S.allies]) {
-      if (o === A) continue;
-      const ex = A.x - o.x, ey = (A.y - o.y) * 1.5, e = Math.hypot(ex, ey), rr = o === H ? 38 : 34;
-      if (e < rr && e > 0.01) { vx += (ex / e) * (rr - e) * 5; vy += (ey / e) * (rr - e) * 3.4; }
-    }
-    A.x = clamp(A.x + vx * dt, r.x0 + 8, r.x1 - 8); A.y = clamp(A.y + vy * dt, r.y0 + 30, r.y1 - 4);
-    slide(S, A, vx, vy, dt, wp ? 4 : ALLY_FOOT, r.x0 + 8, r.x1 - 8, r.y0 + 30, r.y1 - 4);
-    const v = Math.hypot(vx, vy);
-    A.moving = v > 22;
-    if (A.moving) A.ph += dt * Math.min(15, 6 + v / 26);
+    const w = follow(S, A, g, dt);
+    if (!w) { A.joinT = t; continue; }
+    const { vx, wp, d } = w;
     const look = t - A.atkT < ALLY_ATK_DUR && m ? m.x - A.x : A.moving && Math.abs(vx) > 18 ? vx : m ? m.x - A.x : hs;
     if (Math.abs(look) > 4 || !m) A.face = look < 0 ? "left" : "right";
     if (A.joinT !== undefined && !wp && d < 24) {
@@ -1021,12 +1104,13 @@ export function step(S: Sim, dtReal: number) {
       if (S.walk) S.walk.far = !seen && pathDist(S.walk, m.x, m.y) > 1000;
       const wp = seen ? null : towardGoal(S.walk!, H.x, H.y, m.x, m.y);
       const melee = S.weapon === "sword" || S.weapon === "spear";
-      // 대장은 옆구리 자리로 간다(2026-12-18, 근접 = 몸 + BOSS_STOP_GAP · 활 · 지팡이 = 몸 + 70) — 대장 그림은 발에서 위로 크게 솟아, 위 · 아래로 붙으면 주인공이 대장 몸에 가려 묻혔다
-      //   그 옆이 바위 · 물이면 반대 옆, 둘 다 막혔으면 예전처럼 곧장(아래 stop)
-      const flank = !wp && m.boss ? flankSpot(S, m, melee ? BOSS_STOP_GAP : 70) : null;
+      // 대장은 왼쪽 옆구리 자리, 일반 몬스터도 왼쪽 앞에서 마주 서서 영웅 몸통이 가리지 않게
+      const normalStop = melee ? Math.max(70, 48 + (m.rad ?? 20)) : 118;
+      const flank = !wp && m.boss ? flankSpot(S, m, melee ? BOSS_STOP_GAP : 74)
+        : !wp && !m.boss && heroFree(S, m.x - normalStop, m.y) ? { x: m.x - normalStop, y: m.y } : null;
       const gx = wp ? wp.x : flank ? flank.x : m.x, gy = wp ? wp.y : flank ? flank.y : m.y; onPath = !!wp;
       const dx = gx - H.x, dy = gy - H.y, d = Math.hypot(dx, dy);
-      const stop = flank ? 4 : wp ? 0 : melee ? (m.boss ? bossBody(m) + BOSS_STOP_GAP : 36 + (m.rad ?? 20)) : m.boss ? bossBody(m) + 70 : 110;
+      const stop = flank ? 4 : wp ? 0 : melee ? (m.boss ? bossBody(m) + BOSS_STOP_GAP : normalStop) : m.boss ? bossBody(m) + 74 : 118;
       if (d > stop && d > 0.5) {
         const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
@@ -1081,6 +1165,7 @@ export function step(S: Sim, dtReal: number) {
   // 옆쪽 — 옆으로 움직이면 그쪽, 서 있으면 대상 쪽, 공격 중이면 친 쪽(그림이 위 · 아래 칸이 없는 옆모습 시트라 이걸로 뒤집는다)
   { const m = target(S), cx = casting && H.castDir ? H.castDir.x * 100 : 0, ax = t - H.atkT < ATK_DUR && m ? m.x - H.x : 0, fx = Math.abs(cx) > 20 ? cx : Math.abs(ax) > 6 ? ax : Math.abs(vx) > 6 ? vx : !H.moving && m ? m.x - H.x : 0; if (Math.abs(fx) > 6) H.face = fx < 0 ? "left" : "right"; }
   stepAllies(S, dt);
+  stepPet(S, dt);
   // 카메라 — 가는 쪽을 0.3초 미리, 맵 밖은 안 비춘다
   const goal = camGoal(S, { x: vx * 0.3, y: vy * 0.3 }), k = 1 - Math.pow(0.002, dtReal);
   S.cam.x += (goal.x - S.cam.x) * k; S.cam.y += (goal.y - S.cam.y) * k;
@@ -1099,12 +1184,29 @@ export function step(S: Sim, dtReal: number) {
       if (m) m.hitT = t;
     } else { p.x += (dx / d) * mv; p.y += (dy / d) * mv; }
   }
-  // 몬스터: 사방에서 주인공에게 몰려든다
-  //   2026-12-14: 가까운 ENGAGE 마리만 교전 고리(56)에 서고 나머지는 바깥 고리(104)에서 기다린다 — 12마리가 46px 안에 모여 주인공을 덮던 문제.
-  //   주인공 아래(화면 앞)에 선 몬스터는 그림이 위로 솟아 주인공 몸을 가리니 세로 거리를 0.75배로 쳐서 더 멀리 선다.
+  // 몬스터: 영웅 오른쪽 부채꼴 자리로 나누어 배치하고 몬스터 사이를 몸 너비의 80% 이상 띄운다
   const live = alive(S);
-  const ENGAGE = 4, near = (m: Mon) => Math.hypot(H.x - m.x, (H.y - m.y) * (m.y > H.y ? 1.33 : 1));
-  const order = [...live].sort((a, b) => near(a) - near(b));
+  const tgNow = target(S);
+  const normalOrder = live.filter((m) => !m.boss).sort((a, b) => {
+    if (tgNow && a.id === tgNow.id) return -1;
+    if (tgNow && b.id === tgNow.id) return 1;
+    return a.id - b.id;
+  });
+  // 오른쪽 부채꼴 5자리(앞줄 선두 1 + 상하 부채꼴 2 + 바깥 부채꼴 2) — 모든 쌍 간격 >= 몸 너비 × 1.85(빈 틈 >= 85%)
+  const fanOffset = (slot: number, bodyW: number): { x: number; y: number } => {
+    const W = Math.max(54, bodyW);
+    const sep = W * 1.86;
+    const slots: [number, number][] = [
+      [Math.max(72, W * 1.32), 0],
+      [Math.max(114, W * 2.1), -sep * 0.92],
+      [Math.max(114, W * 2.1), sep * 0.92],
+      [Math.max(206, W * 3.8), -sep * 0.52],
+      [Math.max(206, W * 3.8), sep * 0.52],
+    ];
+    if (slot < slots.length) return { x: slots[slot][0], y: slots[slot][1] };
+    const extra = slot - slots.length;
+    return { x: Math.max(296, W * 5.4) + Math.floor(extra / 2) * sep, y: (extra % 2 === 0 ? -1 : 1) * sep * 0.72 };
+  };
   stepBoss(S, t);
   for (const m of live) {
     if (m.leap) {
@@ -1116,24 +1218,62 @@ export function step(S: Sim, dtReal: number) {
     }
     // 예고 중엔 대장이 서서 힘을 모은다(걸어오지 않는다)
     if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; continue; }
-    const dx = H.x - m.x, dy = H.y - m.y, d = near(m) || 1, slot = order.indexOf(m);
-    const mr = m.rad ?? 20, stop = m.boss ? bossBody(m) + 50 : slot < ENGAGE ? 40 + mr : 100 + mr;
+    const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36);
+    // 목표 자리: 보스는 영웅 오른쪽 정면, 일반 몬스터는 영웅 오른쪽 부채꼴 자리
+    let gx: number, gy: number;
+    if (m.boss) {
+      // 맵 오른쪽 끝(아이콘 줄 뒤)에 박히지 않게 여유를 두고 영웅 오른쪽에 선다
+      const rightLimit = Math.max(r.x0 + 120, r.x1 - 150);
+      gx = clamp(H.x + bossBody(m) + BOSS_STOP_GAP + 6, r.x0 + 48, rightLimit);
+      gy = clamp(H.y, r.y0 + 50, r.y1 - 24);
+    } else {
+      const slot = Math.max(0, normalOrder.indexOf(m));
+      const off = fanOffset(slot, mw);
+      gx = clamp(H.x + off.x, r.x0 + 20, r.x1 - 20);
+      gy = clamp(H.y + off.y, r.y0 + 44, r.y1 - 16);
+      if (S.walk && !walkable(S.walk, gx, gy)) {
+        const nearOpen = openNear(S.walk, gx, gy, 10);
+        if (nearOpen) { gx = nearOpen.x; gy = nearOpen.y; }
+      }
+    }
+    const gdx = gx - m.x, gdy = gy - m.y, gd = Math.hypot(gdx, gdy);
+    const dx = H.x - m.x, dy = H.y - m.y;
     let mx = 0, my = 0;
-    // 맞은 직후엔 잠깐 멈칫한다(세게 맞을수록 길게, 0.05~0.12초) — 맞고도 그대로 걸어오면 맞은 게 안 읽혔다(2026-12-15)
+    // 맞은 직후엔 잠깐 멈칫한다(세게 맞을수록 길게, 0.05~0.12초)
     const stun = t - m.hitT < 0.05 + 0.07 * (m.hitP ?? 0.45);
-    // 곧게 안 보이면 길 거리 지도를 내려가 강은 다리로, 바위는 돌아서 온다(2026-12-14)
-    if (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y)) m.pathT = t + 0.5; // 모서리를 스칠 때 곧장/돌기가 번갈아 바뀌지 않게 잠깐 이어 간다
+    // 곧게 안 보이면 길 거리 지도를 내려가 강은 다리로, 바위는 돌아서 온다
+    if (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y)) m.pathT = t + 0.5;
     if (S.walk && (m.pathT ?? -9) > t && pathDist(S.walk, m.x, m.y) > 900) S.farT = t + 1.5;
     const wp = S.walk && (m.pathT ?? -9) > t ? towardHero(S.walk, m.x, m.y) : null;
     if (stun) { /* 멈칫 */ }
     else if (wp) { const ex = wp.x - m.x, ey = wp.y - m.y, l = Math.hypot(ex, ey) || 1; mx = (ex / l) * m.sp; my = (ey / l) * m.sp; }
-    else if (d > stop) { const l = Math.hypot(dx, dy) || 1; mx = (dx / l) * m.sp; my = (dy / l) * m.sp; }
-    for (const o of live) { if (o === m) continue; const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey), rr = ((m.rad ?? 20) + (o.rad ?? 20)) * 0.85; if (e < rr && e > 0) { mx += (ex / e) * (rr - e) * 3; my += (ey / e) * (rr - e) * 3; } }
-    { const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey * (ey > 0 ? 1.33 : 1)), hr = m.boss ? bossBody(m) + BOSS_PUSH_GAP : 32 + mr; if (e < hr && e > 0) { mx += (ex / e) * (hr - e) * 4; my += (ey / e) * (hr - e) * 4; } }
+    else if (gd > 6) {
+      const moveSp = Math.min(m.sp * 1.45, gd / Math.max(dt, 0.016));
+      mx = (gdx / gd) * moveSp; my = (gdy / gd) * moveSp;
+    }
+    // 몬스터 간격 유지: 두 몸 평균 너비 × 1.85 이상(몸 사이 85% 이상 빈 틈)
+    for (const o of live) {
+      if (o === m) continue;
+      const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey);
+      const ow = Math.max(54, o.w ?? (o.rad ?? 20) / 0.36);
+      const rr = ((mw + ow) * 0.5) * 1.85;
+      if (e < rr) {
+        const ux = e > 0.01 ? ex / e : (m.id > o.id ? 1 : -1);
+        const uy = e > 0.01 ? ey / e : (m.id % 2 ? 0.5 : -0.5);
+        mx += ux * (rr - e) * 5.2; my += uy * (rr - e) * 5.2;
+      }
+    }
+    // 영웅 몸통 보호 구역: 몬스터가 영웅 위로 겹치지 않도록 밀어내고 오른쪽으로 유도
+    {
+      const ex = m.x - H.x, ey = m.y - H.y, e = Math.hypot(ex, ey);
+      const hr = m.boss ? bossBody(m) + BOSS_PUSH_GAP : Math.max(62, mw * 0.65 + 28);
+      if (e < hr) {
+        const ux = e > 0.01 ? ex / e : 1, uy = e > 0.01 ? ey / e : 0;
+        mx += Math.max(ux, 0.35) * (hr - e) * 6; my += uy * (hr - e) * 5;
+      }
+    }
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
-    // 2026-12-14: 막히면 1.5초 장애물을 뚫고 지나가던 것(ghost)을 뺐다 — 사용자 "몬스터도 못가는게 맞는거같은데". 길은 위 길 거리 지도가 찾는다
     slide(S, m, mx, my, dt, wp ? 4 : Math.min(16, mr * 0.5), r.x0 - 6, r.x1 + 6, r.y0, r.y1 + 4);
-    // 2026-12-14: 고리에 서 있을 때도 걷기 칸이 돌아 제자리걸음으로 보였다 — 움직일 때만 칸을 넘기고, 선 몬스터는 그림 쪽에서 숨 쉰다
     m.mv = Math.hypot(mx, my) > 12; m.dir = wp && m.mv ? dirOf(mx, my) : dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
   }
   // 알갱이

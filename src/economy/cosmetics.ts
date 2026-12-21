@@ -11,7 +11,7 @@ export const WEAPON_FX: Record<string, WeaponFxDef> = {
   "fx-glacier": { name: "빙하 잔영", desc: "서리가 남는 푸른 궤적", hue: 200, trail: "#7dd3fc", gemCost: 30 },
   "fx-solar": { name: "태양 잔영", desc: "황금빛 궤적과 불꽃 잔상", hue: 45, trail: "#fde047", gemCost: 30 },
   /** 시즌 패스 유료 25단 보상 — 판매하지 않는다 */
-  "fx-season": { name: "시즌 잔영", desc: "시즌 한정 — 보라 번개 궤적", hue: 280, trail: "#c4b5fd", gemCost: null },
+  "fx-season": { name: "시즌 잔영", desc: "시즌 한정 보라 번개 궤적", hue: 280, trail: "#c4b5fd", gemCost: null },
 };
 
 export type ThemeDef = { name: string; desc: string; sky: string; ground: string; accent: string; particles: "aurora" | "petal" | "void"; gemCost: number };

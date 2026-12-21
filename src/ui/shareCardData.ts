@@ -42,7 +42,7 @@ export async function shareCardExtras(userHash: string, progress: CharacterProgr
     { label: "모험가", value: `Lv.${progress.level}` },
     { label: "수비전 진척", value: `${cleared}/${STAGES.length} · 갈림길 ${routes}` },
     { label: "수비전 별", value: `★ ${stars}/${STAGES.length * 3}` },
-    progress.towerBestFloor > 0 ? { label: "끝없는 성벽", value: `${progress.towerBestFloor}층` } : { label: "사냥터 최고", value: `Stage ${progress.titanBestStage}` },
+    progress.towerBestFloor > 0 ? { label: "끝없는 천탑", value: `${progress.towerBestFloor}층` } : { label: "사냥터 최고", value: `Stage ${progress.titanBestStage}` },
   ];
   return { allies, items, stats };
 }

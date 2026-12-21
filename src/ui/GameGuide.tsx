@@ -27,9 +27,9 @@ export function markGuideSeen(): void {
 const STEPS: { icon: string; title: string; text: string }[] = [
   // 2026-11-16 정리(탕탕에이스 기준 "몇 번 해 보면 아는 것만"): 4칸 · 명사 12개 → 3칸 · 첫 5분에 쓰는 것만.
   // 모험 · 성문 방어 · 비트 · 대장간은 해금 계단이 열릴 때 하나씩 안내한다(progression/ladder.ts)
-  { icon: "ui/content-icons/ui-pointer.png", title: "자동 사냥", text: "알아서 싸우고 골드를 모아요. 화면을 끌면 직접 움직이고, 몬스터를 누르면 그 적부터 쳐요" },
+  { icon: "ui/content-icons/ui-pointer.png", title: "자동 사냥", text: "알아서 싸우고 골드를 모아요. 끌면 직접 움직이고, 누른 몬스터부터 쳐요" },
   { icon: "ui/attendance/gold.png", title: "골드로 성장", text: "모은 골드로 장비를 올려요" },
-  { icon: "ui/idle/tower.png", title: "대장 잡고 다음 땅으로", text: "대장을 넘을 때마다 부모님께 가까워져요. 막히면 성장하고 다시 · 꺼 둬도 보상이 쌓여요" },
+  { icon: "ui/idle/tower.png", title: "대장 잡고 다음 땅으로", text: "대장을 넘을수록 부모님께 가까워져요. 꺼 둬도 보상이 쌓여요" },
 ];
 
 export function GameGuide({ onClose }: { onClose: () => void }) {

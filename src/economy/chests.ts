@@ -28,7 +28,7 @@ function withoutShards(table: ChestDrop[]): ChestDrop[] {
 export const CHEST_TABLE: ChestDrop[] = ALLIES_ON ? FULL_TABLE : withoutShards(FULL_TABLE);
 
 export type ChestSource = "tower10" | "rift3" | "pull10";
-export const CHEST_SOURCE_LABEL: Record<ChestSource, string> = { tower10: "성벽 10층", rift3: "균열 3회 완료", pull10: ALLIES_ON ? "10연 소환" : "10연 뽑기" };
+export const CHEST_SOURCE_LABEL: Record<ChestSource, string> = { tower10: "천탑 10층", rift3: "균열 3회 완료", pull10: ALLIES_ON ? "10연 소환" : "10연 뽑기" };
 
 /** 상자 1개 지급 */
 export function grantChest(p: CharacterProgress, n = 1): CharacterProgress {

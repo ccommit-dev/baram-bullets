@@ -19,7 +19,7 @@ import type { ArrowPattern, ArrowPatternKind, StageDef, StageSlotKind } from "./
 /** 웨이브 배너용 패턴 이름 (HUD "WAVE n · 조준 사격") */
 export const PATTERN_LABEL: Record<string, string> = skinTable<Record<string, string>>({ rain: "슬라임 떼", aimed: "늑대 돌진", cross: "교차 습격", fan: "고블린 떼", side: "측면 기습", ricochet: "오우거 돌진", sweep: "휩쓸기", explosive: "비룡 습격", burst: "연속 습격", hang: "멈칫 낙석", warden: "결계 정예" });
 /** 처음 나오는 판의 소개에 붙는 대응법 한 줄 — 새 움직임은 무엇을 해야 하는지까지 알려 준다(2026-12-07) */
-export const PATTERN_TIP: Record<string, string> = skinTable<Record<string, string>>({ hang: "중간에 멈춘 사이에 부숴라 — 놓치면 빠르게 떨어진다", warden: "곁의 바위를 단단하게 한다 — 그 밑으로 가서 먼저 잡아라" });
+export const PATTERN_TIP: Record<string, string> = skinTable<Record<string, string>>({ hang: "놓치면 빨리 떨어지니 멈춘 사이에 부수세요", warden: "곁의 바위를 단단하게 하니 밑으로 가서 먼저 잡으세요" });
 
 /** 스테이지의 패턴 구간 = 웨이브. 경과 시간으로 현재 웨이브(1부터)와 총 수를 돌려준다 (HUD "WAVE n/N", 보스는 별도) */
 export function waveAt(stage: Pick<StageDef, "patterns">, elapsedMs: number): { index: number; count: number } {
@@ -54,31 +54,31 @@ export const CHAPTERS: ChapterDef[] = skinTable<ChapterDef[]>([
   {
     name: "새벽 초원", debut: ["rain", "side", "fan"], pool: ["rain", "side", "fan", "cross", "aimed"], boss: "이끼 골렘",
     names: ["외곽 초소 돌파", "슬라임 늪지", "고블린 매복로", "늑대 사냥터", "이끼 망루", "초원 돌진로", "갈림길 협공", "초소 포위전", "정찰대 습격", "이끼 골렘의 언덕"],
-    hint: "슬라임·고블린·그림자 늑대가 초원으로 몰려온다",
+    hint: "슬라임, 고블린, 그림자 늑대가 초원으로 몰려옵니다",
     midboss: { name: "가시 덩이 왕", art: "thorn-boar-king" }, branchNames: { treasure: "고블린 보물 동굴", elite: ["가시덤불 샛길", "멧돼지 사냥로"], secret: "대족장의 숨은 진지" }, secretBoss: { name: "고블린 대족장", art: "goblin-warlord" },
   },
   {
     name: "달빛 숲", debut: ["ricochet", "sweep"], pool: ["rain", "side", "fan", "cross", "aimed", "ricochet", "sweep"], boss: "달빛 늑대왕",
     names: ["달빛 숲 입구", "반딧불 늪", "오우거 벌목장", "은빛 늑대굴", "고목 수호자", "숲길 추격전", "덩굴 협공", "달빛 포위전", "그림자 사냥단", "달빛 늑대왕의 둥지"],
-    hint: "단단한 오우거와 휘감아 오는 달빛 늑대 — 흙·얼음 무기가 빛난다",
+    hint: "단단한 오우거, 달빛 늑대에는 흙·얼음 무기가 잘 듣습니다",
     midboss: { name: "버섯 대왕", art: "ancient-treant" }, branchNames: { treasure: "반딧불 보물 굴", elite: ["거미줄 오솔길", "독안개 골짜기"], secret: "여왕벌의 벌집" }, secretBoss: { name: "여왕벌", art: "spider-queen" },
   },
   {
     name: "왕실 폐허", debut: ["explosive", "burst"], pool: ["rain", "side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "늑대 왕",
     names: ["무너진 성벽", "폐허의 떼", "왕실 사격장 탈환", "정예 근위대", "폐허의 감시자", "회랑 돌파", "탑 사이 협공", "왕궁 포위전", "근위 정예 습격", "늑대 왕의 왕좌"],
-    hint: "돔에 닿으면 터지는 폭염 비룡 — 물살 작살로 먼저 꺼라",
+    hint: "돔에 닿으면 터지는 폭염 비룡은 물살 작살로 먼저 끄세요",
     midboss: { name: "폐허의 가면 정령", art: "ruin-sentinel" }, branchNames: { treasure: "왕실 보물고", elite: ["무너진 지하 회랑", "미궁의 문"], secret: "광폭 토끼의 굴" }, secretBoss: { name: "광폭 토끼", art: "minotaur" },
   },
   {
     name: "용암 협곡", debut: ["hang"], pool: ["side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "화염 비룡",
     names: ["붉은 협곡 입구", "화염 떼", "비룡 둥지", "용암 정예", "화산 감시탑", "용암 돌진로", "협곡 협공", "분화구 포위전", "비룡 편대", "화염 비룡의 분화구"],
-    hint: "모든 몬스터가 빨라진다 — 장착 무기 넷을 고르게 세워라",
+    hint: "몬스터가 빨라지니 장착 무기 넷을 고르게 키우세요",
     midboss: { name: "용암 해파리", art: "magma-golem" }, branchNames: { treasure: "흑요석 광맥", elite: ["끓는 용암 다리", "유황 계곡"], secret: "마신의 제단" }, secretBoss: { name: "화염 마신", art: "fire-demon" },
   },
   {
     name: "심연의 성", debut: ["warden", "hang"], pool: ["rain", "side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "심연의 타이탄",
     names: ["심연의 문", "어둠의 떼", "검은 성문 탈출", "심연 정예", "공허의 파수꾼", "심연 돌진로", "성채 협공", "심연 포위전", "종말의 전위대", "심연의 타이탄"],
-    hint: "가장 깊은 곳 — 대장간 강화와 스킬 무기 레벨이 모두 필요하다",
+    hint: "대장간 강화와 스킬 무기 레벨이 모두 필요합니다",
     midboss: { name: "공허의 물고기", art: "void-lich" }, branchNames: { treasure: "잊힌 왕의 금고", elite: ["뼈의 계단", "망령의 회랑"], secret: "심해 어인의 동굴" }, secretBoss: { name: "심해 어인", art: "bone-dragon" },
   },
 ]);
@@ -98,16 +98,16 @@ type SlotDef = {
 
 /** 칸 10개 — 장마다 같은 리듬 */
 const SLOTS: SlotDef[] = [
-  { kind: "intro", label: "개막", intro: "새 몬스터가 처음 나온다 — 무엇에 약한지 보라", waves: ["debut", "pool", "debut", "pool"], durationS: 30, hp: 0.85, speed: 1, density: 0.85, bossCuts: 1 },
-  { kind: "swarm", label: "떼", intro: "약한 몬스터가 끝없이 쏟아진다 — 광역 무기로 쓸어라", waves: ["rain", "fan", "rain", "burst"], durationS: 32, hp: 0.6, speed: 1, density: 1.2, bossCuts: 1 },
-  { kind: "mixed", label: "혼성", intro: "여러 몬스터가 섞여 온다", waves: ["pool", "pool", "pool", "pool"], durationS: 34, hp: 1, speed: 1, density: 0.9, bossCuts: 1 },
-  { kind: "elite", label: "정예", intro: "적은 수의 단단한 정예 — 한 방이 강한 무기가 필요하다", waves: ["ricochet", "pool", "ricochet", "pool"], durationS: 34, hp: 1.7, speed: 0.9, density: 0.6, bossCuts: 1.1 },
-  { kind: "midboss", label: "중간 보스", intro: "장의 부대장이 성문 위에 선다", waves: ["pool", "debut", "pool"], durationS: 38, hp: 1.1, speed: 1, density: 0.75, bossCuts: 1.2 },
-  { kind: "rush", label: "돌진", intro: "모든 몬스터가 빠르게 내려온다 — 방어막을 지켜라", waves: ["aimed", "side", "aimed", "cross"], durationS: 32, hp: 0.9, speed: 1.25, density: 0.85, bossCuts: 1 },
-  { kind: "pincer", label: "협공", intro: "양쪽 가장자리에서 조여 온다", waves: ["side", "cross", "side", "cross"], durationS: 36, hp: 1, speed: 1.05, density: 0.85, bossCuts: 1 },
-  { kind: "siege", label: "포위전", intro: "긴 공성 — 웨이브가 쉬지 않고 이어진다", waves: ["pool", "pool", "pool", "pool", "pool", "burst"], durationS: 46, hp: 1.05, speed: 1, density: 0.85, bossCuts: 1.1 },
-  { kind: "elitemix", label: "정예 혼성", intro: "단단한 정예와 떼가 함께 온다", waves: ["ricochet", "pool", "explosive", "pool", "burst"], durationS: 40, hp: 1.35, speed: 1.05, density: 0.8, bossCuts: 1.2 },
-  { kind: "boss", label: "장 대장", intro: "장의 대장이 맨 위에서 내려온다 — 끝까지 쓰러뜨려라", waves: ["pool", "debut", "pool", "pool", "burst"], durationS: 48, hp: 1.2, speed: 1.05, density: 0.7, bossCuts: 1.4 },
+  { kind: "intro", label: "개막", intro: "새 몬스터의 약점을 살펴보세요", waves: ["debut", "pool", "debut", "pool"], durationS: 30, hp: 0.85, speed: 1, density: 0.85, bossCuts: 1 },
+  { kind: "swarm", label: "떼", intro: "약한 몬스터가 쏟아집니다. 광역 무기로 쓸어 내세요", waves: ["rain", "fan", "rain", "burst"], durationS: 32, hp: 0.6, speed: 1, density: 1.2, bossCuts: 1 },
+  { kind: "mixed", label: "혼성", intro: "여러 몬스터가 섞여 옵니다", waves: ["pool", "pool", "pool", "pool"], durationS: 34, hp: 1, speed: 1, density: 0.9, bossCuts: 1 },
+  { kind: "elite", label: "정예", intro: "단단한 정예가 적게 옵니다. 한 방이 강한 무기를 쓰세요", waves: ["ricochet", "pool", "ricochet", "pool"], durationS: 34, hp: 1.7, speed: 0.9, density: 0.6, bossCuts: 1.1 },
+  { kind: "midboss", label: "중간 보스", intro: "장의 부대장이 성문 위에 섭니다", waves: ["pool", "debut", "pool"], durationS: 38, hp: 1.1, speed: 1, density: 0.75, bossCuts: 1.2 },
+  { kind: "rush", label: "돌진", intro: "모든 몬스터가 빠르게 내려옵니다. 방어막을 지키세요", waves: ["aimed", "side", "aimed", "cross"], durationS: 32, hp: 0.9, speed: 1.25, density: 0.85, bossCuts: 1 },
+  { kind: "pincer", label: "협공", intro: "양쪽 가장자리에서 조여 옵니다", waves: ["side", "cross", "side", "cross"], durationS: 36, hp: 1, speed: 1.05, density: 0.85, bossCuts: 1 },
+  { kind: "siege", label: "포위전", intro: "웨이브가 쉬지 않고 이어집니다", waves: ["pool", "pool", "pool", "pool", "pool", "burst"], durationS: 46, hp: 1.05, speed: 1, density: 0.85, bossCuts: 1.1 },
+  { kind: "elitemix", label: "정예 혼성", intro: "단단한 정예와 떼가 함께 옵니다", waves: ["ricochet", "pool", "explosive", "pool", "burst"], durationS: 40, hp: 1.35, speed: 1.05, density: 0.8, bossCuts: 1.2 },
+  { kind: "boss", label: "장 대장", intro: "장의 대장이 내려옵니다. 끝까지 쓰러뜨리세요", waves: ["pool", "debut", "pool", "pool", "burst"], durationS: 48, hp: 1.2, speed: 1.05, density: 0.7, bossCuts: 1.4 },
 ];
 
 /** 패턴 종류별 기본 속도·생성 간격 — 예전 4 스테이지 표의 평균 */
@@ -180,9 +180,9 @@ export function pairingAt(index: number): WaveKind[] {
 /** 이 판에서 처음 보는 것 한 줄 — 스테이지 소개 끝에 붙는다(보상 · 새 도전은 알아차리게, 영상 "보상을 줬으면 알아차리게") */
 export function newThingNote(index: number): string {
   const fresh = patternDebutAt(index);
-  if (fresh) return ` · 처음 보는 적: ${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? ` — ${PATTERN_TIP[fresh]}` : ""}`;
-  if (index === ELITE_DEBUT) return skinText(" · 처음 보는 적: 정예(달빛 늑대) — 방어막을 더 세게 깎는다");
-  if (index === ELITE_SHOT_DEBUT) return skinText(" · 정예가 마력탄을 쏘기 시작한다");
+  if (fresh) return `. 처음 보는 적: ${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? `. ${PATTERN_TIP[fresh]}` : ""}`;
+  if (index === ELITE_DEBUT) return skinText(". 처음 보는 적: 정예(달빛 늑대). 방어막을 더 세게 깎습니다");
+  if (index === ELITE_SHOT_DEBUT) return skinText(". 정예가 마력탄을 쏘기 시작합니다");
   return "";
 }
 
@@ -193,9 +193,9 @@ export function newThingNote(index: number): string {
 export function newThingBanner(index: number): { title: string; sub: string } | null {
   if (index < 0 || index >= CHAPTER_COUNT * STAGES_PER_CHAPTER) return null;
   const fresh = patternDebutAt(index);
-  if (fresh) return { title: skinText("처음 보는 적"), sub: `${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? ` — ${PATTERN_TIP[fresh]}` : ""}` };
-  if (index === ELITE_DEBUT) return { title: skinText("처음 보는 적"), sub: skinText("정예(달빛 늑대) — 방어막을 더 세게 깎는다") };
-  if (index === ELITE_SHOT_DEBUT) return { title: skinText("새 도전"), sub: skinText("정예가 마력탄을 쏜다 — 날아오는 탄도 무기가 떨군다") };
+  if (fresh) return { title: skinText("처음 보는 적"), sub: `${PATTERN_LABEL[fresh] ?? fresh}${PATTERN_TIP[fresh] ? `: ${PATTERN_TIP[fresh]}` : ""}` };
+  if (index === ELITE_DEBUT) return { title: skinText("처음 보는 적"), sub: skinText("정예(달빛 늑대)는 방어막을 더 세게 깎습니다") };
+  if (index === ELITE_SHOT_DEBUT) return { title: skinText("새 도전"), sub: skinText("정예가 마력탄을 쏩니다. 날아오는 마력탄도 무기로 떨굴 수 있습니다") };
   return null;
 }
 
@@ -334,7 +334,7 @@ export function buildStage(index: number): StageDef {
     chapter,
     slot: slotIndex + 1,
     slotKind: slot.kind,
-    intro: `${ch.name} ${slotIndex + 1}/10 · ${slot.label} — ${slot.intro}${slotIndex === 0 ? ` · ${ch.hint}` : ""}${newThingNote(i)}`,
+    intro: `${ch.name} ${slotIndex + 1}/10 · ${slot.label}: ${slot.intro}${slotIndex === 0 ? `. ${ch.hint}` : ""}${newThingNote(i)}`,
     platforms: [],
     patterns: buildPatterns(i, ch, slot, durationMs),
   };
@@ -416,9 +416,9 @@ function buildBranch(k: number): { def: BranchDef; stage: StageDef } {
     branch: lay.kind,
     bossName: lay.kind === "secret" ? ch.secretBoss.name : ch.boss,
     bossArt: lay.kind === "secret" ? ch.secretBoss.art : undefined,
-    intro: lay.kind === "treasure" ? `${ch.name} 갈림길 · 보물 동굴 — 약한 몬스터가 쏟아진다, 쓸어 담아라 (첫 클리어 골드·강화석)`
-      : lay.kind === "secret" ? `${ch.name} 갈림길 끝 · 숨은 대장 ${ch.secretBoss.name} — 첫 클리어 보석`
-      : `${ch.name} 정예 우회로 ${lay.key === "E1" ? "①" : "②"} — 본선보다 단단한 정예가 지키는 샛길`,
+    intro: lay.kind === "treasure" ? `${ch.name} 갈림길 · 보물 동굴: 첫 클리어 때 골드와 강화석을 받습니다`
+      : lay.kind === "secret" ? `${ch.name} 갈림길 끝 · 숨은 대장 ${ch.secretBoss.name}: 첫 클리어 때 보석을 받습니다`
+      : `${ch.name} 정예 우회로 ${lay.key === "E1" ? "①" : "②"}: 본선보다 단단한 정예가 지킵니다`,
     // 본선과 다른 순서 — 인덱스를 비틀어 풀에서 고른다
     patterns: buildPatterns(anchor + 17 + k, ch, { ...slot, density: slot.density * lay.density }, durationMs),
   };
@@ -492,7 +492,7 @@ function towerStage(index: number): StageDef {
   return {
     ...base,
     id: 100 + floor,
-    name: `끝없는 성벽 ${floor}층`,
+    name: `끝없는 천탑 ${floor}층`,
     // 층은 짧게 — "한 층만 더"가 되도록
     durationMs: 30_000,
     baseReward: Math.floor(base.baseReward * (0.55 + floor * 0.04)),
@@ -501,8 +501,8 @@ function towerStage(index: number): StageDef {
     monsterHp: round2(base.monsterHp * scale),
     barrierDmgMul: round2(base.barrierDmgMul * Math.pow(1.02, over)),
     bossCuts: Math.round(base.bossCuts * Math.min(1.5, 1 + over * 0.02)),
-    bossName: `${base.bossName} (성벽)`,
-    intro: `${floor}층 · 대장을 쓰러뜨리면 다음 층 — 층이 오를수록 단단하고 빠르다`,
+    bossName: `${base.bossName} (천탑)`,
+    intro: `${floor}층: 대장을 쓰러뜨리면 다음 층입니다. 층마다 몬스터가 강해집니다`,
     patterns: base.patterns.map((p) => ({ ...p, atMs: Math.round(p.atMs * 30_000 / base.durationMs), durationMs: Math.round(p.durationMs * 30_000 / base.durationMs) })),
   };
 }

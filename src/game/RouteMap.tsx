@@ -76,6 +76,7 @@ export function RouteMap({ chapter, best, stars, branchStars, claimed, treasureL
               <img className="pioneer-face" src={assetUrl(bestiaryThumb(stageFaceArt(index)))} alt="" aria-hidden="true" loading="lazy" />
               <span className="pioneer-name">{stage.name}</span>
               <span className="pioneer-meta">
+                {!unlocked && <span>이전 스테이지 클리어 시 해금</span>}
                 {/* 딱지는 대장 하나만(2026-11-16 정리: 한 목록에 중보스 · 도전 · 보물 · 정예①② · 비밀 · 대장 여섯 종류). 중보스는 aria-label 에 */}
                 {stage.slotKind === "boss" && <span className="pioneer-area">대장</span>}
                 {st > 0 && (
@@ -102,7 +103,7 @@ export function RouteMap({ chapter, best, stars, branchStars, claimed, treasureL
                     data-branch={node.id}
                     className={`route-node route-${node.kind} ${bs > 0 ? "cleared" : ""} ${open ? "" : "locked"}`}
                     onClick={() => onStart(node.index)}
-                    title={open ? node.name : "앞 칸을 깨면 열린다"}
+                    title={open ? node.name : "앞 칸을 깨면 열립니다"}
                     aria-label={open ? `${KIND_LABEL[node.kind]} ${node.name}` : `${KIND_LABEL[node.kind]} 잠김`}
                   >
                     <small>{KIND_SHORT[node.kind]}{node.kind === "elite" ? (node.id.endsWith("E1") ? "①" : "②") : ""}</small>

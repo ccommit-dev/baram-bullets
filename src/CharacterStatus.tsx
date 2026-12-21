@@ -26,7 +26,7 @@ import {
   computeIdleYield,
   idleCapHours,
 } from "./progression/idle";
-import { HUNTING_AREAS, huntingArea } from "./titans/model";
+import { HUNTING_AREAS, formatGold, huntingArea } from "./titans/model";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
 import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
@@ -39,8 +39,10 @@ import {
   PET_DEFS,
   PET_HATCH_KILLS,
   PET_IDS,
+  SHOP_PET_IDS,
   isShopPet,
-  petEffect,
+  feedPet as feedPetOnce,
+  petEffectLabel,
   petFeedCost,
   type PetId,
 } from "./titans/pets";
@@ -155,7 +157,7 @@ export function CharacterStatus({
   const heroWeaponKind = progress.equippedWeaponKind ?? "sword";
   const recommendation =
     progress.enhancementMaterials < 8
-      ? { title: "성문 방어에서 강화 재료 모으기", content: "dodge" as const }
+      ? { title: "초원 수비전에서 강화 재료 모으기", content: "dodge" as const }
       : progress.equippedWeaponLevel < Math.min(15, progress.level)
         ? { title: "대장간에서 장착 무기 강화하기", content: "forge" as const }
         : BEAT_ON && summary.mastery < progress.level * 3
@@ -178,7 +180,7 @@ export function CharacterStatus({
   const toggleAutoRebirth = async () => {
     const next = await updateCharacterProgress(userHash, (current) => ({ ...current, autoRebirth: !current.autoRebirth }));
     onProgressChange(next);
-    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐 — 대장 ${WALL_BOSS_LOSSES}연패 지역을 ${wall.need}곳 채우면 사냥터에서 바로 환생하고 1층부터 다시 오릅니다` : "자동 환생 꺼짐");
+    setGrowthMessage(next.autoRebirth ? `자동 환생 켜짐: 대장 ${WALL_BOSS_LOSSES}연패 지역 ${wall.need}곳이면 바로 환생해 1층부터 다시 오릅니다` : "자동 환생 꺼짐");
   };
 
   const chooseEvolution = async (path: Exclude<EvolutionPath, "novice">) => {
@@ -218,18 +220,9 @@ export function CharacterStatus({
     const level = progress.pets[id] ?? 0;
     const cost = petFeedCost(level);
     if (level <= 0 || cost === null || progress.enhancementMaterials < cost) return;
-    const next = await updateCharacterProgress(userHash, (current) => {
-      const cur = current.pets[id] ?? 0;
-      const need = petFeedCost(cur);
-      if (cur <= 0 || need === null || current.enhancementMaterials < need) return current;
-      return {
-        ...current,
-        enhancementMaterials: current.enhancementMaterials - need,
-        pets: { ...current.pets, [id]: cur + 1 },
-      };
-    });
+    const next = await updateCharacterProgress(userHash, (current) => feedPetOnce(current, id));
     onProgressChange(next);
-    setGrowthMessage(`${PET_DEFS[id].name} Lv.${next.pets[id]} — ${PET_DEFS[id].desc} 강화`);
+    setGrowthMessage(`${PET_DEFS[id].name} Lv.${next.pets[id]}: ${PET_DEFS[id].desc} 강화`);
   };
 
   const rebirth = async () => {
@@ -237,8 +230,8 @@ export function CharacterStatus({
     if (!rebirthConfirm) {
       setRebirthConfirm(true);
       setGrowthMessage(gains.rewarded
-        ? "환생하면 사냥터(스테이지·골드·동료 레벨)가 1층으로 초기화됩니다. 성급·재련·개척·공유 재화는 보존됩니다. 한 번 더 누르면 진행합니다."
-        : `지금 환생하면 받는 것이 없어요(이번 판 ${gains.rewardFrom}층부터 보상 · 환생 횟수에도 들지 않아요). 그래도 1층으로 돌아가려면 한 번 더 누르세요.`);
+        ? "사냥터 스테이지와 골드는 처음으로 돌아가고, 성급, 재련, 개척, 공유 재화는 남습니다. 한 번 더 누르면 환생합니다."
+        : `보상은 ${gains.rewardFrom}층부터라 지금은 받는 것이 없습니다. 그래도 환생하려면 한 번 더 누르세요.`);
       return;
     }
     setRebirthConfirm(false);
@@ -247,7 +240,7 @@ export function CharacterStatus({
     onProgressChange(r.next);
     setTitans(r.titans);
     setGrowthMessage(r.rewarded
-      ? `계승 완료 · ${r.runBest}층 도달 보상 — 출발 골드 ${formatWallet(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals} · 24시간 방치 2배 · 1층부터`
+      ? `계승 완료: ${r.runBest}층 보상으로 출발 골드 ${formatWallet(r.startGold)}, 강화석 +${r.stones}, 결정 +${r.crystals}, 24시간 방치 2배`
       : "환생 완료 · 1층부터 다시 (보상 없음)");
   };
 
@@ -283,7 +276,7 @@ export function CharacterStatus({
               })).then(async (blob) => {
                 if (!blob) return;
                 const result = await shareCard(blob);
-                setGrowthMessage(result === "shared" ? "기록 카드를 공유했습니다" : result === "opened" ? "기록 카드를 새 탭에 열었습니다 — 길게 눌러 저장" : result === "shown" ? "기록 카드를 띄웠습니다 — 스크린샷으로 저장하세요" : "공유를 지원하지 않는 환경입니다");
+                setGrowthMessage(result === "shared" ? "기록 카드를 공유했습니다" : result === "opened" ? "기록 카드를 새 탭에 열었습니다. 길게 눌러 저장하세요" : result === "shown" ? "기록 카드를 띄웠습니다. 스크린샷으로 저장하세요" : "공유를 지원하지 않는 환경입니다");
               });
             }}
           >
@@ -319,8 +312,8 @@ export function CharacterStatus({
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
         </div>
         <div className="character-quick-stats">
-          <span><b>{progress.sharedCoins.toLocaleString()}</b> 은화</span>
-          <span><b>{loaded ? titans.gold.toLocaleString() : "…"}</b> 골드</span>
+          <span><b>{formatGold(progress.sharedCoins)}</b> 은화</span>
+          <span><b>{loaded ? formatGold(titans.gold) : "…"}</b> 골드</span>
           <span><b>{progress.skillPoints}</b> 스킬 포인트</span>
         </div>
         {/* 방치 수급 — 전에는 허브 전장 위 카드에 있었다. 전투 화면이 아니라 성장 수치를 보는 곳에 둔다 (2026-09-21) */}
@@ -350,6 +343,13 @@ export function CharacterStatus({
         <div className="legacy-heading"><div><small>CHARACTER</small><strong>플레이어블 캐릭터</strong></div><span>{1 + progress.ownedCharacters.length}종 보유</span></div>
         <CharacterPicker progress={progress} userHash={userHash} onChange={onProgressChange} onMessage={setGrowthMessage} />
 
+        {/* 칭호가 없으면 칸째 숨어 '캐릭터·칭호' 탭에 칭호가 없어 보였다(2026-12-18 QA 평가) — 제목과 얻는 길은 늘 */}
+        {progress.ownedTitles.length === 0 && (
+          <>
+            <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>0/{Object.keys(TITLES).length}종</span></div>
+            <p className="title-empty-note">아직 칭호가 없어요. 상점 › 꾸미기 › 칭호에서 얻어요</p>
+          </>
+        )}
         {progress.ownedTitles.length > 0 && (
           <>
             <div className="legacy-heading"><div><small>TITLE</small><strong>칭호</strong></div><span>{progress.ownedTitles.length}종 보유</span></div>
@@ -399,7 +399,7 @@ export function CharacterStatus({
         {mypageTab === "codex" && codexSub === "ally" && <AllyCodex heroes={titans.heroes} filter={ownFilter} stars={progress.allyStars} />}
         {mypageTab === "codex" && codexSub === "relic" && <RelicCodex relics={progress.relics} filter={ownFilter} />}
         <div className={`mypage-group ${mypageTab === "codex" && codexSub === "monster" ? "" : "hidden"}`}>
-        <div className="legacy-heading"><div><small>CODEX</small><strong>몬스터 도감</strong></div><span>처치 마일스톤 → 골드 보너스</span></div>
+        <div className="legacy-heading"><div><small>CODEX</small><strong>몬스터 도감</strong></div><span>처치 마일스톤마다 골드 보너스</span></div>
         <div className="codex-grid">
           {(Object.keys(progress.monsterKills) as Array<keyof typeof progress.monsterKills>).map((kind) => {
             const kills = progress.monsterKills[kind];
@@ -449,9 +449,8 @@ export function CharacterStatus({
           <span>{PET_IDS.filter((id) => (progress.pets[id] ?? 0) > 0).length}/{PET_IDS.length} 부화</span>
         </div>
         <p className="pet-note">
-          몬스터 {PET_HATCH_KILLS.toLocaleString()}마리 처치(도감 최종 단계)마다 아기 버전이 부화합니다.
-          부화만으로 전투력 +30, 장착한 1마리의 패시브가 추가로 적용됩니다.
-          고양이 · 개구리 · 여우 · 펭귄은 상점 → 펫에서 데려옵니다(효과는 같은 축 몬스터 펫과 같고 전투력 +30 은 없음).
+          같은 몬스터를 {PET_HATCH_KILLS.toLocaleString()}마리 잡으면 그 아기 펫이 부화합니다. 부화하면 전투력 +30, 장착한 1마리는 패시브도 붙습니다.
+          {SHOP_PET_IDS.map((id) => PET_DEFS[id].name).join(", ")}은(는) 상점 › 펫에서 데려옵니다.
         </p>
         <div className="pet-grid">
           {PET_IDS.map((id) => {
@@ -461,15 +460,7 @@ export function CharacterStatus({
             const shopOnly = isShopPet(id);   // 상점 펫(2026-11-24) — 처치로는 안 나온다
             const kills = shopOnly ? 0 : progress.monsterKills[id] ?? 0;
             const cost = petFeedCost(level);
-            const value = petEffect(id, level);
-            const effectLabel =
-              def.unit === "%"
-                ? `+${Math.round(value * 100)}%`
-                : def.unit === "초"
-                  ? `+${value.toFixed(1)}초`
-                  : def.unit === "시간"
-                    ? `+${value.toFixed(1)}h`
-                    : `+${value.toFixed(2)}`;
+            const effectLabel = petEffectLabel(id, level);
             const active = progress.activePet === id;
             return (
               <div key={id} className={`pet-chip ${hatched ? "hatched" : "egg"} ${active ? "active" : ""}`}>
@@ -477,7 +468,7 @@ export function CharacterStatus({
                   type="button"
                   className="pet-figure"
                   aria-disabled={!hatched}
-                  onClick={() => (hatched ? void equipPet(id) : setGrowthMessage(shopOnly ? "상점 → 펫에서 보석으로 데려올 수 있습니다" : `아직 알 — 이 몬스터를 ${kills.toLocaleString()}/${PET_HATCH_KILLS.toLocaleString()} 처치하면 부화합니다`))}
+                  onClick={() => (hatched ? void equipPet(id) : setGrowthMessage(shopOnly ? "상점 › 펫에서 보석으로 데려올 수 있습니다" : `이 몬스터를 ${kills.toLocaleString()}/${PET_HATCH_KILLS.toLocaleString()} 처치하면 알이 부화합니다`))}
                   title={hatched ? (active ? "장착 해제" : "장착") : shopOnly ? "상점에서 데려오기" : `${kills.toLocaleString()}/${PET_HATCH_KILLS.toLocaleString()} 처치`}
                 >
                   <PetArt id={id} area={HUNTING_AREAS[0]} />
@@ -497,7 +488,7 @@ export function CharacterStatus({
                     </button>
                   </>
                 ) : shopOnly ? (
-                  <span>상점 → 펫</span>
+                  <span>상점 › 펫</span>
                 ) : (
                   <>
                     <span>{kills.toLocaleString()} / {PET_HATCH_KILLS.toLocaleString()} 처치</span>
@@ -547,14 +538,14 @@ export function CharacterStatus({
             <li><span>강화석</span> <b>{gains.rewarded ? `+${gains.stones}` : "없음"}</b></li>
             <li><span>결정</span> <b>{gains.rewarded ? `+${gains.crystals}${gains.walled ? "" : " · 벽 조건 채우면 +열쇠"}` : "없음"}</b></li>
             <li><span>방치 산출</span> <b>{gains.rewarded && gains.walled ? "24시간 2배" : gains.rewarded ? "벽 조건 채우면 2배" : "없음"}</b></li>
-            <li className="wide"><span>시작 스테이지</span> <b>늘 1층부터 · 사다리 · 유물 유지</b></li>
+            <li className="wide"><span>시작 스테이지</span> <b>늘 1층부터, 사다리와 유물은 유지</b></li>
           </ul>
           <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
             {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : gains.rewarded ? `환생 ${progress.rebirthCount + 1}회째 시작` : "1층부터 다시 (보상 없음)"}
           </button>
           {/* 자동 환생 (2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다") */}
           <button type="button" className={`auto-rebirth-toggle ${progress.autoRebirth ? "on" : ""}`} role="switch" aria-checked={progress.autoRebirth} onClick={() => void toggleAutoRebirth()}>
-            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳을 채우면 사냥터에서 바로 환생 · 1층부터</small></span>
+            <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳이면 바로 환생해 1층부터</small></span>
           </button>
         </div>
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
@@ -594,11 +585,11 @@ export function CharacterStatus({
         <button type="button" className="status-card status-wealth" onClick={() => onOpenContent("dodge")}>
           <ContentIcon name="dodge" className="status-icon" />
           <span className="status-copy">
-            <small>성문 방어</small>
+            <small>초원 수비전</small>
             <strong>은화 {progress.sharedCoins.toLocaleString()}</strong>
             <em>재료 {progress.enhancementMaterials} · 최고 점수 {Math.max(highScore, progress.dodgeBestScore).toLocaleString()}</em>
           </span>
-          <span className="status-enter">출전하기 ›</span>
+          <span className="status-enter">모험에서 ›</span>
         </button>
 
         <button type="button" className="status-card status-hunt" onClick={() => onOpenContent("titans")}>

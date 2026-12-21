@@ -57,7 +57,7 @@ export function hubCards(progress: CharacterProgress, events: EventSave, opts: {
   const forgeToday = progress.firstClearDates.forge === today;
   let cards: HubCard[] = [
     {
-      id: "dodge", label: NAMES.dodge, desc: "직접 플레이 · 50 스테이지 · 스킬 무기", feeds: ["강화석", "견갑 조각", "인장"],
+      id: "dodge", label: NAMES.dodge, desc: "50 스테이지를 스킬 무기로 직접 플레이", feeds: ["강화석", "견갑 조각", "인장"],
       // 성문 방어 로비 목록과 같은 '장-칸' 표기(2026-11-16 정리: 같은 진행을 S4 · 1-4 두 가지로 부르던 것)
       remaining: progress.dodgeBestStage > 0 ? (progress.dodgeBestStage >= 50 ? `본선 ${chapterStageLabel(50)} 완료` : `최고 ${chapterStageLabel(progress.dodgeBestStage)} · 다음 ${chapterStageLabel(progress.dodgeBestStage + 1)}`) : "첫 출격",
       dot: !dodgeToday, locked: !contentUnlocked(step, "dodge"), lockHint: unlockInfo("dodge", progress).hint, unlock: unlockInfo("dodge", progress), go: { kind: "content", content: "dodge" },

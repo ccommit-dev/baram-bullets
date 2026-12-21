@@ -266,7 +266,7 @@ export function PixelArenaCanvas({
             type="button"
             className={`mph-dash-btn ${dashReady ? "ready" : ""} ${ctrl.telegraphActive && dashReady ? "urgent" : ""}`}
             disabled={!dashReady}
-            title="대시 회피 (단축키 Space) — 장판 직전 회피 시 질풍 반격 발동!"
+            title="대시 회피 (Space): 장판 직전에 피하면 질풍 반격"
             onClick={(e) => {
               e.stopPropagation();
               engineRef.current?.triggerDash();

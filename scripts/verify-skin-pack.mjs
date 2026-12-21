@@ -155,7 +155,7 @@ async function run(mode) {
     [`dodgebullets:titans:${H}`]: JSON.stringify({ gold: 40000, stage: 3, bestStage: 40, heroes: { mia: 10, leon: 10 }, lastActiveAt: now }),
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: today, totalDays: 3, consecutiveDays: 3 }),
     [`dodgebullets:beatRpg:${H}`]: JSON.stringify({ sp: 40, skills: { kick: 5, hat: 5, snare: 5, fire: 5, throat: 5 }, records: {}, grades: {} }),
-    "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0", "dodgebullets:beat:calibrationMs": "0", "dodgebullets:guide-seen:v1": "1", "dodgebullets:inapp-fs-hint": "1",
+    "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0", "dodgebullets:beat:calibrationMs": "0", "dodgebullets:guide-seen:v1": "1", "dodgebullets:prologue-seen:v1": "1", "dodgebullets:inapp-fs-hint": "1",
   };
   if (mode !== "default") seed["dodgebullets:skin-pack-default"] = "1";   // 기본 팩 옮기기를 이미 한 기기로(끔 · 고른 팩을 지킨다)
   if (mode === "off") seed["dodgebullets:skin-pack"] = "off";

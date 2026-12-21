@@ -27,7 +27,7 @@ export type WeaponSkinDef = {
 export const WEAPON_SKINS: Record<string, WeaponSkinDef> = {
   "blade-crimson": {
     name: "진홍 루비",
-    desc: "장착한 무기가 붉은 루비 빛으로 물든다",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
+    desc: "붉은 루비 빛으로 물든 무기",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
     hue: 350,
     aura: "#f87171",
     gemCost: 45,
@@ -35,7 +35,7 @@ export const WEAPON_SKINS: Record<string, WeaponSkinDef> = {
   },
   "blade-glacier": {
     name: "빙하 서리",
-    desc: "장착한 무기에 얼음 결정 빛이 맺힌다",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
+    desc: "얼음 결정 빛이 맺힌 무기",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
     hue: 195,
     aura: "#7dd3fc",
     gemCost: 45,
@@ -43,7 +43,7 @@ export const WEAPON_SKINS: Record<string, WeaponSkinDef> = {
   },
   "blade-solar": {
     name: "황금 태양",
-    desc: "장착한 무기가 황금 햇빛으로 반짝인다",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
+    desc: "황금 햇빛으로 반짝이는 무기",   // 2026-11-09 뒤 "— 검 · 창 · 활 · 지팡이 모두 · 외형 전용" 은 소제목과 같아 뺐다(카드에서 잘렸다)
     hue: 46,
     aura: "#fcd34d",
     gemCost: 60,
@@ -80,8 +80,8 @@ export const TITLES: Record<string, TitleDef> = {
     gemCost: 15,
   },
   "title-wall": {
-    name: "성벽의 정복자",
-    desc: "끝없는 성벽을 오르는 자",
+    name: "천탑의 정복자",
+    desc: "끝없는 천탑을 오르는 자",
     color: "#c4b5fd",
     gemCost: 15,
   },

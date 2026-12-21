@@ -42,7 +42,7 @@ export const FIRST_DOUBLE_IDS = ["gems-80", "gems-450", "gems-1200"] as const;
 export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "gems-80", kind: "consumable", name: "붉은 보석 8", description: "성장 선택권과 외형 구매에 사용", displayPrice: "₩1,500", contents: ["붉은 보석 ×8"], visible: true },
   { id: "gems-450", kind: "consumable", name: "붉은 보석 45", description: "보너스 5개 포함", displayPrice: "₩7,500", badge: "인기", contents: ["붉은 보석 ×45"], visible: true },
-  { id: "gems-1200", kind: "consumable", name: "붉은 보석 120", description: "보너스 20개 포함", displayPrice: "₩15,000", contents: ["붉은 보석 ×120"], visible: true },
+  { id: "gems-1200", kind: "consumable", name: "붉은 보석 120", description: "보너스 40개 포함", displayPrice: "₩15,000", contents: ["붉은 보석 ×120"], visible: true },
   // ── 송사리 모델 (2026-10-08): 하루 ₩1,000 · 주말 ₩5,000 — 커피 한 잔 값의 습관 결제. 한도는 dealState 가 센다 ──
   { id: "daily-deal", kind: "bundle", name: "오늘의 보급", description: "하루 1회 · 커피 한 잔 값", displayPrice: "₩1,000", badge: "매일", contents: ["붉은 보석 ×4", "강화석 ×15", "은화 ×300"], visible: true },
   { id: "weekend-pack", kind: "bundle", name: "주말 보급 상자", description: "토·일 한정 · 주 1회", displayPrice: "₩5,000", badge: "주말", contents: ["붉은 보석 ×30", "강화석 ×60", "방치 가속 24h"], visible: true },
@@ -51,7 +51,7 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "adventurer-mid", kind: "bundle", name: "중급 모험가 세트", description: "스킬과 견갑 성장을 위한 패키지", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×25", "스킬 코어 ×5", "그림자 견갑", "은화 ×5,000"], visible: true },
   { id: "adventurer-advanced", kind: "bundle", name: "고급 모험가 세트", description: "후반 장비와 스킬 성장을 위한 패키지", displayPrice: "₩29,000", badge: "1회", contents: ["보석 ×70", "스킬 코어 ×15", "용린 견갑", "강화석 ×30"], visible: true },
   // L 광고 제거 — 보상형 자리 3곳(정산 2배·가속 4h·보스 +10초)을 광고 없이 자동 적용하는 상품
-  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: BEAT_ON ? "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배 · 비트 2배)" : "보상형 광고 4곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배)", displayPrice: "₩4,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "성문 방어 보상 2배 하루 3회", ...(BEAT_ON ? ["비트 디펜스 보상 2배 하루 3회"] : [])], visible: true },
+  { id: "remove-ads", kind: "entitlement", name: "광고 제거", description: BEAT_ON ? "보상형 광고 5곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배 · 비트 2배)" : "보상형 광고 4곳을 광고 없이 바로 받기 (정산 2배 · 가속 4h · 대장 +10초 · 초원 수비전 2배)", displayPrice: "₩4,900", badge: "영구", contents: ["방치 정산 2배 하루 3회", "방치 가속 4h 하루 1회", "대장 실패 후 +10초 하루 3회", "초원 수비전 보상 2배 하루 3회", ...(BEAT_ON ? ["비트 디펜스 보상 2배 하루 3회"] : [])], visible: true },
   // ── LIVEOPS §3.3 — 실결제(₩) 상품. Play Billing 연동 전까지 not-configured 경로 ──
   // 캐릭터 4종의 패시브 · 고유 스킬 글자는 titans/characterKit 표와 같아야 한다(verify-systems) — 2026-12-09 모든 캐릭터에 패시브 · 고유 스킬
   { id: "char-obsidian", kind: "entitlement", name: "캐릭터: 흑요석 검사", description: "전용 외형 + 방치 효율 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["플레이어블 캐릭터", "패시브: 방치 효율 +1%p", "고유 스킬: 흑요 연참"], visible: true },
@@ -60,14 +60,14 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "char-ember", kind: "entitlement", name: "코스튬: 붉은 잔영", description: "잔불빛으로 물든 모험가 — 치명 확률 +1%p + 고유 스킬", displayPrice: "₩5,900", contents: ["코스튬", "패시브: 치명 확률 +1%p", "고유 스킬: 잔영 일섬"], visible: true },
   { id: "char-frost", kind: "entitlement", name: "코스튬: 서리 무희", description: "서릿발이 서린 푸른 모험가 — 대장 시간 +1초 + 고유 스킬", displayPrice: "₩5,900", contents: ["코스튬", "패시브: 대장 시간 +1초", "고유 스킬: 서리 방패"], visible: true },
   // 과금 점검: 20/일(600)은 ₩9.17/보석으로 1,200팩(₩12.50)을 무의미하게 만들었다 → 15/일(450, ₩12.2/보석) + 편의 효과
-  { id: "patron-30d", kind: "bundle", name: "원정 후원 계약 30일", description: "매일 보석 1~2(30일 45) · 방치 캡 +2h · 균열 +1회", displayPrice: "₩5,500", badge: "월정액", contents: ["일일 보석 1~2", "방치 캡 +2h", "차원 균열 +1회/일"], visible: true },
+  { id: "patron-30d", kind: "bundle", name: "초원 후원 계약 30일", description: "매일 보석 1~2(30일 45) · 방치 캡 +2h · 균열 +1회", displayPrice: "₩5,500", badge: "월정액", contents: ["일일 보석 1~2", "방치 캡 +2h", "차원 균열 +1회/일"], visible: true },
   // ── 순간 제안 패키지 (벽·환생) — 감정 고점에서 1회. 개척 축하는 뺐다 (오늘의 보급과 겹침, 2026-10-08) ──
   { id: "pack-wall", kind: "bundle", name: "벽 돌파 세트", description: "DPS 벽을 만났을 때 1회 — 조각과 가속으로 넘는다", displayPrice: "₩5,900", badge: "1회", contents: ["출전 동료 조각 ×30", "방치 가속 24h", "보석 ×10"], visible: ALLIES_ON, trigger: "wall" },   // 동료 조각이 주 내용 — 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 팔지 않는다
   { id: "pack-rebirth", kind: "bundle", name: "환생 세트", description: "첫 환생 후 1회 — 재시작을 빠르게", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×40", "스킬 코어 ×10", "출전 동료 조각 ×40"], visible: ALLIES_ON, trigger: "rebirth" },   // 같은 이유로 동료 제외 중엔 팔지 않는다
   // 성문 원정 기금 (2026-10-02) — 한 번 사면 성문을 깰 때마다 보석. 수비 보급(소모성)은 BM 간결화로 뺐다 (2026-10-08)
   // 성문 방어 ×3 배속 (2026-10-12, 사용자: "댐원정 X3 유료 결제 아이템") — 영구. 시간 절약형(가이드 3.6 플레이 효율), 밸런스는 그대로
   { id: "dodge-x3", kind: "entitlement", name: "초원 수비전 ×3 배속", description: "초원 수비전 전투 속도 ×3 — 한 판이 1/3 시간", displayPrice: "₩2,900", badge: "영구", contents: ["초원 수비전 ×3 배속 버튼"], visible: true },
-  { id: "gate-fund", kind: "entitlement", name: "성문 원정 기금", description: "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
+  { id: "gate-fund", kind: "entitlement", name: "수비전 기금", description: "한 번 사면 초원 수비전을 깰 때마다 보석 — 이미 깬 단계는 바로 받는다", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "모두 달성 시 보석 ×170 (달성한 단계만큼 받는다)"], visible: true },
   // G 시즌 패스 유료 트랙 — 이벤트 센터 시즌 탭에서 판매 (패키지 탭에는 숨김)
   { id: "season-pass", kind: "entitlement", name: "시즌 패스", description: "4주 시즌 유료 트랙 — 보석 60 · 조각 선택권 3 · 시즌 스킨 · 무기 이펙트", displayPrice: "₩7,900", badge: "시즌", contents: ["유료 트랙 30단"], visible: false },
 ]);
@@ -121,7 +121,7 @@ export function patronDailyGems(now: number): number {
 export const PAID_GROUPS: ReadonlyArray<{ id: string; label: string; note: string; ids: readonly string[] }> = [
   // 광고 제거를 맨 위 묶음으로 (2026-11-02, 사용자: "실 유저가 광고 제거를 결제하기 위한 BM") — 예전엔 패스·영구 묶음 둘째 칸이라 찾기 어려웠다
   { id: "adfree", label: "광고 제거", note: "한 번 사면 영구 · 보상을 광고 없이 바로", ids: ["remove-ads"] },
-  { id: "daily", label: "매일·주말", note: "커피 한 잔 값 · 하루 1회 · 주말 1회", ids: ["daily-deal", "weekend-pack"] },
+  { id: "daily", label: "매일·주말", note: "하루 1회 · 주말 1회", ids: ["daily-deal", "weekend-pack"] },
   { id: "gems", label: "붉은 보석", note: "팩마다 첫 구매 2배", ids: ["gems-80", "gems-450", "gems-1200"] },
   { id: "pass", label: "패스·영구", note: "한 번 사면 계속", ids: ["patron-30d", "dodge-x3", "gate-fund"] },
   { id: "once", label: "1회 한정", note: "지금 이 순간에만", ids: ["adventurer-starter", "pack-wall", "pack-rebirth"] },

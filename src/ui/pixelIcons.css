@@ -20,7 +20,8 @@ html body #root .hud-best-upgrade .bu-icon { display: inline-block; width: 20px;
 .khan-feather { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; background: url("./rail-icons/feather.png") center / contain no-repeat; image-rendering: pixelated; }
 
 /* 2026-12-18 (사용자: "추천하는거에 아이템 리소스를 보여서 꼭 사야만 하게끔") — 추천 강화 단추 · 다음 목표 줄에 실제 대상 그림(동료 초상 · 무기 · 스킬) */
-html body #root .hud-best-upgrade img.bu-art { width: 24px; height: 24px; margin: -6px 2px -6px -6px; background: none; object-fit: contain; border-radius: 8px; box-shadow: 0 0 0 2px #3b2415, 0 0 8px rgba(255, 220, 120, .8); background-color: #fff3cf; image-rendering: pixelated; }
-html body #root .hud-best-upgrade .bu-coin { width: 14px; height: 14px; margin: -2px 2px -2px 0; vertical-align: middle; object-fit: contain; }
+/* 2026-12-18 버튼 아이콘(ui/buttons, 나노바나나 3) — 크림 네모 바탕을 빼고 그림만 크게. 초록 단추 위에서 읽히게 짙은 그림자 */
+html body #root .hud-best-upgrade img.bu-art { width: 30px; height: 30px; margin: -9px 3px -8px -6px; background: none; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(20, 40, 10, .7)); image-rendering: auto; }
+html body #root .hud-best-upgrade .bu-coin { width: 16px; height: 16px; margin: -3px 3px -2px 0; image-rendering: auto; vertical-align: middle; object-fit: contain; }
 html body #root .battle-alert.goal.has-art > small::before { display: none; }
 html body #root .battle-alert.goal .goal-art { width: 26px; height: 26px; margin: -6px 4px -6px -4px; object-fit: contain; vertical-align: middle; border-radius: 7px; background: #fff3cf; box-shadow: 0 0 0 2px #3b2415; image-rendering: pixelated; flex: 0 0 auto; }

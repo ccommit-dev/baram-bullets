@@ -20,6 +20,8 @@ type Props = {
   onBonus: () => void;
   /** 골드 단위 배수 — 지금 층의 model.goldDeflator (quests.questPay 주석) */
   unit?: number;
+  /** 자동 진행 — 보너스 받기 + 골드로 올릴 단계(확인 창). 2026-12-18 QA 평가로 아이콘을 누르면 목록부터, 자동 진행은 이 단추로 */
+  onAuto?: () => void;
 };
 
 const clock = (sec: number) => {
@@ -27,7 +29,7 @@ const clock = (sec: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export function QuestPanel({ state, gold, prog, done = [], onBuy, onBonus, unit = 1 }: Props) {
+export function QuestPanel({ state, gold, prog, done = [], onBuy, onBonus, unit = 1, onAuto }: Props) {
   const perSec = questGoldPerSec(state, unit);
   const bonusLeft = questBonusLeftMs(state, Date.now());
   const bonus = questBonusAmount(state, unit);
@@ -35,13 +37,15 @@ export function QuestPanel({ state, gold, prog, done = [], onBuy, onBonus, unit 
     <div className="quest-panel">
       <header className="quest-head">
         <b>퀘스트</b>
-        <span><CurrencyIcon kind="gold" /> 초당 {formatGold(Math.round(perSec))}</span>
+        {/* 초당 0.3 을 반올림해 "초당 0" 인데 10분 보너스는 +33 으로 보였다(2026-12-18 QA 평가) — 10 아래는 소수 한 자리 */}
+        <span><CurrencyIcon kind="gold" /> 초당 {perSec > 0 && perSec < 10 ? perSec.toFixed(1) : formatGold(Math.round(perSec))}</span>
         <button type="button" title={`10분마다 초당 퀘스트 골드 × ${QUEST_BONUS_MUL}`} className={`quest-bonus ${bonusLeft > 0 || bonus <= 0 ? "is-off" : ""}`} aria-disabled={bonusLeft > 0 || bonus <= 0} onClick={onBonus}>
           <b>{bonusLeft > 0 ? clock(bonusLeft / 1000) : "10분 보너스"}</b>
           <small><CurrencyIcon kind="gold" />+{formatGold(bonus)}</small>
         </button>
         {/* 규칙 한 줄 (2026-11-16 정리) — 네 규칙을 한 줄에 쓰던 것을 첫 규칙만. 나머지(Lv 마디 ×2 · 최대 Lv)는 title 과 줄마다의 마디 표시로 */}
-        <small title={`골드로 열기 · Lv ${nextMilestone(1)} · ${QUEST_MAX_LEVEL} 에 보상 ×2 · 최대 Lv ${QUEST_MAX_LEVEL}`}>사냥 중 저절로 골드가 쌓여요</small>
+        {onAuto && <button type="button" className="quest-auto-go" onClick={onAuto}>자동 진행</button>}
+        <small title={`골드로 열기 / Lv ${nextMilestone(1)}, ${QUEST_MAX_LEVEL} 에서 보상 ×2 / 최대 Lv ${QUEST_MAX_LEVEL}`}>사냥 중 저절로 골드가 쌓여요</small>
       </header>
       <ol className="quest-list">
         {QUESTS.map((q, i) => {
@@ -52,7 +56,8 @@ export function QuestPanel({ state, gold, prog, done = [], onBuy, onBonus, unit 
           const block = questBlock(state, i, gold, unit);
           const gain = questPay(i, lv + 1, unit) - questPay(i, lv, unit);
           const can = block === null;
-          const label = block === "max" ? "MAX" : block === "prev" ? "앞 줄 먼저" : locked ? "열기" : `+${formatGold(gain)}`;
+          // 낮은 레벨은 한 단계 올려도 보상이 같은 정수라 "+0" 이 떴다(2026-12-18 QA 평가) — 그때는 "레벨업"
+          const label = block === "max" ? "MAX" : block === "prev" ? "앞 줄 먼저" : locked ? "열기" : gain > 0 ? `+${formatGold(gain)}` : "레벨업";
           const sub = block === "max" || block === "prev" ? null : <><CurrencyIcon kind="gold" />{formatGold(cost)}</>;
           const t = locked ? 0 : Math.min(1, (prog[i] ?? 0) / q.sec);
           const ms = nextMilestone(lv);

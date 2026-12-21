@@ -134,9 +134,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
       {merging && onMerge && (
         <div className="equip-merge" role="group" aria-label="합성 — 같은 파츠 3개를 합치면 한 등급 위">
           {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{TIER_LABEL[merged.tier]}</small></button>}
-          <div className="equip-merge-head"><span>같은 파츠 <b>3개</b> → 한 등급 위 · 강화 · 룬은 그대로</span>
+          <div className="equip-merge-head"><span>같은 파츠 <b>3개</b>를 합치면 한 등급 올라요. 강화와 룬은 그대로예요.</span>
             <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(mergeRows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
-          {mergeRows.length === 0 && <p className="equip-empty">여분 파츠가 없어요 — 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
+          {mergeRows.length === 0 && <p className="equip-empty">여분 파츠가 없어요. 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
           {mergeRows.map((it) => {
             const have = it.copies ?? 0;
             return (
@@ -172,7 +172,8 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
             {(item.copies ?? 0) > 0 && <b className={`equip-copies ${item.mergeable ? "ready" : ""}`} aria-label={`여분 ${item.copies}`}>×{item.copies}</b>}
           </button>
         ))}
-        {shown.length === 0 && <p className="equip-empty">낄 수 있는 장비가 없어요</p>}
+        {/* 빈 칸에 얻는 길이 없었다(2026-12-18 QA 평가: 탈것 빈 슬롯) — 칸마다 어디서 얻는지 */}
+        {shown.length === 0 && <p className="equip-empty">{bagSlot === "mount" ? "탈것이 없어요. 아래 ＋상점(꾸미기 › 탈것)에서 데려와요" : bagSlot === "shoulder" ? "견갑이 없어요. 상점에서 얻어요" : bagSlot === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 아래 ＋상점(꾸미기 › 장비)에서 얻어요"}</p>}
         {onShop && bagSlot !== "weapon" && (
           <button type="button" className="equip-shop-link" onClick={() => onShop(bagSlot)}><b>＋</b><span>상점</span></button>
         )}

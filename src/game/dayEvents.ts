@@ -37,7 +37,7 @@ export function dayEventFor(stageIndex: number, phase: DayEventPhase): DayEvent 
   if (phase === "boss") {
     if (stage.slotKind !== "boss" && stage.slotKind !== "midboss") return null;
     return {
-      id: "pact", phase, title: "대장이 온다 — 누구와 손잡을까",
+      id: "pact", phase, title: "대장 등장: 누구와 손잡을까",
       choices: [
         { id: "angel", label: "천사의 가호", desc: `이번 판 화살 피해 ×${DAY_EVENT.angelDamage}` },
         { id: "demon", label: "악마의 계약", desc: `화살 피해 ×${DAY_EVENT.demonDamage} · 방어막이 받는 피해 ×${DAY_EVENT.demonBarrierTaken}` },
@@ -47,10 +47,10 @@ export function dayEventFor(stageIndex: number, phase: DayEventPhase): DayEvent 
   const type = stageType(stageIndex);
   const rest: DayEventChoice = { id: "rest", label: "휴식", desc: `방어막 +${Math.round(DAY_EVENT.restBarrier * 100)}% 로 시작` };
   const push: DayEventChoice = { id: "push", label: "강행", desc: "레벨업 카드 1장을 바로 고른다" };
-  if (type === "long") return { id: "rest-or-push", phase, title: "긴 공성 — 쉴까, 서두를까", choices: [rest, push] };
-  if (type === "tower") return { id: "rest-or-push", phase, title: "타워형 — 카드를 먼저 쥐고 정예를 받는다", choices: [push, rest] };
+  if (type === "long") return { id: "rest-or-push", phase, title: "긴 공성: 쉴까, 서두를까", choices: [rest, push] };
+  if (type === "tower") return { id: "rest-or-push", phase, title: "타워형: 카드부터 고르고 정예를 맞습니다", choices: [push, rest] };
   return {
-    id: "merchant", phase, title: "짧은 돌격 — 길가의 상인",
+    id: "merchant", phase, title: "짧은 돌격: 길가의 상인",
     choices: [
       // 첫 번째가 기본값(시작을 그냥 누르면 이것) — 카드가 열리는 쪽은 두 번째에 둔다
       { id: "pass", label: "통과", desc: `이번 판 은화 +${Math.round(DAY_EVENT.passCoinBonus * 100)}%` },

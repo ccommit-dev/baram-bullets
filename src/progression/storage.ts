@@ -263,7 +263,19 @@ export function qaUnlockAll(): boolean {
     const v = typeof localStorage === "undefined" ? null : localStorage.getItem(QA_MODE_KEY);
     if (v === "1") return true;
     if (v === "0") return false;
-    return typeof localStorage === "undefined" || localStorage.getItem(TEST_PHASE_KEY) !== "0";
+    // 2026-12-18 QA 평가("배포 빌드에 테스트 표기가 없게 · QA 플래그로 분리") — 공개 사이트 · 디버그 APK 는 주소 ?test=1 을 한 번 연 기기만 기본 켜짐. 개발 서버는 예전처럼 켜짐
+    return typeof localStorage === "undefined" || (import.meta.env.DEV ? localStorage.getItem(TEST_PHASE_KEY) !== "0" : localStorage.getItem(TEST_PHASE_KEY) === "1");
+  } catch { return false; }
+}
+/**
+ * 설정의 테스트 줄(전부 해금 · 재화 무제한 · 신규 유저로 보기)을 보일까 (2026-12-18 QA 평가: "설정에 테스트 재화 지급 · 보석 자동 충전이 기본 켜짐으로 노출").
+ * 개발 서버, 주소 ?test=1 을 연 기기, 테스트 스위치를 한 번이라도 켠 기기에서만 보인다. 일반 플레이어가 공개 사이트에서 보는 설정에는 없다. 출시 빌드는 늘 false
+ */
+export function qaToolsVisible(): boolean {
+  if (!QA_BUILD) return false;
+  if (import.meta.env.DEV) return true;
+  try {
+    return localStorage.getItem(TEST_PHASE_KEY) === "1" || localStorage.getItem(QA_MODE_KEY) === "1" || localStorage.getItem(QA_MONEY_KEY) === "1" || localStorage.getItem(QA_PROFILE_KEY) === "fresh";
   } catch { return false; }
 }
 export const QA_GEMS_AMOUNT = 999_999;
@@ -282,7 +294,7 @@ export function qaMoneyEnabled(): boolean {
     const v = localStorage.getItem(QA_MONEY_KEY);
     if (v === "1") return true;
     if (v === "0") return false;
-    return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) !== "0";
+    return !import.meta.env.DEV && localStorage.getItem(TEST_PHASE_KEY) === "1";   // 2026-12-18 QA 평가 — 공개 사이트도 ?test=1 을 연 기기만 기본 켜짐(qaUnlockAll 과 같은 규칙)
   } catch { return false; }
 }
 const QA_PURSE = { sharedCoins: 99_000_000, enhancementMaterials: 999_000, shoulderShards: 99_000, expeditionSeals: 999_000, eventCoins: 999_000, skillPoints: 9_999, towerTickets: 99, beatTicketsBought: 99 } as const;

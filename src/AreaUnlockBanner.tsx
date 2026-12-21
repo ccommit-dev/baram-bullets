@@ -4,11 +4,11 @@ import type { HuntingAreaDef } from "./titans/model";
 
 /** 초원 지역마다 한 줄 이야기(2026-12-18 피드백 "초원 몽골 시나리오나 개연성이 부족함") — 시작 이야기(ui/Prologue)의 적장 카라부란을 쫓는 길 — 팩 이름으로 바뀐 지역 이름이 열쇠라 팩이 없으면 비운다 */
 const AREA_STORY: Record<string, string> = {
-  "푸른 초원": "카라부란의 기병이 오보(돌무지)를 짓밟아 수호령이 성났습니다. 부모님을 끌고 간 발자국을 찾습니다.",
-  "고비 사막": "발자국은 사막으로 이어집니다. 카라부란이 부른 눈보라에 서리 예티가 내려왔습니다.",
-  "알타이 설원": "늑대 왕이 카라부란 편에 섰습니다. 왕관을 꺾으면 부모님이 끌려간 길이 열립니다.",
+  "푸른 초원": "카라부란의 기병이 돌무지를 짓밟아 수호령이 성났습니다. 발자국을 쫓아 떠납니다.",
+  "고비 사막": "발자국은 사막으로 이어집니다. 카라부란의 눈보라에 서리 예티가 내려왔습니다.",
+  "알타이 설원": "늑대 왕이 카라부란 편에 섰습니다. 왕관을 꺾으면 길이 열립니다.",
   "카라코룸 성": "불꽃 와이번이 지키는 옛 도읍 카라코룸, 카라부란의 진영이 가까워졌습니다.",
-  "텡그리 하늘": "카라부란이 부른 먹구름 거인이 하늘을 가렸습니다. 거인을 넘어 부모님을 구합니다.",
+  "텡그리 하늘": "카라부란의 먹구름 거인이 하늘을 가렸습니다. 거인을 넘어 부모님을 구합니다.",
 };
 
 type Props = {
@@ -50,7 +50,7 @@ export function AreaUnlockBanner({ area, onDone }: Props) {
         <p className="brand">지역 개척</p>
         <h2 style={{ color: area.accent }}>{area.name}</h2>
         <p className="area-unlock-range">
-          STAGE {area.stageFrom} – {area.stageTo >= 9999 ? "∞" : area.stageTo}
+          STAGE {area.stageFrom} ~ {area.stageTo >= 9999 ? "∞" : area.stageTo}
         </p>
         {AREA_STORY[area.name] && <p className="area-unlock-story">{AREA_STORY[area.name]}</p>}
         <p className="area-unlock-mult">획득 배율 ×{area.rewardMultiplier}</p>

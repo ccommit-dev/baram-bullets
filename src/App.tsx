@@ -7,7 +7,7 @@ import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageB
 import { bestiaryThumb } from "./titans/bestiary";
 import { NAMES } from "./ui/names";
 import { ladderOpen, ladderStep } from "./progression/ladder";
-import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaUnlockAll } from "./progression/storage";
+import { QA_BUILD, QA_GEMS_KEY, QA_MODE_KEY, QA_MONEY_KEY, QA_PROFILE_KEY, freshProfileActive, profileHash, qaGemsEnabled, qaMoneyEnabled, qaToolsVisible, qaUnlockAll } from "./progression/storage";
 import { SwitchTag } from "./ui/SwitchTag";
 import { qaUnlockOpen, setQaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
@@ -55,6 +55,8 @@ import "./ui/huntRail.css";   // 2026-12-14 사냥터 오른쪽 아이콘 줄(�
 import "./ui/khanPixel.css";   // 2026-12-18 칸 성장 창 도트 판 · 특성 · 각성 아이콘 칸 · 닫기 단추 (맨 뒤)
 import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바나나 3 → nb-ui-icons.mjs) — 메뉴 · 아이콘 줄 · 알림 줄 · 강화 단추 (맨 뒤)
 import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/CloseX) — 맨 뒤
+import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
+import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -67,7 +69,7 @@ import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
 import { TitleScreen } from "./ui/TitleScreen";
 import { HomeCoach } from "./ui/HomeCoach";
-import { Prologue } from "./ui/Prologue";
+import { Prologue, prologueSeen } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
 import { CloseX } from "./ui/CloseX";
 import { BEAT_ON } from "./beat/beatOn";
@@ -77,6 +79,7 @@ const ForgeGame = lazy(() => withChunkReload(() => import("./ForgeGame")).then((
 import { TitansGame } from "./TitansGame";
 const CharacterStatus = lazy(() => withChunkReload(() => import("./CharacterStatus")).then((m) => ({ default: m.CharacterStatus })));
 import { AttendanceModal, readAttendanceClaimedToday, readAttendanceDone } from "./AttendanceModal";
+import { whenScreenFree } from "./titans/huntPause";
 import { TOWER_DAILY_TICKETS, TOWER_TICKET_SEALS, buyTowerTicketWithSeals, consumeTowerTicket, refillTowerTickets } from "./game/towerTickets";
 import { SWEEP_MULTIPLIERS, applySweep, canSweep, sweepBudget, sweepStageIndex, sweepsLeft, type SweepMultiplier, type SweepReward } from "./game/sweep";
 import { MERCHANT_SEALS, applyDayChoice, dayEventFor, type DayEvent, type DayEventChoice } from "./game/dayEvents";
@@ -252,15 +255,15 @@ const BUILD_LABEL = "2026.10";
 /** 사망 원인 → 다음 판을 위한 한 줄 (RETENTION G) */
 /** 패배 팁 — 방어막을 마지막으로 깎은 쪽 기준 (방어막이 유일한 생명, 2026-10-02) */
 const DEATH_TIPS: Record<string, string> = {
-  homing: "달빛 늑대왕은 단단하고 방어막을 세게 두드립니다 — 보이면 먼저 떨구세요",
-  explosive: "불씨 바위는 돔에 닿으면 터져 한 번에 크게 깎습니다 — 물살 작살(물화살)이 불을 끕니다",
-  ricochet: "큰 바위는 느리지만 단단합니다 — 바위 투석기·독침 단궁이 큰 바위에 강합니다",
-  fan: "자갈은 셋이 나란히 쏟아집니다 — 화염 석궁 폭발·그림자 표창으로 한꺼번에 부수세요",
-  aimed: "뾰족 바위는 곧장 내리꽂힙니다 — 돔에 박히기 전에 떨구세요, 번개 창이 먼저 끊습니다",
-  fragment: "대장을 깎으면 조각이 흩어져 돔을 두드립니다 — 화살비로 한 번에 지우세요",
-  boss: "대장의 마력탄이 돔을 깎습니다 — 대장을 빨리 쓰러뜨릴수록 덜 맞습니다. 대장간에서 활·지팡이를 강화하거나 운석 낙하포·바위 투석기를 장착해 보세요",
-  normal: "돌멩이가 돔에 쌓이면 조금씩 깎습니다 — 정비에서 스킬 무기를 올리고 4칸을 다 채워 보세요",
-  barrier: "방어막이 깨지면 집니다 — 붙은 몬스터부터 떨구고, 성장 카드의 방어막 수리를 챙기세요",
+  homing: "달빛 늑대왕은 방어막을 세게 두드립니다. 보이면 먼저 떨구세요",
+  explosive: "불씨 바위는 돔에 닿으면 터져 크게 깎습니다. 물살 작살로 불을 끄세요",
+  ricochet: "큰 바위는 느리지만 단단합니다. 바위 투석기나 독침 단궁이 잘 듣습니다",
+  fan: "자갈은 셋이 나란히 쏟아집니다. 화염 석궁이나 그림자 표창으로 한꺼번에 부수세요",
+  aimed: "뾰족 바위는 곧장 내리꽂힙니다. 번개 창으로 박히기 전에 떨구세요",
+  fragment: "대장을 깎으면 조각이 흩어져 돔을 두드립니다. 화살비로 한 번에 지우세요",
+  boss: "대장의 마력탄이 돔을 깎습니다. 운석 낙하포나 바위 투석기로 빨리 쓰러뜨리세요",
+  normal: "돌멩이가 쌓이면 돔이 조금씩 깎입니다. 정비에서 스킬 무기 4칸을 다 채우세요",
+  barrier: "방어막이 깨지면 집니다. 붙은 몬스터부터 떨구고 방어막 수리 카드를 챙기세요",
 };
 const EXPEDITION_SHOULDERS: ShoulderId[] = ["scout", "shadow", "ogre", "dragon"];
 /**
@@ -454,7 +457,7 @@ function App() {
     const next = order[(order.indexOf(orientationPref) + 1) % order.length];
     saveOrientationPref(next);
     setOrientationPref(next);
-    showToast(next === "auto" ? "화면 방향 자동 — 기기를 돌리면 따라갑니다" : next === "portrait" ? "세로 고정" : "가로 고정", 2000);
+    showToast(next === "auto" ? "화면 방향 자동" :next === "portrait" ? "세로 고정" : "가로 고정", 2000);
   };
   const [exitOpen, setExitOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -481,7 +484,7 @@ function App() {
     try { if (next) localStorage.setItem(QA_MODE_KEY, "1"); else { localStorage.setItem(QA_MODE_KEY, "0"); localStorage.removeItem(QA_GEMS_KEY); } } catch { /* 저장 불가 환경 */ }
     setTestMode(next);
     setQaUnlockOpen(next);
-    setSettingsToast(next ? "테스트 · 전부 해금 켬 — 콘텐츠 · 스킬 칸 전부 열림" : "테스트 · 전부 해금 끔 — 해금 규칙이 다시 걸립니다");   // 재화 무제한은 따로(설정 줄, 2026-12-18)
+    setSettingsToast(next ? "테스트 · 전부 해금 켬: 콘텐츠와 스킬 칸이 모두 열립니다" : "테스트 · 전부 해금 끔: 해금 규칙이 다시 걸립니다");   // 재화 무제한은 따로(설정 줄, 2026-12-18)
     window.setTimeout(() => setSettingsToast(""), 2200);
   };
   const [insets, setInsets] = useState<SafeInsets>(() => normalizeInsets(null));
@@ -673,6 +676,8 @@ function App() {
       else markGuideSeen();
     }
     setTitleOpen(next);
+    // 시작 이야기는 맨 처음 접속한 새 저장에만 저절로 뜬다(2026-12-18 사용자: "게임 시나리오는 맨처음 로그인시에만 나오게").
+    //   이미 하던 저장에 한 번 띄우던 길은 뺐다. 다시 보기는 설정 → 게임 가이드
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootReady]);
 
@@ -793,7 +798,8 @@ function App() {
       void Promise.all([readAttendanceDone(hash), readAttendanceClaimedToday(hash)]).then(([done, claimedToday]) => {
         setAttendanceDone(done);
         // 자동으로 띄우는 건 부팅 때 이미 이벤트 칸(사다리)이 열린 저장만 — 첫 세션 6층에서 싸우는 도중 튀어나오지 않게. 테스트 모드도 실제 층으로 판단
-        if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) setAttendanceOpen(true);
+        // 들어오자마자 띄우지 않고 전투 화면을 먼저 — 귀환 정산과 겹치면 그 창이 닫힌 뒤에 연다(titans/huntPause, 2026-12-18 리뷰)
+        if (!done && !claimedToday && character.titanBestStage >= ladderStep("events").stage) whenScreenFree(() => { if (!cancelled) setAttendanceOpen(true); }, 2500);
       });
 
       // 결제 환경은 부팅 때 한 번 정하고(토스 · 안드로이드 · 웹), 뒤에서 스토어 정산 — 가격 · 지급 전에 죽은 구매 복구 ·
@@ -995,7 +1001,7 @@ function App() {
             focusHintRef.current = true;
             let seen = 3;
             try { seen = Number(localStorage.getItem("dodgebullets:focus-hint") ?? "0") || 0; localStorage.setItem("dodgebullets:focus-hint", String(seen + 1)); } catch { /* 저장 못 하면 안내 없이 */ }
-            if (seen < 3) showBanner("손을 떼면 느려져요", "다시 끌면 원래 속도 — 피할 틈을 보세요", false);
+            if (seen < 3) showBanner("손을 떼면 느려져요", "다시 끌면 원래 속도로 돌아와요", false);
           }
         }
         if (world.barrierBreaks !== breachSeenRef.current) { breachSeenRef.current = world.barrierBreaks; if (world.barrierBreaks > 0) haptic("heavy"); }
@@ -1221,7 +1227,7 @@ function App() {
             // 끝없는 성벽 — 1장 대장(10 스테이지)을 깨면 열린다
             if (towerFloorOf(world.stageIndex) === 0 && !branch && world.stageIndex + 1 >= TOWER_UNLOCK_STAGE && !nextProgress.towerOpen) {
               nextProgress = await updateCharacterProgress(userHashRef.current, (current) => ({ ...current, towerOpen: true }));
-              setShoulderDrop("끝없는 성벽이 열렸다 · 매일 등반권 3장");
+              setShoulderDrop("끝없는 천탑이 열렸습니다. 등반권은 매일 3장입니다");
             }
             // 장 대장 격파 — 「대장의 활시위」: 대장간 방지권 + 강화석 (예전 4스테이지 추격대장 특수 드랍을 장 대장마다)
             if (towerFloorOf(world.stageIndex) === 0 && !branch && getStage(world.stageIndex).slotKind === "boss") {
@@ -1328,7 +1334,7 @@ function App() {
                 nextProgress = await updateCharacterProgress(userHashRef.current, (current) => (current.claimedRewards.includes(id) ? current : {
                   ...current, redGems: current.redGems + gems, claimedRewards: [...current.claimedRewards, id],
                 }));
-                setShoulderDrop(`성문 별 ${need}개 달성 · 보석 +${gems}`);
+                setShoulderDrop(`수비전 별 ${need}개 달성 · 보석 +${gems}`);
               }
               if (totalStars >= 12 && !nextProgress.claimedRewards.includes("dodge-stars-12")) {
                 const titansForStars = await loadTitansSave(userHashRef.current);
@@ -1346,7 +1352,7 @@ function App() {
                     claimedRewards: [...current.claimedRewards, "dodge-stars-12"],
                   };
                 });
-                setShoulderDrop(`성문 전 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
+                setShoulderDrop(`수비전 전체 별 12개 달성 · 보석 +6${ALLIES_ON ? " · 동료 조각 +10" : ""}`);   // 동료 콘텐츠 제외(progression/contentCut) 동안 조각은 보이지 않게 쌓인다
               }
             }
 
@@ -1358,7 +1364,7 @@ function App() {
                 sharedCoins: current.sharedCoins + reward, // 기본 보상만큼 추가 = 2배
                 firstClearDates: { ...current.firstClearDates, dodge: dodgeToday },
               }));
-              setShoulderDrop("오늘의 첫 성문 방어 클리어 · 은화 2배!");
+              setShoulderDrop("오늘의 첫 초원 수비전 클리어 · 은화 2배!");
             }
 
             const chapterIndex = towerFloorOf(world.stageIndex) > 0 ? 3 : getStage(world.stageIndex).chapter;
@@ -1451,7 +1457,7 @@ function App() {
     if (!bootReady) return;
     setBranchNote("");
     setSecretMerchant(null);
-    await unlockAudio();
+    void unlockAudio();   // 소리 준비를 기다리지 않는다 — 소리가 막힌 환경에서 출전이 멈췄다(2026-12-18 QA 평가, game/sound ensureContext)
     dodgeRunIdRef.current = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     trackEvent("arrow_expedition_start", { stage: fromStage + 1, player_power: progress.equippedWeaponLevel });
     perkStageRef.current = -1;
@@ -1534,7 +1540,7 @@ function App() {
     const blob = await renderShareCard({
       headline: extracted ? "보급품 확보" : allClear ? "전 스테이지 클리어" : `${stageLabel} 클리어`,
       // 예전 "원정 별 n/12" 는 4 스테이지 시절 숫자였다 — 50 스테이지 × 3 (2026-10-06)
-      subline: `${CHAPTERS[st.chapter]?.name ?? ""} · 점수 ${lastScore.toLocaleString()} · 성문 별 ${stars}/${STAGES.length * 3}`,
+      subline: `${CHAPTERS[st.chapter]?.name ?? ""} · 점수 ${lastScore.toLocaleString()} · 수비전 별 ${stars}/${STAGES.length * 3}`,
       backdrop: STAGE_BACKGROUNDS[Math.max(0, Math.min(STAGE_BACKGROUNDS.length - 1, st.chapter))],
       ...(await shareCardExtras(userHashRef.current, progress)),
       stars: (branchOf(stageIndex) ? progress.dodgeBranches[branchOf(stageIndex)!.id] : progress.dodgeStars[String(stageIndex)]) ?? 0,
@@ -1546,7 +1552,7 @@ function App() {
     });
     if (!blob) return;
     const result = await shareCard(blob);
-    setShoulderDrop(result === "shared" ? "기록 카드를 공유했습니다" : result === "opened" ? "기록 카드를 새 탭에 열었습니다 — 길게 눌러 저장" : result === "shown" ? "기록 카드를 띄웠습니다 — 스크린샷으로 저장하세요" : "공유를 지원하지 않는 환경입니다");
+    setShoulderDrop(result === "shared" ? "기록 카드를 공유했습니다" : result === "opened" ? "기록 카드를 새 탭에 열었습니다. 길게 눌러 저장하세요" : result === "shown" ? "기록 카드를 띄웠습니다. 스크린샷으로 저장하세요" : "공유를 지원하지 않는 환경입니다");
   };
 
   /** 성문 보급소 결제 — QA 빌드 테스트 모드면 무료 테스트 지급, 아니면 스토어 (payments/store.purchaseProduct) */
@@ -1558,7 +1564,7 @@ function App() {
       const name = STORE_PRODUCTS.find((p) => p.id === productId)?.name ?? productId;
       if (r.status === "granted" && r.progress) { setProgress(r.progress); showToast(`${name} 구매 완료${r.bonus ? ` · 보너스 보석 +${r.bonus}` : ""}`); }
       else if (r.status === "duplicate") showToast("이미 지급된 구매입니다");
-      else if (r.status === "pending") showToast("결제 확인 중입니다 — 확인되면 자동으로 지급됩니다", 3200);
+      else if (r.status === "pending") showToast("결제 확인 중입니다. 확인되면 자동으로 지급됩니다", 3200);
       else if (r.status === "unavailable") showToast(paidStoreNote(), 3200);
     } finally {
       setBuyingProduct(null);
@@ -1568,7 +1574,7 @@ function App() {
   const handleClaimFund = (tierId: string) => {
     let gems = 0;
     void updateCharacterProgress(userHashRef.current, (current) => { const r = claimGateFundTier(current, tierId); gems = r.gems; return r.progress; })
-      .then((next) => { setProgress(next); if (gems > 0) showToast(`성문 기금 보석 +${gems}`); });
+      .then((next) => { setProgress(next); if (gems > 0) showToast(`수비전 기금 보석 +${gems}`); });
   };
   /** 구매 복원 — 스토어 내역으로 지급 전에 죽은 구매·재설치 영구 상품을 되살리고 환불을 거둔다 */
   const handleRestorePurchases = async () => {
@@ -1694,7 +1700,7 @@ function App() {
   /** 끝없는 성벽 — 등반권 1장을 쓰고 오른다. 없으면 어디서 사는지 알려 준다 (2026-10-02) */
   const startTowerClimb = async () => {
     if (progress.towerTickets <= 0) {
-      setSettingsToast(`등반권이 없습니다 · 매일 3장 무료 · 정비 > 보급(인장 ${TOWER_TICKET_SEALS}) · 사냥터 상점 '특별'(보석)`);
+      setSettingsToast(`등반권이 없습니다. 매일 3장 무료 / 정비 › 보급(인장 ${TOWER_TICKET_SEALS}) / 상점 '특별'(보석)`);
       window.setTimeout(() => setSettingsToast(""), 3200);
       return;
     }
@@ -1946,7 +1952,7 @@ function App() {
                     setMode("profile");
                   }}
                 >
-                  <span><ContentIcon name="profile" /> 마이페이지</span><b>›</b><small>내 정보 · 외형 · 환생</small>
+                  <span><ContentIcon name="profile" /> 마이페이지</span><b>›</b><small>내 정보 / 외형 / 환생</small>
                 </button>
                 <button
                   type="button"
@@ -1960,16 +1966,16 @@ function App() {
                 {soundOn && <VolumeSliders />}
                 {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
                     QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 공개 사이트 · APK 는 둘 다 켜진 채 시작하고(progression/storage), 줄마다 따로 끈다. 바꾸면 다시 불러온다 */}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-test" disabled={freshProfileActive()} aria-pressed={testMode}
                     onClick={() => { try { localStorage.setItem(QA_MODE_KEY, testMode ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 · 전부 해금</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>콘텐츠 · 스킬 칸 · 지역 문을 모두 연다</small>
+                    <span>테스트 · 전부 해금</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={testMode} />}<small>콘텐츠, 스킬 칸, 지역 문을 모두 엽니다</small>
                   </button>
                 )}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-money" disabled={freshProfileActive()} aria-pressed={qaMoneyEnabled()}
                     onClick={() => { try { localStorage.setItem(QA_MONEY_KEY, qaMoneyEnabled() ? "0" : "1"); } catch { /* 저장 불가 */ } location.reload(); }}>
-                    <span>테스트 · 재화 무제한</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={qaMoneyEnabled()} />}<small>골드 · 보석 · 은화 · 강화석을 늘 가득 · 유료 상품은 결제 없이</small>
+                    <span>테스트 · 재화 무제한</span>{freshProfileActive() ? <b className="set-value">신규 보기 중</b> : <SwitchTag on={qaMoneyEnabled()} />}<small>모든 재화가 늘 가득 차고 유료 상품은 결제 없이 받습니다</small>
                   </button>
                 )}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
@@ -1994,7 +2000,7 @@ function App() {
                   className="settings-art-style"
                   aria-pressed={getArtStyle() === "pixel"}
                   onClick={() => { setSettingsOpen(false); showToast(getArtStyle() === "pixel" ? "셀 그림체로 바꿔요" : "도트 그림체로 바꿔요", 1200); window.setTimeout(() => setArtStyle(getArtStyle() === "pixel" ? "cel" : "pixel"), 250); }}
-                  title="셀: 평면 색 · 굵은 외곽선(기본) / 도트: 같은 캐릭터를 낮은 해상도 도트로"
+                  title="셀: 굵은 외곽선 그림(기본) / 도트: 같은 캐릭터를 도트로"
                 >
                   <span>그림체</span>
                   <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
@@ -2007,7 +2013,7 @@ function App() {
                     className="settings-hunt-view"
                     aria-pressed={huntView() === "top"}
                     onClick={() => { const next = huntView() === "top" ? "side" : "top"; setHuntView(next); showToast(next === "top" ? "사냥터를 위에서 봐요" : "사냥터를 옆에서 봐요", 1200); }}
-                    title="위에서: 닿은 자리에 생기는 스틱으로 움직이며 싸운다 / 옆에서: 예전 대열 그대로"
+                    title="위에서: 누른 자리에 생기는 스틱으로 움직입니다 / 옆에서: 예전 대열 그대로"
                   >
                     <span>사냥터 보기</span>
                     <b className="set-value">{huntView() === "top" ? "위에서" : "옆에서"}</b><small>위에서 보면 스틱으로 직접 움직여요</small>
@@ -2020,7 +2026,7 @@ function App() {
                   className="settings-skin-pack"
                   aria-pressed={!!activeSkinPack()}
                   onClick={() => { setSettingsOpen(false); void cycleSkinPack().then((r) => showToast(r.message, 1600)); }}
-                  title="스킨 팩: 켜면 팩이 대주는 그림(주인공 · 동료 · 몬스터 · 대장 · 이펙트 · 바닥)만 바꾸고 나머지는 기본 그림"
+                  title="스킨 팩: 팩에 있는 그림만 바꾸고 나머지는 기본 그림을 씁니다"
                 >
                   <span>스킨 팩</span>
                   <b className={`set-value ${activeSkinPack() ? "" : "is-off"}`}>{activeSkinPack()?.name ?? "끔"}</b><small>누를 때마다 다음 그림 묶음</small>
@@ -2031,7 +2037,7 @@ function App() {
                   className="settings-fx"
                   onClick={() => { const next = !fxLow; setLowFx(next); setFxLow(next); }}
                   aria-pressed={!fxLow}
-                  title="저사양: 반짝이·광선·흐림 그림자 같은 이펙트를 줄인다 (느린 기기에서 자동으로 켜지기도 한다)"
+                  title="저사양: 반짝이, 광선 같은 이펙트를 줄입니다. 느린 기기에서는 저절로 켜지기도 합니다"
                 >
                   <span>화려한 이펙트</span>
                   <SwitchTag on={!fxLow} /><small>끄면 느린 기기에서 부드러워요</small>
@@ -2059,8 +2065,8 @@ function App() {
                       onClick={() => {
                         setSettingsOpen(false);
                         if (fm.kind === "toggle") void toggleFullscreen();
-                        else if (fm.kind === "external") { showToast(`${fm.app} 밖 브라우저로 엽니다 — 거기서 전체 화면이 됩니다`, 2600); window.location.href = fm.url; }
-                        else showToast(`${fm.app} 안에서는 전체 화면이 안 됩니다 — 오른쪽 위 메뉴 → '다른 브라우저로 열기'`, 3600);
+                        else if (fm.kind === "external") { showToast(`${fm.app} 밖 브라우저로 엽니다. 거기서 전체 화면이 됩니다`, 2600); window.location.href = fm.url; }
+                        else showToast(`${fm.app} 안에서는 전체 화면이 안 됩니다. 오른쪽 위 메뉴 › '다른 브라우저로 열기'를 누르세요`, 3600);
                       }}
                     >
                       <span>전체 화면</span>
@@ -2082,7 +2088,7 @@ function App() {
                     disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                     onClick={() => { setSettingsOpen(false); setAttendanceByMenu(true); setAttendanceOpen(true); }}
                   >
-                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "30일"}</b>
+                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "30일"}</b>
                   </button>
                 )}
                 <button
@@ -2091,7 +2097,7 @@ function App() {
                   disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                   onClick={() => { setSettingsOpen(false); setEventOpen(true); }}
                 >
-                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? "잠김" : "NEW"}</b>
+                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
                   <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
@@ -2102,7 +2108,7 @@ function App() {
                   </button>
                 )}
                 {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 줄. 바꾸면 다시 불러온다. 짝인 테스트 모드 줄은 2026-12-18 더 보기 밖(위)으로 */}
-                {QA_BUILD && (
+                {QA_BUILD && qaToolsVisible() && (
                   <button type="button" role="menuitem" className="settings-qa-fresh" aria-pressed={freshProfileActive()}
                     onClick={() => { try { if (freshProfileActive()) localStorage.removeItem(QA_PROFILE_KEY); else localStorage.setItem(QA_PROFILE_KEY, "fresh"); } catch { /* 저장 불가 */ } location.reload(); }}>
                     <span>신규 유저로 보기</span><SwitchTag on={freshProfileActive()} /><small>빈 저장으로 시작 · 끄면 복귀</small>
@@ -2163,7 +2169,7 @@ function App() {
       <canvas
         ref={canvasRef}
         className={`game-canvas ${appMode === "dodge" ? "is-active" : "is-inactive"}`}
-        aria-label="성문 방어 게임 화면"
+        aria-label="초원 수비전 게임 화면"
         aria-hidden={appMode !== "dodge"}
       />
 
@@ -2177,7 +2183,7 @@ function App() {
               className="sound-toggle"
               onClick={() => void toggleSound()}
               aria-pressed={soundOn}
-              aria-label={soundOn ? "사운드 끄기" : "사운드 켜기"}
+              aria-label="사운드"
             >
               사운드 <SwitchTag on={soundOn} />
             </button>}
@@ -2206,7 +2212,7 @@ function App() {
                     // ×3 는 유료(dodge-x3). 미보유면 ×2 에서 안내만 하고 ×1 로 돌아간다 (2026-10-12)
                     const cur = speedRef.current;
                     const next = cur === 1 ? 2 : cur === 2 ? (progress.dodgeSpeed3 ? 3 : 1) : 1;
-                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 · 패키지의 '초원 수비전 ×3 배속'", "영구 ₩2,900", false);
+                    if (cur === 2 && !progress.dodgeSpeed3) showBanner("×3 배속은 상점 › 패키지의 '초원 수비전 ×3 배속'", "영구 ₩2,900", false);
                     speedRef.current = next;
                     setSpeedMul(next);
                   }}
@@ -2309,9 +2315,9 @@ function App() {
       {bootReady && appMode === "dodge" && gameState === "ready" && preloadStageBackgrounds() && (
         <div className="game-overlay">
           <div className="overlay-content overlay-wide exp-menu-content">
-            <p className="brand">성문 방어</p>
+            <p className="brand">수비 모드</p>
             <h1 className="title">{NAMES.dodge}</h1>
-            <p className="subtitle">몬스터가 성문 <b>방어막</b>으로 걸어 내려온다 — <b>활</b>이 알아서 쏘고, 방어막이 깨지면 진다. 곁의 <b>무기 정령</b>이 속성 화살을 보태고, 게이지가 차면 <b>화살비</b>가 하늘을 덮는다</p>
+            <p className="subtitle">몬스터가 성문 <b>방어막</b>을 깨면 집니다. <b>활</b>이 알아서 쏘고, 게이지가 차면 <b>화살비</b>가 쏟아집니다.</p>
             {/* 정비 화면의 칩·보급은 인장으로 산다 — 잔액이 안 보이면 살 수 있는지 알 수 없다 (2026-09-29) */}
             {/* 지갑 줄 — 골드·보석·강화석·인장 (2026-10-06, 예전 한 줄 글자 "코인 · 인장 · 최고") */}
             <WalletBar testGems={qaGemsEnabled()} items={[
@@ -2338,7 +2344,7 @@ function App() {
                 {/* 키 안내는 마우스·키보드 기기에서만 — 미니앱은 터치라 Space/Shift 가 없다.
                     '식별키 … 로컬 mock' 줄은 개발용 배선 상태였다 — 플레이어에게는 뜻이 없어 뺐다 (2026-09-21) */}
                 <p className="controls-hint desktop-keys">
-                  ← → 또는 A/D 로 이동 · 활은 자동으로 당긴다 · 게이지가 차면 화살비
+                  ← → 또는 A/D 로 이동합니다. 활은 자동으로 쏩니다.
                 </p>
 
                 {/* 50 스테이지 — 장(10칸) 탭 + 그 장의 칸 목록 (2026-10-02). 한 판 = 한 스테이지, 순서대로 열린다 */}
@@ -2352,7 +2358,7 @@ function App() {
                     <>
                       <div className="pioneer-board">
                         <p className="pioneer-heading">
-                          <b>성문 진척</b>
+                          <b>수비전 진척</b>
                           <span>{clearedCount} / {STAGES.length} 스테이지 · ★{totalStars}/{STAGES.length * 3} · 갈림길 {BRANCHES.filter((x) => (progress.dodgeBranches[x.id] ?? 0) >= 1).length}/{BRANCHES.length} · 지역 {progress.pioneeredArea}/{HUNTING_AREAS.length}</span>
                         </p>
                         <div className="chapter-tabs" role="tablist">
@@ -2363,7 +2369,7 @@ function App() {
                               <button key={ch.name} type="button" role="tab" aria-selected={c === shownChapter}
                                 className={`chapter-tab ${c === shownChapter ? "on" : ""} ${open ? "" : "locked"}`}
                                 onClick={() => setExpChapter(c)}>
-                                <b>{c + 1}장</b><small>{open ? `★${chStars}` : "잠김"}</small>
+                                <b>{c + 1}장</b><small>{open ? `★${chStars}` : `${c}장 대장 클리어`}</small>
                               </button>
                             );
                           })}
@@ -2381,7 +2387,7 @@ function App() {
                           onStart={(index) => void handleStart(index)}
                         />
                         <p className="pioneer-star-hint">
-                          ★★ 방어막 50% 이상 지킴 · ★★★ 방어막 90% 이상 + 콤보 10 — 별 12·30·60·100·150개마다 보석 · 장 대장을 깨면 사냥터 지역이 열린다
+                          ★★ 방어막 50% 이상, ★★★ 90% 이상 + 콤보 10 / 별 12, 30, 60, 100, 150개마다 보석 / 장 대장을 깨면 사냥터 지역이 열립니다
                         </p>
                       </div>
 
@@ -2413,7 +2419,7 @@ function App() {
                         const left = sweepsLeft(progress);
                         return (
                           <div className="sweep-row" data-sweep-stage={top}>
-                            <b>소탕 · S{top + 1} 보상을 전투 없이 · 오늘 {left}/{sweepBudget(progress)}</b>
+                            <b>소탕: S{top + 1} 보상을 전투 없이 받기 / 오늘 {left}/{sweepBudget(progress)}</b>
                             <div className="sweep-buttons">
                               {SWEEP_MULTIPLIERS.map((m) => {
                                 const c = canSweep(progress, top, m);
@@ -2443,7 +2449,7 @@ function App() {
                     onClick={() => void startTowerClimb()}
                   >
                     <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
-                    <b>끝없는 성벽 등반 <i className="tower-ticket-count">등반권 {progress.towerTickets}</i></b>
+                    <b>끝없는 천탑 등반 <i className="tower-ticket-count">등반권 {progress.towerTickets}</i></b>
                     <small>
                       최고 {progress.towerBestFloor}층 · 방치 배율 +
                       {(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}
@@ -2455,12 +2461,12 @@ function App() {
                   사냥터로 돌아가기
                 </button>
                 {towerIntent && gameState === "ready" && (
-                  <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 성벽">
+                  <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 천탑">
                     <div className="tower-brief-card">
                       <CloseX onClose={() => { setTowerIntent(false); handleBackToHub(); }} />
                       <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
-                      <b className="tower-brief-title">끝없는 성벽</b>
-                      <p className="tower-brief-rule">쓰러질 때까지 1층부터 층을 잇는 한 판 · 1층을 깨야 등반권 1장을 써요</p>
+                      <b className="tower-brief-title">끝없는 천탑</b>
+                      <p className="tower-brief-rule">1층부터 쓰러질 때까지 오릅니다. 등반권은 1층을 깨야 1장 씁니다.</p>
                       <div className="tower-brief-stats">
                         <span><small>최고 기록</small><b>{progress.towerBestFloor}층</b></span>
                         <span className={progress.towerTickets <= 0 ? "empty" : ""}><small>등반권</small><b>{progress.towerTickets}장</b></span>
@@ -2471,9 +2477,9 @@ function App() {
                         <li>최고 기록 100층마다 방치 배율 +0.05</li>
                         {progress.towerBestFloor < 100 && <li>최고 {progress.towerBestFloor < 50 ? 50 : 100}층 첫 도달 · 동료 출전 자리 +1</li>}
                       </ul>
-                      {progress.towerTickets <= 0 && <p className="tower-brief-empty">등반권이 없어요 · 매일 {TOWER_DAILY_TICKETS}장 무료 · 정비 › 보급(인장 {TOWER_TICKET_SEALS})</p>}
+                      {progress.towerTickets <= 0 && <p className="tower-brief-empty">등반권이 없습니다. 매일 {TOWER_DAILY_TICKETS}장 무료 / 정비 › 보급(인장 {TOWER_TICKET_SEALS})</p>}
                       <button type="button" className="cta" disabled={progress.towerTickets <= 0} onClick={() => { setTowerIntent(false); void startTowerClimb(); }}>등반 시작</button>
-                      <button type="button" className="cta cta-ghost" onClick={() => setTowerIntent(false)}>성문 메뉴 보기</button>
+                      <button type="button" className="cta cta-ghost" onClick={() => setTowerIntent(false)}>수비전 메뉴 보기</button>
                       <button type="button" className="cta cta-ghost" onClick={() => { setTowerIntent(false); handleBackToHub(); }}>사냥터로 돌아가기</button>
                     </div>
                   </div>
@@ -2537,7 +2543,7 @@ function App() {
             <p className="brand">{stageTag(stageIndex).toUpperCase()}</p>
             <h1 className="title">{stageLabel}</h1>
             <p className="subtitle">{stageIntro}</p>
-            <p className="score-line">몰려오는 몬스터를 넘기고 대장 몬스터를 끝까지 쓰러뜨리면 스테이지 클리어</p>
+            <p className="score-line">대장 몬스터를 쓰러뜨리면 스테이지 클리어</p>
             <button type="button" className="cta" onClick={handleBeginPlay}>
               바로 시작
             </button>
@@ -2578,7 +2584,7 @@ function App() {
               <span className="hud-hint" title="처치" aria-label={`처치 ${runTally.kills}`}><i className="kill-glyph" aria-hidden="true" /><b>{runTally.kills}</b></span>
               {towerFloor > 0 && (
                 <span className="hud-tower">
-                  성벽 {towerFloor}층
+                  천탑 {towerFloor}층
                   {towerFloor > progress.towerBestFloor && <em> NEW</em>}
                 </span>
               )}
@@ -2606,7 +2612,7 @@ function App() {
             {tutorialActive && (
               <div className="dodge-tutorial" role="status">
                 <b>슬로모션 튜토리얼</b>
-                <span>몬스터는 <em>위에서</em> 성문 <em>방어막</em>으로 내려옵니다 — 방어막이 깨지면 집니다. 활은 <em>알아서</em> 가장 가까운 몬스터를 쏘고, 곁의 <em>무기 정령</em>이 속성 화살을 쏩니다. 게이지가 차면 <em>화살비</em>가 화면을 비웁니다.</span>
+                <span>몬스터가 <em>위에서</em> 내려와 성문 <em>방어막</em>을 깨면 집니다. 활은 <em>알아서</em> 쏘고, 게이지가 차면 <em>화살비</em>가 화면을 비웁니다.</span>
               </div>
             )}
           </div>
@@ -2634,7 +2640,7 @@ function App() {
             }}
           >
             {/* 점프·대시·일제 사격은 없다 (2026-10-01, 아웃로 디펜스) — 이동은 화면을 누르거나 ←→, 활은 자동 */}
-            <span className="action-note">끌어서 이동 · 손을 떼면 느려짐 · 방어막을 지키세요</span>
+            <span className="action-note">끌어서 이동 / 손을 떼면 느려짐</span>
             <button
               type="button"
               className="action-btn extract-btn"
@@ -2661,7 +2667,7 @@ function App() {
             ))}
           </div>
           <p>
-            {starResult.improved && <b>신기록! </b>}성문 별 {starResult.total}/{STAGES.length * 3}
+            {starResult.improved && <b>신기록! </b>}수비전 별 {starResult.total}/{STAGES.length * 3}
           </p>
         </div>
       )}
@@ -2671,7 +2677,7 @@ function App() {
           <div className="overlay-content">
             <p className="brand">일시 정지</p>
             <h1 className="title">일시정지</h1>
-            <p className="subtitle">몬스터는 멈춰 있습니다. 장착 스킬은 계속 자동으로 나갑니다 — 재개하면 쿨타임이 이어집니다.</p>
+            <p className="subtitle">몬스터는 멈춰 있습니다. 재개하면 스킬 쿨타임이 이어집니다.</p>
             <div className="pause-actions">
               <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>사운드 <SwitchTag on={soundOn} /></button>
               <button type="button" className="cta cta-ghost exit-toggle" onClick={handleBackToHub} aria-label="사냥터로 돌아가기">사냥터로</button>
@@ -2793,7 +2799,7 @@ function App() {
             })()}
             {!extracted && worldRef.current && (
               <p className="controls-hint">
-                철광석 ×{worldRef.current.enemyKills} · 속성 결정 ×{worldRef.current.perfectDodges} · 정제 강철 ×{worldRef.current.chests * 4} · 성문 인장 ×{worldRef.current.expeditionSeals} · 보급 ×{worldRef.current.supplies}
+                철광석 ×{worldRef.current.enemyKills} · 속성 결정 ×{worldRef.current.perfectDodges} · 정제 강철 ×{worldRef.current.chests * 4} · 수비전 인장 ×{worldRef.current.expeditionSeals} · 보급 ×{worldRef.current.supplies}
                 {worldRef.current.player.hp === worldRef.current.player.maxHp ? " · 노히트 설계도 판정" : ""}
               </p>
             )}
@@ -2807,9 +2813,9 @@ function App() {
             {shoulderDrop && <p className="shop-toast">{shoulderDrop}</p>}
             {branchNote && <p className="shop-toast branch-note">{branchNote}</p>}
             {secretMerchant && <SecretMerchantCard progress={progress} bought={secretMerchant.bought} note={secretMerchant.note} busy={secretMerchant.busy} onBuy={(id) => void buySecret(id)} />}
-            {allClear && !extracted && <p className="shop-toast tower-next-note">본선 {STAGES.length}스테이지 완료 · 이제 끝없는 성벽이 이어져요 (최고 {progress.towerBestFloor}층)</p>}
+            {allClear && !extracted && <p className="shop-toast tower-next-note">본선 {STAGES.length}스테이지 완료 · 이제 끝없는 천탑이 이어져요 (최고 {progress.towerBestFloor}층)</p>}
             <button type="button" className="cta" onClick={handleNextStage}>
-              {isBranchIndex(stageIndex) ? (nextBranchIndex !== null ? `갈림길 계속 · ${getStage(nextBranchIndex).name}` : "성문 지도로") : allClear && !extracted ? "끝없는 성벽 오르기" : extracted ? "출전 준비" : "다음 스테이지"}
+              {isBranchIndex(stageIndex) ? (nextBranchIndex !== null ? `갈림길 계속 · ${getStage(nextBranchIndex).name}` : "수비전 지도로") : allClear && !extracted ? "끝없는 천탑 오르기" : extracted ? "출전 준비" : "다음 스테이지"}
             </button>
             <button type="button" className="cta cta-ghost" onClick={handleBackToReady}>
               상점 / 메뉴
@@ -2871,7 +2877,7 @@ function App() {
             <h2 id="exit-title" className="exit-title">
               게임을 종료할까요?
             </h2>
-            <p className="exit-desc">진행 중인 판은 저장되지 않아요. 은화·강화는 유지됩니다.</p>
+            <p className="exit-desc">진행 중인 판은 저장되지 않습니다. 은화와 강화는 유지됩니다.</p>
             <button type="button" className="cta" onClick={() => void confirmExit()}>
               종료하기
             </button>
@@ -2884,7 +2890,7 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) setPrologueOpen(true); }} />}
+      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) setGuideOpen(true); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={() => { setPrologueOpen(false); setGuideOpen(true); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
@@ -2918,7 +2924,7 @@ function App() {
             <span>{fm.app} 안에서는 위아래 도구줄이 화면을 가립니다</span>
             {fm.kind === "external"
               ? <button type="button" onClick={() => { close(); window.location.href = fm.url; }}>브라우저로 열어 전체 화면</button>
-              : <small>오른쪽 위 메뉴 → 다른 브라우저로 열기</small>}
+              : <small>오른쪽 위 메뉴 › 다른 브라우저로 열기</small>}
             <button type="button" className="inapp-fs-close" aria-label="닫기" onClick={close}>×</button>
           </div>
         );
@@ -2928,7 +2934,7 @@ function App() {
           <div className="exit-card">
             <CloseX onClose={() => setErrorLogText("")} />
             <h2 className="exit-title">오류 로그</h2>
-            <p className="exit-desc">이 브라우저는 자동 복사를 막았어요 · 아래 글을 길게 눌러 전체 선택 후 복사하세요</p>
+            <p className="exit-desc">이 브라우저는 자동 복사를 막았습니다. 아래 글을 길게 눌러 복사하세요.</p>
             <textarea className="error-log-text" readOnly value={errorLogText} onFocus={(e) => e.currentTarget.select()} rows={8} />
             <button type="button" className="cta cta-ghost" onClick={() => setErrorLogText("")}>닫기</button>
           </div>
