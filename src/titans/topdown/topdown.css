@@ -319,11 +319,11 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   .titans-field.view-top .hud-best-upgrade small { font-size: 10.5px; line-height: 1.2; }
   .titans-field.view-top .tech-gauge {
     left: 8px !important;
-    bottom: 134px !important;   /* 2026-12-22 라이브 점검: 62px 이면 평타 AUTO 단추 · 고유 스킬 원(12-21 auto-skill-row)과 겹쳐 "다음 공격 연사" 가 잘렸다 — 둘 위로 */
+    bottom: 88px !important;   /* 평타 AUTO 단추(왼쪽 아래 묶음, 높이 70px) 바로 위 — 고유 스킬 원은 오른쪽 아래 묶음으로 갔다(ui/actionCluster.css, 2026-12-22) */
   }
   .titans-field.view-top .power-delta {
     right: 8px !important;
-    bottom: 62px !important;
+    bottom: 252px !important;   /* 오른쪽 아래 묶음(ui/actionCluster.css) 위 */
   }
 
   /* ── 토스트가 하단 메뉴 · 전투력 상승 칩과 겹치지 않도록 안전 위치로 이동 ── */
@@ -441,8 +441,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
 .td-attack img { width: 36px; height: 36px; image-rendering: pixelated; pointer-events: none; -webkit-user-drag: none; }
 .td-attack small { font-size: 11px; line-height: 1.1; }
 .td-attack:active { transform: scale(.94); filter: brightness(1.15); }
-/* 스킬이 셋 이상이면 구르기도 강화 카드 위(ui/focusPass.css 5-2, 2026-12-21 플레이 점검부터 셋도)라 공격 단추 왼쪽으로 비킨다 */
-html body #root .titans-field.view-top:has(.td-attack):has(.titans-skill:nth-of-type(3)) .td-roll.td-roll { right: 74px; }
+/* 공격 단추가 있을 때 구르기 자리는 ui/actionCluster.css 가 정한다 */
 /* 전투력 칩 앞에 캐릭터 Lv 가 붙어(2026-12-21) 칩이 70 → 100px 남짓 — 다음 목표 배너(ui/focusPass 5-2, right 69px)가 Lv 를 덮었다. 배너를 칩 왼쪽으로 민다 */
 @media (orientation: portrait) {
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.boss):has(> .hud-power) > .battle-alert-stack { right: 114px !important; width: min(210px, calc(100% - 206px)) !important; }

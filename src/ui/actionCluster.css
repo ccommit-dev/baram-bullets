@@ -1,0 +1,35 @@
+/*
+ * 오른쪽 아래 행동 묶음 (2026-12-22, 사용자: "각성 · 구르기 · 고유 · skill · 필살기를 우측 하단으로 이쁘게 몰아주게") — 위에서 보기 세로 화면
+ * 오른쪽 가장자리를 따라 아래부터: 강화 카드(8px) · 스킬 줄(박자 · 막기 · 끌기 등 장착 스킬) · 구르기 줄(구르기 + 왼쪽에 저절로 나가는 고유 · 탈것 칸) · 각성.
+ * 공격 단추(평타 수동)가 있으면 구르기 줄의 맨 오른쪽을 공격 단추가 차지하고 구르기 · 고유 칸이 한 칸씩 왼쪽으로 밀린다.
+ * 왼쪽 아래에는 AUTO · ×2 와 안내(연사 게이지)만 남는다. 이 자리 규칙은 여기 한 곳에만 둔다(예전엔 스킬 수 · 공격 단추 따라 네 곳에 흩어져 있었다).
+ * App.tsx 에서 focusPass.css 다음에 읽는다.
+ */
+@media (orientation: portrait) {
+  html body #root .titans-field.view-top:not(.pixel-arena-on) {
+    --ac-skill-bottom: 64px;   /* 스킬 줄 아래 — 강화 카드(46px · 살 수 있으면 1.1배로 숨 쉼) 위 */
+    --ac-row-bottom: 128px;    /* 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
+    --ac-roll-r: 8px;          /* 구르기 오른쪽 간격 */
+    --ac-awk-r: 2px;           /* 각성(58px)을 맨 오른쪽 단추 기둥 가운데에 */
+  }
+  html body #root .titans-field.view-top:not(.pixel-arena-on):has(.td-attack) { --ac-roll-r: 74px; --ac-awk-r: 9px; }
+
+  /* 스킬 줄 — 독을 전장 폭으로 펴 오른쪽 끝에 붙인다. AUTO · ×2 는 독 안의 절대 위치라 값을 되돌려 왼쪽 아래에 그대로 둔다 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock {
+    left: 8px !important; right: 8px !important; width: auto !important; bottom: var(--ac-skill-bottom) !important;
+    padding-left: 0 !important; justify-content: flex-end !important; gap: 5px !important;
+  }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .battle-qol { bottom: calc(8px - var(--ac-skill-bottom)) !important; }
+
+  /* 구르기 줄 — 구르기 · 공격 단추 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-roll.td-roll { right: var(--ac-roll-r); bottom: var(--ac-row-bottom); }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-attack { right: 8px; bottom: calc(var(--ac-row-bottom) - 7px); }
+  /* 고유 · 탈것 칸(저절로 나감 — 누르는 단추 아님) — 구르기 왼쪽, 같은 가운데 높이 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .auto-skill-row { right: calc(var(--ac-roll-r) + 46px); bottom: calc(100% + 12px); }
+  /* 각성 — 맨 위 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-awaken { right: var(--ac-awk-r); bottom: calc(var(--ac-row-bottom) + 56px); }
+}
+@media (max-width: 389px) {   /* PC 기둥 변환(web-frame-css)은 폭 조건 하나만 안다 — 389px 이하는 사실상 세로 폰 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) { gap: 4px !important; }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) .titans-skill { width: 40px !important; height: 40px !important; min-height: 40px !important; }
+}

@@ -57,6 +57,7 @@ import "./ui/pixelIcons.css";   // 2026-12-18 도트 아이콘 한 벌(나노바
 import "./ui/winX.css";   // 2026-12-18 창마다 오른쪽 위 닫기 X(ui/CloseX) — 맨 뒤
 import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아이콘(nb-soft-icons.mjs)만 최근접 대신 부드럽게 줄인다 (맨 뒤)
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
+import "./ui/actionCluster.css";   // 2026-12-22 구르기 · 각성 · 고유 · 스킬 줄을 오른쪽 아래 한 묶음으로 — focusPass 다음
 import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
 import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
 import "./ui/uiRedesign1221.css";   // 2026-12-21 상점 · 장비 · 유물 · 펫/탈것 통합 다크 옵시디언/몽골 골드 개편 (최종)
