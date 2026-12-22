@@ -727,6 +727,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
    * 자동 강화 (2026-10-21, 사용자: "오늘도 환생2 처럼 장비 성장 UI에 자동으로 업그레이드 모드를 추가해줘") — 켜 두면 장비 성장 탭이 열려 있는 동안
    * 0.3초마다 무기 · 파츠 4종 중 가장 싼 훈련 1단계를 사냥 골드로 산다(견갑은 강화석 · 조각을 써서 빼다). 켬/끔은 이 기기에 기억
    */
+  // 대장간 강화 탭에서 큰 카드로 보는 장비(2026-12-22 시안) — 카드를 누르면 바뀐다
+  const [smithyFocus, setSmithyFocus] = useState<string>("weapon");
+  const focusCard = (id: string) => ({ onClick: (e: { target: EventTarget }) => { if (!(e.target as HTMLElement).closest("button")) setSmithyFocus(id); } });
   const [autoTrain, setAutoTrain] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1"; } catch { return false; } });
   const [autoTrainHit, setAutoTrainHit] = useState<{ slot: string; seq: number; count: number } | null>(null);
   /** 동료 탭 역할 필터 (점검표 #4) */
@@ -5040,7 +5043,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           // 든 것이 그림 줄(PaidContents)로 보이는 상품은 같은 글자 줄을 다시 펼치지 않는다 (2026-12-18)
           const lines = SHOP_COPY[product.id]?.lines ?? (paidContents(product.id).length > 0 ? [] : product.contents);
           const pkgIsOpen = product.id === "remove-ads" || pkgOpen === product.id;
-          return <article key={product.id} className={`titans-card premium-product-card pkg-row ${pkgIsOpen ? "is-open" : ""}`} data-product={product.id} onClick={(e) => { if (!(e.target as Element).closest("button") && lines.length > 0 && product.id !== "remove-ads") setPkgOpen(pkgOpen === product.id ? null : product.id); }}>
+          return <article key={product.id} className={`titans-card premium-product-card pkg-row ${pkgIsOpen ? "is-open" : ""} ${product.id.startsWith("gems-") ? "gem-pack" : ""}`} data-product={product.id} onClick={(e) => { if (!(e.target as Element).closest("button") && lines.length > 0 && product.id !== "remove-ads") setPkgOpen(pkgOpen === product.id ? null : product.id); }}>
           <ProductIcon id={product.id} />
           <div><strong>{product.name} {product.badge && <em>{product.badge}</em>}{(() => {
             // 보석팩 보너스 — 기준 팩(80개) 가격 대비, 화면 가격으로 계산한 값만 (근거 없는 % 를 쓰지 않는다)
@@ -5312,7 +5315,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const smithyMount = isMountId(character.activeMount) ? character.activeMount : null;
   const smithyEnhanceNode = (
     <>
-      <p className="smithy-note">숙련은 골드로 올리고, 끼고 있는 세트 파츠는 은화와 강화석으로 강화해요. 버튼 아래 숫자가 비용이고, 위 재료 칸이 가진 양이에요.</p>
+        <div className="smithy-controls">
         {(
           <button
             type="button"
@@ -5326,16 +5329,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </button>
         )}
         {bulkToggle}
+        </div>
         {(
           <>
-            <article key={autoTrainHit?.slot === "weapon" ? `w${autoTrainHit.seq}` : "w"} data-tier={weaponEquipTier(forgedWeaponLevel)} className={`titans-card equipment-training-card ${autoTrainHit?.slot === "weapon" ? "auto-hit" : ""}`}>
+            <article key={autoTrainHit?.slot === "weapon" ? `w${autoTrainHit.seq}` : "w"} data-tier={weaponEquipTier(forgedWeaponLevel)} className={`titans-card equipment-training-card ${autoTrainHit?.slot === "weapon" ? "auto-hit" : ""} ${smithyFocus === "weapon" ? "is-focus" : ""}`} {...focusCard("weapon")}>
               <div className="training-item-icon weapon"><img src={assetUrl(weaponBadgePath(weaponKind, forgedWeaponLevel))} alt="" aria-hidden="true" /></div>
               <div>
                 <strong data-tier-label={gearTierLabel(weaponEquipTier(forgedWeaponLevel))}>무기 숙련 · Lv.{save.equipmentTraining.weaponMastery}</strong><p>탭 피해 {formatGold(tapDamage(save.equipmentTraining.weaponMastery + forgeBonus))} → {formatGold(tapDamage(save.equipmentTraining.weaponMastery + 1 + forgeBonus))}{haveTag(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery), save.gold, "G")}</p>
               </div>
               <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>훈련<small className="btn-cost">{formatGold(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}G</small></button>
             </article>
-            <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} className={`titans-card equipment-training-card`}>
+            <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} className={`titans-card equipment-training-card ${smithyFocus === "shoulder" ? "is-focus" : ""}`} {...focusCard("shoulder")}>
               {/* 다른 파츠와 같은 틀·크기 (2026-10-16) — 미장착이면 정찰 견갑을 흐리게 */}
               <div className={`training-item-icon gear-icon shoulder-gear ${equippedShoulder ? "" : "is-empty"}`}><img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" aria-hidden="true" /></div>
               <div><strong data-tier-label={gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade))}>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].name : "견갑 미장착"} · 숙련 Lv.{save.equipmentTraining.shoulderMastery}</strong><p>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].effect : "기본 견갑"}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition > 0 ? ` · 강화석 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition}` : ""}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat > 0 ? ` · 견갑 조각 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat}` : ""}{haveTag(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery), save.gold, "G")}</p></div>
@@ -5350,7 +5354,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const now = gearPartValue(part, lv, enh), next = gearPartValue(part, lv + 1, enh);
               const capped = now >= def.cap;
               return (
-                <article key={autoTrainHit?.slot === part ? `${part}${autoTrainHit.seq}` : part} className={`titans-card equipment-training-card gear-part-card gear-${part} ${autoTrainHit?.slot === part ? "auto-hit" : ""}`} data-gear-part={part} data-tier={partEquipTier(enh)}>
+                <article key={autoTrainHit?.slot === part ? `${part}${autoTrainHit.seq}` : part} className={`titans-card equipment-training-card gear-part-card gear-${part} ${autoTrainHit?.slot === part ? "auto-hit" : ""} ${smithyFocus === part ? "is-focus" : ""}`} data-gear-part={part} data-tier={partEquipTier(enh)} {...focusCard(part)}>
                   <div className="training-item-icon gear-icon"><img src={assetUrl(`titans/gear/${part === "armor" ? "armor" : part}-${Math.max(1, gearTierOfEnhance(enh))}.png`)} alt="" aria-hidden="true" /></div>
                   <div>
                     <strong data-tier-label={gearTierLabel(partEquipTier(enh))}>{def.name}{enh > 0 ? ` +${enh}` : ""} · 숙련 Lv.{lv}</strong>
@@ -6182,7 +6186,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <button type="button" className="hub-sheet-close" onClick={closeSheet} aria-label="닫기">×</button>
         </header>
         )}
-      <section className="titans-shop">
+      {/* data-shop-cat — 상점 칸마다 다른 판 배치(2026-12-22 재화 탭: 보석 3열 · 보석으로 사기 2열, ui/deploy1222.css) */}
+      <section className="titans-shop" data-shop-cat={tab === "premium" ? premiumCategory : undefined}>
         {/* 장비 · 스킬 · 유물 서랍도 오른쪽 위 X 로 닫는다 (2026-12-18) — 서랍 판(fixed · 스크롤) 맨 위에 붙어 스크롤해도 남는다(ui/winX.css growth-x) */}
         {!MANAGEMENT_PAGE_COPY[tab] && growthOpen && <CloseX className="growth-x" onClose={() => setGrowthOpen(false)} />}
         {/* 구매 추천 줄은 뺐다(2026-12-18 사용자: "상점에 구매추천 삭제") */}
@@ -6377,6 +6382,21 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               }}
               onDenied={(item) => { sfxUiDenied(); const label = item.slot === "weapon" ? "무기" : item.slot === "shoulder" ? "견갑" : item.slot === "mount" ? "탈것" : GEAR_PART_DEF[item.slot].name; flash(`${josa(label, "은/는")} ${label} 칸에 놓으세요`); }}
               onShop={(slot) => { setTab("premium"); setPremiumCategory(slot === "mount" ? "mount" : "gear"); }}
+              // 자동 장착 (2026-12-22 시안) — 세트 파츠 부위마다 등급 → 강화 → 지금 무기와 같은 세트 순으로 가장 좋은 것. 저장은 한 번
+              onAutoEquip={() => {
+                sfxUiTap();
+                const score = (c: typeof character, id: GearItemId) => TIER_RANK[gearTierOf(c.gearTiers, id)] * 1000 + (c.gearSetLevels[id] ?? 0) * 2 + (gearItemKind(id) === wantedWeaponKind ? 1 : 0);
+                const pick = (c: typeof character) => {
+                  const eq = { ...c.equippedGear };
+                  for (const id of c.ownedGear) {
+                    const s = gearItemSlot(id), cur = eq[s];
+                    if (cur !== id && (!cur || score(c, id) > score(c, cur))) eq[s] = id;
+                  }
+                  return { eq, changed: Object.keys(eq).filter((s) => eq[s as keyof typeof eq] !== c.equippedGear[s as keyof typeof eq]).length };
+                };
+                if (pick(character).changed === 0) { flash("이미 가장 좋은 장비를 끼고 있습니다"); return; }
+                void updateCharacterProgress(userHash, (c) => ({ ...c, equippedGear: pick(c).eq })).then((next) => { setCharacter(next); flash(`자동 장착 · ${gearSetSummary(next.equippedGear, wantedWeaponKind, next.gearSetLevels, next.gearTiers)}`); });
+              }}
             />
           );
         })()}
@@ -7478,9 +7498,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             })}
             {/* 재화 팩 — 수량이 진행도 비례라 후반에도 유의미하다. 그림은 상자 · 물약(2026-11-24, Sketchfab CC BY → 셀 렌더 art-gen/blender/sketchfab_icons.py) */}
             {premiumCategory === "currency" && paidStoreVisible() && cashProducts.length > 0 && <>
-              <p className="list-note cash-head">현금 결제 / 보석 팩은 팩마다 첫 구매 2배</p>
+              <p className="list-note cash-head cash-banner"><b>첫 구매 2배</b><span>보석 팩은 팩마다 처음 살 때 두 배로 받습니다</span></p>
+              <p className="list-note cash-head shop-sec">보석</p>
               {cashProducts.map((product) => renderPaidCard(product))}
-              <p className="list-note cash-head">보석으로 사기</p>
+              <p className="list-note cash-head shop-sec">보석으로 사기</p>
             </>}
             {premiumCategory === "currency" && <><article className="titans-card premium-product-card gem-product">
               <img className="pack-icon" src={assetUrl("ui/shop/gold-pack.png")} alt="" aria-hidden="true" />

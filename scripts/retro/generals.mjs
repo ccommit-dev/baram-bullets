@@ -186,7 +186,8 @@ async function ride(id, weapon) {
   const cells = await riderCells(id), c0 = cells[0];
   const upper = c0.seat[1] - c0.y0;   // 머리 끝 ~ 안장
   // 사냥터 — 서 있는 몸의 머리 끝 ~ 엉덩이(1 − HIP)와 같은 키로
-  const s = ((1 - HIP) * (await idleHeight(id, weapon))) / upper;
+  // 기본 주인공(말가이)은 사냥터 시트가 heroes/ 에 없다 — 같은 활 궁수(fox)의 서 있는 키를 쓴다 (2026-12-22)
+  const s = ((1 - HIP) * (await idleHeight(id === "default" ? "fox" : id, weapon))) / upper;
   const comps = [];
   for (const [k, c] of cells.entries()) {
     const img = await png(c).resize({ width: Math.max(1, Math.round(c.w * s)), height: Math.max(1, Math.round(c.h * s)), kernel: "lanczos3" }).png().toBuffer();
@@ -200,18 +201,25 @@ async function ride(id, weapon) {
   fs.mkdirSync("src/ui/riders", { recursive: true });
   await sharp({ create: { width: RIDER_CELL * 4, height: RIDER_CELL, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps).png().toFile(`src/ui/riders/${id}.png`);
   // 옆 보기 팩(hero-steppe 칸: 키 150 · 안장 줄 134) — 옆모습 몸 키(side3)에 맞춰 k-centroid 로 줄이고 1px 외곽선
-  const side = await load(join(KHAN, id, "side3.png"));
-  let sy0 = side.h, sy1 = -1; for (let y = 0; y < side.h; y++) for (let x = 0; x < side.w; x++) if (side.d[(y * side.w + x) * 4 + 3]) { sy0 = Math.min(sy0, y); sy1 = y; }
+  //   기본 주인공은 옆모습 그림(side3) 대신 팩 서 있는 활 시트(idle-bow 첫 칸)의 키로 맞춘다
+  const side = id === "default" ? await load("public/skinpacks/retro/hero/idle-bow.webp") : await load(join(KHAN, id, "side3.png"));
+  const sideW = id === "default" ? CW.idle : side.w;
+  let sy0 = side.h, sy1 = -1; for (let y = 0; y < side.h; y++) for (let x = 0; x < sideW; x++) if (side.d[(y * side.w + x) * 4 + 3] > 40) { sy0 = Math.min(sy0, y); sy1 = y; }
   const sd = ((1 - HIP) * (sy1 - sy0 + 1)) / upper;
   const pad = (P) => { const q = { w: P.w + 2, h: P.h + 2, d: new Uint8Array((P.w + 2) * (P.h + 2) * 4) }; for (let y = 0; y < P.h; y++) q.d.set(P.d.subarray(y * P.w * 4, (y + 1) * P.w * 4), ((y + 1) * q.w + 1) * 4); return q; };
   const small = cells.map((c) => { const o = outline(pad(kcentroid(c, sd))); return { o, sx: (c.seat[0] - c.x0) * sd + 1, sy: (c.seat[1] - c.y0) * sd + 1 }; });
   const PLAN = { idle: [0, 0, 0, 0, 0, 0], walk: [0, 0, 1, 1, 0, 1], attack: [0, 2, 2, 2, 3, 3, 3, 0], guard: [0, 0, 0, 0] };
-  const OUT = "public/skinpacks/retro/hero", names = fs.readdirSync(OUT).filter((f) => f.startsWith("ride-") && f.endsWith(`-${id}.webp`));
+  const OUT = "public/skinpacks/retro/hero", names = fs.readdirSync(OUT).filter((f) => (id === "default" ? /^ride-(idle|walk|attack|guard)(-(sword|spear|bow|staff))?\.webp$/.test(f) : f.startsWith("ride-") && f.endsWith(`-${id}.webp`)));
   for (const f of names) {
-    const mode = f.split("-")[1], plan = PLAN[mode]; if (!plan) continue;
+    const mode = f.replace(/\.webp$/, "").split("-")[1], plan = PLAN[mode]; if (!plan) continue;
     const cwm = CW[mode], cx = CX[mode], comp = [];
     for (const [i, k] of plan.entries()) {
-      const { o, sx, sy } = small[k], ox = Math.round(cx - sx), oy = Math.round(SEAT - sy);
+      const { o, sx, sy } = small[k], oy = Math.round(SEAT - sy);
+      // 칸 밖으로 넘치는 칸만 안쪽으로 디딘다(기본 주인공 달리기 칸의 활 끝이 오른쪽 끝에 닿았다, 2026-12-22)
+      let x0 = o.w, x1 = -1; for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) if (o.d[(y * o.w + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+      let ox = Math.round(cx - sx);
+      if (ox + x1 > cwm - 2) ox = cwm - 2 - x1;
+      if (ox + x0 < 1) ox = 1 - x0;
       const cell = { w: cwm, h: HH, d: new Uint8Array(cwm * HH * 4) };
       for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) { const q = (y * o.w + x) * 4, X = x + ox, Y = y + oy; if (o.d[q + 3] && X >= 0 && Y >= 0 && X < cwm && Y < HH) cell.d.set(o.d.subarray(q, q + 4), (Y * cwm + X) * 4); }
       comp.push({ input: await png(cell).png().toBuffer(), left: i * cwm, top: 0 });

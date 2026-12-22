@@ -4,7 +4,7 @@ import { OWN_FILTERS, RelicCodex, type OwnFilter } from "./CodexPanels";
 import { assetUrl } from "../asset";
 import "./relicGacha.css";
 import {
-  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_FULL_MUL, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicNoGain, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicId, type RelicState,
+  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_FULL_MUL, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicNoGain, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicFamily, type RelicId, type RelicState,
 } from "./relics";
 import { TIERS, TIER_LABEL } from "./summonLevel";
 /* 2026-10-28 (사용자: "사냥터 스킬탭, 유물탭에 등급별 이 내용은 삭제하고 … 윤곽선으로만 등급 참고") — 등급 글자 칩을 걷고 아이콘 윤곽선 색(동료 등급색)으로만.
@@ -18,6 +18,7 @@ import { TIERS, TIER_LABEL } from "./summonLevel";
  * 2026-11-09 (사용자: "유물 조각제가 너무 이상함 — 단순하게 갖으면 업그레이드 가능하게, 업그레이드 재료로") — 조각은 강화 재료 하나뿐.
  *   막대 = 가진 조각 / 강화에 드는 조각(3), 단추 = 강화(★0 이면 획득). 조각이 모자라면 단추가 꺼져 있고 몇 개 남았는지 보인다.
  *   예전에는 막대("2/3")와 상자("조각 5")가 둘 다 '이미 넣은 조각'이고 초록 '소진' 단추만 남은 조각이라, 같은 카드에 조각 수가 세 가지였다.
+ * 2026-12-22 (사용자 시안): 4열 칸 · 계열 거르기 · 요약 띠에 모두 강화 · 아래 세트 효과 판. 칸을 누르면 그 유물이 넓은 줄로 펼쳐지고(강화 단추), 없는 유물은 잠긴 칸.
  * 줄에 보이는 것 — 가진 유물(★1 이상)과 조각이 다 모여 바로 얻을 수 있는 유물. 아직 모으는 중인 유물은 머리줄 "모으는 중 n종"으로만(2026-10-27 가진 것만).
  */
 type Props = {
@@ -40,6 +41,8 @@ const NEED = RELIC_SHARDS_PER_STAR;
 export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, onShop }: Props) {
   const [dex, setDex] = useState(false);
   const [filter, setFilter] = useState<OwnFilter>("all");
+  const [fam, setFam] = useState<RelicFamily | "all">("all");
+  const [pick, setPick] = useState<RelicId | null>(null);
   const owned = RELICS.filter((r) => relicStars(relics, r.id) >= 1).length;
   const can = (id: RelicId) => relicUpgradable(relics, spare, id);
   const shown = (id: RelicId) => relicStars(relics, id) >= 1 || can(id);
@@ -56,33 +59,36 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
       <RelicCodex relics={relics} filter={filter} />
     </div>
   );
+  // 칸 하나를 누르면 그 유물이 넓은 줄로 펼쳐진다 — 처음엔 강화할 수 있는 첫 유물(없으면 맨 앞)
+  const rows = RELICS.filter((r) => shown(r.id)).sort((x, y) => Number(can(y.id)) - Number(can(x.id)) || TIERS.indexOf(y.tier) - TIERS.indexOf(x.tier) || relicStars(relics, y.id) - relicStars(relics, x.id));
+  const inFam = (id: RelicId) => fam === "all" || RELICS.find((r) => r.id === id)?.family === fam;
+  const openId = pick && rows.some((r) => r.id === pick && inFam(r.id)) ? pick : rows.find((r) => inFam(r.id))?.id ?? null;
+  const locked = RELICS.filter((r) => !shown(r.id) && inFam(r.id)).sort((x, y) => TIERS.indexOf(y.tier) - TIERS.indexOf(x.tier));
+  const famOn = RELIC_FAMILIES.filter((f) => familyOwned(relics, f) > 0);
   return (
-    <div className="quest-panel relic-tab-panel">
+    <div className="quest-panel relic-tab-panel relic-grid-panel">
       <header className="quest-head relic-tab-head">
         <b>유물</b>
-        <span>보유 {owned}/{RELICS.length}</span>
         <button type="button" className="relic-tab-dex" onClick={() => setDex(true)}>
           <b>도감 ›</b>
         </button>
-        {/* 2026-12-21 플레이 점검 — 가운뎃점 다섯 개로 이은 한 줄이 "대장 다시 / 잡기" 처럼 낱말 중간에서 꺾여 무슨 말인지 몰랐다. 사실 하나에 줄 하나. 강화 가능 수는 아래 요약 띠(relic-total-strip)가 보여 준다 */}
-        <small className="relic-head-lines">
-          {collecting > 0 ? <span className="relic-head-state">모으는 중 {collecting}종</span> : null}
-          <span>조각 {NEED}개를 모으면 ★ 한 단계 강화합니다</span>
-          <span>대장을 다시 잡으면 {Math.round(chance * 100)}% 확률로 조각이 나옵니다</span>
-          <span>유물은 환생해도 남습니다</span>
-        </small>
-        {ready > 0 && (
-          <button type="button" className="relic-upgrade-all" onClick={onUpgradeAll}>
-            모두 강화 ({ready})
-          </button>
-        )}
+        {collecting > 0 ? <small className="relic-head-state">모으는 중 {collecting}종</small> : null}
+        {/* 요약 띠 (2026-12-22 시안): 보유 · 세트 · 강화 가능 · 모두 강화 */}
+        <div className="relic-total-strip" role="status">
+          <span>보유 <b>{owned}/{RELICS.length}</b></span>
+          <span>세트 <b>{RELIC_FAMILIES.filter((f) => setActive(relics, f)).length}/{RELIC_FAMILIES.length}</b></span>
+          <span>강화 가능 <b className={ready > 0 ? "is-ready" : ""}>{ready}개</b></span>
+          {ready > 0 && (
+            <button type="button" className="relic-upgrade-all" onClick={onUpgradeAll}>
+              모두 강화
+            </button>
+          )}
+        </div>
       </header>
-      {/* 유물 개편 시안 요약 띠: 보유 유물 수 · 활성 세트 · 강화 가능 수 */}
-      <div className="relic-total-strip" role="status">
-        <span>보유 유물 <b>{owned}/{RELICS.length}</b></span>
-        <span>활성 세트 <b>{RELIC_FAMILIES.filter((f) => setActive(relics, f)).length}/{RELIC_FAMILIES.length}</b></span>
-        <span>강화 가능 <b className={ready > 0 ? "is-ready" : ""}>{ready}</b></span>
-      </div>
+      <nav className="relic-fam-filter" aria-label="계열">
+        <button type="button" className={fam === "all" ? "on" : ""} onClick={() => setFam("all")}>전체</button>
+        {RELIC_FAMILIES.map((f) => <button key={f} type="button" className={fam === f ? "on" : ""} data-family={f} onClick={() => setFam(f)}>{RELIC_FAMILY_LABEL[f]}</button>)}
+      </nav>
       {owned === 0 && ready === 0 && (
         <p className="relic-tab-empty">
           {/* 2026-11-23 (리소스 피드백 ⑦ "점선 상자 안 글 세 줄뿐") — 최고 등급 유물 셋을 흐린 실루엣으로 · 뽑기 바로가기 */}
@@ -92,30 +98,21 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
           {onShop && <button type="button" className="relic-empty-go" onClick={onShop}>유물 뽑기로 가기 ›</button>}
         </p>
       )}
-      {/* 세트별 묶음을 없앴다 (2026-11-03, 사용자: "세트별 정렬 없애고 보유한것만") — 높은 등급부터 한 줄로. 세트는 효과가 있어서 위 칩으로만 남긴다 */}
-      {RELIC_FAMILIES.some((f) => familyOwned(relics, f) > 0) && (
-        <p className="relic-set-chips">
-          {RELIC_FAMILIES.filter((f) => familyOwned(relics, f) > 0).map((f) => (
-            <span key={f} className={`relic-set-chip ${setActive(relics, f) ? "on" : ""} ${setFull(relics, f) ? "full" : ""}`} data-family={f} title={RELIC_SET[f].name}>
-              {/* 분모는 다음 목표 — 3종 전엔 세트(3), 3종부터는 전부(4) · 켜진 칩엔 효과 문구, 4종이면 ×1.5. 예전엔 "4/3" 이 되고 효과는 완성 순간 팝업에만 나왔다(2026-12-21 점검 3/7-3) */}
-              {RELIC_FAMILY_LABEL[f]} {familyOwned(relics, f)}/{familyOwned(relics, f) < RELIC_SET_NEED ? RELIC_SET_NEED : RELICS.filter((r) => r.family === f).length}{setFull(relics, f) ? ` ✔✔ ${RELIC_SET[f].blurb} ×${RELIC_SET_FULL_MUL}` : setActive(relics, f) ? ` ✔ ${RELIC_SET[f].blurb}` : ""}
-            </span>
-          ))}
-        </p>
-      )}
-      <ol className="quest-list">
-        {/* 강화할 수 있는 것부터 — 그다음 높은 등급 · 높은 ★ */}
-        {RELICS.filter((r) => shown(r.id)).sort((x, y) => Number(can(y.id)) - Number(can(x.id)) || TIERS.indexOf(y.tier) - TIERS.indexOf(x.tier) || relicStars(relics, y.id) - relicStars(relics, x.id)).map((r) => {
+      <ol className="quest-list relic-grid">
+        {rows.filter((r) => inFam(r.id)).map((r) => {
           const stars = relicStars(relics, r.id);
           const max = stars >= RELIC_MAX_STAR;
           const have = spare[r.id] ?? 0;
           const ok = can(r.id);
+          const open = openId === r.id;
           return (
-            <li key={r.id} className={`quest-row relic-row rarity-${r.tier.toLowerCase()} ${ok ? "is-ready" : ""}`} data-relic={r.id} data-tier={r.tier}>
+            <li key={r.id} className={`quest-row relic-row rarity-${r.tier.toLowerCase()} ${ok ? "is-ready" : ""} ${open ? "is-open" : ""}`} data-relic={r.id} data-tier={r.tier} onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setPick(r.id); }}>
               <span className={`quest-icon relic-outline rarity-${r.tier.toLowerCase()}`} title={`${TIER_LABEL[r.tier]} 유물`}>
                 <RelicIcon id={r.id} />
                 <b>★{stars}</b>
               </span>
+              {/* 칸 아래 조각 막대 — 펼친 줄에서는 아래 큰 막대가 대신한다 */}
+              <span className="relic-tile-bar" aria-hidden="true"><i style={{ width: `${max ? 100 : Math.min(1, have / NEED) * 100}%` }} /><em>{max ? "MAX" : `${have}/${NEED}`}</em>{ok && <b className="relic-tile-up">▲</b>}</span>
               <span className="quest-main">
                 <strong><em className="tier-chip">{TIER_LABEL[r.tier]}</em>{r.name}</strong>
                 {/* 막대 = 강화 재료: 가진 조각 / 한 번 강화에 드는 조각 */}
@@ -140,7 +137,30 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
             </li>
           );
         })}
+        {/* 아직 없는 유물 — 잠긴 칸(어둡게 · 자물쇠). 줄(quest-row)이 아니라 눌러도 아무 일 없다 */}
+        {locked.map((r) => (
+          <li key={r.id} className={`relic-locked rarity-${r.tier.toLowerCase()}`} data-locked-relic={r.id} title={`${r.name} · 조각 ${spare[r.id] ?? 0}/${NEED}`}>
+            <span className={`quest-icon relic-outline rarity-${r.tier.toLowerCase()}`}><RelicIcon id={r.id} /></span>
+            <span className="relic-tile-bar" aria-hidden="true"><i style={{ width: `${Math.min(1, (spare[r.id] ?? 0) / NEED) * 100}%` }} /><em>{spare[r.id] ?? 0}/{NEED}</em></span>
+          </li>
+        ))}
       </ol>
+      {/* 세트 효과 (2026-12-22 시안) — 계열마다 한 줄: 이름 · 모은 수 · 효과 · 켜졌으면 ✓. 분모는 다음 목표(3종 전엔 세트, 3종부터는 전부) */}
+      {famOn.length > 0 && (
+        <section className="relic-set-panel" aria-label="유물 세트 효과">
+          <b className="relic-set-title">유물 세트 효과</b>
+          <ul>
+            {famOn.map((f) => (
+              <li key={f} className={`relic-set-chip ${setActive(relics, f) ? "on" : ""} ${setFull(relics, f) ? "full" : ""}`} data-family={f} title={RELIC_SET[f].name}>
+                <b>{RELIC_FAMILY_LABEL[f]} {familyOwned(relics, f)}/{familyOwned(relics, f) < RELIC_SET_NEED ? RELIC_SET_NEED : RELICS.filter((r) => r.family === f).length}</b>
+                <span>{RELIC_SET[f].blurb}{setFull(relics, f) ? ` ×${RELIC_SET_FULL_MUL}` : ""}</span>
+                <i aria-label={setActive(relics, f) ? "켜짐" : "꺼짐"}>{setFull(relics, f) ? "✔✔" : setActive(relics, f) ? "✔" : ""}</i>
+              </li>
+            ))}
+          </ul>
+          <small className="relic-set-foot">조각 {NEED}개로 ★ 한 단계 · 대장을 다시 잡으면 {Math.round(chance * 100)}% 확률로 조각</small>
+        </section>
+      )}
     </div>
   );
 }
