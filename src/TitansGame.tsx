@@ -26,6 +26,7 @@ import {
   bulkUpgradeQuote,
   defaultTitansSave,
   formatGold,
+  goldG,
   heroDps,
   heroUpgradeCost,
   killGold,
@@ -2555,7 +2556,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       if (chestRef.current) {
         setGoldenRush(null);
-        showHuntStamp("골드 ×10!", `+${formatGold(goldGain)}G`, "gold");
+        showHuntStamp("골드 ×10!", `+${goldG(goldGain)}`, "gold");
         if (!lowFxRef.current) for (let k = 0; k < 6; k += 1) pushFxAt("coin", "monster", 0.5, 0.4, 70, 40, undefined, 0.45);
       }
       if (waveRef.current >= MOBS_PER_STAGE) {
@@ -3898,7 +3899,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setCharacter(next);
     setRedGems(next.redGems);
     setSave((prev) => ({ ...prev, gold: prev.gold + amount }));
-    flash(`황금 보급 상자 개봉: +${formatGold(amount)}G`);
+    flash(`황금 보급 상자 개봉: +${goldG(amount)}`);
   };
 
   const buyMaterialPack = async () => {
@@ -4816,7 +4817,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       goals.push({
         id: "ally",
         label: "다음 동료",
-        value: reachable ? `${nextAlly.name} 소환 가능` : `${nextAlly.name} · ${formatGold(heroUpgradeCost(nextAlly, 0))}G`,
+        value: reachable ? `${nextAlly.name} 소환 가능` : `${nextAlly.name} · ${goldG(heroUpgradeCost(nextAlly, 0))}`,
         ratio: reachable ? 1 : save.gold / Math.max(1, heroUpgradeCost(nextAlly, 0)),
         done: reachable,
         onClick: () => setTab("heroes"),
@@ -5333,13 +5334,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <div>
                 <strong data-tier-label={gearTierLabel(weaponEquipTier(forgedWeaponLevel))}>무기 숙련 · Lv.{save.equipmentTraining.weaponMastery}</strong><p>탭 피해 {formatGold(tapDamage(save.equipmentTraining.weaponMastery + forgeBonus))} → {formatGold(tapDamage(save.equipmentTraining.weaponMastery + 1 + forgeBonus))}{haveTag(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery), save.gold, "G")}</p>
               </div>
-              <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>훈련<small className="btn-cost">{formatGold(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}G</small></button>
+              <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>훈련<small className="btn-cost">{goldG(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}</small></button>
             </article>
             <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} className={`titans-card equipment-training-card`}>
               {/* 다른 파츠와 같은 틀·크기 (2026-10-16) — 미장착이면 정찰 견갑을 흐리게 */}
               <div className={`training-item-icon gear-icon shoulder-gear ${equippedShoulder ? "" : "is-empty"}`}><img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" aria-hidden="true" /></div>
               <div><strong data-tier-label={gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade))}>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].name : "견갑 미장착"} · 숙련 Lv.{save.equipmentTraining.shoulderMastery}</strong><p>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].effect : "기본 견갑"}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition > 0 ? ` · 강화석 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition}` : ""}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat > 0 ? ` · 견갑 조각 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat}` : ""}{haveTag(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery), save.gold, "G")}</p></div>
-              <button type="button" disabled={save.gold < equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery) || character.enhancementMaterials < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition || character.shoulderShards < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat} onClick={() => void trainEquipment("shoulder")}>훈련<small className="btn-cost">{formatGold(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery))}G</small></button>
+              <button type="button" disabled={save.gold < equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery) || character.enhancementMaterials < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition || character.shoulderShards < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat} onClick={() => void trainEquipment("shoulder")}>훈련<small className="btn-cost">{goldG(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery))}</small></button>
             </article>
             {/* 파츠 4종 (2026-10-14, 사용자: "카피바라 키우기처럼 파츠 4개 더 · 총 6개 성장") — 숙련은 사냥 골드, 강화는 대장간 */}
             {GEAR_PARTS.map((part) => {
@@ -5356,7 +5357,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <strong data-tier-label={gearTierLabel(partEquipTier(enh))}>{def.name}{enh > 0 ? ` +${enh}` : ""} · 숙련 Lv.{lv}</strong>
                     <p>{def.stat} {def.format(now)}{capped ? " (최대)" : ` → ${def.format(next)}`}{!capped && haveTag(cost, save.gold, "G")}</p>
                   </div>
-                  <button type="button" disabled={capped || save.gold < cost} onClick={() => void trainEquipment(part)}>{capped ? "최대" : <>훈련<small className="btn-cost">{formatGold(cost)}G</small></>}</button>
+                  <button type="button" disabled={capped || save.gold < cost} onClick={() => void trainEquipment(part)}>{capped ? "최대" : <>훈련<small className="btn-cost">{goldG(cost)}</small></>}</button>
                 </article>
               );
             })}
@@ -5872,10 +5873,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {bestUpgrade
               ? <img className="bu-icon bu-art" src={assetUrl(bestUpgrade.kind === "ally" && bestUpgrade.id ? allyPortraitPath(bestUpgrade.id) ?? `ui/buttons/up-${weaponKind}.png` : `ui/buttons/up-${weaponKind}.png`)} alt="" aria-hidden="true" />
               : <i className="bu-icon" aria-hidden="true" />}
+            {/* 지금 레벨(2026-12-22 라이브 점검: 단추는 다음 레벨 Lv.526 · 대장간은 지금 Lv.525 라 숫자가 어긋났다). 오르는 몫은 아래 줄(피해 a → b)이 보인다 */}
             {bestUpgrade
-              ? `${bestUpgrade.kind === "weapon" ? "무기" : bestUpgrade.name} Lv.${bestUpgrade.level + 1}`
+              ? `${bestUpgrade.kind === "weapon" ? "무기" : bestUpgrade.name} Lv.${bestUpgrade.level}`
               : nextUpgrade
-                ? `${nextUpgrade.kind === "weapon" ? "무기" : nextUpgrade.name} Lv.${nextUpgrade.level + 1}`
+                ? `${nextUpgrade.kind === "weapon" ? "무기" : nextUpgrade.name} Lv.${nextUpgrade.level}`
                 : "강화"}
           </b>
           {bestUpgrade && <small className="bu-stat">{bestUpgrade.stat}</small>}
@@ -6262,7 +6264,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const next = AWAKENING_TIERS[khanGrowth.awakening + 1];
               if (!next) return;
               if (save.bestStage < next.reqStage) { flash(`STAGE ${next.reqStage} 도달 후 각성할 수 있습니다`); return; }
-              if (saveRef.current.gold < next.goldCost) { flash(`골드가 부족합니다 (${formatGold(next.goldCost)}G 필요)`); return; }
+              if (saveRef.current.gold < next.goldCost) { flash(`골드가 부족합니다 (${goldG(next.goldCost)} 필요)`); return; }
               setSave((prev) => ({ ...prev, gold: prev.gold - next.goldCost }));
               setKhanGrowth((prev) => ({ ...prev, awakening: next.tier }));
               flash(`천사 각성 완료! [${next.name}] · ${next.wingLabel} 해금!`, 3200);
@@ -6629,7 +6631,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
                           <PetFieldPortrait art={"pet-" + p} />
                           <small>{has ? PET_DEFS[p].name : "???"}</small>
-                          <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
+                          <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );
                     })}
@@ -6834,7 +6836,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         : (() => { const k = mult * trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)); return lv > 0 ? `전투력 ${formatPowerChange(heroDps(h, lv) * k, heroDps(h, lv + 1) * k)}` : `전투력 ${formatPower(heroDps(h, 1) * k)}`; })()}
                   </p>
                   {!(shopOnly && lv === 0) && <small className="ally-attack-line">{h.attackType}{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 ? ` · 체험 ×${trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE ${h.unlockStage} 개척 시 제 힘)` : ""}</small>}
-                  {lv === 0 && !shopOnly && <small className="ally-draw-rate">뽑기 {(drawRate * 100).toFixed(drawRate < 0.001 ? 3 : 2)}% · 골드 소환 {formatGold(h.baseCost)}G</small>}
+                  {lv === 0 && !shopOnly && <small className="ally-draw-rate">뽑기 {(drawRate * 100).toFixed(drawRate < 0.001 ? 3 : 2)}% · 골드 소환 {goldG(h.baseCost)}</small>}
                   <small className="ally-feature">{h.feature}</small>
                   <AllySigInfo hero={h} />
                   {lv > 0 && (
@@ -6958,7 +6960,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const u = characterKit(cid).skill, uq = characterUnique(cid);
               return (
                 <button type="button" className="skill-unique" data-character={cid} onClick={() => setTab("character")} title="캐릭터 창에서 바꿉니다">
-                  <img className="skill-unique-icon" src={skillTileUrl(u.look)} alt="" draggable={false} />
+                  {/* 고유 스킬은 일반 스킬 그림을 빌려 쓴다(용기의 일격 = 도토리 일격 그림) — 캐릭터 얼굴 배지로 가른다(2026-12-22 라이브 점검) */}
+                  <span className="skill-unique-art"><img className="skill-unique-icon" src={skillTileUrl(u.look)} alt="" draggable={false} /><i className="skill-unique-face" style={{ backgroundImage: `url(${portraitFor(cid)})` }} aria-hidden="true" /></span>
                   <span className="skill-unique-text">
                     <em className="skill-unique-tag">고유 스킬</em>
                     <b>{uq.name}</b>
@@ -7032,7 +7035,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <button type="button" className={`skill-equip-btn ${equipped ? "is-equipped" : learned ? "is-ready" : "is-learn"} ${mainAction === "equip" ? "is-main" : ""}`} data-skill={sk.id} data-via={learned ? undefined : learnByCard ? "card" : "sp"} disabled={!learned && !learnByCard && !canLearn} onClick={() => learned ? toggleSkill(sk.id) : learnByCard ? consumeSkillCard(sk.id) : void learnSkill(sk.id)}>
                   {learned ? equipped ? "장착됨 · 해제" : eqDef && eqDef.id !== sk.id ? "교체" : "장착" : <>학습{learnByCard && <small>카드 1장</small>}</>}
                 </button>
-                {learned && <button type="button" className={`skill-level-button skill-enhance ${mainAction === "level" ? "is-main" : ""}`} data-skill={sk.id} data-via={maxed ? "max" : enhanceByCard ? "card" : "gold"} disabled={maxed || (!enhanceByCard && save.gold < upgradeCost)} onClick={() => enhanceSkill(sk.id)}>{maxed ? "MAX" : <>강화<small>{enhanceByCard ? `카드 ${cardPlan.used}장 → Lv.${cardPlan.toLevel}` : `${formatGold(upgradeCost)}G`}</small></>}</button>}
+                {learned && <button type="button" className={`skill-level-button skill-enhance ${mainAction === "level" ? "is-main" : ""}`} data-skill={sk.id} data-via={maxed ? "max" : enhanceByCard ? "card" : "gold"} disabled={maxed || (!enhanceByCard && save.gold < upgradeCost)} onClick={() => enhanceSkill(sk.id)}>{maxed ? "MAX" : <>강화<small>{enhanceByCard ? `카드 ${cardPlan.used}장 → Lv.${cardPlan.toLevel}` : `${goldG(upgradeCost)}`}</small></>}</button>}
               </div>
             </article>
           });

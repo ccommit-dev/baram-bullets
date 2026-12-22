@@ -1991,6 +1991,8 @@ function App() {
             {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)} aria-hidden="true" />}
             {settingsOpen && (
               <div className="settings-menu" role="menu">
+                {/* 보이는 닫기(2026-12-22 라이브 점검: Esc 로는 닫히는데 X 가 없었다) */}
+                <div className="settings-head"><b>설정</b><CloseX onClose={() => setSettingsOpen(false)} /></div>
                 <button
                   type="button"
                   role="menuitem"
@@ -2316,6 +2318,8 @@ function App() {
             // 마이페이지에서 성문 방어·비트·대장간을 바로 켜던 버그 (2026-10-14, 사용자: "마이 페이지 쪽에서는 모험 플레이할 수 있는 버그") —
             // 잠금(온보딩 단계)도 거치지 않고 출격했다. 이제 사냥터 말고는 모험 허브로 보내 잠금·안내를 거친다
             setProfileCodex(null);
+            // 초원 수비전 카드는 열려 있으면 수비전 화면으로 바로(2026-12-22 라이브 점검: 캠프만 열리고 수비전 시작을 못 찾았다). 잠겼으면 예전처럼 캠프에서 안내를 본다
+            if (content === "dodge" && ladderOpen("dodge", progress.titanBestStage)) { syncState("ready"); setMode("dodge"); return; }
             // 대장간 목표는 대장간 허브로 바로(2026-12-21) — 허브는 잠금 없이 열리고 작업장만 STAGE 14 전엔 미리 보기
             setTitansStartTab(content === "titans" ? "sword" : content === "forge" ? "smithy" : "hub");
             setMode("titans");

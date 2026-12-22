@@ -521,6 +521,12 @@ export function formatGold(value: number): string {
   return Math.floor(value).toLocaleString();
 }
 
+/** 골드 + G — 단위 글자(K · M · T · aa)가 붙은 수에는 G 를 안 붙인다(2026-12-22 라이브 점검: 같은 강화 비용이 한 곳은 56.10T, 다른 곳은 56.10TG) */
+export function goldG(value: number): string {
+  const s = formatGold(value);
+  return /[A-Za-z]$/.test(s) ? s : `${s}G`;
+}
+
 export function monsterHp(stage: number, boss: boolean): number {
   const base = 14 * Math.pow(1.38, stage - 1);
   // 첫 세션 곡선 (RETENTION E): Stage 1~4는 HP를 감쇠해 신규가 5분 안에 Stage 5(원정 개방)에

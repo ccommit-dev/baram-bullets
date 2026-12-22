@@ -1664,7 +1664,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
       // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다
-      if (++blockN % 6 === 0) blocked = huntBlocked();
+      // 사냥이 이어지는 아래 서랍(퀘스트, data-hunt-pause 없음)이 열려 있으면 카메라를 올린다 — 2026-12-22 라이브 점검: 서랍이 전장 아래 절반을 덮어
+      //   주인공 · 몬스터가 안 보이는데 처치 수만 올랐다
+      if (++blockN % 6 === 0) { blocked = huntBlocked(); simRef.current.camHigh = !!document.querySelector(".titans-layer > .hub-inline:not([hidden])"); }
       if (blocked) return;
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;

@@ -72,6 +72,8 @@ export function GerCamp(props: {
   const riftLine = !rift ? "" : rift.locked
     ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")}에 열립니다` : "아직 잠겨 있습니다")
     : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤 초기화` : rift.remaining;
+  // 초원 수비전 바로 가기(2026-12-22 라이브 점검: 마이페이지 · 캠프 · 출정 · 전령 어디서도 수비전 시작을 못 찾았다 — 깃발 → 지도 → 다음 땅을 눌러야 했다)
+  const openDodge = () => { if (!dodge) return; if (dodge.locked) locked(dodge); else props.onGo(dodge); };
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
@@ -183,6 +185,7 @@ export function GerCamp(props: {
           <button type="button" className="tab-locked" onClick={() => props.onLocked("펫 교체는 준비 중이에요")}>펫 · 준비 중</button>
           <button type="button" className="tab-locked" onClick={() => props.onLocked("변신은 준비 중이에요")}>변신 · 준비 중</button>
         </div>
+        {dodge && <button type="button" className={dodge.locked ? "tab-locked" : undefined} onClick={openDodge}>{dodge.label} ›</button>}
         <button type="button" className="camp-depart" onClick={() => { setSpot(null); setStep("map"); }}>출정 › 정복 지도</button>
       </>
     );
@@ -204,6 +207,12 @@ export function GerCamp(props: {
           <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
             <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
             <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
+          </button>
+        )}
+        {dodge && (
+          <button type="button" className={`camp-dodge ${dodge.locked ? "is-locked" : ""}`} data-camp="dodge" onClick={(e) => { e.stopPropagation(); setSpot(null); openDodge(); }}>
+            {cardIcon(dodge)}
+            <span><b>{dodge.label}</b><small>{dodge.locked && dodge.unlock ? dodge.unlock.label.replace("사냥터 ", "") + "에 열립니다" : dodge.remaining}</small></span>
           </button>
         )}
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
