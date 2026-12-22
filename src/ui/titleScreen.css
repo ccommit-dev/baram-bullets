@@ -1,0 +1,28 @@
+/* 첫 화면 시안 A (2026-12-22 · ui/TitleScreen.tsx) — 나노바나나 3 배경 한 장 + 빈 금 제목판 위에 글자를 코드로 얹는다.
+   firstRun.css 의 남색/초록 두 칸 바탕 · 별 · 초상 카드를 대신한다. 배경 그림 위 30% 는 빈 하늘, 아래 25% 는 어두운 풀밭이라 글자를 얹을 자리다 */
+.title-screen.title-a {
+  justify-content: space-between; gap: 0; padding: max(28px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  background: #c99a52 var(--title-bg) center 42% / cover no-repeat;
+  image-rendering: auto;
+}
+.title-screen.title-a::after { content: ""; position: absolute; inset: auto 0 0 0; height: 34%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(40, 24, 8, 0) 0%, rgba(40, 24, 8, .55) 70%, rgba(30, 18, 6, .75) 100%); }
+.title-a .title-logo { z-index: 1; width: min(100%, 420px); aspect-ratio: 1227 / 515; display: grid; place-content: center; gap: 0;
+  background: var(--title-plate) center / contain no-repeat; filter: drop-shadow(0 6px 10px rgba(40, 20, 0, .45));
+  animation: title-plate-in .5s ease-out both; }
+.title-a .title-logo b { font-size: clamp(26px, 8.4vw, 36px); line-height: 1.05; letter-spacing: 0; color: #ffc93a; transform: translateY(-4%);
+  text-shadow: 2px 0px 0 #4a2508, -2px 0px 0 #4a2508, 0px 2px 0 #4a2508, 0px -2px 0 #4a2508, 2px 2px 0 #4a2508, -2px 2px 0 #4a2508, 2px -2px 0 #4a2508, -2px -2px 0 #4a2508, 1px 3px 0 #4a2508, -1px 3px 0 #4a2508, 0 5px 0 #7a3b12; }
+.title-a .title-logo small { justify-self: center; margin-top: 2px; padding: 0; font-size: clamp(10px, 3vw, 13px); font-weight: 800; letter-spacing: .04em;
+  color: #6b4520; background: none; box-shadow: none; }
+@keyframes title-plate-in { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+.title-a .title-foot { position: relative; z-index: 1; display: grid; justify-items: center; gap: 10px; }
+.title-a .title-start { min-width: 230px; padding: 13px 34px 15px; font-size: 20px; font-weight: 900; color: #fff; letter-spacing: .02em;
+  border: 3px solid #f6d77a; border-radius: 14px;
+  background: linear-gradient(180deg, #5cc65a 0%, #2f9a3a 55%, #22782c 100%);
+  box-shadow: 0 0 0 3px #4a2a0c, inset 0 -4px 0 rgba(0, 0, 0, .22), inset 0 3px 0 rgba(255, 255, 255, .3), 0 6px 14px rgba(0, 0, 0, .4);
+  text-shadow: 0 2px 0 #1b5420; animation: title-start-pulse 1.6s ease-in-out infinite; }
+@keyframes title-start-pulse { 50% { transform: scale(1.04); filter: brightness(1.08); } }
+.title-a .title-note { font-size: 12px; font-weight: 700; color: #fff4d6; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.title-a .studio-mark { margin-top: 2px; color: #ffd75e; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.title-a .studio-mark img { width: 34px; height: 34px; }
+@media (prefers-reduced-motion: reduce) { .title-a .title-logo, .title-a .title-start { animation: none; } }

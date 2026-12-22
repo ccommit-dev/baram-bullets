@@ -1,0 +1,12 @@
+/* 시작 로고 · 리소스 로딩 (2026-12-22 · ui/StudioSplash.tsx) — 첫 화면보다 위. 회사 로고 아래 막대와 퍼센트 */
+.studio-splash { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
+  padding: 24px; background: radial-gradient(120% 80% at 50% 40%, #1a2440 0%, #0b1220 70%); color: #f4e3b5; transition: opacity .3s ease-out; }
+.studio-splash.is-leaving { opacity: 0; pointer-events: none; }
+.studio-splash-logo { width: min(62vw, 260px); height: auto; animation: studio-logo-in .6s ease-out both; }
+@keyframes studio-logo-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+.studio-splash-load { width: min(72vw, 300px); display: grid; gap: 8px; animation: studio-logo-in .4s ease-out .15s both; }
+.studio-splash-bar { position: relative; display: block; height: 12px; border-radius: 7px; overflow: hidden; background: #1d2a44; box-shadow: inset 0 0 0 2px #3a2a12; }
+.studio-splash-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: linear-gradient(90deg, #ffb23e, #ffd75e); transition: width .12s linear; }
+.studio-splash-text { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #c9b98f; }
+.studio-splash-text b { font-size: 16px; font-weight: 900; color: #ffd75e; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .studio-splash-logo, .studio-splash-load { animation: none; } }

@@ -29,8 +29,12 @@
       #boot-splash .studio { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #ffc44d; }
       #boot-splash .studio img { width: 58px; height: 58px; object-fit: contain; }
       @keyframes boot-show { to { opacity: 1; } }
+      /* 2026-12-22 시작 로고(ui/StudioSplash) 와 같은 자리 · 같은 크기 — React 가 넘겨받을 때 로고가 튀지 않게 */
+      #boot-splash { gap: 34px; background: radial-gradient(120% 80% at 50% 40%, #1a2440 0%, #0b1220 70%); }
+      #boot-splash .logo { width: min(62vw, 260px); height: auto; }
+      #boot-splash i { width: min(72vw, 300px); height: 12px; }
     </style>
-    <div id="root"><div id="boot-splash" role="status" aria-live="polite"><b>초원기사키우기</b><i></i><small>불러오는 중…</small><span class="studio"><img src="/brand/ccommit-games-icon.png" alt="CCOMMIT GAMES" />CCOMMIT GAMES</span></div></div>
+    <div id="root"><div id="boot-splash" role="status" aria-live="polite"><img class="logo" src="/brand/ccommit-games-logo.png" alt="CCOMMIT GAMES" /><i></i><small>불러오는 중…</small></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -76,6 +76,7 @@ import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
 import { TitleScreen } from "./ui/TitleScreen";
+import { StudioSplash, studioSplashWanted, preloadImage } from "./ui/StudioSplash";
 import { HomeCoach } from "./ui/HomeCoach";
 import { Prologue, prologueSeen } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
@@ -565,6 +566,8 @@ function App() {
    *  undefined = 아직 판단 전 · null = 띄우지 않음(또는 눌러서 닫음). 사냥터(TitansGame)는 null 일 때만 띄운다 —
    *  첫 화면 뒤에서 전투 · 골드 · 퀘스트 · 안내가 먼저 돌던 문제(2026-12-17 평가: 20초에 골드 0 → 52 · STAGE 2/10 → 8/10) */
   const [titleOpen, setTitleOpen] = useState<undefined | null | "new" | "again">(undefined);
+  /** 시작 로고 · 로딩(ui/StudioSplash, 2026-12-22) — 켤 때마다 한 번. 닫히기 전에는 사냥터를 띄우지 않는다 */
+  const [splashOpen, setSplashOpen] = useState(studioSplashWanted);
   /** 홈 버튼 안내(ui/HomeCoach, 2026-12-11) — 진행법을 닫으면 사냥터 버튼을 하나씩 */
   const [coachOpen, setCoachOpen] = useState(false);
   /** 시작 이야기(ui/Prologue, 2026-12-18) — 첫 화면 다음 · 진행법 앞. 설정 → 게임 가이드도 이야기부터 */
@@ -2358,7 +2361,7 @@ function App() {
         </LazyBoundary>
       )}
 
-      {bootReady && appMode === "titans" && titleOpen === null && (
+      {bootReady && appMode === "titans" && titleOpen === null && !splashOpen && (
         <Suspense fallback={<div className="lazy-screen" aria-busy="true" />}>
         <TitansGame
           initialTab={titansStartTab}
@@ -2972,6 +2975,13 @@ function App() {
       {/* 첫 접속 가이드 — 출석 창보다 위 (가이드를 닫은 뒤에 출석이 보인다) */}
       {bootReady && guideOpen && <GameGuide onClose={() => { setGuideOpen(false); if (appMode === "titans") setCoachOpen(true); }} />}
       {bootReady && coachOpen && !guideOpen && <HomeCoach onDone={() => setCoachOpen(false)} />}
+      {splashOpen && <StudioSplash ready={bootReady} onDone={() => setSplashOpen(false)} tasks={() => [
+        loadTitans(),
+        preloadImage("ui/title/bg.webp"),
+        preloadImage("ui/title/plate.webp"),
+        preloadImage("brand/ccommit-games-icon.png"),
+        ...(typeof document !== "undefined" && document.fonts ? [document.fonts.ready] : []),
+      ]} />}
       {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
