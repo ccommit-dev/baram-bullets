@@ -1,0 +1,1033 @@
+/* 모험가 이벤트 초원기사 혼합안 (2026-12-21)
+ * - 시안 B 다크 네이비 & 금테 프레임 + 별빛 초원 야경 배경
+ * - 탭별 초원기사 픽셀 일러스트 히어로 배너 (토벌령 · 차원 균열 · 주간 도전 · 시즌 패스 · 모험 일지)
+ * - 고정 헤더 · 고정 탭 · 독립 스크롤 본문 · 고정 하단 바 (X·탭·본문 겹침 원천 차단)
+ */
+
+html #root .exit-modal.event-modal {
+  padding: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background:
+    linear-gradient(180deg, rgba(8, 13, 28, 0.72), rgba(8, 13, 28, 0.88)),
+    var(--event-bg) center / cover no-repeat !important;
+  backdrop-filter: blur(2px);
+}
+
+html #root .exit-modal.event-modal .exit-card.event-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(100vw, 460px) !important;
+  max-width: 460px !important;
+  height: min(94dvh, 820px) !important;
+  max-height: min(94dvh, 820px) !important;
+  min-height: 0 !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 2px solid #d8b25c !important;
+  border-image: none !important;
+  border-radius: 14px !important;
+  background:
+    radial-gradient(120% 42% at 50% 0%, rgba(52, 79, 138, 0.38), transparent 72%),
+    linear-gradient(180deg, #121c36 0%, #0e162b 58%, #0b1223 100%) !important;
+  color: #f6eedb !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(20, 32, 62, 0.9),
+    inset 0 0 0 3px rgba(216, 178, 92, 0.28),
+    0 20px 44px rgba(0, 0, 0, 0.65) !important;
+  text-align: left !important;
+}
+
+@media (max-width: 520px) {
+  html #root .exit-modal.event-modal .exit-card.event-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+  }
+}
+
+/* 1. 고정 헤더 (제목 + 우측 상단 X, 스크롤/탭과 겹치지 않음) */
+html #root .event-card .event-head {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+  background: linear-gradient(180deg, #19284c 0%, #131f3d 100%);
+  border-bottom: 1.5px solid rgba(216, 178, 92, 0.45);
+  z-index: 4;
+}
+
+html #root .event-card .event-head .exit-title {
+  grid-column: 2;
+  margin: 0 !important;
+  text-align: center !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.4px;
+  color: #ffe7a6 !important;
+  text-shadow: 0 2px 0 #091022 !important;
+}
+
+html #root .event-card .event-head .win-x.event-close-x {
+  grid-column: 3;
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border: 2px solid #d8b25c !important;
+  border-image: none !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #273966, #182546) !important;
+  color: #fff4d6 !important;
+  box-shadow: 0 2px 0 #091022 !important;
+}
+
+/* 2. 고정 5탭 바 */
+html #root .event-card .event-tabs {
+  flex: 0 0 auto;
+  position: static !important;
+  top: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 8px 10px !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  background: #0e162b !important;
+  border-bottom: 1.5px solid rgba(216, 178, 92, 0.28) !important;
+  z-index: 3;
+}
+
+html #root .event-card .event-tabs button {
+  min-height: 36px !important;
+  padding: 6px 2px !important;
+  border: 1.5px solid #354c7c !important;
+  border-image: none !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #1b2a4f, #131f3c) !important;
+  color: #c8d6ee !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #091022 !important;
+  text-shadow: none !important;
+}
+
+html #root .event-card .event-tabs button.on,
+html #root .event-card .event-tabs button[aria-selected="true"] {
+  border-color: #ffe38d !important;
+  background: linear-gradient(180deg, #f5cb52 0%, #c98f22 100%) !important;
+  color: #1c1304 !important;
+  box-shadow: 0 2px 0 #6b460a, inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* 3. 독립 스크롤 본문 */
+html #root .event-card .event-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 4. 고정 하단 바 */
+html #root .event-card .event-footer {
+  flex: 0 0 auto;
+  padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+  background: linear-gradient(180deg, #101932, #0b1223);
+  border-top: 1.5px solid rgba(216, 178, 92, 0.3);
+}
+
+html #root .event-card .event-footer .cta.cta-ghost {
+  width: 100% !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  border: 1.5px solid #486094 !important;
+  border-image: none !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #1c2c52, #14203d) !important;
+  color: #e6eefc !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 0 #091022 !important;
+}
+
+/* 5. 초원기사 히어로 일러스트 배너 (5개 탭 공통) */
+html #root .event-card .event-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 118px;
+  padding: 12px 13px;
+  border: 2px solid #d8b25c !important;
+  border-radius: 12px;
+  background-color: #162344;
+  background-size: cover;
+  background-position: center 35%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(10, 16, 34, 0.7), 0 4px 12px rgba(0, 0, 0, 0.4);
+  image-rendering: pixelated;
+}
+
+html #root .event-card .event-hero.event-hero-shadow {
+  min-height: 112px;
+  background-position: center 22%;
+}
+
+html #root .event-card .event-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.14) 0%, rgba(10, 16, 34, 0.45) 52%, rgba(9, 15, 31, 0.92) 100%);
+  pointer-events: none;
+}
+
+html #root .event-card .event-hero-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+html #root .event-card .event-hero-copy h3 {
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 900 !important;
+  color: #ffe9ad !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9) !important;
+}
+
+html #root .event-card .event-hero-copy p {
+  margin: 2px 0 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #e4ebf9 !important;
+  line-height: 1.3 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95) !important;
+}
+
+html #root .event-card .event-hero-pill {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border: 1.5px solid #d8b25c !important;
+  border-radius: 999px;
+  background: rgba(11, 18, 36, 0.88) !important;
+  color: #ffd966 !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+}
+
+html #root .event-card .event-hero-pill.is-urgent {
+  border-color: #ff8787 !important;
+  background: rgba(120, 22, 22, 0.92) !important;
+  color: #ffe3e3 !important;
+}
+
+/* 섹션 헤더 / 접이식 안내 */
+html #root .event-card .event-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+html #root .event-card .event-sec-head h3 {
+  margin: 0 !important;
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  color: #ffe59e !important;
+  text-shadow: none !important;
+}
+
+html #root .event-card .event-sec-meta {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #b7c6e4 !important;
+}
+
+html #root .event-card .event-sec-meta strong {
+  color: #6ee7b7 !important;
+  font-size: 13px !important;
+}
+
+html #root .event-card .event-tip {
+  margin-top: 6px;
+  border: 1px solid rgba(90, 120, 180, 0.35) !important;
+  border-radius: 8px;
+  background: rgba(11, 18, 36, 0.55) !important;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+html #root .event-card .event-tip summary {
+  cursor: pointer;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: #9cb3dc !important;
+  list-style: none;
+}
+
+html #root .event-card .event-tip summary::before {
+  content: "ⓘ ";
+  color: #e5be5e;
+}
+
+html #root .event-card .event-tip p {
+  margin: 6px 0 2px !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: #c2d1eb !important;
+}
+
+/* 공통 섹션 컨테이너 (기존 크림 배경 덮어쓰기) */
+html #root .event-card .event-list,
+html.skin-ui-dot #root .event-card .event-list,
+html #root .event-card .journal-list,
+html.skin-ui-dot #root .event-card .journal-list,
+html #root .event-card .event-weekly-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+html #root .event-card .rift-event,
+html #root .event-card .weekly-event,
+html #root .event-card .journal-event,
+html #root .event-card .season-pass {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #f6eedb !important;
+  text-align: left !important;
+  box-shadow: none !important;
+}
+
+html #root .event-card .journal-event.weekly-challenge,
+html #root .event-card .weekly-event.shadow-arena {
+  padding: 11px !important;
+  border: 1.5px solid rgba(216, 178, 92, 0.32) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, rgba(24, 37, 70, 0.92), rgba(16, 26, 51, 0.96)) !important;
+}
+
+/* 이벤트 코인 바 (토벌령) */
+html #root .event-card .event-coin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1.5px solid rgba(216, 178, 92, 0.36) !important;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b294d, #14203d) !important;
+}
+
+html #root .event-card .event-coin-bar b {
+  display: block;
+  font-size: 13px !important;
+  color: #ffe59e !important;
+}
+
+html #root .event-card .event-coin-bar small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px !important;
+  color: #9db0d4 !important;
+}
+
+/* 카드 (토벌령 · 주간 목표 · 모험 일지) */
+html #root .event-card .mission-card,
+html.skin-ui-dot #root .event-card .mission-card,
+html #root .event-card .journal-list article,
+html.skin-ui-dot #root .event-card .journal-list article {
+  flex: 0 0 auto !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 11px 12px !important;
+  margin: 0 !important;
+  border: 1.5px solid #2e4370 !important;
+  border-image: none !important;
+  border-image-source: none !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #1a294d 0%, #14203d 100%) !important;
+  color: #f6eedb !important;
+  box-shadow: 0 3px 0 rgba(7, 12, 26, 0.65) !important;
+}
+
+html #root .event-card .mission-card,
+html.skin-ui-dot #root .event-card .mission-card {
+  grid-template-columns: 40px minmax(0, 1fr) auto !important;
+}
+
+html #root .event-card .mission-card.hottime-card,
+html.skin-ui-dot #root .event-card .mission-card.hottime-card {
+  border-color: #d8b25c !important;
+  background: linear-gradient(180deg, #25345c 0%, #182546 100%) !important;
+}
+
+html #root .event-card .mission-card.hottime-card.is-live,
+html.skin-ui-dot #root .event-card .mission-card.hottime-card.is-live {
+  border-color: #ffd95e !important;
+  box-shadow: 0 0 0 1px rgba(255, 217, 94, 0.35), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+html #root .event-card .journal-list article.claimed,
+html.skin-ui-dot #root .event-card .journal-list article.claimed {
+  opacity: 0.72;
+  border-color: #243456 !important;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article) > div,
+html.skin-ui-dot #root .event-card :is(.mission-card, .journal-list article) > div {
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article) b,
+html.skin-ui-dot #root .event-card :is(.mission-card, .journal-list article) b {
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  color: #fff6df !important;
+  text-shadow: none !important;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article) > div > span,
+html.skin-ui-dot #root .event-card :is(.mission-card, .journal-list article) > div > span {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #b4c4e2 !important;
+  text-shadow: none !important;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article) i {
+  display: block;
+  height: 7px;
+  border-radius: 999px;
+  background: #0c1429 !important;
+  border: 1px solid #2a3e68 !important;
+  overflow: hidden;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article) i > em {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #facc15) !important;
+}
+
+/* 보상 칩 & 이동 버튼 */
+html #root .event-card .journal-reward,
+html #root .event-card .reward-row {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  margin: 2px 0 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+html #root .event-card .reward-chip,
+html.skin-ui-dot #root .event-card .reward-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 7px !important;
+  border: 1px solid #354c7c !important;
+  border-image: none !important;
+  border-radius: 6px !important;
+  background: rgba(10, 16, 33, 0.82) !important;
+  color: #fff0c7 !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  text-shadow: none !important;
+}
+
+html #root .event-card .reward-chip img,
+html #root .event-card .reward-icon,
+html.skin-ui-dot #root .event-card .reward-chip img,
+html.skin-ui-dot #root .event-card .reward-icon {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  object-fit: contain !important;
+  flex: 0 0 16px !important;
+}
+
+html #root .event-card .journal-card-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-top: 3px !important;
+}
+
+html #root .event-card .event-go-btn,
+html.skin-ui-dot #root .event-card .event-go-btn {
+  min-height: 26px !important;
+  height: auto !important;
+  padding: 3px 10px !important;
+  border: 1.5px solid #e6be5b !important;
+  border-image: none !important;
+  border-image-source: none !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, #31477a, #21325a) !important;
+  color: #ffe599 !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #0a1124 !important;
+  cursor: pointer;
+}
+
+/* 카드 우측 수령/도전 버튼 */
+html #root .event-card :is(.mission-card, .journal-list article, .shadow-list article) > button,
+html.skin-ui-dot #root .event-card :is(.mission-card, .journal-list article, .shadow-list article) > button {
+  min-width: 62px !important;
+  min-height: 38px !important;
+  padding: 0 11px !important;
+  border: 1.5px solid #6be585 !important;
+  border-image: none !important;
+  border-image-source: none !important;
+  border-radius: 9px !important;
+  background: linear-gradient(180deg, #329b45 0%, #217331 100%) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 #12441d !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45) !important;
+  cursor: pointer;
+}
+
+html #root .event-card :is(.mission-card, .journal-list article, .shadow-list article) > button:disabled,
+html.skin-ui-dot #root .event-card :is(.mission-card, .journal-list article, .shadow-list article) > button:disabled {
+  opacity: 1 !important;
+  border-color: #324468 !important;
+  border-image: none !important;
+  border-image-source: none !important;
+  background: #141f3a !important;
+  color: #8da2c9 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  cursor: default;
+}
+
+/* 주간 그림자 시험 카드 + 초상화 */
+html #root .event-card .shadow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+html #root .event-card .shadow-list article {
+  display: grid !important;
+  grid-template-columns: 58px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 9px 10px !important;
+  border: 1.5px solid #354c7c !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #1b2a4f 0%, #121d38 100%) !important;
+  box-shadow: 0 3px 0 rgba(7, 12, 26, 0.7) !important;
+}
+
+html #root .event-card .shadow-list article.cleared {
+  border-color: #26395c !important;
+  opacity: 0.78;
+}
+
+html #root .event-card .shadow-figure {
+  width: 58px !important;
+  height: 58px !important;
+  border: 2px solid #d8b25c !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: #0d162c !important;
+  padding: 0 !important;
+}
+
+html #root .event-card .shadow-figure .shadow-portrait {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  image-rendering: pixelated;
+  filter: brightness(1.18) contrast(1.06);
+}
+
+html #root .event-card .shadow-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html #root .event-card .shadow-info .shadow-rank {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #ffd966 !important;
+}
+
+html #root .event-card .shadow-info b {
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  color: #fff8e6 !important;
+}
+
+html #root .event-card .shadow-info > span {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #b2c3e3 !important;
+}
+
+html #root .event-card .shadow-info em.win {
+  font-style: normal;
+  font-size: 11.5px !important;
+  font-weight: 800;
+  color: #6ee7b7 !important;
+}
+
+html #root .event-card .shadow-info em.lose {
+  font-style: normal;
+  font-size: 11.5px !important;
+  font-weight: 800;
+  color: #fca5a5 !important;
+}
+
+/* 차원 균열 탭 */
+html #root .event-card .rift-event-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1.5px solid #ffd95e !important;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #2d2055, #1e2d5c) !important;
+}
+
+html #root .event-card .rift-event-banner b {
+  display: block;
+  font-size: 13.5px !important;
+  color: #ffe89e !important;
+}
+
+html #root .event-card .rift-event-banner small {
+  display: block;
+  font-size: 11.5px !important;
+  color: #d6dff5 !important;
+}
+
+html #root .event-card .rift-event-banner em {
+  font-style: normal;
+  font-size: 18px !important;
+  font-weight: 900;
+  color: #ffd95e !important;
+}
+
+html #root .event-card .rift-week {
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  padding: 6px !important;
+  border: 1px solid #2b3f6b !important;
+  border-radius: 10px !important;
+  background: #101931 !important;
+}
+
+html #root .event-card .rift-week > span {
+  padding: 6px 0 !important;
+  text-align: center !important;
+  border-radius: 7px !important;
+  background: #182546 !important;
+  color: #9cb0d6 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+html #root .event-card .rift-week > span.today {
+  background: linear-gradient(180deg, #f5cb52, #c98f22) !important;
+  color: #1c1304 !important;
+  font-weight: 900 !important;
+}
+
+html #root .event-card .rift-preview {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)) !important;
+  gap: 7px !important;
+  width: 100%;
+}
+
+html #root .event-card .rift-preview > div {
+  padding: 9px 6px !important;
+  border: 1.5px solid #2e4370 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #1a294d, #131f3b) !important;
+  text-align: center !important;
+}
+
+html #root .event-card .rift-preview span {
+  display: block;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #a6b9dc !important;
+}
+
+html #root .event-card .rift-preview strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  color: #ffe285 !important;
+}
+
+html #root .event-card .rift-event > button.cta {
+  width: 100% !important;
+  min-height: 44px !important;
+  border: 2px solid #ffe599 !important;
+  border-image: none !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #f5cb52 0%, #c98f22 100%) !important;
+  color: #1c1304 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 0 #6e480a !important;
+}
+
+html #root .event-card .rift-event > button.cta:disabled {
+  border-color: #324468 !important;
+  background: #16213d !important;
+  color: #6d7fa3 !important;
+  box-shadow: none !important;
+}
+
+html #root .event-card .rift-climb {
+  margin-top: 2px !important;
+  border: 1.5px solid #354c7c !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #1b2a4f, #131f3b) !important;
+  color: #f6eedb !important;
+}
+
+html #root .event-card .rift-climb b {
+  color: #ffe8a6 !important;
+}
+
+html #root .event-card .rift-climb small {
+  color: #b4c4e2 !important;
+}
+
+html #root .event-card .rift-climb .rift-climb-go {
+  border: 1.5px solid #ffe38d !important;
+  background: linear-gradient(180deg, #f5cb52, #c98f22) !important;
+  color: #1c1304 !important;
+  box-shadow: 0 3px 0 #6e480a !important;
+}
+
+html #root .event-card .rift-climb .rift-climb-go:disabled {
+  border-color: #324468 !important;
+  background: #16213d !important;
+  color: #6d7fa3 !important;
+  box-shadow: none !important;
+}
+
+/* 시즌 패스 탭 */
+html #root .event-card .season-head,
+html.skin-ui-dot #root .event-card .season-head {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 12px !important;
+  border: 1.5px solid rgba(216, 178, 92, 0.42) !important;
+  border-image: none !important;
+  border-image-source: none !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #1b2a4f 0%, #131f3c 100%) !important;
+}
+
+html #root .event-card .season-progress-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+html #root .event-card .season-tier-num {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 5px 10px;
+  border: 1.5px solid #d8b25c;
+  border-radius: 9px;
+  background: #0e162c;
+}
+
+html #root .event-card .season-tier-num b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  color: #ffd95e !important;
+}
+
+html #root .event-card .season-tier-num b span {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #b4c4e2 !important;
+}
+
+html #root .event-card .season-xp-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+html #root .event-card .season-xp {
+  display: block;
+  height: 10px !important;
+  border-radius: 999px;
+  background: #0b1224 !important;
+  border: 1px solid #354c7c !important;
+  overflow: hidden;
+}
+
+html #root .event-card .season-xp > em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fde047) !important;
+}
+
+html #root .event-card .season-xp-wrap small {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #c5d4ee !important;
+}
+
+html #root .event-card .cta.season-buy {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  padding: 11px 12px !important;
+  border: 2px solid #7be895 !important;
+  border-image: none !important;
+  border-radius: 11px !important;
+  background: linear-gradient(180deg, #2f9641 0%, #1e6b2d 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 0 #103d19 !important;
+}
+
+html #root .event-card .cta.season-buy .season-buy-top {
+  font-size: 15.5px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+}
+
+html #root .event-card .cta.season-buy small {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #e6ffec !important;
+}
+
+html #root .event-card .season-paid-badge,
+html.skin-ui-dot #root .event-card .season-paid-badge {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  padding: 8px 10px !important;
+  border: 1.5px solid rgba(216, 178, 92, 0.6) !important;
+  border-radius: 9px !important;
+  background: rgba(11, 18, 36, 0.7) !important;
+  color: #ffe599 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+html #root .event-card .cta.season-claim-all {
+  width: 100% !important;
+  min-height: 40px !important;
+  border: 2px solid #ffe38d !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #f5cb52, #c98f22) !important;
+  color: #1c1304 !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+}
+
+html #root .event-card .season-col-head,
+html.skin-ui-dot #root .event-card .season-col-head {
+  display: grid !important;
+  grid-template-columns: 30px 1fr 1fr !important;
+  gap: 6px !important;
+  padding: 0 4px !important;
+  font-size: 11.5px !important;
+  font-weight: 900 !important;
+  text-align: center !important;
+}
+
+html #root .event-card .season-col-head span,
+html.skin-ui-dot #root .event-card .season-col-head span {
+  color: #b7c8e8 !important;
+}
+
+html #root .event-card .season-col-head span:last-child,
+html.skin-ui-dot #root .event-card .season-col-head span:last-child {
+  color: #ffd966 !important;
+}
+
+html #root .event-card .season-tiers {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+html #root .event-card .season-tier {
+  display: grid !important;
+  grid-template-columns: 30px 1fr 1fr !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+html #root .event-card .season-tier > b {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 8px;
+  background: #14203d;
+  border: 1px solid #2e4370;
+  color: #c5d4ee !important;
+  font-size: 12.5px !important;
+  font-weight: 900 !important;
+}
+
+html #root .event-card .season-tier.reached > b {
+  border-color: #ffd95e;
+  background: #2b3f70;
+  color: #ffe599 !important;
+}
+
+html #root .event-card .season-cell {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-height: 38px !important;
+  padding: 5px 8px !important;
+  border: 1.5px solid #2e4370 !important;
+  border-image: none !important;
+  border-radius: 9px !important;
+  background: #172445 !important;
+  color: #f3ecda !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-align: left !important;
+  opacity: 1 !important;
+}
+
+html #root .event-card .season-cell span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit !important;
+}
+
+html #root .event-card .season-cell.paid {
+  border-color: rgba(216, 178, 92, 0.48) !important;
+  background: linear-gradient(180deg, #243054, #182342) !important;
+}
+
+html #root .event-card .season-cell:not(:disabled) {
+  border-color: #ffe38d !important;
+  background: linear-gradient(180deg, #329b45, #217331) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #12441d !important;
+  cursor: pointer;
+}
+
+html #root .event-card .season-cell.claimed {
+  border-color: #243658 !important;
+  background: #111a31 !important;
+  color: #7d91b8 !important;
+}
+
+html #root .event-card .season-cell.locked {
+  color: #b7c6e4 !important;
+}
+
+html #root .event-card .season-expand {
+  width: 100% !important;
+  min-height: 36px !important;
+  border: 1.5px solid #354c7c !important;
+  border-image: none !important;
+  border-radius: 9px !important;
+  background: #15213e !important;
+  color: #d6e1f7 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+}
+
+/* 토스트 알림 */
+html #root .event-card .shop-toast {
+  margin: 0 !important;
+  padding: 8px 11px !important;
+  border: 1.5px solid #6be585 !important;
+  border-radius: 9px !important;
+  background: rgba(20, 75, 36, 0.88) !important;
+  color: #e6ffec !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+}

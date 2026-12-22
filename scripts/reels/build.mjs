@@ -55,12 +55,14 @@ for (const id of scenes) {
 writeFileSync(`${OUT}/scenes.json`, JSON.stringify(scenes));
 console.log("scenes", scenes.length);
 
-// 피드 — 로고(앱 아이콘, 라이브 origin/main 그림)를 작은 data URI 로 넣어 site/index.html
+// 피드 — 로고(앱 아이콘, 라이브 origin/main 그림)와 CCOMMIT GAMES 스튜디오 아이콘을 작은 data URI 로 넣어 site/index.html
 {
   const sharpMod = (await import("sharp")).default;
   const icon = (await import("node:child_process")).execFileSync("git", ["show", "origin/main:public/mongol-px/icons/app-icon.png"], { maxBuffer: 64 << 20 });
   const logo = "data:image/webp;base64," + (await sharpMod(icon).resize(96, 96).webp({ quality: 80 }).toBuffer()).toString("base64");
-  const feed = readFileSync(`${R}/feed.html`, "utf8").split("__LOGO__").join(logo);
+  const studioPng = readFileSync("public/brand/ccommit-games-icon.png");
+  const studioIcon = "data:image/webp;base64," + (await sharpMod(studioPng).resize(64, 64).webp({ quality: 85 }).toBuffer()).toString("base64");
+  const feed = readFileSync(`${R}/feed.html`, "utf8").split("__LOGO__").join(logo).split("__STUDIO_ICON__").join(studioIcon);
   writeFileSync(`${OUT}/index.html`, feed);
   console.log("feed", Math.round(feed.length / 1024) + "KB");
 }

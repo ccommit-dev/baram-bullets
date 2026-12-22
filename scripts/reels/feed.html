@@ -24,6 +24,7 @@
   button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 6px; }
   .app { height: 100%; display: flex; flex-direction: column; }
   .top { flex: none; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; }
+  .top .studio-icon { width: 28px; height: 28px; object-fit: contain; flex: none; }
   .top h1 { margin: 0; font: 22px/1 var(--ui); letter-spacing: 0.01em; }
   .top .note { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
   .top .shuffle { flex: none; border: 1px solid var(--line); background: #1b294c; color: var(--fg); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
@@ -81,6 +82,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <div class="app">
   <header class="top">
+    <img class="studio-icon" src="__STUDIO_ICON__" alt="CCOMMIT GAMES">
     <h1>릴스</h1>
     <span class="note">초원기사키우기 · 검토용 미리보기</span>
     <span class="count" id="count"></span>

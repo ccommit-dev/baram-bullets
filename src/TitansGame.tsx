@@ -310,7 +310,7 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   // 캐릭터 (2026-12-09, 사용자: "캐릭터 변경 탭이 없어 · 캐릭터 아이콘 추가 및 설정 · 동료 왼쪽에") — 마이페이지 안에만 있던 고르기를 아래 메뉴로
   character: { kicker: "CHARACTER", title: "캐릭터", desc: "가진 캐릭터는 누르면 바로 바뀝니다. 보석 캐릭터는 두 번 눌러 삽니다." },
   // 펫 (2026-12-18, 사용자: "캐릭터에 있지말고 펫 icon으로 빼서 정리") — 캐릭터 시트 안에 있던 동행 펫 칸을 오른쪽 아이콘 줄의 펫 시트로
-  pet: { kicker: "PET", title: "펫", desc: "같이 사냥할 펫을 고르고 간식을 줍니다. 부화 펫은 그 몬스터 1,000마리, 상점 펫은 상점에서 데려옵니다." },
+  pet: { kicker: "PET & MOUNT", title: "펫 · 탈것", desc: "동행 펫과 탈것을 한 곳에서 고르고 강화합니다. 펫은 같이 사냥하고, 탈것은 이동·돌진 스킬과 사냥 골드를 올려 줍니다." },
   heroes: { kicker: "ALLY ARCHIVE", title: "동료", desc: "보유 동료를 편성하고 역할, 속성, 성급을 관리하세요." },
   premium: { kicker: "PREMIUM SHOP", title: "상점", desc: ALLIES_ON ? "재화, 성장 패키지, 동료와 외형 상품을 확인하세요." : "재화, 성장 패키지, 외형 상품을 확인하세요." },
   "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "수비전 시즌 한정 보급품과 성장 재료를 교환하세요." },
@@ -475,6 +475,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 가로 화면의 장비 성장·스킬 서랍 (2026-10-15, 사용자: "가로모드에 장비성장 스킬 ui 가 하단으로 빠지고 맵이 잘 보이게") — 세로에선 쓰지 않는다 */
   const [growthOpen, setGrowthOpen] = useState(false);
   const [premiumCategory, setPremiumCategory] = useState<PremiumCategory>("currency");
+  const [petSub, setPetSub] = useState<"pet" | "mount">("pet");
+  const [pickedMount, setPickedMount] = useState<MountId>("horse");
   const [wave, setWave] = useState(1);
   const [boss, setBoss] = useState(false);
   const [chesterson, setChesterson] = useState(false);
@@ -6100,7 +6102,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
           {/* 제목이 바로 옆 전환 탭과 같은 말이라 빼고 전환 탭이 제목 역할을 한다 (동료 도감 / 상점 — 2026-09-18) */}
-          {(tab === "heroes" || tab === "hub" || tab === "smithy" || tab === "character" || tab === "pet") && <h2 className="hub-sheet-title">{tab === "hub" ? "게르 캠프" : tab === "smithy" ? "대장간" : tab === "character" ? "캐릭터" : tab === "pet" ? "펫" : "동료"}</h2>}
+          {(tab === "heroes" || tab === "hub" || tab === "smithy" || tab === "character" || tab === "pet") && <h2 className="hub-sheet-title">{tab === "hub" ? "게르 캠프" : tab === "smithy" ? "대장간" : tab === "character" ? "캐릭터" : tab === "pet" ? "펫 · 탈것" : "동료"}</h2>}
           {tab === "expedition" && (
             <nav className="hub-sheet-switch" aria-label="파견 메뉴">
               <button type="button" onClick={() => setTab("hub")}>캠프</button>
@@ -6494,40 +6496,139 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </article>
           );
         })()}
-        {/* 펫 시트 (2026-12-18, 설계 메모 "펫 기능 추가" · 사용자: "펫 icon으로 빼서 정리") — 말(탈것)은 이동 · 돌진, 펫은 전투 동행. 꺼진 동료 자리를 펫이 맡아
-            사냥터에서 주인공 곁을 따라 걷고 덤빈다. 위 = 같이 다니는 펫 · 간식, 아래 = 열 마리 전부(가진 펫은 눌러 고르고, 없는 펫은 그림자 + 얻는 길) */}
+        {/* 펫 · 탈것 통합 시트 (2026-12-21, 사용자: "펫에 탈것도 같이 넣는게 좋을것같에") —
+            상단 세그먼트([펫 | 탈것]) + 통합 초원 마구간 쇼케이스(현재 탑승 탈것 + 동행 펫) + 개별 관리 그리드 */}
         {tab === "pet" && (() => {
-          const owned = PET_IDS.filter((p) => (character.pets[p] ?? 0) > 0);
-          const pid = owned.includes(character.activePet as PetId) ? (character.activePet as PetId) : null;
-          const lv = pid ? character.pets[pid] ?? 0 : 0, cost = pid ? petFeedCost(lv) : null, art = pid ? petFieldArt(pid, lv) : null;
+          const ownedPets = PET_IDS.filter((p) => (character.pets[p] ?? 0) > 0);
+          const pid = ownedPets.includes(character.activePet as PetId) ? (character.activePet as PetId) : null;
+          const plv = pid ? character.pets[pid] ?? 0 : 0;
+          const pcost = pid ? petFeedCost(plv) : null;
+          const part = pid ? petFieldArt(pid, plv) : null;
+
+          const ownedMounts = MOUNT_IDS.filter((m) => mountLevel(character.mounts, m) > 0);
+          const activeMid: MountId | null = isMountId(character.activeMount) && mountLevel(character.mounts, character.activeMount) > 0 ? character.activeMount : null;
+          const viewMid: MountId = isMountId(pickedMount) ? pickedMount : (activeMid ?? ownedMounts[0] ?? "horse");
+          const viewDef = MOUNT_DEFS[viewMid];
+          const viewLv = mountLevel(character.mounts, viewMid);
+          const viewCost = mountUpgradeCost(viewLv, viewMid);
+          const viewOn = activeMid === viewMid;
+
+          const activeGoldPct = activeMid ? (mountGoldBonus(activeMid, mountLevel(character.mounts, activeMid)) * 100).toFixed(1) : "0.0";
+          const activeIdlePct = activeMid ? (mountIdleBonus(activeMid, mountLevel(character.mounts, activeMid)) * 100).toFixed(1) : "0.0";
+
           return (
-            <article className="titans-card pet-panel" data-pet={pid ?? ""}>
-              <section className="pet-panel-main" aria-label="동행 펫">
-                <span className="pet-panel-art">{art ? <PetFieldPortrait art={art} /> : null}</span>
-                <div className="pet-panel-info">
-                  <small>동행 펫</small>
-                  <b>{pid ? `${PET_DEFS[pid].name} Lv.${lv}` : "없음"}</b>
-                  <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(lv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, lv)}` : owned.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터를 1,000마리 잡으면 그 아기가 부화해요 · 상점에서도 데려와요"}</span>
-                </div>
-                {pid && (cost !== null
-                  ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < cost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {cost}</small></button>
-                  : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
-              </section>
-              <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
-                {PET_IDS.map((p) => {
-                  const plv = character.pets[p] ?? 0, has = plv > 0, shop = isShopPet(p);
-                  const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
-                  return (
-                    <button key={p} type="button" className={`${p === pid ? "on" : ""}${has ? "" : " locked"}`} aria-pressed={p === pid}
-                      title={has ? (p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`) : shop ? "상점에서 데려오기" : `몬스터 ${PET_HATCH_KILLS.toLocaleString()}마리 처치로 부화`}
-                      onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { setPremiumCategory("pet"); setTab("premium"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
-                      <PetFieldPortrait art={"pet-" + p} />
-                      <small>{has ? PET_DEFS[p].name : "???"}</small>
-                      <em>{has ? `Lv.${plv}` : shop ? "상점" : `${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
-                    </button>
-                  );
-                })}
+            <article className="titans-card pet-panel pet-mount-unified" data-pet={pid ?? ""} data-sub={petSub}>
+              {/* 상단 세그먼트 탭: 펫 | 탈것 */}
+              <div className="pet-sub-tabs" role="tablist" aria-label="펫 · 탈것 구분">
+                <button type="button" role="tab" aria-selected={petSub === "pet"} className={petSub === "pet" ? "on" : ""} onClick={() => setPetSub("pet")}>
+                  펫 <em>{ownedPets.length}/{PET_IDS.length}</em>
+                </button>
+                <button type="button" role="tab" aria-selected={petSub === "mount"} className={petSub === "mount" ? "on" : ""} onClick={() => { setPetSub("mount"); if (activeMid) setPickedMount(activeMid); }}>
+                  탈것 <em>{ownedMounts.length}/{MOUNT_IDS.length}</em>
+                </button>
               </div>
+
+              {/* 통합 초원 마구간 쇼케이스 (현재 탑승 탈것 + 동행 펫 + 합산 효과) */}
+              <section className="pet-stable-stage" aria-label="출전 펫 및 탈것 현황">
+                <div className="pet-stable-pair">
+                  <div className="pet-stable-slot" onClick={() => setPetSub("mount")}>
+                    <span className="pet-stable-figure is-mount" aria-hidden="true">
+                      {activeMid ? <i style={mountAnimStyle(MOUNT_DEFS[activeMid].art, "walk")} /> : <b className="pet-stable-empty">미탑승</b>}
+                    </span>
+                    <small>{activeMid ? `${MOUNT_DEFS[activeMid].name} Lv.${mountLevel(character.mounts, activeMid)}` : "탈것 없음"}</small>
+                  </div>
+                  <span className="pet-stable-plus" aria-hidden="true">+</span>
+                  <div className="pet-stable-slot" onClick={() => setPetSub("pet")}>
+                    <span className="pet-stable-figure is-pet" aria-hidden="true">
+                      {part ? <PetFieldPortrait art={part} /> : <b className="pet-stable-empty">미동행</b>}
+                    </span>
+                    <small>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "펫 없음"}</small>
+                  </div>
+                </div>
+                <div className="pet-stable-summary">
+                  <span>탈것 골드 <b>+{activeGoldPct}%</b></span>
+                  <span>방치 <b>+{activeIdlePct}%</b></span>
+                  <span>펫 공격 <b>{pid ? `×${petAttackMul(plv).toFixed(2)}` : "-"}</b></span>
+                </div>
+              </section>
+
+              {petSub === "pet" ? (
+                <>
+                  <section className="pet-panel-main" aria-label="동행 펫">
+                    <span className="pet-panel-art">{part ? <PetFieldPortrait art={part} /> : null}</span>
+                    <div className="pet-panel-info">
+                      <small>동행 펫</small>
+                      <b>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "없음"}</b>
+                      <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
+                    </div>
+                    {pid && (pcost !== null
+                      ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < pcost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {pcost}</small></button>
+                      : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
+                  </section>
+                  <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
+                    {PET_IDS.map((p) => {
+                      const lvNow = character.pets[p] ?? 0, has = lvNow > 0, shop = isShopPet(p);
+                      const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
+                      return (
+                        <button key={p} type="button" className={`${p === pid ? "on" : ""}${has ? "" : " locked"}`} data-tier={cosmeticTier(PET_GEM_PRICE[p])} aria-pressed={p === pid}
+                          title={has ? (p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`) : shop ? "상점에서 데려오기" : `몬스터 ${PET_HATCH_KILLS.toLocaleString()}마리 처치로 부화`}
+                          onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { setPremiumCategory("pet"); setTab("premium"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
+                          {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
+                          <PetFieldPortrait art={"pet-" + p} />
+                          <small>{has ? PET_DEFS[p].name : "???"}</small>
+                          <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* 선택된 탈것 상세 · 탑승 · 강화 · 구매 */}
+                  <section className="pet-panel-main mount-panel-main" data-tier={cosmeticTier(viewDef.gemPrice)} aria-label="선택한 탈것">
+                    <span className="pet-panel-art mount-panel-art"><i style={mountAnimStyle(viewDef.art, "walk")} /></span>
+                    <div className="pet-panel-info">
+                      <small><em className="tier-chip">{TIER_LABEL[cosmeticTier(viewDef.gemPrice)]}</em> {MOUNT_TRAITS[viewMid].join(" · ")}</small>
+                      <b>{viewDef.name}{viewLv > 0 ? ` Lv.${viewLv}/${MOUNT_MAX_LEVEL}` : ""}</b>
+                      <span><b>{MOUNT_SKILLS[viewMid].name}</b> {MOUNT_SKILLS[viewMid].desc} · 사냥 골드 +{(mountGoldBonus(viewMid, Math.max(1, viewLv)) * 100).toFixed(1)}%{viewDef.idleBase > 0 ? ` · 방치 +${(mountIdleBonus(viewMid, Math.max(1, viewLv)) * 100).toFixed(1)}%` : ""}</span>
+                    </div>
+                    <div className="mount-panel-actions">
+                      {viewLv > 0 ? (
+                        <>
+                          <button type="button" className={`mount-panel-equip ${viewOn ? "on" : ""}`} onClick={() => void equipMount(viewMid)}>{viewOn ? "내리기" : "타기"}</button>
+                          {viewCost !== null
+                            ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < viewCost} onClick={() => void upgradeMount(viewMid)}>강화<small className="btn-cost">강화석 {viewCost}</small></button>
+                            : <button type="button" className="pet-panel-feed" disabled>MAX</button>}
+                        </>
+                      ) : (
+                        <button type="button" className="pet-panel-feed mount-panel-buy" disabled={redGems < viewDef.gemPrice} onClick={() => void buyMount(viewMid)}>데려오기<small className="btn-cost"><GemMark />{viewDef.gemPrice}</small></button>
+                      )}
+                    </div>
+                  </section>
+                  {/* 4열 탈것 전체 로스터 그리드 */}
+                  <div className="mount-panel-grid" role="group" aria-label="탈것 고르기">
+                    {MOUNT_IDS.map((mid) => {
+                      const def = MOUNT_DEFS[mid];
+                      const mlv = mountLevel(character.mounts, mid);
+                      const has = mlv > 0;
+                      const riding = activeMid === mid;
+                      const selected = viewMid === mid;
+                      return (
+                        <button key={mid} type="button" data-mount={mid} data-tier={cosmeticTier(def.gemPrice)} className={`${selected ? "selected" : ""} ${riding ? "on" : ""} ${has ? "" : "locked"}`} aria-pressed={selected}
+                          onClick={() => {
+                            if (selected && has) { void equipMount(mid); return; }
+                            setPickedMount(mid);
+                          }}>
+                          {riding && <i className="pet-card-check" aria-hidden="true">✓</i>}
+                          <span className="mount-grid-thumb" aria-hidden="true"><img src={assetUrl(`titans/mounts/${mid}.webp`)} alt="" loading="lazy" /></span>
+                          <small>{def.name}</small>
+                          <em>{has ? `Lv.${mlv}` : `◆${def.gemPrice}`}</em>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </article>
           );
         })()}

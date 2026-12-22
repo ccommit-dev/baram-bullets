@@ -59,6 +59,8 @@ import "./ui/softIcons.css";   // 2026-12-18 부드러운 유물 · 스킬 아�
 import "./ui/focusPass.css";   // 2026-12-18 집중도 정리 — 출석 창 · 안내 자리 · 오른쪽 아이콘 줄 · 하단 독 (맨 뒤)
 import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 강화 강조 · 단추 안 글자 12px · 아이콘 줄 52px · 잠긴 칸 STAGE (맨 뒤)
 import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
+import "./ui/uiRedesign1221.css";   // 2026-12-21 상점 · 장비 · 유물 · 펫/탈것 통합 다크 옵시디언/몽골 골드 개편 (최종)
+import "./ui/eventSteppe.css";   // 2026-12-21 모험가 이벤트 초원기사 혼합안 — 밤하늘 남색/금테 · 초원 일러스트 배너 · 슬롭 정리 (맨 뒤)
 import "./ui/huntCalm.css";   // 2026-12-21 라이브 점검 — 사냥 화면 덜어내기(지갑 골드만 · 목표 배너 접기 · 강화 칩 · 안내 한 줄) (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
@@ -2278,7 +2280,7 @@ function App() {
           <div className="overlay-content">
             <p className="brand">초원기사키우기</p>
             <i className="boot-wait-bar" aria-hidden="true" />
-            <span className="studio-mark"><img src={assetUrl("brand/ccommit-games.svg")} alt="" />C-COMMIT GAMES</span>
+            <span className="studio-mark"><img src={assetUrl("brand/ccommit-games-icon.png")} alt="CCOMMIT GAMES" />CCOMMIT GAMES</span>
           </div>
         </div>
       )}
