@@ -31,6 +31,13 @@
 4. App Store Connect에서 앱을 만든다. 번들 ID는 `com.ccommit.barambullets`다.
 5. 사용자 및 액세스 › 통합에서 **관리자** 역할 API 키를 만든다. 인증서와 프로필을 CI가 알아서 만들려면 관리자 역할이어야 한다.
 6. GitHub 저장소 Secrets에 네 개를 넣는다: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`(`.p8` 파일을 base64 한 값), `APPLE_TEAM_ID`.
+   저장소 Settings › Secrets and variables › Actions › New repository secret 에서 하나씩 만든다. `ASC_KEY_ID`는 키 화면의 키 ID, `ASC_ISSUER_ID`는 같은 화면 위쪽의 Issuer ID, `APPLE_TEAM_ID`는 developer.apple.com 멤버십 화면의 팀 ID(10자리)다.
+   `.p8`은 한 번만 내려받을 수 있으니 안드로이드 업로드 키와 같은 곳에 백업한다. `ASC_KEY_P8_BASE64` 값은 CMD에서 아래 한 줄로 클립보드에 복사한 뒤 붙여 넣는다(경로는 내려받은 파일로 바꾼다).
+
+   ```
+   powershell -NoProfile -Command "[Convert]::ToBase64String([IO.File]::ReadAllBytes('%USERPROFILE%\Downloads\AuthKey_키ID.p8'))" | clip
+   ```
+
 7. Actions › iOS Build › Run workflow에서 `register_iap`를 켜고 돌려 앱 내 구입 15개를 만든다.
 8. 같은 화면에서 `testflight`를 켜고 돌린다. 처리가 끝나면 TestFlight에서 Sandbox 테스터로 결제를 확인하고, 상점 화면을 찍어 `store/screenshots-ios/iap-review.png`로 넣은 뒤 `register_iap`를 한 번 더 돌린다(심사 스크린샷).
 9. `store/app-store-listing.md`대로 앱 정보, 연령 등급, 개인정보 라벨을 채우고 첫 앱 내 구입을 골라 앱과 같이 심사에 낸다.
