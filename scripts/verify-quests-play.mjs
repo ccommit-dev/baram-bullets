@@ -59,7 +59,7 @@ ok("390px 넘침 없음 · 13px 미만 글자 없음 · 아이콘 다 뜸", lay.
 await page.evaluate(() => document.querySelector(".quest-panel")?.scrollIntoView({ block: "start" })); await sleep(300);
 await page.screenshot({ path: "art-gen/out/quests-panel.png" });
 // ── 3. 사냥터 유물 탭 — 퀘스트 줄 모양 (2026-10-27, "유물 탭에 퀘스트 UI 처럼") ──
-await page.evaluate((H) => { const k = `dodgebullets:progression:v1:${H}`; const p = JSON.parse(localStorage.getItem(k)); p.relics = { "ember-ring": 3, "flame-feather": 4, "lava-heart": 15, "frost-horn": 1 }; localStorage.setItem(k, JSON.stringify(p)); }, H);
+await page.evaluate((H) => { const k = `dodgebullets:progression:v1:${H}`; const p = JSON.parse(localStorage.getItem(k)); p.relics = { "ember-ring": 3, "ember-spark": 4, "lava-heart": 15, "frost-horn": 1 }; localStorage.setItem(k, JSON.stringify(p)); }, H);
 await page.reload({ waitUntil: "networkidle0" }); await sleep(1200);
 await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("유물"))?.click()); await sleep(600);
 const rel = await page.evaluate(() => ({
@@ -74,7 +74,7 @@ const rel = await page.evaluate(() => ({
   small: [...document.querySelectorAll(".relic-tab-panel *")].filter((e) => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent.slice(0, 12)),
   sw: document.documentElement.scrollWidth,
 }));
-// 2026-10-27 "가지고 있는것만" — ★1 이상 3종(불꽃 반지 · 불꽃 깃털 · 용암 심장)만 줄로, 조각 1개 서리 뿔피리는 머리줄 "모으는 중 1종"
+// 2026-10-27 "가지고 있는것만" — ★1 이상 3종(불씨 반지 · 불씨 부싯돌 · 용암 심장)만 줄로 (2026-12-22 유물 28종 컷 — 옛 불꽃 깃털 자리를 남는 불 유물로), 조각 1개 서리 뿔피리는 머리줄 "모으는 중 1종"
 ok("유물 탭: 가진 3줄만 · 세트 묶음 없음 · 아이콘이 칸 안 · 불 세트 칩 켜짐", rel.rows.length === 3 && rel.families === 0 && rel.imgMax <= 0.5 && rel.setOn, `${rel.ids.join(",")} · 계열 ${rel.families} · 칸 밖 ${rel.imgMax}px`);
 ok("용암 심장 ★5 MAX · 서리 뿔피리(조각 1)는 줄 없이 '모으는 중 1종'", rel.rows.some((t) => /용암 심장/.test(t) && /MAX/.test(t) && /완성/.test(t)) && !rel.ids.includes("frost-horn") && /모으는 중 1종/.test(rel.head) && !rel.rows.some((t) => /미보유/.test(t)), rel.head.slice(0, 80));
 ok("유물 탭 390px 넘침 없음 · 13px 미만 없음", rel.sw <= 390 && rel.over.length === 0 && rel.small.length === 0, JSON.stringify({ over: rel.over, small: rel.small }));
@@ -111,22 +111,22 @@ ok("상점 뽑기 → 유물 칸", await page.evaluate(() => !!document.querySel
   ok("보석 1회 → 보석 −60(QA 빌드는 보석 고정 999,999) · 조각 3", (pr.redGems === 140 || pr.redGems >= 999000) && total(pr) === 3, `보석 ${pr.redGems} · ${JSON.stringify(pr.relics)}`);
   await page.evaluate(() => document.querySelector('.relic-draw-product[data-banner="gem"] .relic-gacha-rates')?.click()); await sleep(300);
   const rateGroups = await page.evaluate(() => [...document.querySelectorAll(".relic-rates-group")].map((g) => g.querySelectorAll("li").length));
-  ok("확률 정보: 등급별 묶음(보석 4등급 × 7종)", rateGroups.length === 4 && rateGroups.every((n) => n === 7), JSON.stringify(rateGroups));
+  ok("확률 정보: 등급별 묶음(보석 4등급 · 영웅 4 · 전설 3 · 신화 4 · 초월 3종 — 유물 28종 컷 뒤)", rateGroups.join() === "4,3,4,3", JSON.stringify(rateGroups));
   const lay2 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, over: [...document.querySelectorAll(".relic-gacha-page, .relic-gacha-page *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== "visible").map((e) => e.className + ":" + e.textContent.slice(0, 16)), small: [...document.querySelectorAll(".relic-gacha-page *")].filter((e) => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent.slice(0, 12)) }));
   ok("유물 상점 390px 넘침 없음 · 13px 미만 없음", lay2.sw <= 390 && lay2.over.length === 0 && lay2.small.length === 0, JSON.stringify(lay2));
   await page.evaluate(() => document.querySelector(".relic-gacha-page")?.scrollIntoView({ block: "start" })); await sleep(300);
   await page.screenshot({ path: "art-gen/out/relic-shop.png" });
   // 강화 (2026-11-09, 사용자: "유물 조각제가 너무 이상함 — 단순하게 갖으면 업그레이드 가능하게, 업그레이드 재료로") —
   // 뽑은 조각은 남은 조각(재료). 같은 유물 3개면 그 줄에 켜진 강화(★0 이면 '획득') 단추, 누르면 정확히 3개로 ★+1. 1~2개는 줄 없이 "모으는 중"
-  await page.evaluate((H) => { const k = `dodgebullets:progression:v1:${H}`; const p = JSON.parse(localStorage.getItem(k)); p.relics = {}; p.relicSpare = { "storm-bell": 4, "wind-leaf": 1 }; localStorage.setItem(k, JSON.stringify(p)); }, H);
+  await page.evaluate((H) => { const k = `dodgebullets:progression:v1:${H}`; const p = JSON.parse(localStorage.getItem(k)); p.relics = {}; p.relicSpare = { "feather-fan": 4, "wind-leaf": 1 }; localStorage.setItem(k, JSON.stringify(p)); }, H);
   await page.reload({ waitUntil: "networkidle0" }); await sleep(1200);
   await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("유물"))?.click()); await sleep(500);
   const spareTab = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".relic-tab-panel .quest-row")].map((r) => r.dataset.relic), on: [...document.querySelectorAll(".relic-tab-panel .relic-upgrade:not(:disabled)")].map((b) => b.dataset.relic + ":" + b.textContent.trim()), head: document.querySelector(".relic-tab-head")?.textContent ?? "", empty: !!document.querySelector(".relic-tab-empty"), small: [...document.querySelectorAll(".relic-tab-panel .relic-upgrade *")].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).length }));
-  ok("조각 4개 폭풍 종만 줄 · 켜진 획득 단추 · 조각 1개 바람 잎은 줄 없이 모으는 중 1종 · 머리줄 강화 가능 1개", spareTab.rows.join() === "storm-bell" && spareTab.on.length === 1 && /^storm-bell:획득/.test(spareTab.on[0]) && /강화 가능 1개/.test(spareTab.head) && /모으는 중 1종/.test(spareTab.head) && !spareTab.empty && spareTab.small === 0, JSON.stringify(spareTab).slice(0, 240));
-  await page.evaluate(() => document.querySelector('.relic-tab-panel .relic-upgrade[data-relic="storm-bell"]')?.click());
-  let after = await prog(); for (let i = 0; i < 20 && (after.relics?.["storm-bell"] ?? 0) === 0; i += 1) { await sleep(150); after = await prog(); }
-  ok("획득 단추 → 조각 정확히 3개로 ★1 · 남은 조각 1 은 그대로", after.relics?.["storm-bell"] === 3 && after.relicSpare?.["storm-bell"] === 1 && after.relicSpare?.["wind-leaf"] === 1, `relics ${JSON.stringify(after.relics)} · spare ${JSON.stringify(after.relicSpare)}`);
-  const btn2 = await page.evaluate(() => { const b = document.querySelector('.relic-tab-panel .relic-upgrade[data-relic="storm-bell"]'); return b ? { disabled: b.disabled, text: b.textContent.trim() } : null; });
+  ok("조각 4개 깃털 부채만 줄 · 켜진 획득 단추 · 조각 1개 바람 잎은 줄 없이 모으는 중 1종 · 머리줄 강화 가능 1개", spareTab.rows.join() === "feather-fan" && spareTab.on.length === 1 && /^feather-fan:획득/.test(spareTab.on[0]) && /강화 가능 1개/.test(spareTab.head) && /모으는 중 1종/.test(spareTab.head) && !spareTab.empty && spareTab.small === 0, JSON.stringify(spareTab).slice(0, 240));
+  await page.evaluate(() => document.querySelector('.relic-tab-panel .relic-upgrade[data-relic="feather-fan"]')?.click());
+  let after = await prog(); for (let i = 0; i < 20 && (after.relics?.["feather-fan"] ?? 0) === 0; i += 1) { await sleep(150); after = await prog(); }
+  ok("획득 단추 → 조각 정확히 3개로 ★1 · 남은 조각 1 은 그대로", after.relics?.["feather-fan"] === 3 && after.relicSpare?.["feather-fan"] === 1 && after.relicSpare?.["wind-leaf"] === 1, `relics ${JSON.stringify(after.relics)} · spare ${JSON.stringify(after.relicSpare)}`);
+  const btn2 = await page.evaluate(() => { const b = document.querySelector('.relic-tab-panel .relic-upgrade[data-relic="feather-fan"]'); return b ? { disabled: b.disabled, text: b.textContent.trim() } : null; });
   ok("★1 이 된 뒤 조각 1개 — 강화 단추가 꺼지고 조각 2개 더", !!btn2 && btn2.disabled && /조각 2개 더/.test(btn2.text), JSON.stringify(btn2));
 }
 ok("성장 탭에 '퀘스트' 점(살 수 있음 표시) 동작", await page.evaluate(() => !!document.querySelector(".titans-growth-tabs button")));
