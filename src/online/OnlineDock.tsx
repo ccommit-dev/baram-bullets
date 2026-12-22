@@ -5,6 +5,7 @@
  * 글자는 13px 이상(가독성 스캔), 남이 보낸 이름 · 글은 React 텍스트로만(HTML 로 실행되지 않음).
  */
 import { useEffect, useRef, useState } from "react";
+import { assetUrl } from "../asset";
 import type { BoardKey, Online, OnlineState } from "./client";
 
 const BOARD_ORDER: BoardKey[] = ["hunt", "dodge"];
@@ -70,6 +71,7 @@ export function OnlineDock({ online }: { online: Online }) {
       </button>
       <section className="dbo-panel" aria-label="온라인" aria-hidden={!open}>
         <header className="dbo-head">
+          <img className="dbo-studio-icon" src={assetUrl("brand/ccommit-games-icon.png")} alt="CCOMMIT GAMES" />
           <strong>모두의 기록</strong>
           <button type="button" className="dbo-name" title="닉네임 바꾸기" onClick={rename}>{s.me.name} ✎</button>
           <button type="button" className="dbo-close" aria-label="닫기" onClick={() => setOpen(false)}>×</button>

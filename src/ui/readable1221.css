@@ -59,5 +59,6 @@ html body #root .titans-card .skill-level-button small { color: #fff4c4 !importa
 html body #root .hub-sheet .titans-shop > .list-note:first-child { margin-top: 8px !important; padding-top: 2px; }
 /* 유물 머리글 — 사실 하나에 줄 하나. 오른쪽 128px 은 예전 뽑기 단추(.relic-tab-draw, 지금 없음) 자리라 글이 200px 에 갇혀 낱말 중간에서 꺾였다 */
 html body #root .relic-tab-panel > .relic-tab-head { padding-right: 0 !important; }
-html body #root .relic-tab-head > small.relic-head-lines > span { display: block; word-break: keep-all; }
-html body #root .relic-tab-head > small.relic-head-lines > .relic-head-state { color: #7c2d12; font-weight: 900; }
+/* 12-21 다크 유물 창(uiRedesign1221) 위에서 옛 갈색(ui-polish .quest-panel small #7f5f3f)은 대비 2.8 이라 요약 띠와 같은 밝은 회청색 */
+html body #root .relic-tab-head > small.relic-head-lines > span { display: block; word-break: keep-all; color: #c2cfe4; }
+html body #root .relic-tab-head > small.relic-head-lines > .relic-head-state { color: #ffd466; font-weight: 900; }
