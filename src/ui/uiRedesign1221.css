@@ -28,7 +28,7 @@
   border-radius: 6px;
   font-size: 13px;
   font-weight: 900;
-  color: #9aa8c2;
+  color: #b7c4da;   /* 12-22 #9aa8c2 는 꺼진 탭에서 대비 4.3 */
   background: #171f31;
   border: 2px solid #32405c;
   cursor: pointer;
@@ -104,7 +104,7 @@
   color: #8fa0be;
 }
 
-.pet-stable-slot small {
+.pet-mount-unified .pet-stable-slot small {   /* 12-22 .hub-sheet .titans-card small(App.css 진한 잉크)보다 세게. 어두운 마구간 위 이름이 진한 갈색이라 대비 1.5였다 */
   font-size: 11px;
   font-weight: 800;
   color: #ffe8a3;
@@ -249,7 +249,7 @@
 }
 
 .pet-mount-unified .pet-panel-grid small,
-.mount-panel-grid small {
+.pet-mount-unified .mount-panel-grid small {   /* 12-22 탈것 칸 이름도 펫 칸처럼 세게. 어두운 칸 위 진한 갈색이라 대비 1.2~1.8이었다 */
   max-width: 100%;
   overflow: hidden;
   font-size: 11px;
@@ -470,28 +470,6 @@
   font-weight: 900 !important;
 }
 
-.hub-sheet .titans-card.premium-product-card,
-.hub-sheet .titans-card.gear-list-row,
-.hub-sheet .pkg-row {
-  background: #161f31 !important;
-  border: 2px solid #334362 !important;
-  color: #f3efe4 !important;
-}
-
-.hub-sheet .titans-card.premium-product-card strong,
-.hub-sheet .titans-card.gear-list-row strong {
-  color: #fff7e0 !important;
-}
-
-.hub-sheet .titans-card.premium-product-card p,
-.hub-sheet .titans-card.gear-list-row p {
-  color: #c2cfe4 !important;
-}
-
-.hub-sheet .titans-shop .mount-product .mount-skill {
-  color: #9eece3 !important;
-}
-
-.hub-sheet .titans-shop .mount-product .mount-skill b {
-  color: #ffd466 !important;
-}
+/* 상점 상품 카드 · 장비 줄은 판을 칠하지 않는다(12-22). 도트 UI(dotUi.css)가 크림 9칸 판을 채워 그리고, 그 밖의 그림체는 blueTheme 이 흰 판을 더 센 선택자로 깐다.
+ * 여기서 주던 어두운 판(#161f31)은 어느 쪽에서도 그려지지 않고 밝은 글자(#fff7e0 · #c2cfe4 · #9eece3)만 남아 상품 이름과 설명이 크림 판 위에서 대비 1.1~1.5로 흐려졌다.
+ * 글자색은 앞 층(ui-polish · feedback1221)의 진한 색을 그대로 쓴다 */

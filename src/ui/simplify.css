@@ -6,6 +6,8 @@ html #root .titans-layer.page-premium .titans-shop:has(> .gem-product):not(:has(
 html #root .titans-layer.page-premium .titans-shop:has(> .gem-product):not(:has(> .shop-sub-tabs)) > :not(.gem-product) { grid-column: 1 / -1 !important; }
 html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto 1fr auto !important; grid-template-areas: none !important; justify-items: center !important; align-items: start !important; align-content: start; gap: 6px !important; min-width: 0; min-height: 0 !important; margin: 0 !important; padding: 10px 8px !important; text-align: center !important; }
 html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > * { grid-column: 1 !important; grid-row: auto !important; position: static !important; }
+/* 12-22 탈것 그림 칸은 기준 상자로 남긴다. 장비창 탈것 칸에서 여는 상점은 작은 탭이 없어 위 규칙이 걸렸고, 칸이 static 이 되자 걷는 그림(absolute · 정사각)이 상점 전체 높이를 잡아 742px로 커져 화면을 덮었다 */
+html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > .mount-thumb { position: relative !important; }
 html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > img.pack-icon { width: 52px !important; height: 52px !important; margin: 0 !important; }
 html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product > div { display: grid !important; gap: 3px; min-width: 0; width: 100%; justify-items: center; }
 html #root .titans-layer.page-premium .titans-shop:not(:has(> .shop-sub-tabs)) > .gem-product strong { font-size: 14px !important; line-height: 1.25; text-wrap: balance; white-space: normal !important; }
