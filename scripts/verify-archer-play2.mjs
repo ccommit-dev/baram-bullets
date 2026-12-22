@@ -4,6 +4,8 @@ import { launchBrowser } from "./launch-browser.mjs";
 // 저장 심기는 게임 없는 favicon 페이지에서 — 떠 있는 게임이 비동기로 옛 저장을 써 심은 값을 덮었다(전체 실행에서만 드물게: 골드 31 · 표본 0 · 창을 심었는데 검, 2026-11-04)
 const BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const browser = await launchBrowser({ args: ["--no-sandbox"] }); const page = await browser.newPage(); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await page.goto(BASE, { waitUntil: "networkidle0" });
@@ -30,6 +32,7 @@ const watchPops = async () => {};
 // 2026-11-16 해금 계단 — 출석 · 이벤트 · 상점(뽑기)은 사냥터 6층 칸(첫 판 2분쯤). 실제 해금 규칙이라 최고 층만 6(지금 층 1 · 2 그대로)
 // ── 5. 출석 첫날 보석 1000 — 출석을 한 번도 안 받은 계정은 부팅 때 출석 판이 뜬다 ──
 await seed(baseProgress({ sessionCount: 0, redGems: 0, discovered: [] }), { gold: 0, stage: 1, bestStage: 6, totalKills: 0, heroes: { mia: 1, leon: 1 }, lastActiveAt: now }, null);
+await openInbox("attendance");
 for (let i = 0; i < 20 && !(await page.$(".attendance-modal")); i += 1) await sleep(250);
 const day1 = await page.evaluate(() => document.querySelector(".attendance-modal .attendance-grid > div")?.textContent ?? "");
 ok("출석 판 DAY 1 칸 = 보석 100", /×100(?!\d)/.test(day1), day1);
@@ -183,6 +186,7 @@ ok("대장 2차 실패 → 벽 기록 → 그 자리에서 자동 환생(2회 ·
 
 // ── 5'''. 옛 계정(출석을 한 번도 안 받았지만 이미 진행함)은 첫날 1000 이 아니라 예전 20 ──
 await seed(baseProgress({ redGems: 0, titanBestStage: 30, gachaPulls: 40 }), { gold: 0, stage: 20, bestStage: 30, totalKills: 900, heroes: { mia: 30, leon: 30 }, lastActiveAt: now }, null);
+await openInbox("attendance");
 for (let i = 0; i < 20 && !(await page.$(".attendance-modal")); i += 1) await sleep(250);
 const oldDay1 = await page.evaluate(() => document.querySelector(".attendance-modal .attendance-grid > div")?.textContent ?? "");
 await page.evaluate(() => document.querySelector(".attendance-modal .cta:not(.cta-ghost)")?.click()); await sleep(1200);

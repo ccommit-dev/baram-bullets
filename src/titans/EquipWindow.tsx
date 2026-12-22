@@ -143,7 +143,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
           </button>
         ))}
         {/* 빈 칸에 얻는 길이 없었다(2026-12-18 QA 평가: 탈것 빈 슬롯) — 칸마다 어디서 얻는지 */}
-        {shown.length === 0 && <p className="equip-empty">{bagSlot === "mount" ? "탈것이 없어요. 아래 ＋상점(꾸미기 › 탈것)에서 데려와요" : bagSlot === "shoulder" ? "견갑이 없어요. 상점에서 얻어요" : bagSlot === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 아래 ＋상점(꾸미기 › 장비)에서 얻어요"}</p>}
+        {shown.length === 0 && <p className="equip-empty">{bagSlot === "mount" ? "탈것이 없어요. 아래 ＋상점에서 데려와요" : bagSlot === "shoulder" ? "견갑이 없어요. 상점에서 얻어요" : bagSlot === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 아래 ＋상점(꾸미기 › 장비)에서 얻어요"}</p>}
         {onShop && bagSlot !== "weapon" && (
           <button type="button" className="equip-shop-link" onClick={() => onShop(bagSlot)}><b>＋</b><span>상점</span></button>
         )}

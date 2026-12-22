@@ -4,9 +4,12 @@
 .titans-layer .wallet-sheet-panel { display: grid; gap: 10px; width: min(100%, 420px); max-height: 82vh; padding: 14px; border-radius: 14px; background: #f6e7c8; border: 3px solid #3b2415; color: #3b2415; }
 .titans-layer .wallet-sheet-title { font-size: 16px; }
 .titans-layer .wallet-sheet-rows { display: grid; gap: 6px; overflow-y: auto; min-height: 0; }
-.titans-layer .wallet-sheet-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 8px; background: #fffaf0; border: 1px solid rgba(59, 36, 21, .2); }
-.titans-layer .wallet-sheet-row .ws-name { font-size: 13px; font-weight: 800; }
-.titans-layer .wallet-sheet-row .ws-amount { font-size: 13px; font-variant-numeric: tabular-nums; }
-.titans-layer .wallet-sheet-row .ws-flow { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.35; color: #6b4a2f; }
-.titans-layer .wallet-sheet-row .ws-flow em { font-style: normal; font-weight: 800; color: #3b2415; }
+/* 2026-12-21(사용자: "아직도 가독성이 안좋음") — 그림 칸 30px 고정 · 이름 15 · 보유 16 · 얻는 곳 / 쓰는 곳 두 줄 13px(라벨 칸 폭 고정이라 글 시작이 맞는다) */
+.titans-layer .wallet-sheet-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: "icon name amount" "icon flow flow"; align-items: center; gap: 4px 10px; padding: 9px 12px; border-radius: 10px; background: #fffaf0; border: 1px solid rgba(59, 36, 21, .22); }
+.titans-layer .wallet-sheet-row .ws-icon { grid-area: icon; align-self: start; width: 30px; height: 30px; object-fit: contain; }
+.titans-layer .wallet-sheet-row .ws-name { grid-area: name; font-size: 15px; font-weight: 900; color: #3b2415; }
+.titans-layer .wallet-sheet-row .ws-amount { grid-area: amount; font-size: 16px; font-weight: 900; color: #3b2415; font-variant-numeric: tabular-nums; }
+.titans-layer .wallet-sheet-row .ws-flow { grid-area: flow; display: grid; gap: 3px; }
+.titans-layer .wallet-sheet-row .ws-line { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 13px; font-weight: 700; line-height: 1.4; color: #4a301c; }
+.titans-layer .wallet-sheet-row .ws-line em { font-style: normal; font-size: 12px; font-weight: 900; color: #8a5a1e; white-space: nowrap; }
 .titans-layer .wallet-sheet-close { justify-self: end; min-height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #8a6a46; background: transparent; color: #5a3d24; }

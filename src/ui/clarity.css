@@ -7,6 +7,10 @@
 body:has(.exit-modal, .idle-modal, .attendance-modal, .relic-draw-modal, .gacha-reveal, .rebalance-modal, .game-guide-modal, .home-coach, [aria-modal="true"]) .coach-bubble { display: none !important; }
 /* 전면 창 동안은 골드 증감 표시(.gold-delta, body 에 붙는 z 120)와 지갑으로 날아가는 동전(.coin-fly-layer, z 60)도 숨긴다 — 귀환 정산 창 위로 "+1" 이 새어 보였다(2026-12-17 리뷰). 사냥터도 그동안 쉰다(titans/huntPause) */
 body:has([aria-modal="true"]) :is(.gold-delta, .coin-fly-layer) { display: none !important; }
+/* 성장 패널(장비 · 스킬 · 유물 …, data-hunt-pause)이 열려 있으면 사냥터가 쉬는데도 퀘스트 골드 "+1" 이 패널 위로 떴다(2026-12-21 플레이 점검).
+   쓰는 쪽(−17, .down)은 산 값을 보여 주니 둔다. 다음 목표 띠도 큰 패널 위 끝으로 반쯤 비쳐(글자 위가 잘린 띠) 패널이 열린 동안은 감춘다 */
+body:has([data-hunt-pause]:not([hidden])) :is(.gold-delta.up, .coin-fly-layer) { display: none !important; }
+.titans-layer.growth-open .battle-alert-stack { visibility: hidden !important; }
 
 /* ── 귀환 정산 ── */
 /* 모든 칸 같은 모양 — 흰 칸 · 연한 갈색 테두리. 희귀(유물 조각 · 스킬 카드)는 보라 판 대신 금 테두리 한 줄만 */

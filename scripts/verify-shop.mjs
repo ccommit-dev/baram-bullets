@@ -13,6 +13,8 @@ const ok = (name, cond, detail = "") => results.push([cond ? "PASS" : "FAIL", na
 
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 120)));
@@ -189,6 +191,7 @@ await page.goto(BASE, { waitUntil: "networkidle0" });
 await page.evaluate((h) => { localStorage.setItem("dodgebullets:qa-ads", "1"); const k = `dodgebullets:progression:v1:${h}`; const q = JSON.parse(localStorage.getItem(k)); q.idleClaimedAt = Date.now() - 3 * 3600000; q.adRewards = { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0 }; localStorage.setItem(k, JSON.stringify(q)); const tk = `dodgebullets:titans:${h}`; const t = JSON.parse(localStorage.getItem(tk)); t.lastActiveAt = Date.now() - 3 * 3600000; localStorage.setItem(tk, JSON.stringify(t)); }, H);
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(2400);
+await openInbox("idle-return");
 r = await page.evaluate(() => ({ modal: !!document.querySelector(".idle-modal"), adBtn: document.querySelector(".idle-claim-ad")?.textContent ?? "" }));
 ok("L 정산 모달에 '광고 보고 2배' 버튼 (QA 스텁 연동)", r.modal && /광고 보고 2배/.test(r.adBtn), r.adBtn);
 const lBefore = await prog();

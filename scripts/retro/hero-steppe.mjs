@@ -18,7 +18,7 @@ sharp.cache(false);   // 같은 파일을 읽고(칸 수) 다시 쓴다 — 캐�
 const SRC = "scripts/retro/vendor/nanobanana/khan", OUT = "public/skinpacks/retro/hero";
 const HH = 150, FOOT = 149, SEAT = 134, CW = { idle: 76, walk: 76, guard: 76, attack: 94 }, CX = { idle: 40, walk: 40, guard: 40, attack: 32 };
 /** 캐릭터 → 무기 꼬리 없는 파일의 무기(옛 받은 주인공의 제 무기 — hero-ext CHARS · hero-weapons NATIVE) */
-const NATIVE = { obsidian: "sword", dawn: "sword", ember: "sword", frost: "spear", fox: "bow", crimson: "sword", storm: "sword", shadow: "sword", azure: "sword", rose: "spear", jade: "bow" };
+const NATIVE = { obsidian: "sword", dawn: "sword", ember: "sword", frost: "spear", fox: "bow", crimson: "sword", storm: "sword", shadow: "sword", azure: "sword", rose: "spear", jade: "bow", yisunsin: "sword", tokugawa: "spear" };
 const KINDS = ["sword", "spear", "bow", "staff"];
 const OL = [0x33, 0x19, 0x0c];
 

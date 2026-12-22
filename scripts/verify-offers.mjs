@@ -11,6 +11,8 @@ const ok = (name, cond, detail = "") => results.push([cond ? "PASS" : "FAIL", na
 const now = Date.now();
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 await page.setViewport({ width: 390, height: 844 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 120)));
@@ -91,6 +93,7 @@ await seedThenGoto(({ h, now }) => {
   const tk = `dodgebullets:titans:${h}`; const t = JSON.parse(localStorage.getItem(tk)); t.lastActiveAt = now - 9 * 3600000; localStorage.setItem(tk, JSON.stringify(t));
 }, { h: H, now: Date.now() });
 await sleep(2500);
+await openInbox("idle-return");
 r = await page.evaluate(() => { const m = document.querySelector(".idle-modal"); const pv = document.querySelector(".idle-patron-preview"); return { modal: !!m, preview: pv ? { gold: Number(pv.dataset.extraGold), text: pv.querySelector("b")?.textContent, btn: pv.querySelector(".patron-buy")?.textContent } : null }; });
 ok("9h 복귀 정산 모달에 후원 계약 미리보기(+골드·₩5,500)", r.modal && r.preview && r.preview.gold > 0 && /₩5,500/.test(r.preview.btn ?? ""), JSON.stringify(r));
 await page.evaluate(() => document.querySelector(".idle-patron-preview .patron-buy")?.click());

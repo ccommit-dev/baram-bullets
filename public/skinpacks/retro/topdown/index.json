@@ -1008,103 +1008,103 @@
   },
   "pet-cat": {
    "file": "topdown/m-pet-cat.png",
-   "cw": 72,
-   "ch": 76,
+   "cw": 91,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-cat-atk.png",
-   "acw": 114,
-   "ach": 120
+   "acw": 145,
+   "ach": 132
   },
   "pet-frog": {
    "file": "topdown/m-pet-frog.png",
-   "cw": 69,
-   "ch": 77,
+   "cw": 74,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-frog-atk.png",
-   "acw": 109,
-   "ach": 122
+   "acw": 118,
+   "ach": 132
   },
   "pet-fox": {
    "file": "topdown/m-pet-fox.png",
-   "cw": 91,
-   "ch": 78,
+   "cw": 87,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-fox-atk.png",
-   "acw": 145,
-   "ach": 124
+   "acw": 139,
+   "ach": 132
   },
   "pet-penguin": {
    "file": "topdown/m-pet-penguin.png",
-   "cw": 60,
-   "ch": 77,
+   "cw": 80,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-penguin-atk.png",
-   "acw": 94,
-   "ach": 122
+   "acw": 126,
+   "ach": 132
   },
   "pet-slime": {
    "file": "topdown/m-pet-slime.png",
-   "cw": 64,
-   "ch": 76,
+   "cw": 66,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-slime-atk.png",
-   "acw": 102,
-   "ach": 120
+   "acw": 104,
+   "ach": 132
   },
   "pet-goblin": {
    "file": "topdown/m-pet-goblin.png",
-   "cw": 74,
-   "ch": 70,
+   "cw": 99,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-goblin-atk.png",
-   "acw": 118,
-   "ach": 111
+   "acw": 157,
+   "ach": 132
   },
   "pet-wolf": {
    "file": "topdown/m-pet-wolf.png",
-   "cw": 78,
-   "ch": 77,
+   "cw": 76,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-wolf-atk.png",
-   "acw": 124,
-   "ach": 122
+   "acw": 120,
+   "ach": 132
   },
   "pet-ogre": {
    "file": "topdown/m-pet-ogre.png",
-   "cw": 71,
-   "ch": 76,
+   "cw": 93,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-ogre-atk.png",
-   "acw": 113,
-   "ach": 120
+   "acw": 147,
+   "ach": 132
   },
   "pet-dragon": {
    "file": "topdown/m-pet-dragon.png",
-   "cw": 89,
-   "ch": 78,
+   "cw": 81,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-dragon-atk.png",
-   "acw": 141,
-   "ach": 124
+   "acw": 129,
+   "ach": 132
   },
   "pet-boss": {
    "file": "topdown/m-pet-boss.png",
-   "cw": 76,
-   "ch": 77,
+   "cw": 65,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-boss-atk.png",
-   "acw": 120,
-   "ach": 122
+   "acw": 103,
+   "ach": 132
   }
  }
 }
