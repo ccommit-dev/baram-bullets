@@ -33,7 +33,8 @@ ok("① 이름 · 얻는 것", L.every((s) => s.name && s.gives && s.id), "");
 ok("① id 겹침 없음", new Set(L.map((s) => s.id)).size === L.length, "");
 const s0 = L[0];
 ok("② 층 미만 잠김 · 이상 열림", !LD.ladderOpen(s0.id, s0.stage - 1) && LD.ladderOpen(s0.id, s0.stage), "");
-ok("② ladderCount · nextLadder", LD.ladderCount(1) === 0 && LD.nextLadder(1)?.id === s0.id && LD.ladderCount(999) === L.length && LD.nextLadder(999) === null, "");
+// 2026-12-22 퀘스트가 1층(처음부터) — 첫 칸 바로 아래 층에서 센다
+ok("② ladderCount · nextLadder", LD.ladderCount(s0.stage - 1) === 0 && LD.nextLadder(s0.stage - 1)?.id === s0.id && LD.ladderCount(999) === L.length && LD.nextLadder(999) === null, "");
 ok("② 잠금 안내는 '무엇을 하면 열리나' — 층 · 얻는 것", L.every((s) => LD.ladderLockHint(s.id).includes(`STAGE ${s.stage}`) && LD.ladderLockHint(s.id).includes(s.gives)), LD.ladderLockHint(s0.id));
 
 const ev = EV.emptyEventSave ? EV.emptyEventSave() : EV.defaultEventSave?.() ?? { riftAttempts: 0, claimed: {} };

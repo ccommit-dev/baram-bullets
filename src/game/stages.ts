@@ -72,7 +72,7 @@ export const CHAPTERS: ChapterDef[] = skinTable<ChapterDef[]>([
   {
     name: "용암 협곡", debut: ["hang"], pool: ["side", "fan", "cross", "aimed", "ricochet", "sweep", "explosive", "burst"], boss: "화염 비룡",
     names: ["붉은 협곡 입구", "화염 떼", "비룡 둥지", "용암 정예", "화산 감시탑", "용암 돌진로", "협곡 협공", "분화구 포위전", "비룡 편대", "화염 비룡의 분화구"],
-    hint: "몬스터가 빨라지니 장착 무기 넷을 고르게 키우세요",
+    hint: "운석이 빨라지니 장착 무기 넷을 고르게 키우세요",
     midboss: { name: "용암 해파리", art: "magma-golem" }, branchNames: { treasure: "흑요석 광맥", elite: ["끓는 용암 다리", "유황 계곡"], secret: "마신의 제단" }, secretBoss: { name: "화염 마신", art: "fire-demon" },
   },
   {
@@ -98,12 +98,12 @@ type SlotDef = {
 
 /** 칸 10개 — 장마다 같은 리듬 */
 const SLOTS: SlotDef[] = [
-  { kind: "intro", label: "개막", intro: "새 몬스터의 약점을 살펴보세요", waves: ["debut", "pool", "debut", "pool"], durationS: 30, hp: 0.85, speed: 1, density: 0.85, bossCuts: 1 },
-  { kind: "swarm", label: "떼", intro: "약한 몬스터가 쏟아집니다. 광역 무기로 쓸어 내세요", waves: ["rain", "fan", "rain", "burst"], durationS: 32, hp: 0.6, speed: 1, density: 1.2, bossCuts: 1 },
-  { kind: "mixed", label: "혼성", intro: "여러 몬스터가 섞여 옵니다", waves: ["pool", "pool", "pool", "pool"], durationS: 34, hp: 1, speed: 1, density: 0.9, bossCuts: 1 },
+  { kind: "intro", label: "개막", intro: "새 적의 약점을 살펴보세요", waves: ["debut", "pool", "debut", "pool"], durationS: 30, hp: 0.85, speed: 1, density: 0.85, bossCuts: 1 },
+  { kind: "swarm", label: "떼", intro: "약한 운석이 쏟아집니다. 광역 무기로 쓸어 내세요", waves: ["rain", "fan", "rain", "burst"], durationS: 32, hp: 0.6, speed: 1, density: 1.2, bossCuts: 1 },
+  { kind: "mixed", label: "혼성", intro: "여러 운석이 섞여 옵니다", waves: ["pool", "pool", "pool", "pool"], durationS: 34, hp: 1, speed: 1, density: 0.9, bossCuts: 1 },
   { kind: "elite", label: "정예", intro: "단단한 정예가 적게 옵니다. 한 방이 강한 무기를 쓰세요", waves: ["ricochet", "pool", "ricochet", "pool"], durationS: 34, hp: 1.7, speed: 0.9, density: 0.6, bossCuts: 1.1 },
   { kind: "midboss", label: "중간 보스", intro: "장의 부대장이 성문 위에 섭니다", waves: ["pool", "debut", "pool"], durationS: 38, hp: 1.1, speed: 1, density: 0.75, bossCuts: 1.2 },
-  { kind: "rush", label: "돌진", intro: "모든 몬스터가 빠르게 내려옵니다. 방어막을 지키세요", waves: ["aimed", "side", "aimed", "cross"], durationS: 32, hp: 0.9, speed: 1.25, density: 0.85, bossCuts: 1 },
+  { kind: "rush", label: "돌진", intro: "모든 운석이 빠르게 내려옵니다. 방어막을 지키세요", waves: ["aimed", "side", "aimed", "cross"], durationS: 32, hp: 0.9, speed: 1.25, density: 0.85, bossCuts: 1 },
   { kind: "pincer", label: "협공", intro: "양쪽 가장자리에서 조여 옵니다", waves: ["side", "cross", "side", "cross"], durationS: 36, hp: 1, speed: 1.05, density: 0.85, bossCuts: 1 },
   { kind: "siege", label: "포위전", intro: "웨이브가 쉬지 않고 이어집니다", waves: ["pool", "pool", "pool", "pool", "pool", "burst"], durationS: 46, hp: 1.05, speed: 1, density: 0.85, bossCuts: 1.1 },
   { kind: "elitemix", label: "정예 혼성", intro: "단단한 정예와 떼가 함께 옵니다", waves: ["ricochet", "pool", "explosive", "pool", "burst"], durationS: 40, hp: 1.35, speed: 1.05, density: 0.8, bossCuts: 1.2 },
@@ -502,7 +502,7 @@ function towerStage(index: number): StageDef {
     barrierDmgMul: round2(base.barrierDmgMul * Math.pow(1.02, over)),
     bossCuts: Math.round(base.bossCuts * Math.min(1.5, 1 + over * 0.02)),
     bossName: `${base.bossName} (천탑)`,
-    intro: `${floor}층: 대장을 쓰러뜨리면 다음 층입니다. 층마다 몬스터가 강해집니다`,
+    intro: `${floor}층: 대장을 쓰러뜨리면 다음 층입니다. 층마다 운석이 단단해집니다`,
     patterns: base.patterns.map((p) => ({ ...p, atMs: Math.round(p.atMs * 30_000 / base.durationMs), durationMs: Math.round(p.durationMs * 30_000 / base.durationMs) })),
   };
 }
