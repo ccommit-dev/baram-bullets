@@ -384,3 +384,20 @@ html body #root .titans-layer .titans-shop .relic-tab-dexview .codex-card.unowne
 html body #root .titans-layer .titans-shop .relic-tab-dexview .codex-card > b { display: block; font-size: 11px !important; line-height: 1.2; text-align: center; color: #fff7dc !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body #root .titans-layer .titans-shop .relic-tab-dexview .codex-card-art { display: grid; place-items: center; aspect-ratio: 1; width: 100%; }
 html body #root .titans-layer .titans-shop .relic-tab-dexview .codex-card-art img { width: 88%; height: 88%; object-fit: contain; }
+
+/* 유물 판 글자 13px 아래 금지(verify-quests-play · 가독성 층) — 칸 막대 · 별 · 세트 줄까지. 이름 · 제목은 아래 큰 규칙이 이긴다 */
+html body #root .titans-layer .titans-shop .relic-grid-panel :is(small, em, b, i, span, strong) { font-size: 13px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-tile-bar { height: 18px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-tile-bar > em { line-height: 16px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-tile-up { line-height: 18px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel > .relic-tab-head > b { font-size: 20px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is-open .quest-main > strong { font-size: 15px !important; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li .quest-icon > b { font-size: 13px !important; }
+html body #root .titans-layer .titans-shop .relic-tab-dexview :is(small, em, b, i, span, strong) { font-size: max(13px, 1em) !important; }
+html body #root .titans-layer .titans-shop .relic-tab-dexview .codex-card > b { font-size: 13px !important; }
+
+/* 칸 안 보석 틀이 칸보다 넓어(102 > 65px) 그림 가장자리가 잘렸다 — 틀을 칸에, 그림을 틀에 맞춘다 */
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li .quest-icon > .relic-gem { width: 100% !important; height: 100% !important; max-width: 100%; }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li .quest-icon > .relic-gem > img { width: 100% !important; height: 100% !important; max-width: 100% !important; object-fit: contain; }
+html body #root .titans-layer .titans-shop .relic-grid-panel > .relic-tab-head > .relic-head-state,
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is-open .quest-next { font-size: 13px !important; }

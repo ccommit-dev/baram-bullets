@@ -67,14 +67,15 @@ const rel = await page.evaluate(() => ({
   ids: [...document.querySelectorAll(".relic-tab-panel .quest-row")].map((r) => r.dataset.relic),
   head: document.querySelector(".relic-tab-head")?.textContent ?? "",
   families: [...document.querySelectorAll(".relic-tab-family")].length,
-  imgMax: Math.max(...[...document.querySelectorAll(".relic-tab-panel img")].map((i) => Math.max(i.getBoundingClientRect().width, i.getBoundingClientRect().height))),
+  // 2026-12-22 4열 칸: 아이콘 크기는 칸이 정한다 — 60px 상한 대신 그림이 제 칸(.quest-icon)을 넘지 않는지
+  imgMax: Math.max(...[...document.querySelectorAll(".relic-tab-panel .quest-icon img")].map((i) => { const r = i.getBoundingClientRect(), c = i.closest(".quest-icon").getBoundingClientRect(); return Math.max(r.width - c.width, r.height - c.height); })),
   setOn: !!document.querySelector('.relic-set-chip.on[data-family="fire"]'),
   over: [...document.querySelectorAll(".relic-tab-panel .quest-row, .relic-tab-panel .quest-bar, .relic-tab-panel .quest-buy, .relic-tab-panel .quest-icon > b, .relic-tab-draw")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ":" + e.textContent.slice(0, 18)),
   small: [...document.querySelectorAll(".relic-tab-panel *")].filter((e) => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent.slice(0, 12)),
   sw: document.documentElement.scrollWidth,
 }));
 // 2026-10-27 "가지고 있는것만" — ★1 이상 3종(불꽃 반지 · 불꽃 깃털 · 용암 심장)만 줄로, 조각 1개 서리 뿔피리는 머리줄 "모으는 중 1종"
-ok("유물 탭: 가진 3줄만 · 세트 묶음 없음 · 아이콘이 칸 크기(60px 이하) · 불 세트 칩 켜짐", rel.rows.length === 3 && rel.families === 0 && rel.imgMax <= 60 && rel.setOn, `${rel.ids.join(",")} · 계열 ${rel.families} · 아이콘 ${rel.imgMax}px`);
+ok("유물 탭: 가진 3줄만 · 세트 묶음 없음 · 아이콘이 칸 안 · 불 세트 칩 켜짐", rel.rows.length === 3 && rel.families === 0 && rel.imgMax <= 0.5 && rel.setOn, `${rel.ids.join(",")} · 계열 ${rel.families} · 칸 밖 ${rel.imgMax}px`);
 ok("용암 심장 ★5 MAX · 서리 뿔피리(조각 1)는 줄 없이 '모으는 중 1종'", rel.rows.some((t) => /용암 심장/.test(t) && /MAX/.test(t) && /완성/.test(t)) && !rel.ids.includes("frost-horn") && /모으는 중 1종/.test(rel.head) && !rel.rows.some((t) => /미보유/.test(t)), rel.head.slice(0, 80));
 ok("유물 탭 390px 넘침 없음 · 13px 미만 없음", rel.sw <= 390 && rel.over.length === 0 && rel.small.length === 0, JSON.stringify({ over: rel.over, small: rel.small }));
 await page.evaluate(() => document.querySelector(".relic-tab-panel")?.scrollIntoView({ block: "start" })); await sleep(300);

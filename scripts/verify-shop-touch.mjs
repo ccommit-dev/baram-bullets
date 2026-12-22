@@ -100,8 +100,12 @@ for (const [dev, w, h] of DEVICES) {
   // 2026-11-09 소진 → 강화: 한 번 누르면 조각 정확히 3개로 ★+1(귀환 정산 드랍이 남은 조각을 더해도 한 단계만)
   const spare0 = await page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${H}`)).relicSpare?.["ember-ring"] ?? 0, H);
   const r0 = await page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${H}`)).relics["ember-ring"] ?? 0, H);
-  const hasBtn = await tapEl('.relic-upgrade[data-relic="ember-ring"]'); await sleep(700);
-  const r1 = await page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${H}`)).relics["ember-ring"] ?? 0, H);
+  // 2026-12-22 4열 칸: 칸을 눌러 펼친 줄에서 강화한다(강화할 유물이 둘이면 다른 것이 먼저 펼쳐져 있다)
+  await tapEl('.relic-row[data-relic="ember-ring"] .quest-icon'); await sleep(300);
+  const hasBtn = await tapEl('.relic-upgrade[data-relic="ember-ring"]'); await sleep(300);
+  // 저장은 결과 창 뒤에 끝난다 — 고정 700ms 대신 3초까지 기다린다(스킬 강화 검사와 같은 방식)
+  const relicNow = () => page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${H}`)).relics["ember-ring"] ?? 0, H);
+  let r1 = await relicNow(); for (let i = 0; i < 20 && r1 === r0; i += 1) { await sleep(150); r1 = await relicNow(); }
   ok(`${dev} 유물 탭 '강화' 탭 → 불씨 반지 ★1 → ★2(조각 3 → 6)`, hasBtn && r0 === 3 && spare0 >= 3 && r1 === Math.min(15, r0 + 3), `${r0} → ${r1} (남은 조각 ${spare0})`);
   await page.evaluate(() => [...document.querySelectorAll(".reward-pop button, .reward-pop")].forEach((e) => e.click?.())); await sleep(300);
   await page.evaluate(() => document.querySelector(".relic-tab-panel")?.scrollIntoView({ block: "start" })); await sleep(200);
