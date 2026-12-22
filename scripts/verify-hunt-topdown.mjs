@@ -140,7 +140,7 @@ ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.t
   ok("동료 컷인은 숨긴다", !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))));
 }
 const GEAR_FX = ["spark", "dust", "claw", "smoke"].filter((f) => fxSeen.has(f)).concat([...fxSeen].filter((f) => /^(arc|cut)-/.test(f)));
-ok("동료 공격 신호가 장비 파츠 타격으로 그려진다(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
+ok("장비 파츠 타격이 그려진다 — 동료가 없으면 주인공 평타 사이사이(투구 빛살 · 갑옷 충격 · 장갑 할퀴기 · 신발 돌진 · 견갑 쿠나이)", GEAR_FX.length >= 3 && (projSeen.has("kunai") || zapSeen > 0), `${GEAR_FX.join(",")} · 탄 ${[...projSeen]} · 번개 ${zapSeen}`);
 // 시전 원은 2026-12-15부터 벡터 마법진(S.rings sigil) — 32px 도트 원(circle)을 150px 로 늘린 계단 덩어리를 걷어 냈다
 ok("스킬 시전이 순서표대로 그려진다(발밑 시전 원 + 스킬 그림)", fxSeen.has("sigil") && ["big-blade", "cutx-blade", "shield", "rockspike", "rock", "explosion", "boost"].some((f) => fxSeen.has(f)), [...fxSeen].join(","));
 ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen > 0 && (fxSeen.has("curve-blade") || fxSeen.has("cut-blade") || projSeen.has("arrow") || projSeen.has("orb")), `공격 칸 ${atkSeen} · 무기 ${w2.weapon}`);

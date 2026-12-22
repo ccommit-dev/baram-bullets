@@ -108,16 +108,15 @@ await clickText(".exp-menu-tabs button", "출전"); await sleep(500); await clic
 await page.evaluate(() => { const c = document.querySelector("canvas"); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8, pointerId: 1, pointerType: "touch" })); });
 for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.__dodgeWorld)); i += 1) await sleep(250);
 // 실제로 쏘고 떨어뜨리는가 — 진행이 1/3 속도라 실제 40초(게임 약 13초). 처음 검기(0.38초)는 위쪽 몬스터에 닿지 못해 처치 0 이었다(2026-10-27)
-// 성문 방어 주인공은 2026-12-21 부터 고른 캐릭터의 도트 시트(game/defenseHero)로 그린다 — 예전 그림(player.ts)에만 있는 DEV 훅 __dodgeHeroSheet 는 시트를 받은 뒤 처음 값(idle)에서 멈춘다.
-// 그 그림이 공격 줄 칸을 고르는 상태(player.shootMs — 쏘는 동안 1 − shootMs/SHOOT_MS(300) 진행, 4칸으로 나눔)를 대신 읽는다
-const heroPose = () => page.evaluate(() => { const w = window.__dodgeWorld, p = w?.player; if (!p) return ""; const shooting = p.shootMs > 0 && !["dead", "hit", "dash"].includes(p.anim); return shooting && w.rangedWeapon !== "none" ? `attack-${w.rangedWeapon}:${Math.min(3, Math.floor((1 - p.shootMs / 300) * 4))}` : "idle"; });
+// 성문 방어 주인공은 2026-12-21 부터 고른 캐릭터의 도트 시트(game/defenseHero)로 그린다 — 그 그림이 실제로 고른 몸 칸을 DEV 훅 __dodgeHeroSheet 에 남긴다(attack-<무기>:<칸> · idle …)
+const heroPose = () => page.evaluate(() => window.__dodgeHeroSheet ?? "");
 let shotFrames = 0; const swordSheets = new Set();
 for (let i = 0; i < 200; i += 1) { if (await page.evaluate(() => (window.__dodgeWorld?.skillShots ?? []).some((s) => s.active && s.basic))) shotFrames += 1; swordSheets.add(await heroPose()); await sleep(200); }
 const w = await page.evaluate(() => { const w = window.__dodgeWorld; return w ? { weapon: w.rangedWeapon, basic: w.basicLevel, kills: w.skillKills } : null; });
 ok("댐 방어전 무기 = 장착한 검 · 기본 단계 = 검 +6 → 8/20", !!w && w.weapon === "sword" && w.basic === 8, JSON.stringify(w));
 ok("검기가 실제로 나가고 화살 · 몬스터를 떨어뜨린다", shotFrames > 20 && (w?.kills ?? 0) >= 1, `검기 ${shotFrames}프레임 · 처치 ${w?.kills}`);
 await page.screenshot({ path: "art-gen/out/weapons-dodge-sword.png" });
-// 쏠 때 몸 동작 = 무기 공격 줄 (2026-10-27, "무기별 몸 동작은 사냥터에만") — 위 heroPose 가 defenseHero 와 같은 상태로 칸을 남긴다
+// 쏠 때 몸 동작 = 무기 공격 줄 (2026-10-27, "무기별 몸 동작은 사냥터에만") — defenseHero 가 그린 칸
 const swordAtk = [...swordSheets].filter((x) => /^attack-sword:/.test(x));
 ok("댐 방어전 검: 쏠 때 검 공격 동작(쏘기 진행)의 여러 칸을 돈다", new Set(swordAtk).size >= 3, [...swordSheets].slice(0, 12).join(" "));
 
@@ -129,17 +128,17 @@ await page.evaluate(() => { const c = document.querySelector("canvas"); if (!c) 
 for (let i = 0; i < 20 && !(await page.evaluate(() => !!window.__dodgeWorld)); i += 1) await sleep(250);
 const bowSheets = new Set(); let bowShot = false;
 // 표본 수 대신 월드 시간으로 — 헤드리스 rAF 가 10fps 로 묶이면(화면 꺼짐 · 잠금) 160표본 안에 몬스터가 사거리에 오지 않았다(2026-10-27).
-// 활 공격 칸 4개 이상 + 대기 칸을 보거나, 월드 20초(실제 최대 3분)까지
+// 활 공격 칸 3개(도트 시트 chars3 의 attack 줄 = 3칸) + 대기 칸을 보거나, 월드 20초(실제 최대 3분)까지
 for (let i = 0; i < 3000; i += 1) {
   const v = { sheet: await heroPose(), el: await page.evaluate(() => window.__dodgeWorld?.stageElapsedMs ?? 0) };
   bowSheets.add(v.sheet);
-  if (!bowShot && v.sheet === "attack-bow:3") { bowShot = true; await page.screenshot({ path: "art-gen/out/weapons-dodge-bow-shot.png" }); }
-  if ((new Set([...bowSheets].filter((x) => /^attack-bow:/.test(x))).size >= 4 && bowSheets.has("idle")) || v.el > 20000) break;
+  if (!bowShot && v.sheet === "attack-bow:2") { bowShot = true; await page.screenshot({ path: "art-gen/out/weapons-dodge-bow-shot.png" }); }
+  if ((new Set([...bowSheets].filter((x) => /^attack-bow:/.test(x))).size >= 3 && bowSheets.has("idle")) || v.el > 20000) break;
   await sleep(60);
 }
 const bw = await page.evaluate(() => window.__dodgeWorld?.rangedWeapon);
 const bowAtk = [...bowSheets].filter((x) => /^attack-bow:/.test(x));
-ok("댐 방어전 활: 무기 = 활 · 쏠 때 활 공격 동작(쏘기 진행) 4칸 · 대기로 돌아온다", bw === "bow" && new Set(bowAtk).size >= 4 && bowSheets.has("idle"), `${bw} · ${[...bowSheets].sort().join(" ")}`);
+ok("댐 방어전 활: 무기 = 활 · 쏠 때 활 공격 동작 3칸(도트 시트 attack 줄 전부) · 대기로 돌아온다", bw === "bow" && new Set(bowAtk).size >= 3 && bowSheets.has("idle"), `${bw} · ${[...bowSheets].sort().join(" ")}`);
 
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 await browser.close();
