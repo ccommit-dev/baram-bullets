@@ -23,6 +23,7 @@ export const CHARACTER_WEAPON: Readonly<Record<string, WeaponKind>> = {
   ember: "spear", frost: "spear", dawn: "spear",
   fox: "bow", jade: "bow",
   storm: "staff", azure: "staff",
+  yisunsin: "sword", tokugawa: "spear",
 };
 export const characterWeapon = (id: string | undefined): WeaponKind | undefined => (id ? CHARACTER_WEAPON[id] : undefined);
 /** 대장간 · 강화 화면 이름 */
@@ -48,11 +49,10 @@ export const WEAPON_EFFECTS: Record<WeaponKind, WeaponEffects> = {
 /** 무기 기술 — 주인공 자동 공격 every 번째마다 탭 기본 피해 × mul (창은 대장에게 bossMul). 2026-12-11 탭 공격을 빼기 전엔 탭이 셌다 */
 export type WeaponTech = { name: string; every: number; mul: number; bossMul?: number; fx: "slash" | "arrow" | "bolt"; desc: string };
 export const WEAPON_TECH: Record<WeaponKind, WeaponTech> = {
-  // 2026-12-21 기본 공속 3배(model HERO_SPEED_MUL) — 주기 · 배율을 같이 3배: 터지는 시간 간격은 예전 그대로, 기술 몫(초당 피해)은 평타와 같이 3배
-  sword: { name: "연속 베기", every: 18, mul: 7.5, fx: "slash", desc: "공격 18번마다 두 번 베기 ×7.5" },
-  spear: { name: "관통 찌르기", every: 24, mul: 6, bossMul: 12, fx: "slash", desc: "공격 24번마다 꿰뚫기 ×6 · 대장 ×12" },
-  bow: { name: "연사", every: 12, mul: 6.6, fx: "arrow", desc: "공격 12번마다 화살 연사 ×6.6" },   // 5탭 ×1.8 → 4탭 ×2.2 (2026-10-27 감사)
-  staff: { name: "마력 폭발", every: 24, mul: 9, fx: "bolt", desc: "공격 24번마다 마력 폭발 ×9" },
+  sword: { name: "연속 베기", every: 6, mul: 2.5, fx: "slash", desc: "공격 6번마다 두 번 베기 ×2.5" },
+  spear: { name: "관통 찌르기", every: 8, mul: 2, bossMul: 4, fx: "slash", desc: "공격 8번마다 꿰뚫기 ×2 · 대장 ×4" },
+  bow: { name: "연사", every: 4, mul: 2.2, fx: "arrow", desc: "공격 4번마다 화살 연사 ×2.2" },   // 5탭 ×1.8 → 4탭 ×2.2 (2026-10-27 감사)
+  staff: { name: "마력 폭발", every: 8, mul: 3, fx: "bolt", desc: "공격 8번마다 마력 폭발 ×3" },
 };
 
 /** 한 줄 능력치 문구 */

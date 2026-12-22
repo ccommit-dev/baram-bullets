@@ -27,7 +27,7 @@ export const AUTO_RETURN_MS = 5000;
  *  손으로 고른 대상을 치거나(탭 잠금) 스틱으로 움직이는 중에 주인공이 친 한 방 = 1/FOCUS_HITS, 스킬 명중 = FOCUS_SKILL.
  *  2초 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
 export const FOCUS_MAX = 0.3;
-export const FOCUS_HITS = 75;   // 2026-12-21 기본 공속 3배(HERO_SPEED_MUL)로 25 → 75 · 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
+export const FOCUS_HITS = 75;   // 2026-12-21 평타가 3배 잦아져(AUTO_SWING_SCALE 0.6 → 0.2) 25 → 75 — 질주까지 걸리는 시간은 그대로   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
 export const FOCUS_SKILL = 0.1;
 export const FOCUS_DECAY_SEC = 12;
 export const RUSH_SEC = 5;
@@ -56,6 +56,12 @@ export type Mon = {
   w?: number;
   /** 이번 틱에 걸었나 — 걷기 칸 · 숨쉬기 그림을 가른다 */
   mv?: boolean;
+  /** 옆모습 그림이 보는 쪽 — 제 걸음으로 먼 길을 갈 땐 가는 쪽, 자리에 서 있거나 칠 땐 주인공 쪽(2026-12-21). 없으면 주인공 쪽 */
+  face?: "left" | "right";
+  /** 실제로 움직인 가로 속도(0.2초 평균, px/s) — 보는 쪽을 정한다. 걸으려던 방향은 장애물 미끄럼 · 간격 밀림으로 실제와 달랐다 */
+  svx?: number;
+  /** 마지막으로 돈 시각 — 0.3초 안엔 다시 돌지 않는다(문턱 근처에서 좌우로 깜빡이지 않게) */
+  faceT?: number;
   /** 장애물에 부딪혀 돌던 쪽 · 이 시각까지는 길 거리 지도를 따라 돌아간다(걷기 칸) */
   side?: number; pathT?: number;
   /** 피격(2026-12-15, 사용자: "몬스터 피격 애니메이션 이펙트 추가") — 맞은 세기 0~1(평타 0.45 · 치명 0.75 · 스킬 1) · 주인공에게 덤빈 시각(그림만) */
@@ -64,6 +70,8 @@ export type Mon = {
   top?: number; born?: number;
   /** 대장 몸 날리기(내려찍기 도약 · 돌진) — 이 시간 동안 from → to, h = 도약 높이(px, 그림만) */
   leap?: { fx: number; fy: number; tx: number; ty: number; t0: number; dur: number; h: number };
+  /** 원거리 몬스터(뒤에 서서 쏜다) · 다음에 쏠 시각 */
+  ranged?: boolean; shotNext?: number;
 };
 /** 대장 예고 공격(2026-12-18, 사용자: "보스몬스터가 가까이 있지도 않는데 때림" · "공격도 너무 안함 너무쉬움") —
  *  땅에 붉은 예고(BOSS_TELE 초) → 내려찍기(원) · 돌진(띠) · 불덩이(원, 날아오는 탄). 예고가 끝날 때 그 자리에 있으면 맞는다. 걷기 · 구르기로 피한다 */
@@ -81,7 +89,11 @@ export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
   pts?: { x: number; y: number }[] };
 /** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
 export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind } | { kind: "ger" }
-  | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm };
+  | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm } | { kind: "mshot"; hit: boolean };
+/** 원거리 몬스터(2026-12-21, 사용자: "원거리 적도 추가") — 무리 셋 중 하나는 뒤(RANGED_BACK)에 서서 쏜다.
+ *  붉은 조준선 MSHOT_TELE 초 → 탄이 그 자리로 날아가 떨어진다. 그때 원 안에 있으면 맞고, 걷기 · 구르기로 피한다. 피해는 일반 몬스터와 같은 숫자만(대열 체력은 대장만 깎는다) */
+export const MSHOT_TELE = 0.7, MSHOT_R = 30, MSHOT_SP = 340, MSHOT_RANGE = 470, RANGED_BACK = 250, MSHOT_GAP: [number, number] = [2.8, 4.2];
+export type MonShot = { id: number; t0: number; at: number; x: number; y: number; fx: number; fy: number; land?: number };
 /** 각성(변신, 2026-12-18 사용자 12-18 설계 메모 "변신 기능 추가" — 주인공 변신 · 탈것 연동. 동료 각성은 동료가 꺼져 있어 뺐다).
  *  게이지 하나(S.awk 0~1)가 타격 · 피격 · 스킬 적중 · 받아치기 · 구르기로 차고(자동 사냥도 찬다), 다 차면 각성 단추가 켜진다 — 발동은 손으로만.
  *  누르면 시간 정지 AWAKEN_STOP → 폭발 → 오라 · 잔상이 AWAKEN_SEC 동안 → 끝나기 AWAKEN_FINISH_LEAD 초 전 마무리 일격 → 꺼지며 원래대로.
@@ -90,9 +102,8 @@ export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind
  *  형태: 칸 각성(금빛)이 기본, 신수 백호를 타고 있으면 백호 빙의(흰 빛 · 발톱) — 같은 신수 탈것에 같은 빙의가 겹친 최종 연출. 청룡 · 주작 · 현무는 얻는 길이 아직 없다 */
 export type AwakenForm = "khan" | "baekho";
 //   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
-//   2026-12-21 평타가 0.6 → 0.45 배 간격으로 잦아져(AUTO_SWING_SCALE) 같은 시간에 타격이 1.33배 — 게이지 빠르기를 그대로 두려고 220 → 290
-//   2026-12-21 기본 공속 3배(HERO_SPEED_MUL) — 같은 시간 타격이 3배라 290 → 870
-export const AWK_HITS = 870, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+//   2026-12-21 평타가 0.6 → 0.2 배 간격으로 잦아져(AUTO_SWING_SCALE, 사용자 "기본공속 3배") 같은 시간에 타격이 3배 — 게이지 빠르기를 그대로 두려고 220 → 660
+export const AWK_HITS = 660, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
 export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
@@ -206,6 +217,8 @@ export type Sim = {
   bossAtk: BossAtk | null; bossNext: number; bossSeq: number;
   /** 일반 몬스터 덤빔 — 예고 고리 · 웅크림 · 덤벼 듦 · 맞음이 모두 이 한 마리(pickStriker) */
   strikeId: number | null;
+  /** 원거리 몬스터 탄(조준 중 · 날아가는 중) · 막 맞힌 탄의 출발 자리(heroHurt 가 덤빈 몸 대신 이쪽에서 맞은 것으로 그린다) */
+  mshots: MonShot[]; shotSrc?: { x: number; y: number; t: number };
   events: FieldEvent[];
   /** 들판 아이템 · 다음 대장전 아이템 시각 */
   items: Item[]; itemNext: number;
@@ -213,6 +226,8 @@ export type Sim = {
   itemMode?: "boss" | "field";
   /** 각성 게이지(0~1) · 각성이 끝나는 시각(S.t, 0 = 아님) · 시작 시각 · 형태 · 마무리를 냈나 · 탄 탈것(그리는 쪽이 넣는다 — 백호를 타면 백호 빙의) */
   awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
+  /** 탈것 등급 이동 속도 배율(1 = 걸어서, 1.4 = 초월 탈것) — 그리는 쪽이 넣는다(MOUNT_DEFS.move, 2026-12-21) */
+  heroMove: number;
   rnd: () => number;
 };
 
@@ -232,7 +247,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, mshots: [], events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroMove: 1, rnd,
   };
   snapCam(S);
   return S;
@@ -332,7 +347,7 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
   // 보스전은 일반 졸개를 즉시 비워 보스만 단독으로 구분되게 한다
   if (boss) S.mons = [];
   else if (alive(S).some((m) => m.boss)) S.mons = S.mons.filter((m) => m.dead !== null);
-  S.bossAtk = null; S.bossSeq = 0;
+  S.bossAtk = null; S.bossSeq = 0; S.mshots = [];
   // 첫 예고는 내려와 자리 잡은 뒤(등장 0.6초 + 1초)
   if (boss) S.bossNext = S.t + BOSS_FIRST;
   for (const m of alive(S)) m.enc = S.enc;
@@ -365,7 +380,9 @@ export function spawnEncounter(S: Sim, keys: string[], n: number, boss: boolean)
     const rawY = clamp(S.hero.y + Math.sin(ang) * dist * 0.85, r.y0 + 28, r.y1 - 16);
     const at = spawnSpot(S, rawX, rawY, r);
     const x = at.x, y = at.y;
-    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 66 + S.rnd() * 20, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03 });
+    const ranged = S.nid % 3 === 2;   // 셋 중 하나는 원거리
+    S.mons.push({ id: S.nid++, key: keys[i % keys.length], x, y, sp: 66 + S.rnd() * 20, ph: S.rnd() * 4, dir: dirOf(S.hero.x - x, S.hero.y - y), boss: false, dead: null, hitT: -9, enc: S.enc, born: S.t + i * 0.03,
+      ...(ranged ? { ranged: true, shotNext: S.t + 1.2 + S.rnd() * 1.2 } : {}) });
     if (i < 5) S.marks.push({ x: r.x1 + 10, y, side: 1, t0: S.t + i * 0.03 });
   }
 }
@@ -380,7 +397,7 @@ export function setHpFrac(S: Sim, frac: number) {
   live.sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y));
   for (const m of live.slice(0, live.length - want)) kill(S, m);
 }
-export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); S.bossAtk = null; }
+export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); S.bossAtk = null; S.mshots = []; }
 /** One logical monster defeat corresponds to one visible target defeat. */
 /** 대상 처치 — 체력은 맞는 순간 0 이 되지만, 주인공 한 방이 아직 닿기 전이면 그 칸까지 서 있다가 쓰러진다(먼저 쓰러지면 허공을 벤다) */
 export function killTarget(S: Sim) {
@@ -579,7 +596,7 @@ export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: num
 /** 평타 한 번의 길이 · 치는 칸(초) — 들기(0 ~ ATK_IMPACT) → 치기(번쩍 · 베기 띠 · 화살이 손을 떠남) → 거두기.
  *  손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 · 스킬 타이밍 손맛"): 예전엔 0.2초 동작이 시작하는 순간에 베기 띠와 숫자가 나와
  *  칼을 들기도 전에 맞았다. 이제 그림 · 숫자 · 히트스톱이 치는 칸에 함께 온다. 피해 · 체력 계산은 그대로 바로 한다 */
-export const ATK_DUR = 0.26, ATK_IMPACT = 0.09;
+export const ATK_DUR = 0.14, ATK_IMPACT = 0.05;   // 2026-12-21 평타 간격이 0.22초로 줄어(공속 3배) 한 번 휘두름도 0.26 → 0.14초 — 길면 앞 휘두름에 줄 서서 3배가 안 보인다
 /** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬.
  *  돌려주는 값 = 맞는 그림이 나올 때까지(ms) — 근접은 치는 칸, 활 · 지팡이는 손을 떠난 탄이 꽂히는 때 */
 /** 기본 공격 3연계 배율 — 1타 · 2타 · 3타(한 바퀴 평균 1, 끊겨도 1타 · 2타까지의 평균이 1 아래로 거의 안 내려간다). 3타는 크게 · 밀치고 · 짧게 멈춘다 */
@@ -752,6 +769,15 @@ export function heroHurt(S: Sim, text: string, big = false) {
   // 각성 중엔 경직 무시 — 피해 숫자 · 할큄은 나오지만 밀리거나 붉게 깜빡이지 않는다(hurtT 를 찍지 않는다)
   if (!stiff) p.hurtT = S.t;
   gainAwaken(S, AWK_HURT);
+  const src = S.shotSrc && S.t - S.shotSrc.t < 0.5 ? S.shotSrc : null;   // 원거리 탄에 맞았다 — 덤빈 몸이 없다
+  if (src) {
+    S.shotSrc = undefined;
+    const sx = p.x - src.x, sy = p.y - src.y, sd = Math.hypot(sx, sy) || 1;
+    p.hurtFrom = { x: sx / sd, y: sy / sd }; p.hurtBig = false;
+    S.nums.push({ x: p.x, y: p.y - 80, text, kind: "hurt", t0: S.t, mon: null, total: 0 });
+    if (!stiff) juice(S, { shake: 4, flash: ["255,70,70", 0.14] });
+    return;
+  }
   const m0 = (big ? null : strikerOf(S)) ?? target(S) ?? nearest(S, 1)[0];   // 예고 고리를 단 몬스터(pickStriker)가 친다 — 대장 한 방은 대장
   //  멀리 선 몸은 덤비지 않는다 — 대장이 쓰러진 바로 그때 맞으면 화면 끝 몬스터가 들이받는 것처럼 보였다
   const m = m0 && Math.hypot(m0.x - p.x, m0.y - p.y) - (m0.boss ? bossBody(m0) : (m0.rad ?? 20)) < 140 ? m0 : null;
@@ -854,7 +880,7 @@ const inStrikeReach = (S: Sim, m: Mon) => Math.hypot(m.x - S.hero.x, (m.y - S.he
 export function pickStriker(S: Sim): Mon | null {
   const H = S.hero;
   let best: Mon | null = null, bd = Infinity;
-  for (const m of alive(S)) { if (m.boss || !inStrikeReach(S, m)) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < bd) { bd = d; best = m; } }
+  for (const m of alive(S)) { if (m.boss || m.ranged || !inStrikeReach(S, m)) continue; const d = Math.hypot(m.x - H.x, m.y - H.y); if (d < bd) { bd = d; best = m; } }
   S.strikeId = best ? best.id : null;
   return best;
 }
@@ -968,6 +994,34 @@ function stepBoss(S: Sim, t: number) {
   if (over) { const g = bossStyle(B.key).gap; S.bossAtk = null; S.bossNext = t + (BOSS_GAP[0] + S.rnd() * (BOSS_GAP[1] - BOSS_GAP[0])) * g; }
 }
 
+/** 원거리 몬스터 쏘기 — 대장이 없을 때만. 한 번에 둘까지 조준한다 */
+function stepMonShots(S: Sim, t: number) {
+  const H = S.hero, live = alive(S);
+  if (live.some((m) => m.boss)) { S.mshots = []; return; }
+  for (const m of live) {
+    if (!m.ranged || m.dying || t < (m.shotNext ?? 0) || (m.born != null && t - m.born < 0.8) || S.mshots.length >= 2) continue;
+    m.shotNext = t + MSHOT_GAP[0] + S.rnd() * (MSHOT_GAP[1] - MSHOT_GAP[0]);
+    if (Math.hypot(H.x - m.x, H.y - m.y) > MSHOT_RANGE || (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y, true))) continue;
+    S.mshots.push({ id: m.id, t0: t, at: t + MSHOT_TELE, x: H.x, y: H.y, fx: m.x, fy: m.y - (m.top ?? 56) * 0.5 });
+  }
+  S.mshots = S.mshots.filter((A) => {
+    const m = S.mons.find((q) => q.id === A.id);
+    if (A.land == null) {
+      if (!m || m.dead !== null || m.dying) return false;   // 쏘기 전에 쓰러지면 조준도 사라진다
+      if (t < A.at) return true;
+      A.fx = m.x; A.fy = m.y - (m.top ?? 56) * 0.5; m.atkT = t;
+      A.land = t + Math.hypot(A.x - A.fx, A.y - A.fy) / MSHOT_SP;
+      shoot(S, { x: A.fx, y: A.fy }, { x: A.x, y: A.y - 8 }, "fireball", 30, MSHOT_SP, { f: "explosion", w: 56, dur: 0.3, kind: "px" });
+      return true;
+    }
+    if (t < A.land) return true;
+    const hit = ((H.x - A.x) / MSHOT_R) ** 2 + ((H.y - A.y) / (MSHOT_R * 0.55)) ** 2 <= 1;
+    if (hit && invulnerable(S)) { heroText(S, "회피!"); S.events.push({ kind: "mshot", hit: false }); }
+    else if (hit) { S.shotSrc = { x: A.fx, y: A.fy, t }; S.events.push({ kind: "mshot", hit: true }); }
+    else if (Math.hypot(H.x - A.x, H.y - A.y) < MSHOT_R * 2.2) { heroText(S, "피함!"); S.events.push({ kind: "mshot", hit: false }); }
+    return false;
+  });
+}
 /** 한 발 내딛기(장화 파츠) — 설 수 있는 자리일 때만 */
 export function stepHero(S: Sim, dx: number, dy: number) { const H = S.hero; if (heroFree(S, H.x + dx, H.y + dy)) { H.x += dx; H.y += dy; } }
 
@@ -1187,7 +1241,8 @@ function roamPoint(S: Sim): { x: number; y: number } {
   return q;
 }
 
-const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_DASH_RANGE = 340, HERO_MAN_SP = 100, ROAM_SP = 46;
+export const HERO_DASH_RANGE = 340;   // 검 · 창 자동 돌진 거리 — 대상 표(TopdownField)가 같이 본다
+const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_MAN_SP = 100, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
 const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.24], ["haste", 0.16], ["giant", 0.13], ["wolf", 0.13], ["gold", 0.12], ["shield", 0.11], ["bomb", 0.11]];
@@ -1269,7 +1324,8 @@ export function step(S: Sim, dtReal: number) {
   if (S.walk) { if (t < (S.farT ?? -9)) S.walk.far = true; flowFrom(S.walk, H.x, H.y, t); }
   let vx = 0, vy = 0, onPath = false;
   const sv = stickVec(S), tilt = Math.min(1, Math.hypot(sv.x, sv.y));
-  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
+  const mv = S.heroMove || 1;   // 탈것 등급 이동 속도 — 손 이동 · 자동 걸음 · 돌아다니기에 곱한다(달려들기 400 은 그대로)
+  if (S.manual) { if (tilt > 0.12) { const k = HERO_MAN_SP * mv * (rushing(S) ? RUSH_MOVE : 1) * (t < (H.wolfUntil ?? 0) ? WOLF_MOVE : 1) * tilt / Math.max(1e-6, Math.hypot(sv.x, sv.y)); vx = sv.x * k; vy = sv.y * k; } }
   else {
     const m = target(S), BA = S.bossAtk;
     // 자동 — 돌진 띠만 AUTO_EVADE_DELAY 뒤 옆으로 걸어 비킨다. 내려찍기 · 불덩이는 손으로(걷기 · 구르기) 피해야 한다
@@ -1282,7 +1338,7 @@ export function step(S: Sim, dtReal: number) {
       let ex: number, ey: number;
       if (BA.kind === "charge") { const lx = BA.x - BA.fx, ly = BA.y - BA.fy, ll = Math.hypot(lx, ly) || 1, sd = (H.x - BA.fx) * (-ly / ll) + (H.y - BA.fy) * (lx / ll) >= 0 ? 1 : -1; ex = (-ly / ll) * sd; ey = (lx / ll) * sd; }
       else { ex = H.x - BA.x; ey = H.y - BA.y; const el = Math.hypot(ex, ey); if (el < 2) { ex = 1; ey = 0; } else { ex /= el; ey /= el; } }
-      vx = ex * HERO_AUTO_SP; vy = ey * HERO_AUTO_SP;
+      vx = ex * HERO_AUTO_SP * mv; vy = ey * HERO_AUTO_SP * mv;
     }
     else if (m) {
       // 곧게 안 보이면(강 · 바위 너머) 길을 따라 다음 자리로 — 멈출 거리는 곧게 보일 때만
@@ -1298,7 +1354,7 @@ export function step(S: Sim, dtReal: number) {
       const dx = gx - H.x, dy = gy - H.y, d = Math.hypot(dx, dy);
       const stop = flank ? 4 : wp ? 0 : melee ? (m.boss ? bossBody(m) + BOSS_STOP_GAP : normalStop) : m.boss ? bossBody(m) + 74 : 118;
       if (d > stop && d > 0.5) {
-        const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP) * (rushing(S) ? RUSH_MOVE : 1);
+        const speed = (!wp && melee && d <= HERO_DASH_RANGE ? HERO_DASH_SP : HERO_AUTO_SP * mv) * (rushing(S) ? RUSH_MOVE : 1);
         const cappedSpeed = Math.min(speed, (d - stop) / Math.max(dt, 0.000001));
         vx = (dx / d) * cappedSpeed; vy = (dy / d) * cappedSpeed;
       }
@@ -1308,7 +1364,7 @@ export function step(S: Sim, dtReal: number) {
       let dx = S.roam.x - H.x, dy = S.roam.y - H.y, d = Math.hypot(dx, dy);
       if (d < 12 || S.stuck > 1) { S.roam = roamPoint(S); S.stuck = 0; dx = S.roam.x - H.x; dy = S.roam.y - H.y; d = Math.hypot(dx, dy) || 1; }
       if (S.walk && !clear(S.walk, H.x, H.y, S.roam.x, S.roam.y)) { const wp = towardGoal(S.walk, H.x, H.y, S.roam.x, S.roam.y); if (wp) { onPath = true; dx = wp.x - H.x; dy = wp.y - H.y; d = Math.hypot(dx, dy) || 1; } }
-      vx = (dx / d) * ROAM_SP; vy = (dy / d) * ROAM_SP;
+      vx = (dx / d) * ROAM_SP * mv; vy = (dy / d) * ROAM_SP * mv;
     }
   }
   const hx0 = H.x, hy0 = H.y;
@@ -1333,7 +1389,7 @@ export function step(S: Sim, dtReal: number) {
   // 걸음 칸은 빠르기에 맞춰 넘긴다 — 400 으로 달려드는데 걷는 박자(9칸/초)면 발이 미끄러져 보였다
   if (H.moving) { H.dir = dirOf(vx, vy); H.ph += dt * 9 * Math.min(1.8, Math.max(1, spd / HERO_AUTO_SP) ** 0.6); }
   // 돌진(근접 무기가 대상에게 달려드는 400) — 박차는 먼지 · 잔상 · 멈출 때 미끄럼 먼지(그림만, 2026-12-14)
-  const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP + 40;
+  const dashing = (!S.manual || !!H.warp) && spd > HERO_AUTO_SP * mv + 40;
   if (dashing && !H.dashing) { H.dashT = t; addFx(S, { f: "step-dust", x: H.x, y: H.y - 12, w: 56, dur: 0.34, kind: "px", under: true }); }
   if (!dashing && H.dashing && t - (H.dashT ?? t) > 0.1) { H.brakeT = t; addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 64, dur: 0.3, kind: "px", under: true }); }
   H.dashing = dashing;
@@ -1379,7 +1435,7 @@ export function step(S: Sim, dtReal: number) {
   const normalOrder = live.filter((m) => !m.boss).sort((a, b) => {
     if (tgNow && a.id === tgNow.id) return -1;
     if (tgNow && b.id === tgNow.id) return 1;
-    return a.id - b.id;
+    return (a.ranged ? 1 : 0) - (b.ranged ? 1 : 0) || a.id - b.id;   // 원거리는 뒷자리
   });
   // 오른쪽 부채꼴 5자리(앞줄 선두 1 + 상하 부채꼴 2 + 바깥 부채꼴 2) — 모든 쌍 간격 >= 몸 너비 × 1.85(빈 틈 >= 85%)
   const fanOffset = (slot: number, bodyW: number): { x: number; y: number } => {
@@ -1397,17 +1453,19 @@ export function step(S: Sim, dtReal: number) {
     return { x: Math.max(296, W * 5.4) + Math.floor(extra / 2) * sep, y: (extra % 2 === 0 ? -1 : 1) * sep * 0.72 };
   };
   stepBoss(S, t);
+  stepMonShots(S, t);
   for (const m of live) {
     if (m.leap) {
       // 대장 몸 날리기(내려찍기 도약 · 돌진) — 걷기 대신 정해진 길로
       const L = m.leap, k = Math.min(1, (t - L.t0) / L.dur), e = L.h ? k : 1 - (1 - k) ** 2;
       m.x = L.fx + (L.tx - L.fx) * e; m.y = L.fy + (L.ty - L.fy) * e; m.mv = true; m.ph += dt * 10;
+      if (Math.abs(L.tx - L.fx) > 4) m.face = L.tx > L.fx ? "right" : "left";
       if (k >= 1) m.leap = undefined;
       continue;
     }
     // 예고 중엔 대장이 서서 힘을 모은다(걸어오지 않는다)
-    if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; continue; }
-    const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36);
+    if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; if (Math.abs(H.x - m.x) > 6) m.face = H.x > m.x ? "right" : "left"; continue; }
+    const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36), x0m = m.x;
     // 목표 자리: 보스는 영웅 오른쪽 정면, 일반 몬스터는 영웅 오른쪽 부채꼴 자리
     let gx: number, gy: number;
     if (m.boss) {
@@ -1418,7 +1476,7 @@ export function step(S: Sim, dtReal: number) {
     } else {
       const slot = Math.max(0, normalOrder.indexOf(m));
       const off = fanOffset(slot, mw);
-      gx = clamp(H.x + off.x, r.x0 + 20, r.x1 - 20);
+      gx = clamp(H.x + (m.ranged ? Math.max(off.x, RANGED_BACK) : off.x), r.x0 + 20, r.x1 - 20);   // 원거리는 거리를 둔다(다가가면 물러난다)
       gy = clamp(H.y + off.y, r.y0 + 44, r.y1 - 16);
       if (S.walk && !walkable(S.walk, gx, gy)) {
         const nearOpen = openNear(S.walk, gx, gy, 10);
@@ -1439,6 +1497,11 @@ export function step(S: Sim, dtReal: number) {
     else if (gd > 6) {
       const moveSp = Math.min(m.sp * 1.45, gd / Math.max(dt, 0.016));
       mx = (gdx / gd) * moveSp; my = (gdy / gd) * moveSp;
+      // 물러나지 않기(2026-12-21) — 자리는 주인공을 따라 움직여, 주인공이 다가가면 앞쪽 몬스터가 주인공을 본 채 뒷걸음질로 물러났다(걷는 표본의 30%).
+      //   주인공에게서 멀어지는 몫은 버리고 옆으로 자리 찾기만 둔다. 너무 붙으면 아래 보호 구역이 오른쪽으로 민다. 피해와 처치는 바깥 전투가 정한다(heroHurt · killTarget)
+      const hd0 = Math.hypot(dx, dy) || 1, along = (mx * dx + my * dy) / hd0;
+      //   원거리 몬스터는 뺀다: 다가가면 물러나 거리를 두는 것이 그 몬스터의 일이다(RANGED_BACK). 물러날 때는 아래 보는 쪽 규칙이 가는 쪽을 보게 해 등 돌려 걸어간다
+      if (along < 0 && !m.ranged) { mx -= (along * dx) / hd0; my -= (along * dy) / hd0; }
     }
     // 몬스터 간격 유지: 두 몸 평균 너비 × 1.85 이상(몸 사이 85% 이상 빈 틈)
     for (const o of live) {
@@ -1464,6 +1527,12 @@ export function step(S: Sim, dtReal: number) {
     m.x = clamp(m.x + mx * dt, r.x0 - 6, r.x1 + 6); m.y = clamp(m.y + my * dt, r.y0, r.y1 + 4);
     slide(S, m, mx, my, dt, wp ? 4 : Math.min(16, mr * 0.5), r.x0 - 6, r.x1 + 6, r.y0, r.y1 + 4);
     m.mv = Math.hypot(mx, my) > 12; m.dir = wp && m.mv ? dirOf(mx, my) : dirOf(dx, dy); if (m.mv) m.ph += dt * 6;
+    // 보는 쪽(2026-12-21, 사용자: "뒤로 오면서 다가온다") — 주인공만 보게 했더니, 자리(주인공 오른쪽)로 돌아 들어가거나 바위를 따라 미끄러질 때
+    //   몸은 주인공을 보고 발은 반대로 가 뒷걸음질로 보였다. 실제로 움직인 속도(0.2초 평균)가 빠르면 가는 쪽, 거의 서 있으면 주인공 쪽을 본다
+    const vxNow = (m.x - x0m) / Math.max(dt, 1e-3);
+    m.svx = (m.svx ?? 0) + (vxNow - (m.svx ?? 0)) * Math.min(1, dt / 0.2);
+    const want = !stun && Math.abs(m.svx) > Math.max(24, m.sp * 0.4) ? (m.svx > 0 ? "right" : "left") : Math.abs(dx) > 6 ? (dx > 0 ? "right" : "left") : m.face;
+    if (want && want !== m.face && (!m.face || t - (m.faceT ?? -9) >= 0.3)) { m.face = want; m.faceT = t; }
   }
   // 알갱이
   for (const p of S.parts) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.2, dt); }

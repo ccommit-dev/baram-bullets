@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { canHeroAutoAttack, heroAttack, makeSim, step, stickDown, stickMove } from "../src/titans/topdown/sim.ts";
+import { build } from "esbuild";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 function encounter(weapon, dx, dy = 0, boss = false) {
   const s = makeSim({ x0: 0, x1: 400, y0: 0, y1: 600 });
@@ -33,4 +38,31 @@ assert.equal(canHeroAutoAttack(ranged), true, "ranged weapon keeps ranged attack
 const boss = encounter("sword", 150, 0, true);
 for (let i = 0; i < 10 && !canHeroAutoAttack(boss); i++) step(boss, .1);
 assert.equal(canHeroAutoAttack(boss), true, "boss can be reached");
-console.log("PASS 근거리 대시 · 사거리 · 방향 · 수동 조작 · 원거리 무기 · 보스");
+// 활 · 지팡이는 베기 스킬도 제자리에서 쏜다(2026-12-21, 사용자: "원거리 무기인데 근거리 기준 스킬로 동작") — skillFx 는 확장자 없는 import 라 esbuild 로 묶는다
+const root = process.cwd().replace(/\\/g, "/"), tmp = mkdtempSync(join(tmpdir(), "td-melee-"));
+writeFileSync(join(tmp, "entry.ts"), `export * from "${root}/src/titans/topdown/sim"; export { castSkill, castFollowUp } from "${root}/src/titans/topdown/skillFx";`);
+await build({ entryPoints: [join(tmp, "entry.ts")], bundle: true, format: "esm", platform: "node", outfile: join(tmp, "b.mjs"), logLevel: "error" });
+const T = await import(pathToFileURL(join(tmp, "b.mjs")).href);
+rmSync(tmp, { recursive: true, force: true });
+const { castSkill, castFollowUp } = T;
+function castRun(weapon, fn) {
+  const s = T.makeSim({ x0: 0, x1: 400, y0: 0, y1: 600 });
+  s.weapon = weapon;
+  s.mons.push({ id: 1, key: "slime", x: s.hero.x + 110, y: s.hero.y - 20, sp: 0, ph: 0, dir: "left", boss: false, dead: null, hitT: -9, enc: 1 });
+  const x0 = s.hero.x, y0 = s.hero.y;
+  let shots = 0, far = 0;
+  fn(s);
+  for (let i = 0; i < 40; i++) { T.step(s, .025); shots = Math.max(shots, s.projs.length); far = Math.max(far, Math.hypot(s.hero.x - x0, s.hero.y - y0)); }
+  return { shots, far };
+}
+const SKILLS = [["strike", "blade"], ["voidFinish", "blade"], ["u:default", "light"], ["waterStep", "water"], ["galeChain", "wind"], ["bloodMoon", "blade"]];
+for (const weapon of ["bow", "staff"]) {
+  for (const [id, el] of SKILLS) {
+    const r = castRun(weapon, (s) => castSkill(s, id, el));
+    assert.ok(r.far < 30, `${weapon} ${id}: 몸을 옮기지 않는다(${r.far.toFixed(0)}px)`);
+    assert.ok(r.shots > 0, `${weapon} ${id}: 탄을 쏜다`);
+  }
+  const f = castRun(weapon, (s) => castFollowUp(s, "strike", "good"));
+  assert.ok(f.far < 30 && f.shots > 0, `${weapon} 이어 치기: 쏜다`);
+}
+console.log("PASS 근거리 대시 · 사거리 · 방향 · 수동 조작 · 원거리 무기 · 보스 · 활/지팡이 스킬은 제자리에서 쏜다");

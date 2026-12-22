@@ -114,7 +114,7 @@ export function feedPet<T extends { pets: Record<PetId, number>; enhancementMate
 }
 
 /** 위에서 보기 사냥터에 그리는 펫 → 사냥터 시트 이름 pet-<id> (2026-12-18 설계 메모 "펫 기능 추가"). 공격 4칸 띠(나노바나나 3)만 쓴다.
- *  레트로 팩 펫 그림(등불 해파리 · 방울 코기 · 천사 고양이 …)을 참조로 나노바나나 3 에 같은 4칸을 받아 m-pet-<id>-atk 로 구웠다
+ *  레트로 팩 펫 그림(2026-12-21 초원 아기 동물 열 — 마멋 · 마눌 고양이 · 하닥 늑대 …)을 참조로 나노바나나 3 에 같은 4칸을 받아 m-pet-<id>-atk 로 구웠다
  *  (scripts/retro/vendor/nanobanana/pets-attack). 팩 이름표와 그림이 같은 아이다 — 예전처럼 짝 몬스터(그림자 늑대 …)를 그리지 않는다 */
 export function petFieldArt(id: string, level: number): string | null {
   return level > 0 && (PET_IDS as string[]).includes(id) ? "pet-" + id : null;

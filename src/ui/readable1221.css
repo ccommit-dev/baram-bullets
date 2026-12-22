@@ -53,3 +53,12 @@ html body #root .titans-layer .battle-alert-stack > .battle-alert.goal small { w
 html body #root .titans-layer .gear-list-row strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 html body #root .hub-sheet .pkg-row:not(.is-open) > div > p { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2 !important; }
 html body #root :is(.hub-sheet, .titans-layer) .event-offer-card p { -webkit-line-clamp: 3 !important; }
+/* 2026-12-21 플레이 점검 — 스킬 카드 강화 단추(초록) 안 비용 "39G" 가 카드 글자색(진갈색 7a5a3a)을 받아 초록 위에서 안 읽혔다 */
+html body #root .titans-card .skill-level-button small { color: #fff4c4 !important; opacity: 1 !important; }
+/* 2026-12-21 플레이 점검 — 상점 재화 탭 첫 안내 줄("현금 결제 / 보석 팩은 …")이 붙박이 머리(탭 줄) 바로 밑에 붙어 글자 윗부분이 머리 테두리에 먹혔다 */
+html body #root .hub-sheet .titans-shop > .list-note:first-child { margin-top: 8px !important; padding-top: 2px; }
+/* 유물 머리글 — 사실 하나에 줄 하나. 오른쪽 128px 은 예전 뽑기 단추(.relic-tab-draw, 지금 없음) 자리라 글이 200px 에 갇혀 낱말 중간에서 꺾였다 */
+html body #root .relic-tab-panel > .relic-tab-head { padding-right: 0 !important; }
+/* 12-21 다크 유물 창(uiRedesign1221) 위에서 옛 갈색(ui-polish .quest-panel small #7f5f3f)은 대비 2.8 이라 요약 띠와 같은 밝은 회청색 */
+html body #root .relic-tab-head > small.relic-head-lines > span { display: block; word-break: keep-all; color: #c2cfe4; }
+html body #root .relic-tab-head > small.relic-head-lines > .relic-head-state { color: #ffd466; font-weight: 900; }

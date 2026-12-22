@@ -111,7 +111,18 @@ html body #root .td-roll[data-quiet]::after { display: none !important; }
  *        스킬이 셋 이하면 구르기를 하단 독 줄(강화 카드 왼쪽)로 내린다 ── */
 @media (orientation: portrait) {
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.boss) > .battle-alert-stack { top: var(--hud-slot-field, 34px) !important; right: 69px !important; width: min(210px, calc(100% - 160px)) !important; }
-  html body #root .titans-field.view-top:not(:has(.titans-skill:nth-of-type(4))) .td-roll.td-roll { right: 132px; bottom: 8px; }
+  /* 2026-12-21 플레이 점검 — 스킬 셋이면 360 · 375 폭에서 셋째 스킬이 구르기 밑에 깔렸다. 독 줄에 두는 건 스킬 둘까지, 셋부터는 강화 단추 위(위 6절 자리).
+     강화 단추(118px)가 살 수 있을 때 오른쪽 아래를 축으로 1.1배 숨 쉬어 왼쪽 끝이 138px 까지 온다. 132px 이면 겹쳤다 — 4px 띄워 142px */
+  html body #root .titans-field.view-top:not(:has(.titans-skill:nth-of-type(3))) .td-roll.td-roll { right: 142px; bottom: 8px; }
+  /* 스킬 넷이면 360 폭에서 넷째 스킬이 강화 단추 밑에 깔렸다. 좁은 폰(390 미만)은 스킬 칸을 40px · 틈 4px 로 줄여 독 끝을 236px 에 두고,
+     강화 단추는 남는 폭만큼 줄인다. 살 수 있을 때 오른쪽을 축으로 1.1배 숨 쉬어 왼쪽으로 10% 늘어나는 것까지 셈.
+     독 왼쪽 64px(AUTO 둘)부터 넷째 스킬 끝은 390 폭 255px, 좁은 폰 244px — 390 폭 111px, 375 폭 107px, 360 폭 94px */
+  html body #root .titans-field.view-top:has(.titans-skill:nth-of-type(4)) .hud-best-upgrade { width: min(118px, calc((100% - 267px) * .9)) !important; min-width: 0 !important; }
+}
+@media (max-width: 389px) {   /* PC 기둥 변환(web-frame-css)은 폭 조건 하나만 안다 — 389px 이하는 사실상 세로 폰 */
+  html body #root .titans-field.view-top .titans-skill-dock:has(.titans-skill:nth-of-type(4)) { gap: 4px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock:has(.titans-skill:nth-of-type(4)) .titans-skill { width: 40px !important; height: 40px !important; min-height: 40px !important; }
+  html body #root .titans-field.view-top:has(.titans-skill:nth-of-type(4)) .hud-best-upgrade { width: min(118px, calc((100% - 256px) * .9)) !important; }
 }
 
 /* ── 2026-12-21 라이브 재테스트 1번 — 잠긴 균열 단추는 잠긴 모양 · 안내 토스트는 관리 시트(.hub-sheet z 58) 위에.

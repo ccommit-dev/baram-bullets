@@ -6,7 +6,7 @@ export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
 export const ATTACK_SHEET = assetUrl("titans/character/base/hero-attack.png");
 
 /** 구매 캐릭터 스킨 — 2판 시트는 Blender 동물 옷(2026-11-19, art-gen/blender/hero_skins.py · lib/suit_kit.py), 1판 PNG 는 옛 팔레트 파생(scripts/make-character-skins.mjs) */
-export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade"] as const;
+export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade", "yisunsin", "tokugawa"] as const;
 export type CharacterSkinId = (typeof CHARACTER_SKINS)[number];
 
 // 팩 이름표(texts)로 바꿔 부른다 — 도트 팩은 캐릭터마다 다른 받은 주인공이라 이름도 그 그림대로(2026-12-09)
@@ -26,6 +26,9 @@ export const CHARACTER_LABEL: Record<CharacterSkinId, string> = skinTable({
   azure: "청금 기사",
   rose: "장미 방패수",
   jade: "비취 궁수",
+  // 2026-12-21 사용자: "몽골 유명 장수들로 수정 · 이순신이나 도쿠가와 이에야스 같은 장수도 추가" — 바깥 장수 둘(나노바나나 3 · scripts/retro/generals.mjs)
+  yisunsin: "이순신",
+  tokugawa: "도쿠가와 이에야스",
 });
 
 /** 캐릭터를 얻는 길 (2026-12-09, 사용자: "상점에서 사거나 뽑기로 얻거나 콘텐츠에서 해금되게") — 실결제(paid)는 예전 char-* 상품 그대로,
@@ -37,9 +40,10 @@ export const CHARACTER_ACQUIRE: Record<CharacterSkinId, CharacterAcquire> = {
   fox: { kind: "gems", cost: 60 }, crimson: { kind: "gems", cost: 90 },
   shadow: { kind: "gacha", weight: 45 }, azure: { kind: "gacha", weight: 35 }, rose: { kind: "gacha", weight: 20 },
   storm: { kind: "unlock" }, jade: { kind: "unlock" },
+  yisunsin: { kind: "gems", cost: 150 }, tokugawa: { kind: "gems", cost: 150 },
 };
 /** 팩에 그림이 없을 때(팩 끔) 빌려 입는 기존 스킨 — 새 6종은 기본 그림(1.7MB/종)을 따로 두지 않는다 */
-const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost" };
+const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost", yisunsin: "obsidian", tokugawa: "frost" };
 
 /** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 2026-12-09 부터 패시브 · 고유 스킬이 붙는다(titans/characterKit).
  * 남의 리그라 손 앵커가 따로(equipment/charAnchors.ts) · 탈것 위 시트 없음(타지 않는다 — 탈것 효과는 그대로) · 입는 파츠는 그리지 않는다 */

@@ -491,12 +491,7 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
 
 /** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.49초, 숙련을 다 올리면 0.22초. 2026-12-21 사용자 "공격속도 … 차용" 으로 0.6 → 0.45).
  *  한 방 피해는 같은 비율로 줄어 초당 피해는 그대로다(TitansGame swingShare). 무기 기술 · 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 초보다 잦지 않다 */
-export const AUTO_SWING_SCALE = 0.45, AUTO_SWING_MIN = 0.1;
-/** 기본 공속 3배(2026-12-21, 사용자: "기본공속 3배로") — 평타 간격을 이만큼 더 줄이되 한 방 피해는 그대로 둬서 주인공 평타 · 무기 기술의 초당 피해가 이 배가 된다.
- *  위 AUTO_SWING_SCALE 은 피해를 같이 나눠 빠르기만 바꿨는데, 라이브 점검에서 느린 원인이 휘두름 수가 아니라 처치까지 20타라는 비율이었다.
- *  몬스터 체력은 2배로 올리지 않는다 — 5층 피해의 59~71% 가 스킬이라(probe 실측) 주인공 몫만 3배인데 체력을 2배로 하면 처치가 오히려 느려진다.
- *  간격은 AUTO_SWING_MIN(초당 10번) 아래로 안 내려가고, 거기 걸리면 한 방 피해를 늘려 초당 피해를 맞춘다. 무기 기술 주기 · 집중 · 각성 게이지는 같은 배로 늘렸다 */
-export const HERO_SPEED_MUL = 3;
+export const AUTO_SWING_SCALE = 0.2, AUTO_SWING_MIN = 0.07;   // 2026-12-21 사용자 "기본공속 3배 빠르게" — 0.6 → 0.2(1.08초 → 0.22초, 같은 날 main 의 0.45 는 이 값으로 덮는다 — 사용자가 3배를 적었다), 상한도 0.2 → 0.07 로 같이 내려 강한 판에서도 3배가 남는다
 export function playerIdleDps(swordLevel: number): number {
   return Math.max(1, tapDamage(swordLevel) * 0.45);
 }
