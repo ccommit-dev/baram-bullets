@@ -496,6 +496,8 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
   if (!e || !im) return;
   const fr = Math.min(e.n - 1, Math.floor(k * e.n)), h = (w * e.ch) / e.cw;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1);
+  // 폭발은 뒤 몸이 비치게 옅게, 끝 40% 동안 사라진다(2026-12-22 준카소 리소스 피드백 — 폭발 중에도 몬스터 윤곽이 보이게)
+  if (name === "explosion") g.globalAlpha *= 0.8 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
   g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
   g.restore();
 }
@@ -1251,7 +1253,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   옅은 점선 바탕 위에 집중만큼 금빛 호 — 초원 질주 중엔 고리 전체가 주황으로 맥박 친다
   {
     const fx0 = Math.round(Hh.x), fy0 = Math.round(Hh.y - 1);
-    g.save(); g.fillStyle = "rgba(255,211,77,.16)"; g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.fillStyle = "rgba(150,235,255,.2)"; g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2); g.fill();
     g.restore();
   }
   // 구르는 동안(무적) 주인공이 깜빡인다
@@ -1285,8 +1287,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const fx0 = Math.round(Hh.x), fy0 = Math.round(Hh.y - 1);
     g.save();
     g.beginPath(); g.ellipse(fx0, fy0, 24, 9, 0, 0, Math.PI * 2);
-    g.strokeStyle = "rgba(30,18,8,.55)"; g.lineWidth = 4; g.stroke();
-    g.strokeStyle = "rgba(255,211,77,.95)"; g.lineWidth = 2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
+    // 2026-12-22 준카소 리소스 피드백("영웅이 몬스터 사이에 묻혀 찾기 어렵다") — 다음 칠 몬스터 고리(금빛 점선)와 같은 모양이라 둘이 헷갈렸다.
+    //   주인공은 밝은 하늘색 실선 + 어두운 테로 따로 읽히게 한다(캔버스 filter 는 쓰지 않는다 — 각성 주석 참고)
+    g.strokeStyle = "rgba(20,12,6,.7)"; g.lineWidth = 5; g.stroke();
+    g.strokeStyle = "rgba(170,240,255,.95)"; g.lineWidth = 2.5; g.stroke();
     g.restore();
   }
   // 집중 호는 몸들 위에 — 앞에 선 무리에 가려지지 않게
