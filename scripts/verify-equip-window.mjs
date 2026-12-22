@@ -43,6 +43,8 @@ const dragTo = async (fromSel, to, snap) => {
 await seed(390, 844);
 if (OUT) await page.screenshot({ path: `${OUT}/equip-window.png` });
 const pickSlot = async (id) => { await page.evaluate((id) => document.querySelector(`.equip-slot[data-equip-slot="${id}"]`).click(), id); await sleep(200); };
+// 2026-12-22 가방은 '전체' 탭으로 열린다 — 칸을 누르면 그 칸 것만. 무기 칸부터 고른다
+await pickSlot("weapon");
 const shape = await page.evaluate(() => ({ slots: [...document.querySelectorAll(".equip-slot")].map((e) => e.dataset.equipSlot), bag: [...document.querySelectorAll(".equip-item")].map((e) => e.textContent.trim()), e: [...document.querySelectorAll(".equip-item.on")].map((e) => e.dataset.item), hero: !!document.querySelector(".equip-hero .equipped-character"), over: (() => { const w = document.querySelector(".equip-window"); return w.scrollWidth - w.clientWidth; })(), clipped: [...document.querySelectorAll(".equip-item")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.item) }));
 // 무기는 캐릭터에 묶였다(2026-12-21 titans/weapons CHARACTER_WEAPON) — 기본 캐릭터는 활 하나. 심은 sword 는 저장 정규화가 bow 로 맞춘다
 ok("슬롯 7칸(6 + 탈것) · 주인공 · 가방은 고른 칸 것만(무기는 캐릭터 무기 하나 = 활) · E 표시", shape.slots.length === 7 && shape.slots.includes("mount") && shape.hero && shape.bag.length === 1 && shape.e.join() === "bow", JSON.stringify(shape).slice(0, 240));
@@ -82,7 +84,8 @@ const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.eq
   const mountOf = async () => JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H)).activeMount ?? "";
   await pickSlot("mount");
   const mbag = await page.evaluate(() => [...document.querySelectorAll(".equip-item")].map((e) => e.dataset.item));
-  ok("탈것 칸을 누르면 가방에 가진 탈것만(멧돼지 · 사슴)", mbag.join() === "mount:boar,mount:deer", mbag.join());
+  // 2026-12-22 가방은 높은 등급부터 — 순서 말고 가진 탈것 둘만인지 본다
+  ok("탈것 칸을 누르면 가방에 가진 탈것만(멧돼지 · 사슴)", [...mbag].sort().join() === "mount:boar,mount:deer", mbag.join());
   await dragTo('.equip-item[data-item="mount:boar"]', await center('.equip-slot[data-equip-slot="mount"]'));
   let am = ""; for (let i = 0; i < 20 && am !== "boar"; i += 1) { await sleep(150); am = await mountOf(); }
   // 스킨 팩이 탈것 그림을 바꿔 낀다(titans/mounts/boar.webp → skinpacks/<팩>/icons/mount-boar.webp) — 둘 다 받는다

@@ -182,6 +182,9 @@ ok("장비창 칸: 키운 값 · 합성 등급대로 · 이름표 R ~ UUR 13px",
 // 도트 스킨은 장비 칸 테두리를 한 색으로 두고 등급색 바탕을 지킨다(ui/dotUi.css "장비 칸은 등급색이 뜻이라 바탕을 지키고") — 테두리 + 바탕으로 가른다
 ok("장비창 칸: 등급마다 틀(테두리 · 바탕)이 다르다", new Set(eq.slots.map((s) => s.border + s.bg)).size >= 3, [...new Set(eq.slots.map((s) => s.border + s.bg.slice(0, 60)))].join(" | "));
 // 무기 칸 가방은 캐릭터 무기 하나(2026-12-21 — 기본 캐릭터는 활). 투구 가방의 등급은 아래에서 따로 본다
+// 2026-12-22 가방은 '전체' 탭으로 열린다 — 무기 칸을 눌러 무기만 보이게 한 뒤 잰다
+await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="weapon"]').click()); await sleep(300);
+eq = await eqLook();
 ok("가방(무기 칸): 캐릭터 무기 하나(활)에 등급", eq.bag.length === 1 && eq.bag[0].key === "bow" && !!eq.bag[0].tier && eq.noTier === 0, JSON.stringify(eq.bag.map((b) => [b.key, b.tier])));
 if (OUT) { await page.evaluate(() => document.querySelector(".equip-window")?.scrollIntoView({ block: "start" })); await sleep(250); await page.screenshot({ path: `${OUT}/equip-tiers.png` }); }
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(350);
