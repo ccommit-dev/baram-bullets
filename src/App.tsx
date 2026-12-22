@@ -66,6 +66,7 @@ import "./ui/eventSteppe.css";   // 2026-12-21 모험가 이벤트 초원기사 
 import "./ui/huntCalm.css";   // 2026-12-21 라이브 점검 — 사냥 화면 덜어내기(지갑 골드만 · 목표 배너 접기 · 강화 칩 · 안내 한 줄) (맨 뒤)
 import "./ui/skillRoles.css";   // 2026-12-22 라이브 점검 4번 — 스킬 역할 배지 · 해 질 녘 판 · 빈 칸 다음 할 일 · 고유 스킬 (맨 뒤)
 import "./ui/feedback1222.css";   // 2026-12-22 사용자 피드백 — 스킬 단추 숨기기 · 아이콘 (맨 뒤)
+import "./ui/botFeedback1222.css";   // 2026-12-22 저녁 준카소 갈래 피드백 — 하단 조작부 크기 · 11px 아래 글자 · 안내 띠 세 줄 · 목표 알약 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -2986,7 +2987,8 @@ function App() {
       {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
-      {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
+      {/* 출석 창은 2층(초원 수비전 계단)부터 — 우편함 출석 줄과 같은 계단(2026-12-22 통합 피드백 P1) */}
+      {bootReady && appMode === "titans" && (ladderOpen("dodge", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); void readAttendanceClaimedToday(userHashRef.current).then((c) => setAttendanceDue(!c && !attendanceDone)); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
       )}
       {bootReady && appMode === "titans" && eventOpen && (

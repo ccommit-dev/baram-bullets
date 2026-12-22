@@ -139,7 +139,8 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
       await storageSet(ATTENDANCE_KEY(userHash), JSON.stringify(next));
       setSave(next);
       onUpdated(progress);
-      setMessage(`DAY ${day + 1} ${given.name} ×${given.amount} 수령 완료!`);
+      // 2026-12-22 통합 피드백(P1 복귀 동기) — 받은 자리에서 "내일 다시 오면" 을 바로 말한다
+      setMessage(`DAY ${day + 1} ${given.name} ×${given.amount} 수령 완료! 내일 다시 오면 DAY ${day + 2} 보상${ATTENDANCE_REWARDS[day + 1] ? ` (${ATTENDANCE_REWARDS[day + 1].name} ×${ATTENDANCE_REWARDS[day + 1].amount})` : ""}`);
       if (next.totalDays >= ATTENDANCE_DAYS) onDone?.();
       onClose();
     } finally {

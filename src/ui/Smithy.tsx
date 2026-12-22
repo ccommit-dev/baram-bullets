@@ -56,7 +56,7 @@ export function Smithy(props: {
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={props.tab === t.id} className={`smithy-tab-${t.id} ${props.tab === t.id ? "on" : ""}`} onClick={() => props.onTab(t.id)}>
             {t.label}
-            {t.id === "merge" && props.mergeReady && <i className="tab-dot" aria-label="합성할 수 있는 파츠" />}
+            {t.id === "merge" && props.mergeReady && <i className="tab-dot" aria-label="합성할 수 있는 파츠" data-dot="합성" />}
             {t.id === "work" && props.workLock && <small className="smithy-lock">잠김</small>}
           </button>
         ))}

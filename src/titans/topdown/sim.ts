@@ -553,9 +553,18 @@ export function cluster(S: Sim): { x: number; y: number; n: number } | null {
 }
 
 /* ── 연출 도구 (준카소 game_engine 의 juice 와 같은 갈래 · 같은 감쇠) ── */
+/** 큰 이펙트(폭이 이 값 이상 — 베기 섬광 120 · 폭발 · 연기)는 한 번에 이만큼만 — 넘치면 가장 먼저 뜬 것을 지운다 */
+export const FX_BIG_W = 120, FX_BIG_MAX = 3;
+/** 폭발 띠 크기 · 길이 배율 — 2026-12-22 준카소 리소스 피드백("주황 폭발이 영웅과 몬스터 여러 마리를 한꺼번에 가린다", 412 폭 캡처) */
+export const FX_EXPLOSION_W = 0.7, FX_EXPLOSION_DUR = 0.85;
 export function addFx(S: Sim, f: Omit<Fx, "t0"> & { t0?: number }) {
   const cap = S.lowFx ? 10 : 40;
   if (S.fx.length >= cap) S.fx.splice(0, S.fx.length - cap + 1);
+  if (f.f === "explosion") f = { ...f, w: f.w * FX_EXPLOSION_W, dur: f.dur * FX_EXPLOSION_DUR };
+  if (f.w >= FX_BIG_W) {
+    const big = S.fx.filter((o) => o.w >= FX_BIG_W && S.t < o.t0 + o.dur);
+    if (big.length >= FX_BIG_MAX) S.fx.splice(S.fx.indexOf(big[0]), 1);
+  }
   S.fx.push({ t0: S.t, ...f });
 }
 export function burst(S: Sim, x: number, y: number, rgb: string, n: number, speed = 180) {

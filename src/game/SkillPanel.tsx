@@ -147,7 +147,7 @@ export function SkillPanel({
         <button type="button" role="tab" aria-selected={tab === "supply"}
           className={tab === "supply" ? "on" : ""} onClick={() => setTab("supply")}>
           보급 · 임무
-          {DAILIES.some((d) => dailyClaimable(daily, d.id)) && <i className="exp-sub-dot" aria-label="수령 가능" />}
+          {DAILIES.some((d) => dailyClaimable(daily, d.id)) && <i className="exp-sub-dot" aria-label="수령 가능" data-dot="받기" />}
         </button>
       </div>
 

@@ -32,6 +32,10 @@ const SHEETS = {
   attack: { cols: 2, rows: 2, base: 32, scale: 3, cells: [
     "public/ui/buttons/attack-sword.png", "public/ui/buttons/attack-spear.png", "public/ui/buttons/attack-bow.png", "public/ui/buttons/attack-staff.png",
   ] },
+  // 전장 단추(2026-12-22 준카소 UI/ICON 피드백 "각성 ✦ 만 기호 모양이라 도트 아이콘과 결이 다르다") — 칸 각성 · 백호 각성 · 구르기 · 접힌 다음 목표. 2x2 판
+  combat: { cols: 2, rows: 2, base: 32, scale: 3, cells: [
+    "public/ui/buttons/awaken-khan.png", "public/ui/buttons/awaken-baekho.png", "public/ui/buttons/roll.png", "public/ui/buttons/goal.png",
+  ] },
   // 비트 표지 — 4x4 판의 앞 세 줄(아래 줄은 빈 자홍). 꽉 찬 장면이라 바탕을 빼지 않는다. 64점 → 256px
   beat: { cols: 4, rows: 4, base: 64, scale: 4, keep: true, cells: [
     ["public/beat/covers/glockenspiel-garden.png", "public/skinpacks/retro/art/covers-glockenspiel-garden.png"], ["public/beat/covers/toy-box-tune.png", "public/skinpacks/retro/art/covers-toy-box-tune.png"],
