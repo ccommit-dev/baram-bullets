@@ -9,8 +9,9 @@
   html body #root .titans-field.view-top:not(.pixel-arena-on) {
     --ac-skill-bottom: 64px;   /* 스킬 줄 아래 — 강화 카드(46px · 살 수 있으면 1.1배로 숨 쉼) 위 */
     --ac-row-bottom: 128px;    /* 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
+    --ac-roll-w: 52px;         /* 구르기 지름(ui/botFeedback1222.css 가 46 → 52) */
     --ac-roll-r: 8px;          /* 구르기 오른쪽 간격 */
-    --ac-awk-r: 2px;           /* 각성(58px)을 맨 오른쪽 단추 기둥 가운데에 */
+    --ac-awk-r: 5px;           /* 각성(58px)을 맨 오른쪽 단추 기둥 가운데에 */
   }
   html body #root .titans-field.view-top:not(.pixel-arena-on):has(.td-attack) { --ac-roll-r: 74px; --ac-awk-r: 9px; }
 
@@ -23,11 +24,11 @@
 
   /* 구르기 줄 — 구르기 · 공격 단추 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) .td-roll.td-roll { right: var(--ac-roll-r); bottom: var(--ac-row-bottom); }
-  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-attack { right: 8px; bottom: calc(var(--ac-row-bottom) - 7px); }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-attack { right: 8px; bottom: calc(var(--ac-row-bottom) - 4px); }
   /* 고유 · 탈것 칸(저절로 나감 — 누르는 단추 아님) — 구르기 왼쪽, 같은 가운데 높이 */
-  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .auto-skill-row { right: calc(var(--ac-roll-r) + 46px); bottom: calc(100% + 12px); }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .auto-skill-row { right: calc(var(--ac-roll-r) + var(--ac-roll-w)); bottom: calc(100% + 23px); }
   /* 각성 — 맨 위 */
-  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-awaken { right: var(--ac-awk-r); bottom: calc(var(--ac-row-bottom) + 56px); }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-awaken { right: var(--ac-awk-r); bottom: calc(var(--ac-row-bottom) + 62px); }
 }
 @media (max-width: 389px) {   /* PC 기둥 변환(web-frame-css)은 폭 조건 하나만 안다 — 389px 이하는 사실상 세로 폰 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) { gap: 4px !important; }
