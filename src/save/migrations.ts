@@ -28,7 +28,35 @@ export type SaveMigration = {
 
 export const BASE_SCHEMA = 1;
 
+/**
+ * 판 2 (2026-12-22, 사용자 "R, SR, SSR, SSSR, UR, UUR 등급") — 장비 합성 등급 아홉 칸을 여섯 칸으로.
+ * 남는 칸: N · R · SSR · GSR · GSSSR · GSSSSR(화면 R ~ UUR). 빠진 SR · UR · GSSR 은 한 칸 위로 올려 배율이 내려가지 않게 한다.
+ * 합성 여분은 예전엔 한 칸에 2개, 새 사다리는 2 · 2 · 3 · 4 · 5 개다. 예전에 쓴 여분이 새 등급까지 드는 여분보다 많으면 그 차이를 여분으로 돌려준다.
+ * 등급 옮기기는 두 번 돌아도 같다. 여분 환급은 두 번 돌면 한 번 더 붙는다 — runner 가 이전 중 표시를 보면 직전 사본으로 되돌린 뒤 다시 돌리므로 이미 옮긴 저장에 다시 돌지 않는다.
+ * 이 표는 출시 뒤 고치지 않는다 — equipment/gearSets 를 나중에 바꿔도 이 단계는 그대로여야 해서 값을 여기 적는다.
+ */
+const OLD_GEAR_TIERS = ["N", "R", "SR", "SSR", "UR", "GSR", "GSSR", "GSSSR", "GSSSSR"];
+const GEAR_TIER_UP_V2: Record<string, string> = { SR: "SSR", UR: "GSR", GSSR: "GSSSR" };
+const NEW_GEAR_SPENT_V2: Record<string, number> = { N: 0, R: 2, SSR: 4, GSR: 7, GSSSR: 11, GSSSSR: 16 };
+type GearSave = { gearTiers?: Record<string, unknown>; gearCopies?: Record<string, unknown> };
+export function regradeGearV2<T extends GearSave>(p: T): T {
+  if (!p || typeof p !== "object" || !p.gearTiers || typeof p.gearTiers !== "object") return p;
+  const tiers: Record<string, unknown> = { ...p.gearTiers };
+  const copies: Record<string, unknown> = { ...(p.gearCopies && typeof p.gearCopies === "object" ? p.gearCopies : {}) };
+  for (const [id, raw] of Object.entries(tiers)) {
+    if (typeof raw !== "string") continue;
+    const oldIdx = OLD_GEAR_TIERS.indexOf(raw);
+    if (oldIdx < 0) continue;
+    const next = GEAR_TIER_UP_V2[raw] ?? raw;
+    tiers[id] = next;
+    const refund = oldIdx * 2 - (NEW_GEAR_SPENT_V2[next] ?? 0);
+    if (refund > 0) copies[id] = (typeof copies[id] === "number" ? (copies[id] as number) : 0) + refund;
+  }
+  return { ...p, gearTiers: tiers, gearCopies: copies };
+}
+
 export const MIGRATIONS: readonly SaveMigration[] = [
+  { to: 2, note: "장비 합성 등급 9칸 → 6칸(R ~ UUR) · 빠진 칸은 한 칸 위 · 더 쓴 여분은 돌려줌", run: (d) => editJson<GearSave>(d, "dodgebullets:progression:v1:", regradeGearV2) },
   // 예: { to: 2, note: "동료 cain 삭제 → 별 1개당 펫 먹이 10", run: (d) => editJson(d, "dodgebullets:progression:v1:", (p) => ({ ...p, ... })) },
 ];
 

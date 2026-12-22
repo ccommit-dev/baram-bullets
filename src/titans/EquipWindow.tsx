@@ -16,12 +16,12 @@ import "./equipWindow.css";
 
 /** mount — 2026-11-18 탈것 칸(인형 아래 가운데). 낀 탈것을 다시 누르면 내린다 */
 export type EquipSlotId = "weapon" | "shoulder" | "helmet" | "armor" | "gloves" | "boots" | "mount";
-export type EquipBagItem = { key: string; slot: EquipSlotId; label: string; level?: string; icon: string; on: boolean; pending?: boolean; title: string; className?: string; tier?: Tier;
+export type EquipBagItem = { key: string; slot: EquipSlotId; label: string; level?: string; icon: string; on: boolean; pending?: boolean; title: string; className?: string; tier?: Tier; tierLabel?: string; need?: number;
   /** 합성 재료(세트 파츠만) — 여분 수 · 지금 합성 가능 · 합성하면 될 등급(끝이면 없음) */
   copies?: number; mergeable?: boolean; nextTier?: Tier | null;
   /** 합성 결과 칸 그림(2026-11-23) — 등급 그림이 바뀌는 단(영웅 · 신화)이면 바뀐 모습을 미리 보여 준다 */
   nextIcon?: string };
-export type EquipSlotView = { id: EquipSlotId; label: string; icon: string | null; level?: string; tier?: Tier; active?: boolean };
+export type EquipSlotView = { id: EquipSlotId; label: string; icon: string | null; level?: string; tier?: Tier; tierLabel?: string; active?: boolean };
 export type EquipStat = { key: string; label: string; value: string; title?: string };
 
 const DRAG_START_PX = 6;
@@ -97,7 +97,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
     const accepts = !!drag && drag.item.slot === s.id;
     const denied = !!drag && drag.over === s.id && drag.item.slot !== s.id;
     return (
-      <button key={s.id} type="button" data-equip-slot={s.id} data-tier={s.icon ? s.tier : undefined} title={s.icon && s.tier ? `${TIER_LABEL[s.tier]} ${s.label}` : s.label} aria-pressed={bagSlot === s.id} onClick={() => { setBagSlot(s.id); onSlotChange?.(s.id); }} className={`equip-slot slot-${s.id} ${bagSlot === s.id ? "selected" : ""} ${s.active ? "set-active" : ""} ${s.icon ? "" : "is-empty"} ${accepts ? "can-drop" : ""} ${accepts && drag?.over === s.id ? "drop-over" : ""} ${denied ? "drop-denied" : ""}`} aria-label={s.label}>
+      <button key={s.id} type="button" data-equip-slot={s.id} data-tier={s.icon ? s.tier : undefined} data-tier-label={s.icon ? s.tierLabel : undefined} title={s.icon && s.tier ? `${s.tierLabel ?? TIER_LABEL[s.tier]} ${s.label}` : s.label} aria-pressed={bagSlot === s.id} onClick={() => { setBagSlot(s.id); onSlotChange?.(s.id); }} className={`equip-slot slot-${s.id} ${bagSlot === s.id ? "selected" : ""} ${s.active ? "set-active" : ""} ${s.icon ? "" : "is-empty"} ${accepts ? "can-drop" : ""} ${accepts && drag?.over === s.id ? "drop-over" : ""} ${denied ? "drop-denied" : ""}`} aria-label={s.label}>
         {s.icon ? <img src={s.icon} alt="" draggable={false} /> : null}
         {s.level ? <em>{s.level}</em> : null}
         <small>{s.label}</small>
@@ -128,9 +128,10 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
             type="button"
             className={`equip-item item-${item.slot} ${item.on ? "on" : ""} ${item.pending ? "pending" : ""} ${drag?.item.key === item.key ? "is-lifted" : ""} ${item.className ?? ""}`}
             aria-pressed={item.on}
-            title={item.tier ? `${TIER_LABEL[item.tier]} · ${item.title}` : item.title}
+            title={item.tier ? `${item.tierLabel ?? TIER_LABEL[item.tier]} · ${item.title}` : item.title}
             data-item={item.key}
             data-tier={item.tier}
+            data-tier-label={item.tierLabel}
             onPointerDown={(e) => onDown(e, item)}
             onPointerMove={onMove}
             onPointerUp={(e) => finish(e, false)}

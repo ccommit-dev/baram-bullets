@@ -4,7 +4,7 @@ import { effectiveStars, starMultiplier } from "../titans/allies";
 import { permanentEffects } from "../progression/crystalTree";
 import { ladderEffects } from "../titans/bossLadder";
 import { heroRankAtkMul } from "../titans/promotion";
-import { gearSetEffects } from "../equipment/gearSets";
+import { gearSetEffects, type GearSetEffects } from "../equipment/gearSets";
 import { WEAPON_EFFECTS, weaponForgeBonus } from "../titans/weapons";
 import { characterPassiveTotals } from "../titans/characterKit";
 import { ALLIES_ON } from "../progression/contentCut";
@@ -24,12 +24,15 @@ export const POWER_TAPS_PER_SEC = 4;
 
 export type PowerParts = { tap: number; allies: number; base: number; total: number };
 
+/** 세트 효과 한 값 — 무기마다 하나만 1 이 아니다(검 탭 · 창 대장 · 활 공격 속도 · 지팡이 스킬). 2026-12-22 예전엔 검 탭만 넣어 창 · 활 · 지팡이 세트를 합성해도 전투력이 그대로였다 */
+const setPower = (e: GearSetEffects) => e.tapMul * e.bossMul * e.autoSpeedMul * e.skillDmgMul;
+
 /**
  * 통합 전투력의 구성 (2026-12-07, 성장 검토 P0 "전투력을 실제 강함과 맞춘다").
  * 예전 식은 max(진행 전투력, 탭 + 동료 DPS 합 + …) 이라 동료 레벨이 지수로 커지면 나머지를 덮었고,
  * 동료 성급 · 유물 · 결정 트리 · 대장 사다리 · 승급전 · 세트 파츠는 식에 아예 없어 올려도 숫자가 그대로였다.
  * 이제 사냥터 피해식(TitansGame tapBaseNow · 동료 피해)과 같은 배율을 곱한다:
- *  - 탭: 무기 종류 × 세트(검) × 숙련+대장간 눈금 × 대장 사다리 × 결정 트리·유물 × 승급전 × 캐릭터 패시브 × 장착 캐릭터 레벨(2026-12-21 titans/characterLevel) — 초당 4탭으로 센다
+ *  - 탭: 무기 종류 × 세트(setPower) × 숙련+대장간 눈금 × 대장 사다리 × 결정 트리·유물 × 승급전 × 캐릭터 패시브 × 장착 캐릭터 레벨(2026-12-21 titans/characterLevel) — 초당 4탭으로 센다
  *  - 동료: 편성된 동료만, 레벨 DPS × 성급 × 대장 사다리 × 결정 트리·유물 × 견갑 강화 × 캐릭터 패시브(2026-12-09 titans/characterKit — 가진 캐릭터)
  *  - 바닥: 진행 전투력(레벨 · 최고 층 · 도감 …) — 새 계정도 0 이 아니게. max 가 아니라 더한다(어느 성장이든 숫자가 움직이게)
  * 버프 · 치명 · 스킬 · 약점처럼 전투 중에 오르내리는 것은 넣지 않는다.
@@ -41,7 +44,7 @@ export function powerParts(progress: CharacterProgress, heroes: Partial<Record<T
   const chars = characterPassiveTotals(progress.ownedCharacters);
   const forge = weaponForgeBonus(kind, swordLevel, progress.expeditionWeaponForge ?? {});
   const tap = WEAPON_EFFECTS[kind].tapMul
-    * gearSetEffects(progress.equippedGear, kind, progress.gearSetLevels, progress.gearTiers).tapMul
+    * setPower(gearSetEffects(progress.equippedGear, kind, progress.gearSetLevels, progress.gearTiers))
     * tapDamage(Math.max(0, weaponMastery) + forge)
     * ladder.tapMul * perm.tapMul * heroRankAtkMul(progress.heroRank ?? 0) * (1 + chars.tapDmg) * charAtkMul(progress);
   const shoulder = 1 + (progress.armorLevel ?? 0) * 0.02;

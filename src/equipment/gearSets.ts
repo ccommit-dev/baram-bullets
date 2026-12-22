@@ -50,9 +50,10 @@ export function gearItemSetLabel(id: GearItemId): string { return isLimitedGear(
  * 그림은 art-gen/blender/gear_icons.py tier_dress → scripts/assemble-gear.mjs. 한정 장비는 합성이 없어 늘 기본
  */
 //   신화 위 네 등급(SR · SSR · SSSR · SSSSR, 2026-12-18)은 등급마다 따로 그린 -4 ~ -7 (나노바나나 3, scripts/retro/nb-gear-plus.mjs)
-const PLUS_ICON_STEP: Partial<Record<Tier, number>> = { GSR: 4, GSSR: 5, GSSSR: 6, GSSSSR: 7 };
+//   2026-12-22 여섯 등급(R ~ UUR)은 등급마다 다른 그림: 1 · -2 · -3 · -4 · -6 · -7
+const ICON_STEP: Partial<Record<Tier, number>> = { N: 1, R: 2, SSR: 3, GSR: 4, GSSSR: 6, GSSSSR: 7 };
 export function gearItemIconPath(id: GearItemId, tier: Tier = "N"): string {
-  const step = isLimitedGear(id) ? 1 : PLUS_ICON_STEP[tier] ?? (tier === "UR" || tier === "LR" ? 3 : tier === "SR" || tier === "SSR" ? 2 : 1);
+  const step = isLimitedGear(id) ? 1 : ICON_STEP[tier] ?? 1;
   return `titans/gear/set-${id}${step > 1 ? `-${step}` : ""}.png`;
 }
 export function gearItemEffectText(id: GearItemId, level = 0, tier: Tier = "N"): string { if (isLimitedGear(id)) return `${LIMITED_GEAR[id].allyName} 출전 중이면 대장 피해 +${pct(LIMITED_GEAR_BOSS_BONUS)}%`; const k = gearItemKind(id); return `${josa(WEAPON_NAME[k], "을/를")} 들면 ${STAT_LABEL[k]} +${pct(gearItemPieceBonus(id, level, tier))}%`; }
@@ -75,23 +76,33 @@ export function gearSetEnhanceCost(level: number): { coins: number; materials: n
  * 등급은 부위 효과에 곱한다(강화와 곱). 일반은 정확히 1 — 옛 저장(등급 없음 = 일반)을 불러와도 힘이 안 변한다.
  * 여분은 상점에서 이미 가진 파츠를 다시 사서 얻는다. 한정 장비(autumn-gloves)는 한 사람 하나 · 부위 효과 0 이라 합성하지 않는다. */
 //   2026-12-18 신화 뒤에 네 등급을 더 잇는다(이름표 SR → SSR → SSSR → SSSSR, 사용자: "4단계 더 · SR SSR SSSR SSSSR 느낌으로"). 합성 규칙(3개 → 한 등급 위)은 같다
-export const GEAR_TIERS: readonly Tier[] = ["N", "R", "SR", "SSR", "UR", "GSR", "GSSR", "GSSSR", "GSSSSR"];
+//   2026-12-22 사용자 "R, SR, SSR, SSSR, UR, UUR 등급" — 아홉 칸을 여섯 칸으로. 배율 · 끝 배율(×3.8) · 끝까지 드는 여분(16개)은 그대로 두고
+//   지금 id 여섯을 남긴다(N · R · SSR · GSR · GSSSR · GSSSSR — 배율 1 · 1.2 · 1.75 · 2.45 · 3.3 · 3.8). 빠진 SR · UR · GSSR 은 세이브 판 2 가 한 칸 위로 올린다(save/migrations).
+//   화면 이름은 동료 등급(TIER_LABEL)과 따로 GEAR_TIER_LABEL — 동료 · 확률 공시는 그대로다
+export const GEAR_TIERS: readonly Tier[] = ["N", "R", "SSR", "GSR", "GSSSR", "GSSSSR"];
+export const GEAR_TIER_LABEL: Partial<Record<Tier, string>> = { N: "R", R: "SR", SSR: "SSR", GSR: "SSSR", GSSSR: "UR", GSSSSR: "UUR" };
+export const gearTierLabel = (t: Tier): string => GEAR_TIER_LABEL[t] ?? "R";
+/** 빠진 등급 → 한 칸 위(배율이 내려가지 않게) — 세이브 판 2 */
+export const GEAR_TIER_RETIRED: Partial<Record<Tier, Tier>> = { SR: "SSR", UR: "GSR", GSSR: "GSSSR" };
 export const GEAR_TIER_MUL: Record<Tier, number> = { N: 1, R: 1.2, SR: 1.45, SSR: 1.75, UR: 2.1, LR: 2.1, GSR: 2.45, GSSR: 2.85, GSSSR: 3.3, GSSSSR: 3.8 };
-/** 한 등급 올리는 데 드는 여분 — 갖고 있는 것 1 + 여분 2 = 3개 합성 */
-export const GEAR_MERGE_COPIES = 2;
+/** 한 등급 올리는 데 드는 여분 — 지금 등급에서 다음 등급으로. 2 · 2 · 3 · 4 · 5 = 16(예전 아홉 칸 2개씩 여덟 번과 같다) */
+const MERGE_COPIES = [2, 2, 3, 4, 5] as const;
+export function gearMergeCopies(t: Tier): number { const i = GEAR_TIERS.indexOf(t); return MERGE_COPIES[Math.max(0, Math.min(MERGE_COPIES.length - 1, i))]; }
+/** R 에서 이 등급까지 쓴 여분 합 */
+export function gearCopiesSpent(t: Tier): number { const i = GEAR_TIERS.indexOf(t); return MERGE_COPIES.slice(0, Math.max(0, i)).reduce((a, b) => a + b, 0); }
 export type GearTiers = Partial<Record<GearItemId, Tier>>;
 export type GearCopies = Partial<Record<GearItemId, number>>;
 export const gearTierOf = (tiers: GearTiers | undefined, id: GearItemId): Tier => { const t = tiers?.[id]; return t && GEAR_TIERS.includes(t) ? t : "N"; };
 export const nextGearTier = (t: Tier): Tier | null => { const i = GEAR_TIERS.indexOf(t); return i >= 0 && i < GEAR_TIERS.length - 1 ? GEAR_TIERS[i + 1] : null; };
-/** 합성할 수 있나 — 가졌고 · 한정이 아니고 · 끝 등급이 아니고 · 여분이 2개 이상 */
+/** 합성할 수 있나 — 가졌고 · 한정이 아니고 · 끝 등급이 아니고 · 여분이 그 등급 몫 이상 */
 export function canMergeGear(id: GearItemId, owned: readonly GearItemId[], tiers: GearTiers | undefined, copies: GearCopies | undefined): boolean {
-  return owned.includes(id) && !isLimitedGear(id) && nextGearTier(gearTierOf(tiers, id)) !== null && (copies?.[id] ?? 0) >= GEAR_MERGE_COPIES;
+  return owned.includes(id) && !isLimitedGear(id) && nextGearTier(gearTierOf(tiers, id)) !== null && (copies?.[id] ?? 0) >= gearMergeCopies(gearTierOf(tiers, id));
 }
-/** 합성 한 번 — 여분 2개를 쓰고 한 등급 위. 못 하면 null */
+/** 합성 한 번 — 그 등급 몫의 여분을 쓰고 한 등급 위. 못 하면 null */
 export function mergeGear(id: GearItemId, owned: readonly GearItemId[], tiers: GearTiers | undefined, copies: GearCopies | undefined): { tiers: GearTiers; copies: GearCopies } | null {
   if (!canMergeGear(id, owned, tiers, copies)) return null;
   const next = nextGearTier(gearTierOf(tiers, id)) as Tier;
-  return { tiers: { ...tiers, [id]: next }, copies: { ...copies, [id]: (copies?.[id] ?? 0) - GEAR_MERGE_COPIES } };
+  return { tiers: { ...tiers, [id]: next }, copies: { ...copies, [id]: (copies?.[id] ?? 0) - gearMergeCopies(gearTierOf(tiers, id)) } };
 }
 /** 모두 합성 — 합성할 수 있는 동안 계속(한 파츠가 여러 등급 오를 수 있다). 합성 횟수도 돌려준다 */
 export function mergeAllGear(owned: readonly GearItemId[], tiers: GearTiers | undefined, copies: GearCopies | undefined): { tiers: GearTiers; copies: GearCopies; merged: number } {

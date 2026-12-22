@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "../asset";
 import { WEAPON_GRADE_LEVELS, weaponGrade, weaponGradeBadge, type WeaponKind } from "../titans/weapons";
+import { weaponEquipTier } from "../equipment/equipTier";
+import { gearTierLabel } from "../equipment/gearSets";
 
 export function WeaponEvolution({ kind, level, max = 15 }: { kind: WeaponKind; level: number; max?: 15 | 20 }) {
   // 새 모습이 되는 순간 — 강화 연출(0.2초 남짓)과 따로, 1.9초 동안 크게 보여 준다. 누르면 바로 닫는다. 무기를 바꿔 등급이 달라진 것은 아니다
@@ -19,7 +21,7 @@ export function WeaponEvolution({ kind, level, max = 15 }: { kind: WeaponKind; l
       <ol>
         {need.map((n, g) => (
           <li key={g} className={g === now ? "now" : g < now ? "past" : g === now + 1 ? "next" : "far"} data-grade={g}>
-            <img src={assetUrl(weaponGradeBadge(kind, g) ?? "")} alt="" /><small>+{n}</small>
+            <img src={assetUrl(weaponGradeBadge(kind, g) ?? "")} alt="" /><small>{gearTierLabel(weaponEquipTier(WEAPON_GRADE_LEVELS[g]))} +{n}</small>
           </li>
         ))}
       </ol>

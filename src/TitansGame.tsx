@@ -127,7 +127,7 @@ import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
-import { gearSetEnhanceCost, GEAR_ITEM_PRICE, GEAR_MERGE_COPIES, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
+import { gearSetEnhanceCost, GEAR_ITEM_PRICE, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
 import { characterWeapon, WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
@@ -2745,8 +2745,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       }
       if (battlePhaseRef.current === "combat" && formationReadyRef.current && document.visibilityState !== "hidden") {
-        // 급류 연타(가속) — 영웅 자동 공격 간격 단축
-        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        // 급류 연타(가속) — 영웅 자동 공격 간격 단축. 활 세트 공격 속도도 여기서 나눈다(2026-12-22 — 예전엔 동료 줄에만 있어 동료를 뺀 뒤 활 세트가 효과 0 이었다)
+        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
         // 빠른 평타(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 위 간격(예전 그대로)을 AUTO_SWING_SCALE 배로 줄여 더 자주 휘두르고,
         //   한 방 피해(아래 swingShare)는 같은 비율로 줄여 초당 피해 · 밸런스는 예전 그대로다. 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 아래로는 안 내려간다
         const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE), swingShare = autoInterval / slowInterval;
@@ -3765,7 +3765,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid])}`);
   };
   // 무기 세트 파츠 (2026-11-04, equipment/gearSets) — 빈 칸이면 산 것을 바로 낀다
-  // 장비 합성 (equipment/gearSets mergeGear) — 가진 파츠 + 여분 2개 = 한 등급 위. id 없으면 모두 합성. 대장간 허브 합성 탭(ui/Smithy)이 부른다
+  // 장비 합성 (equipment/gearSets mergeGear) — 가진 파츠 + 그 등급 몫의 여분(2 ~ 5개) = 한 등급 위. id 없으면 모두 합성. 대장간 허브 합성 탭(ui/Smithy)이 부른다
   const mergeGearPiece = async (id?: GearItemId) => {
     const next = await updateCharacterProgress(userHash, (c) => {
       if (id) { const r = mergeGear(id, c.ownedGear, c.gearTiers, c.gearCopies); return r ? { ...c, gearTiers: r.tiers, gearCopies: r.copies } : c; }
@@ -3775,7 +3775,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (JSON.stringify(next.gearTiers) === JSON.stringify(character.gearTiers)) return;   // 합성할 게 없었다
     setCharacter(next);
     sfxPurchase();
-    if (id) flash(`${gearItemName(id)} 합성! ${TIER_LABEL[gearTierOf(next.gearTiers, id)]} · ${gearItemEffectText(id, next.gearSetLevels[id] ?? 0, gearTierOf(next.gearTiers, id))}`);
+    if (id) flash(`${gearItemName(id)} 합성! ${gearTierLabel(gearTierOf(next.gearTiers, id))} · ${gearItemEffectText(id, next.gearSetLevels[id] ?? 0, gearTierOf(next.gearTiers, id))}`);
     else flash(`모두 합성! · ${gearSetSummary(next.equippedGear, weaponKindRef.current, next.gearSetLevels, next.gearTiers)}`);
   };
   const buyGear = async (ids: GearItemId[], price: number, label: string) => {
@@ -3788,8 +3788,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const next = await updateCharacterProgress(userHash, (c) => (c.redGems < price || !c.ownedGear.includes(copyOf) ? c : { ...c, redGems: c.redGems - price, gearCopies: { ...c.gearCopies, [copyOf]: (c.gearCopies[copyOf] ?? 0) + 1 } }));
       setCharacter(next);
       setRedGems(next.redGems);
-      const have = next.gearCopies[copyOf] ?? 0;
-      flash(have >= GEAR_MERGE_COPIES ? `${label} 여분 ${have}개, 대장간 합성 탭에서 합칠 수 있습니다` : `${label} 여분 ${have}/${GEAR_MERGE_COPIES}`);
+      const have = next.gearCopies[copyOf] ?? 0, need = gearMergeCopies(gearTierOf(next.gearTiers, copyOf));
+      flash(have >= need ? `${label} 여분 ${have}개, 대장간 합성 탭에서 합칠 수 있습니다` : `${label} 여분 ${have}/${need}`);
       return;
     }
     const next = await updateCharacterProgress(userHash, (c) => {
@@ -5250,7 +5250,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   );
 
   // 대장간 허브 노드 (2026-12-21) — 장비 탭에 있던 숙련 카드 · 자동 · 일괄과 장비창 아래 칸의 세트 파츠 강화(룬)를 옮겨 왔다
-  const gearBag: EquipBagItem[] = character.ownedGear.map((id): EquipBagItem => ({ key: id, slot: gearItemSlot(id), label: gearItemSetLabel(id), icon: assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id))), on: character.equippedGear[gearItemSlot(id)] === id, title: `${gearItemName(id)} · ${gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}`, tier: gearTierOf(character.gearTiers, id), copies: isLimitedGear(id) ? undefined : character.gearCopies[id] ?? 0, mergeable: canMergeGear(id, character.ownedGear, character.gearTiers, character.gearCopies), nextTier: isLimitedGear(id) ? null : nextGearTier(gearTierOf(character.gearTiers, id)), nextIcon: isLimitedGear(id) || !nextGearTier(gearTierOf(character.gearTiers, id)) ? undefined : assetUrl(gearItemIconPath(id, nextGearTier(gearTierOf(character.gearTiers, id)) ?? "N")) }));
+  const gearBag: EquipBagItem[] = character.ownedGear.map((id): EquipBagItem => ({ key: id, slot: gearItemSlot(id), label: gearItemSetLabel(id), icon: assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id))), on: character.equippedGear[gearItemSlot(id)] === id, title: `${gearItemName(id)} · ${gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}`, tier: gearTierOf(character.gearTiers, id), tierLabel: gearTierLabel(gearTierOf(character.gearTiers, id)), need: gearMergeCopies(gearTierOf(character.gearTiers, id)), copies: isLimitedGear(id) ? undefined : character.gearCopies[id] ?? 0, mergeable: canMergeGear(id, character.ownedGear, character.gearTiers, character.gearCopies), nextTier: isLimitedGear(id) ? null : nextGearTier(gearTierOf(character.gearTiers, id)), nextIcon: isLimitedGear(id) || !nextGearTier(gearTierOf(character.gearTiers, id)) ? undefined : assetUrl(gearItemIconPath(id, nextGearTier(gearTierOf(character.gearTiers, id)) ?? "N")) }));
   const gearEnhanceBlock = (slot: Exclude<EquipSlotId, "weapon" | "mount">) => {
       const gid = character.equippedGear[slot];
       if (!gid) return null;
@@ -5258,7 +5258,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const lv = character.gearSetLevels[gid] ?? 0, cost = gearSetEnhanceCost(lv);
       return (
         <div className="gear-set-enhance" data-gear-enhance={gid}>
-          <span><b><em className={`tier-chip tier-${gearTierOf(character.gearTiers, gid)}`}>{TIER_LABEL[gearTierOf(character.gearTiers, gid)]}</em> {gearItemName(gid)} +{lv}</b><small>{gearItemEffectText(gid, lv, gearTierOf(character.gearTiers, gid))}{cost ? ` → +${gearItemEffectText(gid, lv + 1, gearTierOf(character.gearTiers, gid)).split("+").pop()}` : " (최대)"}</small>{cost && <small className="smithy-have-line">{haveTag(cost.coins, character.sharedCoins, "", "은화 ")}{haveTag(cost.materials, character.enhancementMaterials, "", " · 강화석 ")}</small>}</span>
+          <span><b><em className={`tier-chip tier-${gearTierOf(character.gearTiers, gid)}`}>{gearTierLabel(gearTierOf(character.gearTiers, gid))}</em> {gearItemName(gid)} +{lv}</b><small>{gearItemEffectText(gid, lv, gearTierOf(character.gearTiers, gid))}{cost ? ` → +${gearItemEffectText(gid, lv + 1, gearTierOf(character.gearTiers, gid)).split("+").pop()}` : " (최대)"}</small>{cost && <small className="smithy-have-line">{haveTag(cost.coins, character.sharedCoins, "", "은화 ")}{haveTag(cost.materials, character.enhancementMaterials, "", " · 강화석 ")}</small>}</span>
           <button type="button" disabled={!cost || character.sharedCoins < cost.coins || character.enhancementMaterials < cost.materials} onClick={() => enhanceGearItem(gid)}>{cost ? <>강화<small className="btn-cost">{formatGold(cost.coins)} · 강화석 {cost.materials}</small></> : "최대"}</button>
           {(() => {
             // 룬 홈 (equipment/gearRunes) — +3 · +6 · +9 에서 열림 · 빈 홈 · 새긴 홈을 누르면 후보 세 장
@@ -5328,14 +5328,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {bulkToggle}
         {(
           <>
-            <article key={autoTrainHit?.slot === "weapon" ? `w${autoTrainHit.seq}` : "w"} data-tier={weaponEquipTier(forgedWeaponLevel)} className={`titans-card equipment-training-card ${autoTrainHit?.slot === "weapon" ? "auto-hit" : ""}`}>
+            <article key={autoTrainHit?.slot === "weapon" ? `w${autoTrainHit.seq}` : "w"} data-tier={weaponEquipTier(forgedWeaponLevel)} data-tier-label={gearTierLabel(weaponEquipTier(forgedWeaponLevel))} className={`titans-card equipment-training-card ${autoTrainHit?.slot === "weapon" ? "auto-hit" : ""}`}>
               <div className="training-item-icon weapon"><img src={assetUrl(weaponBadgePath(weaponKind, forgedWeaponLevel))} alt="" aria-hidden="true" /></div>
               <div>
                 <strong>무기 숙련 · Lv.{save.equipmentTraining.weaponMastery}</strong><p>탭 피해 {formatGold(tapDamage(save.equipmentTraining.weaponMastery + forgeBonus))} → {formatGold(tapDamage(save.equipmentTraining.weaponMastery + 1 + forgeBonus))}{haveTag(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery), save.gold, "G")}</p>
               </div>
               <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>훈련<small className="btn-cost">{formatGold(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}G</small></button>
             </article>
-            <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} className={`titans-card equipment-training-card`}>
+            <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} data-tier-label={gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade))} className={`titans-card equipment-training-card`}>
               {/* 다른 파츠와 같은 틀·크기 (2026-10-16) — 미장착이면 정찰 견갑을 흐리게 */}
               <div className={`training-item-icon gear-icon shoulder-gear ${equippedShoulder ? "" : "is-empty"}`}><img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" aria-hidden="true" /></div>
               <div><strong>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].name : "견갑 미장착"} · 숙련 Lv.{save.equipmentTraining.shoulderMastery}</strong><p>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].effect : "기본 견갑"}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition > 0 ? ` · 강화석 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition}` : ""}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat > 0 ? ` · 견갑 조각 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat}` : ""}{haveTag(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery), save.gold, "G")}</p></div>
@@ -5350,7 +5350,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const now = gearPartValue(part, lv, enh), next = gearPartValue(part, lv + 1, enh);
               const capped = now >= def.cap;
               return (
-                <article key={autoTrainHit?.slot === part ? `${part}${autoTrainHit.seq}` : part} className={`titans-card equipment-training-card gear-part-card gear-${part} ${autoTrainHit?.slot === part ? "auto-hit" : ""}`} data-gear-part={part} data-tier={partEquipTier(enh)}>
+                <article key={autoTrainHit?.slot === part ? `${part}${autoTrainHit.seq}` : part} className={`titans-card equipment-training-card gear-part-card gear-${part} ${autoTrainHit?.slot === part ? "auto-hit" : ""}`} data-gear-part={part} data-tier={partEquipTier(enh)} data-tier-label={gearTierLabel(partEquipTier(enh))}>
                   <div className="training-item-icon gear-icon"><img src={assetUrl(`titans/gear/${part === "armor" ? "armor" : part}-${Math.max(1, gearTierOfEnhance(enh))}.png`)} alt="" aria-hidden="true" /></div>
                   <div>
                     <strong>{def.name}{enh > 0 ? ` +${enh}` : ""} · 숙련 Lv.{lv}</strong>
@@ -6274,17 +6274,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const lvOf = (k: WeaponKind) => weaponHuntLevel(k, drumLevel, character.expeditionWeaponForge ?? {});
           const wantedLv = lvOf(wantedWeaponKind);
           const slots: EquipSlotView[] = [
-            { id: "weapon", label: "무기", icon: assetUrl(weaponBadgePath(wantedWeaponKind, wantedLv)), level: `+${wantedLv}`, tier: weaponEquipTier(wantedLv) },
+            { id: "weapon", label: "무기", icon: assetUrl(weaponBadgePath(wantedWeaponKind, wantedLv)), level: `+${wantedLv}`, tier: weaponEquipTier(wantedLv), tierLabel: gearTierLabel(weaponEquipTier(wantedLv)) },
             (() => {
               const set = character.equippedGear.shoulder;
               return set
-                ? { id: "shoulder" as const, label: "견갑", icon: assetUrl(gearItemIconPath(set, gearTierOf(character.gearTiers, set))), active: gearItemKind(set) === wantedWeaponKind, tier: gearTierOf(character.gearTiers, set) }
-                : { id: "shoulder" as const, label: "견갑", icon: equippedShoulder ? shoulderIconUrl(equippedShoulder) : null, tier: equippedShoulder ? shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder].grade) : undefined };
+                ? { id: "shoulder" as const, label: "견갑", icon: assetUrl(gearItemIconPath(set, gearTierOf(character.gearTiers, set))), active: gearItemKind(set) === wantedWeaponKind, tier: gearTierOf(character.gearTiers, set), tierLabel: gearTierLabel(gearTierOf(character.gearTiers, set)) }
+                : { id: "shoulder" as const, label: "견갑", icon: equippedShoulder ? shoulderIconUrl(equippedShoulder) : null, tier: equippedShoulder ? shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder].grade) : undefined, tierLabel: equippedShoulder ? gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder].grade)) : undefined };
             })(),
             ...GEAR_PARTS.map((part): EquipSlotView => {
               const enh = character.gearEnhance?.[part] ?? 0, set = character.equippedGear[part];
               // 세트 파츠를 끼면 그 그림 · 같은 무기면 등급 테두리. 숙련 · 강화 효과는 끼든 말든 그대로
-              return { id: part, label: GEAR_PART_DEF[part].name, icon: assetUrl(set ? gearItemIconPath(set, gearTierOf(character.gearTiers, set)) : `titans/gear/${part}-${Math.max(1, gearTierOfEnhance(enh))}.png`), level: enh > 0 ? `+${enh}` : undefined, active: !!set && gearItemKind(set) === wantedWeaponKind, tier: set ? gearTierOf(character.gearTiers, set) : partEquipTier(enh) };
+              return { id: part, label: GEAR_PART_DEF[part].name, icon: assetUrl(set ? gearItemIconPath(set, gearTierOf(character.gearTiers, set)) : `titans/gear/${part}-${Math.max(1, gearTierOfEnhance(enh))}.png`), level: enh > 0 ? `+${enh}` : undefined, active: !!set && gearItemKind(set) === wantedWeaponKind, tier: set ? gearTierOf(character.gearTiers, set) : partEquipTier(enh), tierLabel: set ? gearTierLabel(gearTierOf(character.gearTiers, set)) : gearTierLabel(partEquipTier(enh)) };
             }),
             (() => {
               // 탈것 칸 (2026-11-18) — 탄 탈것 그림 · Lv · 등급(꾸미기 등급 = 보석 값)
@@ -6293,8 +6293,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             })(),
           ];
           const bag: EquipBagItem[] = [
-            ...WEAPON_KINDS.filter((k) => !characterWeapon(character.activeCharacter) || k === characterWeapon(character.activeCharacter)).map((k): EquipBagItem => ({ key: k, slot: "weapon", label: WEAPON_LABEL[k], level: `+${lvOf(k)}`, icon: assetUrl(weaponBadgePath(k, lvOf(k))), on: wantedWeaponKind === k, pending: wantedWeaponKind === k && weaponKind !== k, title: `${weaponStatText(k)} · ${WEAPON_TECH[k].desc}`, className: "weapon-kind-chip", tier: weaponEquipTier(lvOf(k)) })),
-            ...(character.ownedShoulders ?? []).map((id): EquipBagItem => ({ key: id, slot: "shoulder", label: SHOULDER_DEFINITIONS[id].name.replace(" 견갑", ""), icon: shoulderIconUrl(id), on: equippedShoulder === id && !character.equippedGear.shoulder, title: `${SHOULDER_DEFINITIONS[id].name} · ${SHOULDER_DEFINITIONS[id].effect}`, tier: shoulderEquipTier(SHOULDER_DEFINITIONS[id].grade) })),
+            ...WEAPON_KINDS.filter((k) => !characterWeapon(character.activeCharacter) || k === characterWeapon(character.activeCharacter)).map((k): EquipBagItem => ({ key: k, slot: "weapon", label: WEAPON_LABEL[k], level: `+${lvOf(k)}`, icon: assetUrl(weaponBadgePath(k, lvOf(k))), on: wantedWeaponKind === k, pending: wantedWeaponKind === k && weaponKind !== k, title: `${weaponStatText(k)} · ${WEAPON_TECH[k].desc}`, className: "weapon-kind-chip", tier: weaponEquipTier(lvOf(k)), tierLabel: gearTierLabel(weaponEquipTier(lvOf(k))) })),
+            ...(character.ownedShoulders ?? []).map((id): EquipBagItem => ({ key: id, slot: "shoulder", label: SHOULDER_DEFINITIONS[id].name.replace(" 견갑", ""), icon: shoulderIconUrl(id), on: equippedShoulder === id && !character.equippedGear.shoulder, title: `${SHOULDER_DEFINITIONS[id].name} · ${SHOULDER_DEFINITIONS[id].effect}`, tier: shoulderEquipTier(SHOULDER_DEFINITIONS[id].grade), tierLabel: gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[id].grade)) })),
             ...MOUNT_IDS.filter((mid) => (character.mounts[mid] ?? 0) > 0).map((mid): EquipBagItem => ({ key: `mount:${mid}`, slot: "mount", label: MOUNT_DEFS[mid].name.split(" ").pop() ?? MOUNT_DEFS[mid].name, level: `Lv.${mountLevel(character.mounts, mid)}`, icon: assetUrl(`titans/mounts/${mid}.webp`), on: character.activeMount === mid, title: `${MOUNT_DEFS[mid].name} · 사냥 골드 +${(mountGoldBonus(mid, mountLevel(character.mounts, mid)) * 100).toFixed(1)}% (${character.activeMount === mid ? "누르면 내림" : "끌어 놓거나 누르면 탑승"})`, tier: cosmeticTier(MOUNT_DEFS[mid].gemPrice) })),
             ...gearBag,
           ];
@@ -6339,7 +6339,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     );
                   })() : slot === "weapon" ? (
                     <>
-                      <b><em className={`tier-chip tier-${weaponEquipTier(wantedLv)}`}>{TIER_LABEL[weaponEquipTier(wantedLv)]}</em> {WEAPON_FORGE_NAME[wantedWeaponKind]} +{wantedLv}</b>
+                      <b><em className={`tier-chip tier-${weaponEquipTier(wantedLv)}`}>{gearTierLabel(weaponEquipTier(wantedLv))}</em> {WEAPON_FORGE_NAME[wantedWeaponKind]} +{wantedLv}</b>
                       <small className="weapon-kind-stat">{lookPending ? <b className="look-pending">다음 몬스터부터 {WEAPON_LABEL[wantedWeaponKind]} · </b> : null}{weaponStatText(wantedWeaponKind).split(" · ").map((t) => <i key={t} className="stat-chip">{t}</i>)}<span className="tech-line"><em>기술</em> {WEAPON_TECH[wantedWeaponKind].name} · {WEAPON_TECH[wantedWeaponKind].desc}</span></small>
                     </>
                   ) : (
@@ -6394,7 +6394,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <div className="equip-window smithy-merge-host">
                 <GearMergePanel
                   rows={gearBag}
-                  mergeNeed={GEAR_MERGE_COPIES}
+                  tierLabel={gearTierLabel}
                   info={(key) => {
                     const id = key as GearItemId, tier = gearTierOf(character.gearTiers, id), next = nextGearTier(tier), lv = character.gearSetLevels[id] ?? 0;
                     return { name: gearItemName(id), nowText: gearItemEffectText(id, lv, tier), nextText: next ? gearItemEffectText(id, lv, next) : undefined };
@@ -7338,8 +7338,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   return (
                     <article key={id} data-tier={gearTierOf(character.gearTiers, id)} data-gear-kind={kind} className="titans-card gear-list-row gear-item-row">
                       <img src={assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id)))} alt="" aria-hidden="true" />
-                      <div><strong><em className="tier-chip">{TIER_LABEL[gearTierOf(character.gearTiers, id)]}</em> {gearItemName(id)}</strong><p>{gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}{owned ? ` · 여분 ${character.gearCopies[id] ?? 0}/${GEAR_MERGE_COPIES}` : ""}</p></div>
-                      <button type="button" className={`gear-piece ${owned ? "owned" : ""}`} data-gear-item={id} disabled={redGems < GEAR_ITEM_PRICE || (owned && nextGearTier(gearTierOf(character.gearTiers, id)) === null)} title={owned ? `${gearItemName(id)} 여분: ${GEAR_MERGE_COPIES}개 모으면 장비 성장에서 합성` : `${gearItemName(id)} · ${gearItemEffectText(id)}`} onClick={() => void buyGear([id], GEAR_ITEM_PRICE, gearItemName(id))}>
+                      <div><strong><em className="tier-chip">{gearTierLabel(gearTierOf(character.gearTiers, id))}</em> {gearItemName(id)}</strong><p>{gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}{owned ? ` · 여분 ${character.gearCopies[id] ?? 0}/${gearMergeCopies(gearTierOf(character.gearTiers, id))}` : ""}</p></div>
+                      <button type="button" className={`gear-piece ${owned ? "owned" : ""}`} data-gear-item={id} disabled={redGems < GEAR_ITEM_PRICE || (owned && nextGearTier(gearTierOf(character.gearTiers, id)) === null)} title={owned ? `${gearItemName(id)} 여분: ${gearMergeCopies(gearTierOf(character.gearTiers, id))}개 모으면 장비 성장에서 합성` : `${gearItemName(id)} · ${gearItemEffectText(id)}`} onClick={() => void buyGear([id], GEAR_ITEM_PRICE, gearItemName(id))}>
                         {owned ? <><small>여분</small><GemMark />{GEAR_ITEM_PRICE}</> : <><GemMark />{GEAR_ITEM_PRICE}</>}
                       </button>
                     </article>

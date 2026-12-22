@@ -433,5 +433,38 @@ for (const file of fixtureFiles) {
   ok(SAVE_KEYS.length === new Set(SAVE_KEYS.map((k) => k.prefix)).size, "저장 키 앞부분이 겹치지 않는다");
 }
 
+// ── 6. 판 2 — 장비 합성 등급 9칸 → 6칸(R ~ UUR) ──
+{
+  const { regradeGearV2 } = M.migrations;
+  const G = M.gear;
+  ok(G.GEAR_TIERS.join(",") === "N,R,SSR,GSR,GSSSR,GSSSSR" && G.GEAR_TIERS.map(G.gearTierLabel).join(",") === "R,SR,SSR,SSSR,UR,UUR", `장비 등급 여섯 — ${G.GEAR_TIERS.map(G.gearTierLabel).join(" · ")}`);
+  ok(G.GEAR_TIERS.map((t) => G.GEAR_TIER_MUL[t]).join(",") === "1,1.2,1.75,2.45,3.3,3.8", "배율은 예전 값 그대로(끝 ×3.8)");
+  ok(G.gearCopiesSpent("GSSSSR") === 16, `끝 등급까지 여분 ${G.gearCopiesSpent("GSSSSR")}개(예전 2개 × 8 = 16)`);
+  // 옛 등급 → 새 등급 · 돌려받는 여분
+  const want = { N: ["N", 0], R: ["R", 0], SR: ["SSR", 0], SSR: ["SSR", 2], UR: ["GSR", 1], GSR: ["GSR", 3], GSSR: ["GSSSR", 1], GSSSR: ["GSSSR", 3], GSSSSR: ["GSSSSR", 0] };
+  for (const [old, [to, refund]] of Object.entries(want)) {
+    const r = regradeGearV2({ gearTiers: { "sword-helmet": old }, gearCopies: { "sword-helmet": 1 } });
+    const mulOk = G.GEAR_TIER_MUL[to] >= G.GEAR_TIER_MUL[old];
+    ok(r.gearTiers["sword-helmet"] === to && r.gearCopies["sword-helmet"] === 1 + refund && mulOk, `${old} → ${r.gearTiers["sword-helmet"]}(${G.gearTierLabel(to)}) · 여분 1 → ${r.gearCopies["sword-helmet"]}(+${refund}) · 배율 ${G.GEAR_TIER_MUL[old]} → ${G.GEAR_TIER_MUL[to]}`);
+  }
+  ok(regradeGearV2({ gearTiers: { "bow-boots": "UR" } }).gearCopies["bow-boots"] === 1, "여분 칸이 없던 저장도 돌려받는다");
+  const none = { level: 3 };
+  ok(regradeGearV2(none) === none, "장비 등급이 없는 저장은 그대로");
+  // 실제 부팅 경로: 판 1 저장 → 판 2 → 정규화
+  const fx = JSON.parse(readFileSync(join(FIXTURES, "schema1-progressed.json"), "utf8"));
+  const p0 = JSON.parse(fx.data[P]);
+  p0.ownedGear = ["sword-helmet", "bow-armor", "staff-boots"];
+  p0.gearTiers = { "sword-helmet": "UR", "bow-armor": "GSSR", "staff-boots": "SSR" };
+  p0.gearCopies = { "sword-helmet": 2 };
+  mem.clear();
+  const imp = await importSave(H, JSON.stringify(fx));   // 판 1 백업을 가져온 뒤(판 기록 1), 부팅 전에 진행 저장만 등급 든 것으로 바꾼다 — 백업 체크섬은 건드리지 않는다
+  mem.set(P + H, JSON.stringify(p0));
+  ok(imp.ok, `판 1 저장(등급 UR · GSSR · SSR) 가져오기${imp.ok ? "" : ` — ${imp.reason}`}`);
+  const s2 = await loadAll(H);
+  ok(s2.meta?.schema === SAVE_SCHEMA && s2.p.gearTiers["sword-helmet"] === "GSR" && s2.p.gearTiers["bow-armor"] === "GSSSR" && s2.p.gearTiers["staff-boots"] === "SSR",
+    `부팅 뒤 등급 ${JSON.stringify(s2.p.gearTiers)}(신화 → SSSR · GSSR → UR · 전설 SSR 그대로)`);
+  ok(s2.p.gearCopies["sword-helmet"] === 3 && s2.p.gearCopies["bow-armor"] === 1 && s2.p.gearCopies["staff-boots"] === 2, `부팅 뒤 여분 ${JSON.stringify(s2.p.gearCopies)}`);
+}
+
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
