@@ -1,6 +1,6 @@
 import { silverFromOld } from "./economy/units";
 import { gearTierOfEnhance } from "./equipment/parts";
-import { setSkillDockLeft, skillDockLeft } from "./ui/skillDockPref";
+import { applySkillUiHidden, setSkillDockLeft, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
 import { fullscreenMode, isFullscreen, toggleFullscreen } from "./ui/fullscreen";
 import { bootsTierOf, chestTierOf, helmetTierOf, shieldTierOf, weaponTierOf } from "./equipment/anchors";
 import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageBossArt, takeDrawnMonsters } from "./game/draw";
@@ -61,6 +61,7 @@ import "./ui/readable1221.css";   // 2026-12-21 자체평가 — 살 수 있는 
 import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 펫 · 수비전 문구 · 대장간 합성 (맨 뒤)
 import "./ui/uiRedesign1221.css";   // 2026-12-21 상점 · 장비 · 유물 · 펫/탈것 통합 다크 옵시디언/몽골 골드 개편 (최종)
 import "./ui/eventSteppe.css";   // 2026-12-21 모험가 이벤트 초원기사 혼합안 — 밤하늘 남색/금테 · 초원 일러스트 배너 · 슬롭 정리 (맨 뒤)
+import "./ui/feedback1222.css";   // 2026-12-22 사용자 피드백 — 스킬 단추 숨기기 · 아이콘 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -272,7 +273,7 @@ const DEATH_TIPS: Record<string, string> = {
   fragment: "대장을 깎으면 조각이 흩어져 돔을 두드립니다. 화살비로 한 번에 지우세요",
   boss: "대장의 마력탄이 돔을 깎습니다. 운석 낙하포나 바위 투석기로 빨리 쓰러뜨리세요",
   normal: "돌멩이가 쌓이면 돔이 조금씩 깎입니다. 정비에서 스킬 무기 4칸을 다 채우세요",
-  barrier: "방어막이 깨지면 집니다. 붙은 몬스터부터 떨구고 방어막 수리 카드를 챙기세요",
+  barrier: "방어막이 깨지면 집니다. 붙은 운석부터 부수고 방어막 수리 카드를 챙기세요",
 };
 const EXPEDITION_SHOULDERS: ShoulderId[] = ["scout", "shadow", "ogre", "dragon"];
 /**
@@ -1971,6 +1972,7 @@ function App() {
   } as const;
 
   const [dockLeft, setDockLeft] = useState(skillDockLeft);
+  const [skillUiOff, setSkillUiOff] = useState(() => { const h = skillUiHidden(); applySkillUiHidden(h); return h; });
   // 설정 메뉴 — 사냥터에서는 TitansGame 헤더(마이페이지 옆)에, 마이페이지에서는 독에 그린다 (2026-10-08 사용자: "설정 버튼을 마이페이지 쪽으로")
   const settingsNode = (
           <div className="settings-wrap">
@@ -2007,6 +2009,10 @@ function App() {
                   <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
                 </button>
                 {soundOn && <VolumeSliders />}
+                {/* 스킬 단추 숨기기 (2026-12-22, 사용자: "스킬 ui 숨기기 on/off") — 더 보기 밖, 소리 바로 아래 */}
+                <button type="button" role="menuitem" className="settings-skill-ui" aria-pressed={!skillUiOff} onClick={() => { setSkillUiHidden(!skillUiOff); setSkillUiOff(!skillUiOff); }}>
+                  <span>스킬 단추</span><SwitchTag on={!skillUiOff} /><small>끄면 사냥 화면의 스킬 단추를 숨깁니다</small>
+                </button>
                 {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
                     QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 공개 사이트 · APK 는 둘 다 켜진 채 시작하고(progression/storage), 줄마다 따로 끈다. 바꾸면 다시 불러온다 */}
                 {QA_BUILD && qaToolsVisible() && (
@@ -2373,7 +2379,7 @@ function App() {
           <div className="overlay-content overlay-wide exp-menu-content">
             <p className="brand">수비 모드</p>
             <h1 className="title">{NAMES.dodge}</h1>
-            <p className="subtitle">몬스터가 성문 <b>방어막</b>을 깨면 집니다. <b>활</b>이 알아서 쏘고, 게이지가 차면 <b>화살비</b>가 쏟아집니다.</p>
+            <p className="subtitle">운석이 성문 <b>방어막</b>을 깨면 집니다. <b>활</b>이 알아서 쏘고, 게이지가 차면 <b>화살비</b>가 쏟아집니다.</p>
             {/* 정비 화면의 칩·보급은 인장으로 산다 — 잔액이 안 보이면 살 수 있는지 알 수 없다 (2026-09-29) */}
             {/* 지갑 줄 — 골드·보석·강화석·인장 (2026-10-06, 예전 한 줄 글자 "코인 · 인장 · 최고") */}
             <WalletBar testGems={qaGemsEnabled()} items={[
@@ -2599,7 +2605,7 @@ function App() {
             <p className="brand">{stageTag(stageIndex).toUpperCase()}</p>
             <h1 className="title">{stageLabel}</h1>
             <p className="subtitle">{stageIntro}</p>
-            <p className="score-line">대장 몬스터를 쓰러뜨리면 스테이지 클리어</p>
+            <p className="score-line">대장을 쓰러뜨리면 스테이지 클리어</p>
             <button type="button" className="cta" onClick={handleBeginPlay}>
               바로 시작
             </button>
@@ -2631,7 +2637,7 @@ function App() {
                   </span>
                 ); })()}
               </span>
-              <span className="run-level" title={`런 레벨 ${runHud.level}${runHud.tempo > 1 ? ` · 몬스터 속도 ×${runHud.tempo.toFixed(2)}` : ""}`}>
+              <span className="run-level" title={`런 레벨 ${runHud.level}${runHud.tempo > 1 ? ` · 운석 속도 ×${runHud.tempo.toFixed(2)}` : ""}`}>
                 <b className="run-lv">Lv.{runHud.level}</b>
                 <span className="run-bars"><i className="run-xp"><b style={{ width: `${runHud.pct}%` }} /></i>
                 <i className="expedition-progress" aria-label={`스테이지 진행 ${Math.round(expeditionRatio * 100)}%`}><b style={{ width: `${expeditionRatio * 100}%` }} /></i></span>
@@ -2668,7 +2674,7 @@ function App() {
             {tutorialActive && (
               <div className="dodge-tutorial" role="status">
                 <b>슬로모션 튜토리얼</b>
-                <span>몬스터가 <em>위에서</em> 내려와 성문 <em>방어막</em>을 깨면 집니다. 활은 <em>알아서</em> 쏘고, 게이지가 차면 <em>화살비</em>가 화면을 비웁니다.</span>
+                <span>운석이 <em>위에서</em> 내려와 성문 <em>방어막</em>을 깨면 집니다. 활은 <em>알아서</em> 쏘고, 게이지가 차면 <em>화살비</em>가 화면을 비웁니다.</span>
               </div>
             )}
           </div>
@@ -2739,7 +2745,7 @@ function App() {
           <div className="overlay-content">
             <p className="brand">일시 정지</p>
             <h1 className="title">일시정지</h1>
-            <p className="subtitle">몬스터는 멈춰 있습니다. 재개하면 스킬 쿨타임이 이어집니다.</p>
+            <p className="subtitle">운석은 멈춰 있습니다. 재개하면 스킬 쿨타임이 이어집니다.</p>
             <div className="pause-actions">
               <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>사운드 <SwitchTag on={soundOn} /></button>
               <button type="button" className="cta cta-ghost exit-toggle" onClick={handleBackToHub} aria-label="사냥터로 돌아가기">사냥터로</button>
@@ -2800,7 +2806,7 @@ function App() {
               );
             })}
             </div>
-            <p className="subtitle perk-caption">위에서 카드 하나를 골라 이번 판에 <b>습득</b>하세요{(worldRef.current?.tempo ?? 1) > 1 ? ` · 몬스터 속도 ×${(worldRef.current?.tempo ?? 1).toFixed(2)}` : ""}</p>
+            <p className="subtitle perk-caption">위에서 카드 하나를 골라 이번 판에 <b>습득</b>하세요{(worldRef.current?.tempo ?? 1) > 1 ? ` · 운석 속도 ×${(worldRef.current?.tempo ?? 1).toFixed(2)}` : ""}</p>
             {(() => {
               // 스테이지가 깊을수록 상위 등급이 잘 나온다 — 지금 확률을 밝혀 둔다
               const odds = rarityOdds(worldRef.current?.stageIndex ?? 0);

@@ -1,0 +1,8 @@
+/* 2026-12-22 사용자 피드백 묶음 — App.tsx 맨 뒤 */
+
+/* 스킬 단추 숨기기(설정 "스킬 단추", ui/skillDockPref) — 장착 스킬 단추만 감춘다. AUTO · ×2 는 남는다 */
+html.skill-ui-hidden .titans-skill-dock .titans-skill { display: none !important; }
+
+/* 아래 캐릭터 단추 = 고른 캐릭터 얼굴(2026-12-22, 사용자: "캐릭터 아이콘만 다른거 수정").
+   mongolButtons.css 가 이 단추까지 메뉴 아이콘 묶음 그림으로 !important 덮어 인라인 초상(portraitFor)이 안 보였다 — 그 선택자에서 뺐고, 크기만 옆 아이콘과 맞춘다 */
+html body #root .titans-bottom-nav .nav-character-icon { width: 28px !important; height: 28px !important; }

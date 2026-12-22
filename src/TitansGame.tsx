@@ -70,6 +70,7 @@ import { AllyIcon, TierStars, allyPortraitPath } from "./titans/AllyIcon";
 import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
+import { coachBossFail, coachField, coachSkillTap, coachTick, newPetCoach } from "./titans/petAdvice";
 import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, autoSkillOrder, bestSkillLoadout, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
 import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkinIcon, weaponSkinStyle } from "./economy/gemCatalog";
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
@@ -119,7 +120,7 @@ import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
-import { SKILL_DOCK_EVENT, skillDockLeft } from "./ui/skillDockPref";
+import { SKILL_DOCK_EVENT, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
@@ -196,7 +197,7 @@ import { ContentIcon, type ContentIconName } from "./ui/ContentIcon";
 import { RewardIcon, grantRewardKinds, rewardIconUrl, type RewardIconKind } from "./ui/RewardIcon";
 import railRelicIcon from "./ui/rail-icons/relic.png";   // 재화 한눈에 — 유물 조각 · SP 는 하단 메뉴(유물 · 스킬)와 같은 그림
 import railSkillIcon from "./ui/rail-icons/skill.png";
-import { CurrencyIcon, GemMark } from "./ui/CurrencyIcon";
+import { CURRENCY_ICON_PATH, CurrencyIcon, GemMark } from "./ui/CurrencyIcon";
 import { ProductIcon } from "./ui/ProductIcon";
 import { PaidContents } from "./ui/PaidContents";
 import { paidContents } from "./payments/contents";
@@ -1216,6 +1217,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (b.kind === "weapon") setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, equipmentTraining: { ...prev.equipmentTraining, weaponMastery: prev.equipmentTraining.weaponMastery + 1 } }));
     else if (b.id) { const id = b.id; setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, heroes: { ...prev.heroes, [id]: prev.heroes[id] + 1 } })); }
   };
+  // 펫 훈수(2026-12-22, titans/petAdvice) — 사냥 중 행동을 세어 2초마다 한 줄을 고른다. 펫이 들판에 있을 때만 말풍선이 보인다
+  const petCoachRef = useRef(newPetCoach(performance.now()));
+  const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
+  const petCoachStateRef = useRef({ canUpgrade: false });
+  petCoachStateRef.current.canUpgrade = !!bestUpgrade && save.gold >= bestUpgrade.cost;
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "hidden" || battlePhaseRef.current === "stage-exit" || battlePhaseRef.current === "stage-enter") return;
+      const sv = saveRef.current, eq = Object.values(sv.skillInventory.equipped).filter(Boolean).length;
+      const tip = coachTick(petCoachRef.current, { floor: sv.stage, canUpgrade: petCoachStateRef.current.canUpgrade, manualSkills: !sv.autoSkill && eq > 0, skillsEquipped: eq, skillUiHidden: skillUiHidden() }, performance.now());
+      if (tip) setPetSay({ text: tip.text, at: performance.now() });
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, []);
   /** 대장 자동 도전 (2026-12-07, 사용자: "스킵을 안 눌러도 자동 보스까지") — 진 대장은 그때 전투력 · 시각을 적어 두고, 10% 강해지거나 60초 뒤에 다시 덤빈다 */
   const autoBossFailRef = useRef<{ power: number; at: number } | null>(null);
   const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
@@ -2890,6 +2905,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           autoBossFailRef.current = { power: powerNowRef.current, at: Date.now() };
           sfxBossFail();
           sessionBossFailsRef.current += 1;
+          coachBossFail(petCoachRef.current, performance.now());
           void scheduleLocalNotification(NOTIFY_ID.bossRetry, "보스 재도전 준비 완료", `Stage ${saveRef.current.stage} 보스가 기다립니다. 동료를 레벨업하고 다시 도전하세요.`, new Date(Date.now() + 30 * 60000));
           // 결제 타이밍 (retention-2): 실패 1회차 → 무료 +10초 카드(세션 1회), 2회차부터 → 초급 세트 순간 제안.
           // 단 이번 실패가 지역 벽 최초 도달이면 아래 벽 제안이 대신 뜬다.
@@ -3040,6 +3056,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 위에서 보기 대장 예고 공격(2026-12-18, 사용자: "보스 공격도 너무 안함 너무쉬움") — 예고 → 맞음/피함. 피해 바탕은 옆 보기와 같은 bossHitFraction(지난 공격부터 흐른 시간 비례),
   //   예고를 보고 피할 수 있는 만큼 맞으면 BOSS_TELE_HIT_MUL 배 · 적어도 BOSS_HIT_MIN_FRAC. 피하면 그 몫은 사라진다(받아치기와 같다)
   const onTopdownField = useCallback((e: FieldEvent) => {
+    if (e.kind === "hit" || e.kind === "dodge") coachField(petCoachRef.current, e.kind, performance.now());
+    else if (e.kind === "mshot" && e.hit) coachField(petCoachRef.current, "shot", performance.now());
     // 들판 아이템(2026-12-18) — 대장전 밖에서도 줍는다. 회복은 대열 체력 35% · 공속은 자동 공격 간격 ×0.6 · 거대화는 피해 ×GIANT_DMG · 변신은 치명 +50%, 모두 ITEM_BUFF_SEC 초
     // 게르 휴식(2026-12-21) — 대열 체력 60% 회복(쓰러졌으면 그대로)
     if (e.kind === "ger") {
@@ -5547,6 +5565,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             allyPulse={allyPulse}
             pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0)}
             petPulse={petAtk}
+            petSay={petSay}
             partyHit={partyDmg}
             warn={monsterAction}
             ground={area.ground}
@@ -5844,7 +5863,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {buyFinger && <img className="bu-finger" src={assetUrl("ui/buttons/finger.png")} alt="" aria-hidden="true" />}
           <small className="bu-cost">
             {bestUpgrade
-              ? <><img className="bu-coin" src={assetUrl("ui/buttons/gold.png")} alt="골드" />{formatGold(bestUpgrade.cost)}</>
+              ? <><img className="bu-coin" src={assetUrl(CURRENCY_ICON_PATH.gold)} alt="골드" />{formatGold(bestUpgrade.cost)}</>
               : nextUpgrade
                 ? `필요 골드 ${formatGold(nextUpgrade.cost)}`
                 : "골드 모으는 중"}
@@ -5923,6 +5942,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   topdownRef.current?.ctl(null);
                   pressDoneAtRef.current = performance.now();
                   if (beatRef.current?.id === sk.id && !beatRef.current.used) { skillFollowUp(sk.id); return; }
+                  coachSkillTap(petCoachRef.current, performance.now());
                   castSkill(sk.id, { id: sk.id, hold: (e.timeStamp - p.t0) / 1000, aim: p.aim });
                 }}
                 onPointerCancel={() => { pressRef.current = null; topdownRef.current?.ctl(null); }}
@@ -5931,7 +5951,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   // 손가락 · 마우스는 pointerup 이 이미 처리했다 — 그 뒤 따라오는 click 은 버린다(키보드 · 검사 스크립트의 el.click() 만 여기로)
                   if (performance.now() - pressDoneAtRef.current < 450) return;
                   if (beatRef.current?.id === sk.id && !beatRef.current.used) skillFollowUp(sk.id);
-                  else castSkill(sk.id);
+                  else { coachSkillTap(petCoachRef.current, performance.now()); castSkill(sk.id); }
                 }}
                 title={`${ctlKind ? `${sk.name} · ${sk.desc} · ${CTL_LABEL[ctlKind].hint}` : `${sk.name} · ${sk.desc}`}${resonant ? " · 공명: 피해 ×1.35" : ""}`}
                 aria-label={sk.name}

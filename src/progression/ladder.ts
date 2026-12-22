@@ -26,14 +26,15 @@ export type LadderStep = {
 
 /** 위에서 아래로 한 칸씩 — 같은 층에 둘이 열리지 않는다(verify-ladder) */
 const LADDER_ALL: readonly LadderStep[] = [
-  { id: "quest", stage: 2, name: "퀘스트", gives: "시간마다 골드" },
-  { id: "allies", stage: 3, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
+  // 2026-12-22 사용자 "성문방어 해금이 너무 김 1-2정도로 수정 상점 오픈 · 1-10 깨는 과정이 재밌어야" — 퀘스트(화면 안내)는 처음부터, 수비전 2층 · 상점 3층.
+  // 동료(빠진 칸)가 쥐고 있던 3층을 상점에 주고 동료는 5층으로 민다(같은 층에 둘이 열리지 않는다)
+  { id: "quest", stage: 1, name: "퀘스트", gives: "시간마다 골드" },
+  { id: "dodge", stage: 2, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한)" },
+  { id: "events", stage: 3, name: "이벤트 · 상점", gives: "일일 보상 · 보석" },
   { id: "skills", stage: 4, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
-  { id: "dodge", stage: 5, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한)" },
-  // 이벤트 · 상점은 첫 몇 분(6층) — 출석 · 일일 임무 · 상점이 5일차(16층)에야 열리면 다시 들어올 이유가 늦게 생긴다(2026-11-16, balance-sim 균형형 1일 5층 · 5일 16층)
-  { id: "events", stage: 6, name: "이벤트 · 상점", gives: "일일 보상 · 보석" },
-  { id: "urgent", stage: 7, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
-  { id: "promotion", stage: 8, name: "승급전", gives: "주인공 공격력 영구 상승" },
+  { id: "allies", stage: 5, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
+  { id: "urgent", stage: 6, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
+  { id: "promotion", stage: 7, name: "승급전", gives: "주인공 공격력 영구 상승" },
   // 따로 들어가는 화면(비트 · 대장간 · 유물 · 균열 · 성벽 · 파견)은 하루 하나꼴로(2026-11-16 정리, 탕탕에이스 기준 "곁가지는 늦게"):
   // balance-sim 균형형 1일 5층 · 2일 10 · 3일 11 · 4일 15 · 5일 16 · 6일 19 · 7일 21 · 10일 24 — 예전엔 2일차에 넷(이벤트 · 의뢰 · 승급전 · 비트)이 한꺼번에 열렸다.
   // 긴급 의뢰 · 승급전은 사냥터 전장 안의 싸움이라 그대로 둔다

@@ -20,6 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
+import { PET_SAY_MS } from "../petAdvice";
 import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
@@ -113,6 +114,8 @@ type Props = {
   pet?: string | null;
   /** 펫 덤빔 번호 — 바뀔 때마다 펫이 대상에게 뛰어든다(TitansGame petAtk) */
   petPulse?: number;
+  /** 펫 훈수 말풍선(2026-12-22, titans/petAdvice) — at = performance.now() 에 한 말. PET_SAY_MS 동안 펫 머리 위에 뜬다 */
+  petSay?: { text: string; at: number } | null;
   partyHit: { id: string; text: string; key: number; boss?: boolean } | null;
   /** 몬스터 공격 예고 · 공격(TitansGame monsterAction) */
   warn: string;
@@ -1357,6 +1360,22 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.lineJoin = "round"; g.fillStyle = pinCol; g.strokeStyle = "#3b2415"; g.lineWidth = 3;
     g.beginPath(); g.moveTo(hx - 10, hy - 13); g.lineTo(hx + 10, hy - 13); g.lineTo(hx, hy); g.closePath(); g.stroke(); g.fill();
     if (pinDash) { g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "bottom"; g.strokeText("돌진", hx, hy - 15); g.fillStyle = "#fff4e0"; g.fillText("돌진", hx, hy - 15); }
+    g.restore();
+  }
+  // 펫 훈수 말풍선(2026-12-22, 사용자: "펫이 나의 행동패턴에 맞춰서 훈수를 글자로") — 펫 머리 위 크림 판 한 줄, 끝 0.4초에 흐려진다
+  const say = P.petSay, sayK = say ? (performance.now() - say.at) / PET_SAY_MS : 1;
+  if (say && S.pet && sayK >= 0 && sayK < 1) {
+    const px = S.pet.x, py = S.pet.y - 40;
+    g.save(); g.font = `800 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
+    const tw = g.measureText(say.text).width, bw = tw + 16, bh = 22;
+    const bx = Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px))), by = Math.round(py - bh / 2 - (sayK < 0.08 ? (0.08 - sayK) * 60 : 0));
+    g.globalAlpha = sayK > 0.88 ? Math.max(0, (1 - sayK) / 0.12) : 1;
+    g.fillStyle = "#fff6df"; g.strokeStyle = OL; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 7); g.fill(); g.stroke();
+    const tx = Math.max(bx - bw / 2 + 8, Math.min(bx + bw / 2 - 8, px));
+    g.beginPath(); g.moveTo(tx - 5, by + bh / 2 - 1); g.lineTo(tx, by + bh / 2 + 6); g.lineTo(tx + 5, by + bh / 2 - 1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(tx - 5, by + bh / 2); g.lineTo(tx, by + bh / 2 + 6); g.lineTo(tx + 5, by + bh / 2); g.stroke();
+    g.fillStyle = "#3b2415"; g.fillText(say.text, bx, by + 0.5);
     g.restore();
   }
   // 피해 숫자

@@ -32,7 +32,7 @@ html body #root .titans-growth-tabs > button:not(.on):not(.growth-drawer-close) 
 
 /* The supplied sheet contains the six menu illustrations. Only the artwork
    inside each tile is shown; the English labels remain outside the crop. */
-html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop, .nav-character-icon) {
+html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop) {
   width: 28px !important;
   height: 24px !important;
   background-image: url('./mongol-reference-sheet.png') !important;
@@ -51,10 +51,9 @@ html body #root .titans-bottom-nav .content-icon-forge {
   background: url('./mongol-nav-forge.png') center / contain no-repeat !important;
   image-rendering: pixelated;
 }
-html body #root .titans-bottom-nav .nav-character-icon { background-position: -113px -169px !important; }
 
 /* Six transparent icons share one atlas; keep the existing button handlers and labels. */
-html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop, .nav-character-icon) {
+html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content-icon-event, .content-icon-ally, .content-icon-shop) {
   width: 28px !important;
   height: 28px !important;
   background-image: url('./mongol-nav-icons-v2.png') !important;
@@ -64,7 +63,6 @@ html body #root .titans-bottom-nav .content-icon:is(.content-icon-hunt, .content
 }
 html body #root .titans-bottom-nav .content-icon-hunt { background-position: 0% 50% !important; }
 html body #root .titans-bottom-nav .content-icon-event { background-position: 20% 50% !important; }
-html body #root .titans-bottom-nav .nav-character-icon { background-position: 40% 50% !important; }
 html body #root .titans-bottom-nav .content-icon-ally { background-position: 60% 50% !important; }
 html body #root .titans-bottom-nav .content-icon-shop { background-position: 80% 50% !important; }
 
