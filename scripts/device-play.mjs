@@ -192,11 +192,12 @@ const adv = await page.evaluate(() => [...document.querySelectorAll(".advice-row
 ok("B 구매 추천 시트가 열린다 (진짜 탭)", adv.length >= 1, adv.join(" | "));
 await shot("b2-advice");
 await tap(".advice-sheet .hub-sheet-close"); await sleep(600);
-await tap(".titans-gem"); await sleep(1200);
-const shop = await page.evaluate(() => ({ sheet: !!document.querySelector(".hub-sheet"), wallet: document.querySelectorAll(".titans-wallet > span").length }));
-ok("B 보석 칩 탭 → 상점 시트 + 지갑 줄", shop.sheet && shop.wallet >= 3, JSON.stringify(shop));
-await shot("b3-shop");
-await tap(".hub-sheet-close"); await sleep(700);
+// 사냥 화면 지갑은 골드만(2026-12-21 ui/huntCalm.css) — 지갑을 누르면 재화 시트에 은화 · 강화석 · 보석이 다 있다
+await tap(".titans-wallet"); await sleep(1200);
+const shop = await page.evaluate(() => ({ sheet: !!document.querySelector(".wallet-sheet"), rows: document.querySelectorAll(".wallet-sheet-rows > *").length }));
+ok("B 지갑 탭 → 재화 시트(골드 밖의 재화도)", shop.sheet && shop.rows >= 3, JSON.stringify(shop));
+await shot("b3-wallet");
+await tap(".wallet-sheet .win-x"); await sleep(700);
 await tap(".titans-bottom-nav button", "모험"); await sleep(900);
 await tap(".nav-popup-grid button", "성문 방어"); await sleep(2500);
 await tap(".chapter-tab", "1장"); await sleep(600);

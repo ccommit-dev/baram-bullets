@@ -12,7 +12,7 @@ import { randomOwnedAlly } from "./titans/allies";
 import { riftEventFor, weekdayRift, weekdayRiftSchedule } from "./events/weekdayRift";
 import "./events/hotTime.css";
 import "./events/riftClimb.css";
-import { CLIMB_DAILY_CLEARS, CLIMB_OPEN_EVENT, climbClearsToday, climbFace, climbReward, climbRiftMult, climbStage, type ClimbState } from "./titans/riftClimb";
+import { CLIMB_DAILY_CLEARS, CLIMB_OPEN_EVENT, CLIMB_RIFT_BONUS_MAX, CLIMB_RIFT_BONUS_PER_FLOOR, climbClearsToday, climbFace, climbReward, climbRiftMult, climbStage, type ClimbState } from "./titans/riftClimb";
 import { bestiaryThumb } from "./titans/bestiary";
 import { HOT_TIME_WINDOWS, activeHotTime, claimableHotTime, hotTimeClaimKey, hotTimeHours, isHotTimeClaimed, nextHotTime } from "./events/hotTime";
 import { JOURNAL_ENTRIES, journalRewardLabel } from "./progression/journal";
@@ -24,18 +24,19 @@ import { EquippedCharacter } from "./ui/EquippedCharacter";
 import { huntingArea } from "./titans/model";
 import { ContentIcon, type ContentIconName } from "./ui/ContentIcon";
 import { sfxRiftClaim } from "./ui/sfx";
-import { RiftSeal, type RiftBase, type RiftResult } from "./events/RiftSeal";
+import { RiftGradeTable, RiftSeal, type RiftBase, type RiftResult } from "./events/RiftSeal";
 import "./events/riftSeal.css";
 
 type EventTab = "daily" | "rift" | "weekly" | "journal" | "season";   // 2026-10-08: 주간 도전은 weekly 탭 안으로 (탭 6 → 5)
 
 import { grantChest } from "./economy/chests";
-import { MISSION_ALL_DONE_GEMS, RIFT_SECONDS, dailyMissionsDone, dateKey, loadEventSave, riftAttemptsFor, saveEventSave, type EventSave } from "./events/eventSave";
+import { MISSION_ALL_DONE_GEMS, RIFT_SECONDS, dailyMissionsDone, dateKey, loadEventSave, msUntilDailyReset, riftAttemptsFor, saveEventSave, type EventSave } from "./events/eventSave";
 import { weeklyChallenges, weeklyRewardLabel } from "./events/weekly";
 import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { ALLIES_ON } from "./progression/contentCut";
+import { riftCharExp } from "./titans/characterLevel";
 import { BEAT_ON } from "./beat/beatOn";
 
 /** Derive the next reset from the same key used by eventSave, including year boundaries. */
@@ -252,10 +253,11 @@ export function EventCenter({
         const target = randomOwnedAlly(titans.heroes, Math.random, current.partyIds, current.allyStars);
         shards[target] = (shards[target] ?? 0) + 1;
       }
-      return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
+      const cid = current.activeCharacter || "default", characterExp = { ...current.characterExp, [cid]: (current.characterExp[cid] ?? 0) + riftCharExp(r.mult) };
+      return { ...current, sharedCoins: current.sharedCoins + gold, exp: current.exp + base.exp, characterExp, enhancementMaterials: current.enhancementMaterials + materials, allyShards: shards };
     });
     onUpdated(await updateCharacterProgress(userHash, (current) => addSeasonXp(current, SEASON.xp.rift)));
-    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · EXP +${base.exp.toLocaleString()} · 강화석 +${materials}${ALLIES_ON ? ` · 동료 조각 +${base.shards}` : ""}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
+    setRiftMessage(`${r.grade} 등급 ×${r.mult.toFixed(1)} · 은화 +${formatGold(gold)} · 캐릭터 EXP +${riftCharExp(r.mult)} · 계정 EXP +${base.exp.toLocaleString()} · 강화석 +${materials}${ALLIES_ON ? ` · 동료 조각 +${base.shards}` : ""}${base.mult > 1 ? ` · 이벤트 ×${base.mult}` : ""}`);
   };
   const enterRift = () => {
     riftChainRef.current = riftChainRef.current.then(enterRiftOnce).catch(() => undefined);
@@ -530,7 +532,7 @@ export function EventCenter({
                 <strong>{formatGold(Math.floor(riftYield.gold * weekdayRift().goldMult * (riftEventFor()?.mult ?? 1) * climbRiftMult(climb)))}</strong>
               </div>
               <div>
-                <span>경험치</span>
+                <span>계정 EXP</span>
                 <strong>{riftYield.exp.toLocaleString()}</strong>
               </div>
               <div>
@@ -542,6 +544,12 @@ export function EventCenter({
                 <strong>{Math.round(weekdayRift().shards * (riftEventFor()?.mult ?? 1))}</strong>
               </div>}
             </div>
+            {/* 등급별 보상표 — 들어가기 전에 등급이 바꾸는 몫을 숫자로(2026-12-21 라이브 점검 5번). 위 미리보기는 C 등급 기준 */}
+            <RiftGradeTable
+              gold={Math.floor(riftYield.gold * weekdayRift().goldMult * (riftEventFor()?.mult ?? 1) * climbRiftMult(climb))}
+              materials={Math.floor(riftYield.materials * weekdayRift().matMult * (riftEventFor()?.mult ?? 1) * climbRiftMult(climb))}
+              exp={riftYield.exp}
+            />
             {riftMessage && <p className="shop-toast">{riftMessage}</p>}
             <button
               className="cta"
@@ -550,12 +558,13 @@ export function EventCenter({
             >
               균열 진입 · {save.riftAttempts}/{riftAttemptsFor(progress.patronUntil)}회
             </button>
+            {/* 하루 횟수 초기화까지 남은 시간(2026-12-21 라이브 점검 5번) — 균열 · 계단 모두 dateKey(기기 시간 자정)로 바뀐다. 30초 시계(setClock)가 다시 그린다 */}
+            <p className="rift-reset" data-rift="reset">균열 횟수와 계단 층수는 자정(기기 시간)에 다시 채워집니다. {formatDuration(msUntilDailyReset() / 1000)} 남았습니다.</p>
             <details className="event-tip">
               <summary>보상 배율 안내</summary>
               <p>
                 방치 {formatDuration(RIFT_SECONDS)} 기준(효율 {(riftYield.rate * 100).toFixed(0)}%, 배율 ×{riftYield.multiplier.toFixed(2)}).
-                요일(은화 ×{weekdayRift().goldMult} · 강화석 ×{weekdayRift().matMult}) · 이벤트 ×{riftEventFor()?.mult ?? 1} · 계단 ×{climbRiftMult(climb).toFixed(2)} 적용.
-                등급 보너스(은화·강화석): C ×1.0 · B ×1.1 · A ×1.2 · S ×1.3.
+                요일 배율(은화 ×{weekdayRift().goldMult}, 강화석 ×{weekdayRift().matMult}), 이벤트 ×{riftEventFor()?.mult ?? 1}, 계단 ×{climbRiftMult(climb).toFixed(2)}를 곱한 값입니다.
               </p>
             </details>
             {/* 균열 계단 (2026-11-11, titans/riftClimb.ts) — 싸움은 사냥터에서. 주 단추(균열 진입) 아래 */}
@@ -567,7 +576,9 @@ export function EventCenter({
                   <img src={assetUrl(bestiaryThumb(face.art))} alt="" aria-hidden="true" />
                   <div>
                     <b>균열 계단 · 제 {climb.floor}층</b>
-                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}층 · 정산 +{bonus}% · {climbStage(climb.floor)}층 기준</small>
+                    {/* 계단이 무엇인지 한두 줄(2026-12-21 라이브 점검 5번) — 숫자는 riftClimb 상수에서 */}
+                    <small className="rift-climb-what">층마다 사냥터 대장 하나와 싸웁니다(지금은 {climbStage(climb.floor)}층 대장). 한 층 오를 때마다 균열 보상이 {Math.round(CLIMB_RIFT_BONUS_PER_FLOOR * 100)}%씩 영구히 늘어납니다(최대 {Math.round(CLIMB_RIFT_BONUS_MAX * 100)}%).</small>
+                    <small>오늘 {today}/{CLIMB_DAILY_CLEARS}층 · 지금 보너스 +{bonus}%</small>
                     <small className="journal-reward reward-row">
                       <RewardChip kind="materials" label={`강화석 ${rw.stones}`} />
                       {rw.gems > 0 && <RewardChip kind="gems" label={`보석 ${rw.gems}`} />}
@@ -893,7 +904,8 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
       </div>
       <div className={`rift-run-loot ${tl.loot ? "show" : ""}`}>
         <RewardChip kind="silver" label={`은화 +${formatGold(run.gold)}`} />
-        <RewardChip kind="seasonXp" label={`EXP +${run.exp.toLocaleString()}`} />
+        <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(1)}~`} />
+        <RewardChip kind="seasonXp" label={`계정 EXP +${run.exp.toLocaleString()}`} />
         <RewardChip kind="materials" label={`강화석 +${run.materials}`} />
         {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${run.shards}`} />}
         {run.mult > 1 && <small>이벤트 ×{run.mult}</small>}

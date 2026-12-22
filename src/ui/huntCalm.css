@@ -1,0 +1,38 @@
+/* 사냥 화면 덜어내기 (2026-12-21 라이브 점검 1번 "전투 화면 요소 약 28개 · 다시 도전 단추가 Lv 칩과 배너를 덮는다") — 모든 화면 CSS 맨 뒤.
+ * 지갑은 골드만(누르면 재화 시트) · 다음 목표는 한 번 펼친 뒤 빨간 점(TitansGame goal-dot) · 아이콘 줄 기본 접힘(TitansGame railFolded)
+ * 강화 단추는 살 수 있을 때만 작은 칩 · 안내 글은 아래 한 줄 · 대장 도전 단추는 위 가운데(목표 배너 자리) */
+
+/* 지갑 — 사냥 화면(위에서 보기)에선 골드만. 은화 · 강화석 · 보석은 지갑을 누르면 나오는 재화 시트에. 관리 화면 · 성장 서랍에선 그대로 넷 */
+html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(.titans-field.view-top) .titans-wallet > .titans-silver,
+html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(.titans-field.view-top) .titans-wallet > .titans-stone,
+html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(.titans-field.view-top) .titans-wallet > .titans-gem { display: none !important; }
+html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(.titans-field.view-top) .titans-wallet::after { content: "›"; align-self: center; padding: 0 2px 0 4px; color: #f5d48a; font-size: 16px; font-weight: 900; line-height: 1; }
+
+@media (orientation: portrait) {
+  /* 다음 목표가 접히면 빨간 점 하나 — 배너 줄 오른쪽 끝(전투력 칩 옆) */
+  html body #root .titans-field > .battle-alert-stack:has(> .goal-dot) { pointer-events: none; }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot {
+    pointer-events: auto; position: relative; display: grid; place-items: center; width: 30px; height: 30px; margin-left: auto; padding: 0;
+    border: 2px solid #3b2415; border-radius: 50%; background: #fff4d6; box-shadow: 0 2px 0 #3b2415; cursor: pointer;
+  }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot b { color: #3b2415; font-size: 15px; font-weight: 900; line-height: 1; }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 2px #fff4d6; }
+
+  /* 강화 단추 — 못 사면 숨기고, 살 수 있으면 두 줄 작은 칩(이름 · 값). 무엇이 오르는지는 단추 title 과 강화 뒤 알림에 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade.is-locked { display: none !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade { width: 100px !important; min-width: 100px !important; max-width: 100px !important; height: 40px !important; min-height: 40px !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade .bu-stat { display: none !important; }
+
+  /* 안내 글 — 사냥 화면에선 아래(하단 독 위) 한 줄. 길면 말줄임 */
+  html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(> .view-top) > .titans-toast {
+    top: auto !important; bottom: calc(170px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100% - 24px) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; padding: 4px 12px !important;
+  }
+}
+
+/* 대장 도전 · 다시 도전 단추 — 위 가운데(목표 배너 자리). 예전 오른쪽 위 자리는 전투력 · Lv 칩과 배너를 덮었다. 단추가 있는 동안 배너는 쉰다 */
+html body #root .titans-field.view-top > .titans-boss-challenge { top: 34px !important; left: 50% !important; right: auto !important; translate: -50% 0 !important; width: max-content; max-width: min(180px, calc(100% - 200px)) !important; }
+html body #root .titans-field.view-top:has(> .titans-boss-challenge) > .battle-alert-stack { display: none !important; }
+/* 첫 실패의 "+10초 받기" 카드는 다시 도전 단추 아래로 — 위에 겹쳐 단추와 전투력 칩을 덮었다 */
+html body #root .titans-field.view-top:has(> .titans-boss-challenge) .moment-offer.free { top: 92px !important; }

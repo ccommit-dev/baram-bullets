@@ -64,6 +64,7 @@ import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
 import { ALLIES_ON } from "./progression/contentCut";
 import { BEAT_ON } from "./beat/beatOn";
+import { NAMES } from "./ui/names";
 
 type CharacterStatusProps = {
   insets: SafeInsets;
@@ -342,7 +343,7 @@ export function CharacterStatus({
                 <span><b>{loaded ? `+${perHour.exp.toLocaleString()}` : "…"}</b>EXP</span>
                 <span><b>{loaded ? `+${perHour.materials.toLocaleString()}` : "…"}</b>강화석</span>
               </span>
-              <small>최대 {capHours}h 까지 쌓이고, 사냥터를 열면 정산됩니다</small>
+              <small>최대 {capHours}h 까지 쌓이고, 사냥터를 열면 {NAMES.idleClaim}으로 받습니다</small>
             </div>
           );
         })()}

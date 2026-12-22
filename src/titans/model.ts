@@ -525,8 +525,13 @@ export function monsterHp(stage: number, boss: boolean): number {
   const base = 14 * Math.pow(1.38, stage - 1);
   // 첫 세션 곡선 (RETENTION E): Stage 1~4는 HP를 감쇠해 신규가 5분 안에 Stage 5(원정 개방)에
   // 닿게 한다. scripts/first-session-probe.mjs로 측정 — 감쇠 없이는 547초가 걸렸다.
-  const earlyRelief = stage < 5 ? 0.4 + 0.08 * (stage - 1) : 1;
-  return Math.max(8, Math.floor(base * earlyRelief * (boss ? 11 : 1)));
+  // 2026-12-21 초반 난이도(라이브 점검: 4층 23 → 5층 50 으로 한 층에 2.2배 뛰어 5층 대장에서 막혔다) — 감쇠를 9층까지 늘려 층마다 1.5배 남짓으로 오르게 한다
+  const earlyRelief = stage < 9 ? 0.4 + 0.075 * (stage - 1) : 1;
+  return Math.max(8, Math.floor(base * earlyRelief * (boss ? bossHpMul(stage) : 1)));
+}
+/** 대장 체력 배율 — 5층까지 8배, 6~9층에 11배로 오른다(2026-12-21 초반 난이도: 11배 고정이면 5층 대장이 30초에 558 을 깎아야 했다) */
+export function bossHpMul(stage: number): number {
+  return stage <= 5 ? 8 : stage < 10 ? 8 + (stage - 5) * 0.6 : 11;
 }
 
 /**
@@ -603,6 +608,22 @@ export function tapDamage(swordLevel: number): number {
   // 단계마다 최소 +1 (2026-10-22, 아처 키우기 "효과가 안 보이는 강화" 피하기) — 예전 floor(1.2·1.145^n) 는 Lv1~6 이 전부 2 라 무기 숙련을 올려도 탭 피해가 그대로였다.
   // 지수 성장은 그대로 두고 단계만큼 더해 초반에도 숫자가 오른다(후반은 지수 항이 압도해 거의 같다)
   return Math.max(2, Math.floor(1 + swordLevel + 1.2 * (Math.pow(1.145, swordLevel - 1) - 1)));
+}
+
+/**
+ * 대장 실패 안내(2026-12-21 라이브 점검 3번: "전투력 +10% 권장" 만으로는 무엇을 할지 몰랐다) — 이번 판에 넣은 피해로 "무기 강화 N번이면 잡는다" 를 센다.
+ * 평타는 한 방 평균을 숙련 비율(playerIdleDps)로 키우되 한 방은 정수(1 이상)라 내림한다 — 초반 1짜리 평타는 몇 번 강화해도 1 이다. 무기 기술은 tapDamage 비율.
+ * 나머지(스킬 · 펫 · 화상)는 그대로 둔다. 1.1배 여유(치명 · 걷는 시간 흔들림). 0 = 강화 없이 다시 하면 된다 · null = 무기만으로는 12번 안에 못 잡는다(스킬을 키울 때)
+ */
+export function upgradesToBeatBoss(d: { all: number; auto: number; autoN: number; tech: number }, bossHp: number, mastery: number): number | null {
+  if (d.autoN <= 0 && d.tech <= 0) return null;
+  const other = Math.max(0, d.all - d.auto - d.tech), need = bossHp * 1.1, hit = d.autoN > 0 ? d.auto / d.autoN : 0;
+  for (let n = 0; n <= 12; n += 1) {
+    const auto = d.autoN * Math.max(1, Math.floor(hit * playerIdleDps(mastery + n) / playerIdleDps(mastery)));
+    const tech = d.tech * tapDamage(mastery + n) / tapDamage(mastery);
+    if (other + auto + tech >= need) return n;
+  }
+  return null;
 }
 
 export function swordUpgradeCost(level: number): number {

@@ -606,11 +606,13 @@ export const COMBO_RESET = 1.2;
 /** 3타 밀치기(px, 대장은 ⅓) */
 const COMBO_PUSH = 16;
 /** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다) */
-export function heroAttack(S: Sim, chain = false): number {
+export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
   const H = S.hero, m = target(S);
+  // 휘두름 길이는 공격 간격 안으로(2026-12-21 기본 공속 3배: 간격 0.16초 < ATK_DUR — 줄이지 않으면 기다림이 0.2초까지 밀려 숫자가 칼보다 늦었다)
+  const dur = Math.max(0.1, Math.min(ATK_DUR, maxDur));
   // 앞 휘두름이 아직 돌고 있으면 그 끝에 이어 붙인다(최대 0.2초) — 예전엔 atkT 를 새로 찍어 앞 동작이 중간에 잘렸다(공속이 빠를 때 · 검 기술 두 번째 칼)
   const prevEnd = H.atkT + (H.atkDur ?? ATK_DUR), wait = Math.max(0, Math.min(0.2, prevEnd - S.t));
-  H.atkT = S.t + wait; H.atkDur = wait > 0 ? ATK_DUR * 0.8 : ATK_DUR;
+  H.atkT = S.t + wait; H.atkDur = wait > 0 ? dur * 0.8 : dur;
   if (!chain) {
     const gap = S.t - (H.comboT ?? -99), win = Math.max(COMBO_RESET, (H.comboGap ?? 0) * 1.5);
     H.comboN = gap > win ? 1 : ((H.comboN ?? 0) % 3) + 1;

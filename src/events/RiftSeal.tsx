@@ -13,14 +13,42 @@ import { EquippedCharacter } from "../ui/EquippedCharacter";
 import { heroFrames } from "../titans/spriteAnim";
 import { RewardChip } from "../ui/RewardIcon";
 import { formatGold } from "../titans/model";
+import { riftCharExp } from "../titans/characterLevel";
 import { ALLIES_ON } from "../progression/contentCut";
 import {
-  RIFT_BOSS_AT_MS, RIFT_BOSS_HP, RIFT_BOSS_SCORE, RIFT_COMBO_GAP_MS, RIFT_MONSTER_HP, RIFT_SEAL_MS, RIFT_WALK_MS,
+  RIFT_BOSS_AT_MS, RIFT_BOSS_HP, RIFT_BOSS_SCORE, RIFT_COMBO_GAP_MS, RIFT_GRADE_MIN, RIFT_MONSTER_HP, RIFT_SEAL_MS, RIFT_WALK_MS,
   riftCritChance, riftGrade, riftGradeMult, riftSpawnGapMs, riftTapDamage, type RiftGrade,
 } from "./riftSealRules";
 
 export type RiftBase = { name: string; gold: number; exp: number; materials: number; shards: number; mult: number };
 export type RiftResult = { score: number; grade: RiftGrade; mult: number };
+
+/**
+ * 등급별 보상표 — 균열에 들어가기 전에 보여 준다(2026-12-21 라이브 점검 5번: 등급이 보상을 얼마나 바꾸는지 시작 전엔 알 수 없었다).
+ * gold · materials 는 C 등급(×1.0) 기준 값. 결과 화면(grantRift)과 같은 식 — 은화 · 강화석 · 캐릭터 EXP 만 등급을 탄다.
+ */
+export function RiftGradeTable({ gold, materials, exp }: { gold: number; materials: number; exp: number }) {
+  const rows = RIFT_GRADE_MIN.map((r, i) => ({ ...r, max: RIFT_GRADE_MIN[i + 1] ? RIFT_GRADE_MIN[i + 1].min - 1 : null, mult: riftGradeMult(r.grade) })).reverse();
+  return (
+    <div className="rift-grades" data-rift="grades">
+      <table>
+        <thead><tr><th>등급</th><th>막은 수</th><th>은화</th><th>강화석</th><th>캐릭터 EXP</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.grade} data-grade={r.grade}>
+              <td><em className={`rs-grade g-${r.grade}`}>{r.grade}</em> <small>×{r.mult.toFixed(1)}</small></td>
+              <td>{r.max === null ? `${r.min} 이상` : `${r.min}~${r.max}`}</td>
+              <td>{formatGold(Math.floor(gold * r.mult))}</td>
+              <td>{Math.floor(materials * r.mult)}</td>
+              <td>{riftCharExp(r.mult)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
+    </div>
+  );
+}
 
 type Mon = { id: number; kind: TitanMonsterKind; boss: boolean; lane: number; born: number; hp: number; maxHp: number; hitKey: number; lastHit: number; downAt: number };
 type Pop = { id: number; x: number; y: number; text: string; crit: boolean; at: number };
@@ -170,7 +198,8 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
           <span>막은 몬스터 {result.score} · 최고 연타 {combo.best} · 보상 ×{result.mult.toFixed(1)}</span>
           <div className="rs-loot">
             <RewardChip kind="silver" label={`은화 +${formatGold(Math.floor(base.gold * result.mult))}`} />
-            <RewardChip kind="seasonXp" label={`EXP +${base.exp.toLocaleString()}`} />
+            <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(result.mult)}`} />
+            <RewardChip kind="seasonXp" label={`계정 EXP +${base.exp.toLocaleString()}`} />
             <RewardChip kind="materials" label={`강화석 +${Math.floor(base.materials * result.mult)}`} />
             {ALLIES_ON && <RewardChip kind="shards" label={`조각 +${base.shards}`} />}   {/* 동료 제외 중엔 미리보기처럼 숨긴다(2026-12-18 QA 평가: 미리보기에 없던 조각 +2) */}
             {base.mult > 1 && <small>이벤트 ×{base.mult}</small>}

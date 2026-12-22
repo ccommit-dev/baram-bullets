@@ -254,6 +254,20 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
     const n = prog.normalizeCharacterProgress({ ...prog.emptyCharacterProgress(), characterExp: { fox: 40.7, storm: -3, "<x>": 5, default: "9" } });
     ok("캐릭터 레벨 저장 정리: 양수 정수만 · 이상한 키와 값은 버린다", JSON.stringify(n.characterExp) === '{"fox":40}' && JSON.stringify(prog.normalizeCharacterProgress({ ...prog.emptyCharacterProgress(), characterExp: undefined }).characterExp) === "{}", JSON.stringify(n.characterExp));
   }
+  // 초반 난이도 · 대장 실패 안내 (2026-12-21 라이브 점검 3번)
+  {
+    const M = model;
+    const mob = Array.from({ length: 11 }, (_, i) => M.monsterHp(i + 1, false));
+    const jumps = mob.slice(1).map((v, i) => v / mob[i]);
+    ok("초반 체력 곡선: 1~11층 어느 층도 앞 층의 1.6배를 넘지 않는다(옛 4→5층 2.2배 절벽)", jumps.every((r) => r <= 1.6) && M.monsterHp(10, false) === Math.floor(14 * Math.pow(1.38, 9)), jumps.map((r) => r.toFixed(2)).join(" "));
+    ok("대장 배율: 5층까지 8배 · 10층부터 11배", M.bossHpMul(1) === 8 && M.bossHpMul(5) === 8 && M.bossHpMul(10) === 11 && M.bossHpMul(60) === 11 && M.bossHpMul(7) > 8 && M.bossHpMul(7) < 11);
+    // 평타 1짜리 200방 + 기술 60 + 스킬 100 = 360 → 대장 500: 평타는 초반에 강화해도 1(내림), 기술만 tapDamage 비율로 는다
+    const d = { all: 360, auto: 200, autoN: 200, tech: 60 };
+    const n = M.upgradesToBeatBoss(d, 500, 0);
+    const reach = (k) => 100 + 200 * Math.max(1, Math.floor(1 * M.playerIdleDps(k) / M.playerIdleDps(0))) + 60 * M.tapDamage(k) / M.tapDamage(0);
+    ok("대장 실패 안내: N번 강화하면 넘고 N−1번은 못 넘는다(같은 피해식)", n != null && n > 0 && reach(n) >= 550 && reach(n - 1) < 550, `N ${n}`);
+    ok("대장 실패 안내: 이미 넘는 피해면 0 · 무기 몫이 없으면 null", M.upgradesToBeatBoss({ all: 600, auto: 300, autoN: 300, tech: 0 }, 500, 3) === 0 && M.upgradesToBeatBoss({ all: 100, auto: 0, autoN: 0, tech: 0 }, 500, 3) === null);
+  }
   // 실결제 캐릭터 상품 글자 = 표 (허위 표시 방지)
   for (const [pid, cid] of [["char-obsidian", "obsidian"], ["char-dawn", "dawn"], ["char-ember", "ember"], ["char-frost", "frost"]]) {
     const p = product.STORE_PRODUCTS.find((x) => x.id === pid);

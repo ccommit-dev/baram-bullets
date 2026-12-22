@@ -58,7 +58,7 @@ export type TopdownHandle = {
   /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
   comboAttack(): number;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
-  heroAttack(): number;
+  heroAttack(maxDur?: number): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
   hit(h: HitIn, delayMs?: number): void;
   /** 스킬 시전 연출 — 스킬 id(캐릭터 고유 스킬은 u:<캐릭터>) · 원소 · 손맛 조작 결과(sfx = 소리 갈래를 고를 스킬 id, text = 판정 글자) */
@@ -1512,7 +1512,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       s.queue.push({ at: s.t + go, run: () => { if (s.enc === encounter && target(s)) heroAttack(s, true); } });
       return Math.round(at * 1000);
     },
-    heroAttack: () => heroAttack(simRef.current),
+    heroAttack: (maxDur?: number) => heroAttack(simRef.current, false, maxDur),
     hit: (h0, delayMs) => {
       const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
       // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)

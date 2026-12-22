@@ -55,6 +55,10 @@ export const SKILL_EFFECTS: Record<TitanSkillId, SkillEffect> = {
 
 export const SLOT_LABEL: Record<TitanSkillSlot, string> = { starter: "시동기", linkA: "연계 A", linkB: "연계 B", finisher: "마무리", passive: "패시브" };
 export const SLOT_ORDER: TitanSkillSlot[] = ["starter", "linkA", "linkB", "finisher", "passive"];
+/** 역할 배지(2026-12-22 라이브 점검 4번 "역할이 아이콘으로 안 읽혀요") — 연계 A · B 는 한 역할. 색은 src/ui/skillRoles.css(시동 마젠타 · 연계 보라 · 마무리 금 · 패시브 회색) */
+export type SkillRole = "starter" | "link" | "finisher" | "passive";
+export const SLOT_ROLE: Record<TitanSkillSlot, SkillRole> = { starter: "starter", linkA: "link", linkB: "link", finisher: "finisher", passive: "passive" };
+export const SKILL_ROLE_LABEL: Record<SkillRole, string> = { starter: "시동", link: "연계", finisher: "마무리", passive: "패시브" };
 export const ELEMENT_LABEL_KR: Record<TitanSkillDef["element"], string> = { blade: "무기", wind: "바람", fire: "불", earth: "땅", light: "빛" };   // blade 는 예전 "북" — 장착 무기로 (2026-10-28)
 
 /**

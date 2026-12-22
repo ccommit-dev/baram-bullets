@@ -10,8 +10,11 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { assetUrl } from "../asset";
 import type { HubCard } from "../titans/hubCards";
 import type { TitanSkillId } from "../titans/model";
+import { msUntilDailyReset } from "../events/eventSave";
+import { formatDuration } from "../progression/idle";
 import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
+import { NAMES } from "./names";
 import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
@@ -44,13 +47,11 @@ export function GerCamp(props: {
   cards: HubCard[];
   power: string;
   skills: CampSkill[];
-  /** 게르 — 오늘 방치 정산을 받았나(routine claim) · 오프라인 상한 시간 */
-  /** lockStage: 균열(이벤트)이 아직 잠겼으면 열리는 사냥터 층 — 단추에 적어 눌러도 아무 일 없어 보이지 않게(2026-12-21 라이브 재테스트 1번) */
-  rest: { done: boolean; capHours: number; lockStage?: number };
+  /** 게르 — 오늘 귀환 정산을 받았나(routine claim) · 오프라인 상한 시간. 균열로 가는 길은 아래 균열 단추(cards 의 rift)가 맡는다 */
+  rest: { done: boolean; capHours: number };
   /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
-  onRest: () => void;
   onGear: () => void;
   onShop: () => void;
   onSkills: () => void;
@@ -63,8 +64,14 @@ export function GerCamp(props: {
   const [pick, setPick] = useState<Pick>(null);
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
-  const expedition = card("expedition"), dodge = card("dodge");
+  const expedition = card("expedition"), dodge = card("dodge"), rift = card("rift");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
+  // 균열 바로 가기 (2026-12-21 라이브 점검 5번: 캠프에서 균열까지 다섯 번을 눌러야 했다) — 던전 목록과 같은 카드(잠금 · 남은 횟수)를 읽는다.
+  // 잠겼으면 열리는 층을 단추에 적고 누르면 안내만(2026-12-21 라이브 재테스트 1번의 잠긴 균열 단추와 같은 처리)
+  const openRift = () => { if (!rift) return; if (rift.locked) locked(rift); else props.onGo(rift); };
+  const riftLine = !rift ? "" : rift.locked
+    ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")}에 열립니다` : "아직 잠겨 있습니다")
+    : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤 초기화` : rift.remaining;
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
@@ -139,8 +146,10 @@ export function GerCamp(props: {
     if (spot === "ger") return (
       <>
         <b>게르 · 휴식</b>
-        <p>떠나 있는 동안에도 사냥이 이어져요(최대 {props.rest.capHours}시간). {props.rest.done ? "오늘 정산은 받았어요 · 균열에서 2시간치를 바로 더 받을 수 있어요." : "쌓인 방치 보상을 균열에서 바로 정산해요."}</p>
-        <button type="button" className={props.rest.lockStage ? "is-locked" : undefined} onClick={props.onRest}>{props.rest.lockStage ? `균열 · STAGE ${props.rest.lockStage}에 열려요` : props.rest.done ? "균열에서 더 정산하기 ›" : "방치 보상 정산하기 ›"}</button>
+        {/* 귀환 정산과 균열을 같은 '정산'으로 불러 섞였다(2026-12-21 라이브 점검 5번) — 게르는 귀환 정산만 설명하고, 단추는 균열이라고 적는다 */}
+        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간). 쌓인 몫은 다시 들어올 때 {NAMES.idleClaim}으로 받습니다.{props.rest.done ? ` 오늘 ${NAMES.idleClaim}은 받았습니다.` : ""}</p>
+        <p>{NAMES.rift}에서는 방치 2시간치를 바로 받습니다.</p>
+        {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
       </>
     );
     if (spot === "smith") return (
@@ -191,6 +200,12 @@ export function GerCamp(props: {
             </button>
           );
         })}
+        {rift && (
+          <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
+            <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
+            <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
+          </button>
+        )}
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
       </div>
     </section>

@@ -16,6 +16,9 @@ export const PROGRESSION_BALANCE = {
   titans: {
     bossExpBase: 3.6,
     bossExpPerStage: 0.8,
+    // 초반 경험치(2026-12-21 라이브 점검 "5분에 1레벨") — 이 층까지 대장 경험치 ×2: 1~5층 대장만 잡아도 30 → 60 으로 Lv.3(58)
+    earlyExpUntil: 8,
+    earlyExpMul: 2,
   },
 } as const;
 

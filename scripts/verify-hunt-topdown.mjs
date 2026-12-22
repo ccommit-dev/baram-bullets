@@ -33,7 +33,7 @@ const seed = async (view) => {
       skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10 } }),
     "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
-    "hunt-view": view,
+    "hunt-view": view, "hunt-rail-folded": "0",   // 아이콘 줄은 기본 접힘(2026-12-21) — 이 검사는 펼친 줄을 본다
   }).catch(() => {});
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 60000 }).catch(() => {});
   await sleep(1500);
@@ -288,7 +288,7 @@ await page.evaluate(() => document.querySelector(".titans-field").addEventListen
 // 자리를 고르고 누르는 사이에도 몬스터는 걷는다 — 손을 뗀 순간 그 점에 닿는 몬스터들 중 하나를 고르면 맞다
 await page.evaluate((b) => document.querySelector(".titans-field").addEventListener("pointerup", (e) => { const S = window.__topdown, z = b.w > b.h ? 0.8 : 0.68, x = S.cam.x + (e.clientX - b.x) / z, y = S.cam.y + (e.clientY - b.y) / z; window.__tapNear = S.mons.filter((m) => m.dead === null && Math.hypot(m.x - x, m.y - (m.boss ? 40 : 22) - y) < (m.rad ?? 20) + 42).map((m) => m.id); }, true), box);
 let lockRes = null;
-for (let tries = 0; tries < 30 && !lockRes; tries += 1) {
+for (let tries = 0; tries < 90 && !lockRes; tries += 1) {   // 공속 3배(2026-12-21) 뒤엔 살아 있는 둘째 몬스터가 드물다
   const pt = await pickPoint("mon");
   if (!pt) { await sleep(300); continue; }
   const t0 = await savedTaps();

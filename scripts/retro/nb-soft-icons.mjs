@@ -31,6 +31,10 @@ export const SHEETS = {
   "buttons": [3, 2, ["b:up-sword", "b:up-spear", "b:up-bow", "b:up-staff", "b:time", "b:gold"]],
   // 2026-12-21 자체평가 — 살 수 있는 강화를 가리키는 손가락 · 잠긴 칸 자물쇠 (Gemini Enterprise 나노바나나 3)
   "buttons2": [2, 1, ["b:finger", "b:lock"]],
+  // 사냥 스킬 12종 3판(2026-12-22 라이브 점검 4번 "역할이 아이콘으로 안 읽혀요") — 나노바나나 3, skills-a 결 참조. 역할 형태: 시동 = 화살촉 · 바람, 연계 = 두 갈래 궤적, 마무리 = 해 · 유성, 패시브 = 둥근 문양. 칼 그림은 둘만.
+  //   cut 은 skills-a · b 와 같은 t-<id>.webp 를 덮는다(뒤에 자른 것이 이긴다). 줄 순서는 점검 보고서 그대로
+  "skills-v3": [4, 3, ["t:strike", "t:emberCut", "t:crit", "t:frostEdge", "t:stoneGuard", "t:clone", "t:thunderLink", "t:meteor",
+    "t:voidFinish", "t:steel", "t:guardianSoul", "t:elementalMastery"]],
   // 유물 뽑기 배너 셋(2026-12-21 사용자: IMG_1138 아이콘 수정) — 배너 얼굴이 그 풀의 최고 유물(눈꽃 · 은 매듭 · 해 메달)이라 무슨 뽑기인지 안 보였다. 내는 재화가 담긴 상자로
   "gacha-banners": [3, 1, ["b:banner-gold", "b:banner-stone", "b:banner-gem"]],
   // 뽑기 소환진(2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 게르 천창(토오노) 바퀴 · 구름 무늬 금테 · 하닥 띠. s: → public/ui/gacha/<id>.webp(512)
@@ -47,6 +51,10 @@ const RIM = {
   "d:water": [56, 189, 248], "d:meteor": [249, 115, 22], "d:poison": [74, 222, 128], "d:shadow": [168, 85, 247], "d:ultimate": [255, 212, 102],
   "d:basic-sword": [229, 184, 75], "d:basic-spear": [229, 184, 75], "d:basic-bow": [229, 184, 75], "d:basic-staff": [76, 227, 212], "d:basic": [229, 184, 75],
 };
+
+// 사냥 스킬 12종 3판은 테두리 = 역할 색(src/ui/skillRoles.css 와 같은 값) — 시동 마젠타 · 연계 보라 · 마무리 금 · 패시브 회색
+const ROLE_RIM = { starter: [255, 79, 216], link: [167, 139, 250], finisher: [255, 201, 74], passive: [154, 164, 178] };
+for (const [id, role] of Object.entries({ strike: "starter", emberCut: "starter", frostEdge: "link", crit: "link", stoneGuard: "link", clone: "link", thunderLink: "link", meteor: "finisher", voidFinish: "finisher", steel: "passive", guardianSoul: "passive", elementalMastery: "passive" })) RIM[id] = ROLE_RIM[role];
 
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
