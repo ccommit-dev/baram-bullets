@@ -4,7 +4,9 @@
 // 사이트는 main 의 docs/ 를 GitHub 브랜치 배포가 올린다. 코드 커밋과 사이트 빌드 커밋이 따로라 소스는 바뀌었는데
 // 사이트가 옛 빌드로 남는 시차가 생겼다 → pre-push(ci-local)가 main 푸시에서 시차를 알리고, 이 스크립트로 바로 맞춘다.
 // 공유 작업 트리(다른 세션 WIP)가 섞이지 않게 작업 트리가 아니라 HEAD 트리를 저장소 밖 임시 폴더에 꺼내 빌드한다.
-// 커밋은 docs/game 경로만(git commit -- docs/game) — 공유 인덱스에 올라 있는 다른 변경은 끼지 않는다.
+// 커밋은 docs/game · docs/qa 경로만(git commit -- docs/game docs/qa) — 공유 인덱스에 올라 있는 다른 변경은 끼지 않는다.
+// 2026-12-22 사이트를 둘로 나눴다: 공개판 docs/game 은 출시처럼(VITE_QA_BUILD 없음 · 테스트 우회 없음), 테스트판 docs/qa 는 QA 빌드(/baram-bullets/qa/).
+// 테스트판은 온라인 서버 주소를 넣지 않는다(무제한 재화 기록이 랭킹 · 채팅에 들어가지 않게). 공개판은 빌드 뒤 check-release-build 로 우회 문자열이 없는지 본다.
 //
 //   node scripts/build-pages-head.mjs              빌드 + 커밋 "build(pages): <HEAD> 트리로 빌드"
 //   node scripts/build-pages-head.mjs --no-commit  빌드만
@@ -16,6 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "docs", "game");
+const OUT_QA = join(ROOT, "docs", "qa");
 const git = (args, opts = {}) => {
   const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 256 << 20, ...opts });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr || r.stdout}`);
@@ -48,11 +51,19 @@ try {
   // 온라인 서버 주소(2026-11-20) — server/PUBLIC_URL(HEAD 트리)이 있으면 사이트에만 넣는다. 안드로이드 · 토스 빌드엔 없어 온라인 판이 꺼진다(src/online/config.ts)
   const urlFile = join(dir, "server", "PUBLIC_URL");
   const ONLINE_URL = existsSync(urlFile) ? readFileSync(urlFile, "utf8").trim() : "";
-  console.log(`build-pages-head: ${head} 트리로 빌드 → docs/game${ONLINE_URL ? ` · 온라인 ${ONLINE_URL}` : " · 온라인 꺼짐(server/PUBLIC_URL 없음)"}`);
-  const b = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", OUT, "--emptyOutDir"], {
-    cwd: dir, stdio: "inherit", env: { ...process.env, GITHUB_PAGES: "true", VITE_QA_BUILD: "true", ...(ONLINE_URL ? { VITE_ONLINE_URL: ONLINE_URL } : {}) },
-  });
-  if (b.status !== 0) throw new Error("vite build 실패");
+  console.log(`build-pages-head: ${head} 트리로 빌드 → docs/game(공개판)${ONLINE_URL ? ` · 온라인 ${ONLINE_URL}` : " · 온라인 꺼짐(server/PUBLIC_URL 없음)"} · docs/qa(테스트판)`);
+  const base = { ...process.env, GITHUB_PAGES: "true" };
+  delete base.VITE_QA_BUILD; delete base.PAGES_DIR; delete base.VITE_ONLINE_URL;
+  const builds = [
+    { out: OUT, env: { ...base, ...(ONLINE_URL ? { VITE_ONLINE_URL: ONLINE_URL } : {}) } },
+    { out: OUT_QA, env: { ...base, PAGES_DIR: "qa", VITE_QA_BUILD: "true" } },
+  ];
+  for (const { out, env } of builds) {
+    const b = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "build", "--outDir", out, "--emptyOutDir"], { cwd: dir, stdio: "inherit", env });
+    if (b.status !== 0) throw new Error(`vite build 실패 (${out})`);
+  }
+  const gate = spawnSync(process.execPath, [join(ROOT, "scripts", "check-release-build.mjs"), OUT], { cwd: ROOT, stdio: "inherit" });
+  if (gate.status !== 0) throw new Error("공개판(docs/game)에 테스트 우회가 남았어요. 커밋하지 않습니다");
 } finally {
   if (unlinkJunction()) {
     if (!existsSync(join(ROOT, "node_modules", ".bin"))) console.error("경고: 원본 node_modules/.bin 이 없어요 — npm rebuild --ignore-scripts");
@@ -61,7 +72,7 @@ try {
 }
 
 if (process.argv.includes("--no-commit")) process.exit(0);
-git(["add", "-A", "docs/game"]);
-if (!git(["status", "--porcelain", "--", "docs/game"]).trim()) { console.log("build-pages-head: 바뀐 게 없어요(이미 이 트리의 빌드)"); process.exit(0); }
-git(["commit", "-q", "-m", `build(pages): ${subject.slice(0, 60)} (${head} — HEAD 트리로 빌드)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, "--", "docs/game"]);
+git(["add", "-A", "docs/game", "docs/qa"]);
+if (!git(["status", "--porcelain", "--", "docs/game", "docs/qa"]).trim()) { console.log("build-pages-head: 바뀐 게 없어요(이미 이 트리의 빌드)"); process.exit(0); }
+git(["commit", "-q", "-m", `build(pages): ${subject.slice(0, 60)} (${head} — HEAD 트리로 빌드)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, "--", "docs/game", "docs/qa"]);
 console.log(`build-pages-head: ${git(["log", "--oneline", "-1"]).trim()}`);

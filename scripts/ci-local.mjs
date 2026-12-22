@@ -86,12 +86,13 @@ function checkSteps(dir) {
   return steps;
 }
 
-// Pages 산출물 — index.html 이 가리키는 assets/ 가 트리에 다 있는가 (docs 가 바뀐 커밋만)
+// Pages 산출물 — index.html 이 가리키는 assets/ 가 트리에 다 있는가 (docs 가 바뀐 커밋만). 공개판 docs/game · 테스트판 docs/qa(2026-12-22)
 function checkPagesTree(tree, files) {
-  if (!files.has("docs/game/index.html")) return [];
-  const html = git(["show", `${tree}:docs/game/index.html`]);
-  const refs = [...html.matchAll(/(?:src|href)="(?:\.\/|\/baram-bullets\/game\/)?(assets\/[^"?#]+)"/g)].map((m) => `docs/game/${m[1]}`);
-  return refs.filter((f) => !files.has(f)).map((f) => `Pages: index.html 이 가리키는 ${f} 가 커밋에 없어요`);
+  return ["game", "qa"].filter((site) => files.has(`docs/${site}/index.html`)).flatMap((site) => {
+    const html = git(["show", `${tree}:docs/${site}/index.html`]);
+    const refs = [...html.matchAll(new RegExp(`(?:src|href)="(?:\\./|/baram-bullets/${site}/)?(assets/[^"?#]+)"`, "g"))].map((m) => `docs/${site}/${m[1]}`);
+    return refs.filter((f) => !files.has(f)).map((f) => `Pages: ${site}/index.html 이 가리키는 ${f} 가 커밋에 없어요`);
+  });
 }
 
 /** base..rev 에서 바뀐 파일 중 Gradle 만 깨뜨릴 수 있는 것. base 를 모르면 origin/main 과의 갈림점 */

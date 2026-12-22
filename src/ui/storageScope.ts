@@ -6,7 +6,8 @@
  *
  * main.tsx 의 **첫 import** 여야 한다 — 다른 모듈이 맨 위에서 localStorage 를 읽기 전에 바꿔 둔다.
  */
-const PREFIX = "baram-bullets/";
+// 테스트판(/baram-bullets/qa/, 2026-12-22)은 공개판과 출처가 같다. 테스트 재화 · 해금이 공개판 세이브에 섞이지 않게 접두를 따로 둔다
+const PREFIX = import.meta.env.BASE_URL.endsWith("/qa/") ? "baram-bullets-qa/" : "baram-bullets/";
 
 function install(): void {
   if (import.meta.env.BASE_URL === "/") return;

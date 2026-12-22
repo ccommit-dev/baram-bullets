@@ -133,12 +133,17 @@ const fxv = await page.evaluate(async () => {
 ok("강화 값: 검 +0 1.175 · +10 1.30 · +10 상한 · 창 +10 1.48 · +10 뒤 비용 없음", Math.abs(fxv.base - 1.175) < 1e-9 && Math.abs(fxv.max - 1.3) < 1e-9 && fxv.over === fxv.max && Math.abs(fxv.spear - 1.48) < 1e-9 && fxv.cost10 === null, JSON.stringify(fxv));
 await seed({ ownedGear: ["sword-helmet"], equippedGear: { helmet: "sword-helmet" } });
 await clickText(".titans-growth-tabs button", "장비 성장"); await sleep(600);
+// 훈련 카드 · 세트 파츠 강화 줄은 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비창의 "대장간 ›"
+const openSmithy = async () => { await page.evaluate(() => document.querySelector(".equip-forge-link")?.click()); for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100); await sleep(200); };
+await openSmithy();
 const vis = () => page.evaluate(() => [...document.querySelectorAll(".equipment-training-card")].map((c) => ({ shown: c.getBoundingClientRect().height > 0, part: c.dataset.gearPart ?? "" })));
 let cards = await vis();
-ok("훈련 카드: 여섯 개 중 고른 슬롯 하나만 보인다", cards.length === 6 && cards.filter((c) => c.shown).length === 1 && cards[0].shown, JSON.stringify(cards.map((c) => c.shown)));
+ok("훈련 카드: 대장간 강화 탭에 여섯 장이 다 보인다", cards.length === 6 && cards.every((c) => c.shown), JSON.stringify(cards.map((c) => c.shown)));   // 2026-12-21 대장간 허브(6cb14698) — 고른 칸 하나만 보이던 장비 탭 판에서 옮겨 왔다
+await clickText(".titans-growth-tabs button", "장비 성장"); await sleep(600);
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(400);
+await openSmithy();
 cards = await vis();
-ok("투구 슬롯 → 투구 훈련 카드", cards.filter((c) => c.shown).length === 1 && cards.find((c) => c.shown)?.part === "helmet", JSON.stringify(cards.find((c) => c.shown)));
+ok("투구 슬롯 → 대장간에 투구 훈련 카드", cards.some((c) => c.shown && c.part === "helmet"), JSON.stringify(cards.filter((c) => c.shown).map((c) => c.part)));
 const beforeEnh = await saved();
 const row = await page.evaluate(() => { const r = document.querySelector('.gear-set-enhance[data-gear-enhance="sword-helmet"]'); return r ? { text: r.textContent, disabled: r.querySelector("button").disabled, h: r.querySelector("button").getBoundingClientRect().height, over: r.scrollWidth - r.clientWidth } : null; });
 ok("낀 파츠 강화 줄이 보인다 · 44px 단추 · 넘침 없음", row && !row.disabled && /\+0/.test(row.text) && row.h >= 44 && row.over <= 0, JSON.stringify(row));
@@ -170,7 +175,8 @@ eq = await eqLook();
 const helmetBag = eq.bag.map((b) => [b.key, b.tier]);
 ok("투구 가방: 합성 등급대로(SSSR · SSR — +10 · +4 강화와 따로)", helmetBag.some(([k, t]) => k === "sword-helmet" && t === "GSR") && helmetBag.some(([k, t]) => k === "spear-helmet" && t === "SSR"), JSON.stringify(helmetBag));
 if (OUT) await page.screenshot({ path: `${OUT}/equip-bag.png` });
-const trainLook = await page.evaluate(() => { const c = [...document.querySelectorAll(".equipment-training-card")].find((x) => x.getBoundingClientRect().height > 0), ic = c.querySelector(".training-item-icon"); return { tier: c.dataset.tier, label: getComputedStyle(c.querySelector("strong"), "::before").content, border: getComputedStyle(ic).borderTopColor, text: c.querySelector("strong").textContent }; });
+await openSmithy();   // 대장간 강화 탭은 카드 여섯 장을 다 보인다 — 투구 카드를 집는다
+const trainLook = await page.evaluate(() => { const c = [...document.querySelectorAll(".equipment-training-card")].find((x) => x.getBoundingClientRect().height > 0 && x.dataset.gearPart === "helmet"), ic = c.querySelector(".training-item-icon"); return { tier: c.dataset.tier, label: getComputedStyle(c.querySelector("strong"), "::before").content, border: getComputedStyle(ic).borderTopColor, text: c.querySelector("strong").textContent }; });
 ok("훈련 카드: 등급 이름 · 틀 (제목 글자는 그대로)", trainLook.tier === "N" && trainLook.label === '"R"' && /^투구/.test(trainLook.text), JSON.stringify(trainLook));
 await clickText(".titans-bottom-nav button", "상점"); await sleep(500); await clickText(".hub-sheet-switch button", "꾸미기"); await sleep(300); await clickText(".shop-sub-tabs button", "장비"); await sleep(300); await clickText(".gear-filter button", "전체"); await sleep(300);
 for (let i = 0; i < 40 && (await page.evaluate(() => document.querySelectorAll(".gear-item-row").length)) < 20; i += 1) await sleep(150);   // 전체 실행 부하에서 줄이 늦게 그려졌다
