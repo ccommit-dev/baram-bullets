@@ -7472,7 +7472,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <img className="pack-icon" src={assetUrl("ui/shop/idle-boost.png")} alt="" aria-hidden="true" />
               <div>
                 <strong>방치 가속권 24h {character.idleBoostUntil > Date.now() && <em>적용 중</em>}</strong>
-                <p>24시간 동안 방치 산출 2배 · 중첩 불가 <i className="feeds">→ 방치 정산 골드·경험치</i></p>
+                <p>24시간 동안 방치 산출 2배 · 중첩 불가 <i className="feeds">→ {NAMES.idleClaim} 골드·경험치</i></p>
               </div>
               <button
                 type="button"

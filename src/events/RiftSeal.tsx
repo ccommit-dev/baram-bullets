@@ -45,7 +45,7 @@ export function RiftGradeTable({ gold, materials, exp }: { gold: number; materia
           ))}
         </tbody>
       </table>
-      <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP {exp.toLocaleString()}은 등급과 관계없이 같습니다.</small>
+      <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
     </div>
   );
 }
