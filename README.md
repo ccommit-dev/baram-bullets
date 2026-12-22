@@ -6,7 +6,7 @@
 
 | 항목 | dodge-bullets | baram-bullets |
 |---|---|---|
-| Pages 주소 · 빌드 base | `/dodge-bullets/game/` | `https://ccommit-dev.github.io/baram-bullets/` · `/baram-bullets/game/` (`vite.config.ts`) |
+| Pages 주소 · 빌드 base | `/dodge-bullets/game/` | `https://ccommit-dev.github.io/baram-bullets/` · `/baram-bullets/game/` 공개판, `/baram-bullets/qa/` 테스트판 (`vite.config.ts` · `PAGES_DIR`) |
 | 안드로이드 applicationId · iOS 번들 id | `com.ccommit.dodgelab` | `com.ccommit.barambullets` — 한 기기에 둘 다 깔 수 있고 세이브가 따로입니다. Java 패키지(`namespace`)는 그대로입니다 |
 | 온라인 서버(Cloudflare Worker) 이름 | `dodge-bullets-online` | `baram-bullets-online` — 같은 Cloudflare 계정이어도 원본 서버를 덮지 않습니다 |
 | Pages 사이트 세이브 | `localStorage` 키 그대로 | 같은 출처(`ccommit-dev.github.io`)라 Pages 빌드에서만 키 앞에 `baram-bullets/` 를 붙입니다(`src/ui/storageScope.ts`). 개발 서버 · 앱 빌드는 그대로입니다 |

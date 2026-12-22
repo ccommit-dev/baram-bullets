@@ -113,7 +113,7 @@ Worker 판정 기준(`server/src/iap.js`): 구글이 `400 · 404 · 410` 이면 
 
 ## 출시 빌드와 QA 빌드
 
-- **QA 빌드** = `npm run dev` · CI 디버그 APK(`native:sync:qa`) · GitHub Pages(`build:pages`). 테스트 모드 · 무료 테스트 구매 · 보석 무제한이 열린다.
+- **QA 빌드** = `npm run dev` · CI 디버그 APK(`native:sync:qa`) · GitHub Pages 테스트판(`build:pages:qa`, `/baram-bullets/qa/`). 공개판 `/baram-bullets/game/` 은 2026-12-22부터 출시 빌드처럼 우회가 없다. 테스트 모드 · 무료 테스트 구매 · 보석 무제한이 열린다.
 - **출시 빌드** = 플레이 AAB(CI release 잡) · `ait build`. `VITE_QA_BUILD` 가 없어 우회가 번들에서 빠진다. `scripts/check-release-build.mjs` 가 매 푸시(check.yml)와 출시 잡에서 확인한다.
 - 실결제 검증은 **플레이 내부 테스트 트랙 + 라이선스 테스터**, **토스 샌드박스 앱**에서만 된다. 로직은 `node scripts/verify-payments.mjs` 가 가짜 스토어로 확인한다(복구 1회 · 재실행 0회 · 저장 뒤 소비 · 환불 회수 · 실패 시 회수 없음 · 페이지네이션).
 

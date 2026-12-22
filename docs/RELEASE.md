@@ -7,7 +7,8 @@
 | 빌드 | 명령 | 테스트 우회 | 쓰는 곳 |
 |---|---|---|---|
 | 개발 서버 | `npm run dev` | 열림 (DEV) | 로컬 |
-| QA 웹 | `GITHUB_PAGES=true VITE_QA_BUILD=true npx vite build --outDir docs/game --emptyOutDir` | 열림 (기본 켜짐: 전부 해금 + 재화 무제한, 주소 `?test=0` 이면 끔) | GitHub Pages 데모 |
+| 공개 웹 | `npm run build:pages` (docs/game, 보통은 `node scripts/build-pages-head.mjs` 가 테스트판과 같이 만든다) | **없음** (2026-12-22부터, 빌드 뒤 `check-release-build` 로 확인) | GitHub Pages `/baram-bullets/game/` |
+| QA 웹 (테스트판) | `npm run build:pages:qa` (docs/qa, 같은 스크립트가 만든다) | 열림 (기본 켜짐: 전부 해금 + 재화 무제한, 주소 `?test=0` 이면 끔). 세이브는 공개판과 따로(`baram-bullets-qa/`), 온라인 랭킹 · 채팅 꺼짐 | GitHub Pages `/baram-bullets/qa/` |
 | QA 앱 | CI 디버그 APK (`npm run native:sync:qa`) | 없음 (앱 안에서는 QA 빌드도 출시처럼 돈다, 2026-12-21) | 기기 설치 테스트 |
 | **출시 앱** | CI `release-aab` 잡 (`npm run native:sync`) | **없음** | 플레이 스토어 |
 | **출시 토스** | `npm run build` (`ait build`) | **없음** | 앱인토스 |

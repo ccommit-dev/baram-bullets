@@ -186,7 +186,7 @@ export const QA_MODE_KEY = "dodgebullets:qa-mode";
 /**
  * **QA 빌드** — 테스트 우회 다섯 경로(원화 상품 무료 지급 · 보석 무제한 자동 충전 · 빌드 라벨 7탭 테스트 모드 · 무료 상점 플래그 ·
  * 설정의 보석 무제한 메뉴)가 열리는 유일한 스위치 (2026-10-02).
- * 개발 서버(DEV)와 VITE_QA_BUILD=true 로 만든 빌드(CI 디버그 APK · GitHub Pages 데모)만 QA 다. 출시 빌드(플레이 AAB · ait build)는
+ * 개발 서버(DEV)와 VITE_QA_BUILD=true 로 만든 빌드(CI 디버그 APK · GitHub Pages 테스트판 docs/qa)만 QA 다. 공개 사이트 docs/game 은 2026-12-22부터 QA 가 아니다. 출시 빌드(플레이 AAB · ait build)는
  * 플래그가 없어 false 로 접히고, 우회 코드와 그 localStorage 키 문자열이 번들에서 빠진다 — scripts/check-release-build.mjs 가 확인한다.
  * 예전에는 TEST_PHASE = true 하나라 출시 빌드에서도 ₩ 상품이 무료로 지급됐다.
  */
