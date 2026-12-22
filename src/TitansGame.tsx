@@ -803,13 +803,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const TAB_LADDER: Partial<Record<ShopTab, LadderId>> = { quest: "quest", heroes: "allies", skills: "skills", relic: "relic", hub: "dodge", expedition: "expedition", premium: "events", "event-shop": "events", "event-shop2": "events" };
   const setTab = (t: ShopTab) => {
     const id = TAB_LADDER[t];
-    if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockHint(id), 2600); return; }
+    if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockHint(id), 3000); return; }
     setTabRaw(t);
   };
   const CONTENT_LADDER: Record<string, LadderId | undefined> = { dodge: "dodge", beat: "beat", forge: "forge", tower: "tower" };
   const openContent: typeof onOpenContent = (c) => {
     const id = CONTENT_LADDER[c as string];
-    if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockHint(id), 2600); return; }
+    if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockHint(id), 3000); return; }
     onOpenContent(c);
   };
   /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
@@ -817,7 +817,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (go === "forge") { openSmithy(); return; }
     if (go === "dodge") { openContent(go); return; }
     const lock = go === "shop" ? "events" : go;
-    if (!ladderOpen(lock, ladderBest())) { flash(ladderLockHint(lock), 2600); return; }
+    if (!ladderOpen(lock, ladderBest())) { flash(ladderLockHint(lock), 3000); return; }
     if (go === "shop") { setTab("premium"); return; }
     setGrowthOpen(true); setTab(go);
   };
@@ -4793,7 +4793,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, huntBest, character.ladderSeen]);
   const openEvents = (t: Parameters<NonNullable<typeof onOpenEvents>>[0]) => {
-    if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; }
+    if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; }
     onOpenEvents?.(t);
   };
   useEffect(() => {
@@ -4902,7 +4902,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     openContent("forge");
   };
   const toggleGrowth = (t: "quest" | "sword" | "skills" | "relic") => {
-    if (t !== "sword" && !ladderOpen(t, huntBest)) { flash(ladderLockHint(t), 2600); return; }
+    if (t !== "sword" && !ladderOpen(t, huntBest)) { flash(ladderLockHint(t), 3000); return; }
     setNavPopup(null);
     setGrowthOpen((o) => (tab === t ? !o : true));
     setTab(t);
@@ -4911,7 +4911,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const skillDot = save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0));
   const relicDot = RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id));
   // 모험 허브 — 위에서 보기는 오른쪽 아이콘 줄 맨 위(2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동"), 옆 보기는 하단 메뉴
-  const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 2600); return; } setTab("hub"); };
+  const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockHint("dodge"), 3000); return; } setTab("hub"); };
   // 우편함 (2026-12-18 QA 평가: "누르면 상세 대신 이벤트 화면 · 만료일 · 전체 받기 없음") — 바로 받는 줄(claim)은 "받기", 화면을 옮기는 줄은 "이동 ›".
   //   받을 줄이 있으면 머리에 "모두 받기", 기한이 있는 줄(핫타임 · 일일 루틴)은 기한을 적는다. 핫타임은 이벤트 화면을 열지 않고 그 자리에서 받는다
   const inboxItems: Array<{ key: string; small: string; title: string; cls: string; run: () => void; claim?: boolean; until?: string }> = [];
@@ -4933,7 +4933,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const now = open.find((g) => g.done);
     if (now) return { art: now.art, small: now.label, text: now.value, cls: `battle-alert goal done goal-${now.id}`, run: () => { dismiss(`goal:${now.id}:${now.value}`); now.onClick(); } };
     const step = nextLadder(huntBest);
-    if (step) return { art: undefined as string | undefined, small: "다음 열림", text: `${step.name} · STAGE ${step.stage}`, cls: "battle-alert goal ladder-goal", run: () => flash(ladderLockHint(step.id), 2600) };
+    if (step) return { art: undefined as string | undefined, small: "다음 열림", text: `${step.name} · STAGE ${step.stage}`, cls: "battle-alert goal ladder-goal", run: () => flash(ladderLockHint(step.id), 3000) };
     const g = open[0];
     return g ? { art: g.art, small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
   })();
@@ -6050,7 +6050,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {!toast && nextLine && !specialFight && !goalFresh && (
             // 접힌 다음 목표 — 빨간 점 하나. 누르면 다시 10초 펼친다
             <button type="button" className="goal-dot" aria-label={`다음 목표 · ${nextLine.text}`} title={nextLine.text} onClick={() => { setGoalShown({ key: goalKey, at: Date.now() }); setNowTick(Date.now()); }}>
-              {nextLine.art ? <img src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" /> : <b aria-hidden="true">!</b>}
+              {nextLine.art ? <img src={nextLine.art.startsWith("__skill:") ? skillIconUrl(nextLine.art.slice(8) as TitanSkillId) : assetUrl(nextLine.art)} alt="" aria-hidden="true" /> : <img src={assetUrl("ui/buttons/goal.png")} alt="" aria-hidden="true" />}
+              {/* 2026-12-22 준카소 기믹 피드백: "!" 만으로는 무엇인지 몰랐다 — 깃발 도트 아이콘 + 글자 라벨 */}
+              <small aria-hidden="true">목표</small>
             </button>
           )}
           {!toast && nextLine && !specialFight && goalFresh && (
@@ -6100,7 +6102,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <RailIcon k="relic" /><span className="gt-label" data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" />}
         </button>
         {/* 펫 (2026-12-18, 사용자: "펫 icon으로 빼서") — 그림은 지금 데리고 다니는 펫(없으면 아기 마멋)의 선 칸 */}
-        {topView && <button type="button" className={`rail-shop${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} aria-label="상점" title="상점" onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setGrowthOpen(false); setTab("premium"); }}><RailIcon k="shop" /><span className="gt-label" data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>}
+        {topView && <button type="button" className={`rail-shop${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} aria-label="상점" title="상점" onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } setGrowthOpen(false); setTab("premium"); }}><RailIcon k="shop" /><span className="gt-label" data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>}
         <button type="button" className="growth-drawer-close" aria-label="서랍 닫기" onClick={() => setGrowthOpen(false)}>▾</button>
       </div>
 
@@ -6333,7 +6335,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     // 탈것을 하나도 없으면 얻는 길을 단추로(2026-12-21 QA: "탈것 빈 슬롯에 획득 경로 안내 없음")
                     if (!mid) return MOUNT_IDS.some((m) => (character.mounts[m] ?? 0) > 0)
                       ? <><b>탈것 없음</b><small className="mount-info">가방의 탈것을 끌어다 놓거나 누르면 탑니다. 사냥 골드가 오릅니다.</small></>
-                      : <><b>탈것 없음</b><small className="mount-info">상점(꾸미기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); setPremiumCategory("mount"); }}>탈것 데려오기 ›</button></>;
+                      : <><b>탈것 없음</b><small className="mount-info">상점(꾸미기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } setTab("premium"); setPremiumCategory("mount"); }}>탈것 데려오기 ›</button></>;
                     const lv = Math.max(1, mountLevel(character.mounts, mid)), cost = mountUpgradeCost(lv, mid);
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
@@ -6422,7 +6424,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     return { name: gearItemName(id), nowText: gearItemEffectText(id, lv, tier), nextText: next ? gearItemEffectText(id, lv, next) : undefined };
                   }}
                   onMerge={(key) => void mergeGearPiece(key && isGearItemId(key) ? key : undefined)}
-                  onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); setPremiumCategory("gear"); }}
+                  onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } setTab("premium"); setPremiumCategory("gear"); }}
                 />
               </div>
             )}
@@ -6449,7 +6451,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) }}
             onGear={() => openSmithy()}
-            onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}
+            onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
             onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") openContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
             onLocked={(hint) => flash(hint, 2600)}
@@ -6460,7 +6462,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <div className="nav-popup-grid adventure-grid hub-routine">
                   {/* 균열 · 강화 · 파견은 아래 카드와 같은 내용이라 뺐다 (2026-11-03, 사용자: "중복된 내용이 있다면 단순화 혹은 제거") */}
                   {routine.filter((item) => item.id === "mission").map((item) => (
-                    <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("quest") ? " has-art" : ""}`} style={routineArt("quest")} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } runRoutine(item); }}>
+                    <button key={item.id} type="button" className={`${item.done ? "done" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}${routineArt("quest") ? " has-art" : ""}`} style={routineArt("quest")} onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } runRoutine(item); }}>
                       {item.id === "forge" ? <ContentIcon name="forge" /> : <img className="nav-icon-svg" src={assetUrl(item.id === "rift" ? "ui/idle/rift.png" : item.id === "expedition" ? "ui/idle/expedition.png" // 일일 퀘스트 = 팩의 초원 두루마리(2026-12-14) — 팩에 없으면 예전 개척 깃발
                         : skinHasFile("ui/idle/hub-quest.png") ? "ui/idle/hub-quest.png" : "ui/idle/pioneer-flag.png")} alt="" aria-hidden="true" />}
                       <span><b>{item.label}</b><small>{item.detail}</small><small className="nav-help">{ROUTINE_HELP[item.id]}</small></span>
@@ -7657,8 +7659,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
         {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
-        {ALLIES_ON && <button type="button" className={`nav-heroes${tab === "heroes" ? " on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 2600); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>}
-        <button type="button" className={`nav-shop ${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}><ContentIcon name="shop" /><span data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>
+        {ALLIES_ON && <button type="button" className={`nav-heroes${tab === "heroes" ? " on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockHint("allies"), 3000); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>}
+        <button type="button" className={`nav-shop ${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 3000); return; } setTab("premium"); }}><ContentIcon name="shop" /><span data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" />}</button>
         {/* 설정 (2026-10-14 사용자: "설정 아이콘을 상점 탭 오른쪽으로") — 메뉴는 위로 연다 */}
         {/* 설정은 마이페이지(왼쪽 위 초상)로 옮겼다(2026-12-18 사용자: "하단 설정을 마이페이지 적당한 상단위에") — 옆 보기(개발 서버)만 예전 자리 */}
         {!topView && settingsNode}

@@ -1,0 +1,58 @@
+/* 2026-12-22 저녁 준카소 갈래 피드백(손맛 · UI/ICON · 기믹) — 위에서 보는 사냥 화면 하단 조작부 · 작은 글자 · 안내 띠 · 알림 점. 맨 뒤.
+ * 412×915 실측: AUTO · ×2 단추가 22px 높이에 2px 틈으로 붙어 있었고, 구르기 9px · 각성 10px · 고유 9px 처럼 11px 아래 글자가 열 군데 넘게 남아 있었다.
+ * 칸 너비와 스킬 칸 시작(독 왼쪽 64px)은 그대로 둔다. 좁은 폰에서 스킬 넷 · 강화 단추 자리를 계산해 둔 값(focusPass 5-2)이 거기에 묶여 있다 */
+
+@media (orientation: portrait) {
+  /* AUTO · AUTO · ×2 — 높이 22 → 30px, 틈 2 → 6px, 글자 12px. 줄 전체는 위로 자란다(독 바닥 기준) */
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol { gap: 6px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn {
+    height: 30px !important; min-height: 30px !important; padding: 0 3px 4px !important; font-size: 12px !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto { font-size: 12px !important; }
+  html body #root .titans-field.view-top .battle-qol .qol-auto small { font-size: 11px !important; }
+
+  /* 구르기 46 → 52px · 글자 9 → 11px, 각성 글자 10 → 11px */
+  html body #root .titans-field.view-top .td-roll.td-roll { width: 52px; height: 52px; }
+  html body #root .titans-field.view-top .td-roll.td-roll small,
+  html body #root .titans-field.view-top .td-awaken small { font-size: 11px; }
+
+  /* 11px 아래로 남은 전투 화면 글자 */
+  html body #root .titans-field.view-top .td-mode small,
+  html body #root .titans-field.view-top .titans-hp .titans-hp-label,
+  html body #root .titans-field.view-top .titans-boss-challenge .auto-boss-note,
+  html body #root .titans-field.view-top .titans-boss-challenge small,
+  html body #root .titans-field.view-top .titans-skill-dock .titans-skill small { font-size: 11px !important; }
+  html body #root .titans-field.view-top .titans-skill .skill-res { width: 15px; font-size: 11px; }
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag { font-size: 11px; line-height: 14px; bottom: -8px; }
+  body .gold-delta small { font-size: 11px; }   /* 처치 골드 "골드 +1" 머리글(포털이라 #root 밖) */
+
+  /* 하단 메뉴 아이콘 — 어두운 메뉴 판에 묻혀 20% 밝게 + 얇은 밝은 테. 잠긴 칸은 회색 그대로(readable1221) */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button:not(.tab-locked) .rail-icon {
+    filter: brightness(1.2) drop-shadow(0 0 1px rgba(255, 240, 200, .9)) drop-shadow(0 1px 0 #000) !important;
+  }
+
+  /* 안내 띠(flash) — 한 줄 말줄임이라 잠금 안내 "얻는 것: 강화석 · 새 지역(…" 이 잘렸다. 세 줄까지 접어 다 보이게 한다 */
+  html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(> .view-top) > .titans-toast {
+    white-space: normal !important; overflow: hidden !important; text-overflow: clip !important;
+    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+    border-radius: 14px !important; text-align: center; line-height: 1.35 !important; padding: 5px 12px !important;
+  }
+  /* 두 줄이 되면 왼쪽 무기 기술 막대("연사")에 걸친다 — 띠가 떠 있는 2~3초 동안만 막대를 쉰다(골드 알림 · 목표 줄과 같은 규칙, focusPass 3) */
+  body:has(.titans-toast) #root .titans-field.view-top .tech-gauge { visibility: hidden !important; }
+
+  /* 접힌 다음 목표 — "!" 동그라미만으로는 무엇인지 몰랐다. "목표" 글자를 붙인 알약으로, 빨간 점은 뺀다.
+   * 빨간 점은 지금 누르면 얻는 것(강화 단추 · 접힌 아이콘 줄 안의 알림)에만 남긴다 */
+  html body #root .titans-field > .battle-alert-stack > .goal-dot {
+    display: flex !important; align-items: center; gap: 3px; width: auto !important; padding: 0 9px 0 6px !important; border-radius: 15px;   /* !important 금지: 도트 스킨(dotUi.css)은 3px 홈(corner-shape: notch)이라 15px 를 이기면 홈이 깊어져 가운데 18px 만 남는다 */
+  }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot > small { color: #3b2415; font-size: 12px; font-weight: 900; line-height: 1; white-space: nowrap; }
+  html body #root .titans-field > .battle-alert-stack > .goal-dot::after { display: none !important; }
+}
+
+/* 각성 · 구르기 단추 그림(2026-12-22 준카소 UI/ICON 피드백 "각성 ✦ 를 도트 아이콘으로") — 나노바나나 3 판(nb-ui-icons.mjs combat).
+ * 기호 span 은 그대로 두고 글자만 지워 그 자리에 그림을 깐다. 각성은 data-form 으로 칸 · 백호 그림이 바뀐다. 차오르는 중엔 어둡게, 다 차면 제 색 */
+html body #root .td-roll > span, html body #root .td-awaken > span { font-size: 0 !important; width: 28px; height: 28px; background: url("/ui/buttons/roll.png") center / contain no-repeat; image-rendering: pixelated; }
+html body #root .td-awaken > span { width: 32px; height: 32px; background-image: url("/ui/buttons/awaken-khan.png"); }
+html body #root .td-awaken[data-form="baekho"] > span { background-image: url("/ui/buttons/awaken-baekho.png"); }
+html body #root .td-awaken[data-ready="0"][data-on="0"] > span { filter: grayscale(.7) brightness(.7); }
+html body #root .td-roll[data-ready="0"] > span { opacity: .5; }
