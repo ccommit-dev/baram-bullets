@@ -46,7 +46,7 @@ export function RiftGradeTable({ gold, materials, exp }: { gold: number; materia
         </tbody>
       </table>
       {/* 2026-12-22 라이브 점검: 화요일 '강화석 3배' 제목 옆에 기본 18 이 보여 배율 기준이 헷갈렸다 — 표 값은 오늘 배율을 이미 곱한 값이다 */}
-      <small>표의 숫자는 오늘 요일 · 이벤트 배율을 곱한 값입니다. C는 막지 못해도 받는 기본 보상입니다.</small>
+      <small>표의 숫자는 오늘 요일 · 이벤트 배율을 곱한 값입니다. D는 하나도 막지 못했을 때 받는 참가 보상입니다.</small>
       <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
     </div>
   );
@@ -220,7 +220,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
         <div className="rs-result" onClick={onClose}>
           <b className={`rs-grade big g-${result.grade}`}>{result.grade}</b>
           <span>막은 몬스터 {result.score} · 최고 연타 {combo.best} · 보상 ×{result.mult.toFixed(1)}</span>
-          {result.score === 0 && <small className="rs-base-note">막은 몬스터가 없어 기본 보상(C)만 받습니다.</small>}
+          {result.score === 0 && <small className="rs-base-note">막은 몬스터가 없어 참가 보상(D, ×0.3)만 받습니다.</small>}
           <div className="rs-loot">
             <RewardChip kind="silver" label={`은화 +${formatGold(Math.floor(base.gold * result.mult))}`} />
             <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(result.mult)}`} />

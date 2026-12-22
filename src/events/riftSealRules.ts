@@ -20,21 +20,23 @@ export const RIFT_WALK_MS = 4_200;
 /** 연타 이어짐 — 이 안에 다음 타격이면 연타가 오른다 */
 export const RIFT_COMBO_GAP_MS = 900;
 
-export type RiftGrade = "S" | "A" | "B" | "C";
+export type RiftGrade = "S" | "A" | "B" | "C" | "D";
 
 /** 등급마다 필요한 최소 점수 — 낮은 등급부터. 균열 탭의 등급표도 이 값을 읽는다 */
 export const RIFT_GRADE_MIN: readonly { grade: RiftGrade; min: number }[] = [
-  { grade: "C", min: 0 }, { grade: "B", min: 7 }, { grade: "A", min: 14 }, { grade: "S", min: 20 },
+  // D = 하나도 못 막음(2026-12-22 통합 피드백: 0 처치가 C 기본 보상 전액이라 등급 차이가 없었다)
+  { grade: "D", min: 0 }, { grade: "C", min: 1 }, { grade: "B", min: 7 }, { grade: "A", min: 14 }, { grade: "S", min: 20 },
 ];
 
 /** 점수(막은 몬스터 수, 대장 = 5) → 등급. 20초 동안 쉬지 않고 막으면 S 에 닿는다 */
 export function riftGrade(score: number): RiftGrade {
-  let g: RiftGrade = "C";
+  let g: RiftGrade = "D";
   for (const r of RIFT_GRADE_MIN) if (score >= r.min) g = r.grade;
   return g;
 }
 
-export const RIFT_GRADE_MULT: Record<RiftGrade, number> = { S: 1.3, A: 1.2, B: 1.1, C: 1 };
+/** 등급 배율 — 예전 1.0~1.3 은 거의 같아 차등이 안 느껴졌다. B(7~13)가 예전 기본(1.0)이고 위아래로 벌린다 */
+export const RIFT_GRADE_MULT: Record<RiftGrade, number> = { S: 1.5, A: 1.2, B: 1, C: 0.7, D: 0.3 };
 
 export function riftGradeMult(grade: RiftGrade): number {
   return RIFT_GRADE_MULT[grade];

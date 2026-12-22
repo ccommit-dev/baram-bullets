@@ -56,3 +56,22 @@ html body #root .td-awaken > span { width: 32px; height: 32px; background-image:
 html body #root .td-awaken[data-form="baekho"] > span { background-image: url("/ui/buttons/awaken-baekho.png"); }
 html body #root .td-awaken[data-ready="0"][data-on="0"] > span { filter: grayscale(.7) brightness(.7); }
 html body #root .td-roll[data-ready="0"] > span { opacity: .5; }
+
+/* 2026-12-22 통합 피드백(P1 레드닷 라벨) — 빨간 점만으로는 무엇을 받는지 몰랐다. 점을 짧은 글자 알약(data-dot: 받기 · 강화 · 새 카드 · 상자 · 합성 · 포인트)으로.
+ * 점은 그 일이 실제로 있을 때만 그려지고(조건부 렌더), 처리하면 다음 렌더에서 바로 꺼진다 */
+html body #root .tab-dot[data-dot], html body #root .exp-sub-dot[data-dot] {
+  width: auto !important; height: auto !important; min-width: 0 !important; padding: 1px 5px !important; border-radius: 8px !important;
+  background: #e11d48 !important; color: #fff; font: 900 11px/1.25 system-ui, sans-serif; font-style: normal; white-space: nowrap; letter-spacing: 0;
+  box-shadow: 0 0 0 1.5px #1a0d0d !important; pointer-events: none; z-index: 3;
+}
+html body #root .tab-dot[data-dot]::after, html body #root .exp-sub-dot[data-dot]::after { content: attr(data-dot); }
+html body #root .titans-layer:has(> .view-top) > .titans-growth-tabs .tab-dot[data-dot] { top: -7px !important; right: -8px !important; }
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button > .tab-dot[data-dot] { top: 0 !important; right: calc(50% - 34px) !important; }
+/* 접힌 아이콘 줄의 점 — 안쪽에 받을 것이 있다는 뜻이라 "알림" 글자 */
+html body #root .titans-layer.rail-folded:has(> .view-top):is(:has(> .titans-growth-tabs .tab-dot), :has(> .titans-field > .inbox-btn)) > .titans-growth-tabs > .rail-fold::after {
+  content: "알림" !important; width: auto !important; height: auto !important; padding: 1px 5px; border-radius: 8px; top: -8px !important; right: -10px !important;
+  background: #e11d48 !important; color: #fff; font: 900 11px/1.25 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 0 0 1.5px #1a0d0d !important;
+}
+/* 각성 덜 참 — 눌러도 안 되면 짧게 흔들어 "아직"을 알린다(글자는 몇 % 인지) */
+html body #root .td-awaken.td-deny { animation: td-awaken-deny .32s ease-in-out 1; }
+@keyframes td-awaken-deny { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }

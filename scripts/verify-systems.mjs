@@ -1579,7 +1579,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
 // ── 균열 막기 (2026-12-07, events/riftSealRules) — 아무것도 안 해도 예전 보상(×1.0), 잘하면 최대 ×1.3 ──
 {
   const g = riftSeal.riftGrade;
-  ok("균열 막기 등급: 0 → C ×1.0 · 7 → B · 14 → A · 20 → S ×1.3", g(0) === "C" && riftSeal.riftGradeMult("C") === 1 && g(7) === "B" && g(14) === "A" && g(20) === "S" && riftSeal.riftGradeMult("S") === 1.3);
+  ok("균열 막기 등급: 0 → D ×0.3 · 1 → C ×0.7 · 7 → B ×1.0 · 14 → A · 20 → S ×1.5", g(0) === "D" && riftSeal.riftGradeMult("D") === 0.3 && g(1) === "C" && riftSeal.riftGradeMult("C") === 0.7 && riftSeal.riftGradeMult("B") === 1 && g(7) === "B" && g(14) === "A" && g(20) === "S" && riftSeal.riftGradeMult("S") === 1.5);
   ok("균열 막기: 등장 간격은 갈수록 짧고 대장 뒤엔 느려진다 · 크리티컬 최대 40%", riftSeal.riftSpawnGapMs(0) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftSpawnGapMs(15000) > riftSeal.riftSpawnGapMs(13000) && riftSeal.riftCritChance(999) === 0.4 && riftSeal.riftTapDamage(true) === 2);
 }
 // ── 통합 전투력 = 실제 강함 (2026-12-07, 성장 검토 P0) — 어떤 성장을 올려도 숫자가 오르고, 벤치 동료는 세지 않는다 ──

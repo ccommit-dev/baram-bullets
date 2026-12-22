@@ -2986,7 +2986,8 @@ function App() {
       {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
-      {bootReady && appMode === "titans" && (ladderOpen("events", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
+      {/* 출석 창은 2층(초원 수비전 계단)부터 — 우편함 출석 줄과 같은 계단(2026-12-22 통합 피드백 P1) */}
+      {bootReady && appMode === "titans" && (ladderOpen("dodge", progress.titanBestStage) || (qaOpen && attendanceByMenu)) && (
         <AttendanceModal userHash={userHashRef.current} open={attendanceOpen && !attendanceDone} onClose={() => { setAttendanceOpen(false); setAttendanceByMenu(false); void readAttendanceClaimedToday(userHashRef.current).then((c) => setAttendanceDue(!c && !attendanceDone)); }} onUpdated={setProgress} onDone={() => setAttendanceDone(true)} />
       )}
       {bootReady && appMode === "titans" && eventOpen && (

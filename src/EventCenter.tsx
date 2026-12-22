@@ -277,9 +277,9 @@ export function EventCenter({
     const gold = Math.floor(riftYield.gold * rift.goldMult * eventMult * climbMult);
     const materials = Math.floor(riftYield.materials * rift.matMult * eventMult * climbMult);
     const shardCount = Math.round(rift.shards * eventMult);
-    // 앞 판이 아직 보상 전이면(연달아 진입) 그 판은 지금까지 막은 만큼 — 최소 ×1.0 — 으로 먼저 정산한다
+    // 앞 판이 아직 보상 전이면(연달아 진입) 그 판은 막은 수를 모르니 참가 보상(D ×0.3)으로 먼저 정산한다 — 예전 ×1.0 은 들어갔다 바로 다시 들어가면 0 처치로 기본 보상 전액이었다(2026-12-22 통합 피드백)
     const prev = riftPendingRef.current;
-    if (prev && !prev.granted) await grantRift(prev, { score: 0, grade: "C", mult: 1 });
+    if (prev && !prev.granted) await grantRift(prev, { score: 0, grade: "D", mult: 0.3 });
     const base: RiftBase = { name: rift.name, gold, exp: riftYield.exp, materials, shards: shardCount, mult: eventMult };
     riftPendingRef.current = { base, granted: false };
     setRiftGame({ key: Date.now(), base });

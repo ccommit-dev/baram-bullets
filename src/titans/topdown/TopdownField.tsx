@@ -1695,6 +1695,11 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const rd = !on && S.awk >= 1 ? "1" : "0", os = on ? "1" : "0";
         if (B.dataset.ready !== rd) { B.dataset.ready = rd; if (rd === "1") haptic("tap"); }
         if (B.dataset.on !== os) B.dataset.on = os;
+        // 2026-12-22 통합 피드백(P2 각성) — 덜 찼을 때 눌러도 반응이 없어 고장처럼 보였다. 덜 차면 몇 % 인지 글자로, 비활성으로 알린다
+        const lab = on ? "각성 중" : rd === "1" ? "각성" : `${Math.floor(Math.min(0.99, S.awk) * 100)}%`, sm = B.lastElementChild as HTMLElement | null;
+        if (sm && sm.textContent !== lab) sm.textContent = lab;
+        const dis = rd === "0" && !on ? "true" : "false";
+        if (B.getAttribute("aria-disabled") !== dis) B.setAttribute("aria-disabled", dis);
         const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
         if (B.dataset.form !== form) { B.dataset.form = form; B.setAttribute("aria-label", AWAKEN_FORM[form].name); }
       }
@@ -1764,7 +1769,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       </button>
       {/* 각성(2026-12-18, 12-18 설계 메모 "변신") — 타격 · 피격 · 스킬 · 받아치기로 단추가 아래부터 차오르고, 다 차면 빛난다. 누르면 칸 각성(백호를 타면 백호 빙의) */}
       <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-form="khan" aria-label="칸 각성"
-        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); }}>
+        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); else { const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
         <span aria-hidden="true">✦</span><small>각성</small>
       </button>
     </>

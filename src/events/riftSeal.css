@@ -4,7 +4,7 @@
 .rift-seal .rs-title { flex: 1; font-size: 14px; color: #fde68a; }
 .rift-seal .rs-score { font-size: 13px; color: #f8fafc; }
 .rs-grade { font-style: normal; font-weight: 900; }
-.rs-grade.g-S { color: #facc15; } .rs-grade.g-A { color: #f97316; } .rs-grade.g-B { color: #38bdf8; } .rs-grade.g-C { color: #cbd5e1; }
+.rs-grade.g-S { color: #facc15; } .rs-grade.g-A { color: #f97316; } .rs-grade.g-B { color: #38bdf8; } .rs-grade.g-C { color: #cbd5e1; } .rs-grade.g-D { color: #94a3b8; }
 .rs-auto { min-height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(253, 230, 138, .5); background: rgba(30, 41, 59, .9); color: #fde68a; font-weight: 800; }
 .rs-timer { display: block; height: 8px; border-radius: 999px; background: rgba(148, 163, 184, .25); overflow: hidden; }
 .rs-timer em { display: block; height: 100%; background: linear-gradient(90deg, #a855f7, #f472b6); }
