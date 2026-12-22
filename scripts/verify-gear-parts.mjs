@@ -14,13 +14,14 @@ const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] })
 const page = await browser.newPage(); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await page.goto(BASE, { waitUntil: "networkidle0" });
+// networkidle0 은 게임이 뜬 뒤 늘 무언가를 불러 30초를 넘겼다(2026-12-22) — load 뒤 필요한 칸을 기다린다
+await page.goto(BASE, { waitUntil: "load" });
 const now = Date.now();
 const progress = { version: 5, level: 40, sharedCoins: 50_000, dodgeBestStage: 12, idleClaimedAt: now, updatedAt: now, onboardingStep: 4, partyIds: ["mia"], partyCap: 4, redGems: 0, enhancementMaterials: 20, claimedRewards: ["dodge-tutorial"], pioneeredArea: 3 };
 // 대장간은 사냥터 14층에 열린다(progression/ladder.ts, 2026-11-13 계단) — 9층 저장이면 모험의 대장간 카드가 잠겨 장비 탭에 못 갔다(2026-11-19)
 const titans = { gold: 100_000, stage: 14, bestStage: 14, heroes: { mia: 3 }, lastActiveAt: now };
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, { [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0" });
-await page.goto(BASE, { waitUntil: "networkidle0" }); await sleep(2500);
+await page.goto(BASE, { waitUntil: "load" }); await page.waitForSelector(".titans-field", { timeout: 30000 }); await sleep(2500);
 await page.evaluate(() => { for (let k = 0; k < 4; k += 1) { const c = document.querySelector(".idle-claim"); if (c) { c.click(); continue; } const b = [...document.querySelectorAll("button")].filter((x) => /^(닫기|확인|나중에)$/.test(x.textContent.trim()))[0]; if (b) b.click(); } });
 await sleep(500);
 // 숙련 카드는 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비 성장 → 장비창의 "대장간 ›"
@@ -37,10 +38,14 @@ ok("투구 훈련 → 숙련 Lv.1 · 사냥 골드가 줄고 저장에 남는다
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]')?.click()); await sleep(300);   // 훈련 카드는 고른 슬롯 것만 보인다
 const row = await page.$('.gear-part-card[data-gear-part="helmet"]'); if (row) await row.screenshot({ path: `${OUT}/growth-helmet.png` });
 await page.evaluate(() => document.querySelector(".equipment-training-card")?.parentElement?.scrollIntoView()); await page.screenshot({ path: `${OUT}/growth.png` });
-// 대장간 — 모험 허브 대장간 카드
-await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("모험"))?.click()); await sleep(700);
-await page.evaluate(() => [...document.querySelectorAll(".hub-card")].find((b) => b.textContent.includes("대장간"))?.click()); await sleep(2500);
-await page.evaluate(() => [...document.querySelectorAll(".forge-tabs button")].find((b) => b.textContent.trim() === "장비")?.click()); await sleep(600);
+// 대장간 '장비' 탭 = 대장간 허브 작업장의 "부위 강화" 열기(2026-12-21 6cb14698) — 예전 모험 → 대장간 카드 → forge-tabs 길은 없어졌다
+await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비 성장"))?.click()); await sleep(500);
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".smithy-tab-work")); i += 1) await sleep(100);
+await page.evaluate(() => document.querySelector(".smithy-tab-work")?.click()); await sleep(400);
+await page.evaluate(() => document.querySelector('.smithy-work-card[data-work="gear"] button')?.click());
+for (let i = 0; i < 60 && !(await page.$(".gear-forge-row")); i += 1) await sleep(100);
+await sleep(600);
 const rows = await page.evaluate(() => [...document.querySelectorAll(".gear-forge-row strong")].map((e) => e.textContent));
 ok("대장간 '장비' 탭: 투구·갑옷·장갑·신발 4줄", rows.length === 4 && rows.every((r) => /\+0$/.test(r)), rows.join(" | "));
 const p0 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`)), H);   // 대장간 첫 입장은 시작 코인을 준다 — 누르기 직전 값과 비교

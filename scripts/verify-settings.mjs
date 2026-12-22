@@ -94,7 +94,7 @@ const oriLand = await page.evaluate(() => ({ label: document.querySelector(".set
 ok("한 번 더 → 세로", oriLand.label === "세로" && oriLand.stored === "portrait", JSON.stringify(oriLand));
 await tap(".settings-menu button", "화면 방향"); await sleep(300);
 ok("한 번 더 → 자동(처음으로)", await page.evaluate(() => localStorage.getItem("dodgebullets:orientation") === "auto"));
-await tap(".settings-menu button", "비버 키우기"); await sleep(300);
+await tap(".settings-menu .settings-build", "초원기사키우기"); await sleep(300);   // 게임 이름이 '초원기사키우기'로 바뀌고 테스트 모드면 '빌드 …' 대신 '테스트 모드'가 적혀 클래스로 찾는다
 s = await state();
 ok("빌드 표기를 탭하면 빌드 정보 토스트", /빌드 2026/.test(s.toast), s.toast);
 await openMenu();

@@ -13,14 +13,15 @@ const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 200)));
 const seed = async (w, h) => {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await page.goto(BASE, { waitUntil: "networkidle0" });
+  // networkidle0 은 게임이 뜬 뒤 늘 무언가를 불러 30초를 넘겼다(2026-12-22) — load 뒤 필요한 칸을 기다린다
+  await page.goto(BASE, { waitUntil: "load" });
   const progress = { version: 5, onboardingStep: 4, level: 40, redGems: 5000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], equippedWeaponKind: "sword", ownedShoulders: ["scout", "dragon"], equippedShoulder: "scout", expeditionWeaponForge: { spear: 8, bow: 3, staff: 2 }, gearEnhance: { helmet: 4 }, mounts: { boar: 3, deer: 1 }, activeMount: "" };
   const titans = { stage: 12, bestStage: 40, gold: 2000000, heroes: { mia: 26 }, lastActiveAt: now };
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
   }).catch(() => {});
-  await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
+  await page.waitForNavigation({ waitUntil: "load" }).catch(() => {}); await page.waitForSelector(".titans-field", { timeout: 30000 }).catch(() => {});
   await sleep(2000);
   for (let k = 0; k < 3; k += 1) { await page.evaluate(() => { document.querySelector(".idle-claim")?.click(); }); await sleep(200); }
   await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비 성장"))?.click()); await sleep(500);
@@ -43,32 +44,35 @@ await seed(390, 844);
 if (OUT) await page.screenshot({ path: `${OUT}/equip-window.png` });
 const pickSlot = async (id) => { await page.evaluate((id) => document.querySelector(`.equip-slot[data-equip-slot="${id}"]`).click(), id); await sleep(200); };
 const shape = await page.evaluate(() => ({ slots: [...document.querySelectorAll(".equip-slot")].map((e) => e.dataset.equipSlot), bag: [...document.querySelectorAll(".equip-item")].map((e) => e.textContent.trim()), e: [...document.querySelectorAll(".equip-item.on")].map((e) => e.dataset.item), hero: !!document.querySelector(".equip-hero .equipped-character"), over: (() => { const w = document.querySelector(".equip-window"); return w.scrollWidth - w.clientWidth; })(), clipped: [...document.querySelectorAll(".equip-item")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.item) }));
-ok("슬롯 7칸(6 + 탈것) · 주인공 · 가방은 고른 칸 것만(처음 무기 4) · E 표시", shape.slots.length === 7 && shape.slots.includes("mount") && shape.hero && shape.bag.length === 4 && shape.e.join() === "sword", JSON.stringify(shape).slice(0, 240));
+// 무기는 캐릭터에 묶였다(2026-12-21 titans/weapons CHARACTER_WEAPON) — 기본 캐릭터는 활 하나. 심은 sword 는 저장 정규화가 bow 로 맞춘다
+ok("슬롯 7칸(6 + 탈것) · 주인공 · 가방은 고른 칸 것만(무기는 캐릭터 무기 하나 = 활) · E 표시", shape.slots.length === 7 && shape.slots.includes("mount") && shape.hero && shape.bag.length === 1 && shape.e.join() === "bow", JSON.stringify(shape).slice(0, 240));
 ok("가방 글자 안 잘림 · 판 넘침 없음", shape.clipped.length === 0 && shape.over <= 0, JSON.stringify({ clipped: shape.clipped, over: shape.over }));
 const scroll0 = await page.evaluate(() => document.querySelector(".titans-layer").scrollTop);
 const wSlot = await center('.equip-slot[data-equip-slot="weapon"]');
-let d = await dragTo('.equip-item[data-item="spear"]', wSlot, OUT && `${OUT}/equip-drag.png`);
+// 끄는 손맛(고스트 · 흐림 · 칸 강조 · 거절)은 무기로 본다. 가방의 무기는 늘 이미 낀 캐릭터 무기라 "놓으면 · 누르면 바뀐다"는 견갑으로 옮겼다(아래)
+let d = await dragTo('.equip-item[data-item="bow"]', wSlot, OUT && `${OUT}/equip-drag.png`);
 ok("끄는 동안 고스트 · 원래 칸 흐림 · 무기 칸 강조", d.ghost && d.lifted && d.canDrop.join() === "weapon" && d.over.join() === "weapon", JSON.stringify(d));
-ok("무기 칸에 놓으면 장착 · 고스트 사라짐", (await saved()).weapon === "spear" && !(await page.$(".equip-ghost")), JSON.stringify(await saved()));
+ok("무기 칸에 놓으면 고스트 사라짐 · 무기는 캐릭터 무기(활) 그대로", (await saved()).weapon === "bow" && !(await page.$(".equip-ghost")), JSON.stringify(await saved()));
 ok("끄는 동안 페이지가 안 움직인다", Math.abs((await page.evaluate(() => document.querySelector(".titans-layer").scrollTop)) - scroll0) <= 1);
-const empty = await center(".equip-info");
-d = await dragTo('.equip-item[data-item="bow"]', empty);
-ok("빈 곳에 놓으면 취소", (await saved()).weapon === "spear", JSON.stringify(await saved()));
 d = await dragTo('.equip-item[data-item="bow"]', await center('.equip-slot[data-equip-slot="helmet"]'));
-ok("틀린 칸은 빨갛게 · 거절", d.denied.join() === "helmet" && (await saved()).weapon === "spear", JSON.stringify(d));
-const staff = await center('.equip-item[data-item="staff"]');
-await page.touchscreen.tap(staff.x, staff.y); await sleep(350);
-// 고정 0.35초는 저장 직전을 읽었다(2026-11-06 전체 검사 — 단언은 spear, 바로 뒤 상세는 staff). 무기가 바뀔 때까지(최대 4초)
-for (let i = 0; i < 20 && (await saved()).weapon === "spear"; i += 1) await sleep(200);
-ok("짧게 누르면 바로 장착", (await saved()).weapon === "staff", JSON.stringify(await saved()));
+ok("틀린 칸은 빨갛게 · 거절", d.denied.join() === "helmet" && (await saved()).weapon === "bow", JSON.stringify(d));
 await pickSlot("shoulder");
 // 칸을 고른 뒤 가방이 견갑으로 바뀔 때까지 · 놓은 뒤 저장이 바뀔 때까지(최대 4초) — 고정 0.2 · 0.35초는 단독 순서에서도 저장 전(scout)을 읽었다(2026-11-06)
 await page.waitForSelector('.equip-item[data-item="dragon"]', { timeout: 4000 }).catch(() => {});
-d = await dragTo('.equip-item[data-item="dragon"]', await center('.equip-slot[data-equip-slot="shoulder"]'));
-for (let i = 0; i < 20 && (await saved()).shoulder === "scout"; i += 1) await sleep(200);
-ok("견갑도 끌어다 낀다", (await saved()).shoulder === "dragon" && d.canDrop.join() === "shoulder", JSON.stringify(await saved()));
+const empty = await center(".equip-stats");   // 칸이 아닌 곳 — 예전 .equip-info 는 장비창에서 빠졌다
+d = await dragTo('.equip-item[data-item="dragon"]', empty);
+await sleep(300);
+ok("빈 곳에 놓으면 취소", (await saved()).shoulder === "scout", JSON.stringify(await saved()));
 const dr = await center('.equip-item[data-item="dragon"]');
 await page.touchscreen.tap(dr.x, dr.y); await sleep(350);
+for (let i = 0; i < 20 && (await saved()).shoulder === "scout"; i += 1) await sleep(200);
+ok("짧게 누르면 바로 장착", (await saved()).shoulder === "dragon", JSON.stringify(await saved()));
+d = await dragTo('.equip-item[data-item="scout"]', await center('.equip-slot[data-equip-slot="shoulder"]'));
+for (let i = 0; i < 20 && (await saved()).shoulder === "dragon"; i += 1) await sleep(200);
+ok("견갑을 끌어다 견갑 칸에 놓으면 낀다", (await saved()).shoulder === "scout" && d.canDrop.join() === "shoulder", JSON.stringify(await saved()));
+const sc = await center('.equip-item[data-item="scout"]');
+await page.touchscreen.tap(sc.x, sc.y); await sleep(350);
+for (let i = 0; i < 20 && (await saved()).shoulder === "scout"; i += 1) await sleep(200);
 ok("낀 견갑을 다시 누르면 벗는다 · 칸이 빈다", (await saved()).shoulder === null && !!(await page.$('.equip-slot.slot-shoulder.is-empty')), JSON.stringify(await saved()));
 await sleep(200);
 await pickSlot("weapon");
@@ -81,8 +85,9 @@ const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.eq
   ok("탈것 칸을 누르면 가방에 가진 탈것만(멧돼지 · 사슴)", mbag.join() === "mount:boar,mount:deer", mbag.join());
   await dragTo('.equip-item[data-item="mount:boar"]', await center('.equip-slot[data-equip-slot="mount"]'));
   let am = ""; for (let i = 0; i < 20 && am !== "boar"; i += 1) { await sleep(150); am = await mountOf(); }
+  // 스킨 팩이 탈것 그림을 바꿔 낀다(titans/mounts/boar.webp → skinpacks/<팩>/icons/mount-boar.webp) — 둘 다 받는다
   const slotImg = await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="mount"] img')?.getAttribute("src") ?? "");
-  ok("멧돼지를 탈것 칸에 끌어 놓으면 탄다 · 칸에 그림", am === "boar" && /mounts\/boar\.webp/.test(slotImg), `${am} · ${slotImg}`);
+  ok("멧돼지를 탈것 칸에 끌어 놓으면 탄다 · 칸에 그림", am === "boar" && /mounts?[/-]boar\.webp/.test(slotImg), `${am} · ${slotImg}`);
   await page.evaluate(() => document.querySelector('.equip-item[data-item="mount:boar"]')?.click());
   for (let i = 0; i < 20 && am !== ""; i += 1) { await sleep(150); am = await mountOf(); }
   ok("탄 탈것을 다시 누르면 내린다 · 칸이 빈다", am === "" && !(await page.$('.equip-slot[data-equip-slot="mount"] img')), am);
@@ -92,7 +97,7 @@ const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.eq
 await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
 for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
 wStat.cards = await page.evaluate(() => document.querySelectorAll(".equipment-training-card").length);
-ok("무기 칸 그림 · 설명이 바뀌고 훈련 카드 6장 그대로", /staff/.test(wStat.slotIcon ?? "") && /지팡이|스킬/.test(wStat.stat) && wStat.cards === 6 && wStat.chips === 4, JSON.stringify(wStat).slice(0, 220));
+ok("무기 칸 그림 · 설명이 캐릭터 무기(활) · 무기 칩 하나 · 훈련 카드 6장 그대로", /bow/.test(wStat.slotIcon ?? "") && /자동 공격|화살/.test(wStat.stat) && wStat.cards === 6 && wStat.chips === 1, JSON.stringify(wStat).slice(0, 220));
 for (const [w, h] of [[360, 640], [375, 553]]) {
   await seed(w, h);
   const m = await page.evaluate(() => { const win = document.querySelector(".equip-window").getBoundingClientRect(); const out = [...document.querySelectorAll(".equip-slot, .equip-item")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < win.left - 1 || r.right > win.right + 1; }).map((e) => e.dataset.item || e.dataset.equipSlot); return { out, sw: document.documentElement.scrollWidth - innerWidth, clipped: [...document.querySelectorAll(".equip-item")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.item) }; });

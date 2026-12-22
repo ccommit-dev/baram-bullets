@@ -17,8 +17,9 @@ const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 200)));
 const missing = []; page.on("response", (r) => { if (r.status() === 404 && /titans\//.test(r.url())) missing.push(r.url().slice(-48)); });
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await page.goto(BASE, { waitUntil: "networkidle0" });
-const data = await page.evaluate(async () => { const a = await import("/src/titans/allies.ts"); const s = await import("/src/titans/skills.ts"); const r = await import("/src/titans/relics.ts"); const t = await import("/src/titans/model.ts"); return { rar: a.ALLY_RARITY, skill: s.SKILL_TIER, relics: r.RELICS.map((x) => [x.id, x.tier]), skills: t.SKILLS.map((x) => [x.id, x.slot, x.name]) }; });
+// networkidle0 은 게임이 뜬 뒤 늘 무언가를 불러 30초를 넘겼다(2026-12-22) — load 뒤 필요한 칸을 기다린다
+await page.goto(BASE, { waitUntil: "load" });
+const data = await page.evaluate(async () => { const a = await import("/src/titans/allies.ts"); const s = await import("/src/titans/skills.ts"); const r = await import("/src/titans/relics.ts"); const t = await import("/src/titans/model.ts"); const cut = await import("/src/progression/contentCut.ts"); return { allies: cut.ALLIES_ON, dot: document.documentElement.classList.contains("skin-ui-dot"), rar: a.ALLY_RARITY, skill: s.SKILL_TIER, relics: r.RELICS.map((x) => [x.id, x.tier]), skills: t.SKILLS.map((x) => [x.id, x.slot, x.name]) }; });
 const pick = (t) => Object.keys(data.rar).find((id) => data.rar[id] === t);
 const TIERS = ["N", "R", "SR", "SSR", "UR", "LR"];
 const seed = async (extra = {}, titansExtra = {}) => {
@@ -31,7 +32,7 @@ const seed = async (extra = {}, titansExtra = {}) => {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
   }).catch(() => {});
-  await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
+  await page.waitForNavigation({ waitUntil: "load" }).catch(() => {}); await page.waitForSelector(".titans-field", { timeout: 30000 }).catch(() => {});
   await sleep(1500);
   for (let i = 0; i < 3; i += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); }); await sleep(250); }
 };
@@ -47,9 +48,13 @@ const ally = await page.evaluate(() => [...document.querySelectorAll(".ally-rost
   return { tier, label: tag?.textContent, tagShown: !!r && r.width > 0, border: st.borderTopColor + st.borderTopWidth, radius: st.borderTopLeftRadius, fs: tag ? parseFloat(getComputedStyle(tag).fontSize) : 0, over: c.scrollWidth - c.clientWidth };
 }));
 const LABEL = { "rarity-n": "일반", "rarity-r": "희귀", "rarity-sr": "영웅", "rarity-ssr": "전설", "rarity-ur": "신화", "rarity-lr": "초월" };
+// 동료 콘텐츠는 2026-12-17 부터 꺼져 있다(progression/contentCut ALLIES_ON) — 꺼져 있으면 동료 카드가 하나도 안 나오는지만 본다. 켜면 아래 세 검사가 다시 돈다
+if (!data.allies) ok("동료 콘텐츠 꺼짐(ALLIES_ON false): 동료 카드가 안 보인다", ally.length === 0, JSON.stringify(ally.map((a) => a.tier)));
+else {
 ok("동료 카드: 접혀도 한글 등급 이름 · 13px 이상", ally.length >= 4 && ally.every((a) => a.label === LABEL[a.tier] && a.tagShown && a.fs >= 13), JSON.stringify(ally.map((a) => [a.tier, a.label, a.fs])));
 ok("동료 카드: 등급마다 틀이 다르다", new Set(ally.map((a) => a.border + a.radius)).size === new Set(ally.map((a) => a.tier)).size, [...new Set(ally.map((a) => a.border))].join(" "));
 ok("동료 카드: 넘침 없음", ally.every((a) => a.over <= 0), JSON.stringify(ally.map((a) => a.over)));
+}
 if (OUT) await page.screenshot({ path: `${OUT}/ally.png` });
 await page.evaluate(() => document.querySelector(".hub-sheet-close, .hub-sheet-head button")?.click()); await sleep(400);
 
@@ -57,8 +62,10 @@ await clickText(".titans-growth-tabs button", "유물"); await sleep(800);
 const relic = await page.evaluate(() => [...document.querySelectorAll(".relic-row")].slice(0, 80).map((r) => ({ tier: r.dataset.tier, chip: r.querySelector(".tier-chip")?.textContent, ink: getComputedStyle(r.querySelector(".quest-main > strong")).color })));
 const T2 = { N: "일반", R: "희귀", SR: "영웅", SSR: "전설", UR: "신화", LR: "초월" };
 ok("유물 줄: 한글 등급 이름", relic.length > 10 && relic.every((r) => r.chip === T2[r.tier]), `${relic.length}줄 · 등급 ${[...new Set(relic.map((r) => r.tier))].join(",")}`);
-const lrHalo = await page.evaluate(() => { const lr = document.querySelector('.relic-row[data-tier="LR"] .quest-icon'); const n = document.querySelector('.relic-row[data-tier="N"] .quest-icon, .relic-row[data-tier="R"] .quest-icon'); return { lr: lr ? getComputedStyle(lr, "::before").animationName : "", low: n ? getComputedStyle(n, "::before").opacity : "" }; });
-ok("초월 유물만 도는 무지개 고리", lrHalo.lr === "tier-halo-spin" && lrHalo.low === "0", JSON.stringify(lrHalo));
+const lrHalo = await page.evaluate(() => { const lr = document.querySelector('.relic-row[data-tier="LR"] .quest-icon'); const n = document.querySelector('.relic-row[data-tier="N"] .quest-icon, .relic-row[data-tier="R"] .quest-icon'); return { lr: lr ? getComputedStyle(lr, "::before").animationName : "", low: n ? getComputedStyle(n, "::before").opacity : "", lrFace: lr ? getComputedStyle(lr, "::before").backgroundImage : "", lowFace: n ? getComputedStyle(n, "::before").backgroundImage : "" }; });
+// 도트 스킨(html.skin-ui-dot)은 도는 고리 대신 등급색 판이 ::before 를 맡는다(ui/tierTiles.css "이 판이 대신한다") — 초월만 무지개 판(#5eead4 → rgb(94, 234, 212))
+if (data.dot) ok("초월 유물만 무지개 판(도트 스킨 — 고리 대신)", /rgb\(94, 234, 212\)/.test(lrHalo.lrFace) && !/rgb\(94, 234, 212\)/.test(lrHalo.lowFace), JSON.stringify({ lr: lrHalo.lrFace.slice(-90), low: lrHalo.lowFace.slice(-90) }));
+else ok("초월 유물만 도는 무지개 고리", lrHalo.lr === "tier-halo-spin" && lrHalo.low === "0", JSON.stringify(lrHalo));
 if (OUT) { await page.evaluate(() => document.querySelector('.relic-row[data-tier="LR"], .relic-row')?.scrollIntoView({ block: "start" })); await sleep(250); await page.screenshot({ path: `${OUT}/relic.png` }); }
 
 // ── 전장 발밑 · 시전 폭발 ──
@@ -69,10 +76,13 @@ await waitCombat(); await sleep(1500);
 // 발판 고리는 대장전 · 컷인 때만 (2026-11-17 /goal ① "발판 고리와 후광은 대장전 · 컷인 때만 켭니다", ui/huntFocus.css) — 일반 전투엔 숨고, 대장(.boss)이면 켜진다
 const auraNow = () => page.evaluate(() => [...document.querySelectorAll(".titans-allies .titan-ally-art[data-rarity]")].map((a) => { const i = a.querySelector(".ally-tier-aura"); return { t: a.dataset.rarity, shown: !!i && getComputedStyle(i).display !== "none" && i.getBoundingClientRect().width > 0, anim: i ? getComputedStyle(i, "::before").animationName : "" }; }));
 const auraMob = await auraNow();
+if (!data.allies) ok("동료 콘텐츠 꺼짐(ALLIES_ON false): 전장에 동료가 안 나온다", (await page.evaluate(() => document.querySelectorAll(".titans-allies .titan-ally-art").length)) === 0 && auraMob.length === 0, JSON.stringify(auraMob));
+else {
 ok("전장: 일반 전투엔 발판 고리가 숨는다", auraMob.length >= 3 && auraMob.every((a) => !a.shown), JSON.stringify(auraMob));
 // 같은 evaluate 안에서 붙이고 재고 뗀다 — 사이에 React 가 다시 그리면 직접 붙인 .boss 가 지워졌다(verify-all 부하에서 shown false)
 const aura = await page.evaluate(() => { const f = document.querySelector(".titans-field"); f?.classList.add("boss"); const out = [...document.querySelectorAll(".titans-allies .titan-ally-art[data-rarity]")].map((a) => { const i = a.querySelector(".ally-tier-aura"); return { t: a.dataset.rarity, shown: !!i && getComputedStyle(i).display !== "none" && i.getBoundingClientRect().width > 0, anim: i ? getComputedStyle(i, "::before").animationName : "" }; }); f?.classList.remove("boss"); return out; });
 ok("전장 대장전: 영웅 이상 발밑 빛 · 초월은 도는 고리", aura.length >= 3 && aura.every((a) => a.shown) && aura.some((a) => a.t === "LR" && a.anim === "tier-aura-spin"), JSON.stringify(aura));
+}
 if (OUT) await page.screenshot({ path: `${OUT}/field.png` });
 const widths = {};
 for (const t of ["R", "SR", "SSR", "UR", "LR"]) {
@@ -101,9 +111,11 @@ const ws = ["R", "SR", "SSR", "UR", "LR"].map((t) => widths[t]).filter(Boolean);
 ok("폭발은 등급이 오를수록 크다", ws.length >= 4 && ws.every((w, i) => i === 0 || w > ws[i - 1]), ws.map(Math.round).join(" < "));
 
 // ── 입는 파츠 ──
+// 무기는 캐릭터에 묶였다(2026-12-21 titans/weapons CHARACTER_WEAPON) — 그 무기를 쓰는 캐릭터로 심어야 equippedWeaponKind 가 k 로 남는다
+const KIND_CHAR = { sword: "obsidian", spear: "ember", bow: "default", staff: "storm" };
 for (const k of KINDS) {
   const eq = { helmet: `${k}-helmet`, armor: `${k}-armor`, gloves: `${k}-gloves`, boots: `${k}-boots`, shoulder: `${k}-shoulder` };
-  await seed({ ownedGear: Object.values(eq), equippedGear: eq, equippedWeaponKind: k });
+  await seed({ ownedGear: Object.values(eq), equippedGear: eq, equippedWeaponKind: k, activeCharacter: KIND_CHAR[k], ownedCharacters: [KIND_CHAR[k]].filter((c) => c !== "default") });
   await waitCombat(); await sleep(500);
   const tops = [], feet = [], seenModes = new Set(); let loaded = true, count = 0, boxOver = 0;
   for (let i = 0; i < 40; i += 1) {
@@ -151,7 +163,7 @@ if (OUT) { await page.evaluate(() => document.querySelector(".equip-window")?.sc
 await page.evaluate(() => document.querySelector(".gear-set-enhance button").click()); await sleep(500);
 let afterEnh = await saved();
 ok("강화: +1 · 코인 1(은화 ÷10 — 예전 8) · 강화석 1", afterEnh.gearSetLevels?.["sword-helmet"] === 1 && beforeEnh.sharedCoins - afterEnh.sharedCoins === 1 && beforeEnh.enhancementMaterials - afterEnh.enhancementMaterials === 1, JSON.stringify({ lv: afterEnh.gearSetLevels, c: beforeEnh.sharedCoins - afterEnh.sharedCoins, m: beforeEnh.enhancementMaterials - afterEnh.enhancementMaterials }));
-await page.goto(BASE, { waitUntil: "networkidle0" }); await sleep(800);
+await page.goto(BASE, { waitUntil: "load" }); await page.waitForSelector(".titans-field", { timeout: 30000 }); await sleep(800);
 afterEnh = await saved();
 ok("다시 들어와도 +1", afterEnh.gearSetLevels?.["sword-helmet"] === 1);
 ok("옛 저장: 세트 강화 없음 = 빈 값", await page.evaluate(async () => { const m = await import("/src/equipment/gearSets.ts"); return Object.keys(m.normalizeGearSetLevels(undefined, [])).length === 0 && Object.keys(m.normalizeGearSetLevels({ "sword-helmet": 5 }, [])).length === 0 && m.normalizeGearSetLevels({ "sword-helmet": 99 }, ["sword-helmet"])["sword-helmet"] === 10; }));
@@ -163,12 +175,14 @@ ok("장비 등급 값: 키운 만큼 R → UUR(2026-12-22 세트 파츠와 같�
 // 2026-11-20 사용자 "파츠에 등급 + 3개 합성" — 세트 파츠 등급은 강화 단계가 아니라 합성 등급(gearTiers, 안 합성 = 일반). 강화는 +n 으로만
 await seed({ ownedGear: ["sword-helmet", "spear-helmet", "bow-armor"], equippedGear: { helmet: "sword-helmet" }, gearSetLevels: { "sword-helmet": 10, "spear-helmet": 4 }, gearTiers: { "sword-helmet": "GSR", "spear-helmet": "SSR" }, gearEnhance: { helmet: 0, armor: 7, gloves: 4, boots: 2 }, ownedShoulders: ["scout", "dragon"], equippedShoulder: "dragon", equippedWeaponLevel: 5 });
 await clickText(".titans-growth-tabs button", "장비 성장"); await sleep(600);
-const eqLook = () => page.evaluate(() => { const one = (e) => { const st = getComputedStyle(e), a = getComputedStyle(e, "::after"), small = e.querySelector("small"); return { key: e.dataset.equipSlot ?? e.dataset.item, tier: e.dataset.tier, border: st.borderTopColor + st.borderTopWidth, chip: a.content, chipFs: parseFloat(a.fontSize), bg: st.backgroundImage.slice(0, 18), inRow: small ? small.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1 : true }; }; return { slots: [...document.querySelectorAll(".equip-slot[data-tier]")].map(one), bag: [...document.querySelectorAll(".equip-bag .equip-item[data-tier]")].map(one), noTier: [...document.querySelectorAll(".equip-bag .equip-item:not([data-tier])")].length }; });
+const eqLook = () => page.evaluate(() => { const one = (e) => { const st = getComputedStyle(e), a = getComputedStyle(e, "::after"), small = e.querySelector("small"); return { key: e.dataset.equipSlot ?? e.dataset.item, tier: e.dataset.tier, border: st.borderTopColor + st.borderTopWidth, chip: a.content, chipFs: parseFloat(a.fontSize), bg: st.backgroundImage, inRow: small ? small.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1 : true }; }; return { slots: [...document.querySelectorAll(".equip-slot[data-tier]")].map(one), bag: [...document.querySelectorAll(".equip-bag .equip-item[data-tier]")].map(one), noTier: [...document.querySelectorAll(".equip-bag .equip-item:not([data-tier])")].length }; });
 let eq = await eqLook();
 const slotOf = (k) => eq.slots.find((s) => s.key === k);
 ok("장비창 칸: 키운 값 · 합성 등급대로 · 이름표 R ~ UUR 13px", slotOf("helmet")?.tier === "GSR" && slotOf("armor")?.tier === "GSR" && slotOf("gloves")?.tier === "SSR" && slotOf("boots")?.tier === "R" && slotOf("shoulder")?.tier === "GSR" && slotOf("helmet")?.chip === '"SSSR"' && slotOf("armor")?.chip === '"SSSR"' && slotOf("gloves")?.chip === '"SSR"' && slotOf("boots")?.chip === '"SR"' && eq.slots.every((s) => s.chipFs >= 13), JSON.stringify(eq.slots.map((s) => [s.key, s.tier, s.chip])));
-ok("장비창 칸: 등급마다 테두리가 다르다", new Set(eq.slots.map((s) => s.border)).size >= 3, [...new Set(eq.slots.map((s) => s.border))].join(" "));
-ok("가방: 모든 장비에 등급", eq.bag.length >= 4 && eq.noTier === 0, JSON.stringify(eq.bag.map((b) => [b.key, b.tier])));
+// 도트 스킨은 장비 칸 테두리를 한 색으로 두고 등급색 바탕을 지킨다(ui/dotUi.css "장비 칸은 등급색이 뜻이라 바탕을 지키고") — 테두리 + 바탕으로 가른다
+ok("장비창 칸: 등급마다 틀(테두리 · 바탕)이 다르다", new Set(eq.slots.map((s) => s.border + s.bg)).size >= 3, [...new Set(eq.slots.map((s) => s.border + s.bg.slice(0, 60)))].join(" | "));
+// 무기 칸 가방은 캐릭터 무기 하나(2026-12-21 — 기본 캐릭터는 활). 투구 가방의 등급은 아래에서 따로 본다
+ok("가방(무기 칸): 캐릭터 무기 하나(활)에 등급", eq.bag.length === 1 && eq.bag[0].key === "bow" && !!eq.bag[0].tier && eq.noTier === 0, JSON.stringify(eq.bag.map((b) => [b.key, b.tier])));
 if (OUT) { await page.evaluate(() => document.querySelector(".equip-window")?.scrollIntoView({ block: "start" })); await sleep(250); await page.screenshot({ path: `${OUT}/equip-tiers.png` }); }
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(350);
 eq = await eqLook();

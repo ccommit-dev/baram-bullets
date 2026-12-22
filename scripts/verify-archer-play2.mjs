@@ -8,7 +8,9 @@ const browser = await launchBrowser({ args: ["--no-sandbox"] }); const page = aw
 const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 const errors = []; page.on("pageerror", (e) => errors.push(String(e).slice(0, 200)));
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-await page.goto(BASE, { waitUntil: "networkidle0" });
+// networkidle0 은 게임이 뜬 뒤 늘 무언가를 불러 30초를 넘겼다(2026-12-22) — load 뒤 필요한 칸을 기다린다
+await page.goto(BASE, { waitUntil: "load" });
+const waitGame = () => page.waitForSelector(".titans-field", { timeout: 30000 }).catch(() => {});
 let fails = 0; const ok = (n, c, d = "") => { console.log(`${c ? "PASS" : "FAIL"} ${n}${d ? " — " + d : ""}`); if (!c) fails += 1; };
 const prog = () => page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${H}`) ?? "{}"), H);
 const tit = () => page.evaluate((H) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${H}`) ?? "{}"), H);
@@ -16,11 +18,11 @@ const clickText = (sel, text) => page.evaluate(({ sel, text }) => { const el = [
 const baseProgress = (extra = {}) => ({ version: 5, level: 10, redGems: 100, idleClaimedAt: now, updatedAt: now, onboardingStep: 4, sessionCount: 9, partyIds: ["mia", "leon"], partyCap: 4, claimedRewards: ["dodge-tutorial"], pioneeredArea: 3, discoverySeeded: true, discovered: ["monster:slime", "monster:goblin", "monster:bat", "ally:mia", "ally:leon"], ...extra });
 const seed = async (progress, titans, attendance = { lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }) => {
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) if (v !== null) localStorage.setItem(k, v); }, { [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), [`dodgebullets:attendance:v1:${H}`]: attendance ? JSON.stringify(attendance) : null, "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0" });
-  await page.goto(BASE, { waitUntil: "networkidle0" }); await sleep(1200);
+  await page.goto(BASE, { waitUntil: "load" }); await waitGame(); await sleep(1200);
   // 쓰고 다시 불러오는 사이 떠 있던 사냥터가 옛 상태를 저장하면 심은 값이 덮인다(2026-10-28 전체 검사 '골드 25') — 층이 다르면 다시 심는다(쓰기와 reload 를 한 번에)
   for (let k = 0; k < 2 && titans && JSON.parse(await page.evaluate((H) => localStorage.getItem(`dodgebullets:titans:${H}`) ?? "{}", H)).bestStage !== titans.bestStage; k += 1) {
     await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) if (v !== null) localStorage.setItem(k, v); location.href = "/"; }, { [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), [`dodgebullets:attendance:v1:${H}`]: attendance ? JSON.stringify(attendance) : null, "dodge-bullets:soundEnabled": "0", "dodgebullets:test-phase": "0" });
-    await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {}); await sleep(1200);
+    await page.waitForNavigation({ waitUntil: "load" }).catch(() => {}); await waitGame(); await sleep(1200);
   }
 };
 const closeModals = () => page.evaluate(() => { for (let k = 0; k < 5; k += 1) { const c = document.querySelector(".idle-claim"); if (c) { c.click(); continue; } const b = [...document.querySelectorAll("button")].filter((x) => !x.closest(".titans-bottom-nav")).find((x) => /^(닫기|확인|나중에)$/.test(x.textContent.trim())); if (b) b.click(); } });
@@ -40,7 +42,7 @@ await page.evaluate(() => document.querySelector(".attendance-modal .cta:not(.ct
 let p = await prog();
 ok("첫 출석 → 보석 +100 · welcome-gift 기록(깜짝 선물 조건)", p.redGems >= 100 && (p.claimedRewards ?? []).includes("welcome-gift"), `보석 ${p.redGems}`);
 const gemsAfterGift = p.redGems;
-await page.reload({ waitUntil: "networkidle0" }); await sleep(1800);
+await page.reload({ waitUntil: "load" }); await waitGame(); await sleep(1800);
 p = await prog();
 ok("같은 날 다시 들어와도 한 번만", p.redGems - gemsAfterGift < 1000 && !(await page.$(".attendance-modal")), `${gemsAfterGift} → ${p.redGems}`);
 
@@ -62,12 +64,13 @@ ok("장비 탭에 번개 카드 없음 · 옛 Lv.2 는 쓴 골드(옛 336 × 층
 // ── 8. 이벤트 코인 — 드롭 · 지갑 · 교환 ──
 await seed(baseProgress({ eventCoins: 0, enhancementMaterials: 0 }), { gold: 1000, stage: 2, bestStage: 6, totalKills: 30, heroes: { mia: 30, leon: 30 }, lastActiveAt: now });
 await closeModals(); await sleep(300);
-await page.evaluate(() => { window.__coins = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element && n.matches(".titans-fx-coin")) window.__coins += 1; }).observe(document.querySelector(".titans-field"), { childList: true, subtree: true }); window.__rand = Math.random; Math.random = () => 0.01; });
+await page.evaluate(() => { window.__coins = 0; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n instanceof Element && n.matches(".titans-fx-coin") && [...n.classList].some((c) => /^el-c\d$/.test(c))) window.__coins += 1; }).observe(document.querySelector(".titans-field"), { childList: true, subtree: true }); window.__rand = Math.random; Math.random = () => 0.01; });
 for (let i = 0; i < 40 && (await page.evaluate(() => window.__coins)) === 0; i += 1) await sleep(250);
 await page.evaluate(() => { Math.random = window.__rand; });
 await sleep(800);
 p = await prog();
 ok("몬스터가 코인을 떨어뜨린다 → 튀어 오르는 코인 + 저장", (await page.evaluate(() => window.__coins)) >= 1 && p.eventCoins >= 1, `코인 연출 ${await page.evaluate(() => window.__coins)} · 저장 ${p.eventCoins}`);
+// 위 관찰은 이벤트 코인 연출(class el-c1~el-c3, TitansGame pushFxAt 의 el)만 센다 — 같은 .titans-fx-coin 을 쓰는 상자 · 황금 러시 골드 연출을 세면 코인이 떨어지기 전에 멈췄다(2026-12-22)
 // 교환 — 코인을 넉넉히 넣고 이벤트 탭
 await seed(baseProgress({ eventCoins: 100, enhancementMaterials: 0 }), { gold: 1000, stage: 2, bestStage: 6, totalKills: 30, heroes: { mia: 30, leon: 30 }, lastActiveAt: now });
 await closeModals(); await sleep(300);
@@ -77,14 +80,20 @@ const shop = await page.evaluate(() => ({ wallet: document.querySelector('[data-
 // 사냥이 도는 동안 처치로 코인이 몇 개 더 들어올 수 있다(전체 검사 '103') — 지갑은 100 이상, 교환은 차이로 본다
 const coinsNow = Number((shop.wallet.match(/\d[\d,]*/) ?? ["0"])[0].replace(/,/g, ""));
 // 2026-11-16 월간 한정 전용 장갑(코인)이 창 안에선 한 장 더 붙는다 — 상시 교환 3장만 센다
+// 동료 콘텐츠가 꺼져 있으면(progression/contentCut ALLIES_ON) 동료 조각 교환은 빠져 2장(economy/eventShop eventProductsFor)
+const ALLIES_ON = await page.evaluate(async () => (await import("/src/progression/contentCut.ts")).ALLIES_ON).catch(() => true);
 const steady = shop.cards.filter((t) => !/한정/.test(t));
-ok("이벤트 탭: 지갑에 코인 100(+ 사냥 중 번 몇 개) · 상시 코인 교환 카드 3장", coinsNow >= 100 && coinsNow < 120 && steady.length === 3, `${shop.wallet} · ${steady.length}장(+한정 ${shop.cards.length - steady.length})`);
+ok(`이벤트 탭: 지갑에 코인 100(+ 사냥 중 번 몇 개) · 상시 코인 교환 카드 ${ALLIES_ON ? 3 : "2(동료 조각 교환은 동료 콘텐츠와 함께 꺼짐)"}장`, coinsNow >= 100 && coinsNow < 120 && steady.length === (ALLIES_ON ? 3 : 2) && (ALLIES_ON || !steady.some((t) => /동료 조각/.test(t))), `${shop.wallet} · ${steady.length}장(+한정 ${shop.cards.length - steady.length})`);
 const pCoin = await prog();
 await page.evaluate(() => [...document.querySelectorAll(".event-offer-card.coin-offer")].find((c) => c.textContent.includes("강화석"))?.querySelector("button")?.click()); await sleep(700);
 p = await prog();
 ok("코인 20 → 강화석 25", p.eventCoins - pCoin.eventCoins >= -20 && p.eventCoins - pCoin.eventCoins <= -15 && p.enhancementMaterials - (pCoin.enhancementMaterials ?? 0) === 25, `코인 ${p.eventCoins} · 강화석 ${p.enhancementMaterials}`);
 
 // ── 6. 뽑기 중복 → 다음 성급 조각 진행 ──
+// 동료 뽑기는 동료 콘텐츠와 함께 꺼져 있다(2026-12-17 contentCut · TitansGame 상점 뽑기 칸) — 꺼져 있으면 동료 칸이 없는지만 보고 6 · 5' 를 건너뛴다
+const drawTabs = async () => { await clickText(".titans-bottom-nav button", "상점"); await sleep(300); await clickText(".hub-sheet-switch button", "뽑기"); await sleep(300); return page.evaluate(() => [...document.querySelectorAll(".shop-sub-tabs button")].map((b) => b.textContent.trim())); };
+if (!ALLIES_ON) { const tabs = await drawTabs(); ok("동료 콘텐츠 꺼짐(ALLIES_ON false): 상점 뽑기에 동료 칸이 없다", tabs.length > 0 && !tabs.some((t) => /동료/.test(t)), tabs.join(",")); await page.evaluate(() => document.querySelector(".hub-sheet-close")?.click()); await sleep(300); }
+if (ALLIES_ON) {
 // 2026-10-28 뽑기 풀 = 전원(스테이지 해금 없음) — 15명만 가지면 10연에 중복이 0일 수 있다. 게임의 동료 목록 전부를 가져 모든 칸이 중복이 되게
 const heroIds = await page.evaluate(async () => (await import("/src/titans/model.ts")).HEROES.map((h) => h.id)).catch(() => ["mia", "leon", "sera", "garen", "ari", "nox", "pyro", "marina", "zephyr", "bronn", "iris", "cain", "sylph", "orion", "ember"]);
 const allHeroes = Object.fromEntries(heroIds.map((id) => [id, 10]));
@@ -101,6 +110,7 @@ await page.evaluate(() => document.querySelector(".gacha-card.dup")?.click()); a
 const detail = await page.evaluate(() => document.querySelector(".gacha-detail")?.textContent ?? "");
 ok("중복 카드 설명: '★2 조각 a/b · 피해 ×1 → ×1.6'", /★\d 조각 \d+\/\d+ · 피해 ×[\d.]+ → ×[\d.]+/.test(detail), detail.slice(-80));
 await clickText(".gacha-close", "확인"); await sleep(300);
+}
 
 // ── 7. 환생 미리 보기 · 벽 지역 수 ──
 await seed(baseProgress({ titanBestStage: 36, rebirthCount: 1, wallAreas: [], inheritanceCrystals: 10 }), { gold: 1000, stage: 2, bestStage: 36, totalKills: 300, heroes: { mia: 30, leon: 30 }, lastActiveAt: now });
@@ -115,6 +125,7 @@ ok("환생 단추: 벽 0/1 이어도 '환생 2회째 시작' · 자동 환생 �
 ok("환생 미리 보기: 이번 판 36층 · 결정 +18(벽 0/1 이라 열쇠 값 없이 층 18만, 2026-12-18 검토) · 강화석 +108 · 진화 포인트 줄 없음 · 늘 1층부터 · 출발 골드", /이번 판 도달\s*36층/.test(rb.pre) && /결정\s*\+18/.test(rb.pre) && /강화석\s*\+108/.test(rb.pre) && !/진화/.test(rb.pre) && /시작 스테이지\s*늘 1층부터/.test(rb.pre) && /출발 골드/.test(rb.pre), rb.pre);
 
 // ── 5'. 첫 10연 최고 등급 확정 ──
+if (ALLIES_ON) {
 await seed(baseProgress({ redGems: 2000, gachaPulls: 0, gachaPity: 0 }), { gold: 1000, stage: 2, bestStage: 6, totalKills: 30, heroes: { mia: 10, leon: 10 }, lastActiveAt: now });
 await closeModals(); await sleep(300);
 await clickText(".titans-bottom-nav button", "동료"); await sleep(500);
@@ -135,6 +146,7 @@ const passId = first.ssrIds.find((id) => (p.partyIds ?? []).includes(id));
 ok("첫 10연 전설(이상)이 편성에 자동으로 들어간다(높은 등급부터)", !!passId, `${first.ssrIds.join()} · 편성 ${JSON.stringify(p.partyIds)}`);
 await page.evaluate(() => document.querySelector(".hub-sheet-close")?.click()); await sleep(2500);
 ok("사냥터 전장에 그 전설이 같이 싸운다", await page.evaluate((id) => !!document.querySelector(`.titans-allies .ally-${id}`), passId), passId);
+}
 
 // ── 5''. 깜짝 선물 — 환영 선물을 받은 계정의 첫 대장 처치 ──
 await seed(baseProgress({ redGems: 100, claimedRewards: ["dodge-tutorial", "welcome-gift"] }), { gold: 1000, stage: 1, bestStage: 1, totalKills: 5, heroes: { mia: 30, leon: 30 }, lastActiveAt: now });
@@ -167,19 +179,19 @@ await sleep(3000);
 ok("환생은 한 번만(되풀이 없음)", (await prog()).rebirthCount === 2);
 
 // ── 7''. 자동 환생 — 전투 도중 벽(같은 지역 대장 2연속 실패) → 바로 환생 (2026-10-23) ──
-// 동료 없이 주인공(무기 Lv0)만: 3층 일반 몬스터는 자동 공격 · 스킬로 잡히고(2026-12-11 탭 공격 삭제) 대장(×11)은 30초 안에 못 잡는다
-await seed(baseProgress({ rebirthCount: 1, wallAreas: [], autoRebirth: true, titanBestStage: 12, inheritanceCrystals: 0, partyIds: [] }), { gold: 0, stage: 3, bestStage: 12, totalKills: 400, heroes: {}, lastActiveAt: now });
+// 동료 없이 주인공(무기 Lv0)만 — 예전엔 3층 대장(×11)을 30초 안에 못 잡았는데, 지금(2026-12-22) 주인공 혼자 3 · 4층 대장을 잡고 5층까지 올라가 벽이 생기지 않았다.
+// 최고 층(12층)에 세우고 대장전은 DEV 훅 __huntStartBoss(일반 몬스터 10마리를 기다리지 않고 지금 층 대장전)로 연다
+await seed(baseProgress({ rebirthCount: 1, wallAreas: [], autoRebirth: true, titanBestStage: 12, inheritanceCrystals: 0, partyIds: [] }), { gold: 0, stage: 12, bestStage: 12, totalKills: 400, heroes: {}, lastActiveAt: now });
 await closeModals(); await sleep(500);
-const tapUntilBoss = async () => { for (let i = 0; i < 900 && !(await page.$(".titans-boss-challenge")); i += 1) { await sleep(70); } return !!(await page.$(".titans-boss-challenge")); };
+const startBoss = async () => { for (let i = 0; i < 40 && !(await page.evaluate(() => typeof window.__huntStartBoss === "function")); i += 1) await sleep(150); await page.evaluate(() => window.__huntStartBoss?.()); for (let i = 0; i < 30 && !(await page.$(".titans-field.boss")); i += 1) await sleep(100); return !!(await page.$(".titans-field.boss")); };
 const bossFail = async () => {
-  const ready = await tapUntilBoss();
-  await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
+  const ready = await startBoss();
   await sleep(34000);   // 제한시간(30초)을 넘긴다
   await page.evaluate(() => [...document.querySelectorAll(".moment-offer button")].find((b) => /괜찮아요|나중에/.test(b.textContent) || b.classList.contains("win-x"))?.click());
   return ready;
 };
 const r1 = await bossFail();
-ok("대장 1차 실패(자동 환생 조건 아님)", r1 && (await prog()).rebirthCount === 1 && ((await prog()).wallAreas ?? []).length === 0, JSON.stringify((await prog()).wallAreas));
+ok("대장 1차 실패(자동 환생 조건 아님)", r1 && (await tit()).stage === 12 && (await prog()).rebirthCount === 1 && ((await prog()).wallAreas ?? []).length === 0, JSON.stringify((await prog()).wallAreas));
 const r2 = await bossFail();
 for (let i = 0; i < 30 && !pops.some((t) => /자동 환생 · 2회/.test(t)); i += 1) await sleep(250);
 await sleep(1500);
@@ -201,6 +213,9 @@ ok("옛 계정 첫 출석: 판도 지급도 보석 2 · welcome-gift 없음", /�
 // 2026-10-27 동료 60명 — 지역3(상한 15)엔 신화 오로라(15층)가 있어 "열린 최강의 2배"가 아리보다 커진다(체험 ×1). 체험이 걸리는 지역2(상한 10)로 본다
 await seed(baseProgress({ redGems: 0, claimedRewards: ["dodge-tutorial", "field-pass:ari"], partyIds: ["mia", "ari"], pioneeredArea: 2 }), { gold: 0, stage: 2, bestStage: 3, totalKills: 30, heroes: { mia: 5, ari: 1 }, lastActiveAt: now });
 await closeModals(); await sleep(300);
+// 동료 콘텐츠가 꺼져 있으면(contentCut ALLIES_ON) 동료 화면이 없다 — 하단 메뉴에 동료 단추가 없는지만 보고 건너뛴다
+if (!ALLIES_ON) ok("동료 콘텐츠 꺼짐(ALLIES_ON false): 하단 메뉴에 동료 단추가 없다", await page.evaluate(() => document.querySelectorAll(".titans-bottom-nav button").length > 0 && ![...document.querySelectorAll(".titans-bottom-nav button")].some((b) => /동료/.test(b.textContent))));
+else {
 await clickText(".titans-bottom-nav button", "동료"); await sleep(600);
 for (let pg = 0; pg < 20; pg += 1) {   // 도감은 쪽으로 나뉜다 — 아리가 있는 쪽까지 넘긴다
   if (await page.evaluate(() => [...document.querySelectorAll(".ally-card, .titans-card")].some((c) => /아리/.test(c.textContent) && /전투력/.test(c.textContent)))) break;   // 2026-11-18 카드의 DPS → 전투력(÷100) 표시
@@ -209,6 +224,7 @@ for (let pg = 0; pg < 20; pg += 1) {   // 도감은 쪽으로 나뉜다 — 아�
 }
 const ariCard = await page.evaluate(() => [...document.querySelectorAll(".ally-card, .titans-card")].map((c) => c.textContent).find((t) => /아리/.test(t) && /전투력/.test(t)) ?? "");
 ok("아리 카드에 '체험 ×0.xx(STAGE 16 개척 시 제 힘)'", /체험 ×0\.\d\d\(STAGE 16 개척 시 제 힘\)/.test(ariCard), ariCard.slice(0, 120));
+}
 
 ok("페이지 오류 없음", errors.length === 0, errors.slice(0, 2).join(" / "));
 console.log(fails ? `${fails} FAIL` : "ALL PASS");
