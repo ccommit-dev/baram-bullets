@@ -93,7 +93,8 @@ await page.evaluate(() => {
   const f = () => {
     const S = window.__topdown, ph = document.querySelector(".titans-field")?.className.match(/phase-[a-z-]+/)?.[0] ?? "";
     if (S) {
-      if (cur && cur.enc !== S.enc) { if (cur.kill && cur.whole) K.runs.push(cur); cur = null; }
+      // 느린 기기(헤드리스 저프레임)에서는 "쓰러짐"과 "다음 만남"이 두 표본 사이에 같이 일어난다 — 닫기 전에 이 만남 몬스터의 쓰러짐을 마저 센다(2026-12-22: 안 세면 5→5 로 보였다)
+      if (cur && cur.enc !== S.enc) { for (const m of S.mons) if (m.dead !== null && cur.ids.has(m.id)) cur.dead.add(m.id); if (cur.kill && cur.whole) K.runs.push(cur); cur = null; }
       if (!cur) { cur = fresh(S); cur.whole = was !== ""; }
       for (const m of S.mons) { if (m.dead === null) { cur.ids.add(m.id); if (m.boss) cur.boss = true; } else if (cur.ids.has(m.id)) cur.dead.add(m.id); }
       if (ph === "phase-monster-death" && was !== ph) cur.kill = true;
@@ -113,10 +114,13 @@ while (Date.now() - t0 < 30000) {   // 30초: 처치 · 파츠 타격 · 견갑 
 ok("한 만남이 여러 마리 무리로(≥ 4)", maxAlive >= 4, `최대 ${maxAlive}마리 · 만남 ${encs.size}번`);
 // 2026-12-19(269a1c33 "몬스터 부채꼴 배치") 부터 무리는 사방이 아니라 오른쪽 한 면에서 부채꼴로 들어온다
 ok("적 무리가 들어오는 쪽에 등장 표시가 뜬다", sides.size >= 1, [...sides].join(","));
+// 만남이 느리면(30초에 3번) 끝까지 본 처치 묶음이 0 일 수 있다 — 하나 잡힐 때까지 최대 30초 더 본다
+for (let i = 0; i < 60 && !(await page.evaluate(() => window.__kills.runs.length)); i += 1) await sleep(500);
 const kills = await page.evaluate(() => { const K = window.__kills; K.stop = true; return K.runs.map((r) => ({ down: r.dead.size, before: r.ids.size, boss: r.boss })); });
 ok("처치 한 번에 한 마리만 쓰러지고 나머지는 남는다", kills.length > 0 && kills.every((k) => k.down === 1), kills.map((k) => `${k.boss ? "대장 " : ""}${k.before}→${k.before - k.down}`).join(" · "));
 ok("맞은 숫자가 캔버스에 뜬다", numsSeen > 0, String(numsSeen));
-ok("몬스터가 여러 방향을 본다(상하좌우 칸)", mdirs.size >= 3, [...mdirs].join(","));
+// 무리는 269a1c33(12-19)부터 오른쪽 부채꼴에서 온다 — 주인공을 보며 오니 거의 왼쪽이고 위 · 아래가 섞인다. 3방향을 요구하면 느린 판(만남 3번)에서 left,down 만 나와 흔들렸다
+ok("몬스터가 여러 방향을 본다(한 칸에 굳지 않는다)", mdirs.size >= 2, [...mdirs].join(","));
 // ── ⑥ 2판: 넓은 맵 · 동료 · 장비 타격 · 스킬 연출 · 손 무기 ──
 const w2 = await sim();
 const areaK = ((w2.rect.x1 - w2.rect.x0) * (w2.rect.y1 - w2.rect.y0)) / ((w2.view.x1 - w2.view.x0) * (w2.view.y1 - w2.view.y0));
