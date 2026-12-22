@@ -14,6 +14,8 @@ const results = [];
 const ok = (name, cond, detail = "") => results.push([cond ? "PASS" : "FAIL", name, detail]);
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
+// 2026-12-21 사용자 "ui 바로 띄우지 말고 퀘스트로만 가이드" — 귀환 정산 · 출석은 저절로 뜨지 않고 우편함 줄(data-key idle-return · attendance)로 연다
+const openInbox = async (key) => { for (let i = 0; i < 48; i += 1) { const hit = await page.evaluate((k) => { const row = document.querySelector(`.inbox-sheet [data-key="${k}"]`); if (row) { row.click(); return true; } if (!document.querySelector(".inbox-sheet")) document.querySelector(".inbox-btn")?.click(); return false; }, key); if (hit) break; await new Promise((r) => setTimeout(r, 250)); } await new Promise((r) => setTimeout(r, 900)); };
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).slice(0, 160)));
 const now = Date.now();
@@ -54,9 +56,11 @@ const openMenu = async () => { if (!(await page.evaluate(() => !!document.queryS
 const gemsNow = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`)).redGems, H);
 // 1) 출석: 첫날 자동으로 30일 판이 뜬다 (개발 서버의 '보석 무제한' 테스트 모드가 보석을 채워 두므로 지급 전후 차이로 잰다)
 await seed(null);
+const autoTiles = (await state()).tiles;
+await openInbox("attendance");
 let s = await state();
 // 2026-10-08: 30칸 한 판 → 15일 두 쪽(스크롤 없이) — 한 쪽 15칸 + 쪽 버튼 2개
-ok("부팅 때 30일 출석 판이 자동으로 뜬다 (15칸 × 2쪽 · 제목)", s.tiles === 15 && s.attendance.includes("30일 출석") && s.attendance.includes("DAY 16"), `칸 ${s.tiles}`);
+ok("부팅 때 출석 판은 저절로 뜨지 않고 우편함 '출석' 줄로 연다 (15칸 × 2쪽 · 제목)", autoTiles === 0 && s.tiles === 15 && s.attendance.includes("30일 출석") && s.attendance.includes("DAY 16"), `칸 ${s.tiles}`);
 let g0 = await gemsNow();
 await tap(".attendance-modal button", "DAY 1 보상 받기");
 // 고정 0.9초 대신 저장될 때까지 — 저하 때 아직 안 적혀 null 을 읽었다
@@ -71,9 +75,9 @@ await closeIdle(); await sleep(300);
 // 2) 메뉴 항목 반응
 await tap(".settings-toggle", "설정"); await sleep(400);
 const topMenu = (await state()).menu;
-// 2026-12-18 테스트 스위치 둘(전부 해금 · 재화 무제한)은 QA 빌드에서 사운드 아래(더 보기 밖)에 둔다 — 사용자 요청. 그 둘만 빼고 본다
-const topRest = topMenu.filter((m) => !/^테스트 · (전부 해금|재화 무제한)/.test(m));
-ok("설정 첫 화면 = 마이페이지 · 사운드 · (QA) 테스트 스위치 둘 · 더 보기만(2026-11-05 · 12-18)", topMenu.some((m) => m.includes("마이페이지")) && topMenu.some((m) => m.includes("사운드")) && topMenu.some((m) => m.includes("더 보기")) && topMenu.filter((m) => /^테스트 · (전부 해금|재화 무제한)/.test(m)).length === 2 && !topRest.some((m) => /게임 종료|세이브 백업|화면 방향|이펙트|테스트/.test(m)), topMenu.join(" | "));
+// 2026-12-18 테스트 스위치 둘(전부 해금 · 재화 무제한)은 QA 빌드에서 사운드 아래(더 보기 밖)에 둔다 — 사용자 요청. 2026-12-21 유료 상품 켜고 끄기가 셋째. 그 셋만 빼고 본다
+const topRest = topMenu.filter((m) => !/^테스트 · (전부 해금|재화 무제한|유료 상품)/.test(m));
+ok("설정 첫 화면 = 마이페이지 · 사운드 · (QA) 테스트 스위치 셋 · 더 보기만(2026-11-05 · 12-18 · 12-21)", topMenu.some((m) => m.includes("마이페이지")) && topMenu.some((m) => m.includes("사운드")) && topMenu.some((m) => m.includes("더 보기")) && topMenu.filter((m) => /^테스트 · (전부 해금|재화 무제한|유료 상품)/.test(m)).length === 3 && !topRest.some((m) => /게임 종료|세이브 백업|화면 방향|이펙트|테스트/.test(m)), topMenu.join(" | "));
 await openMenu();
 s = await state();
 const menuBox = await page.evaluate(() => { const e = document.querySelector(".settings-menu"), r = e.getBoundingClientRect(); return { top: Math.round(r.top), scroll: e.scrollHeight > e.clientHeight, over: getComputedStyle(e).overflowY }; });
@@ -124,6 +128,7 @@ ok("웹에서 게임 종료 → 종료 화면(다시 시작)", s.closed);
 
 // 3) 30일째를 받으면 메뉴·자동 열기에서 사라진다
 await seed({ lastClaimDate: day(-1), lastClaimTimestamp: now - 86_400_000, consecutiveDays: 5, boardIndex: 29, totalDays: 29 });
+await openInbox("attendance");
 s = await state();
 ok("29일 받은 계정 → DAY 30 판이 뜬다", s.attendance.includes("DAY 30 보상 받기"), s.attendance.slice(0, 60));
 g0 = await gemsNow();

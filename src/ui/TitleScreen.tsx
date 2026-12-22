@@ -11,7 +11,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
       <i className="title-stars" aria-hidden="true" />
       <div className="title-logo">
         <b>초원기사키우기</b>
-        <small>몽골 천사 픽셀 방치형 RPG</small>
+        <small>Meadow Knight Idle</small>
       </div>
       <div className="title-heroes" aria-hidden="true">
         <img

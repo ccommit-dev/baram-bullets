@@ -1,7 +1,8 @@
-import { coin, dash, explosionSmall, hitLight, hurt, ice, jumpSoft, kaChing, pew, powerup, roundStart, success, thud, whoosh, zap } from "plinkfx/sounds";
+import { arrowHit, bowTwang, coin, dash, explosionSmall, hurt, ice, jumpSoft, kaChing, lightning, powerup, roundStart, success, thud, whoosh } from "plinkfx/sounds";
 import { plinkPlay, plinkWarm } from "../ui/plink";
 // 2026-12-09 효과음 = plinkfx(ui/plink.ts, CC0) — 사용자: "영상에 제공하는 사운드를 우리 게임에 맞게 수정". 크기는 옛 합성음(50ms 창 RMS)에 맞춘 배율.
-// 배경 북 리듬(startBgm)만 옛 합성음 그대로.
+// 배경 음악은 ui/bgm.ts 의 초원 곡(steppe-primal-force) 하나 — 옛 합성 마림바 고리(startBgm)는 2026-12-21 사용자 "초원수비대 bgm 수정"으로 껐다. 전투 중에 곡 대신 이 고리가 울렸다.
+// 활 사격 · 명중 · 번개는 사냥터(ui/sfx)와 같은 활 시위 · 화살 꽂힘 · 번개 소리(2026-12-21, 옛 pew 는 레이저처럼 들렸다).
 
 export function loadSoundEnabled(): boolean {
   try {
@@ -41,43 +42,6 @@ export function saveSoundEnabled(enabled: boolean): void {
   try { window.dispatchEvent(new Event("dodge-sound-change")); } catch { /* 창이 없는 환경(노드 검사) */ }
 }
 
-type Tone = {
-  freq: number;
-  duration: number;
-  type?: OscillatorType;
-  gain?: number;
-};
-
-/** 짧은 잡음 — 북 가죽 두드림·물 튀김 (2026-10-07) */
-function playNoise(ctx: AudioContext, master: GainNode, duration: number, gain: number, hp: number, when = 0): void {
-  const t0 = ctx.currentTime + when;
-  const n = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < n; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp;
-  const g = ctx.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  src.connect(f); f.connect(g); g.connect(master);
-  src.start(t0); src.stop(t0 + duration + 0.02);
-}
-
-function playTone(ctx: AudioContext, master: GainNode, tone: Tone, when = 0): void {
-  const t0 = ctx.currentTime + when;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = tone.type ?? "sine";
-  osc.frequency.setValueAtTime(tone.freq, t0);
-  const peak = tone.gain ?? 0.08;
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + tone.duration);
-  osc.connect(gain);
-  gain.connect(master);
-  osc.start(t0);
-  osc.stop(t0 + tone.duration + 0.02);
-}
-
 export type SoundController = {
   isEnabled: () => boolean;
   setEnabled: (enabled: boolean) => void;
@@ -111,8 +75,6 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
   let suspendedByBackground = false;
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
-  let bgmTimer: number | null = null;
-  let bgmStep = 0;
 
   const ensureContext = async () => {
     if (!ctx) {
@@ -133,31 +95,15 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
       // (2026-12-18 QA 평가: "스테이지 1-1 시작을 4번 눌러도 전투 진입 안 됨"). 0.3초만 기다리고 넘어간다. 늦게 풀리면 그때부터 소리가 난다
       await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => window.setTimeout(r, 300))]);
     }
-    if (!unlocked) { plinkWarm(ctx, [pew, hitLight, coin, zap], 4); plinkWarm(ctx, [roundStart, hurt, jumpSoft, dash, whoosh, success, kaChing, explosionSmall, ice, thud, powerup], 1); }
+    if (!unlocked) { plinkWarm(ctx, [bowTwang, arrowHit, coin], 4); plinkWarm(ctx, [lightning, roundStart, hurt, jumpSoft, dash, whoosh, success, kaChing, explosionSmall, ice, thud, powerup], 1); }
     unlocked = true;
   };
 
   const canPlay = () => enabled && unlocked && !suspendedByBackground && !!ctx && !!master;
 
-  const stopBgmInternal = () => {
-    if (bgmTimer !== null) {
-      window.clearInterval(bgmTimer);
-      bgmTimer = null;
-    }
-    bgmStep = 0;
-  };
+  const stopBgmInternal = () => {};
 
-  const startBgmInternal = () => {
-    if (!canPlay() || bgmTimer !== null || !ctx || !master) return;
-    // 비버 북 리듬 — 펜타토닉 마림바 + 매 4박 북 (2026-10-07)
-    const notes = [262, 330, 392, 440, 392, 330];
-    bgmTimer = window.setInterval(() => {
-      if (!canPlay() || !ctx || !master) return;
-      playTone(ctx, master, { freq: notes[bgmStep % notes.length], duration: 0.2, type: "triangle", gain: 0.03 });
-      if (bgmStep % 4 === 0) { playTone(ctx, master, { freq: 95, duration: 0.14, type: "sine", gain: 0.05 }); playNoise(ctx, master, 0.05, 0.02, 1200); }
-      bgmStep += 1;
-    }, 420);
-  };
+  // 옛 합성 마림바 고리(startBgmInternal)는 뺐다(2026-12-21) — 배경 음악은 ui/bgm.ts 의 초원 곡. startBgm 은 부르는 곳을 그대로 두려고 남긴 빈 함수
 
   return {
     isEnabled: () => enabled,
@@ -244,12 +190,12 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
     playShot() {
       // 활 사격 — 자주 울리므로 짧고 작게(배경음 · 검격을 덮지 않게)
       if (!canPlay() || !ctx || !master) return;
-      plinkPlay(ctx, master, pew, 0.026, { takes: 4, rate: 0.95 + Math.random() * 0.1 });
+      plinkPlay(ctx, master, bowTwang, 0.05, { takes: 4, rate: 0.95 + Math.random() * 0.1 });
     },
     playArrowHit() {
       // 명중
       if (!canPlay() || !ctx || !master) return;
-      plinkPlay(ctx, master, hitLight, 0.013, { takes: 4, rate: 0.94 + Math.random() * 0.12 });
+      plinkPlay(ctx, master, arrowHit, 0.03, { takes: 4, rate: 0.94 + Math.random() * 0.12 });
     },
     playBoom() {
       // 물 폭발
@@ -262,7 +208,7 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
     },
     playZap() {
       if (!canPlay() || !ctx || !master) return;
-      plinkPlay(ctx, master, zap, 0.021, { takes: 4 });
+      plinkPlay(ctx, master, lightning, 0.1, { cut: 0.45 });
     },
     playThud() {
       if (!canPlay() || !ctx || !master) return;
@@ -276,7 +222,7 @@ export function createSoundController(initialEnabled = loadSoundEnabled()): Soun
 
     startBgm() {
       if (!enabled || suspendedByBackground) return;
-      void ensureContext().then(() => startBgmInternal());
+      void ensureContext();
     },
 
     stopBgm() {

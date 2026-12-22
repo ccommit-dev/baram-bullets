@@ -87,9 +87,25 @@ function counterShot(S: Sim, o: CastOpt, d: P) {
   later(S, 0.22, () => juice(S, { shake: 3 + lane.length, flash: perfect ? ["255,170,80", 0.12] : undefined }));
 }
 
+/** 활 · 지팡이로 쓰는 베기 스킬(2026-12-21, 사용자: "원거리 무기인데 근거리 기준 스킬로 동작") — 내딛어 베지 않고 제자리에서 쏜다.
+ *  활 = 가까운 셋에 화살 부채, 지팡이 = 무리 가운데에 큰 마법탄 하나. 꽂힌 자리에 그 스킬의 베기 그림(hit)이 터진다 */
+function rangedStrike(S: Sim, o: CastOpt, hit: string, w: number) {
+  const d = dirTo(S, o), staff = S.weapon === "staff", ms = nearest(S, 3);
+  pose(S, staff ? "raise" : "throw", 0.32, d, o.el); sigil(S, o.el, false);
+  if (staff) { const m = aimMon(S); later(S, 0.1, () => shoot(S, heroAt(S), m ?? aim(S), "orb", 60, 560, { f: hit, w: w * 1.2, dur: 0.3, kind: "px" })); }
+  else if (ms.length) ms.forEach((m, i) => later(S, 0.08 + i * 0.05, () => shoot(S, heroAt(S), m, "arrow", 46, 900, { f: hit, w, dur: 0.24, kind: "px" })));
+  else later(S, 0.08, () => shoot(S, heroAt(S), aim(S), "arrow", 46, 900));
+  later(S, 0.24, () => juice(S, { shake: 4, freeze: 0.03 }));
+}
+/** 공허 마무리가 터지는 그림 — 베기(근접)와 쏘기(원거리)가 같이 쓴다 */
+function voidBoom(S: Sim, p: P) {
+  bump(S, p, 90, "200,150,255", 1); addFx(S, { f: "rockspike", x: p.x, y: p.y - 10, w: 150, dur: 0.6, kind: "px" }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 160, dur: 0.55, kind: "px" }); lightning(S, [{ x: p.x - 40, y: p.y - 240 }, p], "200,150,255", 4); juice(S, { shake: 16, flash: ["190,140,255", 0.45], punch: 0.1, freeze: 0.25 });
+}
+
 /** 스킬 id → 순서. 탭 · 자동은 o.aim · o.grade 가 없다 */
 const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
+    if (ranged(S)) { rangedStrike(S, o, "cutx-blade", 96); return; }
     const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
     later(S, 0.08, () => { const p = aim(S); arc(S, "big-blade", d, 170, 0.36); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
   },
@@ -134,6 +150,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     later(S, 0.2, () => lightning(S, [heroAt(S, -50), ...spots(S, 1)], "255,233,168", 1.5 + k));
   },
   waterStep: (S, o) => {   // 물수제비 스텝 — 끈 쪽으로 몸을 날려 지나간 몬스터를 물살로 벤다
+    if (ranged(S)) { counterShot(S, o, dirTo(S, o)); return; }   // 활 · 지팡이 — 조작도 반격(ctlFor)이라 달려들지 않고 비켜 서며 쏜다(2026-12-21)
     const d = dirTo(S, o), H = S.hero, from = { x: H.x, y: H.y };
     pose(S, "dash", 0.26, d, o.el); sigil(S, o.el, false);
     const lane = inLaneMons(S, d, DASH_LEN + 30, 30);
@@ -150,6 +167,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     later(S, 0.12, () => juice(S, { shake: 6 }));
   },
   galeChain: (S, o) => {   // 급류 연타 — 팽이처럼 돌며 회오리 베기 두 번(박자: 세 번째)
+    if (ranged(S)) { rangedStrike(S, o, "circ-leaf", 120); return; }
     pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     for (let i = 0; i < 2; i += 1) later(S, i * 0.14, () => addFx(S, { f: "circ", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px", flip: i === 1 }));
     later(S, 0.16, () => juice(S, { shake: 4 }));
@@ -170,6 +188,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     });
   },
   bloodMoon: (S, o) => {   // 붉은 달 연격 — 한 바퀴 돌고 내리친다(박자: 핏빛 십자)
+    if (ranged(S)) { rangedStrike(S, o, "cutx-crimson", 120); return; }
     const d = dirTo(S, o); pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     addFx(S, { f: "circ-crimson", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px" });
     later(S, 0.2, () => { pose(S, "slash", 0.26, d, o.el); arc(S, "big-crimson", d, 180, 0.36); juice(S, { flash: ["255,60,90", 0.22], shake: 6 }); });
@@ -213,18 +232,26 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   voidFinish: (S, o) => {   // 가시덤불 처형(마무리) — 사라졌다가 대상 곁에 나타나 공허 베기, 다시 제자리로
     // 대상 = 스킬 숫자가 뜨는 몸(sim hit 이 고르는 무리 가운데 몸, 2026-12-18) — 전엔 가장 가까운 몬스터 곁에 나타나 무리 자리를 벴다
     const H = S.hero, home = { x: H.x, y: H.y }, m = aimMon(S);
+    if (ranged(S)) {   // 활 · 지팡이 — 사라졌다 곁에 나타나 베지 않고, 큰 한 발을 쏘아 꽂힌 자리에서 터진다(2026-12-21)
+      const p = m ? { x: m.x, y: m.y - 14 } : aim(S), d = face(S, p), staff = S.weapon === "staff", sp = staff ? 560 : 900;
+      pose(S, staff ? "raise" : "throw", 0.5, d, o.el); sigil(S, o.el, true);
+      later(S, 0.12, () => shoot(S, heroAt(S), m ?? p, staff ? "orb" : "arrow", staff ? 72 : 60, sp, { f: "ring", w: 120, dur: 0.3, kind: "px" }));
+      later(S, 0.12 + Math.hypot(p.x - H.x, p.y - (H.y - 30)) / sp, () => voidBoom(S, p));
+      return;
+    }
     pose(S, "vanish", 0.62, dirTo(S, o), o.el); sigil(S, o.el, true);
     if (m) later(S, 0.06, () => { const side = m.x > H.x ? -1 : 1; warpHero(S, m.x + side * ((m.rad ?? 20) + 24), m.y + 4, 0.06); });
     later(S, 0.16, () => {
       const p = m ? { x: m.x, y: m.y - 14 } : aim(S);
       arc(S, "big-void", face(S, p), 220, 0.4);
-      later(S, 0.12, () => { bump(S, p, 90, "200,150,255", 1); addFx(S, { f: "rockspike", x: p.x, y: p.y - 10, w: 150, dur: 0.6, kind: "px" }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 160, dur: 0.55, kind: "px" }); lightning(S, [{ x: p.x - 40, y: p.y - 240 }, p], "200,150,255", 4); juice(S, { shake: 16, flash: ["190,140,255", 0.45], punch: 0.1, freeze: 0.25 }); });
+      later(S, 0.12, () => voidBoom(S, p));
     });
     if (m) later(S, 0.5, () => warpHero(S, home.x, home.y, 0.1));
   },
 
   /* ── 캐릭터 고유 스킬(u:<캐릭터>) — 효과는 characterKit, 연출은 캐릭터마다 따로(2026-12-15. 전엔 look 슬롯 스킬 것을 빌렸다) ── */
   "u:default": (S, o) => {   // 용기의 일격 — 한 걸음 내딛어 금빛 X 베기
+    if (ranged(S)) { rangedStrike(S, o, "cutx-light", 120); return; }   // 말가이가 활 · 지팡이를 들면 내딛지 않고 쏜다
     const d = dirTo(S, o); pose(S, "slash", 0.36, d, o.el); sigil(S, o.el, false);
     warpHero(S, S.hero.x + d.x * 22, S.hero.y + d.y * 22, 0.1);
     later(S, 0.1, () => { const p = aim(S); addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 120, dur: 0.28, kind: "px" }); arc(S, "big-blade", d, 160, 0.3); sparkle(S, p.x, p.y, "255,236,160", 10, 60); juice(S, { shake: 6, freeze: 0.05 }); });
@@ -379,6 +406,14 @@ export function castSkill(S: Sim, skill: string, el: string, ctl: Omit<CastOpt, 
 export function castFollowUp(S: Sim, skill: string, grade: Grade) {
   if (grade === "none") return;
   const big = grade === "perfect", p = aim(S), d = unit(p.x - S.hero.x, p.y + 14 - S.hero.y), w = big ? 1.25 : 1;
+  if (ranged(S)) {   // 활 · 지팡이 — 이어 치기도 베지 않고 쏜다(2026-12-21)
+    const staff = S.weapon === "staff", m = aimMon(S);
+    pose(S, staff ? "raise" : "throw", 0.26, d, skill === "emberCut" ? "fire" : "blade");
+    shoot(S, heroAt(S), m ?? p, staff ? "orb" : "arrow", (staff ? 52 : 46) * w, staff ? 560 : 900, { f: skill === "emberCut" ? "explosion" : "cutx-blade", w: 110 * w, dur: 0.3, kind: "px" });
+    juice(S, big ? { shake: 6, punch: 0.05 } : { shake: 3 });
+    if (big) perfectPop(S, heroAt(S, -40));
+    return;
+  }
   if (skill === "galeChain") { pose(S, "spin", 0.3, undefined, "wind"); addFx(S, { f: "circ-leaf", x: S.hero.x, y: S.hero.y - 24, w: 190 * w, dur: 0.36, kind: "px" }); }
   else if (skill === "bloodMoon") { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-crimson", x: p.x, y: p.y, w: 130 * w, dur: 0.28, kind: "px" }); }
   else if (skill === "emberCut") { pose(S, "slash", 0.26, d, "fire"); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 130 * w, dur: 0.26, kind: "px", flip: d.x >= 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 90 * w, dur: 0.4, kind: "px" }); }

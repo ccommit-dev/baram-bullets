@@ -31,6 +31,10 @@ export const SHEETS = {
   "buttons": [3, 2, ["b:up-sword", "b:up-spear", "b:up-bow", "b:up-staff", "b:time", "b:gold"]],
   // 2026-12-21 자체평가 — 살 수 있는 강화를 가리키는 손가락 · 잠긴 칸 자물쇠 (Gemini Enterprise 나노바나나 3)
   "buttons2": [2, 1, ["b:finger", "b:lock"]],
+  // 유물 뽑기 배너 셋(2026-12-21 사용자: IMG_1138 아이콘 수정) — 배너 얼굴이 그 풀의 최고 유물(눈꽃 · 은 매듭 · 해 메달)이라 무슨 뽑기인지 안 보였다. 내는 재화가 담긴 상자로
+  "gacha-banners": [3, 1, ["b:banner-gold", "b:banner-stone", "b:banner-gem"]],
+  // 뽑기 소환진(2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 게르 천창(토오노) 바퀴 · 구름 무늬 금테 · 하닥 띠. s: → public/ui/gacha/<id>.webp(512)
+  "summon": [1, 1, ["s:steppe-sigil"]],
 };
 
 // 타일 테두리 색 = 2026-12-14 업로드 판(apply-uploaded-mongol-ui.mjs)과 같은 원소 색
@@ -134,7 +138,8 @@ async function cut(file, name) {
     if (bx1 < 0) throw new Error(`${ids[k]}: 빈 칸`);
     const img = await sharp(rgba, { raw: { width: W, height: H, channels: 4 } }).extract({ left: bx0, top: by0, width: bx1 - bx0 + 1, height: by1 - by0 + 1 }).png().toBuffer({ resolveWithObject: true });
     const id = ids[k].replace(":", "-");
-    await sharp(img.data).resize(256, 256, { fit: "inside", withoutEnlargement: true, kernel: "lanczos3" }).webp({ lossless: true }).toFile(join(SOFT_DIR, id + ".webp"));
+    const side = ids[k].startsWith("s:") ? 512 : 256;   // 소환진은 화면 폭 가까이 커서 크게 둔다
+    await sharp(img.data).resize(side, side, { fit: "inside", withoutEnlargement: true, kernel: "lanczos3" }).webp({ lossless: true }).toFile(join(SOFT_DIR, id + ".webp"));
     console.log(`${id}: ${img.info.width}×${img.info.height}${dropped ? ` (옆 칸 ${dropped}점 지움)` : ""}`);
   }
 }
@@ -174,7 +179,7 @@ export const softRelicPng = (id) => (existsSync(srcOf("r:" + id)) ? fit("r:" + i
 export async function softSkillPngs() {
   const out = {};
   for (const [, [, , ids]] of Object.entries(SHEETS)) for (const tag of ids) {
-    if (!tag || tag.startsWith("r:") || tag.startsWith("b:") || !existsSync(srcOf(tag))) continue;
+    if (!tag || tag.startsWith("r:") || tag.startsWith("b:") || tag.startsWith("s:") || !existsSync(srcOf(tag))) continue;
     const id = tag.slice(2);
     if (tag.startsWith("t:")) { out[`ui/skills/titans/${id}.png`] = await fit(tag, 168, 0.06); out[`ui/skills/titans-tile/${id}.png`] = await tile(tag, 168); }
     else { out[`dodge/skills/${id}.png`] = await fit(tag, 128, 0.06); out[`dodge/skills-tile/${id}.png`] = await tile(tag, 128); }
@@ -186,7 +191,7 @@ async function bake(only) {
   const pack = resolve("public/skinpacks/retro"), want = (id) => !only.length || only.includes(id);
   let n = 0;
   for (const f of readdirSync(SOFT_DIR)) {
-    const tag = f.replace(/\.webp$/, "").replace(/^([rtdgb])-/, "$1:"), kind = tag[0], id = tag.slice(2);
+    const tag = f.replace(/\.webp$/, "").replace(/^([rtdgbs])-/, "$1:"), kind = tag[0], id = tag.slice(2);
     if (!want(id)) continue;
     if (kind === "r") { await (await fit(tag, 160, 0.06)).toFile(join(pack, `icons/relics-${id}.png`)); n += 1; }
     if (kind === "t") {
@@ -203,6 +208,7 @@ async function bake(only) {
       if (id === "scout" || id === "dragon") { await (await fit(tag, 128, 0.08)).toFile(resolve(`public/ui/attendance/${id}-pauldron.png`)); n += 1; }
     }
     if (kind === "b") { mkdirSync(resolve("public/ui/buttons"), { recursive: true }); await (await fit(tag, 96, 0.02)).toFile(resolve(`public/ui/buttons/${id}.png`)); n += 1; }
+    if (kind === "s") { mkdirSync(resolve("public/ui/gacha"), { recursive: true }); await (await fit(tag, 512, 0)).webp({ quality: 88, alphaQuality: 90 }).toFile(resolve(`public/ui/gacha/${id}.webp`)); n += 1; }   // 512 PNG 는 650KB 라 webp
     if (kind === "d") {
       await (await fit(tag, 128, 0.06)).toFile(join(pack, `icons/skills-${id}.png`));
       await (await tile(tag, 128)).toFile(join(pack, `icons/skills-tile-${id}.png`));

@@ -20,7 +20,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, ITEM_LIFE, ITEM_RGB, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
@@ -256,6 +256,14 @@ const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
 const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
+/** 탄 사람 시트(2026-12-21, 사용자: "캐릭터 탈것에 따라 말가이 포즈 아닌 캐릭터 리소스 수정") — 캐릭터마다 나노바나나 3 으로 정말 말에 앉은 옆모습 4칸을 그려
+ *  (말은 순초록 한 덩어리로 그려 빼고) 전투 시트와 같은 312 단위로 구웠다(scripts/retro/generals.mjs ride). 칸: 대기 · 달리기 · 공격 들기 · 공격 치기.
+ *  안장 자리 = 칸의 RIDER_SEAT. 예전엔 서 있는 칸을 허리에서 자르고 코드로 다리를 그려 탈것 등에 서 있는 것처럼 보였다 */
+const RIDER_SHEETS = import.meta.glob("../../ui/riders/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const riderSheetUrl = (hero: string): string | undefined => RIDER_SHEETS[`../../ui/riders/${hero}.png`];
+const RIDER_CELL = 360, RIDER_SEAT: readonly [number, number] = [174, 253], RIDER_UNIT = 312;   // 칸은 360(칼 끝 여유) · 배율은 전투 시트 312 단위(scripts/retro/generals.mjs)
+/** 앉은 시트 배율(서 있는 몸 대비) · 안장 위 내려앉힘(칸 단위) — 탈것 등 높이(안장 꼭대기)보다 엉덩이가 조금 파묻혀야 다리가 옆구리로 내려온다 */
+const RIDER_K = 1.15, RIDER_DROP = 28;
 // 칸 안으로 옮기거나 줄여 넣은 칸(<시트>.shift.json — normalize-malgai · nb-hunter-sheet). 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다.
 // 거꾸로 그려 몸 자리 · 크기는 예전 그대로 — 칸째 그려 칼 궤적 · 망토 · 창끝 · 시전 효과가 칸 끝에서 잘리던 것(2026-12-18)
 type CellFit = Record<string, [number, number, number?]>;
@@ -346,6 +354,26 @@ function drawCell(g: CanvasRenderingContext2D, im: Src, e: TdEntry & { foot?: nu
 
 /** 스킬 조작 미리보기 — 맵 좌표(카메라 변환 안). 시각은 실제 시계(S.wall) */
 /** 대장 예고 판(2026-12-18) — 땅에 붉은 원(내려찍기 · 불덩이) · 띠(돌진). 안쪽이 예고 시간만큼 차오르고, 다 차면 친다 */
+/** 원거리 몬스터 조준(2026-12-21) — 쏜 몸에서 떨어질 자리까지 붉은 점선, 떨어질 자리에 차오르는 원. 날아가는 동안엔 원만 남는다 */
+function drawMonShots(g: CanvasRenderingContext2D, S: Sim, t: number) {
+  if (!S.mshots.length) return;
+  g.save();
+  for (const A of S.mshots) {
+    const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 16 * k)), rx = MSHOT_R, ry = MSHOT_R * 0.55;
+    if (A.land == null) {
+      // 밝은 땅에서도 보이게 어두운 테 위에 붉은 점선 · 쏠 몸 손끝에 차오르는 붉은 빛
+      g.lineCap = "round"; g.setLineDash([9, 7]); g.lineDashOffset = -t * 60;
+      g.strokeStyle = "rgba(60,10,0,.55)"; g.lineWidth = 5; g.beginPath(); g.moveTo(A.fx, A.fy); g.lineTo(A.x, A.y); g.stroke();
+      g.strokeStyle = `rgba(255,80,50,${0.7 + 0.3 * blink})`; g.lineWidth = 2.5; g.beginPath(); g.moveTo(A.fx, A.fy); g.lineTo(A.x, A.y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = `rgba(255,90,40,${0.55 + 0.35 * blink})`; g.beginPath(); g.arc(A.fx, A.fy, 5 + 7 * k, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(255,240,200,.9)"; g.beginPath(); g.arc(A.fx, A.fy, 2 + 3 * k, 0, Math.PI * 2); g.fill();
+    }
+    g.lineWidth = 2; g.strokeStyle = `rgba(255,60,40,${0.7 + 0.3 * blink})`; g.fillStyle = `rgba(255,40,20,${0.14 + 0.1 * blink})`;
+    g.beginPath(); g.ellipse(A.x, A.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(A.x, A.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
 function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
   if (A.done && A.kind !== "shot" && A.kind !== "volley") return;
   const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 18 * k));
@@ -679,12 +707,23 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     for (let q = 0; q < 4; q += 1) { const an = q * Math.PI / 2 + t * 2; g.beginPath(); g.moveTo(lk.x + Math.cos(an) * rw * 0.75, lk.y + Math.sin(an) * rw * 0.29); g.lineTo(lk.x + Math.cos(an) * rw * 1.2, lk.y + Math.sin(an) * rw * 0.46); g.stroke(); }
     g.restore();
   }
+  // 다음에 칠 대상(2026-12-21, 사용자: "대시 예상 대상 아이콘 확실하게 명시 추가") — 자동일 때 주인공이 달려들(검 · 창) · 쏠(활 · 지팡이) 몬스터 발밑에 도는 점선 고리,
+  //   머리 위(이름표 위)에는 아래를 가리키는 표. 검 · 창이 돌진 거리 안이면 붉게 "돌진", 그 밖은 금빛. 탭 잠금 중엔 잠금 고리가 대신한다
+  const pin = tg && tg.dead === null && !lk && !S.manual ? tg : null;
+  const pinDash = !!pin && (S.weapon === "sword" || S.weapon === "spear") && !canHeroAutoAttack(S) && Math.hypot(pin.x - Hh.x, pin.y - Hh.y) <= HERO_DASH_RANGE;   // 아직 닿지 않아 달려들 거리일 때만
+  const pinCol = pinDash ? "#ff5a3c" : "#ffd34d";
+  if (pin) {
+    const e = monsterEntry(idx, pin), rw = e ? (e.cw * dotsFor(e, pin.boss)) / 2 + 6 : 30;
+    g.save(); g.strokeStyle = pinCol; g.lineWidth = 2.5; g.globalAlpha = 0.9; g.setLineDash([7, 5]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.ellipse(pin.x, pin.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+  }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
   // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다(곱하기). 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
   { const B = S.mons.find((m) => m.boss && m.dead === null), k = B ? Math.min(1, (t - (B.born ?? t)) / 1.2) : 0;
     if (k > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${Math.round(255 - 90 * k)},${Math.round(255 - 75 * k)},${Math.round(255 - 35 * k)})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
   drawCtl(g, S, P.warn);
   if (S.bossAtk) drawBossTele(g, S.bossAtk, t);
+  drawMonShots(g, S, t);
   // 그림자 · 몸 · 큰 지형지물(y 순)
   type Ent = { y: number; draw: () => void; shadow?: () => void; hero?: true };
   const ents: Ent[] = [];
@@ -1040,6 +1079,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         heroTall = riding || mounted ? 120 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
         const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const riderIm = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
+        if (riding && riderIm) {
+          // 앉은 시트 — 공격 · 시전은 들기(2) → 치기(3), 나머지는 대기 칸(0). 걸음 들썩임은 탈것 칸의 안장 높이가 준다
+          // 달리는 동안은 달리는 칸(1: 몸을 숙이고 망토가 날린다) — 오르내림은 탈것 칸의 안장 자리(mountAt)가 맡는다
+          const rf = atk ? (atkK < KI ? 2 : 3) : casting ? (mo.cast < 0.5 ? 2 : 3) : Hh.moving ? 1 : 0, RS = (size / RIDER_UNIT) * RIDE_F * RIDER_K, sm = still(mo);
+          const rideAt = (x: number, y: number, s: "left" | "right", mountToo = true) => rideGroup(x, y, mo, () => {
+            const seat = mountAt(x, y, s, mountToo);
+            heroXf(seat.x, seat.y, sm, () => { g.save(); g.translate(seat.x, seat.y); g.scale(s === "left" ? -RS : RS, RS); g.drawImage(riderIm, rf * RIDER_CELL, 0, RIDER_CELL, RIDER_CELL, -RIDER_SEAT[0], -RIDER_SEAT[1] + RIDER_DROP, RIDER_CELL, RIDER_CELL); g.restore(); });
+          });
+          ghosts((p) => rideAt(p.x, p.y, sideOf(p.dir)));
+          rideAt(Hh.x, Hh.y, side);
+          heroGlow(mo, () => rideAt(Hh.x, Hh.y, side, false));
+          return;
+        }
         if (riding) {
           // 탄 채로는 옆을 보는 칸 — 공격 · 시전은 옆 공격 줄(2), 나머지는 달리기 줄(1)의 한 칸(몸을 앞으로 숙이고 무기를 든 칸). 예전엔 정면 대기 줄(0)이라
           //   탈것은 옆을 보는데 탄 사람만 화면을 봤다. 허리 줄 · 다리 줄기는 칸마다 잰다(riderCell) — 캐릭터마다 키 · 칸 안 자리가 달라 말가이 값 하나로는 떠 보였다
@@ -1296,6 +1349,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.fillStyle = "#ffd34d"; g.strokeStyle = "#3b2415"; g.lineWidth = 2;
     g.beginPath(); g.roundRect(tx, ty, 22, 14, 4); g.fill(); g.stroke();
     g.fillStyle = "#3b2415"; g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("나", tx + 11, ty + 7.5);
+    g.restore();
+  }
+  // 다음에 칠 대상 표 — 몸 위에 그려 가려지지 않게 머리 바로 위에
+  if (pin) {
+    const hx = pin.x, hy = pin.y - (pin.top ?? 56) * 0.78 - 4 + Math.sin(t * 6) * 3;   // 칸 높이(top)엔 머리 위 빈칸이 있어 0.78
+    g.save(); g.lineJoin = "round"; g.fillStyle = pinCol; g.strokeStyle = "#3b2415"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(hx - 10, hy - 13); g.lineTo(hx + 10, hy - 13); g.lineTo(hx, hy); g.closePath(); g.stroke(); g.fill();
+    if (pinDash) { g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "bottom"; g.strokeText("돌진", hx, hy - 15); g.fillStyle = "#fff4e0"; g.fillText("돌진", hx, hy - 15); }
     g.restore();
   }
   // 피해 숫자
@@ -1578,7 +1639,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     io.observe(cv);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.1, (now - last) / 1000);   // 늦은 프레임도 10fps 까지는 제 시간대로
+      // 늦은 프레임도 10fps 까지는 제 시간대로. 0 아래로도 자른다 — 첫 rAF 시각이 시작 때 잰 performance.now() 보다 이를 수 있어 dt 가 음수가 되면
+      //   걸음(ph)이 음수가 되고 탈것 칸 번호(ph % 4)가 -1 이 되어 그리기가 멈췄다(창을 열고 닫으면 다시 생긴다)
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
       // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다

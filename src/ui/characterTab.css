@@ -113,3 +113,13 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 /* 장착 칩은 글자를 모두 진갈색으로 덮는다(unify.css .active *) — 레벨 딱지 · 전투력은 제 색을 지킨다 */
 .character-skin-row .character-skin-chip.active .skin-lv { color: #ffe08a !important; }
 .character-skin-row .character-skin-chip.active .skin-power { color: #a3271c !important; }
+
+/* 캐릭터 뽑기 공개 (2026-12-21 사용자: "캐릭터 뽑기도 이펙트 추가") — 유물 뽑기 결과 판(relic-draw-card)에 장수 한 명을 크게. 겹창은 body 로 띄운다 */
+.char-draw-card { justify-items: center; }
+.char-draw-hero { display: grid; place-items: end center; height: 168px; animation: char-draw-pop .55s cubic-bezier(.2, 1.4, .4, 1) .1s both; }
+.char-draw-hero .cg-figure { width: 132px; height: 150px; }
+.char-draw-card > strong { display: inline-flex; gap: 6px; align-items: center; font-size: 20px; font-weight: 900; color: #2b1a0d; }
+.char-draw-card > small { color: #5b3a1e; font-size: 13px; }
+@keyframes char-draw-pop { from { transform: scale(.4) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .char-draw-hero { animation: none; } }
+
