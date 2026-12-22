@@ -24,6 +24,7 @@ import { PET_SAY_MS } from "../petAdvice";
 import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
+import { ALLIES_ON } from "../../progression/contentCut";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
 import { sfxCtl, sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
@@ -160,6 +161,8 @@ const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
 /** 동료 시트 배율 — 몸 71~94점 → 57~75px(주인공 86px 보다 작게) */
 const ALLY_K = 0.8;
 const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
+/** 동료 없이 주인공 평타에 붙는 장비 파츠 타격 간격(초) — 평타가 0.22초라 매번 치면 효과가 몸을 덮는다. 동료가 있던 때(0.45초 · 동료 넷이 나눠 침)와 비슷한 빈도 */
+const HERO_GEAR_GAP = 0.9;
 /** 탄 채로 쓰는 달리기 줄(1) 칸 — 몸을 앞으로 숙이고 무기를 앞으로 든 칸(창은 겨눈 자세). 줄을 돌리면 팔이 뛰듯 흔들려 한 칸에 둔다 */
 const RIDE_COL = 0;
 /** 멈춰 선 탈것 칸 — 달리기 4칸 중 발밑 24점 띠가 가장 좁은(다리가 몸 아래로 모인) 칸. 늘 첫 칸(다리를 쭉 뻗은 칸)을 써서
@@ -1512,7 +1515,12 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       s.queue.push({ at: s.t + go, run: () => { if (s.enc === encounter && target(s)) heroAttack(s, true); } });
       return Math.round(at * 1000);
     },
-    heroAttack: (maxDur?: number) => heroAttack(simRef.current, false, maxDur),
+    heroAttack: (maxDur?: number) => {
+      const S = simRef.current, at = heroAttack(S, false, maxDur), dress = propsRef.current.gear ?? {};
+      // 동료 제외(2026-12-17, contentCut) 동안은 동료 공격 신호가 없어 장비 파츠 타격이 한 번도 안 나왔다 — 낀 부위가 있으면 주인공 평타 사이사이에 친다(그림 · 소리만, 피해는 그대로)
+      if (!ALLIES_ON && S.t - lastStrike.current > HERO_GEAR_GAP && Object.values(dress).some(Boolean)) { lastStrike.current = S.t; const slot = gearStrike(S, dress); if (slot) sfxGearStrike(slot); }
+      return at;
+    },
     hit: (h0, delayMs) => {
       const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
       // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)

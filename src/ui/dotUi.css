@@ -126,7 +126,8 @@ html.skin-ui-dot #root :is(.currency-icon, .titans-wallet img, .wallet-item img,
 .weapon-evolution ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .weapon-evolution li { position: relative; display: grid; justify-items: center; padding: 3px 0 2px; background: #1f1a48; border: 2px solid #1d1426; }
 .weapon-evolution img { width: 100%; max-width: 52px; aspect-ratio: 1; image-rendering: pixelated; }
-.weapon-evolution small { font-size: 12px; font-weight: 900; }
+.weapon-evolution small { display: grid; justify-items: center; font-size: 12px; font-weight: 900; line-height: 1.15; }
+.weapon-evolution small > span { white-space: nowrap; }   /* 등급 · 단계를 칸마다 두 줄로 — 360px 폰에서 "SSSR +9" · "UUR +14" 만 꺾여 칸 높이가 달랐다(2026-12-22) */
 .weapon-evolution .now { background: #5b2b7d; border-color: #ffcf4c; }
 .weapon-evolution .past { opacity: .75; }
 .weapon-evolution .next img { filter: brightness(0) drop-shadow(0 0 3px #ffe9a8) drop-shadow(0 0 3px #ffcf4c); animation: evo-next 1.6s steps(6) infinite alternate; }

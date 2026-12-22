@@ -61,6 +61,8 @@ export function drawDefenseHero(ctx: CanvasRenderingContext2D, world: GameWorld)
     : p.anim === "skill" ? R.attack[0]
     : p.anim === "run" ? R.walk[0] + (Math.floor(p.animTime * 9) % R.walk[1])
     : R.idle[0] + (Math.floor(p.animTime * 2.2) % R.idle[1]);
+  // 검사용(DEV) — 실제로 고른 몸 칸. 예전 그림(player.ts)의 __dodgeHeroSheet 와 같은 꼴: 쏘는 중이면 attack-<무기>:<공격 줄 안 칸>, 아니면 anim(idle · run · hit · skill · dash)
+  if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __dodgeHeroSheet?: string }).__dodgeHeroSheet = shooting ? `attack-${kind}:${row - R.attack[0]}` : p.anim;
   const col = COL[dir];
   const fx = Math.round(p.x), fy = Math.round(p.y + p.radius);   // 발 = 판정 원 아래끝(예전 그림과 같은 자리)
   const w = e.cw * D, h = e.ch * D, dx = -w / 2, dy = -foot * D;
