@@ -32,7 +32,7 @@
 <body>
 <a class="studio-badge" href="./"><img src="assets/ccommit-games-icon.png" alt="CCOMMIT GAMES">CCOMMIT GAMES</a>
 <h1>초원기사키우기 개인정보처리방침</h1>
-<p class="muted">시행일: 2026-12-21 (이전 시행일 2026-12-14 · 2026-12-08 · 2026-10-02 · 2026-08-22) · 앱: 초원기사키우기 (com.ccommit.barambullets) · 운영: 씨커밋(C-Commit)</p>
+<p class="muted">시행일: 2026-12-22 (이전 시행일 2026-12-21 · 2026-12-14 · 2026-12-08 · 2026-10-02 · 2026-08-22) · 앱: 초원기사키우기 (com.ccommit.barambullets) · 운영: 씨커밋(C-Commit)</p>
 
 <h2>1. 개요</h2>
 <p>초원기사키우기(이하 "본 앱")는 오프라인 싱글 플레이 게임입니다.
@@ -57,6 +57,8 @@
       카드 번호 등 결제 수단 정보는 본 앱이 받거나 저장하지 않습니다.</li>
   <li>상품을 지급하고 중복 지급을 막기 위해, 결제 서비스가 돌려주는 <strong>주문 번호와 상품 ID</strong>를 기기 내부의 게임 진행 데이터에 기록합니다.
       이 기록은 외부 서버로 전송되지 않습니다.</li>
+  <li>안드로이드 앱은 결제가 진짜인지 확인한 뒤 상품을 지급하기 위해, Google Play 가 돌려준 <strong>구매 토큰과 상품 ID</strong>를 자체 서버(Cloudflare Workers)로 보냅니다.
+      서버는 이 값으로 Google Play 에 구매를 조회하는 데만 쓰고 저장하지 않으며, 이름·이메일·기기 식별자는 보내지 않습니다.</li>
   <li>결제 후 지급 전에 앱이 종료된 구매를 지급하고, 재설치 시 영구 상품(광고 제거·캐릭터)을 복원하고, 환불된 영구 상품을 회수하기 위해
       앱 실행 시 결제 서비스에 <strong>본인의 구매 내역</strong>을 조회합니다. 조회 결과는 기기 안에서만 사용합니다.</li>
   <li>각 결제 서비스의 개인정보 처리는 Google, Apple, 토스의 처리방침을 따릅니다.</li>
@@ -93,7 +95,7 @@
 <hr>
 
 <h1 lang="en">Meadow Knight Idle (초원기사키우기) Privacy Policy</h1>
-<p class="muted" lang="en">Effective: 2026-12-21 (previously 2026-12-14 · 2026-12-08 · 2026-10-02 · 2026-08-22) · App: Meadow Knight Idle (초원기사키우기) (com.ccommit.barambullets) · Operator: C-Commit (씨커밋)</p>
+<p class="muted" lang="en">Effective: 2026-12-22 (previously 2026-12-21 · 2026-12-14 · 2026-12-08 · 2026-10-02 · 2026-08-22) · App: Meadow Knight Idle (초원기사키우기) (com.ccommit.barambullets) · Operator: C-Commit (씨커밋)</p>
 <div lang="en">
 <h2>Summary</h2>
 <ul>
@@ -101,7 +103,8 @@
   <li>No sign-up or login. No ads, analytics or crash-reporting SDKs. No third-party data sharing.</li>
   <li>In-app purchases are processed by Google Play, the Apple App Store or Toss. The app never receives card details. To grant items, prevent double grants,
       recover interrupted purchases, restore permanent items and revoke refunded ones, it stores the order ID and product ID on your device
-      and queries your own purchase history from the store at launch. Nothing is sent to our servers.</li>
+      and queries your own purchase history from the store at launch. The Android app sends the Google Play purchase token and product ID to our own server (Cloudflare Workers),
+      which only uses them to confirm the purchase with Google Play before the item is granted and does not store them.</li>
   <li>Game progress is stored <strong>only on your device</strong> and is deleted when you uninstall the app.</li>
   <li>Web version only: when our server is on, the website sends <strong>anonymous usage statistics</strong> to our own server — a random install number
       created in your browser plus in-game event names and numbers (session start/length, tutorial done, first upgrade, idle reward claimed, ad completed,
