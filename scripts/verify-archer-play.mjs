@@ -49,6 +49,9 @@ ok("대장 처치 → 사다리 카드 없이 저장 top 1 · ally 1", !pops.som
 
 // 강화 전후 수치 — 무기 숙련 카드
 await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비"))?.click()); await sleep(500);
+// 숙련 카드는 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비창의 "대장간 ›"
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
 const wcard = await page.evaluate(() => document.querySelector(".equipment-training-card p")?.textContent ?? "");
 ok("무기 숙련 카드에 '탭 피해 a → b'", /탭 피해 [\d.,KMB]+ → [\d.,KMB]+/.test(wcard), wcard);
 ok("페이지 오류 없음", errors.length === 0, errors.slice(0, 2).join(" / "));

@@ -72,7 +72,7 @@ await page.touchscreen.tap(dr.x, dr.y); await sleep(350);
 ok("낀 견갑을 다시 누르면 벗는다 · 칸이 빈다", (await saved()).shoulder === null && !!(await page.$('.equip-slot.slot-shoulder.is-empty')), JSON.stringify(await saved()));
 await sleep(200);
 await pickSlot("weapon");
-const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.equip-slot[data-equip-slot="weapon"] img')?.src?.slice(-24), stat: document.querySelector(".weapon-kind-stat")?.textContent ?? "", cards: document.querySelectorAll(".equipment-training-card").length, chips: document.querySelectorAll(".weapon-kind-chip").length }));
+const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.equip-slot[data-equip-slot="weapon"] img')?.src?.slice(-24), stat: document.querySelector(".weapon-kind-stat")?.textContent ?? "", chips: document.querySelectorAll(".weapon-kind-chip").length }));
 // ── 탈것 칸 (2026-11-18, 사용자: "탈것도 장비성장 인벤토리에서 탈부착") — 끌어다 놓으면 타고, 낀 것을 다시 누르면 내린다 ──
 {
   const mountOf = async () => JSON.parse(await page.evaluate((h) => localStorage.getItem(`dodgebullets:progression:v1:${h}`), H)).activeMount ?? "";
@@ -88,6 +88,10 @@ const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.eq
   ok("탄 탈것을 다시 누르면 내린다 · 칸이 빈다", am === "" && !(await page.$('.equip-slot[data-equip-slot="mount"] img')), am);
   await pickSlot("weapon");
 }
+// 훈련 카드는 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비창의 "대장간 ›". 다음 줄의 seed 가 다시 불러온다
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
+wStat.cards = await page.evaluate(() => document.querySelectorAll(".equipment-training-card").length);
 ok("무기 칸 그림 · 설명이 바뀌고 훈련 카드 6장 그대로", /staff/.test(wStat.slotIcon ?? "") && /지팡이|스킬/.test(wStat.stat) && wStat.cards === 6 && wStat.chips === 4, JSON.stringify(wStat).slice(0, 220));
 for (const [w, h] of [[360, 640], [375, 553]]) {
   await seed(w, h);

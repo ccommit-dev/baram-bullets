@@ -59,7 +59,7 @@
 
 /* ── ② 무기 업그레이드 ── */
 .perk-overlay { background: rgba(10, 6, 3, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-.perk-overlay .overlay-content { background: none !important; border: 0 !important; box-shadow: none !important; max-width: 460px; width: 100%; padding: 0 12px; gap: 10px; }
+.perk-overlay .overlay-content { background: none !important; border: 0 !important; box-shadow: none !important; max-width: 460px; width: 100%; padding: 12px 12px 14px; gap: 10px; }   /* 위아래 여백 0 이면 금테가 "레벨 업" 줄과 등급 확률 줄을 반쯤 덮었다(2026-12-21 라이브 재테스트) */
 .perk-overlay .overlay-content::before, .perk-overlay .overlay-content::after { display: none !important; }
 .perk-overlay .brand { color: #fde047; letter-spacing: .14em; font-size: 12px; margin: 0; }
 .perk-overlay .perk-banner {

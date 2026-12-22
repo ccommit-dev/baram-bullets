@@ -23,6 +23,10 @@ await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await
 await page.goto(BASE, { waitUntil: "networkidle0" }); await sleep(2500);
 await page.evaluate(() => { for (let k = 0; k < 4; k += 1) { const c = document.querySelector(".idle-claim"); if (c) { c.click(); continue; } const b = [...document.querySelectorAll("button")].filter((x) => /^(닫기|확인|나중에)$/.test(x.textContent.trim()))[0]; if (b) b.click(); } });
 await sleep(500);
+// 숙련 카드는 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비 성장 → 장비창의 "대장간 ›"
+await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비 성장"))?.click()); await sleep(500);
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
 const cards = await page.evaluate(() => [...document.querySelectorAll(".equipment-training-card")].map((c) => c.querySelector("strong")?.textContent ?? ""));
 ok("장비 성장 6칸: 무기·견갑 + 투구·갑옷·장갑·신발 (번개는 2026-10-28 삭제)", cards.length === 6 && !cards.some((c) => c.startsWith("번개")) && ["투구", "갑옷", "장갑", "신발"].every((n) => cards.some((c) => c.startsWith(n))), cards.join(" | "));
 const gold0 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`)).gold, H);

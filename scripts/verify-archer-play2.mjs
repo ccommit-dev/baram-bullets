@@ -51,6 +51,9 @@ await page.waitForNavigation({ waitUntil: "domcontentloaded" }).catch(() => {});
 const toastRefund = await (async () => { for (let i = 0; i < 60; i += 1) { const t = await page.evaluate(() => document.querySelector(".titans-toast")?.textContent ?? ""); if (/번개 강화를 없앴어요/.test(t)) return t; await sleep(150); } return ""; })();
 await closeModals(); await sleep(400);
 await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button")].find((b) => b.textContent.includes("장비"))?.click()); await sleep(500);
+// 숙련 카드는 대장간 허브 강화 탭(2026-12-21 ui/Smithy) — 장비창의 "대장간 ›". 카드가 뜬 뒤에 번개를 찾는다(없을 때 찾으면 늘 통과)
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
 const lcard = await page.evaluate(() => !!document.querySelector(".lightning-card") || [...document.querySelectorAll(".equipment-training-card strong")].some((e) => /번개/.test(e.textContent)));
 const t1 = await tit();
 const refundN = Number((/쓴 골드 ([\d,]+)/.exec(toastRefund ?? "")?.[1] ?? "0").replace(/,/g, ""));   // 옛 Lv.2 = 옛 단위 150 + 186 × 3층 배수(곡선 2판 289)

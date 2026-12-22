@@ -1005,7 +1005,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   /** 탈것을 그리고(paint) 안장 자리(세상 좌표)를 돌려준다 */
   const mountAt = (x: number, y: number, side: "left" | "right", paint = true) => {
     const pose = mountIm ? mountPoseFrames(mountIm) : null;
-    const A = MOUNT_ANCHORS[P.activeMount!], fr = pose && rideLunge() ? pose.lunge : Hh.moving ? Math.floor(Hh.ph) % 4 : pose ? pose.stand : 0, a = A[fr], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
+    const A = MOUNT_ANCHORS[P.activeMount!], fr = pose && rideLunge() ? pose.lunge : Hh.moving ? Math.floor(Hh.ph) % 4 : pose ? pose.stand : 0, a = A[fr] ?? A[0], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
     const foot = Math.max(...A.map((q) => q.foot));
     if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
     // 탈것 변신(각성 연동) — 탈것마다 다른 빛으로 물들고, 낙타는 보호막을 두른다(잔상 · 실루엣 판에서는 건너뛴다)

@@ -31,7 +31,8 @@ ok("사냥터 무기 칩 4종: 검 +6 · 창 +6(8/20) · 활 +3 · 지팡이 +2"
 ok("주인공 손에 검 그림(weapon-N)", await page.evaluate(() => /titans\/gear\/weapon-\d\.png/.test(document.querySelector(".titans-hero .equipment-weapon-alt")?.getAttribute("src") ?? "")));
 const stat0 = await page.evaluate(() => document.querySelector(".weapon-kind-stat")?.textContent ?? "");
 ok("검 능력치 · 기술 문구", /탭 \+20%/.test(stat0) && /연속 베기/.test(stat0), stat0);
-await page.evaluate(() => document.querySelector(".equipment-training-card")?.scrollIntoView({ block: "center" })); await sleep(300);
+// 숙련 카드는 대장간 허브로 옮겨 갔다(2026-12-21 ui/Smithy) — 캡처는 장비창 무기 칩에 맞춘다(아래 2번이 이 칩을 누른다)
+await page.evaluate(() => document.querySelector(".weapon-kind-chip")?.scrollIntoView({ block: "center" })); await sleep(300);
 await page.screenshot({ path: "art-gen/out/weapons-hunt.png" });
 const chipOver = await page.evaluate(() => [...document.querySelectorAll(".weapon-kind-chip")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
 ok("사냥터 무기 칩 넘침 없음", chipOver.length === 0, chipOver.join("|"));
