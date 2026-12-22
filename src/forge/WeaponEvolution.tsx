@@ -21,7 +21,7 @@ export function WeaponEvolution({ kind, level, max = 15 }: { kind: WeaponKind; l
       <ol>
         {need.map((n, g) => (
           <li key={g} className={g === now ? "now" : g < now ? "past" : g === now + 1 ? "next" : "far"} data-grade={g}>
-            <img src={assetUrl(weaponGradeBadge(kind, g) ?? "")} alt="" /><small>{gearTierLabel(weaponEquipTier(WEAPON_GRADE_LEVELS[g]))} +{n}</small>
+            <img src={assetUrl(weaponGradeBadge(kind, g) ?? "")} alt="" /><small><span>{gearTierLabel(weaponEquipTier(WEAPON_GRADE_LEVELS[g]))}</span><span>+{n}</span></small>
           </li>
         ))}
       </ol>
