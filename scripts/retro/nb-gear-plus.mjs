@@ -1,17 +1,22 @@
 /**
- * 장비 세트 파츠 신화 위 네 등급 아이콘 (2026-12-18 사용자: "캐릭터 아이템 등급을 4단계 더 · SR SSR SSSR SSSSR 느낌으로 · 리소스는 나노바나나 3").
- * 원본 = vendor/nanobanana/parts-plus/sheet-<세트>.png — 지금 파츠 다섯(parts/<세트>-<부위>.png)을 참조로 올려 받은 5열(투구 · 갑옷 · 견갑 · 장갑 · 신발) × 4줄(SR · SSR · SSSR · SSSSR) 자홍 판.
- * 칸마다 바탕을 빼고 k-centroid 로 32점까지 줄여 1점 외곽선을 두르고 2점 여백 → 36 × 36(지금 세트 파츠 아이콘과 같은 틀). nb-ui-icons.mjs 와 같은 방식.
- * 저장은 public/titans/gear/set-<세트>-<부위>-<4..7>.png — 팩 manifest 에 자리가 없어 팩을 켜도 이 그림을 쓴다(equipment/gearSets gearItemIconPath).
- *   node scripts/retro/nb-gear-plus.mjs
+ * 장비 세트 파츠 여섯 등급 아이콘 R ~ UUR (2026-12-22 사용자: "R~UUR 그림을 초원풍으로 다시 그리기 · 나노바나나3").
+ * 원본 = vendor/nanobanana/parts-steppe/sheet-<세트>.png — 초원 전사 시트(heroes-steppe-1)를 참조로 올려 받은 5열(투구 · 갑옷 · 견갑 · 장갑 · 신발) × 6줄(R · SR · SSR · SSSR · UR · UUR) 자홍 판.
+ *   모양은 줄마다 같고 재료만 바뀐다(가죽 → 청동 → 은 → 금 → 금 · 터키석 → 백금 · 하늘색 칠보). 프롬프트는 docs 없이 이 저장소 밖 검토 문서에 있다.
+ * 칸 경계는 고르게 나누지 않고 예상 자리 ±12% 안에서 그림이 가장 적은 줄로 잡는다(번짐 · 술이 칸을 넘는 그림 대비).
+ * 칸마다 바탕을 빼고 k-centroid 로 32점까지 줄여 1점 외곽선을 두르고 2점 여백 → 36 × 36. nb-ui-icons.mjs 와 같은 방식.
+ * 저장 자리는 gearItemIconPath 단계(1 · 2 · 3 · 4 · 6 · 7)대로 — 1 ~ 3 은 팩(manifest 가 가리키는 flat/…), 4 · 6 · 7 은 팩에 자리가 없어 public/titans/gear 에 둔다.
+ *   node scripts/retro/nb-gear-plus.mjs [세트]
  */
 import sharp from "sharp";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 sharp.cache(false);
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
-const SRC = join(HERE, "vendor", "nanobanana", "parts-plus");
+const SRC = join(HERE, "vendor", "nanobanana", "parts-steppe");
+const PACK = join(ROOT, "public/skinpacks/retro"), MANIFEST = JSON.parse(readFileSync(join(PACK, "manifest.json"), "utf8")).files;
+const STEPS = [1, 2, 3, 4, 6, 7], ROWS = STEPS.length;   // equipment/gearSets ICON_STEP 과 같은 순서(R · SR · SSR · SSSR · UR · UUR)
 const INK = [42, 26, 14];
 const KINDS = ["sword", "spear", "bow", "staff"], COLS = ["helmet", "armor", "shoulder", "gloves", "boots"], BASE = 32, PAD = 2;
 
@@ -36,7 +41,9 @@ function cutCell(img, cx, cy, cw, ch, keep) {
     const k = ((by0 + y) * img.w + bx0 + x) * 4, o = (y * w + x) * 4;
     const r = img.d[k], g = img.d[k + 1], b = img.d[k + 2];
     if (!keep && isKey(r, g, b)) continue;
-    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+    // 자홍 번짐 빼기 — 가장자리 어두운 점에 섞인 자홍(빨강 · 파랑이 초록보다 같이 높음)만큼 빨강 · 파랑을 내린다. 금 · 은 · 살색 · 붉은 술은 거의 안 바뀐다
+    const spill = keep ? 0 : Math.max(0, Math.min(r, b) - g);
+    d[o] = r - spill; d[o + 1] = g; d[o + 2] = b - spill; d[o + 3] = 255;
   }
   return { w, h, d };
 }
@@ -71,15 +78,32 @@ function outline(p) {
   return { ...p, d };
 }
 
+/** 칸 경계 — 예상 자리 ±12% 안에서 바탕 아닌 점이 가장 적은 줄 */
+function cuts(img, n, horizontal) {
+  const len = horizontal ? img.w : img.h, other = horizontal ? img.h : img.w, prof = new Float64Array(len);
+  for (let a = 0; a < len; a++) for (let b = 0; b < other; b++) {
+    const x = horizontal ? a : b, y = horizontal ? b : a, k = (y * img.w + x) * 4;
+    if (!isKey(img.d[k], img.d[k + 1], img.d[k + 2])) prof[a]++;
+  }
+  const at = [0];
+  for (let i = 1; i < n; i++) {
+    const c = (len * i) / n, w = (len / n) * 0.12; let best = Math.round(c);
+    for (let a = Math.round(c - w); a <= Math.round(c + w); a++) if (prof[a] < prof[best]) best = a;
+    at.push(best);
+  }
+  return [...at, len];
+}
+
 let n = 0;
 for (const kind of KINDS.filter((k) => !process.argv[2] || k === process.argv[2])) {
-  const img = await load(join(SRC, `sheet-${kind}.png`)), cw = img.w / COLS.length, ch = img.h / 4;
-  for (let row = 0; row < 4; row++) for (const [col, slot] of COLS.entries()) {
-    const c = cutCell(img, col * cw, row * ch, cw, ch, false), k = (BASE - 2) / Math.max(c.w, c.h);
+  const img = await load(join(SRC, `sheet-${kind}.png`)), xs = cuts(img, COLS.length, true), ys = cuts(img, ROWS, false);
+  for (let row = 0; row < ROWS; row++) for (const [col, slot] of COLS.entries()) {
+    const c = cutCell(img, xs[col], ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row], false), k = (BASE - 2) / Math.max(c.w, c.h);
     const p = kcentroid(c, Math.max(1, Math.round(c.w * k)), Math.max(1, Math.round(c.h * k)));
     const B = BASE + PAD * 2, box = { w: B, h: B, d: new Uint8Array(B * B * 4) }, ox = Math.floor((B - p.w) / 2), oy = Math.floor((B - p.h) / 2);
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) box.d.set(p.d.subarray((y * p.w + x) * 4, (y * p.w + x) * 4 + 4), ((oy + y) * B + ox + x) * 4);
-    const out = join(ROOT, "public/titans/gear", `set-${kind}-${slot}-${row + 4}.png`);
+    const step = STEPS[row], key = `titans/gear/set-${kind}-${slot}${step > 1 ? `-${step}` : ""}.png`;
+    const out = MANIFEST[key] ? join(PACK, MANIFEST[key]) : join(ROOT, "public", key);
     await sharp(Buffer.from(outline(box).d), { raw: { width: B, height: B, channels: 4 } }).png({ compressionLevel: 9 }).toFile(out);
     n++;
   }
