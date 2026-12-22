@@ -470,6 +470,55 @@
   font-weight: 900 !important;
 }
 
-/* 상점 상품 카드 · 장비 줄은 판을 칠하지 않는다(12-22). 도트 UI(dotUi.css)가 크림 9칸 판을 채워 그리고, 그 밖의 그림체는 blueTheme 이 흰 판을 더 센 선택자로 깐다.
- * 여기서 주던 어두운 판(#161f31)은 어느 쪽에서도 그려지지 않고 밝은 글자(#fff7e0 · #c2cfe4 · #9eece3)만 남아 상품 이름과 설명이 크림 판 위에서 대비 1.1~1.5로 흐려졌다.
- * 글자색은 앞 층(ui-polish · feedback1221)의 진한 색을 그대로 쓴다 */
+/* 상점 상품 카드 · 장비 줄 · 세트 카드 (12-22, 사용자: "상점 상품 카드도 펫·탈것 창처럼 어두운 판"). 판 · 테는 펫·탈것 창 안쪽 판(.pet-panel-main)과 같다.
+ * 앞 층이 판을 덮는다: 도트 UI(dotUi.css)는 크림 9칸 판을 border-image fill 로 그리고, 그 밖의 그림체는 blueTheme 이 흰 판을 깐다.
+ * 둘 다 이기려고 html body #root 로 시작하고 border-image 를 끈다. 상점 판(.titans-shop) 자체는 크림 그대로라 그 위 안내 글은 진한 색을 둔다 */
+html body #root .hub-sheet .titans-card:is(.premium-product-card, .gear-list-row, .gear-set-card) {
+  border: 2px solid #3c4d70 !important;
+  border-image: none !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #1b2438 0%, #121827 100%) !important;
+  color: #f3efe4 !important;
+  box-shadow: 0 3px 0 rgba(7, 12, 26, 0.55) !important;
+}
+
+html body #root .hub-sheet .titans-card:is(.premium-product-card, .gear-list-row, .gear-set-card) > div > strong {
+  color: #fff7e0 !important;
+}
+
+html body #root .hub-sheet .titans-card:is(.premium-product-card, .gear-list-row, .gear-set-card) > div > p {
+  color: #c2cfe4 !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product p.mount-skill {
+  color: #9eece3 !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product p.mount-skill b {
+  color: #ffd466 !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product p.mount-move {
+  color: #93c5fd !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product p.mount-idle {
+  color: #5eead4 !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product .mount-traits em {
+  color: #eef2fa !important;
+}
+
+html body #root .hub-sheet .titans-shop .mount-product .mount-traits em::before {
+  color: var(--t2, #ffd466);
+}
+
+/* 뽑기 줄 부제(등급 범위 · 보유)와 세트 카드 전용 표시(활 전용 · 검 전용)는 크림 판에 맞춘 갈색이었다 */
+html body #root .hub-sheet .titans-card.premium-product-card .draw-row-sub {
+  color: #c2cfe4 !important;
+}
+
+html body #root .hub-sheet .titans-card.gear-set-card > div > strong > em {
+  color: #fcd34d !important;
+}
