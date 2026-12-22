@@ -1,6 +1,6 @@
 /**
- * 장비 합성 줄 — [파츠] + [여분] + [여분] = [한 등급 위] (equipment/gearSets mergeGear).
- * 2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일" — 장비창 가방 위 '합성' 단추에 있던 화면을 떼어 대장간 합성 탭으로 옮겼다.
+ * 장비 합성 줄 — [파츠] [여분] [여분] = [한 등급 위] (equipment/gearSets mergeGear).
+ * 2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일" — 장비창 가방 위 '합성' 단추에 있던 화면을 떼어 대장간으로 옮겼다.
  */
 import { useEffect, useState } from "react";
 import type { GearTier as Tier } from "./allyRoster";
@@ -9,27 +9,55 @@ import "./equipWindow.css";
 
 export type GearMergeRow = { key: string; icon: string; tier?: Tier; copies?: number; mergeable?: boolean; nextTier?: Tier | null; nextIcon?: string };
 
-export function GearMergePanel({ rows, mergeNeed, onMerge }: { rows: GearMergeRow[]; mergeNeed: number; onMerge: (key?: string) => void }) {
-  // 합성 성공 — 결과 파츠를 빛살 앞에 크게(1.7초). 눌러서 바로 닫는다
+/**
+ * 대장간 허브(ui/Smithy) 합성 탭이 쓴다 — 장비창 · 대장간 화면에 따로 있던 합성을 여기 하나로(2026-12-21).
+ * QA 테스트: 부위별 보유 수 · 합성 뒤 등급 · 수치 미리보기 · 모자랄 때 어디서 얻는지가 없었다 → 줄마다 "보유 n/3" · 지금 → 합성 뒤 효과 · 여분 사기
+ */
+export function GearMergePanel({ rows: items, info, mergeNeed = 2, onMerge, onShop }: {
+  /** 세트 파츠 줄(copies 가 있는 것만 합성 재료 · 한정은 copies 없음) */
+  rows: GearMergeRow[];
+  /** 파츠 이름 · 지금 효과 · 합성 뒤 효과(끝 등급이면 없음) */
+  info: (key: string) => { name: string; nowText: string; nextText?: string };
+  /** 한 등급 올리는 데 드는 여분 수(원본 하나 + 여분 mergeNeed 개) */
+  mergeNeed?: number;
+  /** 아이템 key, 없으면 모두 합성 */
+  onMerge: (key?: string) => void;
+  /** 여분을 사러 — 상점 세트 파츠 칸 */
+  onShop: () => void;
+}) {
   const [merged, setMerged] = useState<{ icon: string; tier: Tier; seq: number } | null>(null);
   useEffect(() => { if (!merged) return; const t = window.setTimeout(() => setMerged(null), 1700); return () => window.clearTimeout(t); }, [merged]);
   const showMerged = (it: GearMergeRow | undefined) => { if (it?.mergeable && it.nextTier) setMerged({ icon: it.nextIcon ?? it.icon, tier: it.nextTier, seq: Date.now() }); };
-  const anyMergeable = rows.some((r) => r.mergeable);
+  // 합성할 수 있는 것 먼저, 그다음 여분 많은 순 · 끝 등급은 맨 뒤
+  const rows = items.filter((b) => b.copies !== undefined)
+    .map((b, i) => ({ b, i }))
+    .sort((x, y) => Number(!!y.b.mergeable) - Number(!!x.b.mergeable) || Number(!!y.b.nextTier) - Number(!!x.b.nextTier) || (y.b.copies ?? 0) - (x.b.copies ?? 0) || x.i - y.i)
+    .map((x) => x.b);
+  const anyMergeable = rows.some((b) => b.mergeable);
+  const total = mergeNeed + 1;
   return (
-    <div className="equip-merge" role="group" aria-label="합성 — 같은 파츠 3개를 합치면 한 등급 위">
+    <div className="equip-merge" role="group" aria-label={`합성 — 같은 파츠 ${total}개를 합치면 한 등급 위`}>
       {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{TIER_LABEL[merged.tier]}</small></button>}
-      <div className="equip-merge-head"><span>같은 파츠 <b>3개</b>를 합치면 한 등급 올라요. 강화와 룬은 그대로예요.</span>
+      <div className="equip-merge-head"><span>같은 파츠 <b>{total}개</b>를 합치면 한 등급 올라요. 강화와 룬은 그대로예요.</span>
         <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(rows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
-      {rows.length === 0 && <p className="equip-empty">여분 파츠가 없어요. 상점에서 가진 파츠를 다시 사면 여분이 돼요</p>}
+      {rows.length === 0 && <p className="equip-empty">세트 파츠가 없어요. 상점(꾸미기 › 장비)에서 데려와요</p>}
       {rows.map((it) => {
-        const have = it.copies ?? 0;
+        const have = Math.min(total, (it.copies ?? 0) + 1), d = info(it.key);
         return (
-          <div key={it.key} className={`equip-merge-row ${it.mergeable ? "ready" : ""}`} data-merge={it.key}>
-            <span className="equip-merge-tile" data-tier={it.tier}><img src={it.icon} alt="" /></span><i aria-hidden="true">+</i>
-            {Array.from({ length: mergeNeed }, (_, k) => <span key={k} className={`equip-merge-tile ${k < have ? "" : "missing"}`} data-tier={it.tier}><img src={it.icon} alt="" />{k === mergeNeed - 1 && <small>{have}/{mergeNeed}</small>}</span>)}
-            <i aria-hidden="true">=</i>
-            {it.nextTier ? <span className="equip-merge-tile result" data-tier={it.nextTier}><img src={it.nextIcon ?? it.icon} alt="" /><small>{TIER_LABEL[it.nextTier]}</small></span> : <span className="equip-merge-tile result max"><small>최고</small></span>}
-            <button type="button" className="equip-merge-go" disabled={!it.mergeable} onClick={() => { showMerged(it); onMerge(it.key); }}>합성</button>
+          <div key={it.key} className={`equip-merge-row ${it.mergeable ? "ready" : ""} ${it.nextTier ? "" : "is-max"}`} data-merge={it.key}>
+            <div className="equip-merge-tiles">
+              {Array.from({ length: total }, (_, k) => <span key={k} className={`equip-merge-tile ${k < have ? "" : "missing"}`} data-tier={it.tier}><img src={it.icon} alt="" />{k === total - 1 && <small>{have}/{total}</small>}</span>)}
+              <i aria-hidden="true">=</i>
+              {it.nextTier ? <span className="equip-merge-tile result" data-tier={it.nextTier}><img src={it.nextIcon ?? it.icon} alt="" /><small>{TIER_LABEL[it.nextTier]}</small></span> : <span className="equip-merge-tile result max"><small>최고</small></span>}
+            </div>
+            <div className="equip-merge-text">
+              <b>{d.name} <em>보유 {have}/{total}</em></b>
+              <small>{it.tier ? `${TIER_LABEL[it.tier]} ` : ""}{d.nowText}</small>
+              {it.nextTier && d.nextText && <small className="equip-merge-next">합성 뒤 {TIER_LABEL[it.nextTier]} {d.nextText}</small>}
+            </div>
+            {it.mergeable ? <button type="button" className="equip-merge-go" onClick={() => { showMerged(it); onMerge(it.key); }}>합성</button>
+              : it.nextTier ? <button type="button" className="equip-merge-shop" onClick={onShop}>여분 {total - have}개 더<small>상점 ›</small></button>
+              : null}
           </div>
         );
       })}

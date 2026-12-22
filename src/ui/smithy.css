@@ -1,0 +1,66 @@
+/* 대장간 허브 (ui/Smithy.tsx, 2026-12-21) — 시트(hub-sheet) 안. 재화 줄 · 탭 · 몸통.
+ * 옮겨 온 합성 줄 · 세트 파츠 강화는 장비창 파란 판(.equip-window) 규칙을 그대로 쓰도록 그 클래스로 감싼다 */
+.smithy { display: grid; gap: 8px; min-width: 0; }
+.smithy-wallet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.smithy-mat {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px;
+  min-height: 46px; padding: 4px 8px; border: 2px solid #3b2415; border-radius: 10px; background: #fffaf0; color: #3b2415; text-align: left;
+}
+.smithy-mat > .reward-icon { grid-row: 1 / 3; }
+.smithy-mat > b { font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.smithy-mat > small { font-size: 12px; font-weight: 800; color: #6b4a2f; line-height: 1.1; }
+.smithy-mat.on { background: #ffe9b0; box-shadow: inset 0 0 0 2px #d97706; }
+.smithy-mat-info { display: grid; gap: 3px; padding: 8px 10px; border: 2px solid #d97706; border-radius: 10px; background: #fff7e0; color: #3b2415; font-size: 13px; line-height: 1.4; }
+.smithy-mat-info p { margin: 0; }
+.smithy-mat-info em { font-style: normal; font-weight: 900; color: #8a5a1e; margin-right: 4px; }
+.smithy-mat-go { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.smithy-mat-go button { min-height: 36px; padding: 0 12px; border: 2px solid #3b2415; border-radius: 9px; background: #2563eb; color: #fff; font-size: 13px; font-weight: 900; }
+.smithy-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.smithy-tabs button {
+  position: relative; min-height: 42px; border: 2px solid #3b2415; border-radius: 10px; background: #e7cfa4; color: #3b2415; font-size: 15px; font-weight: 900;
+}
+.smithy-tabs button.on { background: #f59e0b; color: #fff; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2); }
+.smithy-tabs .tab-dot { position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+.smithy-tabs .smithy-lock { margin-left: 4px; font-size: 11px; font-weight: 800; opacity: .8; }
+.smithy-body { display: grid; gap: 8px; min-width: 0; }
+.smithy-body > .equip-window { margin: 0; }
+.smithy-section-title { margin: 6px 0 0; font-size: 14px; font-weight: 900; color: inherit; }
+.smithy-note { margin: 0; font-size: 13px; line-height: 1.4; color: inherit; }
+.smithy-work-lock { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fff3c4; border: 2px dashed #d97706; color: #6b3d0a; font-size: 13px; font-weight: 800; line-height: 1.4; }
+.smithy-work-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid #3b2415; border-radius: 12px; background: #fffaf0; color: #3b2415; }
+.smithy-work-card.is-locked { background: #efe6d4; }
+.smithy-work-card.is-locked .smithy-work-icon { filter: grayscale(.7); opacity: .75; }
+.smithy-work-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.smithy-work-icon img, .smithy-work-icon svg { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.smithy-work-copy { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.smithy-work-copy b { font-size: 15px; font-weight: 900; }
+.smithy-work-copy b em { font-style: normal; margin-left: 6px; font-size: 13px; color: #b45309; }
+.smithy-work-copy small { font-size: 12.5px; line-height: 1.35; color: #6b4a2f; }
+.smithy-work-card > button { flex: none; min-width: 64px; min-height: 40px; padding: 0 10px; border: 2px solid #3b2415; border-radius: 10px; background: #f59e0b; color: #fff; font-size: 14px; font-weight: 900; }
+.smithy-work-card > button:disabled { background: #94a3b8; color: #f1f5f9; }
+/* 세트 파츠 강화 줄 — 파란 판 안, 부위 이름 머리 */
+.smithy-gear-host { gap: 6px; }
+.smithy-gear-host .smithy-gear-head { color: #fde68a; font-size: 13px; font-weight: 900; }
+.smithy-gear-host .gear-set-enhance { margin-top: 0; }
+/* 합성 줄 (titans/EquipWindow GearMerge) — 위: 타일 [n/3] = [결과], 아래: 이름 · 보유 · 지금 → 합성 뒤, 오른쪽 단추 */
+.titans-layer .smithy .equip-window .equip-merge-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; }
+.titans-layer .smithy .equip-merge-tiles { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; }
+.titans-layer .smithy .equip-merge-tiles > i { font-style: normal; font-size: 18px; font-weight: 900; color: #7ee8ff; }
+.titans-layer .smithy .equip-merge-text { min-width: 0; display: grid; gap: 1px; color: #e0f2ff; }
+.titans-layer .smithy .equip-merge-text b { font-size: 14px; font-weight: 900; color: #fff !important; }
+.titans-layer .smithy .equip-merge-text b em { font-style: normal; margin-left: 4px; font-size: 12px; color: #fde047; }
+.titans-layer .smithy .equip-merge-text small { font-size: 12.5px; line-height: 1.35; color: #e0f2ff !important; }
+.titans-layer .smithy .equip-merge-text .equip-merge-next { color: #bbf7d0 !important; font-weight: 800; }
+.titans-layer .smithy .equip-window .equip-merge-go { margin-left: 0; }
+.titans-layer .smithy .equip-merge-shop { display: grid; min-height: 40px; padding: 2px 10px; border: 3px solid #14234d; border-radius: 10px; background: linear-gradient(180deg, #8fd6ff, #3aa0f0); color: #14234d; font-size: 12.5px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+.titans-layer .smithy .equip-merge-shop small { font-size: 11.5px; font-weight: 800; }
+.titans-layer .smithy .equip-merge-row.is-max { opacity: .8; }
+/* 장비창 아래 칸 — 세트 파츠 강화가 대장간으로 옮겨 간 자리 */
+.titans-layer .equip-info .equip-smithy-link { justify-self: start; margin-top: 4px; min-height: 36px; padding: 0 12px; border: 2px solid #14234d; border-radius: 10px; background: #f59e0b; color: #fff; font-size: 13px; font-weight: 900; }
+.smithy .smithy-have { white-space: nowrap; color: #15803d; font-weight: 800; }
+.smithy .smithy-have.is-short { color: #dc2626; }
+.titans-layer .smithy .smithy-gear-host .smithy-have-line { display: block; font-size: 12px !important; color: #bae6fd !important; }
+.titans-layer .smithy .smithy-gear-host .smithy-have { color: #bbf7d0; }
+.titans-layer .smithy .smithy-gear-host .smithy-have.is-short { color: #fca5a5; }
+.titans-layer .equip-info .mount-smithy-link { margin-top: 0; }
+.smithy .smithy-section-title, .smithy .smithy-note { padding: 0 6px; }

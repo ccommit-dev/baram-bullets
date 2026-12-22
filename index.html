@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="stylesheet" href="/fonts/beaver-fonts.css" />
     <link rel="stylesheet" href="/fonts/jua.css" />
-    <title>초원기사키우기 : 몽골 천사 픽셀 RPG</title>
+    <title>초원기사키우기 / Meadow Knight Idle</title>
   </head>
   <body>
     <!-- 부팅 화면 (2026-12-14) — 번들을 받는 동안 빈 남색 화면만 십몇 초 보였다. React 가 첫 그리기에서 #root 안을 바꿔 끼우면 사라진다 -->
@@ -26,11 +26,11 @@
       /* 2026-12-21 사용자: "에셋로드 필요시만 로딩바 추가 및 씨커밋게임즈 아이콘 추가" — 막대와 글은 0.7초가 지나도 못 받았을 때만 보인다(캐시가 있으면 보기 전에 끝난다) */
       #boot-splash i, #boot-splash small { opacity: 0; animation: boot-show .2s ease-out .7s forwards; }
       #boot-splash i::after { animation: boot-bar 1.1s ease-in-out infinite; }
-      #boot-splash .studio { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #e0b04a; }
-      #boot-splash .studio svg { width: 44px; height: 44px; }
+      #boot-splash .studio { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; font-family: system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #ffc44d; }
+      #boot-splash .studio img { width: 58px; height: 58px; object-fit: contain; }
       @keyframes boot-show { to { opacity: 1; } }
     </style>
-    <div id="root"><div id="boot-splash" role="status" aria-live="polite"><b>초원기사키우기</b><i></i><small>불러오는 중…</small><span class="studio"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="#14203a" stroke="#e0b04a" stroke-width="3"/><path d="M43.5 21.5 A15 15 0 1 0 43.5 42.5" fill="none" stroke="#f4d27a" stroke-width="6" stroke-linecap="round"/><line x1="32" y1="32" x2="56" y2="32" stroke="#f4d27a" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="6.5" fill="#14203a" stroke="#fff" stroke-width="3.5"/></svg>C-COMMIT GAMES</span></div></div>
+    <div id="root"><div id="boot-splash" role="status" aria-live="polite"><b>초원기사키우기</b><i></i><small>불러오는 중…</small><span class="studio"><img src="/brand/ccommit-games-icon.png" alt="CCOMMIT GAMES" />CCOMMIT GAMES</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

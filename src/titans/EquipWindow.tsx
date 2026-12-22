@@ -119,7 +119,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
       {/* 탈것 칸은 오른쪽 줄 맨 아래로(2026-12-18 사용자: "장비 … 스크롤하지 않고 모두다 보이게") — 혼자 한 줄을 차지해 가방이 잘렸다 */}
       <div className="equip-bag-bar">
         <button type="button" className={`equip-sort ${byTier ? "on" : ""}`} aria-pressed={byTier} onClick={() => setByTier((v) => !v)}>등급순 정렬</button>
-        {onForge && <button type="button" className={`equip-forge-link ${anyMergeable ? "has-ready" : ""}`} onClick={onForge} aria-label={anyMergeable ? "대장간, 합성할 수 있는 장비가 있습니다" : "대장간"}>대장간 강화 · 합성</button>}
+        {onForge && <button type="button" className={`equip-forge-link ${anyMergeable ? "has-ready" : ""}`} onClick={onForge} aria-label={anyMergeable ? "대장간, 합성할 수 있는 장비가 있습니다" : "대장간"}>대장간 ›</button>}
       </div>
       <div className="equip-bag" role="group" aria-label="가방 — 끌어다 슬롯에 놓거나 눌러서 장착">
         {shown.map((item) => (
@@ -153,3 +153,4 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
     </section>
   );
 }
+

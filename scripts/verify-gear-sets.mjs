@@ -129,12 +129,12 @@ await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="helmet"]').click()); await sleep(250);
 const mb = await page.evaluate(() => ({ copies: document.querySelector('.equip-item[data-item="sword-helmet"] .equip-copies')?.textContent, dot: document.querySelector(".equip-forge-link")?.classList.contains("has-ready"), tier: document.querySelector('.equip-item[data-item="sword-helmet"]')?.dataset.tier }));
 ok("가방: 여분 ×2 표시 · 대장간 단추에 점 · 아직 일반", mb.copies === "×2" && mb.dot && mb.tier === "N", JSON.stringify(mb));
-// 합성은 대장간 합성 탭(2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일")
+// 합성은 대장간 허브 합성 탭(2026-12-21 사용자: "합성 업그레이드 복잡한거 대장간으로 통일" · QA "대장간 단일 허브" — ui/Smithy)
 await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
-for (let i = 0; i < 60 && !(await page.$(".forge-tab-merge")); i += 1) await sleep(100);
-await page.evaluate(() => document.querySelector(".forge-tab-merge")?.click()); await sleep(300);
-const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), r.querySelector(".equip-merge-go")?.disabled, r.querySelector(".result small")?.textContent]), toggle: !!document.querySelector(".equip-merge-toggle") }));
-ok("대장간 합성 탭: 검 투구 줄은 준비(→ 희귀) · 창 투구 줄은 모자라 꺼짐 · 장비창 합성 단추는 없다", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, false, "희귀"], ["spear-helmet", false, true, "희귀"]]) && !mv.toggle, JSON.stringify(mv));
+for (let i = 0; i < 60 && !(await page.$(".smithy-tab-merge")); i += 1) await sleep(100);
+await page.evaluate(() => document.querySelector(".smithy-tab-merge")?.click()); await sleep(300);
+const mv = await page.evaluate(() => ({ rows: [...document.querySelectorAll(".equip-merge-row")].map((r) => [r.dataset.merge, r.classList.contains("ready"), !!r.querySelector(".equip-merge-go"), !!r.querySelector(".equip-merge-shop"), r.querySelector(".equip-merge-text em")?.textContent, r.querySelector(".result small")?.textContent]), toggle: !!document.querySelector(".equip-merge-toggle") }));
+ok("대장간 합성 탭: 검 투구 줄은 준비(3/3 → 희귀) · 창 투구 줄은 2/3 이라 상점 단추 · 장비창 합성 단추는 없다", JSON.stringify(mv.rows) === JSON.stringify([["sword-helmet", true, true, false, "보유 3/3", "희귀"], ["spear-helmet", false, false, true, "보유 2/3", "희귀"]]) && !mv.toggle, JSON.stringify(mv));
 if (OUT) await page.screenshot({ path: `${OUT}/gear-merge.png` });
 await page.evaluate(() => document.querySelector('.equip-merge-row[data-merge="sword-helmet"] .equip-merge-go')?.click());
 for (let i = 0; i < 30 && ((await saved()).gearTiers ?? {})["sword-helmet"] !== "R"; i += 1) await sleep(60);
