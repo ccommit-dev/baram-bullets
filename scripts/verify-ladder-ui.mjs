@@ -4,7 +4,7 @@
  *  2층: 동료 · 모험 · 상점 · 스킬 · 유물이 잠겨 흐리다 · 눌러도 그 탭으로 안 가고 "STAGE n 에서 열림" · 퀘스트는 열림 ·
  *       다음 목표 한 줄 = 다음 계단(STAGE 3 · 동료) · 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음
  *  5층: 모험이 열리고 성문 방어 카드는 열림 · 비트는 'STAGE 11' 잠금(2026-11-16 계단 간격) · 카드마다 '얻는 것' · 맨 위 중심 루프 한 줄
- *  16층: 상점이 열린다
+ *  16층: 상점이 열린다(2026-12-22 부터 상점은 3층 — 5층에서 이미 열림)
  */
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev";
@@ -43,7 +43,7 @@ const leak = await page.evaluate(() => ({ toast: document.querySelector(".titans
 ok("2층: 동료를 눌러도 안 간다 · 'STAGE 3' 안내", !leak.heroesOn && /STAGE 3/.test(leak.toast), JSON.stringify(leak));
 await clickNav("상점"); await sleep(300);
 const leak2 = await page.evaluate(() => ({ toast: document.querySelector(".titans-toast")?.textContent ?? "", shop: !![...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("상점"))?.classList.contains("on") }));   // 상점 단추가 켜졌는가(.titans-shop 은 사냥터 탭에도 있는 공통 판)
-ok("2층: 상점도 안 열린다 · 'STAGE 6' 안내", !leak2.shop && /STAGE 6/.test(leak2.toast), JSON.stringify(leak2));
+ok("2층: 상점도 안 열린다 · 'STAGE 3' 안내(2026-12-22 이벤트 · 상점 계단 6층 → 3층)", !leak2.shop && /STAGE 3/.test(leak2.toast), JSON.stringify(leak2));
 const g2 = await page.evaluate(() => ({ goal: [...document.querySelectorAll(".battle-alert-stack > .battle-alert")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), rebirth: !!document.querySelector(".header-rebirth"), inbox: (window.__huntState?.()?.inbox ?? []).map((i) => i.key) }));
 ok("2층: 다음 목표 한 줄 = 다음 계단(STAGE 3 · 동료)", g2.goal.length === 1 && /STAGE 3/.test(g2.goal[0]) && /동료/.test(g2.goal[0]), JSON.stringify(g2.goal));
 ok("2층: 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음", !g2.rebirth && !g2.inbox.some((k) => /promo|hottime|urgent/.test(k)), JSON.stringify(g2));
@@ -52,7 +52,7 @@ if (OUT) await page.screenshot({ path: `${OUT}/ladder-s2.png` });
 // ── 5층 ──
 await boot(5);
 const n5 = await nav();
-ok("5층: 모험 열림 · 동료 열림 · 상점 잠김", !n5["모험"] && !n5["동료"] && n5["상점"], JSON.stringify(n5));
+ok("5층: 모험 열림 · 동료 열림 · 상점 열림(3층부터)", !n5["모험"] && !n5["동료"] && n5["상점"] === false, JSON.stringify(n5));
 await clickNav("모험"); await sleep(700);
 const hub = await page.evaluate(() => ({ core: document.querySelector(".hub-core-line")?.textContent ?? "", cards: [...document.querySelectorAll(".hub-card")].map((c) => ({ id: c.dataset.card, locked: c.classList.contains("tab-locked"), gives: c.dataset.gives ?? "", line: c.querySelector(".hub-remaining")?.textContent ?? "" })) }));
 const card = (id) => hub.cards.find((c) => c.id === id);

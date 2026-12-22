@@ -6,7 +6,8 @@ import { assetUrl } from "../asset";
  */
 /** 재화 그림 경로 — 지갑 · 보상 칸(RewardIcon)이 이 표 하나를 본다(2026-12-21 점검 4/7-1: 보상 칸이 다른 파일을 그려 통일이 다시 갈라졌다).
  *  은화 = 공유 코인(sharedCoins) — 사냥터 골드와 다른 재화라 은색(2026-11-13, 골드는 하나) */
-export const CURRENCY_ICON_PATH = { gold: "mongol-px/icons/currencies/gold.png", silver: "ui/attendance/silver.png", gem: "ui/attendance/gem.png" } as const;
+// 골드도 은화 · 보석과 같은 도트 묶음(ui/attendance → 스킨 팩 attendance-*)으로(2026-12-22, 사용자: "돈 ui 아이콘만 다른점 수정"). 12-14 에 골드만 테두리 칸이 있는 mongol-px 그림으로 바뀌어 상단 지갑에서 골드만 달라 보였다
+export const CURRENCY_ICON_PATH = { gold: "ui/attendance/gold.png", silver: "ui/attendance/silver.png", gem: "ui/attendance/gem.png" } as const;
 const CURRENCY_ALT = { gold: "골드", silver: "은화", gem: "붉은 보석" } as const;
 
 export function CurrencyIcon({ kind, className = "" }: { kind: "gold" | "silver" | "gem"; className?: string }) {
