@@ -22,12 +22,16 @@ export const RIFT_COMBO_GAP_MS = 900;
 
 export type RiftGrade = "S" | "A" | "B" | "C";
 
+/** 등급마다 필요한 최소 점수 — 낮은 등급부터. 균열 탭의 등급표도 이 값을 읽는다 */
+export const RIFT_GRADE_MIN: readonly { grade: RiftGrade; min: number }[] = [
+  { grade: "C", min: 0 }, { grade: "B", min: 7 }, { grade: "A", min: 14 }, { grade: "S", min: 20 },
+];
+
 /** 점수(막은 몬스터 수, 대장 = 5) → 등급. 20초 동안 쉬지 않고 막으면 S 에 닿는다 */
 export function riftGrade(score: number): RiftGrade {
-  if (score >= 20) return "S";
-  if (score >= 14) return "A";
-  if (score >= 7) return "B";
-  return "C";
+  let g: RiftGrade = "C";
+  for (const r of RIFT_GRADE_MIN) if (score >= r.min) g = r.grade;
+  return g;
 }
 
 export const RIFT_GRADE_MULT: Record<RiftGrade, number> = { S: 1.3, A: 1.2, B: 1.1, C: 1 };

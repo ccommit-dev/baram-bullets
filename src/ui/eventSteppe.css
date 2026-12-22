@@ -726,6 +726,27 @@ html #root .event-card .rift-preview strong {
   color: #ffe285 !important;
 }
 
+/* 등급별 보상표 · 초기화 남은 시간 (events/RiftSeal RiftGradeTable, 2026-12-21 라이브 점검 5번) */
+html #root .event-card .rift-grades {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px;
+  border: 1.5px solid #2e4370;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1a294d, #131f3b);
+}
+
+html #root .event-card .rift-grades table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+html #root .event-card .rift-grades th { padding: 2px 4px; font-size: 11.5px; font-weight: 700; color: #a6b9dc; text-align: center; }
+html #root .event-card .rift-grades td { padding: 3px 4px; font-size: 13px; font-weight: 800; color: #f6eedb; text-align: center; border-top: 1px solid rgba(166, 185, 220, .18); }
+html #root .event-card .rift-grades td:first-child { white-space: nowrap; }
+html #root .event-card .rift-grades td small { font-size: 11px; color: #a6b9dc; }
+html #root .event-card .rift-grades tr[data-grade="S"] td { color: #ffe285; }
+html #root .event-card .rift-grades > small { font-size: 11.5px; font-weight: 700; color: #a6b9dc; text-align: left; }
+
+html #root .event-card .rift-reset { margin: 0; font-size: 12px; font-weight: 700; color: #b4c4e2; text-align: center; word-break: keep-all; }
+
 html #root .event-card .rift-event > button.cta {
   width: 100% !important;
   min-height: 44px !important;

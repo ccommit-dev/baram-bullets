@@ -26,6 +26,11 @@ export type EventSave = {
 
 export const dateKey = () => new Date().toLocaleDateString("sv-SE");
 
+/** 하루 횟수(균열 · 계단 · 토벌령)가 다시 채워지기까지 남은 ms — dateKey 가 바뀌는 기기 시간 자정 */
+export function msUntilDailyReset(now: Date = new Date()): number {
+  return Math.max(0, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime());
+}
+
 /** 일일 던전 1회 = 방치 2시간 즉시 정산. */
 export const RIFT_SECONDS = 2 * 3600;
 export const RIFT_ATTEMPTS = 3;

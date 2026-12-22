@@ -184,6 +184,7 @@ import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea } from "./ui/GerCamp";
+import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
 import { CHEST_POINTS_FOR_CHEST, CHEST_POINTS_PER_OPEN, CHEST_TABLE, grantChest, openChest } from "./economy/chests";
@@ -4921,7 +4922,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
   const runRoutine = (item: RoutineItem) => {
     if (item.go.kind === "claim") {
-      flash(item.done ? "오늘 정산을 이미 받았습니다" : "방치 보상은 접속하면 자동 정산됩니다. 균열에서는 바로 받습니다.");
+      flash(item.done ? `오늘 ${NAMES.idleClaim}은 이미 받았습니다` : `방치 보상은 다시 들어올 때 ${NAMES.idleClaim}으로 받습니다. ${NAMES.rift}에서는 바로 받습니다.`);
       if (!item.done && onOpenEvents) onOpenEvents("rift");
       return;
     }
@@ -5350,7 +5351,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         // 2026-12-18 QA 평가("12종 가까이 나열돼 정보 과다 · 우선순위가 안 보인다") — 쓰는 곳 기준 네 묶음 · 그림이 있는 재화는 그림. 꺼진 콘텐츠(파견 · 동료 레벨)는 얻기 · 쓰기에서 뺐다
         const rows: { name: string; amount: number; gets: string; uses: string; group: string; icon?: RewardIconKind }[] = [
           { name: "골드", amount: save.gold, gets: "사냥 처치, 퀘스트", uses: ALLIES_ON ? "무기 숙련, 동료 레벨, 스킬 강화" : "무기 숙련, 스킬 강화", group: "grow", icon: "gold" },
-          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? "방치 정산, 초원 수비전, 비트 수련, 균열" : "방치 정산, 초원 수비전, 균열", uses: "대장간, 세트, 파츠 강화, 룬", group: "grow", icon: "silver" },
+          { name: "은화", amount: character.sharedCoins, gets: BEAT_ON ? `${NAMES.idleClaim}, 초원 수비전, 비트 수련, 균열` : `${NAMES.idleClaim}, 초원 수비전, 균열`, uses: "대장간, 세트, 파츠 강화, 룬", group: "grow", icon: "silver" },
           { name: "강화석", amount: character.enhancementMaterials, gets: "초원 수비전, 균열, 방치", uses: "대장간 강화, 룬, 펫, 탈것, 유물 뽑기", group: "grow", icon: "materials" },
           { name: "붉은 보석", amount: character.redGems, gets: "이벤트, 승급전, 상점", uses: "뽑기, 세트 파츠, 탈것, 펫, 꾸미기", group: "draw", icon: "gems" },
           { name: "유물 조각", amount: sum(character.relicSpare), gets: "유물 뽑기, 몬스터", uses: "유물 ★", group: "draw" },
@@ -6332,8 +6333,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onTab={setSmithyTab}
             materials={[
               { key: "gold", name: "골드", amount: formatGold(Math.floor(save.gold)), icon: <RewardIcon kind="gold" size={22} />, gets: "사냥 처치, 퀘스트", uses: "무기 숙련, 부위 숙련, 스킬 강화", go: [{ label: "사냥터", run: () => setTab("sword") }] },
-              { key: "silver", name: "은화", amount: formatGold(character.sharedCoins), icon: <RewardIcon kind="silver" size={22} />, gets: "방치 정산, 초원 수비전, 균열", uses: "세트 파츠 강화, 룬, 작업장", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: "균열 · 방치 정산", run: () => openEvents("rift") }] },
-              { key: "materials", name: "강화석", amount: formatGold(character.enhancementMaterials), icon: <RewardIcon kind="materials" size={22} />, gets: "초원 수비전, 균열, 방치", uses: "세트 파츠 강화, 룬, 견갑 숙련, 탈것", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: "균열 · 방치 정산", run: () => openEvents("rift") }] },
+              { key: "silver", name: "은화", amount: formatGold(character.sharedCoins), icon: <RewardIcon kind="silver" size={22} />, gets: `${NAMES.idleClaim}, 초원 수비전, 균열`, uses: "세트 파츠 강화, 룬, 작업장", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: NAMES.rift, run: () => openEvents("rift") }] },
+              { key: "materials", name: "강화석", amount: formatGold(character.enhancementMaterials), icon: <RewardIcon kind="materials" size={22} />, gets: "초원 수비전, 균열, 방치", uses: "세트 파츠 강화, 룬, 견갑 숙련, 탈것", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: NAMES.rift, run: () => openEvents("rift") }] },
             ]}
             enhance={smithyEnhanceNode}
             merge={(
@@ -6370,9 +6371,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             cards={hubCardList}
             power={formatPower(powerNow)}
             skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
-            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character), lockStage: ladderOpen("events", huntBest) ? undefined : ladderStep("events").stage }}
+            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) }}
-            onRest={() => openEvents("rift")}
             onGear={() => openSmithy()}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockHint("events"), 2600); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
