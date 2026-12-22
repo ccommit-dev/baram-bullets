@@ -72,7 +72,7 @@ import { AllyIcon, TierStars, allyPortraitPath } from "./titans/AllyIcon";
 import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
-import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, autoSkillOrder, bestSkillLoadout, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
+import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_ROLE_LABEL, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, SLOT_ROLE, autoSkillOrder, bestSkillLoadout, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
 import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkinIcon, weaponSkinStyle } from "./economy/gemCatalog";
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
 import { PROGRESSION_BALANCE } from "./progression/balance";
@@ -205,7 +205,7 @@ import { WalletBar, formatWallet } from "./ui/WalletBar";
 import { bestiaryThumb, huntMonsterVariant, monsterArtKey } from "./titans/bestiary";
 import { BEAT_SHOP_ITEMS, beatItemIcon, equipBeatItem, equippedBeatItem, grantBeatItem, ownsBeatItem, type BeatShopItem } from "./beat/shop";
 import { CURRENCY_LABEL, closestGoal, purchaseAdvice, shortfallLabel, topAffordable, type AdviceAction, type PurchaseAdvice } from "./economy/purchaseAdvice";
-import { SkillIcon, skillIconUrl } from "./ui/SkillIcon";
+import { SkillIcon, skillIconUrl, skillTileUrl } from "./ui/SkillIcon";
 import { LockIcon } from "./ui/LockIcon";
 import { ElementGlyph } from "./ui/ElementGlyph";
 import { formatPower, formatPowerChange, formatPowerPair, unifiedPower } from "./ui/powerFormat";
@@ -6868,18 +6868,27 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               {SLOT_ORDER.map((slot, i) => {
                 const eq = save.skillInventory.equipped[slot];
                 const locked = !qaOpen && slotLevels(character)[slot] <= 0;
+                // 빈 칸에 다음 할 일(2026-12-22 라이브 점검 4번 "빈 4칸 안내 없음") — 배운 게 있으면 장착 · 배울 수 있으면 배우기 · 둘 다 없으면 상점 스킬 뽑기
+                const inv = save.skillInventory;
+                const learnedHere = SKILLS.some((x) => x.slot === slot && inv.learned.includes(x.id));
+                const roomHere = SKILLS.filter((x) => x.slot === slot && inv.learned.includes(x.id)).length < skillTypeCapacity;
+                const learnableHere = roomHere && SKILLS.some((x) => x.slot === slot && !inv.learned.includes(x.id) && ((inv.copies?.[x.id] ?? 0) > 0 || (skillPoints >= x.learnSpCost && inv.skillCores >= x.learnCoreCost)));
+                const next: "equip" | "learn" | "draw" | null = eq || locked ? null : learnedHere ? "equip" : learnableHere ? "learn" : "draw";
+                const nextLabel = locked ? (BEAT_ON ? "연습실" : `STAGE ${SLOT_STAGE_LEVELS[slot][0]}`) : next === "equip" ? "장착하기" : next === "learn" ? "배우기" : next === "draw" ? "뽑기로 얻기" : "";
                 return (
-                  <button key={slot} type="button" className={`combo-step ${slot === "passive" ? "passive" : ""} ${eq ? "on" : ""} ${locked ? "locked" : ""} ${skillSlotTab === slot ? "focus" : ""} ${equipFx && eq === equipFx.id ? "equip-pop" : ""}`} onClick={() => {
+                  <button key={slot} type="button" data-role={SLOT_ROLE[slot]} data-next={next ?? undefined} className={`combo-step ${slot === "passive" ? "passive" : ""} ${eq ? "on" : ""} ${locked ? "locked" : ""} ${skillSlotTab === slot ? "focus" : ""} ${equipFx && eq === equipFx.id ? "equip-pop" : ""}`} onClick={() => {
                     // 빈 칸 · 잠긴 칸을 눌러도 목록만 걸러져 아무 말이 없었다(2026-12-18 QA 평가) — 할 일을 한 줄로
                     if (skillSlotTab !== slot) {
                       if (locked) flash(BEAT_ON ? `${SLOT_LABEL[slot]} 칸은 연습실에서 숙련을 올리면 열려요` : `${SLOT_LABEL[slot]} 칸은 사냥터 ${SLOT_STAGE_LEVELS[slot][0]}층에서 열려요`);
-                      else if (!eq) flash(`${SLOT_LABEL[slot]} 칸이 비었어요. 아래 ${SLOT_LABEL[slot]} 스킬을 배우고 장착하세요`);
+                      else if (next === "equip") flash(`아래 ${SLOT_LABEL[slot]} 스킬에서 장착을 누르세요`);
+                      else if (next === "learn") flash(`아래 ${SLOT_LABEL[slot]} 스킬을 배우고 장착하세요`);
+                      else if (next === "draw") { flash(`${SLOT_LABEL[slot]} 스킬은 상점 스킬 뽑기에서 카드로 얻습니다`); setPremiumCategory("skill"); setTab("premium"); return; }
                     }
                     setSkillSlotTab(skillSlotTab === slot ? null : slot);
                   }} title={SLOT_LABEL[slot]}>
                     {eq ? <SkillIcon id={eq} size={34} /> : <span className="combo-empty">{locked ? <LockIcon /> : "+"}</span>}
                     <small>{slot === "passive" ? "상시" : `${i + 1}`} {SLOT_LABEL[slot]}</small>
-                    <b className="combo-name">{eq ? SKILLS.find((x) => x.id === eq)?.name ?? "" : locked ? "잠김" : "비어 있음"}</b>
+                    <b className="combo-name">{eq ? SKILLS.find((x) => x.id === eq)?.name ?? "" : nextLabel}</b>
                   </button>
                 );
               })}
@@ -6888,6 +6897,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <button type="button" className={`skill-auto-equip ${autoChanged.length ? "is-ready" : "is-best"}`} data-changes={autoChanged.length} onClick={autoEquipSkills}>
               {autoChanged.length ? <>자동 장착 <small>+{skillDpsPreview}% → +{autoPreview}%</small></> : <>가장 좋은 스킬 장착 중 <small>+{skillDpsPreview}%</small></>}
             </button>
+            {/* 캐릭터 고유 스킬(2026-12-22 라이브 점검 4번 "고유 스킬이 스킬 탭에 아예 없어요") — 보여 주기만. 장착 캐릭터 것이 전투 중 쿨마다 저절로 나간다(castUnique).
+                아이콘은 SkillIcon 대신 타일 그림 — .skill-icon-<id> 를 찾는 검사(verify-gacha · skill-cast)가 이 칸을 집지 않게 */}
+            {(() => {
+              const cid = (CHARACTER_LABEL as Record<string, string>)[character.activeCharacter] ? character.activeCharacter as CharacterSkinId : "default";
+              const u = characterKit(cid).skill, uq = characterUnique(cid);
+              return (
+                <button type="button" className="skill-unique" data-character={cid} onClick={() => setTab("character")} title="캐릭터 창에서 바꿉니다">
+                  <img className="skill-unique-icon" src={skillTileUrl(u.look)} alt="" draggable={false} />
+                  <span className="skill-unique-text">
+                    <em className="skill-unique-tag">고유 스킬</em>
+                    <b>{uq.name}</b>
+                    <span className="skill-unique-eff">{uq.effect}</span>
+                    <span className="skill-unique-note">{CHARACTER_LABEL[cid]} 장착 중 · 전투 중 쿨마다 저절로 나갑니다</span>
+                  </span>
+                </button>
+              );
+            })()}
           </article>
         )}
         {/* 전체 스킬 — 등급 묶음(일반 → 초월, 2026-10-28 사용자: "복잡한 탭들 모두 삭제 · 전체 스킬 등급별"). 슬롯(시동기 · 연계 · 마무리 · 패시브)은 카드의 칩으로.
@@ -6928,6 +6954,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             if (later) return null;
             return <article key={sk.id} data-slot={sk.slot} data-tier={tier} title={`${TIER_LABEL[tier]} 스킬`} className={`titans-card skill-learn-card skill-outline rarity-${tier.toLowerCase()} tier-${tier} ${equipFx?.id === sk.id ? "equip-pop" : ""} ${skillSlotTab === sk.slot ? "slot-focus" : ""} element-${sk.element} ${equipped ? "equipped" : ""} ${slotShut ? "slot-locked" : ""} ${learned ? "" : "unlearned"} ${openCard === `skill:${sk.id}` ? "is-open" : ""}`} onClick={toggleCard(`skill:${sk.id}`)}>
               <SkillIcon id={sk.id} />
+              {/* 역할 배지(2026-12-22) — 접힌 카드에서도 보인다(.skill-slot-tag 는 접힌 카드에서 숨는다, skill-grid.css) */}
+              <i className="skill-role" data-role={SLOT_ROLE[sk.slot]}>{SKILL_ROLE_LABEL[SLOT_ROLE[sk.slot]]}</i>
               {/* 잠긴 칸 = 자물쇠 표시만(2026-11-19) — CSS 가상 요소로 그린다(ui/skill-grid.css .slot-locked .skill-card-actions::before) */}
               <div>
                 <strong>
