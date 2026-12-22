@@ -357,7 +357,9 @@ const art = await (async () => {
   ok("G 유료 트랙 활성 시 1~5단 유료 보상 수령 가능 (3단 코어 반환)", sm.claimableTiers(paidP, "paid", t0).length === 5 && sm.claimSeasonTier(paidP, "paid", 3, t0).cores === 1);
   const rolled = sm.addSeasonXp(paidP, 10, t0 + 29 * 86400000);
   ok("G 시즌 전환 시 xp·수령·유료 초기화 (미수령 소멸)", rolled.seasonPass.season === 1 && rolled.seasonPass.xp === 10 && !rolled.seasonPass.paid && rolled.seasonPass.claimedFree.length === 0);
-  ok("G 유료 15단 시즌 스킨 · 25단 무기 이펙트", sm.paidReward(15, 0).kind === "allySkin" && sm.paidReward(25, 0).kind === "weaponFx");
+  ok("G 유료 15단 시즌 스킨 · 25단 무기 이펙트", sm.paidReward(15, 0).kind === (cut.ALLIES_ON ? "allySkin" : "materials") && sm.paidReward(25, 0).kind === "weaponFx");
+  // 동료 제외 동안(2026-12-22) 동료 조각 · 스킨 단은 강화석. 코어 단 수(보상 계산 기준)는 그대로 8
+  if (!cut.ALLIES_ON) ok("G 동료 제외 중 시즌 패스에 동료 조각 · 동료 스킨 단이 없다 · 코어 단 8 그대로", Array.from({ length: 30 }, (_, i) => [sm.freeReward(i + 1), sm.paidReward(i + 1, 0)]).flat().every((r) => r.kind !== "shards" && r.kind !== "allySkin") && sm.SEASON_PAID_CORES_PER_SEASON === 8 && !/조각|스킨/.test(sm.SEASON_PAID_SUMMARY), sm.SEASON_PAID_SUMMARY);
   // 시즌 코어 보상 (2026-10-28) — 지금 시즌: 받은 코어 단만큼 · 지난 시즌: 닿을 수 있던 단까지(2판 11-02) · 한 번만
   const tNow = sm.SEASON_EPOCH + 2 * 28 * 86400000 + 86400000;   // 시즌 2
   const buyS0 = `purchase:season-pass:qa-${sm.SEASON_EPOCH + 3 * 86400000}`, buyS2 = `purchase:season-pass:qa-${tNow - 3600000}`;
@@ -451,7 +453,7 @@ export * as season from "${root}/src/economy/seasonPass";`);
   const ssr = sk.allies.ALLY_IDS.filter((id) => sk.allies.ALLY_RARITY[id] === "SSR");
   const sale = Object.entries(sk.ALLY_SKINS).filter(([, d]) => d.gemCost !== null);
   ok("J SSR 6명(은퇴 4명 제외) 전원에게 판매 스킨(30) 1종 이상", ssr.length === 6 && ssr.every((id) => sale.some(([, d]) => d.ally === id && d.gemCost === 30)), `ssr=${ssr.length} sale=${sale.length}`);
-  ok("J 시즌 한정 스킨 season-1/2 비매품 · 패스 15단 id와 일치", sk.ALLY_SKINS["season-1"]?.gemCost === null && sk.ALLY_SKINS["season-2"]?.gemCost === null && sk.season.paidReward(15, 0)?.id === "season-1");
+  ok("J 시즌 한정 스킨 season-1/2 비매품 · 패스 15단 id와 일치", sk.ALLY_SKINS["season-1"]?.gemCost === null && sk.ALLY_SKINS["season-2"]?.gemCost === null && (cut.ALLIES_ON ? sk.season.paidReward(15, 0)?.id === "season-1" : sk.season.paidReward(15, 0)?.kind === "materials"));
   ok("J 픽업 할인: 픽업이면 24, 아니면 30, 비매품 null", sk.skinPrice("ari-blaze", ["ari"]) === 24 && sk.skinPrice("ari-blaze", ["nox"]) === 30 && sk.skinPrice("season-1", ["ari"]) === null);
   // 성광 세라는 은퇴(2026-10-01) — 그 스킨은 카탈로그에 없다. 특수 정사각 아틀라스 경로는 아리 스킨 대조로만 본다
   ok("J 은퇴 동료의 스킨은 카탈로그에 없다 (성광 세라 후광)", sk.ALLY_SKINS["sera_light-halo"] === undefined && Object.values(sk.ALLY_SKINS).every((d) => !model.RETIRED_ALLY_IDS.includes(d.ally)));

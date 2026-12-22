@@ -230,7 +230,7 @@ import { shoulderIconUrl } from "./ui/ShoulderIcon";
 import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
 import { IDLE_BOOST_GEMS, PAID_GROUPS, SHARD_PACK_AMOUNT, SHARD_PACK_GEMS, SHARD_PACK_WEEKLY_LIMIT, STORE_PRODUCTS, dealState, packageTriggered, patronDailyGems, type StoreProduct } from "./economy/productCatalog";
 import { eventBuysThisWeek, eventProductsFor, type EventGrant, type EventProduct } from "./economy/eventShop";
-import { SEASON, SEASON_CORE_REFUND_FIX_KEY, SEASON_CORE_REFUND_KEY, SEASON_CORE_REFUND_PAST_KEY, addSeasonXp, seasonCoreRefund, seasonCoreRefundExcess, seasonDaysLeft, seasonIndex, seasonTier } from "./economy/seasonPass";
+import { SEASON, SEASON_PAID_SUMMARY, SEASON_CORE_REFUND_FIX_KEY, SEASON_CORE_REFUND_KEY, SEASON_CORE_REFUND_PAST_KEY, addSeasonXp, seasonCoreRefund, seasonCoreRefundExcess, seasonDaysLeft, seasonIndex, seasonTier } from "./economy/seasonPass";
 import { BOOSTER_AD_HOURS, BOSS_RETRY_BONUS_SEC, adsConfigured, consumeAdReward, rewardedAvailability, showRewarded, type AdPlacement } from "./ads/rewarded";
 import { THEMES, WEAPON_FX, cosmeticTier } from "./economy/cosmetics";
 import { MOMENT_OFFERS, activeMomentOffers, momentBonusGems, momentTimeLeft, openMomentOffer, paidOffersUnlocked, patronPreview, type MomentOfferKind } from "./economy/momentOffers";
@@ -350,7 +350,7 @@ const SHOP_COPY: Record<string, { blurb?: string; lines?: string[] }> = {
   "adventurer-starter": { blurb: "초반 성장 입문 세트" },
   // 아래 둘은 카드에 상품 설명(스토어 등록 글)이 그대로 떴다 — 줄표 · 광고 문구라 게임 카드 글만 따로 둔다 (2026-12-18, 사용자: "ai slop체를 기본적으로 삭제")
   "daily-deal": { blurb: "하루 1번 사는 작은 보급" },
-  "season-pass": { blurb: "4주 유료 트랙: 보석 60, 조각 선택권 3, 시즌 스킨, 무기 이펙트" },
+  "season-pass": { blurb: `4주 유료 트랙: ${SEASON_PAID_SUMMARY}` },
   "pack-wall": { blurb: "벽에 막혔을 때 1회" },
   "pack-rebirth": { blurb: "첫 환생 뒤 1회" },
   "patron-30d": { blurb: "30일 동안 매일" },

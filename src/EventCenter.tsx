@@ -32,7 +32,7 @@ type EventTab = "daily" | "rift" | "weekly" | "journal" | "season";   // 2026-10
 import { grantChest } from "./economy/chests";
 import { MISSION_ALL_DONE_GEMS, RIFT_SECONDS, dailyMissionsDone, dateKey, loadEventSave, msUntilDailyReset, riftAttemptsFor, saveEventSave, type EventSave } from "./events/eventSave";
 import { weeklyChallenges, weeklyRewardLabel } from "./events/weekly";
-import { SEASON, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidGemTotal, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
+import { SEASON, SEASON_PAID_SUMMARY, addSeasonXp, claimSeasonTier, claimableTiers, freeReward, normalizeSeason, paidReward, rewardLabel, seasonDaysLeft, seasonTier } from "./economy/seasonPass";
 import { buyWithStore, grantPurchase, paidStoreNote, paidStoreVisible, paymentsConfigured } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { ALLIES_ON } from "./progression/contentCut";
@@ -704,8 +704,8 @@ export function EventCenter({
                 {sp.paid ? <span className="season-paid-badge">칸의 패스 활성</span> : !(paidStoreVisible() && productOnSale(SEASON.productId)) ? <span className="season-paid-badge">{paidStoreNote()}</span> : (
                   <button type="button" className="cta season-buy" onClick={() => void buySeasonPass()}>
                     <span className="season-buy-top">칸의 패스 · {priceLabel({ id: SEASON.productId, displayPrice: SEASON.paidPriceLabel })}</span>
-                    <small>보석 {paidGemTotal(sp.season)} · 조각 선택 3 · 시즌 스킨 · 무기 이펙트</small>
-                    <span className="season-perks"><RewardIcon kind="gems" size={18} /><RewardIcon kind="shards" size={18} /><RewardIcon kind="allySkin" size={18} /><RewardIcon kind="weaponFx" size={18} /></span>
+                    <small>{SEASON_PAID_SUMMARY}</small>
+                    <span className="season-perks"><RewardIcon kind="gems" size={18} />{ALLIES_ON ? <><RewardIcon kind="shards" size={18} /><RewardIcon kind="allySkin" size={18} /></> : <RewardIcon kind="materials" size={18} />}<RewardIcon kind="weaponFx" size={18} /></span>
                   </button>
                 )}
                 <details className="event-tip">
