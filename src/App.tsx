@@ -62,6 +62,7 @@ import "./ui/feedback1221.css";   // 2026-12-21 사용자 피드백 — 하단 �
 import "./ui/uiRedesign1221.css";   // 2026-12-21 상점 · 장비 · 유물 · 펫/탈것 통합 다크 옵시디언/몽골 골드 개편 (최종)
 import "./ui/eventSteppe.css";   // 2026-12-21 모험가 이벤트 초원기사 혼합안 — 밤하늘 남색/금테 · 초원 일러스트 배너 · 슬롭 정리 (맨 뒤)
 import "./ui/huntCalm.css";   // 2026-12-21 라이브 점검 — 사냥 화면 덜어내기(지갑 골드만 · 목표 배너 접기 · 강화 칩 · 안내 한 줄) (맨 뒤)
+import "./ui/skillRoles.css";   // 2026-12-22 라이브 점검 4번 — 스킬 역할 배지 · 해 질 녘 판 · 빈 칸 다음 할 일 · 고유 스킬 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
