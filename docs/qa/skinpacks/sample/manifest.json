@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "id": "sample",
+  "name": "예제 팩",
+  "author": "이 저장소의 기본 그림(색만 바꿈)",
+  "layouts": {
+    "ally": {
+      "cell": [
+        360,
+        274
+      ],
+      "cols": 8,
+      "feet": [
+        0.5,
+        0.87
+      ],
+      "actions": {
+        "idle": {
+          "row": 0,
+          "frames": 6
+        },
+        "walk": {
+          "row": 1,
+          "frames": 6
+        },
+        "attack": {
+          "row": 2,
+          "frames": 8
+        },
+        "hit": {
+          "row": 3,
+          "frames": 4
+        }
+      }
+    }
+  },
+  "hero": {
+    "idle": "hero/idle.webp",
+    "walk": "hero/walk.webp",
+    "attack": "hero/attack.webp",
+    "portrait": "hero/portrait.webp"
+  },
+  "allies": {
+    "mia": "allies/mia.webp",
+    "leon": "allies/leon.webp"
+  },
+  "monsters": {
+    "slime": {
+      "src": "monsters/slime-half.webp",
+      "layout": {
+        "cell": [
+          192,
+          192
+        ],
+        "cols": 4,
+        "feet": [
+          0.5,
+          0.955
+        ],
+        "actions": {
+          "idle": {
+            "row": 0,
+            "frames": 4
+          },
+          "prepare": {
+            "row": 1,
+            "frames": 2
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2
+          }
+        }
+      }
+    },
+    "goblin": "monsters/goblin.webp"
+  },
+  "bosses": {
+    "moss-golem-clean": "bosses/moss-golem.webp"
+  },
+  "effects": {
+    "impact-blade": "fx/impact-blade.webp",
+    "impact-fire": "fx/impact-fire.webp",
+    "burst-fire": "fx/burst-fire.webp",
+    "slash-default": "fx/slash-default.webp"
+  },
+  "tiles": {
+    "ground-meadow": "tiles/ground-meadow.webp",
+    "meadow": "tiles/meadow.webp"
+  },
+  "files": {
+    "beat/bg/stage.webp": "misc/beat-stage.webp"
+  },
+  "hideHeroGear": false
+}
