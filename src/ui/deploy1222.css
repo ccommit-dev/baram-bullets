@@ -401,3 +401,13 @@ html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li .q
 html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li .quest-icon > .relic-gem > img { width: 100% !important; height: 100% !important; max-width: 100% !important; object-fit: contain; }
 html body #root .titans-layer .titans-shop .relic-grid-panel > .relic-tab-head > .relic-head-state,
 html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is-open .quest-next { font-size: 13px !important; }
+
+/* 대장간 세트 파츠 · 룬 — 크림 위 금 제목은 대비가 낮았다 · 남색 판 위 진초록 비용 글자도. 강화 단추는 대장간 금 단추로 */
+html body #root .titans-layer .smithy .smithy-section-title { display: block; margin: 4px 0 !important; padding: 6px 10px !important; border-radius: 8px; background: var(--d22-navy2) !important; border: 2px solid var(--d22-gold) !important; color: var(--d22-gold2) !important; font-size: 15px !important; }
+html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance :is(.smithy-have-line, .smithy-have-line *) { color: #bbf7d0 !important; background: rgba(255, 255, 255, .06) !important; }
+html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > button:not(.rune-reroll) {
+  min-height: 48px; padding: 4px 18px !important; border-radius: 9px !important; font-weight: 900;
+  background: linear-gradient(180deg, var(--d22-gold2), #d89a2a) !important; border: 2px solid #7a4d0e !important; color: var(--d22-ink) !important; box-shadow: 0 2px 0 #7a4d0e !important;
+}
+html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > button:not(.rune-reroll) :is(small, span) { color: var(--d22-ink) !important; }
+html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > button:disabled { filter: grayscale(.7) brightness(.8); }
