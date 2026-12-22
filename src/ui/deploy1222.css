@@ -411,3 +411,14 @@ html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > butt
 }
 html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > button:not(.rune-reroll) :is(small, span) { color: var(--d22-ink) !important; }
 html body #root .titans-layer .smithy .smithy-gear-host .gear-set-enhance > button:disabled { filter: grayscale(.7) brightness(.8); }
+
+/* 보석으로 사기 카드 — 앞 층의 grid-column !important 가 세 자식을 모두 44px 첫 칸에 눌러 이름이 한 단어씩 꺾였다. 자리를 못 박는다 */
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product { grid-template-columns: 44px minmax(0, 1fr) !important; grid-template-rows: auto auto !important; align-items: start !important; }
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product > img { grid-column: 1 !important; grid-row: 1 !important; }
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product > div { grid-column: 2 !important; grid-row: 1 !important; width: auto !important; min-width: 0 !important; }
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product > div > :is(strong, p) { width: auto !important; white-space: normal !important; word-break: keep-all; }
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product > div > p { font-size: 13px !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop[data-shop-cat="currency"] > .titans-card.premium-product-card.gem-product > button { grid-column: 1 / -1 !important; grid-row: 2 !important; width: 100% !important; align-self: end; }
+
+/* 청약철회 안내 — 크림 판 위 옅은 파랑이라 읽히지 않았다(재화 · 패키지 탭) */
+html body #root .titans-layer.page-premium .hub-sheet .titans-shop > .list-note.refund-note { grid-column: 1 / -1; color: #4a3520 !important; font-size: 13px !important; line-height: 1.45; opacity: 1 !important; }
