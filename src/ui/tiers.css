@@ -212,7 +212,7 @@
 
 /* 장비 등급 이름 (2026-12-22 사용자 "R, SR, SSR, SSSR, UR, UUR") — 장비 칸은 코드가 이름을 data-tier-label 로 준다. 같은 id 라도 동료 등급 이름(일반 ~ 초월)과 다르다(equipment/gearSets gearTierLabel) */
 :is(.equip-slot, .equip-item, .forge-weapon-kinds button, .gear-forge-row, .forge-sword-name)[data-tier][data-tier-label]::after { content: attr(data-tier-label); }
-.equipment-training-card[data-tier][data-tier-label] strong::before { content: attr(data-tier-label); }
+.equipment-training-card[data-tier] strong[data-tier-label]::before { content: attr(data-tier-label); }   /* attr() 는 ::before 를 단 요소(strong)의 속성을 읽는다 */
 
 /* 마이페이지 — 탄 모습. 작은 그림 칸 안에서 사냥터와 같은 비율 */
 .character-equipment-facing.is-riding { position: relative; }
