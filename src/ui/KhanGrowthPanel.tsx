@@ -21,7 +21,7 @@ import {
   type KhanTraitId,
 } from "../progression/khanGrowth";
 import { WEAPON_LABEL } from "../titans/weapons";
-import { formatGold } from "../titans/model";
+import { goldG } from "../titans/model";
 import { DungeonHubPanel } from "./DungeonHubPanel";
 import { mongolIconUrl } from "../pixel/spriteManifest";
 import { assetUrl } from "../asset";
@@ -171,7 +171,7 @@ export function KhanGrowthPanel({
                     onPointerCancel={stopHold}
                   >
                     <span>{maxed ? "MAX" : `+${Math.max(1, plan.count)}`}</span>
-                    <span>{maxed ? "완료" : `${formatGold(plan.totalCost)}G`}</span>
+                    <span>{maxed ? "완료" : `${goldG(plan.totalCost)}`}</span>
                   </button>
                 </div>
               );
@@ -263,7 +263,7 @@ export function KhanGrowthPanel({
                   ? `STAGE ${nextAw.reqStage} 도달 필요 (현재 ${bestStage})`
                   : growth.feathers < nextAw.featherCost
                     ? `각성 깃털 부족 ${growth.feathers}/${nextAw.featherCost} (칸의 시련, 5단위 보스에서 획득)`
-                    : <>{formatGold(nextAw.goldCost)}G + <Feather /> {nextAw.featherCost}</>}
+                    : <>{goldG(nextAw.goldCost)} + <Feather /> {nextAw.featherCost}</>}
               </span>
             </button>
           ) : (

@@ -228,6 +228,8 @@ export type Sim = {
   awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
   /** 탈것 등급 이동 속도 배율(1 = 걸어서, 1.4 = 초월 탈것) — 그리는 쪽이 넣는다(MOUNT_DEFS.move, 2026-12-21) */
   heroMove: number;
+  /** 아래 서랍(퀘스트처럼 사냥이 이어지는 패널)이 전장 아래 절반을 덮었다 — 주인공을 화면 위쪽 1/4 에 비춘다(그리는 쪽이 넣는다, 2026-12-22) */
+  camHigh?: boolean;
   rnd: () => number;
 };
 
@@ -276,7 +278,7 @@ function camGoal(S: Sim, lead: { x: number; y: number }) {
   const v = S.view, r = S.rect;
   // 영웅을 화면 왼쪽(36% 지점)에 두고 오른쪽 부채꼴 무리 · 대장이 가운데~오른쪽에 넓게 펼쳐지게
   const anchorX = S.manual ? (v.x0 + v.x1) * 0.5 : v.x0 + (v.x1 - v.x0) * 0.36;
-  const gx = S.hero.x + lead.x - anchorX, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * 0.55);
+  const gx = S.hero.x + lead.x - anchorX, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * (S.camHigh ? 0.26 : 0.55));
   // 맵 밖을 비추지 않게(맵이 놀이 칸보다 좁으면 가운데)
   const minX = r.x0 - v.x0, maxX = r.x1 - v.x1, minY = r.y0 - v.y0, maxY = r.y1 - v.y1;
   return { x: minX > maxX ? (minX + maxX) / 2 : clamp(gx, minX, maxX), y: minY > maxY ? (minY + maxY) / 2 : clamp(gy, minY, maxY) };

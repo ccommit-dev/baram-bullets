@@ -36,3 +36,10 @@ html body .game-root:has(.character-page) .sound-dock .settings-wrap .settings-m
 html body .game-root:has(.character-page) .sound-dock .settings-wrap .settings-menu button small { color: #8a7760 !important; }
 /* 어두운 바탕(z 69)이 같은 쌓임 안에서 메뉴를 덮어 누름을 가로챘다 — 메뉴를 그 위로 */
 html body .game-root:has(.character-page) .sound-dock .settings-wrap .settings-menu { z-index: 70; }
+
+/* 설정 메뉴 머리 줄 — 제목 + X(2026-12-22) */
+.settings-menu > .settings-head { position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 44px 0 10px; }
+#root .settings-menu > .settings-head > b { font-size: 15px; font-weight: 900; color: var(--flat-ink, #3b2415); }
+/* 메뉴 줄 단추 규칙(폭 100% · 크림 판 · flex)이 X 에도 걸려 줄 전체로 늘어났다 — 크기 · 판을 되돌린다 */
+html body #root .settings-menu > .settings-head > .win-x { position: absolute !important; top: 3px !important; right: 3px !important; left: auto !important; width: 34px !important; min-width: 34px !important; height: 34px !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; display: grid !important; place-items: center !important; justify-content: center !important; background: #1b2338 !important; border: 2px solid #f3e3b5 !important; border-radius: 6px !important; color: #fff7e0 !important; font: 900 22px/1 system-ui, sans-serif !important; }
+html body #root .settings-menu > .settings-head > .win-x > span { color: #fff7e0 !important; }

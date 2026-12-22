@@ -319,7 +319,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   .titans-field.view-top .hud-best-upgrade small { font-size: 10.5px; line-height: 1.2; }
   .titans-field.view-top .tech-gauge {
     left: 8px !important;
-    bottom: 62px !important;
+    bottom: 134px !important;   /* 2026-12-22 라이브 점검: 62px 이면 평타 AUTO 단추 · 고유 스킬 원(12-21 auto-skill-row)과 겹쳐 "다음 공격 연사" 가 잘렸다 — 둘 위로 */
   }
   .titans-field.view-top .power-delta {
     right: 8px !important;

@@ -45,6 +45,8 @@ export function RiftGradeTable({ gold, materials, exp }: { gold: number; materia
           ))}
         </tbody>
       </table>
+      {/* 2026-12-22 라이브 점검: 화요일 '강화석 3배' 제목 옆에 기본 18 이 보여 배율 기준이 헷갈렸다 — 표 값은 오늘 배율을 이미 곱한 값이다 */}
+      <small>표의 숫자는 오늘 요일 · 이벤트 배율을 곱한 값입니다. C는 막지 못해도 받는 기본 보상입니다.</small>
       <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
     </div>
   );
@@ -118,8 +120,32 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** 몬스터 그림이 있는 자리(필드 %) — 아래 render 와 같은 식 */
+  const monAt = (m: Mon, t: number) => {
+    const walk = Math.min(1, (t - m.born) / (m.boss ? 2600 : RIFT_WALK_MS));
+    return { x: m.boss ? 88 - walk * 28 : 88 - walk * 54, y: LANES[m.lane] * 100 };
+  };
+  // 빈 바닥을 눌러도 가장 가까운 몬스터를 친다(2026-12-22 라이브 점검: 20초 내내 두드렸는데 막음 0 — 몬스터가 4초 만에 지나가
+  //   본 자리를 누르면 이미 비어 있었다). 몬스터 단추를 바로 누른 것은 그 몬스터를 친다
+  const hitNearest = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (finishedRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * 100, py = ((e.clientY - rect.top) / rect.height) * 100;
+    const t = performance.now() - startRef.current;
+    let best: Mon | null = null, bestD = Infinity;
+    for (const m of monsRef.current) {
+      if (m.downAt) continue;
+      const a = monAt(m, t), d = Math.abs(a.x - px) + Math.abs(a.y - 8 - py) * 0.5;
+      if (d < bestD) { bestD = d; best = m; }
+    }
+    if (best) strike(best, e.clientX, e.clientY, rect);
+  };
   const hit = (m: Mon, e: ReactPointerEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    const rect = (e.currentTarget.closest(".rs-field") as HTMLElement | null)?.getBoundingClientRect();
+    strike(m, e.clientX, e.clientY, rect);
+  };
+  const strike = (m: Mon, clientX: number, clientY: number, rect: DOMRect | undefined) => {
     if (finishedRef.current || m.downAt) return;
     const t = performance.now() - startRef.current;
     const c = comboRef.current;
@@ -131,9 +157,8 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
     m.hitKey += 1;
     m.lastHit = t;
     setHeroPulse((p) => p + 1);
-    const rect = (e.currentTarget.closest(".rs-field") as HTMLElement | null)?.getBoundingClientRect();
-    const x = rect ? ((e.clientX - rect.left) / rect.width) * 100 : 50;
-    const y = rect ? ((e.clientY - rect.top) / rect.height) * 100 : 50;
+    const x = rect ? ((clientX - rect.left) / rect.width) * 100 : 50;
+    const y = rect ? ((clientY - rect.top) / rect.height) * 100 : 50;
     popsRef.current.push({ id: idRef.current++, x, y, text: crit ? `크리티컬! ${riftTapDamage(true)}` : `${riftTapDamage(false)}`, crit, at: t });
     if (crit) setShake((s) => s + 1);
     if (m.hp <= 0) {
@@ -158,7 +183,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
         {!result && <button type="button" className="rs-auto" onClick={(e) => { e.stopPropagation(); finish(); }}>자동</button>}
       </div>
       <i className="rs-timer" aria-hidden="true"><em style={{ width: `${(left / RIFT_SEAL_MS) * 100}%` }} /></i>
-      <div key={shake} className={`rs-field ${shake ? "rs-shake" : ""}`}>
+      <div key={shake} className={`rs-field ${shake ? "rs-shake" : ""}`} onPointerDown={hitNearest}>
         <i className="rs-portal" aria-hidden="true" />
         <div className="rs-party" aria-hidden="true">
           {party.slice(0, 3).map((id, i) => <AllyArt key={id} id={id as never} attacking pulse={heroPulse + i} partySlot={i} engaged />)}
@@ -167,9 +192,8 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
           </span>
         </div>
         {monsRef.current.map((m) => {
-          const walk = Math.min(1, (now - m.born) / (m.boss ? 2600 : RIFT_WALK_MS));
           // 균열(오른쪽 88%)에서 대열 앞(34%)까지 걷는다. 대장은 60% 에서 멈춰 버틴다
-          const x = m.boss ? 88 - walk * 28 : 88 - walk * 54;
+          const { x } = monAt(m, now);
           const state = m.downAt ? "defeat" : now - m.lastHit < 260 ? "hit" : "idle";
           return (
             <button
@@ -196,6 +220,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
         <div className="rs-result" onClick={onClose}>
           <b className={`rs-grade big g-${result.grade}`}>{result.grade}</b>
           <span>막은 몬스터 {result.score} · 최고 연타 {combo.best} · 보상 ×{result.mult.toFixed(1)}</span>
+          {result.score === 0 && <small className="rs-base-note">막은 몬스터가 없어 기본 보상(C)만 받습니다.</small>}
           <div className="rs-loot">
             <RewardChip kind="silver" label={`은화 +${formatGold(Math.floor(base.gold * result.mult))}`} />
             <RewardChip kind="seasonXp" label={`캐릭터 EXP +${riftCharExp(result.mult)}`} />

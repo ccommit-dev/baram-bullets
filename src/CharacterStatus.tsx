@@ -320,7 +320,7 @@ export function CharacterStatus({
               ✦ {TITLES[progress.activeTitle].name}
             </em>
           )}
-          <span>Lv.{progress.level} · 통합 전투력</span>
+          <span>계정 Lv.{progress.level} · 통합 전투력</span>
           <strong>{loaded ? formatPower(summary.combatPower) : "…"}</strong>
           <small>EXP {levelProgress.current}/{levelProgress.required}</small>
           {loadFailed && <button type="button" className="character-reload" onClick={() => { setLoadFailed(false); setReloadKey((k) => k + 1); }}>다시 불러오기</button>}

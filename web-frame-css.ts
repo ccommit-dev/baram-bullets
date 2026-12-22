@@ -2,7 +2,7 @@
  * PC 웹 세로 기둥용 CSS 변환 (2026-10-20, src/ui/webFrame.ts) — vite 가 모든 CSS 에 건다.
  * @media 는 창 폭을 보므로, 기둥(WEB_FRAME_W) 안에서 폰 규칙이 켜지고 데스크톱 규칙이 꺼지게 옮긴다. 모바일 결과는 바뀌지 않는다:
  *  1) (max-width: N) 이고 N ≥ 기둥 폭 → 블록 바로 뒤에 같은 규칙을 `:where(html.web-frame)` 를 붙여 한 번 더(:where 라 우선순위 그대로 · 자리도 그대로)
- *     세로 (orientation: portrait) 도 같다 — 기둥은 늘 세로인데 창이 가로라 꺼졌다. PC 에서만 성장 탭 · 하단 메뉴가 겹쳐 보인 원인(2026-12-14)
+ *     세로 (orientation: portrait) · 가로 아님(not all and (orientation: landscape) …) 도 같다 — 기둥은 늘 세로인데 창이 가로라 꺼졌다. PC 에서만 성장 탭 · 하단 메뉴가 겹쳐 보인 원인(2026-12-14)
  *  2) (min-width: N) · 가로 (orientation: landscape) → 블록 안 선택자에 `:where(html:not(.web-frame))` — 기둥 안에선 꺼진다
  *  3) 숫자vw → calc(숫자 * var(--vw, 1vw)) — 기둥이면 --vw 가 기둥 폭의 1%, 아니면 1vw 그대로
  *  4) 폭 · 방향을 보는데 위 어느 갈래에도 안 맞는 @media(조건 여럿 · screen and … · @supports 안 등)는 빌드를 멈춘다 — 예전엔 말없이 지나쳐
@@ -60,7 +60,10 @@ export function webFrameCss(): Plugin {
         }
         const max = /^\(max-width: ?(\d+)px\)$/.exec(p);
         const min = /^\(min-width: ?(\d+)px\)$/.exec(p);
-        if ((max && Number(max[1]) >= WEB_FRAME_W) || /^\(orientation: ?portrait\)$/.test(p)) {
+        // 'not all and (orientation: landscape) and …' = 가로가 아닐 때 — 기둥은 늘 세로라 기둥 안에선 켜져야 한다(2026-12-22 라이브 점검: 아래 가로 갈래가
+        //   'landscape' 글자만 보고 huntFocus.css 전체를 PC 기둥에서 껐다 — 사냥 HUD 가 폰 배치로 안 바뀌어 STAGE 제목을 몬스터 체력 막대가 덮었다)
+        const notLandscape = /^not all and \(orientation: ?landscape\)/.test(p);
+        if ((max && Number(max[1]) >= WEB_FRAME_W) || /^\(orientation: ?portrait\)$/.test(p) || notLandscape) {
           const copies = rulesIn(at).filter((r) => !(r.parent && r.parent.type === "atrule" && /keyframes/.test((r.parent as AtRule).name))).map((r) => {
             const c = r.clone();
             c.selector = scope(r.selector, ON, ":where(.web-frame)");

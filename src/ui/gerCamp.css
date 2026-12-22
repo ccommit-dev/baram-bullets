@@ -21,6 +21,14 @@
 #root .ger-camp .camp-rift small { font-size: 11.5px; font-weight: 800; color: #f3e6c4; white-space: nowrap; }
 .ger-camp .camp-rift.is-locked { filter: grayscale(.85); opacity: .82; }
 .ger-camp .camp-rift:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
+/* 초원 수비전 바로 가기(2026-12-22) — 균열 단추와 같은 모양, 왼쪽 위 · 초원 색 */
+.ger-camp .camp-dodge { position: absolute; left: 2.5%; top: 2%; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; text-align: left; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #2f5a2a; border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); cursor: pointer; }
+.ger-camp .camp-dodge .content-icon, .ger-camp .camp-dodge svg, .ger-camp .camp-dodge img { width: 32px; height: 32px; flex: none; }
+.ger-camp .camp-dodge span { display: grid; gap: 1px; }
+#root .ger-camp .camp-dodge b { font-size: 14px; font-weight: 900; color: #fffdf0; white-space: nowrap; }
+#root .ger-camp .camp-dodge small { font-size: 11.5px; font-weight: 800; color: #f3e6c4; white-space: nowrap; }
+.ger-camp .camp-dodge.is-locked { filter: grayscale(.85); opacity: .82; }
+.ger-camp .camp-dodge:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
 
 /* 곳을 누르면 그림 아래쪽에 뜨는 말 상자 */
 .ger-camp .camp-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px 12px 12px; color: #3b2415; text-align: left; background: #fff6d6; border: 3px solid #1d1426; border-radius: 8px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); animation: camp-pop .16s steps(3); z-index: 3; }
