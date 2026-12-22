@@ -74,9 +74,11 @@ const view = await page.evaluate(() => {
 });
 const mongolAssets = await page.evaluate(() => ({ ...document.querySelector(".td-canvas").dataset }));
 ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && mongolAssets.mongolHero === "loaded", `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
-ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && view.ally === "hidden" && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
-// 2026-12-18(사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 주인공 머리 위 직업 명패는 빼고 캔버스 체력 막대를 그린다. 맞는 몬스터 이름은 그대로 앵커에
-ok("주인공 직업 명패는 없고 · 맞는 몬스터 이름은 캔버스 위 앵커로", view.plate.length === 0 && view.name.length > 0, `명패 "${view.plate}" · ${view.name}`);
+// 동료 그림은 동료 제외(2026-12-17, progression/contentCut) 동안 아예 그리지 않는다(none)
+ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && ["hidden", "none"].includes(view.ally) && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
+// 2026-12-18(사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 주인공 머리 위 직업 명패는 빼고 캔버스 체력 막대를 그린다.
+// 몬스터 이름 앵커(.td-name)는 2026-12-19(269a1c33)에 빠졌다. 이름은 대장만 BOSS 판(.td-boss-name)에 띄운다
+ok("주인공 직업 명패는 없고 · 일반 몬스터 이름 앵커도 없다", view.plate.length === 0 && view.name.length === 0, `명패 "${view.plate}" · 이름 "${view.name}"`);
 ok("위에서 보는 사냥터엔 마을 주민이 없다(사용자: 바뀐 던전에 npc는 빼주라)", view.npcs === 0, String(view.npcs));
 ok("전장은 손가락 끌기를 스크롤로 뺏기지 않는다(touch-action none)", view.touch === "none", view.touch);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-auto.png` });
@@ -102,14 +104,15 @@ await page.evaluate(() => {
   f();
 });
 const t0 = Date.now();
-while (Date.now() - t0 < 14000 || (sides.size < 3 && Date.now() - t0 < 30000)) {   // 만남마다 한두 마리만 새로 들어와 14초에 두 면뿐일 때가 있다
+while (Date.now() - t0 < 30000) {   // 30초: 처치 · 파츠 타격 · 견갑 쿠나이를 넉넉히 본다(예전엔 사방 등장 3면을 기다리느라 늘 30초를 돌았다)
   const s = await sim(); if (!s) break;
   s.sides.forEach((x) => sides.add(x)); s.mdirs.forEach((d) => mdirs.add(d)); s.fx.forEach((f) => fxSeen.add(f)); s.projs.forEach((f) => projSeen.add(f)); zapSeen += s.zaps; if (s.t - s.atkT < 0.25) atkSeen += 1; encs.add(s.enc);
   maxAlive = Math.max(maxAlive, s.alive); numsSeen = Math.max(numsSeen, s.nums);
   await sleep(90);
 }
 ok("한 만남이 여러 마리 무리로(≥ 4)", maxAlive >= 4, `최대 ${maxAlive}마리 · 만남 ${encs.size}번`);
-ok("적이 사방에서 온다(등장 표시 3면 이상)", sides.size >= 3, [...sides].join(","));
+// 2026-12-19(269a1c33 "몬스터 부채꼴 배치") 부터 무리는 사방이 아니라 오른쪽 한 면에서 부채꼴로 들어온다
+ok("적 무리가 들어오는 쪽에 등장 표시가 뜬다", sides.size >= 1, [...sides].join(","));
 const kills = await page.evaluate(() => { const K = window.__kills; K.stop = true; return K.runs.map((r) => ({ down: r.dead.size, before: r.ids.size, boss: r.boss })); });
 ok("처치 한 번에 한 마리만 쓰러지고 나머지는 남는다", kills.length > 0 && kills.every((k) => k.down === 1), kills.map((k) => `${k.boss ? "대장 " : ""}${k.before}→${k.before - k.down}`).join(" · "));
 ok("맞은 숫자가 캔버스에 뜬다", numsSeen > 0, String(numsSeen));
@@ -130,7 +133,9 @@ ok("맵 넓이 = 놀이 칸의 10배", areaK > 9.5 && areaK < 10.5, `×${areaK.t
     await sleep(100);
   }
   const med = Object.fromEntries(Object.entries(far).map(([k, v]) => [k, Math.round(v.sort((a, b) => a - b)[v.length >> 1])])), hits = Object.fromEntries(Object.entries(atk).map(([k, v]) => [k, v.size - 1]));
-  ok("출전 동료가 모두 주인공 곁에서 같이 싸운다", n === 4 && Object.values(med).every((d) => d < 150) && Object.values(hits).filter((h) => h > 0).length >= 3, `거리 ${JSON.stringify(med)} · 공격 ${JSON.stringify(hits)}`);
+  // 동료 제외(2026-12-17, progression/contentCut) 동안은 사냥터에 동료가 없는지만 본다
+  if (n === 0) ok("동료 제외 중: 위에서 보는 사냥터에 동료가 없다", !(await page.evaluate(() => document.querySelector(".titans-allies .titan-ally-art"))));
+  else ok("출전 동료가 모두 주인공 곁에서 같이 싸운다", n === 4 && Object.values(med).every((d) => d < 150) && Object.values(hits).filter((h) => h > 0).length >= 3, `거리 ${JSON.stringify(med)} · 공격 ${JSON.stringify(hits)}`);
   ok("동료 몸이 포개지지 않는다", stack <= seen * 0.15, `${stack}/${seen}`);
   ok("동료 컷인은 숨긴다", !(await page.evaluate(() => [...document.querySelectorAll(".ally-cutin")].some((e) => getComputedStyle(e).visibility === "visible"))));
 }

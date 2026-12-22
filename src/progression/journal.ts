@@ -7,6 +7,7 @@
 import { PET_IDS } from "../titans/pets";
 import { totalStars } from "./collection";
 import type { CharacterProgress } from "./model";
+import { ALLIES_ON } from "./contentCut";
 
 export type JournalReward =
   | { kind: "gems"; amount: number }
@@ -27,7 +28,7 @@ function killTotal(p: CharacterProgress): number {
   return Object.values(p.monsterKills).reduce((a, b) => a + b, 0);
 }
 
-export const JOURNAL_ENTRIES: JournalEntry[] = [
+const ALL_JOURNAL_ENTRIES: JournalEntry[] = [
   {
     id: "kills-500",
     title: "첫 사냥꾼",
@@ -102,6 +103,9 @@ export const JOURNAL_ENTRIES: JournalEntry[] = [
     progressOf: (p) => ({ current: p.towerBestFloor, goal: 100 }),
   },
 ];
+
+/** 동료 제외(contentCut) 동안 동료 성급 칸은 뺀다(2026-12-22). 동료 조각을 얻을 길이 없어 영영 못 채운다. 받은 기록(journalClaimed)은 그대로 */
+export const JOURNAL_ENTRIES: JournalEntry[] = ALL_JOURNAL_ENTRIES.filter((e) => ALLIES_ON || e.id !== "stars-3");
 
 export function journalRewardLabel(reward: JournalReward): string {
   switch (reward.kind) {

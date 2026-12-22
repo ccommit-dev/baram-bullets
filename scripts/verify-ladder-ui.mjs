@@ -1,9 +1,9 @@
 /**
  * 해금 계단 화면 (2026-11-13, 정리 목표 3 · 4) — 실제 해금 규칙(test-phase=0 · qa-mode=0)으로   node scripts/verify-ladder-ui.mjs [캡처 폴더]
  * (vite dev 서버 필요 · BASE 로 바꿀 수 있다)
- *  2층: 동료 · 모험 · 상점 · 스킬 · 유물이 잠겨 흐리다 · 눌러도 그 탭으로 안 가고 "STAGE n 에서 열림" · 퀘스트는 열림 ·
- *       다음 목표 한 줄 = 다음 계단(STAGE 3 · 동료) · 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음
- *  5층: 모험이 열리고 성문 방어 카드는 열림 · 비트는 'STAGE 11' 잠금(2026-11-16 계단 간격) · 카드마다 '얻는 것' · 맨 위 중심 루프 한 줄
+ *  2층: 상점 · 스킬 · 유물이 잠겨 흐리다 · 눌러도 그 탭으로 안 가고 "STAGE n 에서 열림" · 퀘스트 · 캠프(성문 방어 2층)는 열림 · 동료 단추 없음(contentCut) ·
+ *       다음 목표 한 줄 = 다음 계단(STAGE 3 · 이벤트 · 상점) · 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음
+ *  5층: 캠프(게르 캠프 로비, 2026-12-18) — 전령의 일일 퀘스트 · 시즌 패스 열림 · 깃발 → 정복 지도 → 던전 고르기 맨 앞이 사냥터 · 성문 방어 열림 · 균열 'STAGE 16' 잠금 · 카드마다 '얻는 것'
  *  16층: 상점이 열린다(2026-12-22 부터 상점은 3층 — 5층에서 이미 열림)
  */
 import { launchBrowser } from "./launch-browser.mjs";
@@ -36,32 +36,39 @@ const clickNav = (label) => page.evaluate((l) => [...document.querySelectorAll("
 // ── 2층 ──
 await boot(2);
 const n2 = await nav(), t2 = await tabs();
-ok("2층: 모험 · 동료 · 상점 잠김 · 사냥터 · 설정 열림", n2["모험"] && n2["동료"] && n2["상점"] && !n2["사냥터"] && !n2["설정"], JSON.stringify(n2));
+// 하단 메뉴 = 사냥터 · 캠프 · 캐릭터 · 상점(+ 옆 보기의 설정) — 캠프는 성문 방어 계단(2층, 71859d2c)이라 이미 열림 · 동료는 콘텐츠 제외(ALLIES_ON=false)라 단추가 없다
+ok("2층: 상점 잠김 · 사냥터 · 캠프 · 캐릭터 · 설정 열림 · 동료 단추 없음", n2["상점"] && n2["사냥터"] === false && n2["캠프"] === false && n2["캐릭터"] === false && n2["설정"] === false && !("동료" in n2), JSON.stringify(n2));
 ok("2층: 성장 탭 퀘스트 열림 · 스킬 · 유물 잠김", t2["퀘스트"] === false && t2["스킬"] && t2["유물"] && t2["장비성장"] === false, JSON.stringify(t2));
-await clickNav("동료"); await sleep(300);
-const leak = await page.evaluate(() => ({ toast: document.querySelector(".titans-toast")?.textContent ?? "", heroesOn: [...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("동료"))?.classList.contains("on") }));
-ok("2층: 동료를 눌러도 안 간다 · 'STAGE 3' 안내", !leak.heroesOn && /STAGE 3/.test(leak.toast), JSON.stringify(leak));
 await clickNav("상점"); await sleep(300);
 const leak2 = await page.evaluate(() => ({ toast: document.querySelector(".titans-toast")?.textContent ?? "", shop: !![...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("상점"))?.classList.contains("on") }));   // 상점 단추가 켜졌는가(.titans-shop 은 사냥터 탭에도 있는 공통 판)
 ok("2층: 상점도 안 열린다 · 'STAGE 3' 안내(2026-12-22 이벤트 · 상점 계단 6층 → 3층)", !leak2.shop && /STAGE 3/.test(leak2.toast), JSON.stringify(leak2));
+// 다음 목표 배너는 토스트와 한 번에 하나만 · 내용이 바뀌면 10초 뒤 빨간 점으로 접힌다(goalFresh) — 상점 안내 토스트가 걷히길 기다리고, 접혔으면 점을 눌러 다시 편다
+for (let i = 0; i < 40 && (await page.evaluate(() => !!document.querySelector(".titans-toast"))); i += 1) await sleep(150);
+await page.evaluate(() => document.querySelector(".battle-alert-stack > .goal-dot")?.click()); await sleep(300);
 const g2 = await page.evaluate(() => ({ goal: [...document.querySelectorAll(".battle-alert-stack > .battle-alert")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), rebirth: !!document.querySelector(".header-rebirth"), inbox: (window.__huntState?.()?.inbox ?? []).map((i) => i.key) }));
-ok("2층: 다음 목표 한 줄 = 다음 계단(STAGE 3 · 동료)", g2.goal.length === 1 && /STAGE 3/.test(g2.goal[0]) && /동료/.test(g2.goal[0]), JSON.stringify(g2.goal));
+ok("2층: 다음 목표 한 줄 = 다음 계단(STAGE 3 · 이벤트 · 상점 — 동료는 빠진 칸이라 건너뜀)", g2.goal.length === 1 && /STAGE 3/.test(g2.goal[0]) && /상점/.test(g2.goal[0]), JSON.stringify(g2.goal));
 ok("2층: 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음", !g2.rebirth && !g2.inbox.some((k) => /promo|hottime|urgent/.test(k)), JSON.stringify(g2));
 if (OUT) await page.screenshot({ path: `${OUT}/ladder-s2.png` });
 
 // ── 5층 ──
 await boot(5);
 const n5 = await nav();
-ok("5층: 모험 열림 · 동료 열림 · 상점 열림(3층부터)", !n5["모험"] && !n5["동료"] && n5["상점"] === false, JSON.stringify(n5));
-await clickNav("모험"); await sleep(700);
-const hub = await page.evaluate(() => ({ core: document.querySelector(".hub-core-line")?.textContent ?? "", cards: [...document.querySelectorAll(".hub-card")].map((c) => ({ id: c.dataset.card, locked: c.classList.contains("tab-locked"), gives: c.dataset.gives ?? "", line: c.querySelector(".hub-remaining")?.textContent ?? "" })) }));
-const card = (id) => hub.cards.find((c) => c.id === id);
-ok("5층 모험: 맨 위 중심 루프 한 줄", /사냥터/.test(hub.core), hub.core);
+ok("5층: 캠프 열림 · 상점 열림(3층부터) · 동료 단추 없음", n5["캠프"] === false && n5["상점"] === false && !("동료" in n5), JSON.stringify(n5));
+// 모험 탭은 게르 캠프 로비(2026-12-18, ui/GerCamp)로 바뀌었다 — 일일 퀘스트 · 시즌 패스는 전령, 던전 카드는 깃발 → 정복 지도 → 던전 고르기
+await clickNav("캠프"); await sleep(700);
+await page.evaluate(() => document.querySelector('.camp-spot[data-spot="herald"]')?.click()); await sleep(300);
 const routine = await page.evaluate(() => [...document.querySelectorAll(".hub-routine > button")].map((b) => ({ t: b.textContent.trim().slice(0, 8), locked: b.classList.contains("tab-locked"), op: getComputedStyle(b).opacity })));
-ok("5층 모험: 일일 퀘스트 · 시즌 패스는 이벤트 계단(6층) 전이라 흐리게 잠김", routine.length >= 2 && routine.every((r) => r.locked && Number(r.op) < 0.8), JSON.stringify(routine));
-// 비트 수련 카드는 2026-12-18 콘텐츠에서 뺐다(beat/beatOn) — 대신 대장간이 STAGE 14 잠금
-ok("5층 모험: 성문 방어 열림 · 비트 카드 없음 · 대장간은 STAGE 14 잠금", card("dodge") && !card("dodge").locked && !card("beat") && card("forge")?.locked && /STAGE 14/.test(card("forge").line), JSON.stringify(hub.cards));
-ok("5층 모험: 카드마다 얻는 것(data-gives — 글은 11-05 결정대로 두 줄 · 성벽 카드는 12-07 · 비트 카드는 12-18 뺌)", hub.cards.length === 4 && hub.cards.every((c) => c.gives.length > 2), JSON.stringify(hub.cards.map((c) => c.gives)));
+ok("5층 캠프: 전령의 일일 퀘스트 · 시즌 패스는 이벤트 계단(3층) 뒤라 열림", routine.length >= 2 && routine.every((r) => !r.locked && Number(r.op) >= 0.8), JSON.stringify(routine));
+await page.evaluate(() => document.querySelector('.camp-spot[data-spot="banner"]')?.click()); await sleep(300);
+await page.evaluate(() => document.querySelector(".camp-panel .camp-depart")?.click()); await sleep(400);
+await page.evaluate(() => document.querySelector(".camp-node.is-here")?.click()); await sleep(400);
+const hub = await page.evaluate(() => ({ cards: [...document.querySelectorAll(".hub-card")].map((c) => ({ id: c.dataset.card, locked: c.classList.contains("tab-locked"), gives: c.dataset.gives ?? "", line: c.querySelector(".hub-remaining")?.textContent ?? "" })) }));
+const card = (id) => hub.cards.find((c) => c.id === id);
+const dungeons = hub.cards.filter((c) => c.id !== "hunt");
+ok("5층 캠프: 던전 고르기 맨 앞이 사냥터(중심 루프)", hub.cards[0]?.id === "hunt", JSON.stringify(hub.cards.map((c) => c.id)));
+// 비트 수련 카드는 2026-12-18 콘텐츠에서 뺐다(beat/beatOn) · 대장간은 카드가 아니라 대장장이로 들어간다 — 잠긴 던전은 균열(STAGE 16)
+ok("5층 캠프: 성문 방어 열림 · 비트 카드 없음 · 균열은 STAGE 16 잠금", card("dodge") && !card("dodge").locked && !card("beat") && card("rift")?.locked && /STAGE 16/.test(card("rift").line), JSON.stringify(hub.cards));
+ok("5층 캠프: 던전 카드마다 얻는 것(data-gives — 성벽 카드는 12-07 · 비트 카드는 12-18 · 파견은 동료 제외로 뺌)", dungeons.length === 2 && dungeons.every((c) => c.gives.length > 2), JSON.stringify(dungeons.map((c) => c.gives)));
 if (OUT) await page.screenshot({ path: `${OUT}/ladder-s5-hub.png` });
 
 // ── 16층 ──

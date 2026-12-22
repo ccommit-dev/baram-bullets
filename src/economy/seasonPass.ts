@@ -6,6 +6,7 @@
  * 시즌이 바뀌면 xp·수령 기록이 초기화된다. 미수령 보상은 소멸(UI가 D-3부터 경고).
  */
 import type { CharacterProgress } from "../progression/model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export const SEASON = {
   days: 28,
@@ -45,18 +46,24 @@ export type SeasonReward =
  * 무료 트랙 30단 — 보석 15 + 재료 + 방치 가속. 5단마다 보석 3 · 10단마다 2 (보석 ÷10, 2026-11-18 — 예전 25 × 6 = 150)
  * 빈 칸("—")이 12칸이던 목데이터를 없앴다: 2단 = 방치 가속 1h, 4단 = 강화석 20. 매 단이 무언가를 준다.
  */
+/**
+ * 동료 제외(progression/contentCut, 2026-12-17) 동안 동료 조각 · 동료 스킨 단은 강화석으로 준다(2026-12-22). 쓸 데 없는 보상을 유료 트랙에 팔지 않으려고.
+ * 양은 값어치 어림: 조각 10 = 조각팩 보석 12, 강화석은 보급품 보석 9 = 강화석 30 + 방지권 · 골드라 보석 1 ≈ 강화석 3. 동료 스킨은 상점 외형(보석 30)과 맞춘다.
+ * 코어로 바꾸지 않는다: 코어 보상 계산(seasonCoreRefund*)이 paidReward 의 코어 단을 센다
+ */
+export const CUT_SEASON_MATERIALS = { free: 16, paidShards: 40, paidSkin: 100 } as const;
 export function freeReward(tier: number): SeasonReward {
   if (tier % 5 === 0) return { kind: "gems", amount: tier % 10 === 0 ? 2 : 3 };
-  if (tier % 5 === 3) return { kind: "shards", amount: 4 };
+  if (tier % 5 === 3) return ALLIES_ON ? { kind: "shards", amount: 4 } : { kind: "materials", amount: CUT_SEASON_MATERIALS.free };
   if (tier % 5 === 1) return { kind: "materials", amount: 12 };
   if (tier % 5 === 2) return { kind: "boost", hours: 1 };
   return { kind: "materials", amount: 20 };
 }
 /** 유료 트랙 — 보석 60 · 조각 선택권 3(10단·20단·30단 = 조각 10씩) · 시즌 한정 스킨(15단) · 무기 이펙트(25단) */
 export function paidReward(tier: number, season: number): SeasonReward {
-  if (tier === 15) return { kind: "allySkin", id: `season-${season + 1}` };
+  if (tier === 15) return ALLIES_ON ? { kind: "allySkin", id: `season-${season + 1}` } : { kind: "materials", amount: CUT_SEASON_MATERIALS.paidSkin };
   if (tier === 25) return { kind: "weaponFx", id: "fx-season" };
-  if (tier === 10 || tier === 20 || tier === 30) return { kind: "shards", amount: 10 };
+  if (tier === 10 || tier === 20 || tier === 30) return ALLIES_ON ? { kind: "shards", amount: 10 } : { kind: "materials", amount: CUT_SEASON_MATERIALS.paidShards };
   if (tier % 3 === 0) return { kind: "cores", amount: 1 };
   // 보석 단 17개 — 1단 4 + 짝수 단 8개 × 4 + 홀수 단 8개 × 3 = 60 (보석 ÷10, 예전 40 + 16 × 35 = 600)
   return { kind: "gems", amount: tier === 1 || tier % 2 === 0 ? 4 : 3 };
@@ -78,6 +85,10 @@ export function paidGemTotal(season = 0): number {
   for (let t = 1; t <= SEASON.tiers; t += 1) { const r = paidReward(t, season); if (r.kind === "gems") s += r.amount; }
   return s;
 }
+/** 유료 트랙 한 줄 소개 — 시즌 탭 · 상점 카드 · 스토어 등록 글이 같이 읽는다 */
+export const SEASON_PAID_SUMMARY = ALLIES_ON
+  ? `보석 ${paidGemTotal()} / 조각 선택권 3 / 시즌 스킨 / 무기 이펙트`
+  : `보석 ${paidGemTotal()} / 강화석 ${CUT_SEASON_MATERIALS.paidShards * 3 + CUT_SEASON_MATERIALS.paidSkin} / 시즌 무기 이펙트`;
 export function freeGemTotal(): number {
   let s = 0;
   for (let t = 1; t <= SEASON.tiers; t += 1) { const r = freeReward(t); if (r.kind === "gems") s += r.amount; }

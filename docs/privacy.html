@@ -36,19 +36,27 @@
 
 <h2>1. 개요</h2>
 <p>초원기사키우기(이하 "본 앱")는 오프라인 싱글 플레이 게임입니다.
-본 앱은 <strong>개인정보를 수집·전송·판매하지 않습니다.</strong></p>
+운영자는 <strong>이용자의 개인정보를 받아 보관하거나 판매하지 않습니다.</strong>
+안드로이드 앱의 Google Play 게임즈 저장은 3항에 따로 적었습니다.</p>
 
 <h2>2. 수집하는 정보</h2>
 <ul>
-  <li><strong>수집하지 않습니다.</strong> 이름, 이메일, 전화번호, 위치, 광고 식별자, 기기 식별자를 포함한
-      어떤 개인정보도 수집하지 않습니다.</li>
-  <li>회원가입·로그인 기능이 없습니다.</li>
+  <li><strong>운영자는 받지 않습니다.</strong> 이름, 이메일, 전화번호, 위치, 광고 식별자, 기기 식별자를 포함한
+      어떤 개인정보도 운영자 서버로 받지 않습니다.</li>
+  <li>회원가입 기능이 없습니다. 안드로이드 앱은 기기의 <strong>Google Play 게임즈</strong> 계정으로 자동 로그인할 수 있고,
+      로그인하지 않아도 게임을 할 수 있습니다.</li>
+  <li>Play 게임즈에 로그인하면 앱이 Google 로부터 <strong>Play 게임즈 플레이어 ID와 표시 이름</strong>을 받아,
+      클라우드 저장이 같은 계정의 것인지 확인하고 화면에 이름을 보여 주는 데만 기기 안에서 씁니다.</li>
 </ul>
 
-<h2>3. 기기 내 저장 데이터</h2>
+<h2>3. 게임 진행 데이터 저장</h2>
 <ul>
-  <li>게임 진행 상황(스테이지, 재화, 설정 등)은 <strong>사용자 기기 내부에만</strong> 저장됩니다.</li>
-  <li>이 데이터는 외부 서버로 전송되지 않으며, 앱 삭제 시 함께 삭제됩니다.</li>
+  <li>게임 진행 상황(스테이지, 재화, 설정 등)은 <strong>사용자 기기 안에</strong> 저장됩니다.</li>
+  <li><strong>안드로이드 앱</strong>은 Google Play 게임즈에 로그인되어 있으면 같은 진행 데이터를 이용자 Google 계정의
+      <strong>Play 게임즈 저장(Saved Games)</strong>에도 올려, 기기를 바꾸거나 다시 설치해도 이어 할 수 있게 합니다.
+      이 데이터는 Google 이 이용자 계정에 보관하며 운영자 서버로는 보내지 않습니다. 처리는 Google 의 개인정보처리방침을 따르고,
+      Google Play 게임즈 설정에서 지울 수 있습니다.</li>
+  <li>그 밖의 경우(웹, iOS 앱, 토스 미니앱, 로그인하지 않은 안드로이드 앱) 진행 데이터는 외부로 전송되지 않으며, 앱을 지우면 함께 지워집니다.</li>
 </ul>
 
 <h2>4. 인앱 결제</h2>
@@ -82,11 +90,12 @@
 </ul>
 
 <h2>6. 아동의 개인정보</h2>
-<p>본 앱은 어떤 이용자의 개인정보도 수집하지 않으므로, 아동의 개인정보 역시 수집하지 않습니다.</p>
+<p>운영자는 어떤 이용자의 개인정보도 받지 않으므로, 아동의 개인정보 역시 받지 않습니다.</p>
 
 <h2>7. 방침 변경</h2>
-<p>기능 추가(예: 광고, 클라우드 저장)로 처리 방침이 달라질 경우 본 페이지를 통해 사전 고지하고,
+<p>기능 추가(예: 광고)로 처리 방침이 달라질 경우 본 페이지를 통해 사전 고지하고,
 변경된 시행일을 명시합니다.</p>
+<p>2026-12-22 개정: 안드로이드 앱의 Google Play 게임즈 저장(2항, 3항)과 결제 확인 서버(4항)를 반영했습니다.</p>
 
 <h2>8. 문의</h2>
 <p>개인정보 관련 문의: GitHub 저장소 이슈 트래커
@@ -99,13 +108,16 @@
 <div lang="en">
 <h2>Summary</h2>
 <ul>
-  <li>This app is an offline single-player game. <strong>It does not collect, transmit, or sell any personal data.</strong></li>
-  <li>No sign-up or login. No ads, analytics or crash-reporting SDKs. No third-party data sharing.</li>
+  <li>This app is an offline single-player game. <strong>We never receive, keep or sell your personal data.</strong></li>
+  <li>No sign-up. The Android app can sign in to Google Play Games automatically, and you can play without it. No ads, analytics or crash-reporting SDKs. No third-party data sharing.</li>
   <li>In-app purchases are processed by Google Play, the Apple App Store or Toss. The app never receives card details. To grant items, prevent double grants,
       recover interrupted purchases, restore permanent items and revoke refunded ones, it stores the order ID and product ID on your device
       and queries your own purchase history from the store at launch. The Android app sends the Google Play purchase token and product ID to our own server (Cloudflare Workers),
       which only uses them to confirm the purchase with Google Play before the item is granted and does not store them.</li>
-  <li>Game progress is stored <strong>only on your device</strong> and is deleted when you uninstall the app.</li>
+  <li>Game progress is stored <strong>on your device</strong>. In the Android app, if you are signed in to Google Play Games, the same progress is also saved to
+      <strong>Play Games Saved Games</strong> in your Google account so you can continue after reinstalling or on another device. Google keeps it under its own privacy policy,
+      it never reaches our server, and you can delete it in Google Play Games settings. The app receives your Play Games player ID and display name from Google and uses them only
+      on the device (to check the cloud save belongs to the same account and to show your name). Otherwise progress never leaves the device and is deleted when you uninstall the app.</li>
   <li>Web version only: when our server is on, the website sends <strong>anonymous usage statistics</strong> to our own server — a random install number
       created in your browser plus in-game event names and numbers (session start/length, tutorial done, first upgrade, idle reward claimed, ad completed,
       purchase started/completed). No name, contact, location, advertising or device ID, and no IP address is stored. The Android app, iOS app and Toss mini app do not send it.</li>
