@@ -75,6 +75,16 @@ export const PET_TRAITS: Record<PetId, readonly string[]> = skinTable<Record<Pet
   cat: ["살금 걸음", "골드 냄새"], frog: ["혀 낚시", ALLIES_ON ? "조각 줍기" : "골드 냄새"], fox: ["삐약 경보", "대장 붙잡기"], penguin: ["통통 배", "강화석 캐기"],
 });
 export const PET_GEM_PRICE: Record<PetId, number> = { slime: 30, goblin: 30, wolf: 42, ogre: 42, dragon: 60, boss: 80, cat: 30, frog: 30, fox: 42, penguin: 42 };   // 보석 ÷10 (2026-11-18)
+/** 펫 등급 체계(R ~ UUR) — 장비 · 캐릭터 · 탈것과 통일 (2026-12-23) */
+export type PetTierLabel = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
+export const PET_TIER: Record<PetId, PetTierLabel> = {
+  slime: "R", cat: "R",
+  goblin: "SR", frog: "SR",
+  wolf: "SSR", fox: "SSR",
+  ogre: "SSSR", penguin: "SSSR",
+  dragon: "UR",
+  boss: "UUR",
+};
 
 /** 펫 효과값 — 레벨 0 = 미부화 (효과 없음) */
 export function petEffect(id: PetId, level: number): number {

@@ -39,7 +39,7 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
   return (
     <div className="equip-merge" role="group" aria-label="합성 — 같은 파츠를 모아 합치면 한 등급 위">
       {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{tierLabel(merged.tier)}</small></button>}
-      <div className="equip-merge-head"><span>같은 파츠를 모아 합치면 한 등급 올라요. 높은 등급일수록 여분이 더 들어요. 강화와 룬은 그대로예요.</span>
+      <div className="equip-merge-head"><span>같은 장비 조합 → 등급(티어) UP · 강화/룬 유지</span>
         <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(rows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
       {rows.length === 0 && <p className="equip-empty">세트 파츠가 없어요. 상점(꾸미기 › 장비)에서 데려와요</p>}
       {rows.map((it) => {

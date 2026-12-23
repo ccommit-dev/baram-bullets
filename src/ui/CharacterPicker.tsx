@@ -15,7 +15,7 @@ import { qaUnlockOpen } from "../progression/qaUnlock";
 import { GachaFx, SteppeSigil } from "./GachaFx";
 import { CloseX } from "./CloseX";
 import { sfxRelicReveal, sfxRelicSummon } from "./sfx";
-import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, GACHA_POOL, type GachaTier, applyGacha, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
+import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import { charLevelOf } from "../titans/characterLevel";
 import { formatPower } from "./powerFormat";
 import "./characterTab.css";
@@ -103,9 +103,11 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
         const active = progress.activeCharacter === skin;
         const ready = !owned && !!unlockStatus(skin, progress)?.met;
         const looks = owned || qa;   // 테스트 모드는 안 가진 것도 입을 수 있어 색을 살린다
+        const tier = CHARACTER_TIER[skin];
         return (
-          <button key={skin} type="button" className={`character-skin-chip ${active ? "active" : ""} ${looks ? "" : "locked"} ${ready ? "ready" : ""} ${confirmChar === skin ? "confirm" : ""}`} data-skin={skin} data-source={CHARACTER_ACQUIRE[skin].kind} aria-pressed={active} onClick={() => pick(skin)}>
+          <button key={skin} type="button" className={`character-skin-chip ${active ? "active" : ""} ${looks ? "" : "locked"} ${ready ? "ready" : ""} ${confirmChar === skin ? "confirm" : ""}`} data-skin={skin} data-tier={tier} data-source={CHARACTER_ACQUIRE[skin].kind} aria-pressed={active} onClick={() => pick(skin)}>
             <Thumb skin={skin} />
+            <em className="cg-tier char-chip-tier" data-tier={tier}>{tier}</em>
             {/* 캐릭터 레벨(2026-12-21, titans/characterLevel) — 가진 캐릭터만. 그림 왼쪽 위 딱지 */}
             {owned && <em className="skin-lv" data-char-lv={charLevelOf(progress, skin).level}>Lv.{charLevelOf(progress, skin).level}</em>}
             <b>{CHARACTER_LABEL[skin]}</b>
@@ -142,7 +144,7 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
       onChange(saved);
       setLast((prev) => ({ id: pick, dup, n: (prev?.n ?? 0) + 1 }));
       setShown({ id: pick, dup, tier });
-      sfxRelicReveal(tier);
+      sfxRelicReveal(tier === "UUR" ? "LR" : tier === "SSSR" ? "UR" : tier);
     };
     const timer = window.setTimeout(() => { timerDone = true; reveal(); }, 1200);
     skipRef.current = () => { window.clearTimeout(timer); timerDone = true; reveal(); };
@@ -182,7 +184,7 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
             <i className="sparks" aria-hidden="true" /><i className="sparks s2" aria-hidden="true" />
             <SteppeSigil />
             <b>캐릭터 뽑기</b>
-            <small>{summon === "UR" ? "전설의 장수가 말을 달려옵니다" : summon === "SSR" ? "이름난 장수가 다가옵니다" : "장수가 응답합니다"}</small>
+            <small>{summon === "UUR" ? "신화 속 영웅이 초원에 강림합니다!" : summon === "UR" || summon === "SSSR" ? "전설의 장수가 말을 달려옵니다" : summon === "SSR" ? "이름난 장수가 다가옵니다" : "장수가 응답합니다"}</small>
           </div>
         </div>,
         document.body,

@@ -1,0 +1,110 @@
+/**
+ * 맵 스테이지별 NPC & 토벌/수비 퀘스트 (2026-12-23).
+ * 각 지역(1~5지역)에 고유 NPC가 배치되어 스테이지 토벌 · 보스 격파 · 초원 수비 · 강화 퀘스트를 제공한다.
+ * 기존 우편 자리가 '퀘스트' 로 전환되며, 들판 위 NPC 를 직접 눌러도 해당 지역 퀘스트 창이 열린다.
+ */
+import type { CharacterProgress } from "../progression/model";
+import { HUNTING_AREAS, huntingArea } from "./model";
+
+export type StageQuestReward =
+  | { kind: "gems"; amount: number }
+  | { kind: "materials"; amount: number }
+  | { kind: "silver"; amount: number }
+  | { kind: "gold"; amount: number };
+
+export type StageQuestDef = {
+  id: string;
+  areaId: number;
+  title: string;
+  desc: string;
+  goal: number;
+  progressOf: (p: CharacterProgress, stage: number, weaponMastery: number) => number;
+  reward: StageQuestReward;
+  /** 미달성 시 바로 이동할 대상 */
+  go?: "dodge" | "smithy" | "hunt" | "events";
+};
+
+export type StageNpcDef = {
+  areaId: number;
+  id: string;
+  name: string;
+  role: string;
+  greeting: string;
+  /** 들판 위 NPC 도트 톤 */
+  robe: string;
+  hat: string;
+  accent: string;
+  /** 맵 위 안전한 배치 위치 (0~1 비율, 길가/게르 옆) */
+  pos: [number, number];
+};
+
+export const STAGE_NPCS: readonly StageNpcDef[] = [
+  { areaId: 1, id: "batu", name: "장로 바투", role: "초원 촌장", greeting: "초원의 바람이 심상치 않구먼. 몬스터 토벌과 수비전을 도와주게!", robe: "#3b6ea5", hat: "#d8b25c", accent: "#facc15", pos: [0.18, 0.38] },
+  { areaId: 2, id: "temur", name: "상단장 테무르", role: "고비 상단", greeting: "사막 교역로가 막혔소! 도적과 괴수를 물리쳐 주면 후히 갚겠소.", robe: "#b45309", hat: "#fef3c7", accent: "#fb923c", pos: [0.80, 0.36] },
+  { areaId: 3, id: "altan", name: "정찰병 알탄", role: "설산 감시자", greeting: "눈보라 너머로 괴수 무리가 몰려옵니다. 전선을 지켜 주십시오!", robe: "#0f766e", hat: "#e2e8f0", accent: "#67e8f9", pos: [0.20, 0.42] },
+  { areaId: 4, id: "orhon", name: "대장장이 오르혼", role: "성채 장인", greeting: "강철 같은 무기가 필요할 때지. 장비를 단련하고 성채를 돌파하게!", robe: "#991b1b", hat: "#f59e0b", accent: "#fde047", pos: [0.78, 0.40] },
+  { areaId: 5, id: "sor", name: "수호자 소르", role: "천탑 현자", greeting: "천탑의 시련이 시작되었네. 진정한 초원기사의 힘을 증명해 보게.", robe: "#5b21b6", hat: "#fde68a", accent: "#c4b5fd", pos: [0.22, 0.36] },
+];
+
+const totalKills = (p: CharacterProgress) => Object.values(p.monsterKills).reduce((a, b) => a + b, 0);
+
+export const STAGE_QUESTS: readonly StageQuestDef[] = [
+  // 1지역 초원 (장로 바투)
+  { id: "npc-1-kill", areaId: 1, title: "초원 토벌 시작", desc: "몬스터 20마리 처치", goal: 20, progressOf: (p) => totalKills(p), reward: { kind: "gold", amount: 180 }, go: "hunt" },
+  { id: "npc-1-weapon", areaId: 1, title: "무기 손질하기", desc: "무기 숙련 Lv.3 달성", goal: 3, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 6 }, go: "smithy" },
+  { id: "npc-1-stage", areaId: 1, title: "초원 보스 격파", desc: "사냥터 STAGE 3 도달", goal: 3, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 8 }, go: "hunt" },
+  { id: "npc-1-dodge", areaId: 1, title: "초원 수비 출정", desc: "초원 수비전 1회 돌파", goal: 1, progressOf: (p) => (p.pioneeredArea >= 2 || p.dodgeBestStage >= 1 || p.firstClearDates.dodge ? 1 : 0), reward: { kind: "gems", amount: 10 }, go: "dodge" },
+  // 2지역 고비 사막 (상단장 테무르)
+  { id: "npc-2-kill", areaId: 2, title: "사막 교역로 소탕", desc: "몬스터 120마리 처치", goal: 120, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 120 }, go: "hunt" },
+  { id: "npc-2-stage", areaId: 2, title: "고비 사막 전진", desc: "사냥터 STAGE 8 도달", goal: 8, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 10 }, go: "hunt" },
+  { id: "npc-2-weapon", areaId: 2, title: "사막의 명검", desc: "무기 숙련 Lv.12 달성", goal: 12, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 12 }, go: "smithy" },
+  // 3지역 설산 (정찰병 알탄)
+  { id: "npc-3-kill", areaId: 3, title: "설산 괴수 토벌", desc: "몬스터 350마리 처치", goal: 350, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 220 }, go: "hunt" },
+  { id: "npc-3-stage", areaId: 3, title: "설산 정상 돌파", desc: "사냥터 STAGE 15 도달", goal: 15, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 15 }, go: "hunt" },
+  { id: "npc-3-forge", areaId: 3, title: "강철의 결의", desc: "대장간 강화 +5 달성", goal: 5, progressOf: (p) => p.bestForgeLevel, reward: { kind: "materials", amount: 18 }, go: "smithy" },
+  // 4지역 황금 성채 (대장장이 오르혼)
+  { id: "npc-4-stage", areaId: 4, title: "성채 수비 돌파", desc: "사냥터 STAGE 22 도달", goal: 22, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 18 }, go: "hunt" },
+  { id: "npc-4-weapon", areaId: 4, title: "칸의 무기 단련", desc: "무기 숙련 Lv.30 달성", goal: 30, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 24 }, go: "smithy" },
+  // 5지역 천탑 (수호자 소르)
+  { id: "npc-5-stage", areaId: 5, title: "천탑의 정복자", desc: "사냥터 STAGE 30 도달", goal: 30, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 25 }, go: "hunt" },
+  { id: "npc-5-kill", areaId: 5, title: "전설의 사냥꾼", desc: "몬스터 1,000마리 처치", goal: 1000, progressOf: (p) => totalKills(p), reward: { kind: "gems", amount: 20 }, go: "hunt" },
+];
+
+export function stageNpcFor(stage: number): StageNpcDef {
+  const area = huntingArea(stage);
+  const idx = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === area.id));
+  return STAGE_NPCS[Math.min(STAGE_NPCS.length - 1, idx)] ?? STAGE_NPCS[0];
+}
+
+export function stageQuestsForArea(areaId: number): StageQuestDef[] {
+  return STAGE_QUESTS.filter((q) => q.areaId === areaId);
+}
+
+export function stageRewardText(r: StageQuestReward): string {
+  switch (r.kind) {
+    case "gems": return `보석 +${r.amount}`;
+    case "materials": return `강화석 +${r.amount}`;
+    case "silver": return `은화 +${r.amount}`;
+    case "gold": return `골드 +${r.amount.toLocaleString()}`;
+  }
+}
+
+const KEY_PREFIX = "dodgebullets:stage-npc-quests:v1:";
+
+export function loadStageQuestClaimed(userHash: string): string[] {
+  try {
+    const raw = localStorage.getItem(KEY_PREFIX + userHash);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStageQuestClaimed(userHash: string, claimed: string[]): void {
+  try {
+    localStorage.setItem(KEY_PREFIX + userHash, JSON.stringify(claimed));
+  } catch {
+    // ignore
+  }
+}

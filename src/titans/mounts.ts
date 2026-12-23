@@ -32,6 +32,16 @@ export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, M
 });
 /** 상점 순서 — 값이 싼 것부터 */
 export const MOUNT_IDS: MountId[] = ["boar", "horse", "capy", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "wolf", "lion", "raptor", "drake", "unicorn"];
+/** 탈것 등급 체계(R ~ UUR) — 장비 · 캐릭터 · 펫과 통일 (2026-12-23) */
+export type MountTierLabel = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
+export const MOUNT_TIER: Record<MountId, MountTierLabel> = {
+  boar: "R", horse: "R",
+  capy: "SR", ram: "SR",
+  deer: "SSR", bear: "SSR", panda: "SSR", yak: "SSR", camel: "SSR", ostrich: "SSR",
+  wolf: "SSSR", lion: "SSSR", raptor: "SSSR",
+  drake: "UR",
+  unicorn: "UUR",
+};
 /** 앉는 자리 차이 (2026-11-09, 사용자 목록 R3 "다리 긴 사슴 · 짧은 멧돼지에 같은 높이로 앉는다") — 탈것 시트의 안장 자리(MOUNT_SEAT, 조립이 적는다)가
  *  예전 공통 자리([0.455, 0.635])에서 벗어난 만큼 주인공을 옮긴다. 값은 주인공 상자 비율 % — 탈것 상자(200% 정사각)에서 가로 ×200 · 세로 ×100 */
 const SEAT_BASE = [0.455, 0.635] as const;

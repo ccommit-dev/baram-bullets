@@ -1,13 +1,222 @@
 /* 시작 스플래시 · 리소스 로딩 (ui/StudioSplash.tsx)
- * - 최초 로그인: CCOMMIT GAMES 회사 로고 + 골드 로딩 바
+ * - 최초 로그인: 오락기 조이스틱 3레이어 애니메이션 + CCOMMIT GAMES 회사명 타이포 애니메이션
  * - 재접속(2회차~): 초원기사키우기 풍 픽셀 일러스트 랜덤 노출 + 골드 로딩 바
  */
-.studio-splash { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
-  padding: 24px; background: radial-gradient(120% 80% at 50% 40%, #1a2440 0%, #0b1220 70%); color: #f4e3b5; transition: opacity .3s ease-out; overflow: hidden; }
+.studio-splash { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px;
+  padding: 24px; background: radial-gradient(115% 75% at 50% 42%, #1d2948 0%, #0d1527 58%, #080d18 100%); color: #f4e3b5; transition: opacity .35s ease-out; overflow: hidden; }
 .studio-splash.is-leaving { opacity: 0; pointer-events: none; }
-.studio-splash-logo { width: min(62vw, 260px); height: auto; animation: studio-logo-in .6s ease-out both; }
 @keyframes studio-logo-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
-.studio-splash-load { width: min(76vw, 310px); display: grid; gap: 8px; animation: studio-logo-in .4s ease-out .15s both; }
+
+/* ── 최초 로그인: CCOMMIT GAMES 오락기 조이스틱 + 회사명 애니메이션 ── */
+.ccommit-anim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  user-select: none;
+}
+
+.ccommit-stage {
+  position: relative;
+  width: min(44vw, 176px);
+  height: min(44vw, 176px);
+  display: grid;
+  place-items: center;
+}
+
+.ccommit-halo {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 162, 54, .36) 0%, rgba(243, 112, 33, .14) 52%, transparent 74%);
+  filter: blur(8px);
+  animation: ccommit-halo-pulse 1.6s ease-in-out infinite;
+}
+
+.ccommit-ring {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 203, 79, .7);
+  opacity: 0;
+  animation: ccommit-ring-pop .75s cubic-bezier(.16, .84, .34, 1) .24s both;
+}
+
+.ccommit-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  animation:
+    ccommit-cube-drop .52s cubic-bezier(.22, 1.28, .36, 1) both,
+    ccommit-cube-rock 1.55s ease-in-out .55s infinite;
+}
+
+.ccommit-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.ccommit-layer.is-back { z-index: 1; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); }
+.ccommit-layer.is-front { z-index: 3; }
+
+/* 조이스틱 스틱·볼: 다이아몬드 소켓 바닥 중심(50%, 44.5%) 축으로 좌우 오락기 조작 움직임 */
+.ccommit-layer.is-stick {
+  z-index: 2;
+  transform-origin: 50% 44.5%;
+  animation: ccommit-stick-wiggle 1.55s cubic-bezier(.38, .05, .28, 1) .42s infinite;
+  will-change: transform;
+}
+
+/* 조이스틱 좌우 조작 피크 시 반짝이는 아케이드 스파크 */
+.ccommit-spark {
+  position: absolute;
+  top: 10%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8d6 0%, #ffd24c 55%, transparent 75%);
+  box-shadow: 0 0 10px rgba(255, 200, 72, .9);
+  opacity: 0;
+  z-index: 4;
+}
+.ccommit-spark.is-left {
+  left: 16%;
+  animation: ccommit-spark-l 1.55s ease-out .42s infinite;
+}
+.ccommit-spark.is-right {
+  right: 16%;
+  animation: ccommit-spark-r 1.55s ease-out .42s infinite;
+}
+
+/* 회사명 타이포: 글자별 탄성 등장 + 골드 빛 스윕 */
+.ccommit-wordmark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  padding: 2px 6px;
+  font-family: "Montserrat", "Outfit", "Pretendard", system-ui, -apple-system, sans-serif;
+  font-size: clamp(22px, 6.8vw, 31px);
+  font-weight: 900;
+  letter-spacing: 0.045em;
+  line-height: 1.1;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.ccommit-word {
+  display: inline-flex;
+}
+
+.ccommit-word i {
+  display: inline-block;
+  font-style: normal;
+  opacity: 0;
+  transform: translateY(16px) scale(.72);
+  animation: ccommit-char-in .48s cubic-bezier(.22, 1.32, .36, 1) calc(.38s + var(--ci) * 42ms) both;
+}
+
+.ccommit-word.is-white i {
+  color: #ffffff;
+  text-shadow: 0 3px 0 rgba(7, 11, 24, .75), 0 0 14px rgba(255, 255, 255, .18);
+}
+
+.ccommit-word.is-gold i {
+  color: #ffc542;
+  text-shadow: 0 3px 0 rgba(56, 26, 4, .75), 0 0 16px rgba(255, 194, 62, .38);
+}
+
+.ccommit-sheen {
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(108deg, transparent 10%, rgba(255, 248, 220, .65) 50%, transparent 90%);
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  animation: ccommit-sheen-pass 1.9s ease-in-out 1.05s infinite;
+}
+
+.ccommit-underline {
+  display: block;
+  width: min(58vw, 228px);
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #f37021 22%, #ffd75e 50%, #f37021 78%, transparent 100%);
+  transform: scaleX(0);
+  opacity: 0;
+  animation: ccommit-line-in .55s cubic-bezier(.2, .85, .3, 1) .92s both;
+}
+
+@keyframes ccommit-cube-drop {
+  0%   { opacity: 0; transform: translateY(-28px) scale(.82); }
+  52%  { opacity: 1; transform: translateY(5px) scale(1.07, .92); }
+  76%  { opacity: 1; transform: translateY(-3px) scale(.97, 1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes ccommit-cube-rock {
+  0%, 100% { transform: rotate(0deg) translateX(0); }
+  14%      { transform: rotate(-2.4deg) translateX(-1.5px); }
+  30%      { transform: rotate(2.4deg) translateX(1.5px); }
+  45%      { transform: rotate(-1.5deg) translateX(-1px); }
+  58%      { transform: rotate(1.3deg) translateX(1px); }
+  72%      { transform: rotate(0deg) translateX(0); }
+}
+
+@keyframes ccommit-stick-wiggle {
+  0%       { transform: rotate(0deg); }
+  14%      { transform: rotate(-23deg); }
+  30%      { transform: rotate(23deg); }
+  45%      { transform: rotate(-16deg); }
+  58%      { transform: rotate(14deg); }
+  70%      { transform: rotate(-5deg); }
+  80%, 100%{ transform: rotate(0deg); }
+}
+
+@keyframes ccommit-spark-l {
+  0%, 9%, 24%, 100% { opacity: 0; transform: scale(.3) translate(6px, 4px); }
+  14%               { opacity: 1; transform: scale(1.25) translate(-4px, -4px); }
+}
+
+@keyframes ccommit-spark-r {
+  0%, 25%, 40%, 100% { opacity: 0; transform: scale(.3) translate(-6px, 4px); }
+  30%                { opacity: 1; transform: scale(1.25) translate(4px, -4px); }
+}
+
+@keyframes ccommit-ring-pop {
+  0%   { opacity: .85; transform: scale(.65); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes ccommit-halo-pulse {
+  0%, 100% { transform: scale(.96); opacity: .78; }
+  50%      { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes ccommit-char-in {
+  0%   { opacity: 0; transform: translateY(16px) scale(.72); }
+  65%  { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ccommit-sheen-pass {
+  0%       { transform: translateX(-160%) skewX(-18deg); opacity: 0; }
+  15%      { opacity: 1; }
+  48%      { transform: translateX(340%) skewX(-18deg); opacity: 0; }
+  100%     { transform: translateX(340%) skewX(-18deg); opacity: 0; }
+}
+
+@keyframes ccommit-line-in {
+  0%   { opacity: 0; transform: scaleX(0); }
+  100% { opacity: .95; transform: scaleX(1); }
+}
+
+.studio-splash-load { width: min(76vw, 310px); display: grid; gap: 8px; animation: studio-logo-in .4s ease-out .22s both; }
 .studio-splash-bar { position: relative; display: block; height: 12px; border-radius: 7px; overflow: hidden; background: #14203b; box-shadow: inset 0 0 0 2px #5c4318, 0 2px 6px rgba(0, 0, 0, .5); }
 .studio-splash-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 7px; background: linear-gradient(90deg, #e59a24, #ffd966); transition: width .12s linear; }
 .studio-splash-text { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #e2d4ae; text-shadow: 0 1px 3px rgba(0, 0, 0, .85); }
@@ -105,4 +314,11 @@
   width: 100%;
 }
 @keyframes steppe-bg-fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .studio-splash-logo, .studio-splash-load, .steppe-splash-bg, .steppe-splash-frame { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .studio-splash-load, .steppe-splash-bg, .steppe-splash-frame,
+  .ccommit-halo, .ccommit-ring, .ccommit-rig, .ccommit-layer.is-stick,
+  .ccommit-spark, .ccommit-word i, .ccommit-sheen, .ccommit-underline {
+    animation: none !important;
+  }
+  .ccommit-word i, .ccommit-underline { opacity: 1; transform: none; }
+}

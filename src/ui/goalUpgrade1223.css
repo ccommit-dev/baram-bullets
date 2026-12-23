@@ -1,0 +1,741 @@
+/* ==========================================================================
+ * 2026-12-23 통합 개편 스타일 (App.tsx 맨 뒤)
+ * - 우편 → 퀘스트 / 퀘스트 → 일하기 아이콘·라벨 전환
+ * - ×2 배속 우측 재화·스킬 UI ON/OFF 토글 + 하단 조작부 가독성 확대
+ * - 변신(각성) 하단 5칸 보석 게이지 + 100% 반짝임 + 구르기 위험 강조
+ * - 맵 스테이지별 NPC + 퀘스트 보드 + 캠프 시간별 랜덤 상인 + 대장간 간결 요약
+ * - SSSR / UUR 등급 비주얼 (캐릭터 · 장비 · 펫 · 탈것)
+ * - 준카소 12/23 UI/ICON · 손맛 · 가독성 개선
+ * ========================================================================== */
+
+/* 1. 우편 → 퀘스트 · 퀘스트 → 일하기 아이콘/라벨 전환 (focusPass · huntRail 보다 높은 명시도) */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn::after,
+html body #root .titans-field > .inbox-btn::after {
+  content: "퀘스트" !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+}
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn .inbox-glyph,
+html body #root .titans-field > .inbox-btn .inbox-glyph {
+  background: url("./rail-icons/quest.png") center / contain no-repeat !important;
+  width: 24px !important;
+  height: 22px !important;
+}
+html body #root .titans-layer .titans-growth-tabs .rail-quest .rail-icon,
+html body #root .rail-quest .rail-icon {
+  background: url("./rail-icons/work.png") center / contain no-repeat !important;
+}
+/* 접힌 아이콘 줄 빨간 알림은 실제 받을 보상이 있을 때만(.inbox-btn:has(> b)) */
+html body #root .titans-layer.rail-folded:has(> .view-top):not(:has(> .titans-growth-tabs .tab-dot)):not(:has(> .titans-field > .inbox-btn > b)) > .titans-growth-tabs > .rail-fold::after {
+  display: none !important;
+}
+
+/* 2. 재화/스킬 UI ON·OFF 토글(×2 우측 정렬) & 숨김 동작 */
+html.skill-ui-hidden .titans-skill-dock .titans-skill,
+html.skill-ui-hidden .titans-skill-dock .auto-skill-row,
+html.skill-ui-hidden .titans-wallet {
+  display: none !important;
+}
+
+@media (orientation: portrait) {
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol {
+    gap: 7px !important;
+    width: auto !important;
+    min-width: 82px;
+    align-items: flex-start !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn {
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 80px !important;
+    width: auto !important;
+    padding: 0 9px 2px !important;
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.02em;
+    white-space: nowrap !important;
+    border-radius: 9px !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row .qol-btn {
+    min-width: 44px !important;
+    width: auto !important;
+    padding: 0 10px !important;
+    white-space: nowrap !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-ui-toggle {
+    background: linear-gradient(180deg, #1d2a44 0%, #10182b 100%) !important;
+    color: #cbd5e1 !important;
+    border: 1.5px solid #475569 !important;
+    box-shadow: 0 2px 0 #090e1a !important;
+    font-size: 11px !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-ui-toggle.on {
+    background: linear-gradient(180deg, #25466d 0%, #162a47 100%) !important;
+    color: #fef08a !important;
+    border-color: #eab308 !important;
+  }
+
+  /* 3. 변신(각성) 하단 보석 5칸 + 100% 반짝임 + 구르기 위험 강조 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) {
+    --ac-roll-w: 56px;
+  }
+  html body #root .titans-field.view-top .td-roll.td-roll {
+    width: 56px;
+    height: 56px;
+    transition: transform 0.14s ease, box-shadow 0.2s ease;
+  }
+  html body #root .titans-field.view-top .td-roll[data-danger="1"][data-ready="1"] {
+    box-shadow: 0 0 0 2.5px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.9) !important;
+    animation: td-roll-danger 0.75s ease-in-out infinite;
+  }
+  @keyframes td-roll-danger {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.09); }
+  }
+
+  html body #root .titans-field.view-top .td-awaken {
+    width: 62px !important;
+    height: 62px !important;
+    padding-bottom: 10px !important;
+    overflow: visible !important;
+  }
+  html body #root .titans-field.view-top .td-awaken[data-ready="1"] {
+    box-shadow: 0 0 0 2.5px #fde047, 0 0 18px rgba(250, 204, 21, 0.95) !important;
+    animation: td-awk-ready 0.8s ease-in-out infinite;
+  }
+  @keyframes td-awk-ready {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.08); filter: brightness(1.22); }
+  }
+  html body #root .td-awaken .td-awk-gems {
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    transform: translateX(-50%);
+    display: flex !important;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(11, 16, 30, 0.94);
+    border: 1px solid rgba(240, 196, 85, 0.78);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    z-index: 5;
+  }
+  html body #root .td-awaken .td-awk-gems b {
+    display: block !important;
+    width: 7px !important;
+    height: 7px !important;
+    border-radius: 2px;
+    transform: rotate(45deg);
+    background: #334155;
+    border: 1px solid #64748b;
+    transition: background 0.18s ease, box-shadow 0.18s ease;
+  }
+  html body #root .td-awaken[data-gems="1"] .td-awk-gems b:nth-child(-n+1),
+  html body #root .td-awaken[data-gems="2"] .td-awk-gems b:nth-child(-n+2),
+  html body #root .td-awaken[data-gems="3"] .td-awk-gems b:nth-child(-n+3),
+  html body #root .td-awaken[data-gems="4"] .td-awk-gems b:nth-child(-n+4),
+  html body #root .td-awaken[data-gems="5"] .td-awk-gems b:nth-child(-n+5) {
+    background: linear-gradient(135deg, #fef08a 0%, #f59e0b 65%, #ea580c 100%) !important;
+    border-color: #fffbeb !important;
+    box-shadow: 0 0 6px rgba(250, 204, 21, 0.9) !important;
+  }
+  html body #root .td-awaken[data-ready="1"] .td-awk-gems b {
+    background: linear-gradient(135deg, #ffffff 0%, #fde047 45%, #f43f5e 100%) !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 0 8px rgba(254, 240, 138, 1) !important;
+  }
+
+  /* 4. 무기 강화 단추 잘림 수정 + 자동 강화 토글 칩 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade {
+    bottom: calc(var(--ac-row-bottom) + 64px) !important;
+    right: calc(var(--ac-awk-r) + 70px) !important;
+    min-width: 126px !important;
+    max-width: 152px !important;
+    padding: 6px 10px 6px 8px !important;
+    overflow: visible !important;
+  }
+  html body #root .titans-field .hud-best-upgrade > b {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: 12px !important;
+    padding-right: 4px;
+  }
+  html body #root .titans-field .hud-best-upgrade .bu-ready {
+    top: -10px !important;
+    right: -4px !important;
+    font-size: 10px !important;
+    padding: 1px 6px !important;
+  }
+  html body #root .titans-field.view-top .hud-auto-train-pill {
+    position: absolute;
+    right: calc(var(--ac-awk-r) + 72px);
+    bottom: calc(var(--ac-row-bottom) + 124px);
+    z-index: 12;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(148, 163, 184, 0.55);
+    background: rgba(15, 23, 42, 0.9);
+    color: #cbd5e1;
+    font: 800 11px/1.2 system-ui, sans-serif;
+    letter-spacing: -0.02em;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  html body #root .titans-field.view-top .hud-auto-train-pill.on {
+    border-color: #4ade80;
+    background: linear-gradient(180deg, #166534 0%, #14532d 100%);
+    color: #dcfce7;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
+  }
+
+  /* 전투력 알림 — 강화 단추 위쪽에 겹치지 않게 */
+  html body #root .titans-field.view-top .power-delta {
+    bottom: calc(var(--ac-row-bottom) + 154px) !important;
+  }
+
+  /* 고유 / 탈것 원형 스킬 클릭 가능 커서 + 쿨 표시 가독성 */
+  html body #root .titans-field.view-top .auto-skill {
+    cursor: pointer;
+    pointer-events: auto !important;
+    border: 1.5px solid rgba(240, 196, 85, 0.65) !important;
+    background: rgba(15, 23, 42, 0.88) !important;
+  }
+
+  /* 5. 상단 HUD 글자 대비 및 보스 격파 보상 한 줄 */
+  html body #root .titans-field.view-top .titans-hp span {
+    font-size: 12px !important;
+    font-weight: 900 !important;
+    text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.85) !important;
+  }
+  html body #root .titans-field.view-top .titans-hp .titans-hp-label {
+    font-size: 12px !important;
+    color: #fef08a !important;
+    margin-right: 5px;
+  }
+  html body #root .titans-field.view-top .td-mode {
+    background: rgba(11, 16, 30, 0.86) !important;
+    border: 1px solid rgba(240, 196, 85, 0.42) !important;
+    padding: 3px 8px !important;
+    border-radius: 8px !important;
+  }
+  html body #root .titans-field.view-top .td-mode small {
+    font-size: 12px !important;
+    color: #f8fafc !important;
+    font-weight: 800 !important;
+  }
+  html body #root .td-boss-reward {
+    display: block;
+    margin-top: 2px;
+    font: 800 11px/1.2 system-ui, sans-serif;
+    color: #fde047;
+    text-align: center;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  /* 하단 탭 바 5칸 균등 분할 + 펫 여백 확보 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+    gap: 2px !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button {
+    min-width: 0 !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button .nav-lock-stage {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    color: #e2e8f0 !important;
+  }
+}
+
+/* 6. 들판 위 스테이지별 NPC */
+html body #root .titans-field .td-stage-npc {
+  position: absolute !important;
+  left: 10px !important;
+  top: 40% !important;
+  z-index: 9 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 58px !important;
+  min-height: 54px !important;
+  padding: 6px 8px 5px !important;
+  border-radius: 12px !important;
+  border: 1.5px solid rgba(240, 196, 85, 0.78) !important;
+  background: rgba(13, 20, 38, 0.9) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+  cursor: pointer;
+  pointer-events: auto !important;
+  animation: td-npc-bob 2.4s ease-in-out infinite;
+}
+html body #root .titans-field .td-stage-npc.is-claimable {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.78), 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+@keyframes td-npc-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+html body #root .titans-field .td-stage-npc .td-npc-mark {
+  position: absolute !important;
+  top: -9px !important;
+  right: -6px !important;
+  min-width: 19px !important;
+  height: 19px !important;
+  border-radius: 999px !important;
+  background: #f59e0b !important;
+  color: #1e1307 !important;
+  font: 900 12px/19px system-ui, sans-serif !important;
+  text-align: center !important;
+  box-shadow: 0 0 0 1.5px #111827 !important;
+}
+html body #root .titans-field .td-stage-npc.is-claimable .td-npc-mark {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}
+html body #root .titans-field .td-stage-npc .td-npc-sprite {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 24px !important;
+  height: 26px !important;
+}
+html body #root .titans-field .td-stage-npc .npc-hat {
+  display: block !important;
+  width: 18px !important;
+  height: 7px !important;
+  border-radius: 6px 6px 2px 2px !important;
+  background: var(--npc-hat, #d8b25c) !important;
+  border: 1px solid #1e1b4b !important;
+}
+html body #root .titans-field .td-stage-npc .npc-head {
+  display: block !important;
+  width: 12px !important;
+  height: 8px !important;
+  background: #fde6c4 !important;
+  border-radius: 3px !important;
+}
+html body #root .titans-field .td-stage-npc .npc-body {
+  display: block !important;
+  width: 20px !important;
+  height: 11px !important;
+  border-radius: 4px 4px 2px 2px !important;
+  background: var(--npc-robe, #3b6ea5) !important;
+  border: 1px solid var(--npc-accent, #facc15) !important;
+}
+html body #root .titans-field .td-stage-npc > small {
+  font: 800 10.5px/1.1 system-ui, sans-serif !important;
+  color: #fef3c7 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px #000 !important;
+}
+
+/* 7. 퀘스트 시트 (기존 우편함 업그레이드 — 다크 남색/금테 고정) */
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet {
+  max-height: 80vh !important;
+  overflow-y: auto !important;
+  background: linear-gradient(180deg, #131d35 0%, #0b1120 100%) !important;
+  color: #f1f5f9 !important;
+  border: 2px solid #d4a448 !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72) !important;
+}
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet > header b {
+  color: #fde68a !important;
+  font-size: 16px !important;
+}
+html body #root .npc-quest-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(30, 41, 70, 0.85);
+  border: 1px solid rgba(240, 196, 85, 0.45);
+}
+html body #root .npc-quest-avatar {
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #0f172a;
+  border: 1.5px solid #d8b25c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+html body #root .npc-quest-avatar .npc-dot-hat {
+  width: 20px;
+  height: 8px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--npc-hat, #d8b25c);
+}
+html body #root .npc-quest-avatar .npc-dot-body {
+  width: 22px;
+  height: 15px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--npc-robe, #3b6ea5);
+}
+html body #root .npc-quest-banner strong {
+  display: block;
+  font-size: 13px;
+  color: #fef08a;
+}
+html body #root .npc-quest-banner strong em {
+  font-style: normal;
+  margin-left: 5px;
+  font-size: 11px;
+  color: #93c5fd;
+  font-weight: 700;
+}
+html body #root .npc-quest-banner p {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: #cbd5e1;
+}
+html body #root .npc-quest-section-label {
+  font: 800 11px/1.2 system-ui, sans-serif;
+  color: #f0c455;
+  letter-spacing: 0.03em;
+  margin: 10px 0 6px;
+}
+html body #root .npc-quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+html body #root .npc-quest-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+html body #root .npc-quest-card.is-ready {
+  border-color: #fbbf24;
+  background: rgba(42, 33, 15, 0.88);
+}
+html body #root .npc-quest-card.is-claimed {
+  opacity: 0.58;
+}
+html body #root .npc-quest-info {
+  flex: 1;
+  min-width: 0;
+}
+html body #root .npc-quest-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+html body #root .npc-area-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #1e3a5f;
+  color: #93c5fd;
+}
+html body #root .npc-quest-top b {
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+html body #root .npc-reward-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.14);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+html body #root .npc-quest-info small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+html body #root .npc-quest-bar {
+  display: block;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: #1e293b;
+  overflow: hidden;
+}
+html body #root .npc-quest-bar em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+}
+html body #root .npc-quest-claim {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1.5px solid #fef08a;
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  color: #1c1004;
+  font: 900 12px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+html body #root .npc-quest-go {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #e2e8f0;
+  font: 700 11.5px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+html body #root .npc-quest-done {
+  flex: 0 0 auto;
+  font: 800 11px/1 system-ui, sans-serif;
+  color: #64748b;
+  padding: 0 6px;
+}
+
+/* 8. 캠프 시간별 랜덤 특가 상인 */
+html body #root .camp-merchant-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html body #root .camp-merchant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(240, 196, 85, 0.35);
+}
+html body #root .camp-merchant-timer {
+  font-style: normal;
+  font-weight: 900;
+  color: #fde047;
+}
+html body #root .camp-merchant-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+html body #root .camp-merchant-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #17233d 0%, #0f172a 100%);
+  border: 1.5px solid rgba(240, 196, 85, 0.45);
+}
+html body #root .camp-merchant-card.is-sold {
+  opacity: 0.52;
+  border-color: #334155;
+}
+html body #root .camp-merchant-badges {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+html body #root .camp-merchant-badges em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+html body #root .camp-merchant-badges .cm-discount {
+  background: #e11d48;
+  color: #fff;
+}
+html body #root .camp-merchant-badges .cm-tag {
+  background: #f59e0b;
+  color: #1c1004;
+}
+html body #root .camp-merchant-info b {
+  display: block;
+  font-size: 12.5px;
+  color: #f8fafc;
+}
+html body #root .camp-merchant-info small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #93c5fd;
+}
+html body #root .camp-merchant-buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #fbbf24;
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  color: #fffbeb;
+  font: 800 11.5px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+html body #root .camp-merchant-buy:disabled,
+html body #root .camp-merchant-buy:disabled strong,
+html body #root .camp-merchant-buy:disabled s {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+  color: #cbd5e1 !important;
+  cursor: not-allowed;
+}
+html body #root .camp-merchant-buy:disabled s {
+  color: #64748b !important;
+}
+html body #root .camp-merchant-buy .cm-orig {
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+/* 9. 대장간 간결 요약 바 (강화 = 레벨 UP / 합성 = 티어 UP) */
+html body #root .smithy-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1.15;
+}
+html body #root .smithy-tabs button .smithy-tab-sub {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+html body #root .smithy-tabs button:not(.on) .smithy-tab-sub {
+  color: #93c5fd !important;
+}
+html body #root .smithy-tabs button.on .smithy-tab-sub {
+  color: #3b2415 !important;
+}
+html body #root .smithy-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  margin: 0 0 8px;
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(240, 196, 85, 0.4);
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+html body #root .smithy-summary-bar b {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde047;
+  font-weight: 900;
+}
+
+/* 10. SSSR · UUR 등급 스타일 (캐릭터 · 장비 · 펫 · 탈것 공통) */
+html body #root .char-chip-tier,
+html body #root .pet-tier-chip,
+html body #root .mount-tier-chip {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 3;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+html body #root .pet-panel-grid button,
+html body #root .mount-panel-grid button,
+html body #root .character-skin-chip {
+  position: relative;
+}
+/* 등급별 칩 색상 (R · SR · SSR · SSSR · UR · UUR) */
+html body #root [data-tier="R"] > .tier-chip,
+html body #root .tier-chip[data-tier="R"],
+html body #root .char-chip-tier[data-tier="R"] {
+  background: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html body #root [data-tier="SR"] > .tier-chip,
+html body #root .tier-chip[data-tier="SR"],
+html body #root .char-chip-tier[data-tier="SR"] {
+  background: #1d4ed8 !important;
+  color: #dbeafe !important;
+}
+html body #root [data-tier="SSR"] > .tier-chip,
+html body #root .tier-chip[data-tier="SSR"],
+html body #root .char-chip-tier[data-tier="SSR"] {
+  background: linear-gradient(135deg, #d97706, #fbbf24) !important;
+  color: #1c1004 !important;
+}
+html body #root [data-tier="SSSR"] > .tier-chip,
+html body #root .tier-chip[data-tier="SSSR"],
+html body #root .tier-chip.tier-GSR,
+html body #root .char-chip-tier[data-tier="SSSR"] {
+  background: linear-gradient(135deg, #e11d48 0%, #f97316 55%, #fde047 100%) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  border: 1px solid #fef08a;
+}
+html body #root [data-tier="UR"] > .tier-chip,
+html body #root .tier-chip[data-tier="UR"],
+html body #root .tier-chip.tier-GSSSR,
+html body #root .char-chip-tier[data-tier="UR"] {
+  background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%) !important;
+  color: #fff !important;
+  border: 1px solid #f5d0fe;
+}
+html body #root [data-tier="UUR"] > .tier-chip,
+html body #root .tier-chip[data-tier="UUR"],
+html body #root .tier-chip.tier-GSSSSR,
+html body #root .char-chip-tier[data-tier="UUR"] {
+  background: linear-gradient(125deg, #22d3ee 0%, #a855f7 38%, #f43f5e 72%, #fde047 100%) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.8);
+}
+/* SSSR · UUR 카드 테두리 강조 */
+html body #root [data-tier="SSSR"],
+html body #root [data-tier="GSR"] {
+  border-color: #fb7185 !important;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.45), 0 0 10px rgba(225, 29, 72, 0.25);
+}
+html body #root [data-tier="UUR"],
+html body #root [data-tier="GSSSSR"] {
+  border-color: #e879f9 !important;
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.6), 0 0 14px rgba(168, 85, 247, 0.45);
+}

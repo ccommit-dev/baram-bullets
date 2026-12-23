@@ -14,11 +14,16 @@ export type ForgeWorkView = "forge" | "gear" | "armor" | "exchange";
 export type SmithyMaterial = { key: string; name: string; amount: string; icon: ReactNode; gets: string; uses: string; go: { label: string; run: () => void }[] };
 export type SmithyWork = { view: ForgeWorkView; name: string; desc: string; level?: string; icon: ReactNode };
 
-const TABS: { id: SmithyTab; label: string }[] = [
-  { id: "enhance", label: "강화" },
-  { id: "merge", label: "합성" },
-  { id: "work", label: "작업장" },
+const TABS: { id: SmithyTab; label: string; sub: string }[] = [
+  { id: "enhance", label: "강화", sub: "레벨 UP" },
+  { id: "merge", label: "합성", sub: "티어 UP" },
+  { id: "work", label: "작업장", sub: "승급·교환" },
 ];
+const TAB_SUMMARY: Record<SmithyTab, { badge: string; text: string }> = {
+  enhance: { badge: "레벨 UP", text: "골드·강화석으로 장비 레벨과 능력치를 올립니다" },
+  merge: { badge: "티어 UP", text: "같은 장비 조합으로 등급(R→UUR)을 올립니다 · 강화 유지" },
+  work: { badge: "작업장", text: "무기 승급 · 방어구 강화 · 재료 교환" },
+};
 
 export function Smithy(props: {
   tab: SmithyTab;
@@ -55,12 +60,17 @@ export function Smithy(props: {
       <nav className="smithy-tabs" role="tablist" aria-label="대장간 메뉴">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={props.tab === t.id} className={`smithy-tab-${t.id} ${props.tab === t.id ? "on" : ""}`} onClick={() => props.onTab(t.id)}>
-            {t.label}
+            <span>{t.label}</span>
+            <small className="smithy-tab-sub">{t.sub}</small>
             {t.id === "merge" && props.mergeReady && <i className="tab-dot" aria-label="합성할 수 있는 파츠" data-dot="합성" />}
             {t.id === "work" && props.workLock && <small className="smithy-lock">잠김</small>}
           </button>
         ))}
       </nav>
+      <div className="smithy-summary-bar" data-tab={props.tab}>
+        <b>{TAB_SUMMARY[props.tab].badge}</b>
+        <span>{TAB_SUMMARY[props.tab].text}</span>
+      </div>
       {props.tab === "enhance" && <div className="smithy-body smithy-enhance">{props.enhance}</div>}
       {props.tab === "merge" && <div className="smithy-body smithy-merge">{props.merge}</div>}
       {props.tab === "work" && (

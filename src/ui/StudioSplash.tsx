@@ -4,14 +4,18 @@ import "./studioSplash.css";
 
 /**
  * 시작 스플래시 · 리소스 로딩
- * - 최초 로그인(studio-splash-seen 미기록): CCOMMIT GAMES 회사 로고 표시 후 기록.
+ * - 최초 로그인(studio-splash-seen 미기록): 움직이는 오락기 조이스틱 + CCOMMIT GAMES 회사명 애니메이션 후 기록.
  * - 2회차 이후 재접속: 초원기사키우기 풍 픽셀 일러스트 5종 중 랜덤 1장(직전과 중복 회피)으로 로딩 화면 표시.
  * - 자동 브라우저(navigator.webdriver)는 건너뛴다. ?splash=1 / ?splash=logo / ?splash=steppe 로 강제 확인 가능.
  */
-const MIN_MS = 1300;
+const LOGO_MIN_MS = 2400;
+const STEPPE_MIN_MS = 1300;
 const MAX_MS = 9000;
 const SEEN_KEY = "dodgebullets:studio-splash-seen:v1";
 const LAST_KEY = "dodgebullets:studio-splash-last:v1";
+
+const BRAND_WHITE = ["C", "C", "O", "M", "M", "I", "T"];
+const BRAND_GOLD = ["G", "A", "M", "E", "S"];
 
 type SteppeSplashScene = {
   art: string;
@@ -90,6 +94,38 @@ export function preloadImage(path: string): Promise<void> {
   });
 }
 
+function CcommitArcadeLogo() {
+  return (
+    <div className="ccommit-anim" aria-label="CCOMMIT GAMES">
+      <div className="ccommit-stage" aria-hidden="true">
+        <span className="ccommit-halo" />
+        <span className="ccommit-ring" />
+        <div className="ccommit-rig">
+          <span className="ccommit-spark is-left" />
+          <span className="ccommit-spark is-right" />
+          <img className="ccommit-layer is-back" src={assetUrl("brand/ccommit-cube-back.png")} alt="" />
+          <img className="ccommit-layer is-stick" src={assetUrl("brand/ccommit-joystick.png")} alt="" />
+          <img className="ccommit-layer is-front" src={assetUrl("brand/ccommit-cube-front.png")} alt="" />
+        </div>
+      </div>
+      <div className="ccommit-wordmark" aria-hidden="true">
+        <span className="ccommit-word is-white">
+          {BRAND_WHITE.map((ch, i) => (
+            <i key={`w-${i}`} style={{ ["--ci" as string]: i }}>{ch}</i>
+          ))}
+        </span>
+        <span className="ccommit-word is-gold">
+          {BRAND_GOLD.map((ch, i) => (
+            <i key={`g-${i}`} style={{ ["--ci" as string]: BRAND_WHITE.length + i }}>{ch}</i>
+          ))}
+        </span>
+        <span className="ccommit-sheen" />
+      </div>
+      <span className="ccommit-underline" aria-hidden="true" />
+    </div>
+  );
+}
+
 export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: () => Promise<unknown>[]; onDone: () => void }) {
   const showLogo = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -116,7 +152,15 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
 
   useEffect(() => {
     const list = tasks();
-    if (scene) list.unshift(preloadImage(scene.art));
+    if (scene) {
+      list.unshift(preloadImage(scene.art));
+    } else {
+      list.unshift(
+        preloadImage("brand/ccommit-cube-back.png"),
+        preloadImage("brand/ccommit-joystick.png"),
+        preloadImage("brand/ccommit-cube-front.png"),
+      );
+    }
     setTotal(list.length + 1);
     let alive = true;
     for (const t of list) t.catch(() => undefined).then(() => { if (alive) setDone((n) => n + 1); });
@@ -134,17 +178,18 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
     return () => cancelAnimationFrame(id);
   }, [shown, target]);
 
+  const minMs = showLogo ? LOGO_MIN_MS : STEPPE_MIN_MS;
   useEffect(() => {
     if (leaving) return;
-    const finish = () => { setLeaving(true); window.setTimeout(() => doneRef.current(), 300); };
+    const finish = () => { setLeaving(true); window.setTimeout(() => doneRef.current(), 350); };
     if (shown >= 100) {
-      const wait = Math.max(0, MIN_MS - (performance.now() - started.current));
+      const wait = Math.max(0, minMs - (performance.now() - started.current));
       const id = window.setTimeout(finish, wait + 150);
       return () => window.clearTimeout(id);
     }
     const id = window.setTimeout(finish, Math.max(0, MAX_MS - (performance.now() - started.current)));
     return () => window.clearTimeout(id);
-  }, [shown, leaving]);
+  }, [shown, leaving, minMs]);
 
   if (!showLogo && scene) {
     const artSrc = assetUrl(scene.art);
@@ -179,8 +224,8 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
   }
 
   return (
-    <div className={`studio-splash ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite" aria-label={`불러오는 중 ${shown}%`} data-splash-mode="logo">
-      <img className="studio-splash-logo" src={assetUrl("brand/ccommit-games-logo.png")} alt="CCOMMIT GAMES" />
+    <div className={`studio-splash is-logo-anim ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite" aria-label={`불러오는 중 ${shown}%`} data-splash-mode="logo">
+      <CcommitArcadeLogo />
       <div className="studio-splash-load">
         <span className="studio-splash-bar" aria-hidden="true"><i style={{ width: `${shown}%` }} /></span>
         <span className="studio-splash-text"><small>{shown >= 100 ? "준비 완료" : "리소스 불러오는 중"}</small><b>{shown}%</b></span>

@@ -5,25 +5,28 @@
  * 같은 말은 TIP_REPEAT_MS 안에 다시 하지 않고, 말과 말 사이는 SAY_GAP_MS 넘게 둔다.
  */
 
-export type PetTipKey = "bossUpgrade" | "bossSkill" | "redCircle" | "rangedShot" | "niceDodge" | "upgradeReady" | "skillTap" | "stuckFloor";
+export type PetTipKey = "bossUpgrade" | "bossSkill" | "redCircle" | "rangedShot" | "niceDodge" | "upgradeReady" | "skillTap" | "stuckFloor" | "awakenReady" | "bossSpawn" | "idleCheer";
 
 const TIPS: Record<PetTipKey, string[]> = {
-  bossUpgrade: ["대장은 강화부터 해요", "골드로 무기를 올려요"],
-  bossSkill: ["스킬을 끼우고 다시 가요", "대장엔 스킬이 세요"],
-  redCircle: ["붉은 원은 굴러서 피해요", "원이 뜨면 옆으로!"],
-  rangedShot: ["뒤에서 쏘는 놈부터!", "조준선 밖으로 비켜요"],
-  niceDodge: ["멋지게 피했어요!", "구르기 최고예요"],
-  upgradeReady: ["강화할 골드가 모였어요", "아래 강화 단추 눌러요"],
-  skillTap: ["스킬 단추도 눌러 줘요", "스킬이 다 찼어요"],
-  stuckFloor: ["장비를 바꿔 볼까요?", "대장간에 들러 봐요"],
+  bossUpgrade: ["대장은 강화부터 해요!", "골드로 무기 올리고 다시 가요"],
+  bossSkill: ["스킬 끼우고 대장 잡아요!", "대장엔 스킬 폭딜이 최고예요"],
+  redCircle: ["붉은 원은 굴러서 피해요!", "바닥 원 뜨면 옆으로 휙!"],
+  rangedShot: ["뒤에서 쏘는 놈부터 잡아요!", "조준선 밖으로 살짝 비켜요"],
+  niceDodge: ["오~ 멋지게 피했어요!", "구르기 감각 좋은데요?"],
+  upgradeReady: ["골드 쌓였어요! 무기 강화해요", "강화 단추 반짝여요, 눌러요!"],
+  skillTap: ["스킬 다 찼는데 왜 안 써요?", "스킬 AUTO 켜 두면 편해요"],
+  stuckFloor: ["장비 합성해서 티어 올려볼까요?", "대장간이나 캠프 상인 들러봐요"],
+  awakenReady: ["각성 100%! 지금 변신해요!", "변신 게이지 꽉 찼어요, 눌러요!"],
+  bossSpawn: ["보스 출현! 스킬 아끼지 마요!", "대장 떴다! 집중 공격해요!"],
+  idleCheer: ["주인, 오늘 초원 바람 좋네요!", "캠프 상인 시간별 특가 봤어요?", "옆에 NPC 퀘스트도 챙겨요!"],
 };
 
 /** 말풍선이 떠 있는 시간(TopdownField 가 그린다) */
-export const PET_SAY_MS = 3600;
+export const PET_SAY_MS = 4000;
 /** 말과 말 사이 최소 간격 */
-export const SAY_GAP_MS = 22_000;
+export const SAY_GAP_MS = 14_000;
 /** 같은 말을 다시 하기까지 */
-export const TIP_REPEAT_MS = 150_000;
+export const TIP_REPEAT_MS = 95_000;
 /** 원 · 탄에 맞은 횟수를 세는 창 */
 const WINDOW_MS = 25_000;
 
@@ -66,6 +69,10 @@ export type CoachState = {
   skillsEquipped: number;
   /** 설정에서 스킬 단추를 숨겼나 — 숨겼으면 누르라는 말 대신 AUTO 를 켜라고 한다 */
   skillUiHidden?: boolean;
+  /** 각성(변신) 게이지가 100% 찼나 */
+  awakenReady?: boolean;
+  /** 보스전 중인가 */
+  isBoss?: boolean;
 };
 
 /** 지금 할 말 — 없으면 null. 고른 말은 기록해 같은 말이 이어지지 않게 한다 */
@@ -75,15 +82,18 @@ export function coachTick(c: PetCoach, s: CoachState, now: number): { key: PetTi
   if (now - c.lastSayAt < SAY_GAP_MS) return null;
   const ok = (k: PetTipKey) => now - (c.saidAt[k] ?? -Infinity) > TIP_REPEAT_MS;
   const order: Array<[PetTipKey, boolean]> = [
+    ["awakenReady", !!s.awakenReady],
+    ["bossSpawn", !!s.isBoss],
     // 대장에게 막 졌다 — 살 강화가 있으면 강화, 없으면 스킬
     ["bossUpgrade", now - c.bossFailAt < 8000 && s.canUpgrade],
     ["bossSkill", now - c.bossFailAt < 8000 && !s.canUpgrade && s.skillsEquipped < 2],
     ["redCircle", recent(c.hits, now) >= 2],
     ["rangedShot", recent(c.shots, now) >= 3],
-    ["upgradeReady", !!c.richSince && now - c.richSince > 15_000],
-    ["skillTap", s.manualSkills && now - c.skillTapAt > 30_000],
+    ["upgradeReady", !!c.richSince && now - c.richSince > 10_000],
+    ["skillTap", s.manualSkills && now - c.skillTapAt > 25_000],
     ["niceDodge", recent(c.dodges, now) >= 2],
-    ["stuckFloor", now - c.floorSince > 240_000],
+    ["stuckFloor", now - c.floorSince > 180_000],
+    ["idleCheer", now - c.lastSayAt > 36_000],
   ];
   for (const [k, want] of order) {
     if (!want || !ok(k)) continue;
