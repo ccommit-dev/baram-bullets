@@ -1,21 +1,82 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { assetUrl } from "../asset";
 import "./studioSplash.css";
 
 /**
- * 시작 로고 · 리소스 로딩 (2026-12-22 사용자: "맨처음 접근시 게임회사로고도 추가" · "리소스 로딩바도 같이 퍼센트까지 보이면서").
- * 켤 때마다 한 번 — 회사 로고 아래 막대가 실제로 받은 리소스 수만큼 차고 퍼센트를 적는다.
- * 일(tasks)은 부른 쪽이 넘긴다(사냥터 묶음 · 표지 그림 · 글꼴). 저장 읽기(ready)도 한 칸으로 센다.
- * 다 받고 MIN_MS 가 지나면 0.3초에 걸쳐 사라진다. 어떤 일이 끝나지 않아도 MAX_MS 에는 넘어간다.
- * 자동 브라우저(navigator.webdriver — 검사 · 스토어 캡처)는 건너뛴다. ?splash=1 이면 검사에서도 켠다.
+ * 시작 스플래시 · 리소스 로딩
+ * - 최초 로그인(studio-splash-seen 미기록): CCOMMIT GAMES 회사 로고 표시 후 기록.
+ * - 2회차 이후 재접속: 초원기사키우기 풍 픽셀 일러스트 5종 중 랜덤 1장(직전과 중복 회피)으로 로딩 화면 표시.
+ * - 자동 브라우저(navigator.webdriver)는 건너뛴다. ?splash=1 / ?splash=logo / ?splash=steppe 로 강제 확인 가능.
  */
 const MIN_MS = 1300;
 const MAX_MS = 9000;
+const SEEN_KEY = "dodgebullets:studio-splash-seen:v1";
+const LAST_KEY = "dodgebullets:studio-splash-last:v1";
+
+type SteppeSplashScene = {
+  art: string;
+  mode: "full" | "card";
+  title: string;
+  tip: string;
+};
+
+/** index.html 의 부팅 스크립트 arts 배열과 동일한 순서 유지 */
+export const STEPPE_SPLASH_SCENES: readonly SteppeSplashScene[] = [
+  { art: "ui/title/bg.webp", mode: "full", title: "황금 초원의 출정", tip: "바람을 가르는 초원기사가 사냥터로 향합니다" },
+  { art: "ui/camp/lobby.webp", mode: "full", title: "게르 캠프", tip: "대장간과 상인, 전령이 출정을 기다리고 있습니다" },
+  { art: "ui/camp/map.webp", mode: "full", title: "알타이 원정로", tip: "초원과 고비 사막을 넘어 천탑의 정상에 도전하세요" },
+  { art: "ui/prologue/p4.webp", mode: "card", title: "황혼의 결의", tip: "검을 쥔 초원기사가 폭풍 너머 성채를 바라봅니다" },
+  { art: "ui/events/banner-journal.webp", mode: "card", title: "초원의 모험 일지", tip: "오늘도 새로운 토벌 기록을 채워 보석을 모으세요" },
+];
+
+declare global {
+  interface Window {
+    __baramSplashIdx?: number;
+  }
+}
+
+export function studioSplashSeen(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markStudioSplashSeen(): void {
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    // ignore storage errors in private mode
+  }
+}
+
+function pickSteppeScene(): SteppeSplashScene {
+  if (typeof window !== "undefined" && typeof window.__baramSplashIdx === "number") {
+    const preset = STEPPE_SPLASH_SCENES[window.__baramSplashIdx];
+    if (preset) return preset;
+  }
+  const len = STEPPE_SPLASH_SCENES.length;
+  let last = -1;
+  try {
+    last = Number(localStorage.getItem(LAST_KEY));
+  } catch {
+    last = -1;
+  }
+  let idx = Math.floor(Math.random() * len);
+  if (len > 1 && idx === last) idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+  try {
+    localStorage.setItem(LAST_KEY, String(idx));
+  } catch {
+    // ignore
+  }
+  return STEPPE_SPLASH_SCENES[idx];
+}
 
 export function studioSplashWanted(): boolean {
   if (typeof window === "undefined") return false;
   const q = new URLSearchParams(window.location.search).get("splash");
-  if (q === "1") return true;
+  if (q === "1" || q === "logo" || q === "steppe") return true;
   if (q === "0") return false;
   return !(typeof navigator !== "undefined" && navigator.webdriver);
 }
@@ -30,6 +91,16 @@ export function preloadImage(path: string): Promise<void> {
 }
 
 export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: () => Promise<unknown>[]; onDone: () => void }) {
+  const showLogo = useMemo(() => {
+    if (typeof window !== "undefined") {
+      const q = new URLSearchParams(window.location.search).get("splash");
+      if (q === "logo") return true;
+      if (q === "steppe") return false;
+    }
+    return !studioSplashSeen();
+  }, []);
+  const scene = useMemo(() => (showLogo ? null : pickSteppeScene()), [showLogo]);
+
   const [done, setDone] = useState(0);
   const [total, setTotal] = useState(1);
   const [shown, setShown] = useState(0);
@@ -38,8 +109,14 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
   const doneRef = useRef(onDone);
   doneRef.current = onDone;
 
+  // 최초 로그인 로고가 한 번 노출되면 즉시 기록해 다음 로그인부터는 초원 랜덤 리소스가 나오도록 한다
+  useEffect(() => {
+    if (showLogo) markStudioSplashSeen();
+  }, [showLogo]);
+
   useEffect(() => {
     const list = tasks();
+    if (scene) list.unshift(preloadImage(scene.art));
     setTotal(list.length + 1);
     let alive = true;
     for (const t of list) t.catch(() => undefined).then(() => { if (alive) setDone((n) => n + 1); });
@@ -69,8 +146,40 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
     return () => window.clearTimeout(id);
   }, [shown, leaving]);
 
+  if (!showLogo && scene) {
+    const artSrc = assetUrl(scene.art);
+    return (
+      <div
+        className={`studio-splash is-steppe mode-${scene.mode} ${leaving ? "is-leaving" : ""}`}
+        role="status"
+        aria-live="polite"
+        aria-label={`불러오는 중 ${shown}%`}
+        data-splash-mode="steppe"
+        data-splash-art={scene.art}
+      >
+        <div className="steppe-splash-bg" style={{ backgroundImage: `url(${artSrc})` }} aria-hidden="true" />
+        <div className="steppe-splash-head">
+          <span className="steppe-splash-badge">초원기사키우기</span>
+        </div>
+        {scene.mode === "card" && (
+          <figure className="steppe-splash-frame">
+            <img src={artSrc} alt={scene.title} />
+          </figure>
+        )}
+        <div className="steppe-splash-bottom">
+          <b className="steppe-splash-title">{scene.title}</b>
+          <p className="steppe-splash-tip">{scene.tip}</p>
+          <div className="studio-splash-load">
+            <span className="studio-splash-bar" aria-hidden="true"><i style={{ width: `${shown}%` }} /></span>
+            <span className="studio-splash-text"><small>{shown >= 100 ? "준비 완료" : "초원 리소스 불러오는 중"}</small><b>{shown}%</b></span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`studio-splash ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite" aria-label={`불러오는 중 ${shown}%`}>
+    <div className={`studio-splash ${leaving ? "is-leaving" : ""}`} role="status" aria-live="polite" aria-label={`불러오는 중 ${shown}%`} data-splash-mode="logo">
       <img className="studio-splash-logo" src={assetUrl("brand/ccommit-games-logo.png")} alt="CCOMMIT GAMES" />
       <div className="studio-splash-load">
         <span className="studio-splash-bar" aria-hidden="true"><i style={{ width: `${shown}%` }} /></span>

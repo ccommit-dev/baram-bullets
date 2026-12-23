@@ -7,8 +7,8 @@
  */
 @media (orientation: portrait) {
   html body #root .titans-field.view-top:not(.pixel-arena-on) {
-    --ac-skill-bottom: 64px;   /* 스킬 줄 아래 — 강화 카드(46px · 살 수 있으면 1.1배로 숨 쉼) 위 */
-    --ac-row-bottom: 128px;    /* 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
+    --ac-skill-bottom: 8px;    /* 스킬 줄 아래 — 하단 메뉴 바로 위(×2 와 같은 기준선, 2026-12-23 한 칸 아래로 정렬) */
+    --ac-row-bottom: 72px;     /* 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
     --ac-roll-w: 52px;         /* 구르기 지름(ui/botFeedback1222.css 가 46 → 52) */
     --ac-roll-r: 8px;          /* 구르기 오른쪽 간격 */
     --ac-awk-r: 5px;           /* 각성(58px)을 맨 오른쪽 단추 기둥 가운데에 */
@@ -29,6 +29,11 @@
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .auto-skill-row { right: calc(var(--ac-roll-r) + var(--ac-roll-w)); bottom: calc(100% + 23px); }
   /* 각성 — 맨 위 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) .td-awaken { right: var(--ac-awk-r); bottom: calc(var(--ac-row-bottom) + 62px); }
+  /* 추천 강화 칩(살 수 있을 때만 노출) — 스킬 줄을 한 칸 내린 자리에 겹치지 않도록 각성 왼쪽 · 고유/탈것 위로 배치 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade {
+    bottom: calc(var(--ac-row-bottom) + 66px) !important;
+    right: calc(var(--ac-awk-r) + 64px) !important;
+  }
 }
 @media (max-width: 389px) {   /* PC 기둥 변환(web-frame-css)은 폭 조건 하나만 안다 — 389px 이하는 사실상 세로 폰 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) { gap: 4px !important; }

@@ -323,7 +323,7 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
   }
   .titans-field.view-top .power-delta {
     right: 8px !important;
-    bottom: 258px !important;   /* 오른쪽 아래 묶음(ui/actionCluster.css) 위 */
+    bottom: 202px !important;   /* 오른쪽 아래 묶음(ui/actionCluster.css, 한 칸 하단 정렬) 위 */
   }
 
   /* ── 토스트가 하단 메뉴 · 전투력 상승 칩과 겹치지 않도록 안전 위치로 이동 ── */
