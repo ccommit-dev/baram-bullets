@@ -8,16 +8,17 @@
  * - 준카소 12/23 UI/ICON · 손맛 · 가독성 개선
  * ========================================================================== */
 
-/* 1. 우편 → 퀘스트 · 퀘스트 → 일하기 아이콘/라벨 전환 (focusPass · huntRail 보다 높은 명시도) */
+/* 1. 우편 → 알림 · 퀘스트 → 일하기 아이콘/라벨 전환 (focusPass · huntRail 보다 높은 명시도)
+ *    2026-12-28 지역 퀘스트는 들판 NPC 가 따로 연다 — 이 단추는 알림(출석 · 정산 · 루틴 · 승급전 · 의뢰 · 핫타임)만이라 우편 그림 + "알림" */
 html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn::after,
 html body #root .titans-field > .inbox-btn::after {
-  content: "퀘스트" !important;
+  content: "알림" !important;
   font-size: 11px !important;
   font-weight: 900 !important;
 }
 html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn .inbox-glyph,
 html body #root .titans-field > .inbox-btn .inbox-glyph {
-  background: url("./rail-icons/quest.png") center / contain no-repeat !important;
+  background: url("./rail-icons/mail.png") center / contain no-repeat !important;
   width: 24px !important;
   height: 22px !important;
 }

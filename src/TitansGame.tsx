@@ -4891,7 +4891,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [adviceOpen, setAdviceOpen] = useState(false);
   // ── 다음 목표 한 줄 · 우편함 (2026-11-13, 사용자 목표 4 "화면에 다음 목표 한 줄만, 나머지 알림은 우편함 하나로") ──
   // 예전 알림 줄은 일곱 종류가 한 칸을 두고 다퉜다(같은 블록이 두 번씩 그려지기도). 이제 전장엔 다음 목표 한 줄, 나머지는 우편함 목록
-  const [inboxOpen, setInboxOpen] = useState(false);
+  // 2026-12-28 사용자 "수호자 소르 아이콘 겹치는거 퀘스트 알람이랑 분리" — 들판 NPC 와 오른쪽 단추가 같은 창(퀘스트 + 보상 · 알림)을 열고 배지도 같은 퀘스트를 셌다.
+  //   NPC 는 지역 퀘스트만("quest"), 오른쪽 단추는 알림만("mail") 연다
+  const [inboxOpen, setInboxOpen] = useState<false | "quest" | "mail">(false);
   const dismiss = (key: string) => setDismissedAlerts((items) => [...items, key]);
   // 성장 서랍 단추 (2026-12-17) — 오른쪽 아이콘 줄 · 옆 보기 탭 줄 · 위에서 보기 하단 메뉴(장비 · 스킬 · 유물)가 같은 함수 · 같은 빨간 점을 쓴다
   // 대장간 허브 — 잠금 없이 연다(STAGE 14 전엔 작업장만 미리 보기). 캠프 대장장이 · 장비창 · 마이페이지 목표 · 안내가 모두 여기로
@@ -4936,9 +4938,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return { q, prog, done, claimed, claimable: done && !claimed };
   });
   const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
-  const areaClaimableCount = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId && r.claimable).length;
   const inboxClaimableCount = inboxItems.filter((it) => it.claim || it.key === "attendance" || it.key === "idle-return").length;
-  const questBadgeCount = stageClaimableCount + inboxClaimableCount;
   const claimStageQuest = async (q: StageQuestDef) => {
     if (stageQuestClaimed.includes(q.id)) return;
     const nextClaimed = [...stageQuestClaimed, q.id];
@@ -5684,8 +5684,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             heroHp={partyHp}
             onField={onTopdownField}
             onTapMonster={tapMonster}
-            npcHasClaimable={areaClaimableCount > 0}
-            onNpcClick={() => setInboxOpen(true)}
+            npcHasClaimable={stageClaimableCount > 0}
+            onNpcClick={() => setInboxOpen("quest")}
             onAwakenState={(ready) => { awakenReadyRef.current = ready; }}
             targetInfo={<>
               {boss && (
@@ -6109,10 +6109,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         )}
         {!freeRetryCard && momentOfferCard}
-        {/* 퀘스트 단추 (기존 우편 자리 → 초원 수비 · 스테이지 토벌 퀘스트 + 수령 알림, 받을 보상이 있을 때만 숫자 배지 표시) */}
+        {/* 알림 단추 (우편 자리) — 출석 · 귀환 정산 · 일일 루틴 · 승급전 · 긴급 의뢰 · 핫타임. 지역 퀘스트는 들판 NPC 가 따로 연다(2026-12-28 분리), 받을 보상이 있을 때만 숫자 배지 */}
         {!boss && (
-          <button type="button" className="inbox-btn" aria-label={`퀘스트${questBadgeCount > 0 ? ` 받을 보상 ${questBadgeCount}개` : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen(true)}>
-            <i className="inbox-glyph" aria-hidden="true" />{questBadgeCount > 0 && <b>{questBadgeCount}</b>}
+          <button type="button" className="inbox-btn" aria-label={`알림${inboxClaimableCount > 0 ? ` 받을 보상 ${inboxClaimableCount}개` : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen("mail")}>
+            <i className="inbox-glyph" aria-hidden="true" />{inboxClaimableCount > 0 && <b>{inboxClaimableCount}</b>}
             {/* 긴급 의뢰가 있으면 남은 시간 — 1분 전엔 붉게 */}
             {urgentNow && ladderOpen("urgent", huntBest) && (() => { const left = Math.max(0, urgentNow.deadline - nowTick); return <small className={`inbox-urgent ${left < 60_000 ? "is-last" : ""}`}>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}</small>; })()}
           </button>
@@ -6204,17 +6204,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
-          <section className="inbox-sheet quest-board-sheet" role="dialog" aria-modal="true" aria-label="퀘스트" onClick={(event) => event.stopPropagation()}>
+          <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
             <header>
-              <b>퀘스트</b>
-              {stageClaimableCount + inboxItems.filter((it) => it.claim).length > 1 && (
+              <b>{inboxOpen === "quest" ? "퀘스트" : "알림"}</b>
+              {(inboxOpen === "quest" ? stageClaimableCount : inboxItems.filter((it) => it.claim).length) > 1 && (
                 <button type="button" className="inbox-claim-all" onClick={() => {
-                  stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
-                  inboxItems.filter((it) => it.claim).forEach((it) => it.run());
+                  if (inboxOpen === "quest") stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
+                  else inboxItems.filter((it) => it.claim).forEach((it) => it.run());
                 }}>모두 받기</button>
               )}
             </header>
             <CloseX onClose={() => setInboxOpen(false)} />
+            {inboxOpen === "quest" && <>
             {/* 현재 스테이지 NPC 인사 배너 */}
             <div className="npc-quest-banner">
               <span className="npc-quest-avatar" style={{ "--npc-robe": activeStageNpc.robe, "--npc-hat": activeStageNpc.hat } as CSSProperties} aria-hidden="true">
@@ -6256,10 +6257,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 </div>
               ))}
             </div>
-            {/* 일일 보상 · 출석 · 알림 */}
-            {inboxItems.length > 0 && (
+            </>}
+            {/* 일일 보상 · 출석 · 알림 — 알림 단추로만 연다 */}
+            {inboxOpen === "mail" && inboxItems.length === 0 && <p className="inbox-empty">새 알림이 없습니다.</p>}
+            {inboxOpen === "mail" && inboxItems.length > 0 && (
               <>
-                <div className="npc-quest-section-label">보상 · 알림</div>
                 {inboxItems.map((it) => (
                   <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
                     <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
