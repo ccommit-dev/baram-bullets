@@ -294,6 +294,7 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
 /* 하단 메뉴 안에 그린다(TopdownField 가 portal) — 구슬이 메뉴 위로 나가도 잘리지 않게. 관리 화면 · 전면 창이 열린 동안엔 숨긴다 */
 html body #root .titans-bottom-nav:has(> .td-awaken) { overflow: visible !important; }
 html body:has(.titans-layer.is-management-page) #root .titans-bottom-nav > .td-awaken,
+html body:has(.titans-layer.growth-open) #root .titans-bottom-nav > .td-awaken,   /* 스킬 · 장비 같은 시트가 전장을 덮는 동안 — 시트 아래 줄을 가렸다 */
 html body:has([aria-modal="true"]) #root .titans-bottom-nav > .td-awaken { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   html body #root .titans-bottom-nav > .td-awaken,
@@ -386,7 +387,8 @@ html body #root .titans-field.view-top .hud-best-upgrade.hud-best-upgrade .bu-re
 /* ── 5. 겹침 · 잘림 ───────────────────────────────────────────────── */
 /* 목표 배너 — 오른쪽 Lv · 전투력 칩 왼쪽에 고정 너비로 붙여 두면 칩이 넓어지거나(전투력 자릿수) 대장전(.boss 는 예전 규칙 밖)일 때 칩을 덮어 "3"만 보였다.
    자동 사냥 · 집중 칩이 빠져 비어 있는 왼쪽에 붙이고, 오른쪽 끝은 칩 자리(130px)를 늘 비운다 */
-html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack {
+/* topdown.css 의 세로 화면 규칙(:not(.boss):has(> .hud-power), 클래스 7개)이 right 114px · 폭 min(210px, 100% - 206px) 로 이겨 360 폭에서 154px 로 눌렸다. 스킬 이름이 36px 에 두 줄로 잘려(불꽃 / 베...) 클래스 하나를 더 얹어 이 규칙이 이기게 한다 */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack {
   left: 6px !important;
   right: auto !important;
   width: max-content !important;
