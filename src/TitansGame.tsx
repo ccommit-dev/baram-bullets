@@ -3240,28 +3240,51 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); if (autoTrain) localStorage.setItem("dodgebullets:auto-train-seen", "1"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
     if (!autoTrain) return;
     setAutoTrainSeen(true);
-    const id = window.setInterval(() => {
-      const cur = saveRef.current;
-      const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", cur.equipmentTraining.weaponMastery) }];
-      for (const part of GEAR_PARTS) {
-        const lv = cur.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
-        const enh = characterRef.current.gearEnhance?.[part] ?? 0;
-        if (gearPartValue(part, lv, enh) >= GEAR_PART_DEF[part].cap) continue;
-        options.push({ slot: part, cost: gearTrainingCost(part, lv) });
+    // 한 틱에 살 수 있는 만큼 산다(2026-12-28 봇 피드백 — 한 틱 한 단계면 보스 보상 뒤 2~3초 골드가 강화값의 몇 배로 쌓여 보였다). 무한 반복을 막는 상한 30
+    const buyAll = (s: TitansSave) => {
+      let next = s;
+      let last: "weapon" | GearPart | null = null;
+      let n = 0;
+      for (; n < 30; n += 1) {
+        const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", next.equipmentTraining.weaponMastery) }];
+        for (const part of GEAR_PARTS) {
+          const lv = next.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
+          const enh = characterRef.current.gearEnhance?.[part] ?? 0;
+          if (gearPartValue(part, lv, enh) >= GEAR_PART_DEF[part].cap) continue;
+          options.push({ slot: part, cost: gearTrainingCost(part, lv) });
+        }
+        const pick = options.filter((o) => o.cost <= next.gold).sort((a, b) => a.cost - b.cost)[0];
+        if (!pick) break;
+        const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
+        next = { ...next, gold: next.gold - pick.cost, equipmentTraining: { ...next.equipmentTraining, [key]: (next.equipmentTraining[key] ?? 0) + 1 } };
+        last = pick.slot;
       }
-      const pick = options.filter((o) => o.cost <= cur.gold).sort((a, b) => a.cost - b.cost)[0];
-      if (!pick) return;
-      const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
-      setSave((prev) => {
-        const lv = prev.equipmentTraining[key] ?? 0;
-        const cost = pick.slot === "weapon" ? equipmentTrainingCost("weapon", lv) : gearTrainingCost(pick.slot, lv);
-        if (prev.gold < cost) return prev;
-        return { ...prev, gold: prev.gold - cost, equipmentTraining: { ...prev.equipmentTraining, [key]: lv + 1 } };
-      });
-      setAutoTrainHit((h) => ({ slot: pick.slot, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + 1 }));
+      return { next, last, n };
+    };
+    const id = window.setInterval(() => {
+      const { last, n } = buyAll(saveRef.current);
+      if (!last) return;
+      setSave((prev) => buyAll(prev).next);
+      setAutoTrainHit((h) => ({ slot: last, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + n }));
     }, 300);
     return () => window.clearInterval(id);
   }, [autoTrain]);
+  // 자동 강화 기본 켜짐 (2026-12-28 봇 피드백 "손 놓으면 골드가 쌓이기만 한다") — 둘 중 먼저 오는 때 켠다:
+  //   ① 무기 · 파츠 숙련 합이 처음 오를 때(손으로 첫 강화) ② 손을 놓아 골드가 무기 강화값의 2배에 닿을 때(한 번도 누르지 않은 사람)
+  // 켠 적이 있으면(autoTrainSeen) 고른 것으로 본다 — 끄려면 먼저 켜야 하므로 일부러 끈 사람은 그대로 둔다. 끄는 단추는 사냥터 알약 · 장비 탭에 남는다.
+  // 불러오기(ready) 전 기본값과는 견주지 않는다(옛 저장을 불러온 것을 강화로 보지 않게)
+  const masterySum = save.equipmentTraining.weaponMastery + GEAR_PARTS.reduce((a, p) => a + (save.equipmentTraining[`${p}Mastery` as "helmetMastery"] ?? 0), 0);
+  const goldPiling = save.gold >= 2 * equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery);
+  const masterySumRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const prev = masterySumRef.current;
+    masterySumRef.current = masterySum;
+    if (prev === null || autoTrain || autoTrainSeen) return;
+    if (masterySum <= prev && !goldPiling) return;
+    setAutoTrain(true);
+    flash("자동 강화가 켜졌습니다. 골드가 모이면 알아서 강화합니다 (끄기: 자동 강화 단추)", 3200);
+  }, [ready, masterySum, goldPiling, autoTrain, autoTrainSeen]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autoTrainAffordable = save.gold >= equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery) || GEAR_PARTS.some((part) => {
     const lv = save.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
     return gearPartValue(part, lv, character.gearEnhance?.[part] ?? 0) < GEAR_PART_DEF[part].cap && save.gold >= gearTrainingCost(part, lv);
@@ -5967,8 +5990,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </button>
         )}
 
-        {/* 자동 강화 빠른 토글 (STAGE 2 해금, 12/23 준카소 피드백) */}
-        {ladderOpen("dodge", huntBest) && (
+        {/* 자동 강화 빠른 토글 (STAGE 2 해금, 12/23 준카소 피드백) — 첫 강화 뒤 저절로 켜지면(12-28) STAGE 1 에서도 끄고 켤 수 있게 한 번 켜진 뒤로는 보인다 */}
+        {(ladderOpen("dodge", huntBest) || autoTrain || autoTrainSeen) && (
           <button
             type="button"
             className={`hud-auto-train-pill ${autoTrain ? "on" : ""}`}
