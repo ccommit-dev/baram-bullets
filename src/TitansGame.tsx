@@ -579,6 +579,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 무기 기술이 막 나갔다 — 전장 위 "연사" 글자 대신 왼쪽 아래 기술 게이지가 0.7초 "연사!" 로 알린다(2026-12-28 리소스 피드백: 전장 글자 겹침)
   const [techFired, setTechFired] = useState(false);
   const techFiredTimer = useRef<number | undefined>(undefined);
+  // 2026-12-28 준카소 기믹 피드백 — 층을 넘긴 순간의 정산 한 줄(2.5초, 누르면 닫힘) · 손으로 쓴 스킬 이름 띠(0.8초) · 처음 한 번만 뜨는 안내 줄.
+  // 대장 등장은 이미 "대장 등장!" 도장(showHuntStamp, 2026-12-15)이 1.5초 뜬다 — 띠를 하나 더 두지 않고 대장 머리 위 체력 막대만 굵게 했다(gimmick1228.css)
+  const [clearSum, setClearSum] = useState<{ gold: number; key: number } | null>(null);
+  const [castBanner, setCastBanner] = useState<{ name: string; key: number } | null>(null);
+  const [huntHint, setHuntHint] = useState<{ text: string; key: number } | null>(null);
+  /** 이 층에서 처치로 번 골드 — 층을 넘기면 정산 한 줄에 쓰고 비운다 */
+  const stageGoldRef = useRef(0);
+  const showCastBanner = (name: string) => {
+    const key = performance.now();
+    setCastBanner({ name, key });
+    window.setTimeout(() => setCastBanner((c) => (c?.key === key ? null : c)), 800);
+  };
   const [huntStamp, setHuntStamp] = useState<{ text: string; sub?: string; tone: "gold" | "record"; seq: number } | null>(null);
   const recordShownRef = useRef(-1);
   const showHuntStamp = (text: string, sub: string | undefined, tone: "gold" | "record") => {
@@ -2480,6 +2492,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           });
         }
       }
+      stageGoldRef.current += goldGain;
       setSave((prev) => ({
         ...prev,
         gold: prev.gold + goldGain,
@@ -2559,6 +2572,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
 
         setRealClear(true);
+        // 층 정산 한 줄 — 이 층에서 번 골드와 다음 열림(2026-12-28 기믹 피드백 2번: 클리어 뒤 코인만 흩어지고 얻은 양 · 다음 목표가 없었다)
+        const sumKey = Date.now();
+        setClearSum({ gold: stageGoldRef.current, key: sumKey });
+        stageGoldRef.current = 0;
+        window.setTimeout(() => setClearSum((c) => (c?.key === sumKey ? null : c)), 2500);
         // "STAGE n CLEAR! +골드" 토스트 · 첫 보스 뒤 방치 안내 토스트는 뺐다(2026-12-18, 사용자: "콘텐츠 진행시에 불필요하게 ui 팝업이 많이떠서 플레이에 지장") — 같은 순간 STAGE CLEAR 띠 · 골드 날아가기가 이미 알린다
         pendingStageRef.current = s.stage + 1;
         pendingSpawnRef.current = [s.stage + 1, 1];
@@ -5076,6 +5094,31 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [goalShown, setGoalShown] = useState({ key: "", at: 0 });
   useEffect(() => { if (goalKey !== goalShown.key) setGoalShown({ key: goalKey, at: Date.now() }); }, [goalKey, goalShown.key]);
   const goalFresh = goalKey === goalShown.key && (nowTick - goalShown.at) % 90000 < 10000;
+  // 처음 한 번만 뜨는 안내 줄(상단 바 아래 2.5초) — 스킬 AUTO 를 끈 채 스킬이 처음 준비됐을 때 · 위에서 보기 집중 수치.
+  // 시작 이야기 · 버튼 안내 같은 창(aria-modal)이 덮여 있는 동안은 세지 않는다 — 덮인 채 떴다 지나가면 안내가 없던 것과 같다
+  const showHint = (text: string, ms = 2500) => {
+    const key = Date.now();
+    setHuntHint({ text, key });
+    window.setTimeout(() => setHuntHint((h) => (h?.key === key ? null : h)), ms);
+  };
+  const hintSeen = (id: string) => { try { if (localStorage.getItem(`dodgebullets:hint:${id}`)) return true; localStorage.setItem(`dodgebullets:hint:${id}`, "1"); } catch { /* 저장 불가 */ } return false; };
+  const readySkillName = !save.autoSkill && ready
+    ? SKILLS.find((sk) => sk.slot !== "passive" && save.skillInventory.equipped[sk.slot] === sk.id && save.skillInventory.learned.includes(sk.id) && (cds[sk.id] ?? 0) <= 0)?.name
+    : undefined;
+  const readySkillRef = useRef<string | undefined>(undefined);
+  readySkillRef.current = readySkillName;
+  useEffect(() => {
+    if (!ready) return;
+    let shownSec = 0;   // 덮이지 않은 사냥 화면을 본 초
+    const t = window.setInterval(() => {
+      if (modalUp() || document.querySelector(".titans-toast, .hunt-hint, .titans-layer.is-management-page, .titans-layer.growth-open")) return;
+      shownSec += 1;
+      if (readySkillRef.current && shownSec >= 2 && !hintSeen("skill-tap")) { showHint(`${readySkillRef.current} 준비! 아래 단추를 누르세요`); return; }
+      if (topView && shownSec >= 9 && !hintSeen("focus")) showHint("집중: 직접 움직이거나 치면 차올라 피해 최대 +30%", 3000);
+    }, 1000);
+    return () => window.clearInterval(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, topView]);
   const runAdvice = (a: AdviceAction) => {
     setAdviceOpen(false);
     if (a.kind === "content") openContent(a.content);
@@ -5915,6 +5958,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {(battlePhase === "stage-clear" || battlePhase === "stage-exit") && (!topView || realClear || specialBanner) && (
           <div className="titans-clear-banner">{specialBanner ?? "STAGE CLEAR"}</div>
         )}
+        {clearSum && (() => {
+          const step = nextLadder(huntBest);
+          return (
+            <button key={clearSum.key} type="button" className="hunt-clear-sum" data-clear-sum onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setClearSum(null); }}>
+              <b><img src={assetUrl(CURRENCY_ICON_PATH.gold)} alt="골드" />+{formatGold(clearSum.gold)}</b>
+              {step && <small>다음 열림: {step.name} (STAGE {step.stage})</small>}
+            </button>
+          );
+        })()}
+        {castBanner && <div key={castBanner.key} className="hunt-cast-banner" data-cast-banner aria-hidden="true">{castBanner.name}</div>}
         {(battlePhase === "stage-clear" || battlePhase === "stage-exit" || battlePhase === "stage-enter") && (
           <button type="button" className="titans-transition-skip" onPointerDown={(event) => event.stopPropagation()} onClick={skipStageTransition}>
             스킵
@@ -6091,7 +6144,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <button
                 key={sk.id}
                 type="button"
-                className={`titans-skill tier-${SKILL_TIER[sk.id]} ${ready ? "ready" : ""} ${skillVisual === sk.id ? "casting" : ""}${parryNow ? " parry-now" : ""}`}
+                className={`titans-skill tier-${SKILL_TIER[sk.id]} ${ready ? "ready" : ""} ${skillVisual === sk.id ? "casting" : ""}${parryNow ? " parry-now" : ""}${ready && !save.autoSkill ? " tap-me" : ""}`}
                 disabled={!learned || !equipped || cd > 0 || sk.slot === "passive"}
                 onPointerDown={(e) => {
                   if (!ctlKind || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -6113,6 +6166,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   topdownRef.current?.ctl(null);
                   pressDoneAtRef.current = performance.now();
                   coachSkillTap(petCoachRef.current, performance.now());
+                  if (ready) showCastBanner(sk.name);
                   castSkill(sk.id, { id: sk.id, hold: (e.timeStamp - p.t0) / 1000, aim: p.aim });
                 }}
                 onPointerCancel={() => { pressRef.current = null; topdownRef.current?.ctl(null); }}
@@ -6120,7 +6174,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 onClick={() => {
                   // 손가락 · 마우스는 pointerup 이 이미 처리했다 — 그 뒤 따라오는 click 은 버린다(키보드 · 검사 스크립트의 el.click() 만 여기로)
                   if (performance.now() - pressDoneAtRef.current < 450) return;
-                  coachSkillTap(petCoachRef.current, performance.now()); castSkill(sk.id);
+                  coachSkillTap(petCoachRef.current, performance.now()); if (ready) showCastBanner(sk.name); castSkill(sk.id);
                 }}
                 title={`${ctlKind ? `${sk.name} · ${sk.desc} · ${CTL_LABEL[ctlKind].hint}` : `${sk.name} · ${sk.desc}`}`}
                 aria-label={sk.name}
@@ -7971,6 +8025,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         />
       )}
       {toast && <div className="titans-toast">{toast}</div>}
+      {huntHint && !toast && <div key={huntHint.key} className="hunt-hint" data-hunt-hint role="status">{huntHint.text}</div>}
       {rewardPop && !gachaSummoning && !gachaReveal && (
         <div key={rewardPop.key} className={`reward-pop tone-${rewardPop.tone}`} role="status">
           {rewardPop.icon && <img className="reward-pop-icon" src={assetUrl(rewardPop.icon)} alt="" aria-hidden="true" />}

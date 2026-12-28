@@ -1860,7 +1860,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const mt = S.manual ? (left > 0 ? `수동 ${Math.ceil(left)}` : "수동") : "자동";   // 손 떼면 남은 초(5초 뒤 자동)
       if (mt !== modeTxt && modeRef.current) { modeTxt = mt; modeRef.current.textContent = mt; modeRef.current.parentElement!.dataset.mode = S.manual ? "manual" : "auto"; }
       const ft = `+${Math.round(S.focus * FOCUS_MAX * 100)}%`;
-      if (ft !== focusTxt && focusText.current) { focusTxt = ft; focusText.current.textContent = ft; }
+      if (ft !== focusTxt && focusText.current) { focusTxt = ft; focusText.current.textContent = ft; focusText.current.parentElement!.dataset.zero = ft === "+0%" ? "1" : "0"; }   // 0% 는 흐리게(2026-12-28 기믹 피드백 3번)
       if (focusBar.current) focusBar.current.style.transform = `scaleX(${S.focus.toFixed(3)})`;
     };
     raf = requestAnimationFrame(frame);
@@ -1873,7 +1873,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
-      <div className="td-mode td-ignore" data-mode="auto" aria-live="off" title="수동 집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
+      <div className="td-mode td-ignore" data-mode="auto" data-zero="1" aria-live="off" title="수동 집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
         <b ref={modeRef}>자동</b>
         <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
         <small ref={focusText}>+0%</small>

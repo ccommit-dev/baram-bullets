@@ -72,6 +72,7 @@ import "./ui/stageNpc.css";   // 2026-12-28 돌발 퀘스트 단추 · 맵 NPC �
 import "./ui/uiIcon1228.css";   // 2026-12-23 준카소 UI/ICON 피드백 — 하단 조작부 글자 · 단추, 강화 배지 가림, 하단 메뉴 대비 · 알림 수 (맨 뒤)
 import "./ui/selfEval1228.css";   // 2026-12-28 게임성 자체평가 — 자동 강화 칩 · 돌발 퀘스트 단추를 HUD 칸으로 · 잠긴 하단 칸 (맨 뒤)
 import "./ui/uiFeedback1228.css";   // 2026-12-28 준카소 UI/ICON 피드백 — 상단 숫자 · 목표 알약 44px · 오른쪽 끝 12px · 아래 단추 틀 한 벌 · 잠금 글자 (맨 뒤)
+import "./ui/gimmick1228.css";   // 2026-12-28 준카소 기믹 피드백 — 준비된 스킬 반짝임 · 층 정산 한 줄 · 스킬 이름 띠 · 안내 줄 · 대장 체력 막대 · 집중 0% (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

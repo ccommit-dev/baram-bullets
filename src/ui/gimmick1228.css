@@ -1,0 +1,87 @@
+/* 2026-12-28 준카소 기믹/이벤트 피드백 (맨 뒤)
+ * 1. 스킬 AUTO 를 끈 채 준비된 스킬 단추 — 1초 주기로 테두리가 반짝이고 20% 크게. 누르면 화면 가운데 이름 띠 0.8초
+ * 2. 대장 머리 위 체력 막대 1.5배 굵게(등장은 기존 "대장 등장!" 도장) · 층을 넘긴 순간 정산 한 줄(골드 · 다음 열림) 2.5초, 누르면 닫힘
+ * 3. 처음 한 번만 뜨는 안내 줄(상단 바 아래) · 집중 0% 는 흐리게 · 무기 기술이 나간 순간 짧게 튄다
+ */
+
+/* ── 1. 준비된 스킬 단추 ── */
+html body #root .titans-skill-dock .titans-skill.ready.tap-me {
+  transform: scale(1.2);
+  transform-origin: 100% 100%;
+  z-index: 3;
+  animation: gm-tap-me 1s ease-in-out infinite;
+}
+@keyframes gm-tap-me {
+  0%, 100% { box-shadow: 0 0 0 2px #fde047, 0 0 6px rgba(253, 224, 71, .55); }
+  50% { box-shadow: 0 0 0 3px #fff7ae, 0 0 16px rgba(253, 224, 71, 1); }
+}
+.hunt-cast-banner {
+  position: absolute; z-index: 30; left: 50%; top: 42%;
+  transform: translate(-50%, -50%);
+  padding: 6px 18px; border-radius: 12px;
+  background: rgba(24, 14, 6, .82); border: 2px solid #fde047;
+  color: #fff7d6; font-size: 20px; font-weight: 900; white-space: nowrap; letter-spacing: .02em;
+  pointer-events: none;
+  animation: gm-cast-banner .8s ease-out both;
+}
+@keyframes gm-cast-banner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── 2. 대장 ── */
+/* 대장 머리 위 체력 막대 — 12px → 18px(글자도 9.5 → 12px) */
+html body #root .td-target-anchor .td-boss-hp { height: 18px; border-radius: 8px; }
+html body #root .td-target-anchor .td-boss-hp > span { font-size: 12px; }
+
+.hunt-clear-sum {
+  position: absolute; z-index: 15; left: 50%; top: 212px;
+  transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 2px;
+  padding: 6px 16px; border-radius: 12px;
+  background: rgba(24, 14, 6, .84); border: 2px solid #fbbf24;
+  color: #fff7d6; white-space: nowrap; cursor: pointer;
+  animation: gm-clear-sum 2.5s ease-out both;
+}
+.hunt-clear-sum b { display: flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 900; color: #fde047; }
+.hunt-clear-sum b img { width: 18px; height: 18px; image-rendering: pixelated; }
+.hunt-clear-sum small { font-size: 13px; font-weight: 800; color: #fff7d6; }
+@keyframes gm-clear-sum {
+  0% { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── 3. 안내 줄 · 집중 · 무기 기술 ── */
+.hunt-hint {
+  position: fixed; z-index: 64; left: 50%; top: calc(var(--hud-slot-top, 80px) + 132px);   /* 상단 칩 줄(목표 · Lv) · 왼쪽 집중 상자 · 돌발 퀘스트 단추(selfEval1228, 화면 y 139~203) 아래 */
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px); width: max-content;
+  padding: 6px 12px; border-radius: 14px;
+  background: rgba(8, 24, 40, .94); border: 2px solid #fde047;
+  color: #fff7d6; font-size: 13px; font-weight: 800; line-height: 1.35; text-align: center; word-break: keep-all;
+  pointer-events: none;
+  animation: gm-hint .25s ease-out both;
+}
+@keyframes gm-hint { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+html body #root .titans-field.view-top .td-mode[data-zero="1"] small,
+html body #root .titans-field.view-top .td-mode[data-zero="1"] .td-focus { opacity: .5; }
+
+.titans-field .tech-gauge.is-fired { animation: gm-tech-fired .35s ease-out; }
+@keyframes gm-tech-fired { 0% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* 안내 띠(토스트) — selfEval1228 이 자동 강화 칩 글자를 14px 로 키워 칩 꼭대기가 올라왔다. 287px 자리면 "자동 무기 강화 꺼짐" 띠가 칩 위쪽을 덮어 13px 더 올린다 */
+@media (orientation: portrait) {
+  html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(> .view-top) > .titans-toast.titans-toast.titans-toast {
+    bottom: calc(300px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body #root .titans-skill-dock .titans-skill.ready.tap-me, .hunt-cast-banner, .hunt-clear-sum, .titans-field .tech-gauge.is-fired { animation: none; }
+}

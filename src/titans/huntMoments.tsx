@@ -25,7 +25,8 @@ export function TechGauge({ name, every, count, fired = false }: { name: string;
   const left = every - count;
   return (
     <div className={`tech-gauge ${fired ? "is-fired" : left === 1 ? "is-ready" : ""}`} data-left={left} aria-label={`${name}까지 공격 ${left}번`}>
-      <small>{fired ? `${name}!` : left === 1 ? `다음 공격 ${name}!` : name}</small>
+      {/* 나간 순간엔 왜 비는지까지 — "공격 4번마다"(2026-12-28 기믹 피드백 3번: 게이지가 사라지는 이유를 몰랐다) */}
+      <small>{fired ? `${name}! 공격 ${every}번마다` : left === 1 ? `다음 공격 ${name}!` : name}</small>
       {/* 칸이 많으면(2026-12-21 공속 3배로 주기 18~24) 점 대신 차오르는 막대 하나 */}
       {every > 9
         ? <span aria-hidden="true" className="tech-bar"><i className="on" style={{ width: `${Math.round((count / (every - 1)) * 100)}%` }} /></span>
