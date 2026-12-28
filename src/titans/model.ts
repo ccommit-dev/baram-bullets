@@ -533,7 +533,8 @@ export function monsterHp(stage: number, boss: boolean): number {
   // 닿게 한다. scripts/first-session-probe.mjs로 측정 — 감쇠 없이는 547초가 걸렸다.
   // 2026-12-21 초반 난이도(라이브 점검: 4층 23 → 5층 50 으로 한 층에 2.2배 뛰어 5층 대장에서 막혔다) — 감쇠를 9층까지 늘려 층마다 1.5배 남짓으로 오르게 한다
   const earlyRelief = stage < 9 ? 0.4 + 0.075 * (stage - 1) : 1;
-  return Math.max(8, Math.floor(base * earlyRelief * (boss ? bossHpMul(stage) : 1)));
+  // 바닥값은 층마다 +2(2026-12-23 봇 피드백: 바닥 8 고정이라 1층 8 → 2층 9 로 +12% 뿐, 층이 올라도 안 강해진다) — 1층 8 · 2층 10 · 3층부터는 곡선이 바닥보다 크다
+  return Math.max(6 + 2 * stage, Math.floor(base * earlyRelief * (boss ? bossHpMul(stage) : 1)));
 }
 /** 대장 체력 배율 — 5층까지 8배, 6~9층에 11배로 오른다(2026-12-21 초반 난이도: 11배 고정이면 5층 대장이 30초에 558 을 깎아야 했다) */
 export function bossHpMul(stage: number): number {

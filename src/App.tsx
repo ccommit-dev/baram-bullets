@@ -68,6 +68,7 @@ import "./ui/skillRoles.css";   // 2026-12-22 라이브 점검 4번 — 스킬 �
 import "./ui/feedback1222.css";   // 2026-12-22 사용자 피드백 — 스킬 단추 숨기기 · 아이콘 (맨 뒤)
 import "./ui/botFeedback1222.css";   // 2026-12-22 저녁 준카소 갈래 피드백 — 하단 조작부 크기 · 11px 아래 글자 · 안내 띠 세 줄 · 목표 알약 (맨 뒤)
 import "./ui/goalUpgrade1223.css";   // 2026-12-23 통합 개편 — 퀘스트/일하기 · UI 토글 · 5보석 변신 · 스테이지 NPC · 캠프 상인 · SSSR/UUR (최종)
+import "./ui/uiIcon1228.css";   // 2026-12-23 준카소 UI/ICON 피드백 — 하단 조작부 글자 · 단추, 강화 배지 가림, 하단 메뉴 대비 · 알림 수 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

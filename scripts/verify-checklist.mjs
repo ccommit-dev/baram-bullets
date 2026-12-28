@@ -52,6 +52,19 @@ for (let i = 0; i < 12; i++) {
 }
 const taps = await page.evaluate(() => { for (let k = 0; k < localStorage.length; k += 1) { const key = localStorage.key(k); if (key?.startsWith("dodgebullets:titans:")) return JSON.parse(localStorage.getItem(key) || "{}").totalTaps ?? 0; } return -1; });
 ok("#2 전장을 눌러도 탭 피해 숫자(src-tap)가 없다 · 탭 수 그대로", ![...tapFloats].some((c) => c.includes("src-tap")) && taps === 0, `탭 수 ${taps} · ${[...tapFloats].slice(0, 2).join(" | ")}`);
+// 2026-12-23 봇 피드백 "골드가 쌓여도 쓸 곳이 무기 하나뿐 · 손을 놓으면 강화가 멈춘다" — 첫 목표 다음은 장비 강화(둘째), STAGE 2 부터 자동 강화 켜기(셋째)
+await seed({ version: 5, onboardingStep: 0, titanBestStage: 2, idleClaimedAt: now, updatedAt: now }, { stage: 2, bestStage: 2, gold: 60, heroes: {}, totalTaps: 0, lastActiveAt: now, equipmentTraining: { weaponMastery: 2 } });
+await page.evaluate(() => { localStorage.setItem("dodgebullets:prologue-seen:v1", "1"); document.querySelector(".title-start")?.click(); });
+for (let i = 0; i < 20 && !(await page.$(".goal-gear")); i += 1) await sleep(250);
+const gearGoal = await page.evaluate(() => document.querySelector(".goal-gear")?.textContent?.trim());
+await page.evaluate(() => document.querySelector(".goal-gear")?.click());
+for (let i = 0; i < 32 && !(await page.$(".goal-auto-train")); i += 1) await sleep(250);   // 강화 안내 띠가 걷힌 뒤 다음 목표가 뜬다
+const gearSaved = await page.evaluate((h) => { const t = JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").equipmentTraining ?? {}; return ["helmet", "armor", "gloves", "boots"].reduce((n, p) => n + (t[`${p}Mastery`] ?? 0), 0); }, H);
+const autoGoal = await page.evaluate(() => document.querySelector(".goal-auto-train")?.textContent?.trim());
+ok("#1b 둘째 목표 = 장비 강화 한 번 → 누르면 장비 한 칸 Lv1", /장비 강화/.test(gearGoal ?? "") && gearSaved === 1, `${gearGoal} · 장비 합 ${gearSaved}`);
+await page.evaluate(() => document.querySelector(".goal-auto-train")?.click()); await sleep(600);
+const autoOn = await page.evaluate(() => ({ pill: document.querySelector(".hud-auto-train-pill")?.textContent?.trim(), key: localStorage.getItem("dodgebullets:auto-train"), goal: !!document.querySelector(".goal-auto-train") }));
+ok("#1c 셋째 목표(STAGE 2) = 자동 강화 켜기 → 누르면 켜지고 목표가 사라진다", /자동 강화 켜기/.test(autoGoal ?? "") && autoOn.key === "1" && /ON/.test(autoOn.pill ?? "") && !autoOn.goal, `${autoGoal} · ${JSON.stringify(autoOn)}`);
 
 // ── B. 기존 유저(step4, 출석 0, Lv 5) + 방치 3h ──
 await seed(
