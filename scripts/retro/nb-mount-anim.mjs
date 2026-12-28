@@ -24,6 +24,9 @@ const CFG = {
   yak: { seat: [70, 19], td: 270, saddle: 120 },
   camel: { seat: [75, 35], td: 270, saddle: 115 },
   unicorn: { seat: [64, 62], td: 290, saddle: 138, anchorY: [143, 147, 147, 142] },
+  // 2026-12-28 새 둘(사용자: "등급별 리소스 추가") — R 초원 당나귀 · UR 황금 갑옷 말
+  donkey: { seat: [72, 55], td: 250, saddle: 124 },
+  goldhorse: { seat: [64, 48], td: 280, saddle: 131 },
 };
 const COLS = 6, ROWS = 4, PT = 6, PS = 4, BODY = 100, RUN = [0, 1, 3, 4];
 

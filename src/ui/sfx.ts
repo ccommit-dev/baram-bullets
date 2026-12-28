@@ -155,6 +155,9 @@ export function sfxCtl(kind: "full" | "perfect" | "good" | "block"): void {
   for (const [s, g, o] of CTL_SND[kind]) snd(s, g, o);
 }
 
+/** 구르기 — 몸을 날리는 휙 (2026-12-28, 12/23 손맛 피드백 2: 누른 순간 소리가 없었다) */
+export function sfxRoll(): void { snd(dash, 0.05); snd(whoosh, 0.06, { at: 0.02, rate: 1.25 }); }
+
 /** 몬스터 쓰러짐 — 대장은 8비트 폭발 */
 export function sfxMonsterDown(boss = false): void { if (boss) snd(explosionRetro, 0.25); else snd(enemyDie, 0.15, { rate: jitter(0.05) }); }
 /** 펫 덤빔 — 깡총 */

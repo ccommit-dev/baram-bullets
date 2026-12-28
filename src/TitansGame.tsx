@@ -122,7 +122,7 @@ import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
-import { SKILL_DOCK_EVENT, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
+import { BATTLE_SPEED_EVENT, SKILL_DOCK_EVENT, noteBattleSpeed, skillDockLeft, skillUiHidden, takeBattleSpeedRequest } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
@@ -576,6 +576,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 릴스에서 가져온 순간들 (titans/huntMoments) — 황금 몬스터 시간 제한 · 무기 기술 칸 · 크게 찍히는 글자 */
   const [goldenRush, setGoldenRush] = useState<{ hits: number } | null>(null);
   const [techCount, setTechCount] = useState(0);
+  // 무기 기술이 막 나갔다 — 전장 위 "연사" 글자 대신 왼쪽 아래 기술 게이지가 0.7초 "연사!" 로 알린다(2026-12-28 리소스 피드백: 전장 글자 겹침)
+  const [techFired, setTechFired] = useState(false);
+  const techFiredTimer = useRef<number | undefined>(undefined);
   const [huntStamp, setHuntStamp] = useState<{ text: string; sub?: string; tone: "gold" | "record"; seq: number } | null>(null);
   const recordShownRef = useRef(-1);
   const showHuntStamp = (text: string, sub: string | undefined, tone: "gold" | "record") => {
@@ -683,6 +686,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 사냥터 오른쪽 아이콘 줄을 접었나(위에서 보기 · 세로) — 저장해 다음에도 */
   // 오른쪽 아이콘 줄은 기본 접힘(2026-12-21 라이브 점검 1번: 캐릭터가 오른쪽으로 가면 줄 밑에서 싸웠다) — 펴 두면 그대로 기억한다. 접혀도 알릴 것이 있으면 접기 단추에 빨간 점
   const [railFolded, setRailFolded] = useState(() => { try { return localStorage.getItem("hunt-rail-folded") !== "0"; } catch { return true; } });
+  // 접힌 아이콘 줄 안에 쌓인 알림 수(2026-12-23 준카소 UI/ICON: 빨간 표시가 세 곳에 흩어져 우선순위를 몰랐다 — "알림" 글자 대신 수 하나). 점은 칸마다 조건부로 그려지니 그려진 뒤 센다
+  const railRef = useRef<HTMLDivElement>(null);
+  const [railAlerts, setRailAlerts] = useState(0);
+  useLayoutEffect(() => {
+    const n = (railRef.current?.querySelectorAll(".tab-dot").length ?? 0) + (document.querySelector(".titans-field > .inbox-btn > b") ? 1 : 0);
+    setRailAlerts((p) => (p === n ? p : n));
+  });
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
@@ -734,6 +744,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [smithyFocus, setSmithyFocus] = useState<string>("weapon");
   const focusCard = (id: string) => ({ onClick: (e: { target: EventTarget }) => { if (!(e.target as HTMLElement).closest("button")) setSmithyFocus(id); } });
   const [autoTrain, setAutoTrain] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1"; } catch { return false; } });
+  /** 자동 강화를 한 번이라도 켰나 — 셋째 목표 "자동 강화 켜기"는 켠 적 없는 동안만 나온다(일부러 끈 사람에게 다시 조르지 않는다) */
+  const [autoTrainSeen, setAutoTrainSeen] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1" || localStorage.getItem("dodgebullets:auto-train-seen") === "1"; } catch { return false; } });
   const [autoTrainHit, setAutoTrainHit] = useState<{ slot: string; seq: number; count: number } | null>(null);
   /** 동료 탭 역할 필터 (점검표 #4) */
   const [allyFilter, setAllyFilter] = useState<"all" | "melee" | "ranged" | "tank" | "healer">("all");
@@ -1232,7 +1244,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const petCoachRef = useRef(newPetCoach(performance.now()));
   const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
   const awakenReadyRef = useRef(false);
-  const [hudUiHidden, setHudUiHidden] = useState(() => skillUiHidden());
   const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
   const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
   const petCoachStateRef = useRef({ canUpgrade: false });
@@ -1803,6 +1814,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     window.addEventListener(SKILL_DOCK_EVENT, place);
     return () => { window.clearTimeout(settle); window.removeEventListener("resize", place); window.removeEventListener(SKILL_DOCK_EVENT, place); };
   }, [formationReady, topView]);
+  // 전투 배속 ×2 — 설정 창이 바꿔 달라고 하면 받고, 지금 값은 설정 창이 읽게 알려 둔다(2026-12-28 ×2 를 사냥 화면에서 설정으로)
+  useEffect(() => { noteBattleSpeed(save.battleSpeed); }, [save.battleSpeed]);
+  //   저장은 비동기로 읽혀(ready) 그 전에 바꾸면 덮인다 — 맡겨 둔 부탁(마이페이지에서 바꾼 것)은 저장을 다 읽은 뒤 가져간다
+  useEffect(() => {
+    if (!ready) return;
+    const apply = (v: 1 | 2) => setSave((prev) => (prev.battleSpeed === v ? prev : { ...prev, battleSpeed: v }));
+    const pending = takeBattleSpeedRequest();
+    if (pending) apply(pending);
+    const onSpeed = (e: Event) => { takeBattleSpeedRequest(); apply((e as CustomEvent<1 | 2>).detail === 2 ? 2 : 1); };
+    window.addEventListener(BATTLE_SPEED_EVENT, onSpeed);
+    return () => window.removeEventListener(BATTLE_SPEED_EVENT, onSpeed);
+  }, [ready]);
   // 상단 배너 · 알림 큐 — 한 번에 하나만 띄우고 2~3초 간격으로 줄을 세워 겹침을 막는다
   const toastHoldUntil = useRef(0);
   const toastBusy = useRef(false);
@@ -2828,7 +2851,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const comboMs = weaponKindRef.current === "sword" ? topdownRef.current?.comboAttack() : undefined;
             if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
             else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", label: tech.name, delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
+            setTechFired(true); window.clearTimeout(techFiredTimer.current); techFiredTimer.current = window.setTimeout(() => setTechFired(false), 700);
+            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
           }
           setTechCount(weaponTechRef.current);
         }
@@ -3214,8 +3238,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
   // 자동 강화 루프 — 저장은 함수형 setSave 안에서 다시 계산(같은 틱에 두 번 사지 않게), 표시는 마지막으로 산 칸만 반짝
   useEffect(() => {
-    try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
+    try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); if (autoTrain) localStorage.setItem("dodgebullets:auto-train-seen", "1"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
     if (!autoTrain) return;
+    setAutoTrainSeen(true);
     const id = window.setInterval(() => {
       const cur = saveRef.current;
       const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", cur.equipmentTraining.weaponMastery) }];
@@ -4998,6 +5023,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const open = nextGoals.filter((g) => !dismissedAlerts.includes(`goal:${g.id}:${g.value}`) && (!g.lock || ladderOpen(g.lock, huntBest)));
     // 첫 목표 — 무기 강화 한 번(옛 말풍선 "골드가 모였습니다" 자리, 2026-12-21). 살 수 있으면 누르면 바로 올리고, 아직이면 추천 강화 단추를 반짝인다
     if (character.onboardingStep === 0 && save.equipmentTraining.weaponMastery < 2) return { art: undefined as string | undefined, small: "첫 목표", text: bestUpgrade ? "무기 강화 한 번" : "골드 모아 무기 강화", cls: `battle-alert goal${bestUpgrade ? " done" : ""} goal-train`, run: () => { if (bestUpgrade) { doBestUpgrade(); return; } const el = document.querySelector<HTMLElement>(".titans-field .hud-best-upgrade"); if (el) { el.classList.add("coach-pulse"); window.setTimeout(() => el.classList.remove("coach-pulse"), 2400); } } };
+    // 둘째 목표 — 장비 강화 한 번(2026-12-23 봇 피드백 "골드가 쌓여도 쓸 곳이 무기 하나뿐"). 투구 · 갑옷 · 장갑 · 신발 중 가장 싼 칸을 한 단계 올려 장비 탭이 골드를 쓰는 곳임을 알린다
+    if (character.onboardingStep === 0 && GEAR_PARTS.every((p) => (save.equipmentTraining[`${p}Mastery` as "helmetMastery"] ?? 0) === 0)) {
+      const pick = GEAR_PARTS.map((p) => ({ p, cost: gearTrainingCost(p, 0) })).sort((a, b) => a.cost - b.cost)[0];
+      const ok = save.gold >= pick.cost;
+      return { art: undefined as string | undefined, small: "둘째 목표", text: ok ? "장비 강화 한 번" : "골드 모아 장비 강화", cls: `battle-alert goal${ok ? " done" : ""} goal-gear`, run: () => {
+        if (saveRef.current.gold < pick.cost) { flash("장비 탭에서 골드로 장비 네 부위를 강화합니다", 2600); return; }
+        const key = `${pick.p}Mastery` as "helmetMastery";
+        sfxUpgrade();
+        setSave((prev) => (prev.gold < pick.cost || (prev.equipmentTraining[key] ?? 0) > 0 ? prev : { ...prev, gold: prev.gold - pick.cost, equipmentTraining: { ...prev.equipmentTraining, [key]: 1 } }));
+        flash(`${GEAR_PART_DEF[pick.p].name} Lv.1 · ${GEAR_PART_DEF[pick.p].stat} ${GEAR_PART_DEF[pick.p].format(GEAR_PART_DEF[pick.p].perLevel)}. 장비 탭에서 더 올릴 수 있습니다`, 3000);
+      } };
+    }
+    // 셋째 목표 — 자동 강화 켜기(초원 수비전과 같은 STAGE 2 부터). 켜 두면 손을 놓아도 골드가 강화로 이어진다. 한 번 켠 뒤로는 나오지 않는다 · 첫째 · 둘째처럼 새 계정만
+    if (character.onboardingStep === 0 && !autoTrain && !autoTrainSeen && ladderOpen("dodge", huntBest)) {
+      return { art: undefined as string | undefined, small: "셋째 목표", text: "자동 강화 켜기", cls: "battle-alert goal done goal-auto-train", run: () => { setAutoTrain(true); flash("자동 강화를 켰습니다. 골드가 모이면 알아서 강화합니다", 2600); } };
+    }
     const now = open.find((g) => g.done);
     if (now) return { art: now.art, small: now.label, text: now.value, cls: `battle-alert goal done goal-${now.id}`, run: () => { dismiss(`goal:${now.id}:${now.value}`); now.onClick(); } };
     const step = nextLadder(huntBest);
@@ -5626,7 +5667,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {goldenRush && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
         {huntStamp && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
-        {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
+        {(techCount > 0 || techFired) && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} fired={techFired && techCount === 0} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
         {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음). 그림은 무기마다 나노바나나 3(scripts/retro/nb-ui-icons.mjs attack) */}
@@ -6007,31 +6048,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             >
               <small>스킬</small>AUTO
             </button>
-            <div className="qol-bottom-row">
-              <button
-                type="button"
-                className={`qol-btn ${save.battleSpeed === 2 ? "on" : ""}`}
-                title="전투 배속"
-                aria-pressed={save.battleSpeed === 2}
-                onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
-              >
-                ×2
-              </button>
-              <button
-                type="button"
-                className={`qol-btn qol-ui-toggle ${!hudUiHidden ? "on" : ""}`}
-                title={hudUiHidden ? "재화 · 스킬 아이콘 표시" : "재화 · 스킬 아이콘 숨기기"}
-                aria-pressed={!hudUiHidden}
-                onClick={() => {
-                  const next = !hudUiHidden;
-                  setSkillUiHidden(next);
-                  setHudUiHidden(next);
-                  flash(next ? "스킬 · 재화 아이콘 숨김" : "스킬 · 재화 아이콘 표시", 1400);
-                }}
-              >
-                {hudUiHidden ? "UI 끔" : "UI 켬"}
-              </button>
-            </div>
+            {/* ×2 배속 · 재화 · 스킬 아이콘 켜고 끄기는 설정으로(2026-12-28, 12/23 손맛 피드백 1: "하단 한 줄에 평타AUTO · 스킬AUTO 두 개만") — App 설정 창 · ui/skillDockPref */}
           </div>
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
           {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive").map((sk) => {
@@ -6178,9 +6195,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
 
       {/* 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: 성장 탭 아이콘이 겹친다 → 던전 화면 우측 중간 위 아이콘으로) — 위에서 보는 사냥터에서만 세로 아이콘 줄(ui/huntRail.css), 옆 보기 · 가로는 예전 탭 줄 */}
-      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
+      <div ref={railRef} className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
         {/* 접기 (2026-12-18 리뷰: 오른쪽 세로 단추들이 전투 영역 안쪽을 늘 차지한다) — 접으면 이 단추만 남고, 숨은 칸에 알림이 있으면 빨간 점 */}
-        {topView && <button type="button" className="rail-fold" aria-expanded={!railFolded} aria-label={railFolded ? "아이콘 줄 펴기" : "아이콘 줄 접기"} onClick={() => setRailFolded((f) => { try { localStorage.setItem("hunt-rail-folded", f ? "0" : "1"); } catch { /* 이번 실행만 */ } return !f; })}>{railFolded ? "‹" : "›"}</button>}
+        {topView && <button type="button" className="rail-fold" data-alerts={railFolded && railAlerts > 0 ? railAlerts : undefined} aria-expanded={!railFolded} aria-label={railFolded ? (railAlerts > 0 ? `아이콘 줄 펴기, 알림 ${railAlerts}개` : "아이콘 줄 펴기") : "아이콘 줄 접기"} onClick={() => setRailFolded((f) => { try { localStorage.setItem("hunt-rail-folded", f ? "0" : "1"); } catch { /* 이번 실행만 */ } return !f; })}>{railFolded ? "‹" : "›"}</button>}
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
         {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} aria-label="캠프" title="캠프" onClick={openHub}><RailIcon k="hub" /><span className="gt-label" data-lock={lockAt("dodge")}>캠프</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}

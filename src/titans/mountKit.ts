@@ -12,6 +12,7 @@ export type MountSkill = { name: string; cooldownSec: number; look: TitanSkillId
 
 export const MOUNT_SKILLS: Record<MountId, MountSkill> = {
   boar: { name: "엄니 돌진", cooldownSec: 14, look: "strike", mult: 5, desc: "앞줄을 들이받고 지나갑니다" },
+  donkey: { name: "뒷발차기", cooldownSec: 13, look: "strike", mult: 4.5, desc: "뒷발로 앞줄을 걷어찹니다" },
   horse: { name: "기마 사법", cooldownSec: 12, look: "crit", mult: 2, hits: 3, desc: "달리며 몸을 돌려 화살 다섯 발을 쏩니다" },
   capy: { name: "등불 쉼터", cooldownSec: 18, look: "stoneGuard", mult: 3, heal: 0.1, desc: "등불 빛으로 체력을 채웁니다" },
   ram: { name: "뿔 박치기", cooldownSec: 14, look: "strike", mult: 5, desc: "뿔로 앞줄을 밀어냅니다" },
@@ -25,5 +26,6 @@ export const MOUNT_SKILLS: Record<MountId, MountSkill> = {
   lion: { name: "설원 포효", cooldownSec: 16, look: "warcry", mult: 6, war: 1.12, warSec: 6, desc: "포효로 둘레를 치고 공격이 오릅니다" },
   raptor: { name: "연속 할퀴기", cooldownSec: 12, look: "crit", mult: 2.5, hits: 4, desc: "눈앞의 적을 네 번 할큅니다" },
   drake: { name: "천마 연사", cooldownSec: 12, look: "crit", mult: 3, hits: 4, desc: "백마 위에서 금빛 화살을 두 번 쏟아붓습니다" },
+  goldhorse: { name: "황금 발굽", cooldownSec: 14, look: "meteor", mult: 5, hits: 2, desc: "금빛 발굽으로 두 번 내려찍습니다" },
   unicorn: { name: "구름 질주", cooldownSec: 16, look: "thunderLink", mult: 7, heal: 0.08, desc: "날개를 펴고 달리며 체력도 채웁니다" },
 };

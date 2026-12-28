@@ -35,7 +35,8 @@ await page.evaluate(({ h, now }) => {
 await page.goto(BASE, { waitUntil: "networkidle0" });
 await sleep(2000);
 await closeModal();
-await page.evaluate(() => { [...document.querySelectorAll(".qol-btn")].find((b) => b.textContent.trim() === "×2")?.click(); });
+// ×2 는 사냥 화면에서 설정 창으로 옮겼다(2026-12-28) — 설정 단추와 같은 부탁을 보낸다(ui/skillDockPref requestBattleSpeed)
+await page.evaluate(() => { window.dispatchEvent(new CustomEvent("dodge-battle-speed", { detail: 2 })); });
 
 /** 보스 도전 버튼이 뜨면 누르고, 실패(제한시간 초과)까지 기다린다 */
 async function failBossOnce(maxSec = 120) {

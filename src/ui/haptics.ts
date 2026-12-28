@@ -2,15 +2,17 @@
  * 햅틱 (2026-10-01) — 2D 모바일 게임의 손맛. 안드로이드 WebView·크롬은 navigator.vibrate 를 지원하고,
  * iOS 사파리·데스크톱은 조용히 무시한다. 소리와 별개로 항상 켜져 있다 (설정은 OS 진동 설정을 따른다).
  *   tap     버튼을 누를 때 (짧게)
+ *   press   사냥 화면 구르기 · 각성처럼 노리고 누르는 큰 단추 (30ms, 2026-12-28 12/23 손맛 피드백 2)
  *   hit     피격·성문 피해
  *   heavy   방어막 붕괴·보스 격파
  *   success 클리어·보상
  *   fail    사망
  */
-export type HapticKind = "tap" | "hit" | "heavy" | "success" | "fail";
+export type HapticKind = "tap" | "press" | "hit" | "heavy" | "success" | "fail";
 
 const PATTERN: Record<HapticKind, number | number[]> = {
   tap: 8,
+  press: 30,
   hit: 28,
   heavy: [45, 30, 70],
   success: [18, 40, 18, 40, 36],
