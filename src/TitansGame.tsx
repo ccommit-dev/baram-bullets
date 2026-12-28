@@ -74,7 +74,7 @@ import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
 import { coachBossFail, coachField, coachSkillTap, coachTick, newPetCoach } from "./titans/petAdvice";
-import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_ROLE_LABEL, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, SLOT_ROLE, autoSkillOrder, activeSkillCap, cappedSkillLoadout, nextActiveCapStage, usableSkillSlots, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
+import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_ROLE_LABEL, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, SLOT_ROLE, autoSkillOrder, ACTIVE_SKILL_SLOTS, activeSkillCap, cappedSkillLoadout, nextActiveCapStage, usableSkillSlots, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
 import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkinIcon, weaponSkinStyle } from "./economy/gemCatalog";
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
 import { PROGRESSION_BALANCE } from "./progression/balance";
@@ -1081,6 +1081,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const castSkillRef = useRef<(id: TitanSkillId) => void>(() => {});
   /** 한 번에 쓰는 스킬 수 상한(titans/skills.activeSkillCap) — 메인 루프 · 시전이 읽는다 */
   const skillCapRef = useRef(1);
+  /** 쉬는 칸만큼 쓰는 스킬 피해를 키운다(2026-12-28) — 열린 칸 수 / 상한. 스킬 수를 줄여도 자동 사냥 속도가 그대로이게 */
+  const skillBoostRef = useRef(1);
   /** 캐릭터 고유 스킬 (2026-12-09, titans/characterKit) — 남은 쿨(초, 배속 반영)은 캐릭터를 바꿔도 이어진다(바꿔 끼워 연달아 쏘지 못하게). 첫 전투 몇 초 뒤 첫 발 */
   const uniqueCdRef = useRef(5);
   /** 탈것 고유 스킬 쿨(2026-12-21, titans/mountKit) — 탄 탈것이 있을 때만 준다 */
@@ -1089,6 +1091,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const castUniqueRef = useRef<(ctl?: CtlInput) => void>(() => {});
   /** 수동일 때 고유 · 탈것 스킬이 준비된 뒤 손을 기다린 시간(초, 2026-12-28) — SPECIAL_WAIT 지나면 저절로 */
   const uniqueWaitRef = useRef(0), mountWaitRef = useRef(0);
+  /** 마지막으로 화면을 만진 시각 — 5초 넘게 손을 떼고 있으면(방치) 고유 · 탈것 스킬이 손을 기다리지 않는다 */
+  const lastTouchAtRef = useRef(-1e9);
+  useEffect(() => {
+    const on = () => { lastTouchAtRef.current = performance.now(); };
+    window.addEventListener("pointerdown", on, true);
+    return () => window.removeEventListener("pointerdown", on, true);
+  }, []);
   /**
    * 저사양 판정 (점검표 #12) — 코어 4개 이하 또는 메모리 3GB 이하면 이펙트·숫자
    * 동시 개수를 줄이고 대기 호흡 애니메이션을 끈다. 동료는 이미 출전 인원만 렌더한다.
@@ -2765,12 +2774,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 캐릭터 고유 스킬 — 자동 스위치 · 스킬 칸과 무관. 쿨은 슬롯 스킬처럼 배속 dt 로 준다
       // 2026-12-28 고유 · 탈것 스킬은 단추로 눌러 쓴다(조작 보상). 스킬 AUTO 면 쿨마다 저절로, 수동이면 준비된 뒤 SPECIAL_WAIT 초 손을 기다렸다가 저절로
       const specialOk = battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden";
+      const handsOn = performance.now() - lastTouchAtRef.current < 5000;   // 손을 뗀 지 5초가 넘으면 기다리지 않는다(방치 피해 유지)
       uniqueCdRef.current = Math.max(0, uniqueCdRef.current - dt);
-      if (uniqueCdRef.current <= 0 && specialOk && pressRef.current?.id !== "unique") { uniqueWaitRef.current += dt; if (saveRef.current.autoSkill || uniqueWaitRef.current >= SPECIAL_WAIT) castUniqueRef.current(); }
+      if (uniqueCdRef.current <= 0 && specialOk && pressRef.current?.id !== "unique") { uniqueWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || uniqueWaitRef.current >= SPECIAL_WAIT) castUniqueRef.current(); }
       // 탈것 고유 스킬 — 탄 동안만. 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다
       if (characterRef.current.activeMount) {
         mountCdRef.current = Math.max(0, mountCdRef.current - dt);
-        if (mountCdRef.current <= 0 && uniqueCdRef.current > 1 && specialOk && pressRef.current?.id !== "mount") { mountWaitRef.current += dt; if (saveRef.current.autoSkill || mountWaitRef.current >= SPECIAL_WAIT) castMountRef.current(); }
+        // 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다 — 고유 스킬이 손을 기다리는 동안(쿨 0)은 막지 않는다
+        if (mountCdRef.current <= 0 && (uniqueCdRef.current > 1 || uniqueWaitRef.current > 0) && specialOk && pressRef.current?.id !== "mount") { mountWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || mountWaitRef.current >= SPECIAL_WAIT) castMountRef.current(); }
       }
 
       const buff = buffsRef.current;
@@ -4250,7 +4261,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const { dmg, base } = computeTapHit();
       const low = effect.kind === "execute" && hpRef.current < (specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current)) * 0.3;
       const hitMult = effect.kind === "execute" ? (low ? effect.lowMult : effect.mult) : effect.mult;
-      const one = dmg * hitMult * mult * ctlRes.mult * (1 + kitPassive.skillDmg) * (twist.bossMul && (bossRef.current || specialRef.current) ? twist.bossMul : 1);
+      const one = dmg * hitMult * mult * ctlRes.mult * skillBoostRef.current * (1 + kitPassive.skillDmg) * (twist.bossMul && (bossRef.current || specialRef.current) ? twist.bossMul : 1);
       applyDamage(one * twist.first, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView ? undefined : def.name, skill: id, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
       twist.extra.forEach((m, n) => applyDamage(one * m, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: n === 0 ? twist.name : undefined, skill: id, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + twist.gapMs * (n + 1) }));
       if (twist.burn) applyBuff("burn", base * twist.burn.perSec * mult);
@@ -4849,6 +4860,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const skillCap = qaOpen ? 3 : activeSkillCap(huntBest);
   const nextCapStage = qaOpen ? null : nextActiveCapStage(huntBest);
   skillCapRef.current = skillCap;
+  const openActiveSlots = ACTIVE_SKILL_SLOTS.filter((s) => qaOpen || slotLevels(character)[s] > 0).length;
+  const skillBoost = Math.max(1, openActiveSlots / skillCap);
+  skillBoostRef.current = skillBoost;
   const usableSlots = usableSkillSlots(save.skillInventory.equipped, skillCap);
   /** 잠긴 칸 표시(data-lock) — 자물쇠를 붙인다. 이름은 그대로 보인다(2026-12-21 사용자: "ui 다 보이게", 옛 판은 이름 자리를 이 STAGE 로 바꿨다) */
   const lockAt = (id: LadderId) => (ladderOpen(id, huntBest) ? undefined : `STAGE ${ladderStep(id).stage}`);
@@ -7311,7 +7325,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <strong>모험가 스킬</strong>
               <small>{WEAPON_LABEL[weaponKind]} 스킬 세트 · 예상 DPS 보정 +{skillDpsPreview}%</small>
               {/* 쓰는 스킬 상한(2026-12-28, 사용자: "초반 1개 중반 2개 후반 3개") — 칸이 남아도 상한까지만 전투에 나간다 */}
-              <em className="skill-cap-chip" data-cap={skillCap} title={nextCapStage ? `STAGE ${nextCapStage}에서 한 칸 더 씁니다` : "스킬을 모두 씁니다"}>쓰는 스킬 {usableSlots.length}/{skillCap}{nextCapStage ? <small> · STAGE {nextCapStage}에 +1</small> : null}</em>
+              <em className="skill-cap-chip" data-cap={skillCap} title={nextCapStage ? `STAGE ${nextCapStage}에서 한 칸 더 씁니다` : "스킬을 모두 씁니다"}>쓰는 스킬 {usableSlots.length}/{skillCap}{skillBoost > 1 ? <small> · 피해 ×{+skillBoost.toFixed(1)}</small> : null}{nextCapStage ? <small> · STAGE {nextCapStage}에 +1</small> : null}</em>
             </div>
             {/* 모험가 스킬 연계 (2026-10-06) — 스킬은 동료가 아니라 모험가가 쓴다: 초상 → 시전 순서 ①~④ → 패시브 */}
             <div className="hero-skill-combo" aria-label="모험가 스킬 시전 순서">
