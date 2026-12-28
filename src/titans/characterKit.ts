@@ -19,8 +19,13 @@ import { skinTable } from "../skin/skinPack";
  *  tapDmg · allyDmg 만 통합 전투력(ui/powerFormat)에 곱한다 — 나머지는 치명 · 대장 · 처형 · 스킬 · 골드처럼 전투 중에만 오르내리는 값이다 */
 //  2026-12-21 장수 둘(이순신 · 도쿠가와)을 더하며 둘을 더 열었다 — 새 계산이 아니라 처형(execDmg) · 대장(bossDmg)과 같은 피해식 조건 곱 한 칸씩(TitansGame computeTapHit):
 //  openDmg = 적 HP 70% 이상일 때(선제), mobDmg = 대장 · 승급전이 아닌 일반 몬스터
-export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain" | "openDmg" | "mobDmg";
-export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain", "openDmg", "mobDmg"];
+//  2026-12-28 등급표 시안 여덟을 더하며 여덟을 더 열었다 — 고유 스킬 · 탈것 스킬 · 고무 · 회복 · 원정대 피해처럼 이미 있는 값 하나에 곱하는 칸이다(TitansGame):
+//  uniqueDmg · uniqueCd = 고유 스킬 피해 · 쿨(castUnique), mountSkillDmg · mountCd = 탈것 스킬 피해 · 쿨(castMount), rideDmg = 탈것을 탄 동안 피해(computeTapHit),
+//  warSec = 동료 고무 지속(슬롯 · 고유 · 탈것 고무), healGain = 고유 · 탈것 스킬의 원정대 회복량, guard = 대장에게 받는 원정대 피해
+export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain" | "openDmg" | "mobDmg"
+  | "uniqueDmg" | "uniqueCd" | "mountSkillDmg" | "mountCd" | "rideDmg" | "warSec" | "healGain" | "guard";
+export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain", "openDmg", "mobDmg",
+  "uniqueDmg", "uniqueCd", "mountSkillDmg", "mountCd", "rideDmg", "warSec", "healGain", "guard"];
 export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
 export type UniqueSkill = {
   name: string;
@@ -66,6 +71,15 @@ export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
   // 2026-12-21 장수 둘 — 이순신은 학익진(연타 + 동료 고무), 도쿠가와는 버티며 쿨을 당기는 진(타격 + 회복 + 쿨 당김)
   yisunsin: { passive: { stat: "openDmg", value: 0.15 }, skill: { name: "학익진", cooldownSec: 22, look: "thunderLink", mult: 6, hits: 2, war: 1.15, warSec: 6 } },
   tokugawa: { passive: { stat: "mobDmg", value: 0.06 }, skill: { name: "인내의 진", cooldownSec: 20, look: "stoneGuard", mult: 10, heal: 0.12, cdCut: 2 } },
+  // 2026-12-28 등급표 시안 여덟 — 패시브는 새 칸 여덟, 스킬은 아직 없던 효과 조합 여덟. 연타에 대장 · 처형 배율이 붙으면 한 대마다 그 배율이라 합(배율 × 연타)으로 문턱을 맞췄다
+  eaglehunter: { passive: { stat: "uniqueCd", value: 0.1 }, skill: { name: "검독수리 사냥", cooldownSec: 18, look: "crit", mult: 6, hits: 3, bossMult: 12 } },
+  khanguard: { passive: { stat: "guard", value: 0.1 }, skill: { name: "근위 방진", cooldownSec: 24, look: "stoneGuard", war: 1.2, warSec: 6, heal: 0.12, cdCut: 2 } },
+  khatun: { passive: { stat: "uniqueDmg", value: 0.15 }, skill: { name: "카툰의 칼춤", cooldownSec: 20, look: "emberCut", mult: 6, hits: 2, lowMult: 14 } },
+  windmage: { passive: { stat: "mountCd", value: 0.1 }, skill: { name: "회오리 부름", cooldownSec: 16, look: "crit", war: 1.2, warSec: 6, cdCut: 2 } },
+  hordegen: { passive: { stat: "mountSkillDmg", value: 0.2 }, skill: { name: "만인대 돌격", cooldownSec: 24, look: "meteor", mult: 10, war: 1.2, warSec: 6, bossMult: 24 } },
+  moonarcher: { passive: { stat: "rideDmg", value: 0.05 }, skill: { name: "달빛 저격", cooldownSec: 18, look: "crit", mult: 6, critHit: true, cdCut: 2 } },
+  skygeneral: { passive: { stat: "warSec", value: 0.25 }, skill: { name: "천군 강림", cooldownSec: 26, look: "voidFinish", mult: 8, lowMult: 16, war: 1.25, warSec: 6, critHit: true } },
+  skyshaman: { passive: { stat: "healGain", value: 0.25 }, skill: { name: "텡그리의 부름", cooldownSec: 24, look: "thunderLink", mult: 8, war: 1.15, warSec: 6, heal: 0.15 } },
 });
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
@@ -94,6 +108,14 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "goldGain" ? `사냥 골드 +${pct(p.value)}%`
     : p.stat === "openDmg" ? `HP 70%↑ 적 피해 +${pct(p.value)}%`
     : p.stat === "mobDmg" ? `일반 몬스터 피해 +${pct(p.value)}%`
+    : p.stat === "uniqueDmg" ? `고유 스킬 피해 +${pct(p.value)}%`
+    : p.stat === "uniqueCd" ? `고유 스킬 쿨 -${pct(p.value)}%`
+    : p.stat === "mountSkillDmg" ? `탈것 스킬 피해 +${pct(p.value)}%`
+    : p.stat === "mountCd" ? `탈것 스킬 쿨 -${pct(p.value)}%`
+    : p.stat === "rideDmg" ? `탈것 탄 동안 피해 +${pct(p.value)}%`
+    : p.stat === "warSec" ? `동료 고무 지속 +${pct(p.value)}%`
+    : p.stat === "healGain" ? `원정대 회복량 +${pct(p.value)}%`
+    : p.stat === "guard" ? `대장에게 받는 피해 -${pct(p.value)}%`
     : `동료 피해 +${pct(p.value)}%`;
 }
 /** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투.

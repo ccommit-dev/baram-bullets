@@ -18,7 +18,7 @@ sharp.cache(false);   // 같은 파일을 읽고(칸 수) 다시 쓴다 — 캐�
 const SRC = "scripts/retro/vendor/nanobanana/khan", OUT = "public/skinpacks/retro/hero";
 const HH = 150, FOOT = 149, SEAT = 134, CW = { idle: 76, walk: 76, guard: 76, attack: 94 }, CX = { idle: 40, walk: 40, guard: 40, attack: 32 };
 /** 캐릭터 → 무기 꼬리 없는 파일의 무기(옛 받은 주인공의 제 무기 — hero-ext CHARS · hero-weapons NATIVE) */
-const NATIVE = { obsidian: "sword", dawn: "sword", ember: "sword", frost: "spear", fox: "bow", crimson: "sword", storm: "sword", shadow: "sword", azure: "sword", rose: "spear", jade: "bow", yisunsin: "sword", tokugawa: "spear" };
+const NATIVE = { obsidian: "sword", dawn: "sword", ember: "sword", frost: "spear", fox: "bow", crimson: "sword", storm: "sword", shadow: "sword", azure: "sword", rose: "spear", jade: "bow", yisunsin: "sword", tokugawa: "spear", eaglehunter: "bow", khanguard: "spear", khatun: "sword", windmage: "staff", hordegen: "spear", moonarcher: "bow", skygeneral: "sword", skyshaman: "staff" };
 const KINDS = ["sword", "spear", "bow", "staff"];
 const OL = [0x33, 0x19, 0x0c];
 
@@ -192,7 +192,15 @@ const MF = "public/skinpacks/retro/manifest.json", m = JSON.parse(readFileSync(M
 let added = 0;
 for (const ch of chars) {
   const twin = Object.keys(NATIVE).find((o) => o !== ch && NATIVE[o] === NATIVE[ch] && Object.keys(m.hero).some((k) => k.startsWith("ride-") && k.endsWith("-" + o)));
-  if (!twin) continue;
+  // 같은 제 무기 캐릭터가 없으면(지팡이 — 폭풍 · 청금은 제 무기가 칼이다, 2026-12-28 바람 술사 · 하늘 무당) 이름표 규칙대로 만든다:
+  //   무기 꼬리 없는 이름표 = 칼, 무기 꼬리 없는 파일 = 제 무기(twin 으로 옮긴 이름표와 같은 꼴)
+  if (!twin) {
+    for (const mode of ["idle", "walk", "attack", "ride-idle", "ride-walk", "ride-attack", "ride-guard"]) for (const k of KINDS) {
+      const nk = `${mode}${k === "sword" ? "" : "-" + k}-${ch}`;
+      if (!(nk in m.hero)) { m.hero[nk] = `hero/${mode}${k === NATIVE[ch] ? "" : "-" + k}-${ch}.webp`; added++; }
+    }
+    continue;
+  }
   for (const [k, v] of Object.entries(m.hero)) if (k.endsWith("-" + twin)) { const nk = k.slice(0, -twin.length) + ch; if (!(nk in m.hero)) { m.hero[nk] = v.slice(0, -(twin.length + 5)) + ch + ".webp"; added++; } }
 }
 if (added) { writeFileSync(MF, JSON.stringify(m, null, 1) + "\n"); console.log("manifest 이름표 +" + added); }

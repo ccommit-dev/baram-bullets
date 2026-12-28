@@ -13,7 +13,7 @@ import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
-import { characterKit } from "./titans/characterKit";
+import { characterKit, characterPassiveTotals } from "./titans/characterKit";
 import type { SafeInsets } from "./game/toss";
 import {
   ATTACK_CLIP_MS,
@@ -2673,7 +2673,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 캐릭터 패시브 갈래(2026-12-18, titans/characterKit) — 대장 · 승급전 피해, 남은 체력 30% 아래 처형 피해
     const hpMaxNow = specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current);
     //   2026-12-21 장수 둘: HP 70% 이상 적(선제 · 이순신) · 대장 아닌 일반 몬스터(도쿠가와)
-    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1 + passive.mobDmg) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (hpRef.current >= hpMaxNow * 0.7 ? 1 + passive.openDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1);
+    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1 + passive.mobDmg) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (hpRef.current >= hpMaxNow * 0.7 ? 1 + passive.openDmg : 1) * (isMountId(characterRef.current.activeMount) ? 1 + passive.rideDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1);
     // DEV 측정 모드 (scripts/_probe-weapon-dps2.mjs) — 치명을 굴리지 않고 기댓값으로. 운석 같은 큰 한 방 몇 번의 치명이 측정을 ±15% 흔들었다
     if (import.meta.env.DEV && (window as unknown as { __huntProbe?: { expectCrit?: boolean } }).__huntProbe?.expectCrit) {
       return { dmg: base * hm.tapMul * clone * kit * (1 + Math.min(1, critChance) * (3.2 * hm.critDmgMul * khanFxRef.current.critDmgMul * (1 + passive.critDmg) - 1)), crit: false, base: base * hm.tapMul };
@@ -3057,7 +3057,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           lastBossHitLeftRef.current = left;
           const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
           const role = partyRoleEffects(characterRef.current.partyIds);
-          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap);
+          // × 칸의 근위창수 패시브(2026-12-28) — 대장에게 받는 피해
+          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard);
           partyHpRef.current = Math.max(0, partyHpRef.current - frac);
           setPartyHp(partyHpRef.current);
           if (target) setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(frac * label)).toLocaleString()}`, key: performance.now(), boss: true });
@@ -3164,7 +3165,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     lastBossHitLeftRef.current = left;
     const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
     const role = partyRoleEffects(characterRef.current.partyIds);
-    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL));
+    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL)) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard);
     partyHpRef.current = Math.max(0, partyHpRef.current - frac);
     setPartyHp(partyHpRef.current);
     const ids = characterRef.current.partyIds.filter((pid) => (saveRef.current.heroes[pid as TitanHeroId] ?? 0) > 0);
@@ -4175,7 +4176,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const applyBuff = (kind: BuffKind, value: number) => {
       // 빙결은 [깊은 얼음]·루나 결박만큼 길다. [열충격] — 불타는 적을 얼리면 탭 피해 ×6 폭발 (사냥 강화 콤보)
       const freezeMul = kind === "freeze" ? saveRef.current.huntMods.freezeMul * allyFeatureEffects(characterRef.current.partyIds).freezeMul : 1;
-      const until = now + durMs * freezeMul;
+      const until = now + durMs * freezeMul * (kind === "war" ? 1 + kitPassive.warSec : 1);   // × 천상 장군 패시브(고무 지속, 2026-12-28)
       // 열충격 (2026-12-07, 성장 검토 P1 "조합 하나를 되살린다") — 예전엔 사냥 강화 카드(꺼짐)가 있어야 했고, 불꽃 장작 타 · 얼음 물방울이 둘 다 시동기라
       //   함께 낄 수 없었다. 이제 얼음 물방울은 연계 A 칸이고, 화상 중에 얼리든 언 적을 태우든 어느 순서로든 터진다
       if ((kind === "freeze" && now < buffsRef.current.burnUntil) || (kind === "burn" && now < buffsRef.current.freezeUntil)) {
@@ -4234,7 +4235,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const sk = characterKit(charId).skill;
     const look = SKILLS.find((s) => s.id === sk.look);
     if (!look) return;
-    uniqueCdRef.current = sk.cooldownSec;
+    // 캐릭터 패시브(2026-12-28) — 고유 스킬 피해 · 쿨, 고무 지속, 회복량
+    const cp = characterPassiveTotals(characterRef.current.ownedCharacters);
+    uniqueCdRef.current = sk.cooldownSec * (1 - cp.uniqueCd);
     const now = performance.now();
     const geo = castGeometry();
     playAttackAnim();
@@ -4251,17 +4254,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const m = low ? sk.lowMult ?? sk.mult : bossRef.current || specialRef.current ? sk.bossMult ?? sk.mult : sk.mult;
       for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
         const { dmg } = computeTapHit(!!sk.critHit);
-        applyDamage(dmg * m, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + h * 140 });
+        applyDamage(dmg * m * (1 + cp.uniqueDmg), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + h * 140 });
       }
     }
     if (sk.cdCut) { const cut = sk.cdCut; setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - cut); return next; }); }
     if (sk.war) {
-      const war = sk.war, until = now + ((sk.warSec ?? 6) * 1000) / Math.max(1, saveRef.current.battleSpeed);
+      const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * 1000) / Math.max(1, saveRef.current.battleSpeed);
       setBuffs((b) => withWarPart(b, `char:${charId}`, war, until, now));
     }
     const hpBefore = partyHpRef.current;
     if (sk.heal) {
-      partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal);
+      partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain));
       setPartyHp(partyHpRef.current);
     }
     if (geo && (sk.war || sk.heal)) geo.allies.forEach((a, i) => spawnShot("link", sk.look, look.element, geo.hx, geo.hy, a.x, a.y, false, 60 + i * 50));
@@ -4280,16 +4283,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!mid || !isMountId(mid)) return;
     const sk = MOUNT_SKILLS[mid], look = SKILLS.find((s) => s.id === sk.look);
     if (!look) return;
-    mountCdRef.current = sk.cooldownSec;
+    const cp = characterPassiveTotals(characterRef.current.ownedCharacters);   // 캐릭터 패시브(2026-12-28) — 탈것 스킬 피해 · 쿨, 고무 지속, 회복량
+    mountCdRef.current = sk.cooldownSec * (1 - cp.mountCd);
     const now = performance.now(), geo = castGeometry();
     topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: sk.name });
     if (geo) { spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my); spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS); }
     for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
       const { dmg } = computeTapHit(false);
-      applyDamage(dmg * sk.mult, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
+      applyDamage(dmg * sk.mult * (1 + cp.mountSkillDmg), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
     }
-    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
-    if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal); setPartyHp(partyHpRef.current); }
+    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
+    if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain)); setPartyHp(partyHpRef.current); }
     if (!topView) flash(`${sk.name}!`);
   };
 

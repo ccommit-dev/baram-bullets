@@ -26,7 +26,7 @@ export const ownsCharacter = (skin: CharacterSkinId, p: CharacterProgress): bool
 /** 캐릭터 뽑기 — 한 번 보석 30, 이미 가진 캐릭터가 나오면 보석 10 돌려받음 */
 export const CHARACTER_GACHA_COST = 30;
 export const CHARACTER_GACHA_REFUND = 10;
-/** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 무게 합 100 이라 무게가 곧 % 다.
+/** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 확률은 무게 ÷ 무게 합(gachaRate) — 2026-12-28 새 8종을 더해 합이 118 이다.
  *  보석 캐릭터(여우 · 진홍) · 해금 캐릭터(폭풍 · 비취)도 낮은 확률로 나온다 — 원래 길(보석 · 해금)은 그대로. 실결제 넷은 넣지 않는다 */
 export type GachaTier = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
 export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
@@ -44,6 +44,14 @@ export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
   jade: "UR",
   yisunsin: "UUR",
   tokugawa: "UUR",
+  eaglehunter: "SSSR",
+  khanguard: "SSSR",
+  khatun: "SSSR",
+  windmage: "SSSR",
+  hordegen: "UR",
+  moonarcher: "UR",
+  skygeneral: "UUR",
+  skyshaman: "UUR",
 };
 export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier }[] = [
   { id: "shadow", weight: 28, tier: "R" },
@@ -55,6 +63,15 @@ export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier 
   { id: "jade", weight: 4, tier: "UR" },
   { id: "yisunsin", weight: 1, tier: "UUR" },
   { id: "tokugawa", weight: 1, tier: "UUR" },
+  // 2026-12-28 등급표 시안 여덟 — 같은 등급의 기존 무게를 넘지 않게(SSSR 3 · UR 2 · UUR 1)
+  { id: "eaglehunter", weight: 3, tier: "SSSR" },
+  { id: "khanguard", weight: 3, tier: "SSSR" },
+  { id: "khatun", weight: 3, tier: "SSSR" },
+  { id: "windmage", weight: 3, tier: "SSSR" },
+  { id: "hordegen", weight: 2, tier: "UR" },
+  { id: "moonarcher", weight: 2, tier: "UR" },
+  { id: "skygeneral", weight: 1, tier: "UUR" },
+  { id: "skyshaman", weight: 1, tier: "UUR" },
 ];
 export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? CHARACTER_TIER[id] ?? null;
 const GACHA_TOTAL = GACHA_POOL.reduce((s, g) => s + g.weight, 0);
