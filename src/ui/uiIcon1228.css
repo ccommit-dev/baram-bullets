@@ -49,6 +49,8 @@
     font-size: 10px !important; line-height: 14px !important; padding: 0 6px !important;
   }
   html body #root .titans-field.view-top .hud-best-upgrade .tab-dot.bu-ready.bu-ready::before { display: none !important; }
+  /* 손가락(12초 안 사면)은 단추 위 오른쪽의 "자동 강화" 칩을 덮었다 — 칩이 없는 왼쪽 위로 */
+  html body #root .titans-field.view-top .hud-best-upgrade .bu-finger { right: auto !important; left: -6px !important; }
   /* 전투력 알림은 단추 위 10px(단추 바닥 +64 · 높이 40). 떠 있는 동안 그 자리의 "자동 강화" 칩은 쉰다 */
   html body #root .titans-field.view-top .power-delta.power-delta { bottom: calc(var(--ac-row-bottom) + 114px) !important; }
   html body #root .titans-field.view-top:has(> .power-delta) .hud-auto-train-pill { visibility: hidden !important; }
