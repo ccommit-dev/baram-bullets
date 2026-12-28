@@ -415,7 +415,8 @@ function kill(S: Sim, m: Mon) {
   if (!m.boss && S.items.length < ITEM_MAX && S.rnd() < ITEM_DROP) dropItem(S, m.x, m.y);
   // 쓰러짐 연기 — 나노바나나 3 띠(smoke-poof, 띠가 없으면 drawPx 가 옛 smoke 로 돌아간다, 2026-12-17 리뷰 "몬스터 피격/사망")
   addFx(S, { f: "smoke-poof", x: m.x, y: m.y - (m.boss ? 30 : 16), w: m.boss ? 150 : 72, dur: 0.42, kind: "px" });
-  burst(S, m.x, m.y - 16, "255,220,90", m.boss ? 22 : 6, m.boss ? 260 : 150);
+  // 쓰러짐 알갱이는 크림색 — 금빛 네모 알갱이가 동전(ui/coinFly)과 같은 색이라 "노란 점이 금화인지 잡티인지" 헷갈렸다(2026-12-28 리소스 피드백)
+  burst(S, m.x, m.y - 16, "255,244,214", m.boss ? 22 : 6, m.boss ? 260 : 150);
   if (m.boss) {
     S.bossAtk = null; m.leap = undefined;
     // 격파 — 느려지며 당겨 본다(준카소 finishShot) · 0.25초 멈춤

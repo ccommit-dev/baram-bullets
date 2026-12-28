@@ -349,10 +349,12 @@ function makeFloor(wd: number, hd: number, ground: string, accent: string): HTML
 /** 시트 한 칸의 도트 배율 — 보통 몸은 54px 안팎, 대장은 110px 안팎 */
 /** 펫 = 그 몬스터의 아기 — 사냥터 몬스터 크기의 이만큼 */
 const PET_K = 0.6;
+/** 졸개 크기 덧배율(시트 파일별) — 2026-12-28 리소스 피드백: 슬라임이 영웅의 절반도 안 돼 풀밭에 묻혔다 → 25% 키운다 */
+const MON_SIZE_K: Record<string, number> = { "topdown/m-slime.png": 1.25 };
 function dotsFor(e: TdEntry, boss: boolean): number {
   // 보스는 졸개보다 확연히 크게(~50% 이상, 135~155px 안팎), 졸개는 54~68px 안팎으로 유지
   if (boss) return Math.max(1.35, Math.min(3.5, 138 / e.ch));
-  return e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)));
+  return (e.ch <= 20 ? DOT : Math.max(1, Math.min(DOT, Math.round(62 / e.ch)))) * (MON_SIZE_K[e.file] ?? 1);
 }
 
 
@@ -519,6 +521,22 @@ function rimSheet(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement |
   return c;
 }
 
+/** 몬스터 외곽선용 시트 — 불투명한 점을 모두 짙은 밤색으로 칠한 사본(시트마다 한 번).
+ *  2026-12-28 리소스 피드백 "초록 몬스터가 초록 풀밭에 묻힘": 몬스터에 어두운 1px 외곽선. 두건 몬스터는 어두운 몸이라 외곽선 대신 등불을 밝혔다(scripts/retro/td-readability.mjs) */
+const darks = new WeakMap<object, HTMLCanvasElement>();
+const NO_OUTLINE = new Set(["topdown/m-goblin.png"]);
+function darkSheet(im: Src): HTMLCanvasElement | null {
+  let c = darks.get(im);
+  if (c) return c;
+  const w = im instanceof HTMLImageElement ? im.naturalWidth : im.width, h = im instanceof HTMLImageElement ? im.naturalHeight : im.height;
+  if (!w || !h) return null;
+  c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#1e140c"; g.fillRect(0, 0, w, h);
+  darks.set(im, c);
+  return c;
+}
+
 /** 낀 파츠를 입힌 주인공 시트 — 같은 주인공 · 같은 장비면 다시 칠하지 않는다 */
 const dressed = new Map<string, HTMLCanvasElement>();
 function dressedHero(im: HTMLImageElement, e: TdEntry, hero: string, dress: Dress, zones?: DressZones): Src {
@@ -602,6 +620,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
    *  맞은 몬스터 = 흰 번쩍임, 맞은 주인공 = 붉은 깜빡임, 시전 = 원소 색. lighter 로 다시 그리면 어두운 그림은 거의 안 밝아졌다 */
   // 물들이기 사본을 그리는 중 — 주인공 외곽선(rimSheet)은 빼야 물든 실루엣이 외곽선만큼 부풀어 몸 둘레에 색 띠로 번지지 않는다
   let inTint = false;
+  /** CSS 1px 이 캔버스 몇 점인가(고해상도 화면은 2~3) */
+  const devPx = cv.width / (cv.clientWidth || cv.width);
   const tint = (bx: number, by: number, bw: number, bh: number, rgb: string, a: number, body: () => void) => {
     if (a <= 0.01) return;
     const m = g.getTransform();
@@ -863,6 +883,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         // 공격 칸(2026-12-15 리포트 8번: 공격 자세 없이 걷기 그림으로만 덤볐다 — 대장 먼저, 12-18 일반 몬스터 25종도) — 달려들기 주기에 예비 · 돌진 · 박힘 · 거두기 칸을 그린다
         const ai = af >= 0 && e.atk && e.acw && e.ach ? tdImage(e.atk) : null, src = ai ?? im, e2 = ai ? { ...e, cw: e.acw!, ch: e.ach! } : e, c2 = ai ? af : col, r2 = ai ? 0 : row;
         const body = () => drawCell(g, src, e2, c2, r2, m.x, m.y, D, flip);
+        // 어두운 외곽선 — 화면에서 약 1.3px 가 되게 지금 변환의 배율로 나눈다(맵 1점은 화면 0.7px 안팎이라 시트 1점으로는 뭉개진다). 물들이기 사본에선 뺀다
+        const ol = !inTint && !NO_OUTLINE.has(e.file) ? darkSheet(src) : null;
+        if (ol) {
+          const T = g.getTransform(), o = (1.3 * devPx) / (Math.hypot(T.a, T.b) || 1);
+          for (const [ox, oy] of [[-o, 0], [o, 0], [0, -o], [0, o]]) { g.translate(ox, oy); drawCell(g, ol, e2, c2, r2, m.x, m.y, D, flip); g.translate(-ox, -oy); }
+        }
         body();
         // 흰 실루엣 번쩍임(맞음 · 쓰러짐) · 붉은 기운(공격 예고)
         const fl = m.dead === null ? (t - m.hitT) / (0.05 + 0.08 * (m.hitP ?? 0.45)) : k / 0.25;

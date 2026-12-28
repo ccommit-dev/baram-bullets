@@ -45,11 +45,15 @@ export function coinBurst(from: DOMRect, o: CoinBurstOpt): void {
   const tx = t.left + t.width / 2, ty = t.top + t.height / 2;
   const ox = from.left + from.width / 2, oy = from.top + from.height * 0.55;
   const ground = from.bottom - Math.min(14, from.height * 0.08);
-  const half = o.big ? 7 : 5;   // 동전 크기 절반(CSS .coin-fly / .big 과 같다)
+  // 동전 그림 = 지갑 금화 아이콘 그 자체(2026-12-28 리소스 피드백 "금화 드랍이 노란 점으로만 보임") — 위 골드 표시와 같은 모양이라 '모으는 물건'으로 읽힌다.
+  //   주소는 그 <img> 의 src 를 그대로 쓴다(Pages 하위 경로에서도 맞다). 그림이 없는 지갑이면 예전 둥근 금화
+  const icon = o.target instanceof HTMLImageElement && o.target.currentSrc ? o.target.currentSrc : "";
+  const half = icon ? (o.big ? 15 : 11) : o.big ? 7 : 5;   // 동전 크기 절반(CSS .coin-fly / .big / .icon 과 같다)
   const T = (x: number, y: number, s = 1) => `translate(${(x - half).toFixed(1)}px, ${(y - half).toFixed(1)}px) scale(${s})`;
   for (let i = 0; i < n; i += 1) {
     const el = document.createElement("i");
-    el.className = o.big ? "coin-fly big" : "coin-fly";
+    el.className = (o.big ? "coin-fly big" : "coin-fly") + (icon ? " icon" : "");
+    if (icon) { el.style.backgroundImage = `url("${icon}")`; el.style.setProperty("--land", `${380 + i * 30}ms`); }   // 닿는 순간(burst 끝) 반짝 — CSS ::after
     L.appendChild(el);
     // 흩어질 자리 — 몬스터 발밑 좌우로 부채꼴
     const side = (i % 2 ? 1 : -1) * (0.35 + Math.random() * 0.65);
