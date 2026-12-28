@@ -1,7 +1,7 @@
 /* 2026-12-28 준카소 UI/ICON 피드백(5/10) — 위에서 보기 세로 화면 412×915. 맨 뒤.
  * 고치기 전 실측: 골드 숫자 12.5px · STAGE 줄 13px · 몬스터 체력 12px, 접힌 목표 알약 26px 높이 · 글자 12px,
  * 오른쪽 아이콘 줄 · 전투력 칩이 화면 끝 6px(접힌 줄의 알림 수는 끝에 닿았다), AUTO 모서리 9px · 고유 칸은 동그라미 · 구르기 · 각성 · 스킬은 3px 네모,
- * 하단 메뉴 잠금 글자 13px 노랑 · 자물쇠 14px · 잠긴 칸 아이콘이 열린 칸과 같은 밝기.
+ * 하단 메뉴 잠금 글자 13px 노랑 · 잠긴 칸 아이콘이 열린 칸과 같은 밝기.
  * TitansGame 은 늦게 읽히는 덩어리라 그쪽 CSS 가 뒤에 온다 — 여기 규칙은 모두 !important 로 이긴다. */
 
 @media (orientation: portrait) {
@@ -37,6 +37,8 @@
   html body #root .titans-layer.titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap.settings-wrap { right: 12px !important; }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .hud-power.hud-power { right: 12px !important; }
   html body #root .titans-layer.titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn.inbox-btn { right: 12px !important; }
+  /* 층 넘어갈 때 잠깐 뜨는 "스킵"(전투력 칩 자리) — 봇이 "스킬 칩이 끝에 붙어 있다"고 본 단추. 끝 12px · 글자 12 → 14px */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-transition-skip.titans-transition-skip { right: 12px !important; font-size: 14px !important; }
   html body #root .titans-layer.titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold { right: 12px !important; }
   /* 접힌 줄의 알림 수는 단추 안 오른쪽 위로 — 끝에서 잘리지 않게 */
   html body #root .titans-layer.titans-layer.rail-folded:has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold::after { right: 2px !important; left: auto !important; }
@@ -57,11 +59,10 @@
   /* ── 5. 안내 띠 ── 한 줄(긴 잠금 안내는 TitansGame 이 ladderLockLine 짧은 줄로) · 떠 있는 동안에도 아래 단추가 눌린다 */
   html body #root .titans-layer:has(> .view-top) > .titans-toast.titans-toast { pointer-events: none !important; }
 
-  /* ── 6. 하단 메뉴 ── 잠금 글자 13 → 15px 흰 글자 · 어두운 칩, 자물쇠 14 → 18px, 잠긴 칸 아이콘은 흐리게 · 열린 칸 아이콘은 10% 크게 */
+  /* ── 6. 하단 메뉴 ── 잠금 글자 13 → 15px 흰 글자 · 어두운 칩, 잠긴 칸 아이콘은 흐리게(자물쇠 크기 · 어두운 판은 selfEval1228.css) · 열린 칸 아이콘은 10% 크게 */
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked > span[data-lock]::after {
     font-size: 15px !important; line-height: 17px !important; color: #fff !important; padding: 0 5px !important; background: rgba(11, 16, 30, 0.95) !important;
   }
-  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked > span[data-lock]::before { width: 18px !important; height: 20px !important; top: 0 !important; right: 0 !important; }
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked .rail-icon { filter: grayscale(0.85) brightness(0.7) !important; }
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button:not(.tab-locked) .rail-icon { scale: 1.1; }
 }
