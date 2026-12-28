@@ -1,0 +1,35 @@
+/* 2026-12-28 사용자: "탈것 ui 뽑기로 이동하고 펫처럼 수정 칸수 위치 수정".
+ * 탈것은 꾸미기 묶음의 한 줄 전시 카드(style-show, 그림 104px 위 · 글 아래 · 한 화면에 1.5장)였다. 이제 뽑기 › 탈것 칸에서 펫과 같은 두 칸 타일(style-tile, shop-style.css)로 늘어선다.
+ * 그림 판의 종별 하늘 · 땅 색(--mt-*)과 흐르는 땅 · 입자는 mount-show.css 가 style-show 에만 걸어 두어, 같은 값을 타일 그림 칸에 다시 건다 */
+html body #root .titans-shop > .mount-product.style-tile { gap: 5px !important; padding: 10px 8px !important; }
+html body #root .titans-shop > .mount-product.style-tile > .mount-thumb {
+  position: relative; display: block; width: 100% !important; max-width: 136px; height: 88px !important; overflow: hidden; isolation: isolate;
+  border: var(--tf-border, 2px solid #3b2415) !important; border-radius: var(--tf-radius, 12px) !important; box-shadow: var(--tf-shadow, none) !important;
+  background: linear-gradient(180deg, var(--mt-sky1, #bfe6ff) 0%, var(--mt-sky2, #eaf7ff) 66%, var(--mt-ground1, #b7e08a) 66.5%, var(--mt-ground2, #7fbf5c) 100%) !important;
+}
+html body #root .titans-shop > .mount-product.style-tile[data-tier="LR"] > .mount-thumb {
+  border: 3px solid transparent !important;
+  background: linear-gradient(180deg, var(--mt-sky1) 0%, var(--mt-sky2) 66%, var(--mt-ground1) 66.5%, var(--mt-ground2) 100%) padding-box, linear-gradient(90deg, #5eead4, #a5b4fc 35%, #f0abfc 65%, #fde68a) border-box !important;
+}
+/* 시트는 왼쪽을 본다 — 뒤집어 오른쪽으로 달린다. 정사각 칸을 판 높이에 맞춰 가운데 */
+html body #root .titans-shop > .mount-product.style-tile > .mount-thumb > i {
+  position: absolute; inset: 0 auto 0 50% !important; z-index: 1; width: auto !important; height: 100% !important; aspect-ratio: 1; translate: -50% 0; transform: scaleX(-1) !important; image-rendering: pixelated;
+}
+html body #root .titans-shop > .mount-product.style-tile > .mount-thumb::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(100deg, transparent 0 14px, var(--mt-stripe, rgba(59, 36, 21, .14)) 14px 18px); background-size: 36px 100%; animation: mount-ground .6s linear infinite;
+}
+html body #root .titans-shop > .mount-product.style-tile > .mount-thumb::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: .9; background-image: var(--mt-dots, none); background-size: 112px 88px; animation: var(--mt-dots-a, none);
+}
+/* 글 — 특징은 펫처럼 한 줄에 이어 두고, 효과 줄은 12px. 스킬 설명은 두 줄까지 */
+html body #root .titans-shop > .mount-product.style-tile .mount-traits { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+html body #root .titans-shop > .mount-product.style-tile strong > em:not(.tier-chip) { display: table; margin: 2px auto 0; font-size: 12px; }
+html body #root .titans-shop > .mount-product.style-tile p { font-size: 12px !important; line-height: 1.35 !important; margin: 0 !important; }
+/* 단추 — 사기 하나, 또는 타기 · 강화 둘을 칸 폭에 나란히 */
+html body #root .titans-shop > .mount-product.style-tile > .mount-actions { display: flex !important; gap: 6px; width: 100%; }
+html body #root .titans-shop > .mount-product.style-tile > .mount-actions > button { flex: 1 1 0; min-width: 0 !important; min-height: 38px !important; margin: 0 !important; padding-inline: 4px !important; }
+html body #root .titans-shop > .mount-product.style-tile.on { box-shadow: 0 0 0 3px #f59e0b, 0 3px 0 rgba(59, 36, 21, .35) !important; }
+@media (prefers-reduced-motion: reduce) {
+  html body #root .titans-shop > .mount-product.style-tile > .mount-thumb::before, html body #root .titans-shop > .mount-product.style-tile > .mount-thumb::after { animation: none !important; }
+}

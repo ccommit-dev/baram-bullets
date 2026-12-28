@@ -336,10 +336,11 @@ const CASH_TAB_IDS: readonly string[] = ["gems-80", "gems-450", "gems-1200", "re
 const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
 const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategory, string])[]>> = {
   // 2026-12-23 사용자: "상점 꾸미기에 펫을 뽑기로 이동 · 꾸미기에 캐릭터는 삭제"
-  draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"], ["pet", "펫"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),
+  // 2026-12-28 사용자: "탈것 ui 뽑기로 이동하고 펫처럼" — 탈것은 꾸미기 묶음(아래 탭 없이 장비창 ＋상점으로만 열림)에서 뽑기 › 펫 옆 칸으로
+  draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"], ["pet", "펫"], ["mount", "탈것"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),
   style: [["gear", "장비"], ["title", "칭호"], ["weapon", "외형"]],
 };
-const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" ? "draw" : "style");
+const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" || c === "mount" ? "draw" : "style");
 /**
  * 상점 카드 화면 문구 (2026-10-26 사용자: "글이 너무 길다") — 상품 데이터(productCatalog)의 설명은 스토어 등록 CSV 에도 쓰여 그대로 두고,
  * 카드에선 한 줄 설명(blurb) + 짧은 효과 칩(lines)만 보인다. 없는 상품은 원래 설명 · 내용 그대로
@@ -6594,7 +6595,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     // 탈것을 하나도 없으면 얻는 길을 단추로(2026-12-21 QA: "탈것 빈 슬롯에 획득 경로 안내 없음")
                     if (!mid) return MOUNT_IDS.some((m) => (character.mounts[m] ?? 0) > 0)
                       ? <><b>탈것 없음</b><small className="mount-info">가방의 탈것을 끌어다 놓거나 누르면 탑니다. 사냥 골드가 오릅니다.</small></>
-                      : <><b>탈것 없음</b><small className="mount-info">상점(꾸미기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); setPremiumCategory("mount"); }}>탈것 데려오기 ›</button></>;
+                      : <><b>탈것 없음</b><small className="mount-info">상점(뽑기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); setPremiumCategory("mount"); }}>탈것 데려오기 ›</button></>;
                     const lv = Math.max(1, mountLevel(character.mounts, mid)), cost = mountUpgradeCost(lv, mid);
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
@@ -7373,7 +7374,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {tab === "premium" && (
           <>
-            {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && premiumCategory !== "mount" && (
+            {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && (
               <FilterChips className="shop-sub-tabs" label="상점 종류" value={premiumCategory} items={SHOP_SUBTABS[shopGroupOf(premiumCategory)]!} onChange={setPremiumCategory} />
             )}
             {premiumCategory === "ally" && (
@@ -7688,7 +7689,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
               </section>
             )}
-            {premiumCategory === "mount" && <p className="premium-subhead style-subhead"><b>탈것</b><small>장비창 탈것 칸에서 엽니다</small></p>}
             {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드와 이동 속도가 오릅니다. 등급이 높을수록 빠릅니다.</p>}
             {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
               const def = MOUNT_DEFS[mid];
@@ -7696,7 +7696,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const on = character.activeMount === mid;
               const cost = mountUpgradeCost(lv, mid, character.mountStones);
               return (
-                <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-show ${on ? "on" : ""}`} data-mount={mid} data-tier={MOUNT_TIER[mid]}>
+                <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-tile ${on ? "on" : ""}`} data-mount={mid} data-tier={MOUNT_TIER[mid]}>
                   <span className="mount-thumb" aria-hidden="true"><i style={mountAnimStyle(def.art, "walk")} /></span>
                   <div>
                     <strong><em className="tier-chip" data-tier={MOUNT_TIER[mid]}>{MOUNT_TIER[mid]}</em>{def.name}{lv > 0 && <> <em>{`Lv.${lv}/${MOUNT_MAX_LEVEL}`}</em></>}</strong>

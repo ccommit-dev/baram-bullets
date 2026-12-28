@@ -28,6 +28,9 @@ const openShop = async () => { await clickText(".titans-bottom-nav button", "장
 await openShop();
 ok("장비창 탈것 칸 ＋캠프 상인 → 전체 상점 → 탈것 19종", (await page.$$(".mount-product")).length === 19);   // 2026-12-28 쌍봉낙타 · 큰뿔 아르갈리   // 2026-12-28 초원 당나귀 · 황금 갑옷 말   // 2026-12-09 도트 15종(mount-pixel.mjs)
 const card = (id) => `.mount-product[data-mount="${id}"]`;
+// 2026-12-28 사용자: "탈것 ui 뽑기로 이동하고 펫처럼" — 뽑기 묶음의 탈것 칸 · 펫과 같은 두 칸 타일
+const where = await page.evaluate(() => ({ group: document.querySelector(".shop-merged-tabs button.on")?.textContent.trim(), sub: [...document.querySelectorAll(".shop-sub-tabs button")].find((b) => b.getAttribute("aria-pressed") === "true" || b.classList.contains("active") || b.classList.contains("on"))?.textContent.trim(), cols: [...document.querySelectorAll(".mount-product")].slice(0, 4).map((c) => Math.round(c.getBoundingClientRect().left)) }));
+ok("뽑기 › 탈것 칸 · 두 칸 타일", where.group === "뽑기" && where.sub === "탈것" && new Set(where.cols).size === 2, JSON.stringify(where));
 const moveText = await page.evaluate(() => ["boar", "deer", "wolf", "unicorn"].map((id) => document.querySelector(`.mount-product[data-mount="${id}"] .mount-move`)?.textContent ?? ""));
 ok("카드마다 등급 이동 속도(멧돼지 10 · 푸른 늑대 20 · 백호 30 · 유니콘 40%)", moveText.join("|") === "이동 속도 +10%|이동 속도 +20%|이동 속도 +30%|이동 속도 +40%", moveText.join("|"));
 ok("비싼 탈것은 보석이 모자라면 못 산다(보석 70)", await page.$eval(`${card("wolf")} .mount-buy`, (b) => b.disabled));
