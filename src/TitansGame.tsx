@@ -6035,18 +6035,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 aria-pressed={save.autoAttack}
                 onClick={() => { attackHoldRef.current = false; setSave((prev) => ({ ...prev, autoAttack: !prev.autoAttack })); }}
               >
-                <small>평타</small>AUTO
+                {/* 켜짐 · 꺼짐을 색만으로 가르지 않는다 — 꺼지면 글자도 "수동"(2026-12-28 손맛 피드백, 어제 셋 3) */}
+                <small>평타</small>{save.autoAttack ? "AUTO" : "수동"}
               </button>
             )}
             <button
               type="button"
               className={`qol-btn qol-auto ${save.autoSkill ? "on" : ""}`}
               data-auto="skill"
-              title="스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다"
+              title={save.autoSkill ? "스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다" : "스킬 수동: 스킬 단추를 눌러 씁니다"}
               aria-pressed={save.autoSkill}
               onClick={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
             >
-              <small>스킬</small>AUTO
+              <small>스킬</small>{save.autoSkill ? "AUTO" : "수동"}
             </button>
             {/* ×2 배속 · 재화 · 스킬 아이콘 켜고 끄기는 설정으로(2026-12-28, 12/23 손맛 피드백 1: "하단 한 줄에 평타AUTO · 스킬AUTO 두 개만") — App 설정 창 · ui/skillDockPref */}
           </div>

@@ -1416,10 +1416,21 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     tagAt.push({ x: n.x, y: n.y, n });
   }
   const tagged = new Set(tagAt.map((p) => p.n));
+  // 큰 숫자(치명 · 주인공 · 스킬)는 동시에 셋까지, 새것부터(2026-12-28 손맛 피드백 3: 큰 24 위로 작은 숫자가 겹쳐 안 읽혔다).
+  //   태그를 단 숫자는 늘 남기고, 남은 큰 숫자 자리(가로 ±40 · 위 30 · 아래 16)에 든 작은 숫자(평타 · 동료)는 그리지 않는다
+  const BIG_MAX = 3;
+  const bigKept = new Set<Sim["nums"][number]>(tagAt.map((p) => p.n));
+  for (let ni = S.nums.length - 1; ni >= 0 && bigKept.size < BIG_MAX; ni -= 1) {
+    const n = S.nums[ni];
+    if (n.kind === "c" || n.kind === "h" || n.kind === "big") bigKept.add(n);
+  }
+  const bigAt = [...bigKept];
   const order = [...S.nums.filter((n) => !tagged.has(n)).reverse(), ...tagAt.map((p) => p.n).reverse()];
   for (const n of order) {
     const hasTag = !!(n.tag || n.kind === "tag"), showTag = tagged.has(n);
     if (hasTag && !showTag && n.kind === "tag") continue;
+    if ((n.kind === "c" || n.kind === "h" || n.kind === "big") && !bigKept.has(n)) continue;
+    if ((n.kind === "n" || n.kind === "s") && bigAt.some((b) => Math.abs(b.x - n.x) < 40 && n.y - b.y > -30 && n.y - b.y < 16)) continue;
     const under = !showTag && tagAt.some((p) => Math.abs(p.x - n.x) < 50 && n.y - p.y > -70 && n.y - p.y < 10);
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
