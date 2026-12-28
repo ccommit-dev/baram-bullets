@@ -230,6 +230,8 @@ export type Sim = {
   heroMove: number;
   /** 아래 서랍(퀘스트처럼 사냥이 이어지는 패널)이 전장 아래 절반을 덮었다 — 주인공을 화면 위쪽 1/4 에 비춘다(그리는 쪽이 넣는다, 2026-12-22) */
   camHigh?: boolean;
+  /** 이 지역 NPC 가 선 맵 자리(그리는 쪽이 지도를 깔 때 정한다 — 걸어서 닿는 칸) */
+  npc?: { x: number; y: number; reach: boolean } | null;
   rnd: () => number;
 };
 

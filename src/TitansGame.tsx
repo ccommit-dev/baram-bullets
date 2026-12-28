@@ -186,7 +186,7 @@ import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea } from "./ui/GerCamp";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
-import { STAGE_QUESTS, loadStageQuestClaimed, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
+import { STAGE_QUESTS, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -1245,6 +1245,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
   const awakenReadyRef = useRef(false);
   const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
+  const [stageNpcTalked, setStageNpcTalked] = useState<string[]>(() => loadStageNpcTalked(userHash));   // 맵에서 말을 건 NPC(말 걸기 퀘스트)
   const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
   const petCoachStateRef = useRef({ canUpgrade: false });
   petCoachStateRef.current.canUpgrade = !!bestUpgrade && save.gold >= bestUpgrade.cost;
@@ -4922,6 +4923,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // ── 다음 목표 한 줄 · 우편함 (2026-11-13, 사용자 목표 4 "화면에 다음 목표 한 줄만, 나머지 알림은 우편함 하나로") ──
   // 예전 알림 줄은 일곱 종류가 한 칸을 두고 다퉜다(같은 블록이 두 번씩 그려지기도). 이제 전장엔 다음 목표 한 줄, 나머지는 우편함 목록
   const [inboxOpen, setInboxOpen] = useState(false);
+  const [npcOpen, setNpcOpen] = useState(false), [npcTalk, setNpcTalk] = useState(false);   // 돌발 퀘스트 창 · NPC 대화창(2026-12-28 퀘스트 창에서 떼어 냄)
   const dismiss = (key: string) => setDismissedAlerts((items) => [...items, key]);
   // 성장 서랍 단추 (2026-12-17) — 오른쪽 아이콘 줄 · 옆 보기 탭 줄 · 위에서 보기 하단 메뉴(장비 · 스킬 · 유물)가 같은 함수 · 같은 빨간 점을 쓴다
   // 대장간 허브 — 잠금 없이 연다(STAGE 14 전엔 작업장만 미리 보기). 캠프 대장장이 · 장비창 · 마이페이지 목표 · 안내가 모두 여기로
@@ -4960,15 +4962,25 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 맵 스테이지별 NPC 퀘스트 & 캠프 시간별 랜덤 상인 (2026-12-23)
   const activeStageNpc = stageNpcFor(save.stage);
   const stageQuestRows = STAGE_QUESTS.map((q) => {
-    const prog = Math.min(q.goal, q.progressOf(character, save.bestStage, save.equipmentTraining.weaponMastery));
+    const prog = Math.min(q.goal, q.progressOf(character, save.bestStage, save.equipmentTraining.weaponMastery, stageNpcTalked));
     const claimed = stageQuestClaimed.includes(q.id);
     const done = prog >= q.goal;
     return { q, prog, done, claimed, claimable: done && !claimed };
   });
+  // 돌발 퀘스트(NPC 가 주는 퀘스트)는 퀘스트 보상 · 알림 창과 세지 않는다 — 퀘스트 단추 숫자 = 알림 창에서 받을 것만, NPC 의 ? 표 = 돌발 퀘스트에서 받을 것
   const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
-  const areaClaimableCount = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId && r.claimable).length;
+  const npcTalkRow = stageQuestRows.find((r) => r.q.talk === activeStageNpc.id);
+  const npcTalkPending = !!npcTalkRow && !npcTalkRow.done;
   const inboxClaimableCount = inboxItems.filter((it) => it.claim || it.key === "attendance" || it.key === "idle-return").length;
-  const questBadgeCount = stageClaimableCount + inboxClaimableCount;
+  const questBadgeCount = inboxClaimableCount;
+  const talkToNpc = () => {
+    if (!stageNpcTalked.includes(activeStageNpc.id)) {
+      const next = [...stageNpcTalked, activeStageNpc.id];
+      setStageNpcTalked(next);
+      saveStageNpcTalked(userHash, next);
+    }
+    setNpcTalk(true);
+  };
   const claimStageQuest = async (q: StageQuestDef) => {
     if (stageQuestClaimed.includes(q.id)) return;
     const nextClaimed = [...stageQuestClaimed, q.id];
@@ -5714,8 +5726,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             heroHp={partyHp}
             onField={onTopdownField}
             onTapMonster={tapMonster}
-            npcHasClaimable={areaClaimableCount > 0}
-            onNpcClick={() => setInboxOpen(true)}
+            npcHasClaimable={stageClaimableCount > 0}
+            onNpcClick={() => setNpcOpen(true)}
+            npcTalkPending={npcTalkPending}
+            onNpcTalk={talkToNpc}
             onAwakenState={(ready) => { awakenReadyRef.current = ready; }}
             targetInfo={<>
               {boss && (
@@ -6242,31 +6256,52 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <section className="inbox-sheet quest-board-sheet" role="dialog" aria-modal="true" aria-label="퀘스트" onClick={(event) => event.stopPropagation()}>
             <header>
               <b>퀘스트</b>
-              {stageClaimableCount + inboxItems.filter((it) => it.claim).length > 1 && (
-                <button type="button" className="inbox-claim-all" onClick={() => {
-                  stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
-                  inboxItems.filter((it) => it.claim).forEach((it) => it.run());
-                }}>모두 받기</button>
+              {inboxItems.filter((it) => it.claim).length > 1 && (
+                <button type="button" className="inbox-claim-all" onClick={() => inboxItems.filter((it) => it.claim).forEach((it) => it.run())}>모두 받기</button>
               )}
             </header>
             <CloseX onClose={() => setInboxOpen(false)} />
-            {/* 현재 스테이지 NPC 인사 배너 */}
+            {/* 일일 보상 · 출석 · 알림 — NPC 가 주는 퀘스트는 NPC 의 돌발 퀘스트 창에 따로 있다 */}
+            {inboxItems.length > 0 ? (
+              <>
+                <div className="npc-quest-section-label">보상 · 알림</div>
+                {inboxItems.map((it) => (
+                  <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
+                    <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
+                  </button>
+                ))}
+              </>
+            ) : <p className="npc-quest-empty">지금 받을 보상이나 알림이 없어요</p>}
+            <button type="button" className="npc-quest-link" onClick={() => { setInboxOpen(false); setNpcOpen(true); }}>
+              {activeStageNpc.name}의 돌발 퀘스트 {stageClaimableCount > 0 ? `· 받을 것 ${stageClaimableCount}` : "보기"} ›
+            </button>
+          </section>
+        </div>
+      )}
+      {/* 돌발 퀘스트 — 이 지역 NPC 가 주는 토벌 · 수비 · 강화 · 말 걸기 퀘스트. 퀘스트 보상 · 알림 창과 따로 연다(2026-12-28) */}
+      {npcOpen && (
+        <div className="inbox-backdrop" role="presentation" onClick={() => setNpcOpen(false)}>
+          <section className="inbox-sheet quest-board-sheet npc-board-sheet" role="dialog" aria-modal="true" aria-label="돌발 퀘스트" onClick={(event) => event.stopPropagation()}>
+            <header>
+              <b>돌발 퀘스트</b>
+              {stageClaimableCount > 1 && (
+                <button type="button" className="inbox-claim-all" onClick={() => stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q))}>모두 받기</button>
+              )}
+            </header>
+            <CloseX onClose={() => setNpcOpen(false)} />
             <div className="npc-quest-banner">
-              <span className="npc-quest-avatar" style={{ "--npc-robe": activeStageNpc.robe, "--npc-hat": activeStageNpc.hat } as CSSProperties} aria-hidden="true">
-                <i className="npc-dot-hat" /><i className="npc-dot-body" />
-              </span>
+              <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
               <div>
                 <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
-            {/* 스테이지별 토벌 · 수비전 퀘스트 */}
-            <div className="npc-quest-section-label">초원 수비 · 스테이지 토벌</div>
+            <div className="npc-quest-section-label">받을 수 있는 퀘스트</div>
             <div className="npc-quest-list">
               {[...stageQuestRows]
                 .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed) || Number(a.q.areaId !== activeStageNpc.areaId) - Number(b.q.areaId !== activeStageNpc.areaId))
                 .map(({ q, prog, done, claimed, claimable }) => (
-                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""}`}>
+                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
                   <div className="npc-quest-info">
                     <div className="npc-quest-top">
                       <em className="npc-area-tag">{q.areaId}지역</em>
@@ -6282,26 +6317,35 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <button type="button" className="npc-quest-claim" onClick={() => void claimStageQuest(q)}>받기</button>
                   ) : (
                     <button type="button" className="npc-quest-go" onClick={() => {
-                      setInboxOpen(false);
+                      setNpcOpen(false);
+                      if (q.talk) { flash(q.talk === activeStageNpc.id ? `${activeStageNpc.name}에게 걸어가 말을 걸어요 · 화면을 끌면 움직여요` : "그 지역 사냥터에서 만날 수 있어요", 3200); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
-                    }}>이동 ›</button>
+                    }}>{q.talk ? "찾아가기 ›" : "이동 ›"}</button>
                   )}
                 </div>
               ))}
             </div>
-            {/* 일일 보상 · 출석 · 알림 */}
-            {inboxItems.length > 0 && (
-              <>
-                <div className="npc-quest-section-label">보상 · 알림</div>
-                {inboxItems.map((it) => (
-                  <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
-                    <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
-                  </button>
-                ))}
-              </>
+          </section>
+        </div>
+      )}
+      {/* NPC 대화 — 맵에서 NPC 발치에 닿아 "말 걸기"를 눌렀을 때 */}
+      {npcTalk && (
+        <div className="inbox-backdrop" role="presentation" onClick={() => setNpcTalk(false)}>
+          <section className="inbox-sheet quest-board-sheet npc-talk-sheet" role="dialog" aria-modal="true" aria-label={`${activeStageNpc.name} 대화`} onClick={(event) => event.stopPropagation()}>
+            <CloseX onClose={() => setNpcTalk(false)} />
+            <div className="npc-quest-banner is-talk">
+              <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
+              <div>
+                <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
+                <p>{activeStageNpc.greeting}</p>
+              </div>
+            </div>
+            {npcTalkRow?.claimable && (
+              <button type="button" className="npc-quest-claim npc-talk-claim" onClick={() => void claimStageQuest(npcTalkRow.q)}>{npcTalkRow.q.title} · 보상 받기 ({stageRewardText(npcTalkRow.q.reward)})</button>
             )}
+            <button type="button" className="npc-quest-link" onClick={() => { setNpcTalk(false); setNpcOpen(true); }}>돌발 퀘스트 보기 ›</button>
           </section>
         </div>
       )}

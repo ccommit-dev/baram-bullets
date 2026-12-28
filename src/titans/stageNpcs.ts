@@ -1,5 +1,5 @@
 /**
- * 맵 스테이지별 NPC & 토벌/수비 퀘스트 (2026-12-23).
+ * 맵 스테이지별 NPC & 토벌/수비 퀘스트 (2026-12-23). 2026-12-28 — NPC 퀘스트는 퀘스트 보상 창과 떼어 NPC 가 주는 "돌발 퀘스트"로 따로 연다 · 맵에서 NPC 를 찾아가 말 거는 퀘스트(talk) 추가.
  * 각 지역(1~5지역)에 고유 NPC가 배치되어 스테이지 토벌 · 보스 격파 · 초원 수비 · 강화 퀘스트를 제공한다.
  * 기존 우편 자리가 '퀘스트' 로 전환되며, 들판 위 NPC 를 직접 눌러도 해당 지역 퀘스트 창이 열린다.
  */
@@ -18,10 +18,13 @@ export type StageQuestDef = {
   title: string;
   desc: string;
   goal: number;
-  progressOf: (p: CharacterProgress, stage: number, weaponMastery: number) => number;
+  /** talked = 맵에서 말을 건 NPC id 들(loadStageNpcTalked) */
+  progressOf: (p: CharacterProgress, stage: number, weaponMastery: number, talked: readonly string[]) => number;
   reward: StageQuestReward;
   /** 미달성 시 바로 이동할 대상 */
   go?: "dodge" | "smithy" | "hunt" | "events";
+  /** 맵에서 이 NPC 에게 가서 말을 걸면 달성(NPC id) */
+  talk?: string;
 };
 
 export type StageNpcDef = {
@@ -48,31 +51,48 @@ export const STAGE_NPCS: readonly StageNpcDef[] = [
 
 const totalKills = (p: CharacterProgress) => Object.values(p.monsterKills).reduce((a, b) => a + b, 0);
 
+/** 스테이지가 속한 지역 번호(1~5) — NPC · 퀘스트의 areaId */
+export function stageAreaIndex(stage: number): number {
+  const area = huntingArea(stage);
+  return Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === area.id)) + 1;
+}
+/** 말 걸기 퀘스트 — 그 지역을 이미 지나쳤으면 만난 것으로 친다(이전 지역으로 돌아갈 수 없다) */
+const talkQuest = (areaId: number, npc: string, title: string, reward: StageQuestReward): StageQuestDef => ({
+  id: `npc-${areaId}-talk`, areaId, title, desc: "맵에서 찾아가 말 걸기", goal: 1, talk: npc, go: "hunt", reward,
+  progressOf: (p, s, _wm, talked) => (talked.includes(npc) || stageAreaIndex(Math.max(p.titanBestStage, s)) > areaId ? 1 : 0),
+});
+/** 맵 위 NPC 그림(28x36 도트) */
+export const npcArtPath = (id: string) => `ui/npc/${id}.png`;
+
 export const STAGE_QUESTS: readonly StageQuestDef[] = [
   // 1지역 초원 (장로 바투)
+  talkQuest(1, "batu", "장로 바투에게 인사", { kind: "materials", amount: 3 }),
   { id: "npc-1-kill", areaId: 1, title: "초원 토벌 시작", desc: "몬스터 20마리 처치", goal: 20, progressOf: (p) => totalKills(p), reward: { kind: "gold", amount: 180 }, go: "hunt" },
   { id: "npc-1-weapon", areaId: 1, title: "무기 손질하기", desc: "무기 숙련 Lv.3 달성", goal: 3, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 6 }, go: "smithy" },
   { id: "npc-1-stage", areaId: 1, title: "초원 보스 격파", desc: "사냥터 STAGE 3 도달", goal: 3, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 8 }, go: "hunt" },
   { id: "npc-1-dodge", areaId: 1, title: "초원 수비 출정", desc: "초원 수비전 1회 돌파", goal: 1, progressOf: (p) => (p.pioneeredArea >= 2 || p.dodgeBestStage >= 1 || p.firstClearDates.dodge ? 1 : 0), reward: { kind: "gems", amount: 10 }, go: "dodge" },
   // 2지역 고비 사막 (상단장 테무르)
+  talkQuest(2, "temur", "상단장 테무르의 부탁", { kind: "silver", amount: 60 }),
   { id: "npc-2-kill", areaId: 2, title: "사막 교역로 소탕", desc: "몬스터 120마리 처치", goal: 120, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 120 }, go: "hunt" },
   { id: "npc-2-stage", areaId: 2, title: "고비 사막 전진", desc: "사냥터 STAGE 8 도달", goal: 8, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 10 }, go: "hunt" },
   { id: "npc-2-weapon", areaId: 2, title: "사막의 명검", desc: "무기 숙련 Lv.12 달성", goal: 12, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 12 }, go: "smithy" },
   // 3지역 설산 (정찰병 알탄)
+  talkQuest(3, "altan", "정찰병 알탄의 보고", { kind: "materials", amount: 8 }),
   { id: "npc-3-kill", areaId: 3, title: "설산 괴수 토벌", desc: "몬스터 350마리 처치", goal: 350, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 220 }, go: "hunt" },
   { id: "npc-3-stage", areaId: 3, title: "설산 정상 돌파", desc: "사냥터 STAGE 15 도달", goal: 15, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 15 }, go: "hunt" },
   { id: "npc-3-forge", areaId: 3, title: "강철의 결의", desc: "대장간 강화 +5 달성", goal: 5, progressOf: (p) => p.bestForgeLevel, reward: { kind: "materials", amount: 18 }, go: "smithy" },
   // 4지역 황금 성채 (대장장이 오르혼)
+  talkQuest(4, "orhon", "대장장이 오르혼의 주문", { kind: "silver", amount: 100 }),
   { id: "npc-4-stage", areaId: 4, title: "성채 수비 돌파", desc: "사냥터 STAGE 22 도달", goal: 22, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 18 }, go: "hunt" },
   { id: "npc-4-weapon", areaId: 4, title: "칸의 무기 단련", desc: "무기 숙련 Lv.30 달성", goal: 30, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 24 }, go: "smithy" },
   // 5지역 천탑 (수호자 소르)
+  talkQuest(5, "sor", "수호자 소르의 가르침", { kind: "gems", amount: 8 }),
   { id: "npc-5-stage", areaId: 5, title: "천탑의 정복자", desc: "사냥터 STAGE 30 도달", goal: 30, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 25 }, go: "hunt" },
   { id: "npc-5-kill", areaId: 5, title: "전설의 사냥꾼", desc: "몬스터 1,000마리 처치", goal: 1000, progressOf: (p) => totalKills(p), reward: { kind: "gems", amount: 20 }, go: "hunt" },
 ];
 
 export function stageNpcFor(stage: number): StageNpcDef {
-  const area = huntingArea(stage);
-  const idx = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === area.id));
+  const idx = stageAreaIndex(stage) - 1;
   return STAGE_NPCS[Math.min(STAGE_NPCS.length - 1, idx)] ?? STAGE_NPCS[0];
 }
 
@@ -98,6 +118,27 @@ export function loadStageQuestClaimed(userHash: string): string[] {
     return Array.isArray(arr) ? arr : [];
   } catch {
     return [];
+  }
+}
+
+const TALK_PREFIX = "dodgebullets:stage-npc-talk:v1:";
+
+/** 맵에서 말을 건 NPC id 들 — 퀘스트 받은 표(claimed)와 같은 곁 키에 둔다(저장 세이브 필드를 늘리지 않는다) */
+export function loadStageNpcTalked(userHash: string): string[] {
+  try {
+    const raw = localStorage.getItem(TALK_PREFIX + userHash);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStageNpcTalked(userHash: string, talked: string[]): void {
+  try {
+    localStorage.setItem(TALK_PREFIX + userHash, JSON.stringify(talked));
+  } catch {
+    // ignore
   }
 }
 
