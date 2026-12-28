@@ -1213,6 +1213,19 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 어느 그림으로 그렸나(검사용) — nb = 나노바나나 캐릭터 시트, chars3 · old = 옛 작은 도트(2026-12-28 캐릭터 바꾼 직후 옛 도트로 떨어진 버그)
   cv.dataset.heroArt = combatHero ? "nb" : heroWaiting ? "waiting" : mongolHero ? "khan-base" : c3e && c3Im ? "chars3" : "old";
   const heroIm = heroE ? tdImage(heroE.file) : null;
+  // 그림을 받는 동안(느린 망에서 4초쯤) 빈칸이 되지 않게 — 발 그림자와 흐린 자리 표시만. 옛 도트는 그리지 않는다
+  if (heroWaiting) ents.push({
+    y: Hh.y + 0.5, hero: true,
+    shadow: () => pixShadow(g, Hh.x, Hh.y, 1),
+    draw: () => {
+      g.save();
+      g.globalAlpha = 0.35 + 0.15 * Math.sin(t * 5);
+      g.fillStyle = "#2a1a08";
+      g.beginPath(); g.ellipse(Hh.x, Hh.y - 14, 9, 13, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(Hh.x, Hh.y - 32, 7, 0, Math.PI * 2); g.fill();
+      g.restore();
+    },
+  });
   if (heroE) ents.push({
     y: Hh.y + 0.5, hero: true,
     shadow: () => pixShadow(g, Hh.x, Hh.y, 1),

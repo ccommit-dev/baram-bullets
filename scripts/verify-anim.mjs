@@ -119,8 +119,10 @@ for (let i = 0; i < 80; i += 1) {
 ok("B 보스 처치 3단계(경직 → 균열 → 붕괴+골드 분출)가 순서대로 나타난다", stages.has("1") && stages.has("2") && stages.has("3"), [...stages].join(">") || "none");
 
 // ── C. 스킬 컷인 + 버프 이펙트 레이어 ──
-await seed({ version: 5, onboardingStep: 4, level: 30, redGems: 500, sharedCoins: 100000, pioneeredArea: 2, titanBestStage: 6, dodgeBestStage: 2, idleClaimedAt: now, updatedAt: now, partyIds: ["mia", "leon"], partyCap: 4, sessionCount: 9, beatSkills: { kick: 5, hat: 5, snare: 5, fire: 5, throat: 5 } },
-  { stage: 6, bestStage: 6, gold: 100000, heroes: { mia: 9, leon: 6 }, skillInventory: { learned: ["emberCut", "crit", "thunderLink", "meteor"], levels: { emberCut: 1, crit: 1, thunderLink: 1, meteor: 1 }, equipped: { starter: "emberCut", linkA: "crit", linkB: "thunderLink", finisher: "meteor" }, skillCores: 0 }, lastActiveAt: now });
+// 쓰는 스킬 상한(2026-12-28: 1~10층 1개 · 11층 2개 · 24층 3개)이 최고 기록을 본다 — 기록만 24층으로 둔다(지금 층은 6).
+// 상한 3개라 네 칸을 끼우면 칸 차례 앞쪽 셋만 쓰여 마무리가 빠진다. 연계 B(번개 결속)는 뺐다 — 그 칸이 보던 동료 고무 링은 동료가 빠져(contentCut) 못 본다
+await seed({ version: 5, onboardingStep: 4, level: 30, redGems: 500, sharedCoins: 100000, pioneeredArea: 2, titanBestStage: 24, dodgeBestStage: 2, idleClaimedAt: now, updatedAt: now, partyIds: ["mia", "leon"], partyCap: 4, sessionCount: 9, beatSkills: { kick: 5, hat: 5, snare: 5, fire: 5, throat: 5 } },
+  { stage: 6, bestStage: 24, gold: 100000, heroes: { mia: 9, leon: 6 }, skillInventory: { learned: ["emberCut", "crit", "thunderLink", "meteor"], levels: { emberCut: 1, crit: 1, thunderLink: 1, meteor: 1 }, equipped: { starter: "emberCut", linkA: "crit", finisher: "meteor" }, skillCores: 0 }, lastActiveAt: now });
 await sleep(1500);
 const cast = async (name) => { await page.evaluate((n) => { [...document.querySelectorAll(".titans-skill-dock .titans-skill")].find((b) => (b.textContent ?? "").includes(n) || (b.getAttribute("title") ?? "").includes(n) || (b.getAttribute("aria-label") ?? "").includes(n))?.click(); }, name); await sleep(150); };
 await cast("불꽃 베기");   // 2026-12-14 초원 이름(옛 불꽃 장작 타 · 과열 일격)

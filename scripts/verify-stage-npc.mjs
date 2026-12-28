@@ -36,7 +36,7 @@ const press = (sel) => page.evaluate((s) => { const e = document.querySelector(s
 
 // ① 퀘스트 단추 = 보상 · 알림만
 const chip = await page.evaluate(() => { const c = document.querySelector(".td-stage-npc"); const im = c?.querySelector("img"); return { text: c?.innerText.replace(/\s+/g, " ").trim(), w: im?.naturalWidth, h: im?.naturalHeight, mark: c?.querySelector(".td-npc-mark")?.textContent }; });
-ok("NPC 단추는 '돌발 퀘스트' · 새 도트 그림(28x36)", /돌발 퀘스트/.test(chip.text ?? "") && chip.w === 28 && chip.h === 36, JSON.stringify(chip));
+ok("NPC 단추는 '돌발 퀘스트' · 초원풍 그림(56x72, 2026-12-28 나노바나나 3)", /돌발 퀘스트/.test(chip.text ?? "") && chip.w === 56 && chip.h === 72, JSON.stringify(chip));
 const badgeBefore = await page.evaluate(() => document.querySelector(".inbox-btn > b")?.textContent ?? "0");
 await press(".inbox-btn"); await sleep(400);
 const board = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet > header b")?.textContent, mail: document.querySelector(".quest-board-sheet")?.classList.contains("is-mail"), cards: document.querySelectorAll(".quest-board-sheet .npc-quest-card").length }));
