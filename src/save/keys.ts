@@ -43,6 +43,7 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
   "dodgebullets:render-scale:",
   "dodgebullets:fx-wait:",
   "dodgebullets:hint:",   // 사냥터 처음 한 번 안내(스킬 준비 · 집중) 본 기억 — TitansGame hintSeen
+  "dodgebullets:sheep-run:v1:",   // 황금 양 잡기 하루 한 번 표시(2026-12-28) — 잃어도 그날 한 번 더 열릴 뿐
 ];
 
 /** 마이그레이션이 쓰는 키 — 저장 판 번호와 이전 직전 사본 */
