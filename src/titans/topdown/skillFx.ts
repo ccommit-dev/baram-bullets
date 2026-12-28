@@ -323,6 +323,50 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     later(S, 0.12, () => { const end = laneEnd(S, d); shoot(S, heroAt(S), end, "kunai", 64, 900, { f: "thin-leaf", w: 160, dur: 0.26, kind: "px" }); lightning(S, [heroAt(S), end], "150,240,170", 2); inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, 0.04 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "150,240,170", 6, 230); })); juice(S, { shake: 6, freeze: 0.05 }); });
   },
 
+  // 2026-12-28 등급표 시안 여덟 — 있는 그림 조각(화살 · 회오리 · 벼락 · 폭발 · 고리)만 엮었다
+  "u:eaglehunter": (S, o) => {   // 검독수리 사냥 — 가까운 셋에 화살을 날리고, 하늘에서 독수리가 대상에게 내리꽂힌다
+    rangedStrike(S, o, "cut-leaf", 70);
+    later(S, 0.32, () => { const m = aimMon(S), p = m ? { x: m.x, y: m.y - 14 } : aim(S); lightning(S, [{ x: p.x - 120, y: p.y - 260 }, p], "230,190,120", 3); addFx(S, { f: "claw", x: p.x, y: p.y, w: 110, dur: 0.3, kind: "px" }); if (m) { m.hitT = S.t; m.hitP = 1; } juice(S, { shake: 7, freeze: 0.05 }); });
+  },
+  "u:khanguard": (S, o) => {   // 근위 방진 — 창을 세우면 둘레에 돌창이 솟고 방패가 일행을 감싼다
+    pose(S, "guard", 0.5, undefined, o.el); sigil(S, o.el, true);
+    addFx(S, { f: "shield", x: S.hero.x, y: S.hero.y - 34, w: 120, dur: 0.6, kind: "px" });
+    for (let i = 0; i < 6; i += 1) { const a = (i / 6) * Math.PI * 2; later(S, 0.06 + i * 0.04, () => addFx(S, { f: "rockspike", x: S.hero.x + Math.cos(a) * 64, y: S.hero.y + Math.sin(a) * 40 - 12, w: 70, dur: 0.5, kind: "px" })); }
+    later(S, 0.24, () => juice(S, { shake: 5, flash: ["240,200,140", 0.18] }));
+  },
+  "u:khatun": (S, o) => {   // 카툰의 칼춤 — 대상 곁으로 붙어 붉은 베기 두 번
+    const H = S.hero, m = aimMon(S), d = m ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
+    pose(S, "dash", 0.46, d, o.el); sigil(S, o.el, false);
+    if (m) { const r = (m.rad ?? 20) + 18; if (Math.hypot(m.x - H.x, m.y - H.y) > r + 4) warpHero(S, m.x - d.x * r, m.y - d.y * r, 0.12); }
+    for (let i = 0; i < 2; i += 1) later(S, 0.12 + i * 0.16, () => { const p = m ? { x: m.x, y: m.y - 14 } : aim(S); arc(S, "big-crimson", i ? { x: -d.x, y: d.y } : d, 170, 0.26); addFx(S, { f: "cut-fire", x: p.x, y: p.y - 6, w: 96, dur: 0.24, kind: "px", flip: i === 1 }); if (m) { m.hitT = S.t; m.hitP = 1; } juice(S, { shake: 5, freeze: 0.04 }); });
+  },
+  "u:windmage": (S, o) => {   // 회오리 부름 — 지팡이를 들면 회오리 셋이 둘레를 휩쓸고 일행에게 바람이 감긴다
+    const H = S.hero; pose(S, "channel", 0.6, undefined, o.el); sigil(S, o.el, true);
+    spots(S, 3).forEach((p, i) => later(S, 0.1 + i * 0.12, () => addFx(S, { f: "whirl-leaf", x: p.x, y: p.y - 24, w: 130, dur: 0.4, kind: "px" })));
+    later(S, 0.2, () => { S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: "170,255,220", big: true }); sparkle(S, H.x, H.y - 40, "170,255,220", 16, 80); });
+  },
+  "u:hordegen": (S, o) => {   // 만인대 돌격 — 금빛 몸으로 대상에게 내달려 크게 터진다
+    mountSlam(S, o, "explosion", "255,214,90");
+    later(S, 0.3, () => { const H = S.hero; addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 110, dur: 0.5, kind: "px" }); });
+  },
+  "u:moonarcher": (S, o) => {   // 달빛 저격 — 큰 화살 한 발이 대상에 꽂히며 푸른 달빛 고리
+    const m = aimMon(S), p = m ? { x: m.x, y: m.y - 14 } : aim(S), d = face(S, p);
+    pose(S, "throw", 0.42, d, o.el); sigil(S, o.el, true);
+    later(S, 0.12, () => shoot(S, heroAt(S), m ?? p, "arrow", 64, 1100, { f: "circ-ice", w: 130, dur: 0.34, kind: "px" }));
+    later(S, 0.3, () => { sparkle(S, p.x, p.y, "190,210,255", 14, 70); juice(S, { shake: 6, flash: ["170,190,255", 0.2], freeze: 0.06 }); });
+  },
+  "u:skygeneral": (S, o) => {   // 천군 강림 — 하늘에서 빛기둥이 대상에 떨어지고 금빛 X 베기
+    const m = aimMon(S), p = m ? { x: m.x, y: m.y - 14 } : aim(S);
+    pose(S, "raise", 0.5, face(S, p), o.el); sigil(S, o.el, true);
+    later(S, 0.14, () => lightning(S, [{ x: p.x, y: p.y - 320 }, p], "255,240,170", 6));
+    later(S, 0.22, () => { addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 140, dur: 0.3, kind: "px" }); addFx(S, { f: "pillar", x: p.x, y: p.y - 30, w: 100, dur: 0.5, kind: "px" }); if (m) { m.hitT = S.t; m.hitP = 1; } juice(S, { shake: 10, flash: ["255,240,170", 0.3], freeze: 0.08 }); });
+  },
+  "u:skyshaman": (S, o) => {   // 텡그리의 부름 — 하늘 빛이 무당에게 내려오고 빛 고리가 둘레의 적을 친다
+    const H = S.hero; pose(S, "channel", 0.6, undefined, o.el); sigil(S, o.el, true);
+    later(S, 0.12, () => { lightning(S, [{ x: H.x, y: H.y - 300 }, { x: H.x, y: H.y - 60 }], "170,220,255", 5); addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 120, dur: 0.6, kind: "px" }); });
+    later(S, 0.3, () => { addFx(S, { f: "circ-light", x: H.x, y: H.y - 20, w: 220, dur: 0.45, kind: "px" }); S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: "170,220,255", big: true }); bump(S, { x: H.x, y: H.y - 20 }, 150, "170,220,255", 0.8); juice(S, { shake: 6 }); });
+  },
+
   /* ── 탈것 고유 스킬(m:<탈것>, 2026-12-21) — 효과는 mountKit, 연출은 갈래 여섯(돌진 · 내려찍기 · 회오리 · 발톱 · 포효 · 쉼터)과 기마 사법 둘 ── */
   "m:horse": (S, o) => mountArchery(S, o, 5, "arrow", "255,214,150"),
   "m:drake": (S, o) => { mountArchery(S, o, 5, "arrow", "255,226,120"); later(S, 0.42, () => mountArchery(S, o, 5, "arrow", "255,226,120", true)); },

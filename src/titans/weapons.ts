@@ -24,6 +24,7 @@ export const CHARACTER_WEAPON: Readonly<Record<string, WeaponKind>> = {
   fox: "bow", jade: "bow",
   storm: "staff", azure: "staff",
   yisunsin: "sword", tokugawa: "spear",
+  eaglehunter: "bow", khanguard: "spear", khatun: "sword", windmage: "staff", hordegen: "spear", moonarcher: "bow", skygeneral: "sword", skyshaman: "staff",
 };
 export const characterWeapon = (id: string | undefined): WeaponKind | undefined => (id ? CHARACTER_WEAPON[id] : undefined);
 /** 대장간 · 강화 화면 이름 */

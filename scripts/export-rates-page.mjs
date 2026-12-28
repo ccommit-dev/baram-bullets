@@ -72,7 +72,7 @@ sections.push(`<h2>캐릭터 뽑기</h2>`);
 const total = character.GACHA_POOL.reduce((s, g) => s + g.weight, 0);
 sections.push(`<h3>캐릭터 뽑기 <span class="muted">보석 ${character.CHARACTER_GACHA_COST} · 가진 캐릭터가 나오면 보석 ${character.CHARACTER_GACHA_REFUND} 돌려받음</span></h3>
 <table><thead><tr><th>등급</th><th>캐릭터</th><th>확률</th></tr></thead><tbody>
-${character.GACHA_POOL.map((g) => `<tr><th>${TIER_LABEL[g.tier]}</th><td>${esc(anim.CHARACTER_LABEL[g.id])}</td><td>${pct(g.weight / total)}</td></tr>`).join("\n")}
+${character.GACHA_POOL.map((g) => `<tr><th>${g.tier}</th><td>${esc(anim.CHARACTER_LABEL[g.id])}</td><td>${pct(g.weight / total)}</td></tr>`).join("\n")}
 </tbody></table>`);
 
 if (cut.ALLIES_ON) {
