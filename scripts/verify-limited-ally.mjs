@@ -20,10 +20,11 @@ writeFileSync(entry, [
   `export * as shop from "${root}/src/economy/eventShop";`,
   `export * as prog from "${root}/src/progression/model";`,
   `export * as sig from "${root}/src/titans/allySignature";`,
+  `export * as cut from "${root}/src/progression/contentCut";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { L, gacha, model, roster, allies, gear, shop, prog, sig } = await import(pathToFileURL(out).href);
+const { L, gacha, model, roster, allies, gear, shop, prog, sig, cut } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 let fails = 0;
@@ -68,7 +69,8 @@ ok("확률 공시 표(rateTable)에 오텀이 같은 값으로 · 합 1", (() =>
 // ── 4. 전용 장갑 ──
 ok("장비 id · 칸 · 이름 · 효과 문구", gear.isGearItemId("autumn-gloves") && gear.gearItemSlot("autumn-gloves") === "gloves" && gear.gearItemName("autumn-gloves") === "단풍 사냥꾼 장갑" && /오텀 출전 중이면 대장 피해 \+4%/.test(gear.gearItemEffectText("autumn-gloves")));
 ok("세트 보너스에는 안 든다 · 강화 효과 0", gear.matchedPieces({ gloves: "autumn-gloves" }, "spear") === 0 && gear.gearItemPieceBonus("autumn-gloves", 5) === 0);
-ok("효과: 오텀 출전 중 + 장갑 = 대장 ×1.04 · 오텀 없으면 1 · 다른 장갑 1", L.limitedGearBossMul("autumn-gloves", ["autumn", "mia"]) === 1.04 && L.limitedGearBossMul("autumn-gloves", ["mia"]) === 1 && L.limitedGearBossMul("spear-gloves", ["autumn"]) === 1);
+// 동료 콘텐츠 제외(progression/contentCut) 동안은 출전할 수 없어 끼기만 하면 ×1.04 (2026-12-22 봇 피드백)
+ok("효과: 오텀 출전 중 + 장갑 = 대장 ×1.04 · 오텀 없으면 1(동료 제외 동안은 장갑만으로 ×1.04) · 다른 장갑 1", L.limitedGearBossMul("autumn-gloves", ["autumn", "mia"]) === 1.04 && L.limitedGearBossMul("autumn-gloves", ["mia"]) === (cut.ALLIES_ON ? 1 : 1.04) && L.limitedGearBossMul("autumn-gloves", []) === (cut.ALLIES_ON ? 1 : 1.04) && L.limitedGearBossMul("spear-gloves", ["autumn"]) === 1);
 ok("전용 장갑 크기 = 창 세트 한 부위(+4%) — 장갑 칸을 쓰는 대신", L.LIMITED_GEAR_BOSS_BONUS === gear.GEAR_PIECE_BONUS.spear);
 {
   const p = prog.normalizeCharacterProgress({ ...prog.emptyCharacterProgress(), ownedGear: ["autumn-gloves", "bow-helmet"], equippedGear: { gloves: "autumn-gloves", helmet: "bow-helmet" } });

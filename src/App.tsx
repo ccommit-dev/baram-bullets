@@ -1305,7 +1305,7 @@ function App() {
               if (openedArea === 2) void requestReviewOnce("first-pioneer");
             }
 
-            // 끝없는 성벽 — 층 기록은 방치 배율(M)로 환산된다. 100층당 ×+0.05.
+            // 끝없는 성벽 — 층 기록은 방치 배율(M)로 환산된다. 10층당 ×+0.005(progression/idle towerIdleMult).
             const floor = towerFloorOf(world.stageIndex);
             if (floor > 0) {
               if (towerTicketPendingRef.current) {
@@ -2534,7 +2534,7 @@ function App() {
                     <b>끝없는 천탑 등반 <i className="tower-ticket-count">등반권 {progress.towerTickets}</i></b>
                     <small>
                       최고 {progress.towerBestFloor}층 · 방치 배율 +
-                      {(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}
+                      {(Math.min(500, Math.floor(progress.towerBestFloor / 10) * 5) / 1000).toFixed(3)}
                       {progress.towerTickets <= 0 ? " · 등반권 없음" : " · 1회 1장"}
                     </small>
                   </button>
@@ -2552,12 +2552,12 @@ function App() {
                       <div className="tower-brief-stats">
                         <span><small>최고 기록</small><b>{progress.towerBestFloor}층</b></span>
                         <span className={progress.towerTickets <= 0 ? "empty" : ""}><small>등반권</small><b>{progress.towerTickets}장</b></span>
-                        <span><small>방치 배율</small><b>+{(Math.min(10, Math.floor(progress.towerBestFloor / 100)) * 0.05).toFixed(2)}</b></span>
+                        <span><small>방치 배율</small><b>+{(Math.min(500, Math.floor(progress.towerBestFloor / 10) * 5) / 1000).toFixed(3)}</b></span>
                       </div>
                       <ul className="tower-brief-rewards">
                         <li>10층마다 비버 상자 1개{ALLIES_ON ? " · 동료 조각 +1" : ""}</li>
-                        <li>최고 기록 100층마다 방치 배율 +0.05</li>
-                        {progress.towerBestFloor < 100 && <li>최고 {progress.towerBestFloor < 50 ? 50 : 100}층 첫 도달 · 동료 출전 자리 +1</li>}
+                        <li>최고 기록 10층마다 방치 배율 +0.005</li>
+                        {ALLIES_ON && progress.towerBestFloor < 100 && <li>최고 {progress.towerBestFloor < 50 ? 50 : 100}층 첫 도달 · 동료 출전 자리 +1</li>}
                       </ul>
                       {progress.towerTickets <= 0 && <p className="tower-brief-empty">등반권이 없습니다. 매일 {TOWER_DAILY_TICKETS}장 무료 / 정비 › 보급(인장 {TOWER_TICKET_SEALS})</p>}
                       <button type="button" className="cta" disabled={progress.towerTickets <= 0} onClick={() => { setTowerIntent(false); void startTowerClimb(); }}>등반 시작</button>

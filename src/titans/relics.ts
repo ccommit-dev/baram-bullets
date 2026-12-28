@@ -153,21 +153,42 @@ const TIER_RANK: Record<Tier, number> = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, LR: 
 function spreadRelicOverflow(state: RelicState, spare: RelicState): { spare: RelicState; refundShards: number } {
   const out: RelicState = { ...spare };
   let refundShards = 0;
-  const room = (id: RelicId) => Math.max(0, RELIC_FULL - (state[id] ?? 0) - (out[id] ?? 0));
   for (const r of RELICS) {
-    let over = (state[r.id] ?? 0) + (out[r.id] ?? 0) - RELIC_FULL;
+    const over = (state[r.id] ?? 0) + (out[r.id] ?? 0) - RELIC_FULL;
     if (over <= 0) continue;
     out[r.id] = (out[r.id] ?? 0) - over;
     if (!out[r.id]) delete out[r.id];
-    const kin = RELICS.filter((k) => k.family === r.family && k.id !== r.id).sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier]);
-    for (const k of kin) {
-      const give = Math.min(over, room(k.id));
-      if (give <= 0) continue;
-      out[k.id] = (out[k.id] ?? 0) + give;
-      over -= give;
-      if (over <= 0) break;
-    }
-    refundShards += Math.max(0, over);
+    refundShards += giveToKin(state, out, r, over);
+  }
+  return { spare: out, refundShards };
+}
+
+/** 조각 n 개를 같은 계열에서 자리가 남은 유물에 높은 등급부터 준다(올려도 효과 없는 유물은 건너뛴다) — 못 준 수를 돌려준다. out 을 고친다 */
+function giveToKin(state: RelicState, out: RelicState, r: RelicDef, n: number): number {
+  const room = (id: RelicId) => Math.max(0, RELIC_FULL - (state[id] ?? 0) - (out[id] ?? 0));
+  const kin = RELICS.filter((k) => k.family === r.family && k.id !== r.id && !relicNoGain(state, k.id)).sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier]);
+  for (const k of kin) {
+    const give = Math.min(n, room(k.id));
+    if (give <= 0) continue;
+    out[k.id] = (out[k.id] ?? 0) + give;
+    n -= give;
+    if (n <= 0) break;
+  }
+  return Math.max(0, n);
+}
+
+/**
+ * 상한에 막힌 유물(relicNoGain)의 남은 조각 (2026-12-22 봇 피드백 3/7-1) — 강화도 뽑기도 막혀 "3/3" 으로 영영 묶였다(빙하 방패 ★5 의 서리 뿔피리).
+ * 넘친 조각과 같은 길로 같은 계열에 넘기고, 계열에 자리가 없으면 반환한다(보석 환급). 저장할 때마다 정규화가 부르므로 강화 직후에도 돈다
+ */
+function releaseNoGainSpare(state: RelicState, spare: RelicState): { spare: RelicState; refundShards: number } {
+  const out: RelicState = { ...spare };
+  let refundShards = 0;
+  for (const r of RELICS) {
+    const n = out[r.id] ?? 0;
+    if (n <= 0 || !relicNoGain(state, r.id)) continue;
+    delete out[r.id];
+    refundShards += giveToKin(state, out, r, n);
   }
   return { spare: out, refundShards };
 }
@@ -186,7 +207,8 @@ export function normalizeRelicPair(rawRelics: unknown, rawSpare: unknown): { rel
   }
   const s = settleRelicShards(normalizeRelics(rawRelics), spare);
   const spread = spreadRelicOverflow(s.state, s.spare);
-  return { relics: s.state, relicSpare: spread.spare, refundShards: spread.refundShards };
+  const freed = releaseNoGainSpare(s.state, spread.spare);
+  return { relics: s.state, relicSpare: freed.spare, refundShards: spread.refundShards + freed.refundShards };
 }
 
 export function relicStars(state: RelicState, id: RelicId): number {
@@ -301,7 +323,7 @@ function relicStatValueText(d: RelicDef, v: number): string {
 }
 
 /** 효과 종류의 상한 적용 합계 — relicEffects 와 같은 셈 */
-function cappedStatTotal(state: RelicState, stat: RelicStat): number {
+export function cappedStatTotal(state: RelicState, stat: RelicStat): number {
   let sum = 0;
   for (const r of RELICS) if (r.stat === stat) sum += relicStars(state, r.id) * r.perStar;
   return Math.min(sum, RELIC_STAT_CAP[stat]);

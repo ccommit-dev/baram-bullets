@@ -11,6 +11,7 @@
  * - 새 달 추가: 아래 표에 한 줄 + allyRoster NEW_ALLIES 한 줄 + art-gen/blender/roster_ext.py 한 줄 + 전용 장비(gearSets LIMITED_GEAR) 한 줄.
  */
 import type { TitanHeroId } from "./model";
+import { ALLIES_ON } from "../progression/contentCut";
 
 export type LimitedGearId = "autumn-gloves";
 
@@ -60,9 +61,10 @@ export function limitedAllyHitMul(id: TitanHeroId, boss: boolean): number {
   const w = limitedWindowOf(id);
   return w ? (boss ? w.bossMul : w.mobMul) : 1;
 }
-/** 전용 장비 효과 — 그 동료가 출전 중일 때 대장 피해 (창 세트 한 부위 +4% 와 같은 크기 · 장갑 칸을 쓰는 대신) */
+/** 전용 장비 효과 — 그 동료가 출전 중일 때 대장 피해 (창 세트 한 부위 +4% 와 같은 크기 · 장갑 칸을 쓰는 대신).
+ *  동료 콘텐츠 제외(progression/contentCut) 동안은 출전할 수 없으니 끼기만 해도 준다(2026-12-22 봇 피드백) */
 export const LIMITED_GEAR_BOSS_BONUS = 0.04;
 export function limitedGearBossMul(equippedGloves: string | undefined, party: readonly TitanHeroId[]): number {
   const w = LIMITED_ALLIES.find((x) => x.gear === equippedGloves);
-  return w && party.includes(w.id) ? 1 + LIMITED_GEAR_BOSS_BONUS : 1;
+  return w && (!ALLIES_ON || party.includes(w.id)) ? 1 + LIMITED_GEAR_BOSS_BONUS : 1;
 }

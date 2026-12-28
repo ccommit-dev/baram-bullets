@@ -81,20 +81,25 @@ export function mountGoldBonus(id: MountId, level: number): number {
   return def.base + def.perLevel * (Math.min(MOUNT_MAX_LEVEL, level) - 1);
 }
 /**
- * 탈것의 지금 레벨 (2026-12-21 점검 3/7-2) — 레벨 옮기기(mountCarryOver)가 살 때 한 번뿐이라, 이미 사 둔 탈것으로 갈아타면 가장 키운 탈것에 쓴 강화석이 묻혔다
- * (멧돼지 Lv10 · 밤색 말 Lv1 → 밤색 말을 타면 +2%). 가진 탈것은 저장 레벨과 옮겨 올 레벨 중 큰 쪽 — 효과 · 표시 · 강화 시작이 모두 이 값을 쓴다. 미보유 = 0
+ * 탈것의 지금 레벨 — 미보유 = 0. 저장의 mounts[id] 는 정규화가 탈것 강화석(mountStones)에서 다시 센 값이라 그대로 읽는다(mountLevelFromStones).
+ * 예전에는 저장 레벨과 옮겨 올 레벨(mountCarryOver) 중 큰 쪽을 다시 셌다(2026-12-21 점검 3/7-2)
  */
 export function mountLevel(mounts: Partial<Record<MountId, number>>, id: MountId): number {
-  const own = mounts[id] ?? 0;
-  return own <= 0 ? 0 : Math.max(own, mountCarryOver(mounts, id));
+  return Math.max(0, Math.min(MOUNT_MAX_LEVEL, mounts[id] ?? 0));
 }
 /** 장착한 탈것의 사냥 골드 증가 */
 export function activeMountGold(mounts: Partial<Record<MountId, number>>, active: string): number {
   return isMountId(active) ? mountGoldBonus(active, mountLevel(mounts, active)) : 0;
 }
-/** 다음 레벨 강화석 — 최대면 null. 등급마다 Lv 당 값(upCost, 30 · 40 · 50 · 70) */
-export function mountUpgradeCost(level: number, id: MountId = "boar"): number | null {
-  return level <= 0 || level >= MOUNT_MAX_LEVEL ? null : level * MOUNT_DEFS[id].upCost;
+/**
+ * 다음 레벨 강화석 — 최대 · 미보유면 null. 등급마다 Lv 당 값(upCost, 30 · 40 · 50 · 70).
+ * stones(탈것에 쓴 강화석)를 주면 그 레벨까지 모자란 몫만 — mountSpent(id, L+1) − stones (멧돼지 Lv10 1,350개 → 유니콘 Lv6 → 7 은 120개)
+ */
+export function mountUpgradeCost(level: number, id: MountId = "boar", stones?: number): number | null {
+  if (level <= 0 || level >= MOUNT_MAX_LEVEL) return null;
+  if (stones === undefined) return level * MOUNT_DEFS[id].upCost;
+  const lv = mountLevelFromStones(id, stones);
+  return lv >= MOUNT_MAX_LEVEL ? null : mountSpent(id, lv + 1) - stones;
 }
 /** Lv1 → level 까지 쓴 강화석 */
 export function mountSpent(id: MountId, level: number): number {
@@ -102,16 +107,22 @@ export function mountSpent(id: MountId, level: number): number {
   return lv <= 1 ? 0 : (MOUNT_DEFS[id].upCost * lv * (lv - 1)) / 2;
 }
 /**
- * 새 탈것의 시작 레벨 (2026-12-18 점검 3/7) — 효과는 탄 한 마리만 주는데 레벨이 마리마다 따로라, 갈아타면 쓴 강화석이 묻혔다.
- * 가진 탈것 중 가장 많이 쓴 강화석을 새 탈것 강화비로 환산해, 그만큼 닿는 레벨로 시작한다(멧돼지 Lv10 1,350개 → 유니콘 Lv6 1,050개).
- * 한 레벨에 못 미친 몫은 돌려주지 않는다 — 옛 탈것 레벨이 그대로 남아 살 때마다 같은 몫을 다시 셌다(멧돼지 Lv10 하나로 나머지 14종을 사면 2,880개가 생겼다)
+ * 탈것 강화석 한 값 (2026-12-22 봇 피드백 3/7-3) — 레벨이 마리마다 따로라 등급을 올려 갈아타면 한 레벨에 못 미친 몫이 버려지고(멧돼지 Lv10 1,350개 → 유니콘 Lv6 1,050개)
+ * 다음 강화비는 level × upCost 로 처음부터 다시 냈다(유니콘 Lv10 까지 3,450개 · 처음부터 키우면 3,150개). 이제 탈것에 쓴 강화석을 하나(CharacterProgress.mountStones)로 두고
+ * 레벨은 mountSpent(id, L) ≤ stones 인 가장 큰 L — 어느 탈것을 강화해도 같은 값이 올라 다른 탈것 레벨도 함께 맞춰진다. 미보유 여부는 mounts 가 맡는다
  */
-export function mountCarryOver(mounts: Partial<Record<MountId, number>>, id: MountId): number {
-  let best = 0;
-  for (const m of MOUNT_IDS) if (m !== id) best = Math.max(best, mountSpent(m, mounts[m] ?? 0));
+export function mountLevelFromStones(id: MountId, stones: number): number {
   let level = 1;
-  while (level < MOUNT_MAX_LEVEL && mountSpent(id, level + 1) <= best) level += 1;
+  while (level < MOUNT_MAX_LEVEL && mountSpent(id, level + 1) <= stones) level += 1;
   return level;
+}
+/** 탈것 강화석의 끝 — 가장 비싼 탈것을 Lv10 까지(그 위는 쓸 곳이 없다) */
+export const MOUNT_STONES_MAX = Math.max(...MOUNT_IDS.map((id) => mountSpent(id, MOUNT_MAX_LEVEL)));
+/** 옛 저장(마리마다 레벨) → 탈것 강화석: 가진 탈것에 쓴 강화석 중 가장 큰 값 */
+export function mountStonesFromLevels(mounts: Partial<Record<MountId, number>>): number {
+  let best = 0;
+  for (const m of MOUNT_IDS) best = Math.max(best, mountSpent(m, mounts[m] ?? 0));
+  return best;
 }
 /** 방치 보상 배율 증가(0.03 = +3%) — 전설 이상만, 레벨 0 = 미보유 */
 export function mountIdleBonus(id: MountId, level: number): number {

@@ -43,16 +43,19 @@ export function skillTileUrl(id: TitanSkillId): string {
 
 /** field — 전장 위 명중 팝 · 등급 컷인: 예전 둥근 메달(투명 바탕). 어두운 네모 판이 몬스터 위로 날아가면 어색하다 */
 export function SkillIcon({ id, size, field = false }: { id: TitanSkillId; size?: number; field?: boolean }) {
-  const [broken, setBroken] = useState(false);
+  // 깨진 주소를 기억한다 — 참/거짓이면 같은 칸에서 id 만 바뀌어도(발동 이름표) 한 번 깨진 뒤 모든 스킬이 글리프로 남았다(2026-12-22 점검 4/7-2)
+  const [brokenSrc, setBrokenSrc] = useState<string[]>([]);
+  // 빛 판이 깨지면 글리프 전에 메달 그림을 한 번 더 본다
+  const src = [field ? skillIconUrl(id) : skillTileUrl(id), skillIconUrl(id)].find((u) => !brokenSrc.includes(u));
   const p = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
-    <span className={`skill-icon skill-icon-${id} ${broken ? "" : "has-art"} ${field ? "" : "glow-tile"}`} aria-hidden="true" style={size ? { width: size, height: size, flexBasis: size } : undefined}>
-      {broken ? (
+    <span className={`skill-icon skill-icon-${id} ${src ? "has-art" : ""} ${field ? "" : "glow-tile"}`} aria-hidden="true" style={size ? { width: size, height: size, flexBasis: size } : undefined}>
+      {src ? (
+        <img key={src} src={src} alt="" draggable={false} onError={() => setBrokenSrc((b) => (b.includes(src) ? b : [...b, src]))} />
+      ) : (
         <svg viewBox="0 0 48 48">
           <path {...p} d={GLYPH[id]} />
         </svg>
-      ) : (
-        <img src={field ? skillIconUrl(id) : skillTileUrl(id)} alt="" draggable={false} onError={() => setBroken(true)} />
       )}
     </span>
   );

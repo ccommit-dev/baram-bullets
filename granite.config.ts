@@ -4,8 +4,8 @@ export default defineConfig({
   // 콘솔 appName과 동일해야 해요.
   appName: "dodgebullets",
   brand: {
-    displayName: "총알피하기",
-    primaryColor: "#5EEAD4",
+    displayName: "초원기사키우기",
+    primaryColor: "#e4b657",
     icon: "", // 콘솔에 업로드한 아이콘 URL을 넣어주세요.
   },
   web: {

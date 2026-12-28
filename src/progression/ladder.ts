@@ -40,7 +40,7 @@ const LADDER_ALL: readonly LadderStep[] = [
   // 긴급 의뢰 · 승급전은 사냥터 전장 안의 싸움이라 그대로 둔다
   { id: "beat", stage: 11, name: "비트 수련", gives: "SP(스킬 포인트) · 은화" },
   // 비트(11)를 뺀 뒤 3일차(11층)에 열리는 게 없었다 — 대장간 14→11 · 유물 16→15 · 균열 18→16 · 천탑 21→19 로 당겨 3~6일차에 하루 하나씩(2026-12-21 점검 6/7-1).
-  // 7일차(21층)는 스킬 첫 칸 Lv2(20층, progression/idle) 가 받는다
+  // 7~10일차(20~24층)는 스킬 칸 Lv2(progression/idle, 층마다 한 칸) 가 받는다 — 2026-12-22 봇 피드백
   { id: "forge", stage: 8, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
   { id: "relic", stage: 9, name: "유물", gives: "사냥터 능력치 영구 상승" },
   { id: "rift", stage: 12, name: "균열", gives: "방치 보상 즉시 정산" },

@@ -68,7 +68,6 @@ html body #root .npc-quest-avatar {
   background: radial-gradient(circle at 50% 28%, #46689a 0%, #1a2a4d 80%);
 }
 html body #root .npc-quest-avatar img { position: absolute; left: -2px; top: 0; width: 56px; height: 72px; max-width: none; image-rendering: pixelated; }
-html body #root .npc-quest-empty { margin: 14px 4px; text-align: center; font: 700 12.5px/1.4 system-ui, sans-serif; color: #94a3b8; }
 html body #root .npc-quest-link {
   display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(240, 196, 85, .6);
   background: rgba(30, 41, 70, .85); color: #fde68a; font: 800 13px/1.2 system-ui, sans-serif; text-align: center; cursor: pointer;

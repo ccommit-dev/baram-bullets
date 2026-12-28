@@ -1,7 +1,7 @@
 /**
  * 스테이지 NPC 돌발 퀘스트 · 맵에서 말 걸기 (2026-12-28) — 위에서 보기, 2지역(STAGE 6) 상단장 테무르
  *   BASE=http://localhost:5173 node scripts/verify-stage-npc.mjs [캡처 폴더]
- * ① 퀘스트 단추(보상 · 알림)는 NPC 퀘스트 없이 열리고, 숫자도 NPC 몫을 세지 않는다 ② NPC 단추("돌발 퀘스트")가 NPC 창을 연다
+ * ① 오른쪽 단추(알림)는 NPC 퀘스트 없이 열리고, 숫자도 NPC 몫을 세지 않는다 ② NPC 단추가 돌발 퀘스트 창을 연다
  * ③ 맵 NPC 가 걸을 수 있는 자리에 서고 멀면 화살표 · 발치에 닿으면 "말 걸기" ④ 말 걸기 → 대화 → 보상 받기 → 새로고침해도 남는다
  */
 import { launchBrowser } from "./launch-browser.mjs";
@@ -39,21 +39,20 @@ const chip = await page.evaluate(() => { const c = document.querySelector(".td-s
 ok("NPC 단추는 '돌발 퀘스트' · 새 도트 그림(28x36)", /돌발 퀘스트/.test(chip.text ?? "") && chip.w === 28 && chip.h === 36, JSON.stringify(chip));
 const badgeBefore = await page.evaluate(() => document.querySelector(".inbox-btn > b")?.textContent ?? "0");
 await press(".inbox-btn"); await sleep(400);
-const board = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet > header b")?.textContent, cards: document.querySelectorAll(".quest-board-sheet .npc-quest-card").length, rows: document.querySelectorAll(".quest-board-sheet .inbox-row").length, link: document.querySelector(".quest-board-sheet .npc-quest-link")?.textContent?.trim() }));
-ok("퀘스트 창에는 NPC 퀘스트 카드가 없다(보상 · 알림 + 돌발 퀘스트로 가는 줄만)", board.title === "퀘스트" && board.cards === 0 && /돌발 퀘스트/.test(board.link ?? ""), JSON.stringify(board));
+const board = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet > header b")?.textContent, mail: document.querySelector(".quest-board-sheet")?.classList.contains("is-mail"), cards: document.querySelectorAll(".quest-board-sheet .npc-quest-card").length }));
+ok("오른쪽 단추 = 알림 창, NPC 퀘스트 카드가 없다", board.title === "알림" && board.mail && board.cards === 0, JSON.stringify(board));
 const claimRows = await page.evaluate(() => document.querySelectorAll(".quest-board-sheet .inbox-go.claim").length);
-await shot("1-quest-board");
-await page.evaluate(() => document.querySelector(".quest-board-sheet .cx, .quest-board-sheet [aria-label='닫기']")?.click()); await sleep(200);
+await shot("1-mail");
 await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); await sleep(300);
 
 // ② NPC 창
 await page.click(".td-stage-npc"); await sleep(500);
-const npcSheet = await page.evaluate(() => ({ title: document.querySelector(".npc-board-sheet > header b")?.textContent, cards: [...document.querySelectorAll(".npc-board-sheet .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(".npc-board-sheet .npc-quest-card.is-ready").length, avatar: !!document.querySelector(".npc-board-sheet .npc-quest-avatar img"), talkGo: document.querySelector('.npc-board-sheet [data-quest="npc-2-talk"] .npc-quest-go')?.textContent }));
+const npcSheet = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet.is-quest > header b")?.textContent, cards: [...document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card.is-ready").length, avatar: !!document.querySelector(".quest-board-sheet.is-quest .npc-quest-avatar img"), talkGo: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go')?.textContent }));
 ok("NPC 단추 → 돌발 퀘스트 창(토벌 · 강화 · 말 걸기 카드)", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.includes("npc-2-talk") && npcSheet.cards.includes("npc-2-kill") && npcSheet.avatar, JSON.stringify(npcSheet));
 ok("말 걸기 카드는 '찾아가기'", /찾아가기/.test(npcSheet.talkGo ?? ""), String(npcSheet.talkGo));
 ok("퀘스트 단추 숫자는 NPC 의 받을 퀘스트를 세지 않는다(알림 창의 받기 줄만 센다)", npcSheet.claimable > 0 && (Number(badgeBefore) || 0) === claimRows, `단추 ${badgeBefore} · 알림 받기 줄 ${claimRows} · NPC 받을 것 ${npcSheet.claimable}`);
 await shot("2-npc-sheet");
-await press('.npc-board-sheet [data-quest="npc-2-talk"] .npc-quest-go'); await sleep(500);
+await press('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go'); await sleep(500);
 
 // ③ 맵 NPC
 const info = await page.evaluate(() => { const S = window.__topdown, N = S?.npc, W = S?.walk; return S && N ? { x: N.x, y: N.y, hx: S.hero.x, hy: S.hero.y, rect: S.rect, walkable: W ? (() => { const nx = W.nx, c = Math.floor((N.x - W.x0) / W.cs) ; return true; })() : null } : null; });
@@ -82,7 +81,7 @@ ok("보상 받기 → 은화 +60 · 받음 표 저장", /npc-2-talk/.test(after.
 // 새로고침해도 남는다
 await page.reload({ waitUntil: "load" }); await settle();
 await page.click(".td-stage-npc"); await sleep(500);
-const reload = await page.evaluate(() => ({ done: document.querySelector('.npc-board-sheet [data-quest="npc-2-talk"]')?.classList.contains("is-claimed"), txt: document.querySelector('.npc-board-sheet [data-quest="npc-2-talk"] .npc-quest-done')?.textContent }));
+const reload = await page.evaluate(() => ({ done: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"]')?.classList.contains("is-claimed"), txt: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-done')?.textContent }));
 ok("새로고침 뒤에도 말 걸기 퀘스트는 완료로 남는다", reload.done === true && reload.txt === "완료", JSON.stringify(reload));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 

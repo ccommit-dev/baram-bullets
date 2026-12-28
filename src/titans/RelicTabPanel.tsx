@@ -4,7 +4,7 @@ import { OWN_FILTERS, RelicCodex, type OwnFilter } from "./CodexPanels";
 import { assetUrl } from "../asset";
 import "./relicGacha.css";
 import {
-  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_FULL_MUL, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, familyOwned, relicNextText, relicNoGain, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicFamily, type RelicId, type RelicState,
+  RELICS, RELIC_FAMILIES, RELIC_FAMILY_LABEL, RELIC_MAX_STAR, RELIC_SET, RELIC_SET_FULL_MUL, RELIC_SET_NEED, RELIC_SHARDS_PER_STAR, RELIC_STAT_CAP, cappedStatTotal, familyOwned, relicNextText, relicNoGain, relicStars, relicStatText, relicUpgradable, setActive, setFull, type RelicFamily, type RelicId, type RelicStat, type RelicState,
 } from "./relics";
 import { TIERS, TIER_LABEL } from "./summonLevel";
 /* 2026-10-28 (사용자: "사냥터 스킬탭, 유물탭에 등급별 이 내용은 삭제하고 … 윤곽선으로만 등급 참고") — 등급 글자 칩을 걷고 아이콘 윤곽선 색(동료 등급색)으로만.
@@ -38,6 +38,16 @@ const EMPTY_SHOWCASE: RelicId[] = ["sun-core", "king-scepter", "world-seed"];
 
 const NEED = RELIC_SHARDS_PER_STAR;
 
+/** 종류별 합계 줄 (2026-12-22 봇 피드백 3/7-2) — 카드 값은 ★ × 하나 값이라 상한(RELIC_STAT_CAP)이 안 보였다. "탭 48/60% · 대장 시간 10/10초 (상한)" */
+const STAT_SHORT: Record<RelicStat, string> = { tapMul: "탭", allyMul: "동료", bossMul: "대장 피해", goldMul: "골드", idleMul: "방치", crystalMul: "결정", bossTimeSec: "대장 시간" };
+const pct = (v: number) => (Math.round(v * 1000) / 10).toString();
+const statAtCap = (relics: RelicState, s: RelicStat) => cappedStatTotal(relics, s) >= RELIC_STAT_CAP[s] - 1e-9;
+function statTotalText(relics: RelicState, s: RelicStat): string {
+  const v = cappedStatTotal(relics, s), cap = RELIC_STAT_CAP[s];
+  const body = s === "bossTimeSec" ? `${Math.round(v * 100) / 100}/${cap}초` : s === "idleMul" ? `${v.toFixed(2)}/${cap.toFixed(2)}` : `${pct(v)}/${pct(cap)}%`;
+  return `${STAT_SHORT[s]} ${body}${statAtCap(relics, s) ? " (상한)" : ""}`;
+}
+
 export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, onShop }: Props) {
   const [dex, setDex] = useState(false);
   const [filter, setFilter] = useState<OwnFilter>("all");
@@ -65,6 +75,7 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
   const openId = pick && rows.some((r) => r.id === pick && inFam(r.id)) ? pick : rows.find((r) => inFam(r.id))?.id ?? null;
   const locked = RELICS.filter((r) => !shown(r.id) && inFam(r.id)).sort((x, y) => TIERS.indexOf(y.tier) - TIERS.indexOf(x.tier));
   const famOn = RELIC_FAMILIES.filter((f) => familyOwned(relics, f) > 0);
+  const statLine = (Object.keys(STAT_SHORT) as RelicStat[]).filter((s) => cappedStatTotal(relics, s) > 0).map((s) => statTotalText(relics, s)).join(" · ");
   return (
     <div className="quest-panel relic-tab-panel relic-grid-panel">
       <header className="quest-head relic-tab-head">
@@ -118,7 +129,7 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
                 {/* 막대 = 강화 재료: 가진 조각 / 한 번 강화에 드는 조각 */}
                 <span className="quest-bar relic-material" aria-label={max ? "최대 ★5" : `조각 ${have}/${NEED}`}>
                   <i style={{ width: `${max ? 100 : Math.min(1, have / NEED) * 100}%` }} />
-                  <span className="quest-pay">{stars > 0 ? relicStatText(r, stars) : "아직 없음"}</span>
+                  <span className="quest-pay">{stars > 0 ? `${relicStatText(r, stars)}${statAtCap(relics, r.stat) ? " (합계 상한)" : ""}` : "아직 없음"}</span>
                   <em>{max ? "MAX" : `조각 ${have}/${NEED}`}</em>
                 </span>
                 <small className="quest-next">{max ? "최대 ★5 · 완성" : `다음 ★${stars + 1} · ${relicNextText(relics, r)}`}</small>
@@ -158,6 +169,7 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
               </li>
             ))}
           </ul>
+          {statLine && <small className="relic-set-foot relic-stat-total">{statLine}</small>}
           <small className="relic-set-foot">조각 {NEED}개로 ★ 한 단계 · 대장을 다시 잡으면 {Math.round(chance * 100)}% 확률로 조각</small>
         </section>
       )}
