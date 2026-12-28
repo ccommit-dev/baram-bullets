@@ -79,3 +79,26 @@ html body #root .npc-talk-sheet { padding-top: 18px; }
 html body #root .titans-field .td-world-npc .td-wn-art { image-rendering: auto; }
 html body #root .npc-quest-avatar img { left: -2px; width: 56px; height: 72px; }
 html body #root .npc-reward-icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; image-rendering: auto; }
+
+/* 2026-12-28 돌발 퀘스트 창 · NPC 대화 창 초원풍 — 사용자: "Npc ui 초원 몽골 징기즈칸 풍에 맞춰서". 남색 판을 크림 판 · 진갈색 글자 · 금 테로(알림함은 그대로 남색) */
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) { background: linear-gradient(180deg, #fff6df 0%, #f3e3bf 100%) !important; color: #2a1a08 !important; border: 3px solid #2a1a08 !important; box-shadow: 0 0 0 2px #c9a86a inset, 0 12px 36px rgba(0, 0, 0, .6) !important; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) > header b { color: #2a1a08 !important; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-banner { background: #fffaf0; border: 2px solid #c9a86a; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-avatar { background: radial-gradient(circle at 50% 30%, #f7e7c4 0%, #d9b98a 85%); border-color: #8a5a2b; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-banner strong { color: #2a1a08; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-banner strong em:not(.npc-story-chapter) { color: #8a4b00; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-banner p { color: #4a3420; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-section-label { color: #8a4b00; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-card { background: #fffaf0; border: 1.5px solid #d8c49a; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-card.is-ready { background: #fff1c2; border-color: #c98a1a; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-area-tag { background: #6b4f2a; color: #fff3d6; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-top b { color: #2a1a08; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-reward-pill { background: #f6e2b0; color: #6a3500; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-info small { color: #5a4630; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-bar { background: #e6d6b0; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-bar em { background: linear-gradient(90deg, #d98a1a, #f2c14e); }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-claim { border: 2px solid #1b5e20; background: #4caf50; color: #fff; text-shadow: 0 1px 0 #1b5e20; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-go { border: 1.5px solid #8a5a2b; background: #f4ecd8; color: #2a1a08; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-done { color: #6b5a40; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-quest-link { background: #f4ecd8; border: 2px solid #8a5a2b; color: #2a1a08; }
+html body #root .inbox-backdrop > .inbox-sheet.quest-board-sheet:is(.is-quest, .npc-talk-sheet) .npc-talk-claim { border: 2px solid #1b5e20 !important; background: #4caf50 !important; color: #fff !important; text-shadow: 0 1px 0 #1b5e20; }

@@ -3701,7 +3701,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 개척 상한 게이트 — 소환으로 얻은 후반 동료가 Lv.1로 25스테이지를 건너뛰던 구멍을 막는다
     const def = HEROES.find((h) => h.id === id);
     if (def && !character.partyIds.includes(id) && !canFieldAlly(id, def.unlockStage, stageCeilingFor(character.pioneeredArea), character.claimedRewards)) {
-      flash(`${def.name}: 초원 수비전으로 STAGE ${def.unlockStage} 지역을 열어야 출전합니다.`);
+      flash(`${def.name}: 나담 활쏘기로 STAGE ${def.unlockStage} 지역을 열어야 출전합니다.`);
       return;
     }
     const slots = partySlotCount(character.towerBestFloor, character.partyCap);
@@ -6298,13 +6298,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             });
             return (
               <div className="auto-skill-row" aria-label="고유 스킬과 탈것 스킬">
-                <button type="button" className={`auto-skill special-skill ${ucd <= 0 ? "ready" : ""}`} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={`${u.name} · ${CTL_LABEL[uk].hint}`}
+                <button type="button" className={`auto-skill special-skill ${ucd <= 0 ? "ready" : ""}`} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={CTL_LABEL[uk].hint}
                   {...press("unique", uk, () => uniqueCdRef.current <= 0, (c) => castUnique(c), () => `${u.name}: ${Math.ceil(uniqueCdRef.current)}초 뒤에 씁니다`)}>
                   <SkillIcon id={u.look} /><i className="auto-skill-tag">{u.name}</i><i className={`skill-ctl ctl-${uk}`} aria-hidden="true">{CTL_LABEL[uk].badge}</i>
                   {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
                 </button>
                 {ms && (
-                  <button type="button" className={`auto-skill special-skill mount ${mcd <= 0 ? "ready" : ""}`} data-ctl={mk} aria-label={`탈것 스킬 ${ms.name}`} title={`${ms.name} · ${CTL_LABEL[mk].hint}`}
+                  <button type="button" className={`auto-skill special-skill mount ${mcd <= 0 ? "ready" : ""}`} data-ctl={mk} aria-label={`탈것 스킬 ${ms.name}`} title={CTL_LABEL[mk].hint}
                     {...press("mount", mk, () => mountCdRef.current <= 0, (c) => castMount(c), () => `${ms.name}: ${Math.ceil(mountCdRef.current)}초 뒤에 씁니다`)}>
                     <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i><i className={`skill-ctl ctl-${mk}`} aria-hidden="true">{CTL_LABEL[mk].badge}</i>
                     {mcd > 0 && <i className="auto-skill-cd" style={{ "--cd": mcd / ms.cooldownSec } as CSSProperties} aria-hidden="true" />}
@@ -7267,7 +7267,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <em className={`role-tag element-${ALLY_ELEMENT[h.id]}`}>{ELEMENT_LABEL[ALLY_ELEMENT[h.id]]}</em>
                     <span className="ally-name">{h.name}</span>{lv > 0 && <span className="ally-lv-inline"> · Lv.{lv}</span>}
                   </strong>
-                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="초원 수비전으로 지역을 개척하면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
+                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="나담 활쏘기로 지역을 열면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
                   {lv > 0 && (
                     <span className="ally-stars" aria-label={`성급 ${stars}/${cap}`}>
                       {Array.from({ length: cap }, (_, i) => (
@@ -7366,7 +7366,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <strong>모험가 스킬</strong>
               <small>{WEAPON_LABEL[weaponKind]} 스킬 세트 · 예상 DPS 보정 +{skillDpsPreview}%</small>
               {/* 쓰는 스킬 상한(2026-12-28, 사용자: "초반 1개 중반 2개 후반 3개") — 칸이 남아도 상한까지만 전투에 나간다 */}
-              <em className="skill-cap-chip" data-cap={skillCap} title={nextCapStage ? `STAGE ${nextCapStage}에서 한 칸 더 씁니다` : "스킬을 모두 씁니다"}>쓰는 스킬 {usableSlots.length}/{skillCap}{skillBoost > 1 ? <small> · 피해 ×{+skillBoost.toFixed(1)}</small> : null}{nextCapStage ? <small> · STAGE {nextCapStage}에 +1</small> : null}</em>
+              <em className="skill-cap-chip" data-cap={skillCap} title={nextCapStage ? `STAGE ${nextCapStage}에서 한 칸 더 씁니다` : "스킬을 모두 씁니다"}>쓰는 스킬 {usableSlots.length}/{skillCap}{skillBoost > 1 ? <small> / 피해 ×{+skillBoost.toFixed(1)}</small> : null}{nextCapStage ? <small> / STAGE {nextCapStage}에 +1</small> : null}</em>
             </div>
             {/* 모험가 스킬 연계 (2026-10-06) — 스킬은 동료가 아니라 모험가가 쓴다: 초상 → 시전 순서 ①~④ → 패시브 */}
             <div className="hero-skill-combo" aria-label="모험가 스킬 시전 순서">
@@ -8284,7 +8284,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         ? <li>성급 <b>★{st} 최대</b></li>
                         : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need && ALLIES_ON ? " · 동료 탭에서 승급" : ""}</li>;
                     })()}
-                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 초원 수비전으로 개척해야 출전</li>}
+                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 나담 활쏘기로 열어야 출전</li>}
                     {canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 && <li className="trial">체험 출전 · 피해 ×{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE {h.unlockStage} 개척 시 제 힘)</li>}
                   </ul>
                 </div>

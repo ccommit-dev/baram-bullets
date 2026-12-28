@@ -20,8 +20,6 @@ import { loadTitansSave, rebirthResetTitans } from "../titans/storage";
 import { HUNTING_AREAS, huntingArea, rebirthCrystals, rebirthStartGold, type TitansSave } from "../titans/model";
 import { KEY_CRYSTALS, boostedRebirthCrystals } from "./crystalTree";
 import { requiredDodgeStage, stageCeilingFor } from "./idle";
-import { chapterStageLabel } from "../game/stageLabel";
-import { NAMES } from "../ui/names";
 
 // 3 → 2: 밸런스 시뮬에서 15~30일이 Stage 29 정체였고 환생이 30일에야 1회 — 2개 지역이면 개척 완료(9일) 직후 열린다
 export const REBIRTH_WALL_AREAS = 2;
@@ -50,13 +48,12 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
   // 다음 지역이 아직 안 열렸으면(개척도) 올라가라는 말 대신 여는 길을 — 1장 대장을 못 깬 계정에 "다음 지역까지 올라가"가 나와 길을 잃었다(2026-12-18 점검 6/7)
   const gate = requiredDodgeStage(progress.pioneeredArea);
   const locked = !!later && gate !== null && later.stageFrom > stageCeilingFor(progress.pioneeredArea);
-  const gateLabel = gate !== null ? chapterStageLabel(gate) : "";
   const next = ready
     ? "조건을 채웠습니다. 지금 환생할 수 있습니다"
     : !progress.wallAreas.includes(here.id)
       ? `지금 ${here.name}(Stage ${Math.max(1, stage)})에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 벽 ${have + 1}/${need}`
       : locked && later
-        ? `${here.name} 기록 완료. ${NAMES.dodge} ${gateLabel} 클리어로 다음 지역(${later.name})을 여세요`
+        ? `${here.name} 기록 완료. 지역 대장을 넘고 나담 활쏘기에서 이겨 다음 지역(${later.name})을 여세요`
         : later
         ? `${here.name} 기록 완료. ${later.name}(Stage ${later.stageFrom}~) 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 됩니다`
         : `${here.name} 기록 완료. 기록 안 한 지역에서 대장에게 ${WALL_BOSS_LOSSES}번 연속 지면 됩니다`;
@@ -66,7 +63,7 @@ export function rebirthWallStatus(progress: Pick<CharacterProgress, "rebirthCoun
     : !progress.wallAreas.includes(here.id)
       ? `${here.name} 대장 ${WALL_BOSS_LOSSES}연패 → ${have + 1}/${need}`
       : locked
-        ? `먼저 ${NAMES.dodge} ${gateLabel} 클리어 → ${later?.name ?? "다음 지역"} 열기`
+        ? `먼저 나담 활쏘기 우승 → ${later?.name ?? "다음 지역"} 열기`
         : later
         ? `다음: ${later.name}(${later.stageFrom}층~) 대장 ${WALL_BOSS_LOSSES}연패`
         : `다른 지역 대장 ${WALL_BOSS_LOSSES}연패`;

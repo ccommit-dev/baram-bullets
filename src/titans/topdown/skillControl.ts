@@ -25,11 +25,11 @@ export const SKILL_CTL: Record<string, CtlKind> = {
 };
 /** 단추 모서리 딱지 · 처음 보는 사람에게 보여 줄 한 줄 */
 export const CTL_LABEL: Record<CtlKind, { badge: string; hint: string }> = {
-  charge: { badge: "꾹", hint: "꾹 눌렀다가 고리가 꽉 찰 때 떼면 완벽" },
-  aim: { badge: "끌기", hint: "단추에서 끌어 방향을 잡고 떼면 그쪽으로" },
-  dash: { badge: "돌진", hint: "끌어서 그쪽으로 몸을 날린다" },
-  parry: { badge: "막기", hint: "몬스터가 웅크릴 때 쓰면 공격을 막는다" },
-  counter: { badge: "반격", hint: "끌어서 쏠 쪽을 잡으면 옆으로 비켜 서며 쏜다. 공격 예고 중이면 완벽" },
+  charge: { badge: "꾹", hint: "꾹 누르다 고리가 차면 떼세요" },
+  aim: { badge: "끌기", hint: "끌어서 방향을 잡고 떼세요" },
+  dash: { badge: "돌진", hint: "끌어서 그쪽으로 돌진합니다" },
+  parry: { badge: "막기", hint: "몬스터가 웅크릴 때 쓰면 막습니다" },
+  counter: { badge: "반격", hint: "끌면 옆으로 비켜 서며 쏩니다" },
 };
 
 /** 이 스킬을 이 무기로 쓸 때의 조작 — 돌진 스킬은 활 · 지팡이면 반격(멀리서 쏘는 주인공이 적에게 달려들지 않게) */
