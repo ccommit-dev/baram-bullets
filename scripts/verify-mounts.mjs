@@ -26,7 +26,7 @@ ok("처음엔 전장에 탈것이 없다", !(await page.$(".hero-mount")));
 // 탈것은 꾸미기에서 뺐다(2026-12-21) — 장비창 탈것 칸의 ＋상점으로 연다
 const openShop = async () => { await clickText(".titans-bottom-nav button", "장비"); await sleep(500); await page.evaluate(() => document.querySelector("[data-equip-slot=mount]")?.click()); await sleep(300); await page.evaluate(() => document.querySelector(".equip-shop-link")?.click()); await sleep(600); };
 await openShop();
-ok("장비창 탈것 칸 ＋상점 → 탈것 15종", (await page.$$(".mount-product")).length === 15);   // 2026-12-09 도트 15종(mount-pixel.mjs)
+ok("장비창 탈것 칸 ＋상점 → 탈것 17종", (await page.$$(".mount-product")).length === 17);   // 2026-12-28 초원 당나귀 · 황금 갑옷 말   // 2026-12-09 도트 15종(mount-pixel.mjs)
 const card = (id) => `.mount-product[data-mount="${id}"]`;
 const moveText = await page.evaluate(() => ["boar", "deer", "wolf", "unicorn"].map((id) => document.querySelector(`.mount-product[data-mount="${id}"] .mount-move`)?.textContent ?? ""));
 ok("카드마다 등급 이동 속도(멧돼지 10 · 푸른 늑대 20 · 백호 30 · 유니콘 40%)", moveText.join("|") === "이동 속도 +10%|이동 속도 +20%|이동 속도 +30%|이동 속도 +40%", moveText.join("|"));
