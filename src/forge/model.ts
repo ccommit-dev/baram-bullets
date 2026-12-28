@@ -1,3 +1,4 @@
+import { formatGold as formatUnits } from "../titans/model";
 export type SwordTier = {
   level: number;
   name: string;
@@ -164,10 +165,9 @@ export function reforgeConsolationShards(rank: number): number {
   return 20 + Math.floor(rank * 1.5);
 }
 
+/** 숫자 단위는 게임 전체가 한 가지(2026-12-28 UI 리팩토링 7) — 대장간 화면만 만 · 억이라 같은 은화가 사냥터에선 12.3K, 대장간에선 1만으로 보였다. titans/model 의 K · M · B · T · aa 를 그대로 쓴다(표시만) */
 export function formatGold(value: number): string {
-  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(1)}억`;
-  if (value >= 10_000) return `${Math.floor(value / 10_000).toLocaleString()}만`;
-  return value.toLocaleString();
+  return formatUnits(value);
 }
 
 /**

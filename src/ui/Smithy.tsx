@@ -40,6 +40,8 @@ export function Smithy(props: {
 }) {
   const [info, setInfo] = useState<string | null>(null);
   const mat = props.materials.find((m) => m.key === info) ?? null;
+  // 작업장 탭은 열리기 전엔 숨긴다(2026-12-28 UI 리팩토링 6: 잠긴 콘텐츠는 보이지 않게) — 잠긴 채 "work" 로 들어오면 강화 탭을 보인다
+  const tab: SmithyTab = props.tab === "work" && props.workLock ? "enhance" : props.tab;
   return (
     <section className="smithy" aria-label="대장간">
       <div className="smithy-wallet" role="group" aria-label="가진 재료 · 눌러서 얻는 곳">
@@ -58,24 +60,22 @@ export function Smithy(props: {
         </div>
       )}
       <nav className="smithy-tabs" role="tablist" aria-label="대장간 메뉴">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={props.tab === t.id} className={`smithy-tab-${t.id} ${props.tab === t.id ? "on" : ""}`} onClick={() => props.onTab(t.id)}>
+        {TABS.filter((t) => t.id !== "work" || !props.workLock).map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`smithy-tab-${t.id} ${tab === t.id ? "on" : ""}`} onClick={() => props.onTab(t.id)}>
             <span>{t.label}</span>
             <small className="smithy-tab-sub">{t.sub}</small>
             {t.id === "merge" && props.mergeReady && <i className="tab-dot" aria-label="합성할 수 있는 파츠" data-dot="합성" />}
-            {t.id === "work" && props.workLock && <small className="smithy-lock">잠김</small>}
           </button>
         ))}
       </nav>
-      <div className="smithy-summary-bar" data-tab={props.tab}>
-        <b>{TAB_SUMMARY[props.tab].badge}</b>
-        <span>{TAB_SUMMARY[props.tab].text}</span>
+      <div className="smithy-summary-bar" data-tab={tab}>
+        <b>{TAB_SUMMARY[tab].badge}</b>
+        <span>{TAB_SUMMARY[tab].text}</span>
       </div>
-      {props.tab === "enhance" && <div className="smithy-body smithy-enhance">{props.enhance}</div>}
-      {props.tab === "merge" && <div className="smithy-body smithy-merge">{props.merge}</div>}
-      {props.tab === "work" && (
+      {tab === "enhance" && <div className="smithy-body smithy-enhance">{props.enhance}</div>}
+      {tab === "merge" && <div className="smithy-body smithy-merge">{props.merge}</div>}
+      {tab === "work" && (
         <div className="smithy-body smithy-work">
-          {props.workLock && <p className="smithy-work-lock">{props.workLock} · 미리 볼 수 있고 여는 단추만 잠겨 있어요. 숙련 강화와 합성은 지금도 할 수 있어요.</p>}
           {props.work.map((w) => (
             <article key={w.view} className={`smithy-work-card work-${w.view} ${props.workLock ? "is-locked" : ""}`} data-work={w.view}>
               <span className="smithy-work-icon" aria-hidden="true">{w.icon}</span>

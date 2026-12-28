@@ -1,5 +1,6 @@
 import { assetUrl } from "../asset";
 import { CurrencyIcon } from "./CurrencyIcon";
+import { formatGold } from "../titans/model";
 
 /**
  * 지갑 줄 (2026-10-06, 사용자: "재화가 눈에 잘 안띔 -> 특히 빨간보석 보유량이 안보임").
@@ -19,12 +20,9 @@ const ICON: Partial<Record<WalletKind, string>> = {
 };
 const LABEL: Record<WalletKind, string> = { gold: "골드", silver: "은화", gem: "붉은 보석", stone: "강화석", seal: "인장", fame: "명성", ticket: "등반권", coin: "이벤트 코인" };
 
+/** 지갑 숫자 — 게임 전체와 같은 단위(K · M · B · T 다음 aa · ab, titans/model formatGold). 예전엔 B 에서 멈춰 1조가 "1000B" 로 보였다(2026-12-28 UI 리팩토링 7) */
 export function formatWallet(n: number): string {
-  const v = Math.max(0, Math.floor(n));
-  if (v >= 1e9) return `${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)}B`;
-  if (v >= 1e6) return `${(v / 1e6).toFixed(v >= 1e7 ? 0 : 1)}M`;
-  if (v >= 1e4) return `${(v / 1e3).toFixed(v >= 1e5 ? 0 : 1)}K`;
-  return v.toLocaleString();
+  return formatGold(Math.max(0, Math.floor(n)));
 }
 
 export function WalletBar({ items, onGemTap, testGems = false, className = "" }: { items: WalletItem[]; onGemTap?: () => void; testGems?: boolean; className?: string }) {

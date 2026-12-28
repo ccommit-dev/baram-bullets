@@ -11,6 +11,7 @@ import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim"
 import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } from "./titans/anim";
 import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
+import { foldRoster } from "./ui/rosterFold";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
 import { characterKit, characterPassiveTotals } from "./titans/characterKit";
@@ -486,6 +487,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [growthOpen, setGrowthOpen] = useState(false);
   const [premiumCategory, setPremiumCategory] = useState<PremiumCategory>("currency");
   const [petSub, setPetSub] = useState<"pet" | "mount">("pet");
+  // 펫 · 탈것 목록의 "+N종" 칸을 눌러 펼쳤는지(2026-12-28 UI 리팩토링 6, ui/rosterFold)
+  const [rosterAll, setRosterAll] = useState<{ pet?: boolean; mount?: boolean }>({});
   const [pickedMount, setPickedMount] = useState<MountId>("horse");
   const [wave, setWave] = useState(1);
   const [boss, setBoss] = useState(false);
@@ -5597,13 +5600,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <CloseX onClose={() => setWalletSheet(false)} />
               <b className="wallet-sheet-title">재화 한눈에</b>
               <div className="wallet-sheet-rows">
-                {groups.map(([g, label]) => [<b key={`g-${g}`} className="ws-group">{label}</b>, ...rows.filter((r) => r.group === g).map((r) => (
+                {/* 0 인 재화 줄은 숨긴다(2026-12-28 UI 리팩토링 6) — 골드 줄만 늘 있다. 줄이 다 빈 묶음은 제목도 뺀다 */}
+                {groups.map(([g, label]) => { const list = rows.filter((r) => r.group === g && (Math.floor(r.amount) > 0 || r.name === "골드")); return list.length === 0 ? [] : [<b key={`g-${g}`} className="ws-group">{label}</b>, ...list.map((r) => (
                   <div key={r.name} className="wallet-sheet-row" data-currency={r.name}>
                     <img className="ws-icon" src={r.icon} width={30} height={30} alt="" aria-hidden="true" />
                     <span className="ws-name">{r.name}</span><strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
                     <span className="ws-flow"><span className="ws-line"><em>얻는 곳</em>{r.gets}</span><span className="ws-line"><em>쓰는 곳</em>{r.uses}</span></span>
                   </div>
-                ))])}
+                ))]; })}
               </div>
               <button type="button" className="wallet-sheet-close" onClick={() => setWalletSheet(false)}>닫기</button>
             </div>
@@ -5665,13 +5669,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className="titans-wallet" role="button" tabIndex={0} title="누르면 재화 한눈에" onClick={() => setWalletSheet(true)} onKeyDown={(e) => { if (e.key === "Enter") setWalletSheet(true); }}>
           <span className="titans-gold"><CurrencyIcon kind="gold" /><strong><TweenNumber value={save.gold} /></strong><GoldDelta value={save.gold} /></span>
           {/* 은화 (2026-11-16 정리) — 자동 사냥 줄 · 귀환 정산이 은화를 주는데 지갑엔 없었다. 성문 방어 지갑과 같은 순서: 은화 · 강화석 · 보석 */}
-          <span className="titans-silver" title="은화"><CurrencyIcon kind="silver" /><strong data-wallet="silver">{formatGold(character.sharedCoins)}</strong></span>
+          {/* 0 인 재화는 숨긴다(2026-12-28 UI 리팩토링 6) — 골드만 늘 보인다 */}
+          {character.sharedCoins > 0 && <span className="titans-silver" title="은화"><CurrencyIcon kind="silver" /><strong data-wallet="silver">{formatGold(character.sharedCoins)}</strong></span>}
           {/* 강화석(파란 수정) — 상점 강화석 상자·대장간이 쓰는데 머리에 없어 '하늘색 보석'이 안 보인다고 읽혔다 (2026-10-06) */}
           {tab === "event-shop"
-            ? <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
-            : <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
+            ? character.eventCoins > 0 && <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
+            : character.enhancementMaterials > 0 && <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
           {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
-          <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 캠프 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>
+          {redGems > 0 && <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 캠프 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
           {/* 테스트 빌드 재화 무제한(2026-12-03 사용자 결정) — 숫자가 가짜처럼 보인다는 평가(12-09), 테스트 값이라고 밝힌다. 출시 빌드엔 없다 */}
           {QA_BUILD && qaMoneyEnabled() && <em className="wallet-qa-tag" data-wallet-qa>테스트 재화</em>}
         </div>
@@ -6864,7 +6869,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }}
-                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} />
+                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} fold />
               {/* 뽑기는 상점 뽑기 탭 한 곳(2026-12-28 UI 리팩토링 4) — 캐릭터 창 아래 뽑기 칸 대신 가는 단추 하나 */}
               <button type="button" className="character-gacha-go" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setPremiumCategory("chardraw"); setTab("premium"); }}>상점에서 뽑기 ›</button>
             </article>
@@ -6940,7 +6945,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
                   </section>
                   <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
-                    {PET_IDS.map((p) => {
+                    {(() => { const fold = foldRoster(PET_IDS, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
                       const lvNow = character.pets[p] ?? 0, has = lvNow > 0, shop = isShopPet(p);
                       const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
                       return (
@@ -6954,7 +6959,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );
-                    })}
+                    }), fold.more > 0 && <button key="more" type="button" className="roster-more" onClick={() => setRosterAll((v) => ({ ...v, pet: true }))} aria-label={`못 가진 펫 ${fold.more}종 더 보기`}><b>+{fold.more}종</b><small>더 보기</small></button>]; })()}
                   </div>
                 </>
               ) : (
@@ -6983,7 +6988,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   </section>
                   {/* 4열 탈것 전체 로스터 그리드 */}
                   <div className="mount-panel-grid" role="group" aria-label="탈것 고르기">
-                    {MOUNT_IDS.map((mid) => {
+                    {(() => { const fold = foldRoster(MOUNT_IDS, (mid) => mountLevel(character.mounts, mid) > 0 || mid === viewMid, !!rosterAll.mount); return [...fold.shown.map((mid) => {
                       const def = MOUNT_DEFS[mid];
                       const mlv = mountLevel(character.mounts, mid);
                       const has = mlv > 0;
@@ -7002,7 +7007,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           <em>{has ? `Lv.${mlv}` : `◆${def.gemPrice}`}</em>
                         </button>
                       );
-                    })}
+                    }), fold.more > 0 && <button key="more" type="button" className="roster-more" onClick={() => setRosterAll((v) => ({ ...v, mount: true }))} aria-label={`못 가진 탈것 ${fold.more}종 더 보기`}><b>+{fold.more}종</b><small>더 보기</small></button>]; })()}
                   </div>
                 </>
               )}
@@ -7954,7 +7959,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}${navGlow === "skills" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
         <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>캠프</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
-        {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
+        {/* 유물 칸은 여는 층(STAGE 9) 한 층 전부터 잠긴 채 보인다(2026-12-28 UI 리팩토링 6) — 그 전엔 숨긴다 */}
+        {topView && huntBest >= ladderStep("relic").stage - 1 && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
         {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
         {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
