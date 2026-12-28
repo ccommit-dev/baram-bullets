@@ -74,3 +74,12 @@ html body #root .titans-layer.rail-folded:has(> .view-top):is(:has(> .titans-gro
 /* 각성 덜 참 — 눌러도 안 되면 짧게 흔들어 "아직"을 알린다(글자는 몇 % 인지) */
 html body #root .td-awaken.td-deny { animation: td-awaken-deny .32s ease-in-out 1; }
 @keyframes td-awaken-deny { 0%, 100% { translate: 0 0; } 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+
+/* 2026-12-22 오전 봇 피드백 1번 — 추천 강화 단추의 점을 "구매 가능" 말풍선으로: 단추 위 가운데에 꼬리를 달아 단추를 가리킨다 */
+html body #root .titans-field .hud-best-upgrade .bu-ready[data-dot] { top: -15px !important; right: auto !important; left: 50% !important; translate: -50% 0; font-size: 11px !important; padding: 1px 7px !important; }
+html body #root .titans-field .hud-best-upgrade .bu-ready[data-dot]::before { content: ""; position: absolute; left: 50%; bottom: -5px; translate: -50% 0; border: 5px solid transparent; border-bottom: 0; border-top-color: #e11d48; }
+
+/* 2026-12-22 오전 봇 피드백 2번 — 새 계정이 처음 보는 옆 보기에서도 체력 띠 글자를 위에서 보기(goalUpgrade1223)처럼 12px · 밝은 노랑 머리글로 */
+html body #root .titans-layer:not(.is-management-page) > .titans-field:not(.view-top) > .titans-hp > span { font-size: 12px !important; font-weight: 900 !important; text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, .85) !important; }
+html body #root .titans-layer:not(.is-management-page) > .titans-field:not(.view-top) > .titans-hp .titans-hp-label { font-size: 12px !important; color: #fef08a !important; }
+html body #root .titans-field .hud-best-upgrade .bu-finger { bottom: calc(100% + 20px) !important; right: 4px !important; z-index: 4; }   /* 말풍선 위로 — 손가락이 "구매 가능" 글자를 덮었다 */

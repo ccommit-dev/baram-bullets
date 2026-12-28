@@ -21,7 +21,7 @@ import { normalizeRelicPair, RELIC_DRAW, type RelicState } from "../titans/relic
 import { normalizeDiscovered } from "../titans/discovery";
 import { ALLY_IDS, EXPEDITION_MAX, emptyAllyRecord, type Expedition } from "../titans/allies";
 import { PET_IDS, PET_MAX_LEVEL, type PetId } from "../titans/pets";
-import { MOUNT_IDS, MOUNT_MAX_LEVEL, isMountId, type MountId } from "../titans/mounts";
+import { MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_STONES_MAX, isMountId, mountLevelFromStones, mountStonesFromLevels, type MountId } from "../titans/mounts";
 import { normalizeEquippedGear, normalizeGearCopies, normalizeGearSetLevels, normalizeGearTiers, normalizeOwnedGear, type EquippedGear, type GearCopies, type GearItemId, type GearSetLevels, type GearTiers } from "../equipment/gearSets";
 import { normalizeGearRunes, normalizeRuneOffer, type GearRunes, type RuneOffer } from "../equipment/gearRunes";
 import { allyCollectionPower, petCollectionPower } from "./collection";
@@ -162,8 +162,10 @@ export type CharacterProgress = {
   runeOffer: RuneOffer | null;
   /** 룬 후보를 뽑은 횟수 — 후보 씨앗(같은 후보가 다시 안 나온다) */
   runeRolls: number;
-  /** 탈것 레벨 (2026-11-03, titans/mounts) — 없음 = 미보유 */
+  /** 탈것 레벨 (2026-11-03, titans/mounts) — 없음 = 미보유. 2026-12-22 부터 가진 탈것의 레벨은 정규화가 mountStones 로 다시 센다 */
   mounts: Partial<Record<MountId, number>>;
+  /** 탈것에 쓴 강화석 합 (2026-12-22 봇 피드백 3/7-3, titans/mounts mountLevelFromStones) — 탈것 레벨은 모두 이 한 값에서 나온다 */
+  mountStones: number;
   /** 장착 탈것 ("" = 없음) */
   activeMount: string;
   /** 원정대 편성 — 출전 동료만 전투·DPS에 반영 */
@@ -376,6 +378,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     runeOffer: null,
     runeRolls: 0,
     mounts: {},
+    mountStones: 0,
     activeMount: "",
     partyIds: [],
     partyCap: 4,
@@ -595,6 +598,10 @@ export function normalizeCharacterProgress(
     ? (raw.equippedShoulder as ShoulderId)
     : null;
   const relicPair = normalizeRelicPair((raw as { relics?: unknown }).relics, (raw as { relicSpare?: unknown }).relicSpare);
+  // 탈것 강화석 (2026-12-22 봇 피드백 3/7-3) — 옛 저장은 가진 탈것에 쓴 강화석 중 가장 큰 값으로 옮긴다. 저장 값이 있어도 레벨 쪽이 크면(옛 판이 강화한 저장) 그쪽을 쓴다.
+  // 가진 탈것의 레벨은 이 값에서 다시 세 mounts 에 적는다 — 옛 판도 같은 레벨을 읽는다
+  const rawMountLv = Object.fromEntries(MOUNT_IDS.map((id) => [id, integer(raw.mounts?.[id], 0, MOUNT_MAX_LEVEL)]).filter(([, lv]) => (lv as number) > 0)) as Partial<Record<MountId, number>>;
+  const mountStones = Math.min(MOUNT_STONES_MAX, Math.max(integer(raw.mountStones, 0, MOUNT_STONES_MAX), mountStonesFromLevels(rawMountLv)));
   const out: CharacterProgress = {
     version: PROGRESSION_VERSION,
     level: Math.max(levelFromExp(exp), integer(raw.level, base.level, 999)),
@@ -757,7 +764,8 @@ export function normalizeCharacterProgress(
     gearRunes: normalizeGearRunes(raw.gearRunes, normalizeOwnedGear(raw.ownedGear)),
     runeOffer: normalizeRuneOffer(raw.runeOffer, normalizeOwnedGear(raw.ownedGear)),
     runeRolls: integer(raw.runeRolls, 0, 1e9),
-    mounts: Object.fromEntries(MOUNT_IDS.map((id) => [id, integer(raw.mounts?.[id], 0, MOUNT_MAX_LEVEL)]).filter(([, lv]) => (lv as number) > 0)),
+    mounts: Object.fromEntries((Object.keys(rawMountLv) as MountId[]).map((id) => [id, mountLevelFromStones(id, mountStones)])),
+    mountStones,
     activeMount: isMountId(raw.activeMount) && integer(raw.mounts?.[raw.activeMount], 0, MOUNT_MAX_LEVEL) > 0 ? raw.activeMount : "",
     partyIds: Array.isArray(raw.partyIds)
       ? [...new Set(raw.partyIds.filter((id): id is TitanHeroId => ALLY_IDS.includes(id as TitanHeroId)))].slice(0, 6)

@@ -46,6 +46,8 @@ type Props = {
   wornRunes?: Partial<Record<string, string>>;
   /** 탈것 위 — 앉은 자세 시트 · 앵커 (ride_seat.py) */
   riding?: boolean;
+  /** 깔아 둘 시트 — 없으면 셋(탈 때 넷) 다. 대기만 쓰는 인형(마이페이지 · 장비창)은 ["idle"] 로 걷기 · 공격 시트를 받지 않는다(2026-12-22 봇 피드백) */
+  modes?: readonly HeroAnimMode[];
 };
 
 function wearStyle(cur: EquipmentAnchor, base: EquipmentAnchor, attack: boolean): CSSProperties {
@@ -88,7 +90,7 @@ function gripStyle(g: [number, number, number], rotation: number, scale: number,
   return { translate: `-${g[0]}% -${g[1]}%`, transform: `rotate(${rotation + g[2]}deg) scale(${scale * sx}, ${scale})`, transformOrigin: `${g[0]}% ${g[1]}%`, "--grip-x": `-${g[0]}%`, "--grip-y": `-${g[1]}%` } as CSSProperties;
 }
 
-export function EquippedCharacter({ mode, frame, weaponLevel = 0, evolution = "novice", character = "default", weaponSkin = "", className = "", armorLevel = 0, weaponKind = "sword", worn: wornProp, wornLevels, wornRunes, riding: ridingProp = false, footFix = false }: Props) {
+export function EquippedCharacter({ mode, frame, weaponLevel = 0, evolution = "novice", character = "default", weaponSkin = "", className = "", armorLevel = 0, weaponKind = "sword", worn: wornProp, wornLevels, wornRunes, riding: ridingProp = false, footFix = false, modes }: Props) {
   // 3D 캐릭터(2026-11-25, 여우 모험가 — anim.isModelCharacter)는 앉은 시트가 없어 타지 않고, 입는 파츠(비버 뼈 자리에 맞춘 그림)는 그리지 않는다. 무기만 자기 손 앵커로
   const model = isModelCharacter(character);
   const riding = ridingProp && canRide(character);   // 팩의 초원 전사 여우는 탄 시트가 있어 탄다(anim.canRide)
@@ -170,7 +172,8 @@ export function EquippedCharacter({ mode, frame, weaponLevel = 0, evolution = "n
     <div className={`equipped-character mode-${mode} ${HERO_ANIM ? "anim2" : ""} evolution-${evolution} ${character ? `costume-${character}` : ""} armor-tier-${armorTier} ${footFix ? "foot-fix" : ""} ${className}`} data-armor-tier={armorTier} style={footFix ? ({ "--foot-dx": `${footDx.toFixed(2)}%` } as CSSProperties) : undefined}>
       {/* 2판(2026-10-19 에뮬레이터 녹화): 한 칸에서 background-image 를 대기 → 공격 시트로 갈아 끼우면 안드로이드 WebView 가 큰 시트를 다시 풀며
           몸이 1~3 칸(최대 100ms) 사라졌다(무기·그림자만 남음). 몬스터(SpriteArt)처럼 세 시트를 다 깔아 두고 지금 것만 보인다 — 대기 줄이 DOM 맨 앞(재는 검사들이 첫 것을 본다) */}
-      {HERO_ANIM ? (riding ? RIDE_MODES : HERO_MODES).map((m) => {
+      {/* modes 를 넘기면 그 시트만 — 지금 동작이 빠져 있으면 몸이 사라지니 덧붙인다 */}
+      {HERO_ANIM ? (modes ? (modes.includes(mode) ? modes : [...modes, mode]) : riding ? RIDE_MODES : HERO_MODES).map((m) => {
         const n = heroFrames(m), on = m === mode;
         return <div key={m} className={`equipment-base sheet-${m} ${on ? "is-on" : ""}`} style={{ backgroundImage: `url(${(riding ? rideSheetFor : sheetFor)(character, m, weaponKind)})`, backgroundSize: `${n * 100}% 100%`, backgroundPosition: `${on && n > 1 ? (index / (n - 1)) * 100 : 0}% 0` }} />;
       }) : <div className="equipment-base" style={{ backgroundImage: `url(${sheet})`, backgroundSize: `${frames * 100}% 100%`, backgroundPosition: `${frames > 1 ? (index / (frames - 1)) * 100 : 0}% 0` }} />}

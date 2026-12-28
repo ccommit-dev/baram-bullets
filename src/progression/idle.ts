@@ -47,8 +47,8 @@ export const IDLE = {
   multPerForgeLevel: 0.06,
   /** 환생 리워크(LIVEOPS §1.4)로 0.01→0.02. 2026-10-26 부터는 결정 트리 방치 효율 줄(단계당 결정 2 = +0.04)이 같은 값을 준다 — 표시용으로만 남김 */
   multPerCrystal: 0.02,
-  /** 끝없는 성벽 100층당 +0.05, 최대 +0.50 */
-  multPerTowerHundred: 0.05,
+  /** 끝없는 성벽 10층당 +0.005(100층 +0.05), 최대 +0.50 — 예전 100층당 +0.05 는 99층까지 0 이었다(2026-12-22 봇 피드백) */
+  multPerTowerTen: 0.005,
   multTowerCap: 0.5,
   /** 무한 재련 1등급당 +0.02 — 상한(multCap)이 유일한 천장이다. */
   multPerReforgeRank: 0.02,
@@ -99,13 +99,15 @@ export function masteryToNextSlotLevel(mastery: number): number | null {
 /**
  * 비트 수련을 뺀 뒤(2026-12-18, beat/rpg BEAT_ON) 스킬 칸은 사냥터 최고 층(titanBestStage, 환생해도 줄지 않는다)으로 연다 — 칸마다 [Lv1, Lv2, Lv3] 층.
  * 첫 칸은 스킬이 열리는 층(ladder "skills" 4층)에 같이 열린다. 다섯 칸 Lv3(합 15)이면 방치 효율이 상한이다.
+ * Lv2 는 20~24층(7~10일차 하루 하나꼴), Lv3 는 26~34층 — 예전 Lv2 24~36 · Lv3 40~60 은 첫 달(30일차 25층)에 닿지 않았다(2026-12-22 봇 피드백).
+ * 다 끼우면 30층(합 13)에서 효율 상한, 34층에서 합 15.
  */
 export const SLOT_STAGE_LEVELS: Record<TitanSkillSlot, readonly [number, number, number]> = {
-  starter: [4, 20, 40],
-  linkA: [6, 24, 45],
-  linkB: [9, 28, 50],
-  finisher: [12, 32, 55],
-  passive: [15, 36, 60],
+  starter: [4, 20, 26],
+  linkA: [6, 21, 28],
+  linkB: [9, 22, 30],
+  finisher: [12, 23, 32],
+  passive: [15, 24, 34],
 };
 
 export function slotLevelFromStage(slot: TitanSkillSlot, huntBest: number): number {
@@ -152,14 +154,21 @@ export function activeSlotLevelSum(
   );
 }
 
+/** R 의 상한 안 몫(Math.min 안쪽, 자르기 전) — 상한 판정(idleBottleneck)은 이 값만 본다. 합친 값엔 상한 밖 보너스가 섞인다(2026-12-22 봇 피드백) */
+export function idleRateInCap(
+  progress: CharacterProgress,
+  equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>,
+): number {
+  return IDLE.baseRate + activeSlotLevelSum(progress, equipped) * IDLE.ratePerSlotLevel;
+}
+
 /** R — 방치 효율. beat가 올린다. */
 export function idleRate(
   progress: CharacterProgress,
   equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>,
 ): number {
   const arcane = progress.evolutionPath === "arcane" ? 0.03 : 0;
-  const raw =
-    IDLE.baseRate + activeSlotLevelSum(progress, equipped) * IDLE.ratePerSlotLevel;
+  const raw = idleRateInCap(progress, equipped);
   // 균형 편성 시너지(§2)는 캡 밖 가산 — 상한을 다 채운 뒤에도 편성이 의미를 갖게
   // 흑요석 검사(유료 캐릭터) 패시브 +1%p — 카탈로그가 약속한 효과의 실제 구현
   const obsidian = progress.ownedCharacters.includes("obsidian") ? CHARACTER_PASSIVE.obsidianIdleRate : 0;
@@ -167,23 +176,31 @@ export function idleRate(
   return Math.min(IDLE.rateCap, raw) + arcane + partySynergies(fieldedParty(progress.partyIds, stageCeilingFor(progress.pioneeredArea), progress.claimedRewards)).effects.idleRateBonus + obsidian;
 }
 
-/** M — 산출 배율. forge · 환생 · 끝없는 성벽이 올린다. */
-export function idleMultiplier(progress: CharacterProgress): number {
+/** 끝없는 성벽 최고 층이 주는 M 가산 — 10층마다. 천탑 화면(App)은 idle 청크를 끌어오지 않으려 같은 식을 따로 쓴다 */
+export function towerIdleMult(towerBestFloor: number): number {
+  // 정수 단위(1/1000)로 곱해 0.005 × n 의 소수 오차를 피한다
+  return Math.min(IDLE.multTowerCap, (Math.floor(Math.max(0, towerBestFloor) / 10) * IDLE.multPerTowerTen * 1000) / 1000);
+}
+
+/** M 의 상한 안 몫(Math.min 안쪽, 자르기 전) — 상한 판정(idleBottleneck)은 이 값만 본다(2026-12-22 봇 피드백) */
+export function idleMultiplierInCap(progress: CharacterProgress): number {
   const forge = progress.bestForgeLevel * IDLE.multPerForgeLevel;
   // 결정 배율은 결정 트리 방치 효율 줄로 옮겼다 (crystalTree.ts, 2026-10-26) · 서리 유물 눈꽃 결정도 여기
   const crystals = treeIdleMult(progress.crystalTree) + relicEffects(progress.relics).idleMul;
-  const tower = Math.min(
-    IDLE.multTowerCap,
-    Math.floor(progress.towerBestFloor / 100) * IDLE.multPerTowerHundred,
-  );
+  const tower = towerIdleMult(progress.towerBestFloor);
   const reforge = progress.reforgeRank * IDLE.multPerReforgeRank;
-  const evolution = progress.evolutionPath === "swordmaster" ? 0.15 : 0;
   // 성급 도감 마일스톤(§7)·타이탄의 그림자 펫(§1)은 캡 안에서 가산 — M 상한은 유지한다
   const collection = starMilestoneMultiplier(progress);
   const pet = activePetEffect(progress.pets, progress.activePet, "multiplier");
+  return 1 + forge + crystals + tower + reforge + collection + pet;
+}
+
+/** M — 산출 배율. forge · 환생 · 끝없는 성벽이 올린다. */
+export function idleMultiplier(progress: CharacterProgress): number {
+  const evolution = progress.evolutionPath === "swordmaster" ? 0.15 : 0;
   // 전설 이상 탈것(2026-11-09) — 보석으로 사는 효과라 상한 밖에서 더한다(새벽의 무희 · 후원 계약처럼). 상한 안이면 후반(배율 3.0)엔 비룡 +13.4% 가 0 이었다
   const mount = activeMountIdle(progress.mounts ?? {}, progress.activeMount ?? "");
-  return Math.min(IDLE.multCap, 1 + forge + crystals + tower + reforge + collection + pet) + mount + evolution;
+  return Math.min(IDLE.multCap, idleMultiplierInCap(progress)) + mount + evolution;
 }
 
 /**
@@ -393,26 +410,32 @@ export function idleBottleneck(
   // 비트를 끈 동안 칸은 사냥터 층으로만 열린다 — "층을 올리세요"만 띄우면 대장간(M) 안내가 50층까지 가려졌다. 열린 칸이 비어 있을 때만 짚는다
   const levels = slotLevels(progress);
   const emptyOpen = (Object.keys(levels) as TitanSkillSlot[]).filter((slot) => levels[slot] > 0 && !equipped[slot]).length;
-  if (result.rate < IDLE.rateCap && (BEAT_ON || emptyOpen > 0)) {
+  // 상한 판정은 상한 안 몫으로 — 합친 값(result)엔 비전 · 검성 · 탈것처럼 상한 밖 보너스가 섞여 상한 전인데 "최대"로 읽혔다(2026-12-22 봇 피드백).
+  // 제목의 "최대"는 상한 + 밖 보너스
+  const rateInCap = idleRateInCap(progress, equipped);
+  const rateMax = IDLE.rateCap + result.rate - Math.min(IDLE.rateCap, rateInCap);
+  const multInCap = idleMultiplierInCap(progress);
+  const multMax = IDLE.multCap + result.multiplier - Math.min(IDLE.multCap, multInCap);
+  if (rateInCap < IDLE.rateCap && (BEAT_ON || emptyOpen > 0)) {
     return {
       variable: "R",
-      title: `방치 효율 ${(result.rate * 100).toFixed(0)}% · 최대 ${IDLE.rateCap * 100}%`,
+      title: `방치 효율 ${(result.rate * 100).toFixed(0)}% · 최대 ${(rateMax * 100).toFixed(0)}%`,
       hint: BEAT_ON ? "비트 수련에서 숙련을 올려 스킬 슬롯을 해금하세요" : `열린 스킬 칸 ${emptyOpen}개가 비어 있어요 · 스킬을 배워 끼우세요`,
       content: BEAT_ON ? "beat" : "titans",
     };
   }
   // M도 상한에 닿으면 더 올릴 수 없다 — 그때 대장간으로 보내면 헛걸음이다.
-  if (result.multiplier >= IDLE.multCap) {
+  if (multInCap >= IDLE.multCap) {
     return {
       variable: "S",
-      title: `모든 배율이 최대입니다 (×${IDLE.multCap})`,
+      title: `모든 배율이 최대입니다 (×${Number(multMax.toFixed(2))})`,
       hint: "사냥터 스테이지를 올리는 것만이 남은 성장선입니다",
       content: "titans",
     };
   }
   return {
     variable: "M",
-    title: `산출 배율 ×${result.multiplier.toFixed(2)} · 최대 ×${IDLE.multCap}`,
+    title: `산출 배율 ×${result.multiplier.toFixed(2)} · 최대 ×${Number(multMax.toFixed(2))}`,
     hint:
       progress.bestForgeLevel < 15
         ? `대장간 강화 +${progress.bestForgeLevel} → +15 (강화 1단계당 +0.06)`

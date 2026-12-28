@@ -173,7 +173,7 @@ import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/hu
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
 import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
@@ -3450,6 +3450,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     });
     if (ups.length === 0) return;
     setCharacter(next);
+    setRedGems(next.redGems);   // 강화로 상한에 막힌 유물의 남은 조각은 저장 정규화가 계열로 넘기거나 보석으로 돌려준다(normalizeRelicPair)
     const kinds = [...new Set(ups)];
     const top = kinds.map(relicDef).sort((x, y) => TIERS.indexOf(y.tier) - TIERS.indexOf(x.tier))[0];
     const setNow = [...new Set(kinds.map((x) => relicDef(x).family))].find((fam) => setActive(next.relics, fam) && !setActive(before, fam));
@@ -3842,7 +3843,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     let carried = 1;
     const next = await updateCharacterProgress(userHash, (current) => {
       if ((current.mounts[mid] ?? 0) > 0 || current.redGems < price) return current;
-      carried = mountCarryOver(current.mounts, mid);   // 가장 키운 탈것의 강화석을 새 탈것 레벨로 — 갈아타도 묻히지 않게
+      carried = mountLevelFromStones(mid, current.mountStones);   // 탈것에 쓴 강화석(한 값)으로 닿는 레벨부터 — 갈아타도 묻히지 않게 (2026-12-22 봇 피드백 3/7-3)
       return { ...current, redGems: current.redGems - price, mounts: { ...current.mounts, [mid]: carried }, activeMount: current.activeMount || mid };
     });
     setCharacter(next);
@@ -3858,12 +3859,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash(next.activeMount === mid ? `${MOUNT_DEFS[mid].name} 장착` : `${MOUNT_DEFS[mid].name} 내림`);
   };
   const upgradeMount = async (mid: MountId) => {
-    const cost = mountUpgradeCost(mountLevel(character.mounts, mid), mid);
+    const cost = mountUpgradeCost(mountLevel(character.mounts, mid), mid, character.mountStones);
     if (cost === null || character.enhancementMaterials < cost) return;
     sfxUpgrade();
     const next = await updateCharacterProgress(userHash, (current) => {
-      const lv = mountLevel(current.mounts, mid), c = mountUpgradeCost(lv, mid);
-      return c === null || current.enhancementMaterials < c ? current : { ...current, enhancementMaterials: current.enhancementMaterials - c, mounts: { ...current.mounts, [mid]: lv + 1 } };
+      // 모자란 몫만 내고 탈것 강화석(한 값)에 더한다 — 가진 탈것 레벨은 저장 정규화가 이 값으로 다시 센다
+      const lv = mountLevel(current.mounts, mid), c = mountUpgradeCost(lv, mid, current.mountStones);
+      return c === null || current.enhancementMaterials < c ? current : { ...current, enhancementMaterials: current.enhancementMaterials - c, mountStones: current.mountStones + c, mounts: { ...current.mounts, [mid]: lv + 1 } };
     });
     setCharacter(next);
     flash(`${MOUNT_DEFS[mid].name} Lv.${next.mounts[mid] ?? 0}`);
@@ -5457,7 +5459,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       <b className="smithy-section-title">탈것 강화</b>
       {!smithyMount ? <p className="smithy-note">타고 있는 탈것이 없어요. 장비 탭 탈것 칸에서 태우면 여기서 강화석으로 올려요.</p> : (() => {
-        const lv = Math.max(1, mountLevel(character.mounts, smithyMount)), cost = mountUpgradeCost(lv, smithyMount);
+        const lv = Math.max(1, mountLevel(character.mounts, smithyMount)), cost = mountUpgradeCost(lv, smithyMount, character.mountStones);
         return (
           <div className="equip-window smithy-gear-host">
             <div className="equip-info">
@@ -5982,7 +5984,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 : "강화"}
           </b>
           {bestUpgrade && <small className="bu-stat">{bestUpgrade.stat}</small>}
-          {bestUpgrade && !buyQuiet && <i className="tab-dot bu-ready" aria-label="살 수 있음" data-dot="강화" />}
+          {/* 살 수 있으면 단추 위 "구매 가능" 말풍선(2026-12-22 오전 봇 피드백 1번 — 빨간 점만으로는 사도 된다는 뜻이 안 읽혔다). 사면 buyQuiet 동안 바로 꺼진다 */}
+          {bestUpgrade && !buyQuiet && <i className="tab-dot bu-ready" aria-label="구매 가능" data-dot="구매 가능" />}
           {buyFinger && <img className="bu-finger" src={assetUrl("ui/buttons/finger.png")} alt="" aria-hidden="true" />}
           <small className="bu-cost">
             {bestUpgrade
@@ -6084,7 +6087,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const mid = isMountId(character.activeMount) ? character.activeMount : null, ms = mid ? MOUNT_SKILLS[mid] : null, mcd = mountCdRef.current;
             return (
               <div className="auto-skill-row" aria-label="저절로 나가는 스킬">
-                <span role="button" tabIndex={0} className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`고유 스킬 · ${u.name} (쿨 ${u.cooldownSec}초 자동 발동)`, 2400); }}>
+                <span role="button" tabIndex={0} className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`고유 · ${u.name} — 이 캐릭터만 가진 스킬로 ${u.cooldownSec}초마다 저절로 나갑니다`, 2800); }}>
                   <SkillIcon id={u.look} /><i className="auto-skill-tag">고유</i>
                   {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
                 </span>
@@ -6464,7 +6467,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 return (
                   <div className={`equip-rider ${mid ? "is-riding" : ""}`} data-riding={mid ?? ""} style={seat ? ({ "--seat-dx": `${seat[0]}%`, "--seat-dy": `${seat[1]}%` } as CSSProperties) : undefined}>
                     {mid && <div className="hero-mount status-mount" aria-hidden="true"><i style={mountAnimStyle(MOUNT_DEFS[mid].art, "idle")} /></div>}
-                    <HeroFrameChar store={frameStore} mode="idle" riding={!!mid} weaponLevel={wantedLv} weaponKind={wantedWeaponKind} shoulder={equippedShoulder} character={character.activeCharacter} weaponSkin={character.equippedWeaponSkin} worn={character.equippedGear} wornLevels={character.gearSetLevels} wornRunes={resonantRunes} />
+                    <HeroFrameChar store={frameStore} mode="idle" modes={["idle"]} riding={!!mid} weaponLevel={wantedLv} weaponKind={wantedWeaponKind} shoulder={equippedShoulder} character={character.activeCharacter} weaponSkin={character.equippedWeaponSkin} worn={character.equippedGear} wornLevels={character.gearSetLevels} wornRunes={resonantRunes} />
                   </div>
                 );
               })()}
@@ -6767,7 +6770,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const viewMid: MountId = isMountId(pickedMount) ? pickedMount : (activeMid ?? ownedMounts[0] ?? "horse");
           const viewDef = MOUNT_DEFS[viewMid];
           const viewLv = mountLevel(character.mounts, viewMid);
-          const viewCost = mountUpgradeCost(viewLv, viewMid);
+          const viewCost = mountUpgradeCost(viewLv, viewMid, character.mountStones);
           const viewOn = activeMid === viewMid;
 
           const activeGoldPct = activeMid ? (mountGoldBonus(activeMid, mountLevel(character.mounts, activeMid)) * 100).toFixed(1) : "0.0";
@@ -7572,7 +7575,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const def = MOUNT_DEFS[mid];
               const lv = mountLevel(character.mounts, mid);
               const on = character.activeMount === mid;
-              const cost = mountUpgradeCost(lv, mid);
+              const cost = mountUpgradeCost(lv, mid, character.mountStones);
               return (
                 <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-show ${on ? "on" : ""}`} data-mount={mid} data-tier={MOUNT_TIER[mid]}>
                   <span className="mount-thumb" aria-hidden="true"><i style={mountAnimStyle(def.art, "walk")} /></span>

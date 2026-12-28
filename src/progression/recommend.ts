@@ -4,7 +4,7 @@
  * 우선순위: 수령 가능 > 오늘 남은 무료 > 벽(정량) > 성장 병목(R/M/T) > 장기.
  * 허브 최상단에 배너 1개·버튼 1개만 노출한다. 데이터 없음 — 전부 파생.
  */
-import { IDLE, idleCapHours, idleMultiplier, idleRate, stageCeilingFor, nextAreaName } from "./idle";
+import { IDLE, idleCapHours, idleMultiplier, idleMultiplierInCap, idleRate, idleRateInCap, stageCeilingFor, nextAreaName } from "./idle";
 import type { CharacterProgress } from "./model";
 import { DAILY_MISSION_IDS, dailyMissionsDone, riftAttemptsFor, type EventSave } from "../events/eventSave";
 import { JOURNAL_ENTRIES } from "./journal";
@@ -163,10 +163,10 @@ export function recommendNext(
   if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea) && opened("dodge", progress, titans)) {
     return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "초원 수비전을 클리어하면 사냥터가 열립니다", cta: "출전", action: { kind: "content", content: "dodge" } };
   }
-  if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && mult < IDLE.multCap) {
+  if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && idleMultiplierInCap(progress) < IDLE.multCap) {   // 상한 판정은 상한 안 값으로(idle.ts 6-3, 2026-12-22 봇 피드백) — 검성 · 탈것 보너스가 대장간 추천을 일찍 지웠다
     return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)}, 강화 1단계마다 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };
   }
-  if (opened("beat", progress, titans) && rate < IDLE.rateCap) {
+  if (opened("beat", progress, titans) && idleRateInCap(progress, extra.equipped) < IDLE.rateCap) {
     return { id: "beat", tone: "grow", title: `방치 효율 ${(rate * 100).toFixed(0)}%`, desc: "비트 수련으로 스킬 슬롯을 해금하세요", cta: "비트 수련", action: { kind: "content", content: "beat" } };
   }
   if (opened("dodge", progress, titans) && cap < IDLE.hoursCap) {
@@ -174,5 +174,5 @@ export function recommendNext(
   }
   // 5. 장기
   if (!opened("tower", progress, titans)) return null;
-  return { id: "tower", tone: "grow", title: "끝없는 천탑 등반", desc: `최고 ${progress.towerBestFloor}층 · 100층당 배율 +0.05`, cta: "천탑", action: { kind: "content", content: "dodge" } };
+  return { id: "tower", tone: "grow", title: "끝없는 천탑 등반", desc: `최고 ${progress.towerBestFloor}층 · 10층당 배율 +0.005`, cta: "천탑", action: { kind: "content", content: "dodge" } };
 }

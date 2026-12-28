@@ -91,7 +91,7 @@ function IdleHero(props: Omit<ComponentProps<typeof EquippedCharacter>, "mode" |
     const id = window.setInterval(() => setFrame((f) => (f + 1) % heroFrames("idle")), heroFrameMs("idle"));
     return () => window.clearInterval(id);
   }, []);
-  return <EquippedCharacter {...props} mode="idle" frame={frame} />;
+  return <EquippedCharacter {...props} mode="idle" frame={frame} modes={["idle"]} />;   // 대기만 — 걷기 · 공격 시트는 받지 않는다(2026-12-22 봇 피드백)
 }
 
 export function CharacterStatus({
@@ -116,6 +116,8 @@ export function CharacterStatus({
   const [loaded, setLoaded] = useState(false);
   // 사냥터 저장을 불러오기 전에는 환생 단추를 막는다 — 기본값(1층)으로 "받는 것 없음"을 보이는데 실제 지급은 저장본 층으로 했다
   const [titansLoaded, setTitansLoaded] = useState(false);
+  // 대장간 저장만 실패하면 forge 가 기본값이라 낮은 전투력 · 강화 카드가 진짜처럼 보이고 공유됐다 — 따로 둔다(2026-12-22 봇 피드백)
+  const [forgeLoaded, setForgeLoaded] = useState(false);
   // 읽기에 실패한 저장이 있으면 영웅 카드에 "다시 불러오기"를 남긴다 — 예전엔 토스트 2.8초 뒤 숫자가 "…"에서 멈추고 환생 · 공유가 막힌 채 다시 받을 길이 없었다(2026-12-21 점검 1/7-3)
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -141,7 +143,14 @@ export function CharacterStatus({
     const t = window.setTimeout(() => setRebirthConfirm(false), 6000);
     return () => window.clearTimeout(t);
   }, [rebirthConfirm]);
-  useEffect(() => { setRebirthConfirm(false); }, [mypageTab]);
+  // 진화 계통도 환생처럼 두 번 누르기 — 한 번에 결정이 빠져 옆 단추를 잘못 누르면 되돌릴 길이 없었다(2026-12-22 봇 피드백). 6초 또는 탭을 옮기면 풀린다
+  const [evoConfirm, setEvoConfirm] = useState<Exclude<EvolutionPath, "novice"> | null>(null);
+  useEffect(() => {
+    if (!evoConfirm) return;
+    const t = window.setTimeout(() => setEvoConfirm(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [evoConfirm]);
+  useEffect(() => { setRebirthConfirm(false); setEvoConfirm(null); }, [mypageTab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -150,7 +159,7 @@ export function CharacterStatus({
       ([nextBeat, nextForge, nextTitans]) => {
         if (cancelled) return;
         if (nextBeat.status === "fulfilled") setBeat(nextBeat.value);
-        if (nextForge.status === "fulfilled") setForge(nextForge.value);
+        if (nextForge.status === "fulfilled") { setForge(nextForge.value); setForgeLoaded(true); }
         if (nextTitans.status === "fulfilled") { setTitans(nextTitans.value); setLoaded(true); setTitansLoaded(true); }
         const failed = [nextBeat, nextForge, nextTitans].some((r) => r.status === "rejected");
         setLoadFailed(failed);
@@ -211,6 +220,12 @@ export function CharacterStatus({
       setGrowthMessage(`환생 뒤 결정 ${KEY_CRYSTALS}개로 고를 수 있습니다.`);
       return;
     }
+    // 첫 탭은 비용 · 남는 결정만 보인다 — 같은 단추를 한 번 더 눌러야 쓴다
+    if (evoConfirm !== path) {
+      setEvoConfirm(path);
+      return;
+    }
+    setEvoConfirm(null);
     // 잔액 · 같은 계통 확인을 저장 함수 안에서 다시 — 빠른 연타는 옛 progress 로 두 번 통과했다
     let changed = false;
     const next = await updateCharacterProgress(userHash, (current) => {
@@ -276,7 +291,7 @@ export function CharacterStatus({
           <button
             type="button"
             className="share-card-btn"
-            disabled={!loaded}
+            disabled={!loaded || !forgeLoaded}
             onClick={() => {
               void shareCardExtras(userHash, progress).then((extras) => renderShareCard({
                 ...extras,
@@ -321,7 +336,7 @@ export function CharacterStatus({
             </em>
           )}
           <span>계정 Lv.{progress.level} · 통합 전투력</span>
-          <strong>{loaded ? formatPower(summary.combatPower) : "…"}</strong>
+          <strong>{loaded && forgeLoaded ? formatPower(summary.combatPower) : "…"}</strong>
           <small>EXP {levelProgress.current}/{levelProgress.required}</small>
           {loadFailed && <button type="button" className="character-reload" onClick={() => { setLoadFailed(false); setReloadKey((k) => k + 1); }}>다시 불러오기</button>}
           <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
@@ -567,10 +582,11 @@ export function CharacterStatus({
           </button>
         </div>
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
+        {evoConfirm && <p className="rebirth-warn evo-warn" role="alert">{({ swordmaster: "검성으로", guardian: "수호자로", arcane: "공명술사로" } as const)[evoConfirm]} 바꾸면 결정 {KEY_CRYSTALS}개 사용 · 남는 결정 {Math.max(0, freeCrystals(progress) - KEY_CRYSTALS)}개. 한 번 더 누르면 바꿉니다.</p>}
         <div className={`evolution-tree mp-evo ${progress.rebirthCount < 1 ? "is-locked" : ""}`}>
-          <button type="button" className={progress.evolutionPath === "swordmaster" ? "selected" : ""} onClick={() => void chooseEvolution("swordmaster")}><b>검성</b><small>치명타 · 방치 배율 +0.15</small></button>
-          <button type="button" className={progress.evolutionPath === "guardian" ? "selected" : ""} onClick={() => void chooseEvolution("guardian")}><b>수호자</b><small>생존 · 방치 시간 +2h</small></button>
-          <button type="button" className={progress.evolutionPath === "arcane" ? "selected" : ""} onClick={() => void chooseEvolution("arcane")}><b>공명술사</b><small>{BEAT_ON ? "비트 · 방치 효율 +3%p" : "스킬 · 방치 효율 +3%p"}</small></button>
+          <button type="button" className={`${progress.evolutionPath === "swordmaster" ? "selected" : ""} ${evoConfirm === "swordmaster" ? "confirming" : ""}`} onClick={() => void chooseEvolution("swordmaster")}><b>검성</b><small>치명타 · 방치 배율 +0.15</small></button>
+          <button type="button" className={`${progress.evolutionPath === "guardian" ? "selected" : ""} ${evoConfirm === "guardian" ? "confirming" : ""}`} onClick={() => void chooseEvolution("guardian")}><b>수호자</b><small>생존 · 방치 시간 +2h</small></button>
+          <button type="button" className={`${progress.evolutionPath === "arcane" ? "selected" : ""} ${evoConfirm === "arcane" ? "confirming" : ""}`} onClick={() => void chooseEvolution("arcane")}><b>공명술사</b><small>{BEAT_ON ? "비트 · 방치 효율 +3%p" : "스킬 · 방치 효율 +3%p"}</small></button>
         </div>
         </div>
         {growthMessage && <p className="growth-message mypage-toast" role="status">{growthMessage}</p>}
@@ -624,8 +640,8 @@ export function CharacterStatus({
           <ContentIcon name="forge" className="status-icon" />
           <span className="status-copy">
             <small>아이템 · 강화</small>
-            <strong>{loaded ? `+${forge.level} ${tierAt(forge.level).name}` : "…"}</strong>
-            <em>{loaded ? `최고 +${forge.bestLevel} · 조각 ${forge.shards} · 방지권 ${forge.tickets}` : "…"}</em>
+            <strong>{forgeLoaded ? `+${forge.level} ${tierAt(forge.level).name}` : "…"}</strong>
+            <em>{forgeLoaded ? `최고 +${forge.bestLevel} · 조각 ${forge.shards} · 방지권 ${forge.tickets}` : "…"}</em>
           </span>
           <span className="status-enter">강화하기 ›</span>
         </button>
