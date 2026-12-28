@@ -493,7 +493,11 @@ function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: numbe
   const im = fxImage(name) ?? fxImage(name.replace(/-[a-z]+$/, "-light"));
   if (!im) return;
   const n = Math.max(1, Math.round(im.width / im.height)), fr = Math.min(n - 1, Math.floor(k * n));
+  // 치명 흰 빛은 폭발처럼 옅게(60%) · 끝 40% 동안 사라진다(2026-12-28 리소스 피드백 — 흰 구름이 영웅 · 보스 윤곽을 지웠다)
+  const soft = name === "impact-crit", a0 = g.globalAlpha;
+  if (soft) g.globalAlpha = a0 * 0.6 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
   g.drawImage(im, fr * im.height, 0, im.height, im.height, Math.round(x - w / 2), Math.round(y - w / 2), w, w);
+  if (soft) g.globalAlpha = a0;
 }
 /** 도트 띠(world.json) — 칸 폭 · 칸 수가 따로 적혀 있다. 원본 색 그대로 덮어 그린다 */
 function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: number, y: number, w: number, k: number, rot = 0, flip = false, A?: Record<string, WorldFx>) {
@@ -510,6 +514,21 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
 
 function monsterEntry(idx: TdIndex | null, m: Mon): TdEntry | null {
   return idx ? idx.monsters[m.key] ?? idx.monsters.slime ?? null : null;
+}
+
+/** 주인공 외곽선용 시트 — 불투명한 칸을 모두 밝은 크림색으로 칠한 사본(시트마다 한 번). 2026-12-28 리소스 피드백: 흙길 위 갈색 주인공이 몬스터 무리에 묻혔다 */
+const rims = new WeakMap<object, HTMLCanvasElement>();
+const RIM_OFF: [number, number][] = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]];
+function rimSheet(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | null {
+  let c = rims.get(im);
+  if (c) return c;
+  const w = im instanceof HTMLImageElement ? im.naturalWidth : im.width, h = im instanceof HTMLImageElement ? im.naturalHeight : im.height;
+  if (!w || !h) return null;
+  c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d")!;
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#fff6d8"; g.fillRect(0, 0, w, h);
+  rims.set(im, c);
+  return c;
 }
 
 /** 낀 파츠를 입힌 주인공 시트 — 같은 주인공 · 같은 장비면 다시 칠하지 않는다 */
@@ -593,6 +612,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   let g: CanvasRenderingContext2D = g0;
   /** 실루엣 색칠(2026-12-15, 사용자: "피격 애니메이션 이펙트") — box(맵 좌표) 안에 body 로 그린 몸 모양만 rgb 로 칠해 a 만큼 덮는다.
    *  맞은 몬스터 = 흰 번쩍임, 맞은 주인공 = 붉은 깜빡임, 시전 = 원소 색. lighter 로 다시 그리면 어두운 그림은 거의 안 밝아졌다 */
+  // 물들이기 사본을 그리는 중 — 주인공 외곽선(rimSheet)은 빼야 물든 실루엣이 외곽선만큼 부풀어 몸 둘레에 색 띠로 번지지 않는다
+  let inTint = false;
   const tint = (bx: number, by: number, bw: number, bh: number, rgb: string, a: number, body: () => void) => {
     if (a <= 0.01) return;
     const m = g.getTransform();
@@ -604,7 +625,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.clearRect(0, 0, w, h);
     c.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); c.imageSmoothingEnabled = false;
     const keep = g; g = c;
-    try { body(); } finally { g = keep; }
+    inTint = true;
+    try { body(); } finally { g = keep; inTint = false; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-in"; c.fillStyle = `rgb(${rgb})`; c.fillRect(0, 0, w, h);
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, a); g.drawImage(tc, 0, 0, w, h, x0, y0, w, h); g.restore();
   };
@@ -857,7 +879,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         // 흰 실루엣 번쩍임(맞음 · 쓰러짐) · 붉은 기운(공격 예고)
         const fl = m.dead === null ? (t - m.hitT) / (0.05 + 0.08 * (m.hitP ?? 0.45)) : k / 0.25;
         const bw = e2.cw * D, bh = e2.ch * D, bx = m.x - bw / 2 - 4, by = m.y - bh - 4;
-        if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", 0.92 * (1 - fl * fl), body);
+        // 2026-12-28 리소스 피드백 "흰 구름이 보스를 덮는다": 공속 3배 뒤로 번쩍임(0.05~0.13초)이 꺼지기 전에 다음 방이 들어와 보스가 늘 하얗게 덮였다.
+        //   살아 있는 몸은 옅게(일반 0.6 · 대장 0.4) 물들여 무늬가 비치게 한다. 쓰러짐 번쩍임은 그대로
+        const flA = m.dead !== null ? 0.92 : m.boss ? 0.4 : 0.6;
+        if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", flA * (1 - fl * fl), body);
         else if (m.dead === null && tele >= 0) tint(bx, by, bw + 8, bh + 12, "255,70,40", 0.2 + 0.35 * tele + 0.1 * Math.sin(t * 26), body);
         else if (m.dead === null && P.warn === "prepare" && m === sk) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
@@ -1093,7 +1118,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const size = mounted ? 136 : 118;
         heroTall = riding || mounted ? 136 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
-        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); const rim = inTint ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         const riderIm = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
         if (riding && riderIm) {
           // 앉은 시트 — 공격 · 시전은 들기(2) → 치기(3), 나머지는 대기 칸(0). 걸음 들썩임은 탈것 칸의 안장 높이가 준다
@@ -1395,23 +1420,31 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 피해 숫자 (2026-12-23 준카소 리소스 피드백: CRITICAL!/태그 동시 최대 2개로 상한해 3겹 겹침 방지)
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
-  let tagShown = 0;
+  // 2026-12-28 다시 잰 화면: 상한을 넘긴 치명은 숫자째 사라지고, 상한 안의 둘은 같은 몬스터 위에 포개져 CRITICAL! 이 겹쳐 보였다.
+  //   새것부터 보며 이미 그린 태그와 70px 안이면 태그 그림만 뺀다(숫자는 남김). 숫자 없는 tag 글자만 상한에 걸려 통째로 빠진다
+  //   태그를 단 숫자는 맨 나중(맨 위)에 그리고, 그 태그 그림 자리(가로 ±50 · 위 70px)에 든 다른 숫자는 옅게(35%) — 남의 숫자가 CRITICAL! 위에 찍혀 "CR3CAL!" 로 읽혔다
+  const tagAt: { x: number; y: number; n: Sim["nums"][number] }[] = [];
   for (let ni = S.nums.length - 1; ni >= 0; ni -= 1) {
     const n = S.nums[ni];
-    const hasTag = !!(n.tag || n.kind === "tag");
-    if (hasTag) {
-      if (tagShown >= 2) continue;
-      tagShown += 1;
-    }
+    if (!(n.tag || n.kind === "tag")) continue;
+    if (tagAt.length >= 2 || tagAt.some((p) => Math.hypot(p.x - n.x, p.y - n.y) < 70)) continue;
+    tagAt.push({ x: n.x, y: n.y, n });
+  }
+  const tagged = new Set(tagAt.map((p) => p.n));
+  const order = [...S.nums.filter((n) => !tagged.has(n)).reverse(), ...tagAt.map((p) => p.n).reverse()];
+  for (const n of order) {
+    const hasTag = !!(n.tag || n.kind === "tag"), showTag = tagged.has(n);
+    if (hasTag && !showTag && n.kind === "tag") continue;
+    const under = !showTag && tagAt.some((p) => Math.abs(p.x - n.x) < 50 && n.y - p.y > -70 && n.y - p.y < 10);
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
     const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
-    g.globalAlpha = k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1;
+    g.globalAlpha = (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1) * (under ? 0.35 : 1);
     // 큰 숫자 · 치명은 처음에 크게 튀었다가 줄어든다(2026-12-21, 사용자: "이펙트 차용" — 방치형 RPG 의 터지는 피해 숫자). 0.12 → 0.16초 · 튀는 폭 ×3 → ×5
     const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
-    const ta = n.tag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
+    const ta = n.tag && showTag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
     const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
     // 보스 머리 위 큰 이름표 · 체력 막대와 겹치지 않도록 숫자를 그 위로 띄운다(일반 몬스터는 이름표 없음)
     const lift = tg && n.mon === tg.id ? (tg.boss ? 62 : 10) / zoom : 0;
@@ -1431,7 +1464,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const tim = ta ? tdImage(ta.file) : null;
     if (ta && tim) {
       const tw = Math.round(ta.w * ts), th = Math.round(ta.h * ts);
-      const ty = n.kind === "tag" ? -Math.round(th / 2) : top - th + 6;
+      const ty = n.kind === "tag" ? -Math.round(th / 2) : top - th - 2;   // 숫자와 6px 겹쳐 "1" 이 CRITICAL! 아래를 깎았다 → 2px 띄움
       g.drawImage(tim, -Math.round(tw / 2), ty, tw, th);
       top = ty;
     }

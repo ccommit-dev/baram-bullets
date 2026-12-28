@@ -21,11 +21,11 @@ export function GoldenRush({ seq, hits, sec }: { seq: number; hits: number; sec:
 }
 
 /** 무기 기술까지 남은 공격 — 칸이 다 차면 주인공의 다음 자동 공격이 기술(2026-12-11 탭 공격 삭제 뒤) */
-export function TechGauge({ name, every, count }: { name: string; every: number; count: number }) {
+export function TechGauge({ name, every, count, fired = false }: { name: string; every: number; count: number; fired?: boolean }) {
   const left = every - count;
   return (
-    <div className={`tech-gauge ${left === 1 ? "is-ready" : ""}`} data-left={left} aria-label={`${name}까지 공격 ${left}번`}>
-      <small>{left === 1 ? `다음 공격 ${name}!` : name}</small>
+    <div className={`tech-gauge ${fired ? "is-fired" : left === 1 ? "is-ready" : ""}`} data-left={left} aria-label={`${name}까지 공격 ${left}번`}>
+      <small>{fired ? `${name}!` : left === 1 ? `다음 공격 ${name}!` : name}</small>
       {/* 칸이 많으면(2026-12-21 공속 3배로 주기 18~24) 점 대신 차오르는 막대 하나 */}
       {every > 9
         ? <span aria-hidden="true" className="tech-bar"><i className="on" style={{ width: `${Math.round((count / (every - 1)) * 100)}%` }} /></span>

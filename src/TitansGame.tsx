@@ -576,6 +576,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 릴스에서 가져온 순간들 (titans/huntMoments) — 황금 몬스터 시간 제한 · 무기 기술 칸 · 크게 찍히는 글자 */
   const [goldenRush, setGoldenRush] = useState<{ hits: number } | null>(null);
   const [techCount, setTechCount] = useState(0);
+  // 무기 기술이 막 나갔다 — 전장 위 "연사" 글자 대신 왼쪽 아래 기술 게이지가 0.7초 "연사!" 로 알린다(2026-12-28 리소스 피드백: 전장 글자 겹침)
+  const [techFired, setTechFired] = useState(false);
+  const techFiredTimer = useRef<number | undefined>(undefined);
   const [huntStamp, setHuntStamp] = useState<{ text: string; sub?: string; tone: "gold" | "record"; seq: number } | null>(null);
   const recordShownRef = useRef(-1);
   const showHuntStamp = (text: string, sub: string | undefined, tone: "gold" | "record") => {
@@ -2828,7 +2831,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const comboMs = weaponKindRef.current === "sword" ? topdownRef.current?.comboAttack() : undefined;
             if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
             else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", label: tech.name, delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
+            setTechFired(true); window.clearTimeout(techFiredTimer.current); techFiredTimer.current = window.setTimeout(() => setTechFired(false), 700);
+            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
           }
           setTechCount(weaponTechRef.current);
         }
@@ -5626,7 +5630,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {goldenRush && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
         {huntStamp && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
-        {techCount > 0 && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} />}
+        {(techCount > 0 || techFired) && <TechGauge name={WEAPON_TECH[weaponKind].name} every={WEAPON_TECH[weaponKind].every} count={Math.min(techCount, WEAPON_TECH[weaponKind].every - 1)} fired={techFired && techCount === 0} />}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
         {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음). 그림은 무기마다 나노바나나 3(scripts/retro/nb-ui-icons.mjs attack) */}

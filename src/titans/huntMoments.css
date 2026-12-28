@@ -44,3 +44,7 @@ html.skin-ui-dot #root .titans-field .tech-gauge { padding: 7px 9px 8px; gap: 3p
 /* 황금사자 (2026-11-06) — 왼쪽을 보는 2판 시트에 금빛을 입힌다. 바깥 상자 필터는 시트 준비 동작 키프레임(a2-mon-prep)이 덮어 안 먹었다 — 시트 그림에 직접 */
 .titans-field.chest .titans-monster .titan-monster-art.anim2 { filter: none; }
 .titans-field.chest .titans-monster .titan-monster-art.anim2 > .monster-frames { filter: sepia(.85) saturate(2.1) brightness(.98) contrast(1.08) drop-shadow(0 0 1.2px rgba(30, 14, 4, 1)) drop-shadow(0 0 1px rgba(30, 14, 4, .85)) drop-shadow(0 0 10px rgba(251, 191, 36, .7)); }
+
+/* 무기 기술이 막 나감 — 전장 위 글자 대신 게이지가 알린다(2026-12-28) */
+.tech-gauge.is-fired { box-shadow: 0 0 0 2px #fb923c, 0 0 12px rgba(251, 146, 60, .9); }
+.tech-gauge.is-fired > small { color: #fdba74; }

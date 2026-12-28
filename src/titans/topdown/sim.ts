@@ -557,10 +557,13 @@ export function cluster(S: Sim): { x: number; y: number; n: number } | null {
 export const FX_BIG_W = 120, FX_BIG_MAX = 3;
 /** 폭발 띠 크기 · 길이 배율 — 2026-12-23 준카소 리소스 피드백(폭발 ~40% 축소 · 짧게, 뒤 보스/영웅 윤곽 가시성 확보) */
 export const FX_EXPLOSION_W = 0.48, FX_EXPLOSION_DUR = 0.65;
+/** 치명 · 3타 흰 빛(impact-crit 84~96px) — 12-28 다시 잰 화면에서 영웅 · 몬스터를 덮던 "흰 구름"은 폭발이 아니라 이것이었다. 폭 ×0.6 · 길이 ×0.7 */
+export const FX_CRIT_W = 0.6, FX_CRIT_DUR = 0.7;
 export function addFx(S: Sim, f: Omit<Fx, "t0"> & { t0?: number }) {
   const cap = S.lowFx ? 10 : 40;
   if (S.fx.length >= cap) S.fx.splice(0, S.fx.length - cap + 1);
   if (f.f === "explosion") f = { ...f, w: f.w * FX_EXPLOSION_W, dur: f.dur * FX_EXPLOSION_DUR };
+  else if (f.f === "impact-crit") f = { ...f, w: f.w * FX_CRIT_W, dur: f.dur * FX_CRIT_DUR };
   if (f.w >= FX_BIG_W) {
     const big = S.fx.filter((o) => o.w >= FX_BIG_W && S.t < o.t0 + o.dur);
     if (big.length >= FX_BIG_MAX) S.fx.splice(S.fx.indexOf(big[0]), 1);
