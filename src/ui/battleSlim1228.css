@@ -159,7 +159,7 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   position: absolute !important;
   left: 50%;
   right: auto !important;
-  top: -9px !important;
+  top: -15px !important;
   bottom: auto !important;
   translate: -50% 0;
   width: 40px !important;
@@ -180,8 +180,8 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   corner-shape: round !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-form="baekho"] { --orb: 150, 214, 255; }
-/* 구슬이 있는 동안(사냥 화면) 캐릭터 얼굴을 조금 키워 구슬 한가운데로 올린다 — "캐릭터" 글자는 구슬 아래에 그대로 보인다 */
-html body #root .titans-bottom-nav:has(> .td-awaken) .nav-character-icon.nav-character-icon { width: 32px !important; height: 32px !important; translate: 0 -10px; }
+/* 구슬이 있는 동안(사냥 화면) 캐릭터 얼굴을 조금 키워 구슬 한가운데로 올린다 — "캐릭터" 글자는 구슬 아래에 그대로 보인다. 크기는 scale 로만(넓이를 바꾸면 하단 메뉴가 3px 높아져 전장을 덮는다) */
+html body #root .titans-bottom-nav:has(> .td-awaken) .nav-character-icon.nav-character-icon { scale: 1.15 !important; translate: 0 -10px; }
 /* 차오르는 빛 — 수면에 밝은 선 한 줄, 천천히 출렁인다 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken::before {
   content: "" !important;
