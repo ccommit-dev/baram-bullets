@@ -69,18 +69,8 @@ html.skill-ui-hidden .titans-wallet {
     padding: 0 10px !important;
     white-space: nowrap !important;
   }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-ui-toggle {
-    background: linear-gradient(180deg, #1d2a44 0%, #10182b 100%) !important;
-    color: #cbd5e1 !important;
-    border: 1.5px solid #475569 !important;
-    box-shadow: 0 2px 0 #090e1a !important;
-    font-size: 11px !important;
-  }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-ui-toggle.on {
-    background: linear-gradient(180deg, #25466d 0%, #162a47 100%) !important;
-    color: #fef08a !important;
-    border-color: #eab308 !important;
-  }
+  /* UI 켬/끔 단추 칠은 지웠다(2026-12-28). 단추는 설정 › "스킬 · 재화 아이콘" 스위치로 옮겨 갔고(7ebb225), 남색 판과 border 단축 속성이 스킨 단추 그림(border-image)을
+     지워 도트 홈(notch)만 남은 십자 모양의 원인이었다. 사냥 화면에 다시 두면 칠하지 말고 AUTO 와 같은 스킨 단추로 둔다 */
 
   /* 3. 변신(각성) 하단 보석 5칸 + 100% 반짝임 + 구르기 위험 강조 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) {
