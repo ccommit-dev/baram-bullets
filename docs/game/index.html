@@ -10,11 +10,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- 파비콘이 없으면 WebView 가 /favicon.ico 를 찾다 404 를 남긴다 (2026-10-06 에뮬레이터 실기 플레이) -->
     <link rel="icon" type="image/png" href="/baram-bullets/game/favicon.png" />
-    <link rel="stylesheet" href="/baram-bullets/game/fonts/beaver-fonts.css" />
+    <!-- 2026-12-22 오전 봇 피드백 3번(로딩) — 부팅 화면은 Jua 만 쓴다. 본문 글꼴(133KB)은 첫 그리기를 막지 않게 print 로 받고 다 받으면 all 로 -->
+    <link rel="stylesheet" href="/baram-bullets/game/fonts/beaver-fonts.css" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="/baram-bullets/game/fonts/beaver-fonts.css" /></noscript>
     <link rel="stylesheet" href="/baram-bullets/game/fonts/jua.css" />
     <title>초원기사키우기 / Meadow Knight Idle</title>
-    <script type="module" crossorigin src="/baram-bullets/game/assets/index-3_F5WDF1.js"></script>
-    <link rel="stylesheet" crossorigin href="/baram-bullets/game/assets/index-NLLmZEb7.css">
+    <script type="module" crossorigin src="/baram-bullets/game/assets/index-niZQz5BY.js"></script>
+    <link rel="stylesheet" crossorigin href="/baram-bullets/game/assets/index-CLd-nIhK.css">
   </head>
   <body>
     <!-- 부팅 화면 (2026-12-14) — 번들을 받는 동안 빈 남색 화면만 십몇 초 보였다. React 가 첫 그리기에서 #root 안을 바꿔 끼우면 사라진다 -->
