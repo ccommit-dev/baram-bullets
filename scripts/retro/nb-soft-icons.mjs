@@ -35,6 +35,10 @@ export const SHEETS = {
   //   cut 은 skills-a · b 와 같은 t-<id>.webp 를 덮는다(뒤에 자른 것이 이긴다). 줄 순서는 점검 보고서 그대로
   "skills-v3": [4, 3, ["t:strike", "t:emberCut", "t:crit", "t:frostEdge", "t:stoneGuard", "t:clone", "t:thunderLink", "t:meteor",
     "t:voidFinish", "t:steel", "t:guardianSoul", "t:elementalMastery"]],
+  // 사냥 스킬 12종 4판(2026-12-28 UI 리팩토링 7 "스킬 카드 아이콘이 대부분 검/불꽃이라 구분이 안 돼") — 나노바나나 3, skills-v3 넷을 결 참조로만. 칼날 · 불 · 둥근 방패 겹침을 풀어 스킬 효과마다 모티프 하나:
+  //   베기 궤적 · 불씨 · 눈송이 · 과녁 / 뿔나팔 · 겹친 그림자 · 두 구슬 번개 · 혜성 / 왕관 해골 · 쇠 주먹 · 모래시계 · 세 구슬 고리. 테두리는 그대로 역할 색(ROLE_RIM)
+  "skills-v4": [4, 3, ["t:strike", "t:emberCut", "t:frostEdge", "t:crit", "t:stoneGuard", "t:clone", "t:thunderLink", "t:meteor",
+    "t:voidFinish", "t:steel", "t:guardianSoul", "t:elementalMastery"]],
   // 유물 뽑기 배너 셋(2026-12-21 사용자: IMG_1138 아이콘 수정) — 배너 얼굴이 그 풀의 최고 유물(눈꽃 · 은 매듭 · 해 메달)이라 무슨 뽑기인지 안 보였다. 내는 재화가 담긴 상자로
   "gacha-banners": [3, 1, ["b:banner-gold", "b:banner-stone", "b:banner-gem"]],
   // 뽑기 소환진(2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 게르 천창(토오노) 바퀴 · 구름 무늬 금테 · 하닥 띠. s: → public/ui/gacha/<id>.webp(512)

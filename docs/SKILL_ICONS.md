@@ -18,20 +18,26 @@
 
 ## 쓰는 스킬 12종
 
-| id | 화면 이름 | 역할 | 그림 모티프 | 비슷해 보이는 짝 |
-|---|---|---|---|---|
-| `strike` | 초원 일격 | 시동 | 바람이 감긴 창끝 | 칼날: emberCut, clone, voidFinish |
-| `emberCut` | 불꽃 베기 | 시동 | 불붙은 창끝 | 칼날 · 불: strike, meteor |
-| `frostEdge` | 서리 칼날 | 연계 | 얼음 결정과 푸른 바람 | |
-| `crit` | 급소 노리기 | 연계 | 별빛 반짝임과 보라 궤적 | |
-| `stoneGuard` | 칸의 함성 | 연계 | 해를 등진 깃발 쥔 손 | 해: voidFinish |
-| `clone` | 잔상 분신 공격 | 연계 | 겹친 곡도 둘과 보라 잔상 | 칼날: strike, voidFinish |
-| `thunderLink` | 번개 결속 | 연계 | 번개 감긴 사슬 | |
-| `meteor` | 텡그리 유성우 | 마무리 | 떨어지는 불덩이 셋 | 불: emberCut |
-| `voidFinish` | 칸의 처형 | 마무리 | 해를 등진 곡도 | 칼날 · 해: clone, stoneGuard |
-| `steel` | 단련된 팔 | 패시브 | 팔 문양 둥근 방패 | 둥근 방패: guardianSoul, elementalMastery |
-| `guardianSoul` | 수호 전사의 혼 | 패시브 | 청록 불꽃 두른 둥근 방패 | 둥근 방패 |
-| `elementalMastery` | 초원의 공명 | 패시브 | 동심원 둥근 방패와 술 | 둥근 방패 |
+2026-12-28 4판(나노바나나 3, 시트 `skills-v4`)으로 다시 그렸다.
+3판은 칼날 넷(strike, emberCut, clone, voidFinish), 불 · 해 넷(emberCut, meteor, voidFinish, stoneGuard), 둥근 방패 셋(steel, guardianSoul, elementalMastery)이 겹쳐 카드끼리 구분이 안 됐다.
+4판은 스킬 효과마다 모티프 하나이고 같은 모티프가 두 번 나오지 않는다.
+
+| id | 화면 이름 | 역할 | 그림 모티프(4판) |
+|---|---|---|---|
+| `strike` | 초원 일격 | 시동 | 흰 금빛 베기 궤적 |
+| `emberCut` | 불꽃 베기 | 시동 | 불씨 불꽃 |
+| `frostEdge` | 서리 칼날 | 연계 | 여섯 갈래 눈송이 |
+| `crit` | 급소 노리기 | 연계 | 화살 꽂힌 과녁 |
+| `stoneGuard` | 칸의 함성 | 연계 | 소리 내는 뿔나팔 |
+| `clone` | 잔상 분신 공격 | 연계 | 전사 그림자와 보라 잔상 |
+| `thunderLink` | 번개 결속 | 연계 | 두 구슬을 잇는 번개 |
+| `meteor` | 텡그리 유성우 | 마무리 | 푸른 혜성 |
+| `voidFinish` | 칸의 처형 | 마무리 | 깨진 왕관을 쓴 해골 |
+| `steel` | 단련된 팔 | 패시브 | 쇠 장갑 주먹 |
+| `guardianSoul` | 수호 전사의 혼 | 패시브 | 초록 혼이 감긴 모래시계 |
+| `elementalMastery` | 초원의 공명 | 패시브 | 고리를 도는 세 구슬 |
+
+다시 구울 때는 시트를 자르고(`node scripts/retro/nb-soft-icons.mjs cut <시트.png> skills-v4`) 12종만 굽는다(`node scripts/retro/nb-soft-icons.mjs bake strike emberCut …`).
 
 ## 그림을 빌려 쓰는 곳
 
