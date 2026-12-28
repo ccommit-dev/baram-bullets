@@ -95,7 +95,6 @@ import {
   SP_PER_NEW_STAGE,
   stageToNextSlotLevel,
   nextAreaName,
-  requiredDodgeStage,
   slotLevels,
   stageCeilingFor,
   type IdleBottleneck,
@@ -256,7 +255,7 @@ type TitansGameProps = {
   forgedWeaponLevel?: number;
   /** 견갑 강화 단계 — 전장 견갑 외형 티어 */
   armorLevel?: number;
-  onOpenContent: (content: "dodge" | "beat" | "forge" | "profile" | "tower") => void;
+  onOpenContent: (content: "dodge" | "beat" | "forge" | "profile" | "tower" | "nadam") => void;
   /** 마이페이지 도감의 그 쪽으로 (2026-11-03 도감 일원화) */
   onOpenCodex?: (sub: "monster" | "ally" | "relic" | "pet") => void;
   /** 설정 버튼+메뉴 — 헤더의 마이페이지 왼쪽에 (App 이 만든다) */
@@ -4968,12 +4967,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const campAreas = useMemo<CampArea[]>(() => {
     const here = Math.max(0, HUNTING_AREAS.findIndex((a) => a.id === huntingArea(save.stage).id));
     const open = Math.max(1, Math.min(HUNTING_AREAS.length, Math.floor(character.pioneeredArea))) - 1;
-    const need = requiredDodgeStage(character.pioneeredArea), left = need === null ? 0 : Math.max(0, need - Math.floor(character.dodgeBestStage));
     return HUNTING_AREAS.map((a, i) => {
       const state: CampArea["state"] = i < here ? "done" : i === here ? "here" : i <= open ? "open" : i === open + 1 ? "next" : "locked";
-      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? (left > 0 ? `초원 수비전 ${left}판 남음` : "초원 수비전으로 열기") : "잠김" };
+      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? "나담 활쏘기로 열기" : "잠김" };
     });
-  }, [save.stage, character.pioneeredArea, character.dodgeBestStage]);
+  }, [save.stage, character.pioneeredArea]);
   const routineReward = routineRewardAvailable(character, routine);
   // 핫타임 보급 — 받을 수 있으면 알림 줄 맨 끝(다른 알림이 없을 때만 보인다)
   const hotClaim = claimableHotTime(events.claimed, dateKey(), new Date(nowTick));
@@ -6402,7 +6400,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <div className="npc-quest-banner">
               <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
               <div>
-                <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
+                <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em> <em className="npc-story-chapter">{activeStageNpc.chapter}</em></strong>
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
@@ -6416,6 +6414,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <div className="npc-quest-info">
                     <div className="npc-quest-top">
                       <em className="npc-area-tag">{q.areaId}지역</em>
+                      {q.kind && <em className={`npc-kind-tag is-${q.kind}`}>{q.kind === "main" ? "메인" : "선택"}</em>}
                       <b>{q.title}</b>
                       <span className="npc-reward-pill">{stageRewardText(q.reward)}</span>
                     </div>
@@ -6430,6 +6429,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <button type="button" className="npc-quest-go" onClick={() => {
                       setInboxOpen(false);
                       if (q.talk) { flash(q.talk === activeStageNpc.id ? `${activeStageNpc.name}에게 걸어가 말을 걸어요 · 화면을 끌면 움직여요` : "그 지역 사냥터에서 만날 수 있어요", 3200); return; }
+                      if (q.go === "nadam") { if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) onOpenContent("nadam"); else flash("지역 대장을 넘으면 나담 활쏘기에 도전합니다", 2800); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
@@ -6464,6 +6464,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
                 <p>{activeStageNpc.greeting}</p>
               </div>
+            </div>
+            {/* 이야기 장(2026-12-28) — 시작 이야기(카라부란이 부모님을 끌고 감)를 지역마다 NPC 가 잇는다. 끝은 늘 다음 땅을 여는 나담 활쏘기 */}
+            <div className="npc-story">
+              <em className="npc-story-chapter">{activeStageNpc.chapter}</em>
+              {activeStageNpc.story.map((line) => <p key={line}>{line}</p>)}
             </div>
             {npcTalkRow?.claimable && (
               <button type="button" className="npc-quest-claim npc-talk-claim" onClick={() => void claimStageQuest(npcTalkRow.q)}>{npcTalkRow.q.title} · 보상 받기 ({stageRewardText(npcTalkRow.q.reward)})</button>
@@ -8481,10 +8486,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {gateNotice && (
         <AreaGateModal
           pioneeredArea={character.pioneeredArea}
-          dodgeBest={character.dodgeBestStage}
-          onGoDodge={() => {
+          onGoNadam={() => {
             setGateNotice(false);
-            openContent("dodge");
+            onOpenContent("nadam");
           }}
           onDismiss={() => setGateNotice(false)}
         />

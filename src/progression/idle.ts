@@ -403,8 +403,9 @@ export function idleBottleneck(
     return {
       variable: "S",
       title: `${area ?? "다음 지역"} 앞에서 막혀 있습니다`,
-      hint: `초원 수비전 ${chapterStageLabel(requiredDodgeStage(pioneeredArea) ?? DODGE_STAGE_COUNT)} 클리어 → 길이 열립니다`,
-      content: "dodge",
+      // 2026-12-28 다음 지역은 나담 활쏘기 우승으로 연다(초원 수비전은 곁 콘텐츠)
+      hint: "지역 대장을 넘고 나담 활쏘기에서 이기면 길이 열립니다",
+      content: "titans",
     };
   }
   // 비트를 끈 동안 칸은 사냥터 층으로만 열린다 — "층을 올리세요"만 띄우면 대장간(M) 안내가 50층까지 가려졌다. 열린 칸이 비어 있을 때만 짚는다

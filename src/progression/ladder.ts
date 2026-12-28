@@ -29,7 +29,7 @@ const LADDER_ALL: readonly LadderStep[] = [
   // 2026-12-22 사용자 "성문방어 해금이 너무 김 1-2정도로 수정 상점 오픈 · 1-10 깨는 과정이 재밌어야" — 퀘스트(화면 안내)는 처음부터, 수비전 2층 · 상점 3층.
   // 동료(빠진 칸)가 쥐고 있던 3층을 상점에 주고 동료는 5층으로 민다(같은 층에 둘이 열리지 않는다)
   { id: "quest", stage: 1, name: "일하기", gives: "시간마다 골드" },
-  { id: "dodge", stage: 2, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한) · 매일 출석" },
+  { id: "dodge", stage: 2, name: "초원 수비전", gives: "강화석 · 은화 · 매일 출석" },
   // 2026-12-28 봇 피드백("STAGE 2 진입이 보상으로 느껴지지 않는다 · 스킬 AUTO 는 처음부터 있는데 스킬 탭만 4층") — 사용자 고름: 스킬 4 → 3층 · 상점 3 → 4층(수비전 2층 · 한 층에 하나는 그대로)
   { id: "skills", stage: 3, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
   { id: "events", stage: 4, name: "이벤트 · 상점", gives: "이벤트 보상 · 보석" },
@@ -89,5 +89,5 @@ export function ladderLockLine(id: LadderId): string {
 export function ladderLockHint(id: LadderId): string {
   const s = ladderStep(id);
   // 대장간은 첫 지역 개척(onboarding)도 있어야 열린다 — 층만 말하면 11층에 와도 안 열려 헷갈린다
-  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림${id === "forge" ? "(초원 수비전으로 첫 지역 개척도 필요)" : ""}. 얻는 것: ${s.gives}`;
+  return `사냥터 STAGE ${s.stage}에서 ${s.name} 열림${id === "forge" ? "(나담 활쏘기로 첫 지역 개척도 필요)" : ""}. 얻는 것: ${s.gives}`;
 }

@@ -1,28 +1,24 @@
 import { CloseX } from "./ui/CloseX";
 import { assetUrl } from "./asset";
-import { chapterStageLabel } from "./game/stageLabel";
-import { nextAreaName, requiredDodgeStage, stageCeilingFor } from "./progression/idle";
+import { nextAreaName, stageCeilingFor } from "./progression/idle";
 import { HUNTING_AREAS, huntingArea } from "./titans/model";
+import { nadamGoal } from "./nadam/nadamRules";
 
 type Props = {
   /** 현재 개척도 (1~5) */
   pioneeredArea: number;
-  /** 성문 방어 최고 기록(깬 스테이지 수) — 남은 판 수 안내 */
-  dodgeBest?: number;
-  onGoDodge: () => void;
+  onGoNadam: () => void;
   onDismiss: () => void;
 };
 
 /**
  * 지역 개척 게이트 차단 모달.
  *
- * 하드 게이트라 여기서 막히면 사냥터 진행이 멈춘다. 대신 성문 방어로
- * 바로 보내는 탈출구와 남은 판 수를 함께 둬서 벽에 갇힌 느낌이 되지 않게 한다.
+ * 지역 대장을 넘으면 뜬다. 2026-12-28 부터 다음 땅은 나담 활쏘기 우승으로 연다(예전엔 초원 수비전 장 대장).
+ * 몇 번이든 다시 쏠 수 있어 벽에 갇힌 느낌이 되지 않게 바로 도전 단추를 둔다.
  */
-export function AreaGateModal({ pioneeredArea, dodgeBest, onGoDodge, onDismiss }: Props) {
+export function AreaGateModal({ pioneeredArea, onGoNadam, onDismiss }: Props) {
   const nextArea = huntingArea(stageCeilingFor(pioneeredArea) + 1);
-  const need = requiredDodgeStage(pioneeredArea);
-  const left = need !== null && dodgeBest !== undefined ? Math.max(0, need - Math.floor(dodgeBest)) : null;
   return (
     <div className="exit-modal gate-modal" role="dialog" aria-modal="true">
       <div className="exit-card gate-card">
@@ -38,13 +34,13 @@ export function AreaGateModal({ pioneeredArea, dodgeBest, onGoDodge, onDismiss }
         <p className="brand">잠긴 지역</p>
         <h2 className="exit-title">{nextAreaName(pioneeredArea) ?? "미지의 영역"}</h2>
         <p className="gate-desc">
-          정찰병이 길을 뚫어야 사냥터가 열립니다.
+          이 땅의 부족은 활 솜씨를 보고 따릅니다.
           <br />
-          <b>초원 수비전 {chapterStageLabel(need ?? 40)}</b>(장 대장) 클리어가 필요합니다.
+          <b>나담 활쏘기 {nadamGoal(pioneeredArea)}점</b>을 넘기면 길이 열립니다.
         </p>
         <p className="gate-reward">개방 시 획득 배율 ×{nextArea.rewardMultiplier}</p>
-        <button type="button" className="cta" onClick={onGoDodge}>
-          {left ? `초원 수비전 출발 · ${left}판 남음` : "초원 수비전 출발"}
+        <button type="button" className="cta" onClick={onGoNadam}>
+          나담 활쏘기 도전
         </button>
         <button type="button" className="cta cta-ghost" onClick={onDismiss}>
           여기서 더 사냥하기

@@ -94,6 +94,8 @@ import { CloseX } from "./ui/CloseX";
 import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
+// 나담 활쏘기(2026-12-28) — 지역 대장 뒤 다음 땅을 여는 관문. 전면 화면이라 지연 로드
+const NadamGame = lazy(() => withChunkReload(() => import("./nadam/NadamGame")).then((m) => ({ default: m.NadamGame })));
 const ForgeGame = lazy(() => withChunkReload(() => import("./ForgeGame")).then((m) => ({ default: m.ForgeGame })));
 // 사냥터 본체는 따로 받는다(2026-12-21 자체평가 "첫 플레이까지 8.6초") — 첫 묶음이 줄어 제목 화면 · 시작 이야기가 먼저 뜨고, 본체는 부팅 직후 미리 받아 둔다
 const loadTitans = () => withChunkReload(() => import("./TitansGame"));
@@ -128,7 +130,8 @@ import { HEROES } from "./titans/model";
 import { ALLY_SKINS } from "./titans/skins";
 import { hasAllyAnim } from "./titans/spriteAnim";
 import { makeSupportAlly } from "./game/supportAlly";
-import { sfxAreaUnlock, sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
+import { sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
+import { nadamReward } from "./nadam/nadamRules";
 import { AreaUnlockBanner } from "./AreaUnlockBanner";
 import { IdleQaPanel } from "./dev/IdleQaPanel";
 import { bindAndroidBackButton, exitAppNative, isNativePlatform, nativePlatformName, requestReviewOnce } from "./game/native";
@@ -176,7 +179,7 @@ import {
   statsFromLevels,
 } from "./game/shop";
 import { createSoundController, loadSoundEnabled } from "./game/sound";
-import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, areaOpenedByClear, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
+import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
 import { RouteMap, branchRewardLabel } from "./game/RouteMap";
 import { addRelicSpare, grantRelicShards, relicMerged } from "./titans/relics";
 import { SecretMerchantCard } from "./game/SecretMerchantCard";
@@ -256,7 +259,7 @@ function extractCoinValue(world: GameWorld, talents: CharacterProgress["talents"
     + world.enemyKills * 4 + world.perfectDodges * 6 + world.chests * 24) * world.coinBonusMul * (hasTalent(talents, "gold-digger") ? TALENT_EFFECT.goldDiggerCoinMul : 1)));   // coinBonusMul: 2택 사건 "통과" · 골드 디거 특성 (2026-10-13)
 }
 
-type AppMode = "profile" | "dodge" | "beat" | "forge" | "titans";
+type AppMode = "profile" | "dodge" | "beat" | "forge" | "titans" | "nadam";
 /** 성장 선택 아이콘 — 일반 카드는 기존 보상 아이콘 재사용 (게이지=스킬 오브 · HP=경험 오브) */
 const PERK_ICON: Partial<Record<PerkId, RewardIconKind | "exp">> = { heal: "exp" };
 /** 스킬을 바꾸는 카드는 그 스킬의 아이콘을 그대로 쓴다 — 무엇이 세지는지 한 눈에 보이게. basic 은 기본 사격(활) (2026-09-29) */
@@ -565,6 +568,8 @@ function App() {
   /** 비밀 상인 (game/secretMerchant.ts, 2026-12-10) — 비밀 대장 결과 화면에만 낮은 확률로. 다음 판을 시작하면 떠난다 */
   const [secretMerchant, setSecretMerchant] = useState<{ bought: SecretOfferId[]; note: string; busy: boolean } | null>(null);
   const [pioneeredAreaIndex, setPioneeredAreaIndex] = useState<number | null>(null);
+  /** 나담 우승으로 연 지역 — 사냥터로 돌아올 때 개척 연출을 띄운다 */
+  const nadamOpenedRef = useRef(0);
   // 부팅 때 저장을 읽고 정한다 — 30일을 다 받았거나(attendanceDone) 오늘 이미 받았으면 자동으로 열지 않는다 (2026-10-02)
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   /** 첫 접속 게임 가이드 (ui/GameGuide, 2026-10-26) — 처음 온 사람에게만 · 한 번 닫으면 끝 · 설정 메뉴에서 다시 연다 */
@@ -1285,8 +1290,6 @@ function App() {
               },
             );
 
-            // 원정 장 대장 클리어 = 사냥터 지역 개척. 1~4장 대장(10·20·30·40) → 지역 2~5 (2026-10-02, 예전엔 Stage 1~4)
-            const openedArea = Math.min(HUNTING_AREAS.length, areaOpenedByClear(world.stageIndex));
             // 끝없는 성벽 — 1장 대장(10 스테이지)을 깨면 열린다
             if (towerFloorOf(world.stageIndex) === 0 && !branch && world.stageIndex + 1 >= TOWER_UNLOCK_STAGE && !nextProgress.towerOpen) {
               nextProgress = await updateCharacterProgress(userHashRef.current, (current) => ({ ...current, towerOpen: true }));
@@ -1301,17 +1304,7 @@ function App() {
                 enhancementMaterials: current.enhancementMaterials + 30 + ch * 15,
               }));
             }
-            if (openedArea > 0 && nextProgress.pioneeredArea < openedArea) {
-              // 개척 축하 세트(순간 제안)는 BM 간결화로 뺐다 (2026-10-08) — 개척 기록만 남긴다
-              nextProgress = await updateCharacterProgress(userHashRef.current, (current) => ({
-                ...current,
-                pioneeredArea: Math.max(current.pioneeredArea, openedArea),
-              }));
-              sfxAreaUnlock();
-              setPioneeredAreaIndex(openedArea);
-              // 첫 지역 개척 = 게임 루프가 처음으로 완성되는 감정 고점 — 리뷰 요청 적기
-              if (openedArea === 2) void requestReviewOnce("first-pioneer");
-            }
+            // 원정 장 대장이 사냥터 지역을 열던 것(2026-10-02~12-27)은 뺐다 — 초원 수비전은 곁 콘텐츠(아이템 · 재화만), 지역 개척은 나담 활쏘기 우승(NadamGame onWin)
 
             // 끝없는 성벽 — 층 기록은 방치 배율(M)로 환산된다. 10층당 ×+0.005(progression/idle towerIdleMult).
             const floor = towerFloorOf(world.stageIndex);
@@ -2363,6 +2356,35 @@ function App() {
           }}
           onBack={handleBackToHub}
         />
+        </Suspense>
+        </LazyBoundary>
+      )}
+
+      {bootReady && appMode === "nadam" && (
+        <LazyBoundary label="나담 활쏘기" onBack={handleBackToHub}>
+        <Suspense fallback={<div className="lazy-screen" aria-busy="true" />}>
+          <NadamGame
+            area={Math.max(1, Math.min(HUNTING_AREAS.length - 1, Math.floor(progress.pioneeredArea)))}
+            character={progress.activeCharacter || "default"}
+            insets={insets}
+            onWin={(score) => {
+              // 우승 — 다음 지역 개척 + 보석 · 강화석(진행 필드로 준다: 사냥터 저장은 TitansGame 이 덮는다)
+              const area = Math.max(1, Math.floor(progress.pioneeredArea)), opened = Math.min(HUNTING_AREAS.length, area + 1), rw = nadamReward(area);
+              void updateCharacterProgress(userHashRef.current, (current) => ({
+                ...current,
+                pioneeredArea: Math.max(current.pioneeredArea, opened),
+                redGems: current.redGems + rw.gems,
+                enhancementMaterials: current.enhancementMaterials + rw.materials,
+              })).then((next) => { setProgress(next); nadamOpenedRef.current = opened; });
+              if (opened === 2) void requestReviewOnce("first-pioneer");
+              if (import.meta.env.DEV) (window as unknown as { __nadamWin?: unknown }).__nadamWin = { area, opened, score };
+            }}
+            onBack={() => {
+              handleBackToHub();
+              // 지역 개척 연출은 사냥터로 돌아온 뒤에(결과 카드 위에 겹치지 않게)
+              if (nadamOpenedRef.current) { const a = nadamOpenedRef.current; nadamOpenedRef.current = 0; setPioneeredAreaIndex(a); }
+            }}
+          />
         </Suspense>
         </LazyBoundary>
       )}

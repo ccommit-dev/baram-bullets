@@ -69,10 +69,12 @@ writeFileSync(entry, [
   `export * as fullscreen from "${root}/src/ui/fullscreen";`,
   `export * as onboarding from "${root}/src/progression/onboarding";`,
   `export * as cut from "${root}/src/progression/contentCut";`,
+  `export * as nadam from "${root}/src/nadam/nadamRules";`,
+  `export * as stageNpcs from "${root}/src/titans/stageNpcs";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -1776,6 +1778,20 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   ok("등급 배율: 일반은 정확히 1(옛 저장 힘 그대로) · 오를수록 크다", G.GEAR_TIER_MUL.N === 1 && G.GEAR_TIERS.every((t, i, a) => i === 0 || G.GEAR_TIER_MUL[t] > G.GEAR_TIER_MUL[a[i - 1]]) && Math.abs(G.gearItemPieceBonus("sword-helmet", 0) - G.gearItemPieceBonus("sword-helmet", 0, "N")) < 1e-12);
   ok("정규화: 안 가진 파츠 · 한정 · 잘못된 등급 · 빠진 등급(SR · UR · GSSR, 판 2 가 옮긴다) · R(N) 은 버린다", (() => { const t = G.normalizeGearTiers({ "sword-helmet": "SSR", "bow-boots": "R", "autumn-gloves": "R", "spear-armor": "UR" }, owned); const c = G.normalizeGearCopies({ "sword-helmet": 3, "autumn-gloves": 2, "spear-armor": -1 }, owned); return JSON.stringify(t) === '{"sword-helmet":"SSR"}' && JSON.stringify(c) === '{"sword-helmet":3}'; })());
   ok("옛 저장(등급 · 여분 없음)을 불러오면 빈 값", (() => { const n = prog.normalizeCharacterProgress({ ownedGear: ["sword-helmet"] }); return JSON.stringify(n.gearTiers) === "{}" && JSON.stringify(n.gearCopies) === "{}"; })());
+}
+
+// 나담 활쏘기(2026-12-28) — 지역 대장 뒤 다음 땅을 여는 관문. 콤보 · 마지막 발 두 배 · 목표는 지역마다 오른다
+{
+  const N = nadam;
+  ok("나담 고리: 정중앙 10 · 테두리 2 · 밖 0", N.ringScore(0) === 10 && N.ringScore(0.39) === 8 && N.ringScore(-0.95) === 2 && N.ringScore(1.2) === 0);
+  const all10 = N.scoreShots(Array(10).fill(0)).total, plain = N.scoreShots([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).total;
+  ok("나담 점수: 10발 모두 정중앙 218(콤보 +2씩 · 마지막 두 배) · 6점만 66", all10 === 218 && plain === 66, `${all10} / ${plain}`);
+  ok("나담 콤보: 빗나가면 끊긴다", N.scoreShots([0, 0, 2, 0, 0, 0, 0, 0, 0, 0]).shots[3].combo === 1);
+  ok("나담 목표: 1지역 50 · 지역마다 +8 · 보상도 오른다", N.nadamGoal(1) === 50 && N.nadamGoal(4) === 74 && N.nadamReward(2).gems > N.nadamReward(1).gems);
+  const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
+  const base = { ...prog.emptyCharacterProgress() };
+  ok("NPC 메인: 나담 우승(개척도 오름)으로 달성 · 수비전 곁 퀘스트는 개척도로 달성 안 됨", q("npc-1-nadam").progressOf({ ...base, pioneeredArea: 2 }) === 1 && q("npc-1-nadam").progressOf(base) === 0 && q("npc-1-dodge").progressOf({ ...base, pioneeredArea: 3 }) === 0 && q("npc-1-dodge").kind === "side");
+  ok("NPC 이야기: 다섯 지역 모두 장 이름과 두 줄", stageNpcs.STAGE_NPCS.length === 5 && stageNpcs.STAGE_NPCS.every((n) => n.chapter && n.story.length === 2));
 }
 
 for (const [s, n, d] of results) console.log(s, n, d ? "— " + d : "");

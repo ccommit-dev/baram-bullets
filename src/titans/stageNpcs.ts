@@ -22,7 +22,9 @@ export type StageQuestDef = {
   progressOf: (p: CharacterProgress, stage: number, weaponMastery: number, talked: readonly string[]) => number;
   reward: StageQuestReward;
   /** 미달성 시 바로 이동할 대상 */
-  go?: "dodge" | "smithy" | "hunt" | "events";
+  go?: "dodge" | "smithy" | "hunt" | "events" | "nadam";
+  /** main = 이야기를 잇는 메인 퀘스트(나담 활쏘기 우승) · side = 골라서 하는 곁 퀘스트(초원 수비전) */
+  kind?: "main" | "side";
   /** 맵에서 이 NPC 에게 가서 말을 걸면 달성(NPC id) */
   talk?: string;
 };
@@ -39,14 +41,17 @@ export type StageNpcDef = {
   accent: string;
   /** 맵 위 안전한 배치 위치 (0~1 비율, 길가/게르 옆) */
   pos: [number, number];
+  /** 이야기 장(2026-12-28, 사용자: "스테이지별 npc 퀘스트가 메인으로 해서 시나리오가 이어졌으면") — 시작 이야기(카라부란이 부모님을 끌고 감) 뒤를 잇는다 */
+  chapter: string;
+  story: readonly string[];
 };
 
 export const STAGE_NPCS: readonly StageNpcDef[] = [
-  { areaId: 1, id: "batu", name: "장로 바투", role: "초원 촌장", greeting: "초원의 바람이 심상치 않구먼. 몬스터 토벌과 수비전을 도와주게!", robe: "#3b6ea5", hat: "#d8b25c", accent: "#facc15", pos: [0.18, 0.38] },
-  { areaId: 2, id: "temur", name: "상단장 테무르", role: "고비 상단", greeting: "사막 교역로가 막혔소! 도적과 괴수를 물리쳐 주면 후히 갚겠소.", robe: "#b45309", hat: "#fef3c7", accent: "#fb923c", pos: [0.80, 0.36] },
-  { areaId: 3, id: "altan", name: "정찰병 알탄", role: "설산 감시자", greeting: "눈보라 너머로 괴수 무리가 몰려옵니다. 전선을 지켜 주십시오!", robe: "#0f766e", hat: "#e2e8f0", accent: "#67e8f9", pos: [0.20, 0.42] },
-  { areaId: 4, id: "orhon", name: "대장장이 오르혼", role: "성채 장인", greeting: "강철 같은 무기가 필요할 때지. 장비를 단련하고 성채를 돌파하게!", robe: "#991b1b", hat: "#f59e0b", accent: "#fde047", pos: [0.78, 0.40] },
-  { areaId: 5, id: "sor", name: "수호자 소르", role: "천탑 현자", greeting: "천탑의 시련이 시작되었네. 진정한 초원기사의 힘을 증명해 보게.", robe: "#5b21b6", hat: "#fde68a", accent: "#c4b5fd", pos: [0.22, 0.36] },
+  { areaId: 1, id: "batu", name: "장로 바투", role: "초원 촌장", greeting: "초원의 바람이 심상치 않구먼. 몬스터를 물리치고 내 말을 들어 보게!", robe: "#3b6ea5", hat: "#d8b25c", accent: "#facc15", pos: [0.18, 0.38], chapter: "1장 목동", story: ["자네 부모님을 끌고 간 카라부란의 기병은 고비 사막으로 넘어갔네.","혼자서는 못 이기네. 초원 대장을 넘고 나담 활쏘기에서 이기면 사막 부족이 자네를 따를 걸세."] },
+  { areaId: 2, id: "temur", name: "상단장 테무르", role: "고비 상단", greeting: "사막 교역로가 막혔소! 도적과 괴수를 물리쳐 주면 후히 갚겠소.", robe: "#b45309", hat: "#fef3c7", accent: "#fb923c", pos: [0.80, 0.36], chapter: "2장 부족 규합", story: ["우리 상단도 카라부란에게 털렸소. 사막 부족들은 힘센 사람만 따른다오.","사막 대장을 넘고 나담에서 이기면 부족들이 자네 깃발 아래 모일 거요."] },
+  { areaId: 3, id: "altan", name: "정찰병 알탄", role: "설산 감시자", greeting: "눈보라 너머로 괴수 무리가 몰려옵니다. 전선을 지켜 주십시오!", robe: "#0f766e", hat: "#e2e8f0", accent: "#67e8f9", pos: [0.20, 0.42], chapter: "3장 초원 통일", story: ["설원의 늑대 왕이 카라부란 편에 섰습니다. 설원 부족만 남았습니다.","늑대 왕을 꺾고 나담에서 이기면 초원이 하나가 됩니다."] },
+  { areaId: 4, id: "orhon", name: "대장장이 오르혼", role: "성채 장인", greeting: "강철 같은 무기가 필요할 때지. 장비를 단련하고 성채를 돌파하게!", robe: "#991b1b", hat: "#f59e0b", accent: "#fde047", pos: [0.78, 0.40], chapter: "4장 칸 즉위", story: ["모든 부족이 자네를 칸으로 부르네. 옛 도읍 카라코룸에서 칸의 칼을 받아 가게.","성채 대장을 넘고 나담에서 이기면 하늘 길이 열리네."] },
+  { areaId: 5, id: "sor", name: "수호자 소르", role: "천탑 현자", greeting: "천탑의 시련이 시작되었네. 진정한 초원기사의 힘을 증명해 보게.", robe: "#5b21b6", hat: "#fde68a", accent: "#c4b5fd", pos: [0.22, 0.36], chapter: "대륙 원정", story: ["카라부란은 먹구름 거인 뒤 하늘 진영에 숨었네. 부모님도 거기 계시네.","칸이여, 원정을 떠나게. 하늘을 넘으면 부모님을 만날 걸세."] },
 ];
 
 const totalKills = (p: CharacterProgress) => Object.values(p.monsterKills).reduce((a, b) => a + b, 0);
@@ -61,6 +66,16 @@ const talkQuest = (areaId: number, npc: string, title: string, reward: StageQues
   id: `npc-${areaId}-talk`, areaId, title, desc: "맵에서 찾아가 말 걸기", goal: 1, talk: npc, go: "hunt", reward,
   progressOf: (p, s, _wm, talked) => (talked.includes(npc) || stageAreaIndex(Math.max(p.titanBestStage, s)) > areaId ? 1 : 0),
 });
+/** 나담 활쏘기 우승(메인) — 그 지역 다음 땅이 열렸으면 달성 */
+const nadamQuest = (areaId: number, reward: StageQuestReward): StageQuestDef => ({
+  id: `npc-${areaId}-nadam`, areaId, kind: "main", title: "나담 활쏘기 우승", desc: "지역 대장을 넘고 나담에서 이기기", goal: 1, go: "nadam", reward,
+  progressOf: (p) => (p.pioneeredArea > areaId ? 1 : 0),
+});
+/** 초원 수비전(곁 퀘스트) — 수비전 최고 기록 n 판 */
+const dodgeQuest = (areaId: number, n: number, reward: StageQuestReward): StageQuestDef => ({
+  id: `npc-${areaId}-dodge`, areaId, kind: "side", title: "초원 수비전 돌파", desc: `초원 수비전 ${n}판 깨기`, goal: n, go: "dodge", reward,
+  progressOf: (p) => (p.firstClearDates.dodge ? Math.floor(p.dodgeBestStage) : 0),   // dodgeBestStage 는 최솟값이 1이라 한 판도 안 깨도 1 로 보인다
+});
 /** 맵 위 NPC 그림(28x36 도트) */
 export const npcArtPath = (id: string) => `ui/npc/${id}.png`;
 
@@ -70,19 +85,28 @@ export const STAGE_QUESTS: readonly StageQuestDef[] = [
   { id: "npc-1-kill", areaId: 1, title: "초원 토벌 시작", desc: "몬스터 20마리 처치", goal: 20, progressOf: (p) => totalKills(p), reward: { kind: "gold", amount: 180 }, go: "hunt" },
   { id: "npc-1-weapon", areaId: 1, title: "무기 손질하기", desc: "무기 숙련 Lv.3 달성", goal: 3, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 6 }, go: "smithy" },
   { id: "npc-1-stage", areaId: 1, title: "초원 보스 격파", desc: "사냥터 STAGE 3 도달", goal: 3, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 8 }, go: "hunt" },
-  { id: "npc-1-dodge", areaId: 1, title: "초원 수비 출정", desc: "초원 수비전 1회 돌파", goal: 1, progressOf: (p) => (p.pioneeredArea >= 2 || p.dodgeBestStage >= 1 || p.firstClearDates.dodge ? 1 : 0), reward: { kind: "gems", amount: 10 }, go: "dodge" },
+  // 메인 — 지역 대장을 넘은 뒤 나담 활쏘기에서 이기면 다음 지역이 열린다(2026-12-28, 예전엔 초원 수비전 장 대장이 열었다)
+  nadamQuest(1, { kind: "gems", amount: 15 }),
+  // 곁 퀘스트 — 초원 수비전은 이제 골라서 하는 콘텐츠(아이템 · 재화만). 지역 개척(pioneeredArea)으로는 달성되지 않는다
+  { id: "npc-1-dodge", areaId: 1, kind: "side", title: "초원 수비 출정", desc: "초원 수비전 1회 돌파", goal: 1, progressOf: (p) => (p.firstClearDates.dodge || p.dodgeBestStage >= 2 ? 1 : 0), reward: { kind: "gems", amount: 10 }, go: "dodge" },
   // 2지역 고비 사막 (상단장 테무르)
   talkQuest(2, "temur", "상단장 테무르의 부탁", { kind: "silver", amount: 60 }),
+  nadamQuest(2, { kind: "gems", amount: 20 }),
+  dodgeQuest(2, 5, { kind: "silver", amount: 150 }),
   { id: "npc-2-kill", areaId: 2, title: "사막 교역로 소탕", desc: "몬스터 120마리 처치", goal: 120, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 120 }, go: "hunt" },
   { id: "npc-2-stage", areaId: 2, title: "고비 사막 전진", desc: "사냥터 STAGE 8 도달", goal: 8, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 10 }, go: "hunt" },
   { id: "npc-2-weapon", areaId: 2, title: "사막의 명검", desc: "무기 숙련 Lv.12 달성", goal: 12, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 12 }, go: "smithy" },
   // 3지역 설산 (정찰병 알탄)
   talkQuest(3, "altan", "정찰병 알탄의 보고", { kind: "materials", amount: 8 }),
+  nadamQuest(3, { kind: "gems", amount: 25 }),
+  dodgeQuest(3, 10, { kind: "materials", amount: 20 }),
   { id: "npc-3-kill", areaId: 3, title: "설산 괴수 토벌", desc: "몬스터 350마리 처치", goal: 350, progressOf: (p) => totalKills(p), reward: { kind: "silver", amount: 220 }, go: "hunt" },
   { id: "npc-3-stage", areaId: 3, title: "설산 정상 돌파", desc: "사냥터 STAGE 15 도달", goal: 15, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 15 }, go: "hunt" },
   { id: "npc-3-forge", areaId: 3, title: "강철의 결의", desc: "대장간 강화 +5 달성", goal: 5, progressOf: (p) => p.bestForgeLevel, reward: { kind: "materials", amount: 18 }, go: "smithy" },
   // 4지역 황금 성채 (대장장이 오르혼)
   talkQuest(4, "orhon", "대장장이 오르혼의 주문", { kind: "silver", amount: 100 }),
+  nadamQuest(4, { kind: "gems", amount: 30 }),
+  dodgeQuest(4, 20, { kind: "materials", amount: 30 }),
   { id: "npc-4-stage", areaId: 4, title: "성채 수비 돌파", desc: "사냥터 STAGE 22 도달", goal: 22, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 18 }, go: "hunt" },
   { id: "npc-4-weapon", areaId: 4, title: "칸의 무기 단련", desc: "무기 숙련 Lv.30 달성", goal: 30, progressOf: (_p, _s, wm) => wm, reward: { kind: "materials", amount: 24 }, go: "smithy" },
   // 5지역 천탑 (수호자 소르)

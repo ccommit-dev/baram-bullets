@@ -21,7 +21,7 @@ import { ALLIES_ON } from "./contentCut";
 const opened = (id: LadderId, progress: CharacterProgress, titans: TitansSave) => ladderOpen(id, Math.max(progress.titanBestStage ?? 0, titans.bestStage ?? 0));
 
 export type RecommendAction =
-  | { kind: "content"; content: "dodge" | "beat" | "forge" | "profile" }
+  | { kind: "content"; content: "dodge" | "beat" | "forge" | "profile" | "nadam" }
   | { kind: "events"; tab: "rift" | "daily" | "journal" | "weekly" }
   | { kind: "tab"; tab: "heroes" | "skills" | "sword" | "expedition" | "relic" }
   | { kind: "none" };
@@ -160,8 +160,8 @@ export function recommendNext(
   const mult = idleMultiplier(progress);
   const cap = idleCapHours(progress);
   const ceiling = stageCeilingFor(progress.pioneeredArea);
-  if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea) && opened("dodge", progress, titans)) {
-    return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "초원 수비전을 클리어하면 사냥터가 열립니다", cta: "출전", action: { kind: "content", content: "dodge" } };
+  if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea)) {
+    return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "나담 활쏘기에서 이기면 다음 지역이 열립니다", cta: "도전", action: { kind: "content", content: "nadam" } };
   }
   if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && idleMultiplierInCap(progress) < IDLE.multCap) {   // 상한 판정은 상한 안 값으로(idle.ts 6-3, 2026-12-22 봇 피드백) — 검성 · 탈것 보너스가 대장간 추천을 일찍 지웠다
     return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)}, 강화 1단계마다 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };
