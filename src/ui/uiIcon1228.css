@@ -42,9 +42,13 @@
     min-width: 140px !important; max-width: 176px !important;
   }
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade:has(> .bu-ready) { padding-right: 42px !important; }
+  /* "구매 가능" 말풍선은 botFeedback1222 의 가운데 정렬(translate -50%)이 남아 왼쪽으로 반폭 밀려 "무기 Lv." 글자를 덮었다(2026-12-28 손맛 피드백 뒤 재점검).
+   *  밀림을 풀고 단추 안 오른쪽 아래 — 값 "17" 오른쪽 빈자리 — 에 둔다. 아래로 향한 꼬리는 단추 밖을 가리키니 뺀다 */
   html body #root .titans-field.view-top .hud-best-upgrade .tab-dot.bu-ready.bu-ready {
-    top: 5px !important; right: 5px !important; left: auto !important; bottom: auto !important;
+    top: auto !important; right: 5px !important; left: auto !important; bottom: 1px !important; translate: none !important;
+    font-size: 10px !important; line-height: 14px !important; padding: 0 6px !important;
   }
+  html body #root .titans-field.view-top .hud-best-upgrade .tab-dot.bu-ready.bu-ready::before { display: none !important; }
   /* 전투력 알림은 단추 위 10px(단추 바닥 +64 · 높이 40). 떠 있는 동안 그 자리의 "자동 강화" 칩은 쉰다 */
   html body #root .titans-field.view-top .power-delta.power-delta { bottom: calc(var(--ac-row-bottom) + 114px) !important; }
   html body #root .titans-field.view-top:has(> .power-delta) .hud-auto-train-pill { visibility: hidden !important; }

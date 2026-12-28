@@ -98,12 +98,12 @@ export function masteryToNextSlotLevel(mastery: number): number | null {
 
 /**
  * 비트 수련을 뺀 뒤(2026-12-18, beat/rpg BEAT_ON) 스킬 칸은 사냥터 최고 층(titanBestStage, 환생해도 줄지 않는다)으로 연다 — 칸마다 [Lv1, Lv2, Lv3] 층.
- * 첫 칸은 스킬이 열리는 층(ladder "skills" 4층)에 같이 열린다. 다섯 칸 Lv3(합 15)이면 방치 효율이 상한이다.
+ * 첫 칸은 스킬이 열리는 층(ladder "skills" 3층 — 2026-12-28 4 → 3)에 같이 열린다. 다섯 칸 Lv3(합 15)이면 방치 효율이 상한이다.
  * Lv2 는 20~24층(7~10일차 하루 하나꼴), Lv3 는 26~34층 — 예전 Lv2 24~36 · Lv3 40~60 은 첫 달(30일차 25층)에 닿지 않았다(2026-12-22 봇 피드백).
  * 다 끼우면 30층(합 13)에서 효율 상한, 34층에서 합 15.
  */
 export const SLOT_STAGE_LEVELS: Record<TitanSkillSlot, readonly [number, number, number]> = {
-  starter: [4, 20, 26],
+  starter: [3, 20, 26],
   linkA: [6, 21, 28],
   linkB: [9, 22, 30],
   finisher: [12, 23, 32],

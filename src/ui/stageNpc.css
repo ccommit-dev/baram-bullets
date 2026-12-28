@@ -1,0 +1,76 @@
+/*
+ * 스테이지 NPC (2026-12-28) — 퀘스트 알림과 떼어 NPC 가 주는 "돌발 퀘스트"만 따로 연다 · 도트 그림 다시(scripts/gen-npc-icons.mjs) · 맵에서 찾아가 말 걸기.
+ * goalUpgrade1223.css 의 6번(들판 위 NPC) 규칙을 !important 로 잡고 있어 같은 무게에서 한 겹 더 구체적으로 덮는다.
+ */
+
+/* ── 돌발 퀘스트 단추(왼쪽) — 얼굴 초상 + 이름 ── */
+html body #root .titans-layer .titans-field .td-stage-npc {
+  width: 60px !important; min-width: 0 !important; min-height: 0 !important;
+  padding: 3px 3px 4px !important; gap: 2px !important; border-radius: 11px !important;
+  border: 2px solid #d4a448 !important;
+  background: linear-gradient(180deg, #1c2c4c 0%, #0d1530 100%) !important;
+}
+html body #root .titans-layer .titans-field .td-stage-npc .td-npc-portrait {
+  position: relative; display: block; width: 52px; height: 40px; overflow: hidden; border-radius: 7px;
+  background: radial-gradient(circle at 50% 28%, #46689a 0%, #1a2a4d 80%);
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 150, .35);
+}
+html body #root .titans-layer .titans-field .td-stage-npc .td-npc-portrait img {
+  position: absolute; left: -2px; top: 0; width: 56px; height: 72px; max-width: none; image-rendering: pixelated; pointer-events: none;
+}
+html body #root .titans-layer .titans-field .td-stage-npc > small { font-size: 10px !important; letter-spacing: -0.02em; }
+
+/* ── 맵 위 NPC ── */
+html body #root .titans-field .td-world-npc {
+  position: absolute; left: 0; top: 0; z-index: 7; display: none; width: 42px; height: 54px; padding: 0; margin: 0;
+  border: 0; background: none; cursor: pointer; pointer-events: auto; will-change: transform; -webkit-tap-highlight-color: transparent;
+}
+html body #root .titans-field .td-world-npc[data-on="1"] { display: block; }
+html body #root .titans-field .td-world-npc::before {   /* 발 그림자 */
+  content: ""; position: absolute; left: 3px; bottom: 0; width: 36px; height: 8px; border-radius: 50%; background: rgba(20, 12, 4, .32);
+}
+html body #root .titans-field .td-world-npc .td-wn-art {
+  position: relative; display: block; width: 42px; height: 54px; image-rendering: pixelated; pointer-events: none;
+  transform-origin: 50% 100%; animation: td-wn-breathe 2.6s ease-in-out infinite;
+}
+@keyframes td-wn-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.035); } }
+html body #root .titans-field .td-world-npc .td-wn-name {
+  position: absolute; left: 50%; top: 55px; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; white-space: nowrap; pointer-events: none;
+  background: rgba(13, 20, 38, .78); color: #fef3c7; font: 800 10.5px/1.25 system-ui, sans-serif; text-shadow: 0 1px 2px #000;
+}
+html body #root .titans-field .td-world-npc .td-wn-mark {
+  position: absolute; left: 50%; top: -17px; min-width: 20px; height: 20px; margin-left: -10px; border-radius: 999px; pointer-events: none;
+  background: #facc15; color: #1e1307; font: 900 13px/20px system-ui, sans-serif; font-style: normal; text-align: center;
+  box-shadow: 0 0 0 1.5px #1a1030, 0 0 10px rgba(250, 204, 21, .8); animation: td-wn-hop 1s ease-in-out infinite;
+}
+@keyframes td-wn-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+html body #root .titans-field .td-world-npc[data-near="1"] .td-wn-mark { display: none; }
+html body #root .titans-field .td-world-npc .td-wn-talk {   /* 닿으면 뜨는 말 걸기 */
+  position: absolute; left: 50%; top: -28px; display: none; transform: translateX(-50%); padding: 5px 12px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(180deg, #fde047, #f59e0b); color: #1e1307; border: 2px solid #1a1030; font: 900 13px/1.1 system-ui, sans-serif;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .5); pointer-events: none; animation: td-wn-pop .5s ease-in-out infinite alternate;
+}
+html body #root .titans-field .td-world-npc[data-near="1"] .td-wn-talk { display: block; }
+@keyframes td-wn-pop { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.08); } }
+
+/* 말 걸기 퀘스트 중 — 주인공 둘레에서 NPC 쪽을 가리키는 화살표 */
+html body #root .titans-field .td-npc-arrow { position: absolute; left: 0; top: 0; z-index: 8; display: none; width: 28px; height: 28px; pointer-events: none; will-change: transform; }
+html body #root .titans-field .td-npc-arrow[data-on="1"] { display: block; }
+html body #root .titans-field .td-npc-arrow i {
+  display: block; width: 0; height: 0; margin: 4px 0 0 4px; border-left: 20px solid #67e8f9; border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+  filter: drop-shadow(0 0 0 #0b1120) drop-shadow(0 1px 2px rgba(0, 0, 0, .85)); animation: td-arrow-pulse .8s ease-in-out infinite alternate;
+}
+@keyframes td-arrow-pulse { from { opacity: .65; } to { opacity: 1; } }
+
+/* ── 돌발 퀘스트 창 · NPC 대화 ── */
+html body #root .npc-quest-avatar {
+  position: relative; flex: 0 0 52px; width: 52px; height: 52px; overflow: hidden; display: block; border-radius: 12px; border: 2px solid #d4a448;
+  background: radial-gradient(circle at 50% 28%, #46689a 0%, #1a2a4d 80%);
+}
+html body #root .npc-quest-avatar img { position: absolute; left: -2px; top: 0; width: 56px; height: 72px; max-width: none; image-rendering: pixelated; }
+html body #root .npc-quest-link {
+  display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(240, 196, 85, .6);
+  background: rgba(30, 41, 70, .85); color: #fde68a; font: 800 13px/1.2 system-ui, sans-serif; text-align: center; cursor: pointer;
+}
+html body #root .npc-talk-claim { display: block; width: 100%; margin-top: 12px; padding: 11px 12px !important; font-size: 13px !important; }
+html body #root .npc-talk-sheet { padding-top: 18px; }

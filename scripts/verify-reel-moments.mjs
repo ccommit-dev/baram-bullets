@@ -61,7 +61,7 @@ const lefts = [];
 { let prev; const t0 = Date.now(); while (Date.now() - t0 < 25000 && lefts.length < 14) { await sleep(50); const v = await page.evaluate(() => { const g = document.querySelector(".tech-gauge"); return g ? { left: Number(g.dataset.left), ready: g.classList.contains("is-ready"), on: g.querySelectorAll("i.on").length } : null; }); const k = JSON.stringify(v); if (k === prev || (v === null && lefts.length === 0)) continue; prev = k; lefts.push(v); if (OUT && v?.ready) await page.screenshot({ path: `${OUT}/tech.png` }); } }
 const cycle = lefts.findIndex((v, k) => v?.left === 5 && [4, 3, 2, 1].every((n, d) => lefts[k + 1 + d]?.left === n) && lefts[k + 4]?.ready && lefts[k + 4]?.on === 5 && lefts[k + 5] === null && lefts[k + 6]?.left === 5);
 ok("자동 공격마다 칸이 차고 마지막에 빛난다 · 기술 뒤 비워지고 다시 찬다", cycle >= 0, JSON.stringify(lefts));
-const gaugeBox = await page.evaluate(() => { const r = () => [...document.querySelectorAll(".titans-field button")].filter((b) => /AUTO|×2/.test(b.textContent)).map((b) => b.getBoundingClientRect()); return r().map((b) => Math.round(b.top)); });
+const gaugeBox = await page.evaluate(() => { const r = () => [...document.querySelectorAll(".titans-field button")].filter((b) => /AUTO|수동|×2/.test(b.textContent)).map((b) => b.getBoundingClientRect()); return r().map((b) => Math.round(b.top)); });
 void gaugeBox;
 
 // 신기록

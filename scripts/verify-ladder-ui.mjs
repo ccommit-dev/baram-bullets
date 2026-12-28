@@ -2,9 +2,9 @@
  * 해금 계단 화면 (2026-11-13, 정리 목표 3 · 4) — 실제 해금 규칙(test-phase=0 · qa-mode=0)으로   node scripts/verify-ladder-ui.mjs [캡처 폴더]
  * (vite dev 서버 필요 · BASE 로 바꿀 수 있다)
  *  2층: 상점 · 스킬 · 유물이 잠겨 흐리다 · 눌러도 그 탭으로 안 가고 "STAGE n 에서 열림" · 퀘스트 · 캠프(성문 방어 2층)는 열림 · 동료 단추 없음(contentCut) ·
- *       다음 목표 한 줄 = 다음 계단(STAGE 3 · 이벤트 · 상점) · 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음
+ *       다음 목표 한 줄 = 다음 계단(STAGE 3 · 스킬 — 2026-12-28 스킬 3층 · 상점 4층) · 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음
  *  5층: 캠프(게르 캠프 로비, 2026-12-18) — 전령의 일일 퀘스트 · 시즌 패스 열림 · 깃발 → 정복 지도 → 던전 고르기 맨 앞이 사냥터 · 성문 방어 열림 · 균열 'STAGE 16' 잠금 · 카드마다 '얻는 것'
- *  16층: 상점이 열린다(2026-12-22 부터 상점은 3층 — 5층에서 이미 열림)
+ *  16층: 상점이 열린다(2026-12-22 부터 상점은 3층, 12-28 부터 4층 — 5층에서 이미 열림)
  */
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev";
@@ -41,24 +41,24 @@ ok("2층: 상점 잠김 · 사냥터 · 캠프 · 캐릭터 · 설정 열림 · 
 ok("2층: 성장 탭 퀘스트 열림 · 스킬 · 유물 잠김", t2["퀘스트"] === false && t2["스킬"] && t2["유물"] && t2["장비성장"] === false, JSON.stringify(t2));
 await clickNav("상점"); await sleep(300);
 const leak2 = await page.evaluate(() => ({ toast: document.querySelector(".titans-toast")?.textContent ?? "", shop: !![...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("상점"))?.classList.contains("on") }));   // 상점 단추가 켜졌는가(.titans-shop 은 사냥터 탭에도 있는 공통 판)
-ok("2층: 상점도 안 열린다 · 'STAGE 3' 안내(2026-12-22 이벤트 · 상점 계단 6층 → 3층)", !leak2.shop && /STAGE 3/.test(leak2.toast), JSON.stringify(leak2));
+ok("2층: 상점도 안 열린다 · 'STAGE 4' 안내(2026-12-22 이벤트 · 상점 계단 6층 → 3층 · 12-28 → 4층)", !leak2.shop && /STAGE 4/.test(leak2.toast), JSON.stringify(leak2));
 // 다음 목표 배너는 토스트와 한 번에 하나만 · 내용이 바뀌면 10초 뒤 빨간 점으로 접힌다(goalFresh) — 상점 안내 토스트가 걷히길 기다리고, 접혔으면 점을 눌러 다시 편다
 for (let i = 0; i < 40 && (await page.evaluate(() => !!document.querySelector(".titans-toast"))); i += 1) await sleep(150);
 await page.evaluate(() => document.querySelector(".battle-alert-stack > .goal-dot")?.click()); await sleep(300);
 const g2 = await page.evaluate(() => ({ goal: [...document.querySelectorAll(".battle-alert-stack > .battle-alert")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), rebirth: !!document.querySelector(".header-rebirth"), inbox: (window.__huntState?.()?.inbox ?? []).map((i) => i.key) }));
-ok("2층: 다음 목표 한 줄 = 다음 계단(STAGE 3 · 이벤트 · 상점 — 동료는 빠진 칸이라 건너뜀)", g2.goal.length === 1 && /STAGE 3/.test(g2.goal[0]) && /상점/.test(g2.goal[0]), JSON.stringify(g2.goal));
+ok("2층: 다음 목표 한 줄 = 다음 계단(STAGE 3 · 스킬 — 12-28 스킬이 상점보다 앞)", g2.goal.length === 1 && /STAGE 3/.test(g2.goal[0]) && /스킬/.test(g2.goal[0]), JSON.stringify(g2.goal));
 ok("2층: 환생 단추 없음 · 우편함에 승급전 · 핫타임 · 긴급 의뢰 없음", !g2.rebirth && !g2.inbox.some((k) => /promo|hottime|urgent/.test(k)), JSON.stringify(g2));
 if (OUT) await page.screenshot({ path: `${OUT}/ladder-s2.png` });
 
 // ── 5층 ──
 await boot(5);
 const n5 = await nav();
-ok("5층: 캠프 열림 · 상점 열림(3층부터) · 동료 단추 없음", n5["캠프"] === false && n5["상점"] === false && !("동료" in n5), JSON.stringify(n5));
+ok("5층: 캠프 열림 · 상점 열림(4층부터) · 동료 단추 없음", n5["캠프"] === false && n5["상점"] === false && !("동료" in n5), JSON.stringify(n5));
 // 모험 탭은 게르 캠프 로비(2026-12-18, ui/GerCamp)로 바뀌었다 — 일일 퀘스트 · 시즌 패스는 전령, 던전 카드는 깃발 → 정복 지도 → 던전 고르기
 await clickNav("캠프"); await sleep(700);
 await page.evaluate(() => document.querySelector('.camp-spot[data-spot="herald"]')?.click()); await sleep(300);
 const routine = await page.evaluate(() => [...document.querySelectorAll(".hub-routine > button")].map((b) => ({ t: b.textContent.trim().slice(0, 8), locked: b.classList.contains("tab-locked"), op: getComputedStyle(b).opacity })));
-ok("5층 캠프: 전령의 일일 퀘스트 · 시즌 패스는 이벤트 계단(3층) 뒤라 열림", routine.length >= 2 && routine.every((r) => !r.locked && Number(r.op) >= 0.8), JSON.stringify(routine));
+ok("5층 캠프: 전령의 일일 퀘스트 · 시즌 패스는 이벤트 계단(4층) 뒤라 열림", routine.length >= 2 && routine.every((r) => !r.locked && Number(r.op) >= 0.8), JSON.stringify(routine));
 await page.evaluate(() => document.querySelector('.camp-spot[data-spot="banner"]')?.click()); await sleep(300);
 await page.evaluate(() => document.querySelector(".camp-panel .camp-depart")?.click()); await sleep(400);
 await page.evaluate(() => document.querySelector(".camp-node.is-here")?.click()); await sleep(400);

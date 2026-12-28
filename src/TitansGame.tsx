@@ -186,7 +186,7 @@ import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea } from "./ui/GerCamp";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
-import { STAGE_QUESTS, loadStageQuestClaimed, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
+import { STAGE_QUESTS, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -1242,6 +1242,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
   const awakenReadyRef = useRef(false);
   const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
+  const [stageNpcTalked, setStageNpcTalked] = useState<string[]>(() => loadStageNpcTalked(userHash));   // 맵에서 말을 건 NPC(말 걸기 퀘스트)
   const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
   const petCoachStateRef = useRef({ canUpgrade: false });
   petCoachStateRef.current.canUpgrade = !!bestUpgrade && save.gold >= bestUpgrade.cost;
@@ -3239,28 +3240,51 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); if (autoTrain) localStorage.setItem("dodgebullets:auto-train-seen", "1"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
     if (!autoTrain) return;
     setAutoTrainSeen(true);
-    const id = window.setInterval(() => {
-      const cur = saveRef.current;
-      const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", cur.equipmentTraining.weaponMastery) }];
-      for (const part of GEAR_PARTS) {
-        const lv = cur.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
-        const enh = characterRef.current.gearEnhance?.[part] ?? 0;
-        if (gearPartValue(part, lv, enh) >= GEAR_PART_DEF[part].cap) continue;
-        options.push({ slot: part, cost: gearTrainingCost(part, lv) });
+    // 한 틱에 살 수 있는 만큼 산다(2026-12-28 봇 피드백 — 한 틱 한 단계면 보스 보상 뒤 2~3초 골드가 강화값의 몇 배로 쌓여 보였다). 무한 반복을 막는 상한 30
+    const buyAll = (s: TitansSave) => {
+      let next = s;
+      let last: "weapon" | GearPart | null = null;
+      let n = 0;
+      for (; n < 30; n += 1) {
+        const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", next.equipmentTraining.weaponMastery) }];
+        for (const part of GEAR_PARTS) {
+          const lv = next.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
+          const enh = characterRef.current.gearEnhance?.[part] ?? 0;
+          if (gearPartValue(part, lv, enh) >= GEAR_PART_DEF[part].cap) continue;
+          options.push({ slot: part, cost: gearTrainingCost(part, lv) });
+        }
+        const pick = options.filter((o) => o.cost <= next.gold).sort((a, b) => a.cost - b.cost)[0];
+        if (!pick) break;
+        const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
+        next = { ...next, gold: next.gold - pick.cost, equipmentTraining: { ...next.equipmentTraining, [key]: (next.equipmentTraining[key] ?? 0) + 1 } };
+        last = pick.slot;
       }
-      const pick = options.filter((o) => o.cost <= cur.gold).sort((a, b) => a.cost - b.cost)[0];
-      if (!pick) return;
-      const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
-      setSave((prev) => {
-        const lv = prev.equipmentTraining[key] ?? 0;
-        const cost = pick.slot === "weapon" ? equipmentTrainingCost("weapon", lv) : gearTrainingCost(pick.slot, lv);
-        if (prev.gold < cost) return prev;
-        return { ...prev, gold: prev.gold - cost, equipmentTraining: { ...prev.equipmentTraining, [key]: lv + 1 } };
-      });
-      setAutoTrainHit((h) => ({ slot: pick.slot, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + 1 }));
+      return { next, last, n };
+    };
+    const id = window.setInterval(() => {
+      const { last, n } = buyAll(saveRef.current);
+      if (!last) return;
+      setSave((prev) => buyAll(prev).next);
+      setAutoTrainHit((h) => ({ slot: last, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + n }));
     }, 300);
     return () => window.clearInterval(id);
   }, [autoTrain]);
+  // 자동 강화 기본 켜짐 (2026-12-28 봇 피드백 "손 놓으면 골드가 쌓이기만 한다") — 둘 중 먼저 오는 때 켠다:
+  //   ① 무기 · 파츠 숙련 합이 처음 오를 때(손으로 첫 강화) ② 손을 놓아 골드가 무기 강화값의 2배에 닿을 때(한 번도 누르지 않은 사람)
+  // 켠 적이 있으면(autoTrainSeen) 고른 것으로 본다 — 끄려면 먼저 켜야 하므로 일부러 끈 사람은 그대로 둔다. 끄는 단추는 사냥터 알약 · 장비 탭에 남는다.
+  // 불러오기(ready) 전 기본값과는 견주지 않는다(옛 저장을 불러온 것을 강화로 보지 않게)
+  const masterySum = save.equipmentTraining.weaponMastery + GEAR_PARTS.reduce((a, p) => a + (save.equipmentTraining[`${p}Mastery` as "helmetMastery"] ?? 0), 0);
+  const goldPiling = save.gold >= 2 * equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery);
+  const masterySumRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const prev = masterySumRef.current;
+    masterySumRef.current = masterySum;
+    if (prev === null || autoTrain || autoTrainSeen) return;
+    if (masterySum <= prev && !goldPiling) return;
+    setAutoTrain(true);
+    flash("자동 강화가 켜졌습니다. 골드가 모이면 알아서 강화합니다 (끄기: 자동 강화 단추)", 3200);
+  }, [ready, masterySum, goldPiling, autoTrain, autoTrainSeen]);   // eslint-disable-line react-hooks/exhaustive-deps
   const autoTrainAffordable = save.gold >= equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery) || GEAR_PARTS.some((part) => {
     const lv = save.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
     return gearPartValue(part, lv, character.gearEnhance?.[part] ?? 0) < GEAR_PART_DEF[part].cap && save.gold >= gearTrainingCost(part, lv);
@@ -4900,6 +4924,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 2026-12-28 사용자 "수호자 소르 아이콘 겹치는거 퀘스트 알람이랑 분리" — 들판 NPC 와 오른쪽 단추가 같은 창(퀘스트 + 보상 · 알림)을 열고 배지도 같은 퀘스트를 셌다.
   //   NPC 는 지역 퀘스트만("quest"), 오른쪽 단추는 알림만("mail") 연다
   const [inboxOpen, setInboxOpen] = useState<false | "quest" | "mail">(false);
+  const [npcTalk, setNpcTalk] = useState(false);   // NPC 대화창(맵에서 "말 걸기", 2026-12-28)
   const dismiss = (key: string) => setDismissedAlerts((items) => [...items, key]);
   // 성장 서랍 단추 (2026-12-17) — 오른쪽 아이콘 줄 · 옆 보기 탭 줄 · 위에서 보기 하단 메뉴(장비 · 스킬 · 유물)가 같은 함수 · 같은 빨간 점을 쓴다
   // 대장간 허브 — 잠금 없이 연다(STAGE 14 전엔 작업장만 미리 보기). 캠프 대장장이 · 장비창 · 마이페이지 목표 · 안내가 모두 여기로
@@ -4938,12 +4963,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 맵 스테이지별 NPC 퀘스트 & 캠프 시간별 랜덤 상인 (2026-12-23)
   const activeStageNpc = stageNpcFor(save.stage);
   const stageQuestRows = STAGE_QUESTS.map((q) => {
-    const prog = Math.min(q.goal, q.progressOf(character, save.bestStage, save.equipmentTraining.weaponMastery));
+    const prog = Math.min(q.goal, q.progressOf(character, save.bestStage, save.equipmentTraining.weaponMastery, stageNpcTalked));
     const claimed = stageQuestClaimed.includes(q.id);
     const done = prog >= q.goal;
     return { q, prog, done, claimed, claimable: done && !claimed };
   });
   const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
+  const npcTalkRow = stageQuestRows.find((r) => r.q.talk === activeStageNpc.id);
+  const npcTalkPending = !!npcTalkRow && !npcTalkRow.done;
+  const talkToNpc = () => {
+    if (!stageNpcTalked.includes(activeStageNpc.id)) {
+      const next = [...stageNpcTalked, activeStageNpc.id];
+      setStageNpcTalked(next);
+      saveStageNpcTalked(userHash, next);
+    }
+    setNpcTalk(true);
+  };
   const inboxClaimableCount = inboxItems.filter((it) => it.claim || it.key === "attendance" || it.key === "idle-return").length;
   const claimStageQuest = async (q: StageQuestDef) => {
     if (stageQuestClaimed.includes(q.id)) return;
@@ -5692,6 +5727,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onTapMonster={tapMonster}
             npcHasClaimable={stageClaimableCount > 0}
             onNpcClick={() => setInboxOpen("quest")}
+            npcTalkPending={npcTalkPending}
+            onNpcTalk={talkToNpc}
             onAwakenState={(ready) => { awakenReadyRef.current = ready; }}
             targetInfo={<>
               {boss && (
@@ -5953,8 +5990,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </button>
         )}
 
-        {/* 자동 강화 빠른 토글 (STAGE 2 해금, 12/23 준카소 피드백) */}
-        {ladderOpen("dodge", huntBest) && (
+        {/* 자동 강화 빠른 토글 (STAGE 2 해금, 12/23 준카소 피드백) — 첫 강화 뒤 저절로 켜지면(12-28) STAGE 1 에서도 끄고 켤 수 있게 한 번 켜진 뒤로는 보인다 */}
+        {(ladderOpen("dodge", huntBest) || autoTrain || autoTrainSeen) && (
           <button
             type="button"
             className={`hud-auto-train-pill ${autoTrain ? "on" : ""}`}
@@ -6012,18 +6049,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 aria-pressed={save.autoAttack}
                 onClick={() => { attackHoldRef.current = false; setSave((prev) => ({ ...prev, autoAttack: !prev.autoAttack })); }}
               >
-                <small>평타</small>AUTO
+                {/* 켜짐 · 꺼짐을 색만으로 가르지 않는다 — 꺼지면 글자도 "수동"(2026-12-28 손맛 피드백, 어제 셋 3) */}
+                <small>평타</small>{save.autoAttack ? "AUTO" : "수동"}
               </button>
             )}
             <button
               type="button"
               className={`qol-btn qol-auto ${save.autoSkill ? "on" : ""}`}
               data-auto="skill"
-              title="스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다"
+              title={save.autoSkill ? "스킬 자동: 쿨타임이 찬 스킬을 저절로 씁니다" : "스킬 수동: 스킬 단추를 눌러 씁니다"}
               aria-pressed={save.autoSkill}
               onClick={() => setSave((prev) => ({ ...prev, autoSkill: !prev.autoSkill }))}
             >
-              <small>스킬</small>AUTO
+              <small>스킬</small>{save.autoSkill ? "AUTO" : "수동"}
             </button>
             {/* ×2 배속 · 재화 · 스킬 아이콘 켜고 끄기는 설정으로(2026-12-28, 12/23 손맛 피드백 1: "하단 한 줄에 평타AUTO · 스킬AUTO 두 개만") — App 설정 창 · ui/skillDockPref */}
           </div>
@@ -6211,9 +6249,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
-          <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
+          <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "돌발 퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
             <header>
-              <b>{inboxOpen === "quest" ? "퀘스트" : "알림"}</b>
+              <b>{inboxOpen === "quest" ? "돌발 퀘스트" : "알림"}</b>
               {(inboxOpen === "quest" ? stageClaimableCount : inboxItems.filter((it) => it.claim).length) > 1 && (
                 <button type="button" className="inbox-claim-all" onClick={() => {
                   if (inboxOpen === "quest") stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
@@ -6225,21 +6263,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {inboxOpen === "quest" && <>
             {/* 현재 스테이지 NPC 인사 배너 */}
             <div className="npc-quest-banner">
-              <span className="npc-quest-avatar" style={{ "--npc-robe": activeStageNpc.robe, "--npc-hat": activeStageNpc.hat } as CSSProperties} aria-hidden="true">
-                <i className="npc-dot-hat" /><i className="npc-dot-body" />
-              </span>
+              <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
               <div>
                 <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
-            {/* 스테이지별 토벌 · 수비전 퀘스트 */}
-            <div className="npc-quest-section-label">초원 수비 · 스테이지 토벌</div>
+            {/* 이 지역 NPC 가 주는 퀘스트 — 토벌 · 수비 · 강화 · 맵에서 말 걸기 */}
+            <div className="npc-quest-section-label">받을 수 있는 퀘스트</div>
             <div className="npc-quest-list">
               {[...stageQuestRows]
                 .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed) || Number(a.q.areaId !== activeStageNpc.areaId) - Number(b.q.areaId !== activeStageNpc.areaId))
                 .map(({ q, prog, done, claimed, claimable }) => (
-                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""}`}>
+                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
                   <div className="npc-quest-info">
                     <div className="npc-quest-top">
                       <em className="npc-area-tag">{q.areaId}지역</em>
@@ -6256,10 +6292,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   ) : (
                     <button type="button" className="npc-quest-go" onClick={() => {
                       setInboxOpen(false);
+                      if (q.talk) { flash(q.talk === activeStageNpc.id ? `${activeStageNpc.name}에게 걸어가 말을 걸어요 · 화면을 끌면 움직여요` : "그 지역 사냥터에서 만날 수 있어요", 3200); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
-                    }}>이동 ›</button>
+                    }}>{q.talk ? "찾아가기 ›" : "이동 ›"}</button>
                   )}
                 </div>
               ))}
@@ -6276,6 +6313,25 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 ))}
               </>
             )}
+          </section>
+        </div>
+      )}
+      {/* NPC 대화 — 맵에서 NPC 발치에 닿아 "말 걸기"를 눌렀을 때(2026-12-28) */}
+      {npcTalk && (
+        <div className="inbox-backdrop" role="presentation" onClick={() => setNpcTalk(false)}>
+          <section className="inbox-sheet quest-board-sheet npc-talk-sheet" role="dialog" aria-modal="true" aria-label={`${activeStageNpc.name} 대화`} onClick={(event) => event.stopPropagation()}>
+            <CloseX onClose={() => setNpcTalk(false)} />
+            <div className="npc-quest-banner is-talk">
+              <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
+              <div>
+                <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
+                <p>{activeStageNpc.greeting}</p>
+              </div>
+            </div>
+            {npcTalkRow?.claimable && (
+              <button type="button" className="npc-quest-claim npc-talk-claim" onClick={() => void claimStageQuest(npcTalkRow.q)}>{npcTalkRow.q.title} · 보상 받기 ({stageRewardText(npcTalkRow.q.reward)})</button>
+            )}
+            <button type="button" className="npc-quest-link" onClick={() => { setNpcTalk(false); setInboxOpen("quest"); }}>돌발 퀘스트 보기 ›</button>
           </section>
         </div>
       )}

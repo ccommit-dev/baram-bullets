@@ -30,8 +30,9 @@ const LADDER_ALL: readonly LadderStep[] = [
   // 동료(빠진 칸)가 쥐고 있던 3층을 상점에 주고 동료는 5층으로 민다(같은 층에 둘이 열리지 않는다)
   { id: "quest", stage: 1, name: "일하기", gives: "시간마다 골드" },
   { id: "dodge", stage: 2, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한) · 매일 출석" },
-  { id: "events", stage: 3, name: "이벤트 · 상점", gives: "이벤트 보상 · 보석" },
-  { id: "skills", stage: 4, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
+  // 2026-12-28 봇 피드백("STAGE 2 진입이 보상으로 느껴지지 않는다 · 스킬 AUTO 는 처음부터 있는데 스킬 탭만 4층") — 사용자 고름: 스킬 4 → 3층 · 상점 3 → 4층(수비전 2층 · 한 층에 하나는 그대로)
+  { id: "skills", stage: 3, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
+  { id: "events", stage: 4, name: "이벤트 · 상점", gives: "이벤트 보상 · 보석" },
   { id: "allies", stage: 5, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
   { id: "urgent", stage: 6, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
   { id: "promotion", stage: 7, name: "승급전", gives: "주인공 공격력 영구 상승" },

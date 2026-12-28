@@ -7,7 +7,7 @@
 //   · 동료는 그리지 않는다 — 동료 공격 신호는 주인공 장비 파츠 타격(skillFx gearStrike), 동료가 맞던 숫자는 주인공 위
 //   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
@@ -21,7 +21,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
-import { stageNpcFor } from "../stageNpcs";
+import { npcArtPath, stageNpcFor } from "../stageNpcs";
 import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
@@ -33,7 +33,7 @@ import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./g
 import { scatterProps, type Prop } from "./worldProps";
 import { drawMapEdge } from "./mapEdge";
 import { placeBlocks, tilingFor } from "./bgObstacles";
-import { buildWalk, type Bridge, type WaterMask } from "./walkGrid";
+import { buildWalk, flowFrom, openNear, reachableNear, type Bridge, type WaterMask } from "./walkGrid";
 import waterMasks from "./waterMasks.json";
 
 /** 다리(2026-12-14) — 걷기 칸(walkGrid)이 강으로 끊긴 땅을 잇는 자리. 판자를 가로로 깔고 양쪽에 밧줄 난간 · 끝 말뚝 */
@@ -117,6 +117,9 @@ type Props = {
   /** 스테이지 NPC 퀘스트 수령 가능 여부 & NPC 클릭 콜백 */
   npcHasClaimable?: boolean;
   onNpcClick?: () => void;
+  /** 맵 NPC 에게 말 걸기 — 말 걸기 퀘스트가 열려 있으면 pending(머리 위 느낌표 · 가장자리 화살표) */
+  npcTalkPending?: boolean;
+  onNpcTalk?: () => void;
   /** 각성 100% 도달 여부를 펫 훈수 등에 알린다 */
   onAwakenState?: (ready: boolean) => void;
   partyHit: { id: string; text: string; key: number; boss?: boolean } | null;
@@ -1419,10 +1422,21 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     tagAt.push({ x: n.x, y: n.y, n });
   }
   const tagged = new Set(tagAt.map((p) => p.n));
+  // 큰 숫자(치명 · 주인공 · 스킬)는 동시에 셋까지, 새것부터(2026-12-28 손맛 피드백 3: 큰 24 위로 작은 숫자가 겹쳐 안 읽혔다).
+  //   태그를 단 숫자는 늘 남기고, 남은 큰 숫자 자리(가로 ±40 · 위 30 · 아래 16)에 든 작은 숫자(평타 · 동료)는 그리지 않는다
+  const BIG_MAX = 3;
+  const bigKept = new Set<Sim["nums"][number]>(tagAt.map((p) => p.n));
+  for (let ni = S.nums.length - 1; ni >= 0 && bigKept.size < BIG_MAX; ni -= 1) {
+    const n = S.nums[ni];
+    if (n.kind === "c" || n.kind === "h" || n.kind === "big") bigKept.add(n);
+  }
+  const bigAt = [...bigKept];
   const order = [...S.nums.filter((n) => !tagged.has(n)).reverse(), ...tagAt.map((p) => p.n).reverse()];
   for (const n of order) {
     const hasTag = !!(n.tag || n.kind === "tag"), showTag = tagged.has(n);
     if (hasTag && !showTag && n.kind === "tag") continue;
+    if ((n.kind === "c" || n.kind === "h" || n.kind === "big") && !bigKept.has(n)) continue;
+    if ((n.kind === "n" || n.kind === "s") && bigAt.some((b) => Math.abs(b.x - n.x) < 40 && n.y - b.y > -30 && n.y - b.y < 16)) continue;
     const under = !showTag && tagAt.some((p) => Math.abs(p.x - n.x) < 50 && n.y - p.y > -70 && n.y - p.y < 10);
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
@@ -1495,7 +1509,21 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
 }
 
 /** 작은 지도 — 맵 · 큰 지형지물 · 몬스터 · 주인공 · 지금 비추는 칸 */
-function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[]) {
+/** 이 지역 NPC 가 설 맵 자리 — 맵 비율(pos)에서 주인공이 길로 닿는 가장 가까운 걸을 칸. 지도가 없으면 비율 그대로.
+ *  길 거리는 보통 1000px 까지만 재므로(몬스터용) 여기서만 맵 끝까지 재서 닿는 칸을 고르고 되돌린다 */
+function npcSpot(S: Sim, pos: [number, number]): { x: number; y: number; reach: boolean } {
+  const R = S.rect, x = R.x0 + (R.x1 - R.x0) * pos[0], y = R.y0 + (R.y1 - R.y0) * pos[1], W = S.walk;
+  if (!W) return { x, y, reach: true };
+  const far = W.far; W.far = true; flowFrom(W, S.hero.x, S.hero.y, S.t, true);
+  const q = reachableNear(W, x, y, 14) ?? reachableNear(W, x, y, 60);
+  W.far = far; flowFrom(W, S.hero.x, S.hero.y, S.t, true);
+  if (q) return { ...q, reach: true };
+  return { ...(openNear(W, x, y, 40) ?? { x, y }), reach: false };
+}
+/** 말을 걸 수 있는 거리(맵 점) — 주인공이 NPC 발치에 서야 한다. 세로는 가깝게 쳐서 위아래로 비껴도 닿게 */
+export const NPC_TALK_R = 84;
+
+function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[], npcPending = false) {
   const g = cv.getContext("2d"); if (!g) return;
   const R = S.rect, w = cv.width, h = cv.height, sx = w / (R.x1 - R.x0), sy = h / (R.y1 - R.y0);
   g.clearRect(0, 0, w, h);
@@ -1507,6 +1535,11 @@ function drawMini(cv: HTMLCanvasElement, S: Sim, props: Prop[]) {
   const v = visible(S);
   g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 1;
   g.strokeRect(Math.round((v.x0 - R.x0) * sx) + 0.5, Math.round((v.y0 - R.y0) * sy) + 0.5, Math.round((v.x1 - v.x0) * sx), Math.round((v.y1 - v.y0) * sy));
+  if (S.npc) {   // 맵 NPC — 말 걸기 퀘스트가 열려 있으면 크게 · 밝게(지도에서 찾아가라고)
+    const nx = Math.round((S.npc.x - R.x0) * sx), ny = Math.round((S.npc.y - R.y0) * sy), r = npcPending ? 4 : 2;
+    g.fillStyle = npcPending ? "#67e8f9" : "rgba(103,232,249,.6)"; g.fillRect(nx - r, ny - r, r * 2, r * 2);
+    if (npcPending) { g.strokeStyle = "#0b1120"; g.lineWidth = 1; g.strokeRect(nx - r + 0.5, ny - r + 0.5, r * 2 - 1, r * 2 - 1); }
+  }
   g.fillStyle = "#ffd34d"; g.fillRect(Math.round((S.hero.x - R.x0) * sx) - 2, Math.round((S.hero.y - R.y0) * sy) - 2, 4, 4);
 }
 
@@ -1543,6 +1576,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
   const lastStrike = useRef(0);
+  const npcEl = useRef<HTMLButtonElement>(null), npcArrow = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
@@ -1756,9 +1790,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         S.blocks = bgE && T ? placeBlocks(area, S.rect, T) : [];
         // 물(강 · 허공)과 장애물 발을 칸으로 — 강이 끊은 땅은 다리로 잇고, 주인공 · 몬스터가 길로 돌아간다(2026-12-14)
         setWalk(S, bgE && T ? buildWalk(area, (waterMasks as Record<string, WaterMask>)[area], S.rect, T, S.blocks) : null);
+        S.npc = npcSpot(S, stageNpcFor(P.stage ?? 1).pos);   // 이 지역 NPC — 지도(걷기 칸)가 깔린 뒤에 자리를 잡는다
       }
       draw(cv, S, { idx: idxRef.current, c3: c3Ref.current, W: worldRef.current, HX: hunterRef.current, P, props: sceneRef.current.props, size: sizeRef.current, floor: floorRef });
-      if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props);
+      if (miniRef.current && (fno++ % 6 === 0)) drawMini(miniRef.current, S, sceneRef.current.props, !!P.npcTalkPending);
       // 앵커 · 모드 칩 — 맵 좌표에서 카메라를 뺀다
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;
       const hx = Math.round((H.x - cx) * zoom), hy = Math.round((H.y - cy - heroTall) * zoom);
@@ -1779,6 +1814,22 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         else targetAnchor.current.style.opacity = "0";
       }
       if (heroAnchor.current && (heroAnchor.current.dataset.near === "1") !== near) heroAnchor.current.dataset.near = near ? "1" : "0";
+      // 맵 NPC — 맵 좌표에서 카메라를 빼 화면으로(주인공 명패와 같은 식). 화면 밖이면 숨기고, 말 걸기 퀘스트 중이면 주인공 둘레 화살표가 방향을 알려 준다
+      const N = S.npc, ne = npcEl.current, na = npcArrow.current;
+      if (N && ne) {
+        const sw = sizeRef.current.w, sh = sizeRef.current.h, nx = Math.round((N.x - cx) * zoom), ny = Math.round((N.y - cy) * zoom);
+        const onScreen = nx > -30 && nx < sw + 30 && ny > Math.round(S.view.y0 * zoom) - 10 && ny < sh + 70;
+        const reach = Math.hypot(H.x - N.x, (H.y - N.y) * 1.25) < NPC_TALK_R;
+        if (onScreen) ne.style.transform = `translate3d(${nx - 21}px, ${ny - 49}px, 0)`;
+        const on = onScreen ? "1" : "0", nr = reach ? "1" : "0";
+        if (ne.dataset.on !== on) ne.dataset.on = on;
+        if (ne.dataset.near !== nr) ne.dataset.near = nr;
+        if (na) {
+          const dx = N.x - H.x, dy = N.y - H.y, d = Math.hypot(dx, dy) || 1, show = !!P.npcTalkPending && d > NPC_TALK_R * 1.6;
+          if (show) { na.style.transform = `translate3d(${hx + (dx / d) * 78 - 14}px, ${hy + heroTall * zoom * 0.5 + (dy / d) * 78 - 14}px, 0) rotate(${Math.atan2(dy, dx)}rad)`; }
+          const so = show ? "1" : "0"; if (na.dataset.on !== so) na.dataset.on = so;
+        }
+      }
       const left = autoLeft(S);
       const mt = S.manual ? (left > 0 ? `수동 ${Math.ceil(left)}` : "수동") : "자동";   // 손 떼면 남은 초(5초 뒤 자동)
       if (mt !== modeTxt && modeRef.current) { modeTxt = mt; modeRef.current.textContent = mt; modeRef.current.parentElement!.dataset.mode = S.manual ? "manual" : "auto"; }
@@ -1816,22 +1867,43 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       </button>
       {/* 스테이지별 NPC (2026-12-23) — 맵 좌측 안전 자리에 상주, 누르면 지역 NPC 퀘스트 오픈 */}
       {props.onNpcClick && (() => {
-        const npc = stageNpcFor(props.stage ?? 1);
+        const npc = stageNpcFor(props.stage ?? 1), art = assetUrl(npcArtPath(npc.id));
         return (
-          <button
-            type="button"
-            className={`td-stage-npc td-ignore ${props.npcHasClaimable ? "is-claimable" : ""}`}
-            data-npc={npc.id}
-            style={{ "--npc-robe": npc.robe, "--npc-hat": npc.hat, "--npc-accent": npc.accent } as CSSProperties}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); props.onNpcClick?.(); }}
-            aria-label={`${npc.name} (${npc.role}) 퀘스트 열기`}
-            title={`${npc.name} · ${npc.greeting}`}
-          >
-            <i className="td-npc-mark" aria-hidden="true">{props.npcHasClaimable ? "?" : "!"}</i>
-            <span className="td-npc-sprite" aria-hidden="true"><b className="npc-hat" /><b className="npc-head" /><b className="npc-body" /></span>
-            <small>{npc.name}</small>
-          </button>
+          <>
+            {/* 돌발 퀘스트 단추 — 퀘스트(보상 · 알림) 창과 따로, 이 지역 NPC 가 주는 퀘스트만 연다 */}
+            <button
+              type="button"
+              className={`td-stage-npc td-ignore ${props.npcHasClaimable ? "is-claimable" : ""}`}
+              data-npc={npc.id}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); props.onNpcClick?.(); }}
+              aria-label={`돌발 퀘스트 · ${npc.name} (${npc.role})`}
+              title={`${npc.name} · ${npc.greeting}`}
+            >
+              <i className="td-npc-mark" aria-hidden="true">{props.npcHasClaimable ? "?" : "!"}</i>
+              <span className="td-npc-portrait" aria-hidden="true"><img src={art} alt="" draggable={false} /></span>
+              <small>돌발 퀘스트</small>
+            </button>
+            {/* 맵 위 NPC — 걸어가 닿으면 "말 걸기"가 뜬다. 멀리서 누르면 돌발 퀘스트 창이 열린다 */}
+            <button
+              ref={npcEl}
+              type="button"
+              className="td-world-npc td-ignore"
+              data-npc={npc.id}
+              data-on="0"
+              data-near="0"
+              data-pending={props.npcTalkPending ? "1" : "0"}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); if (npcEl.current?.dataset.near === "1") props.onNpcTalk?.(); else props.onNpcClick?.(); }}
+              aria-label={`${npc.name} 에게 말 걸기`}
+            >
+              {props.npcTalkPending && <i className="td-wn-mark" aria-hidden="true">!</i>}
+              <b className="td-wn-talk">말 걸기</b>
+              <img className="td-wn-art" src={art} alt="" draggable={false} />
+              <small className="td-wn-name">{npc.name}</small>
+            </button>
+            <div ref={npcArrow} className="td-npc-arrow td-ignore" data-on="0" aria-hidden="true"><i /></div>
+          </>
         );
       })()}
     </>
