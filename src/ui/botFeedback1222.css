@@ -22,7 +22,6 @@
   html body #root .titans-field.view-top .titans-boss-challenge .auto-boss-note,
   html body #root .titans-field.view-top .titans-boss-challenge small,
   html body #root .titans-field.view-top .titans-skill-dock .titans-skill small { font-size: 11px !important; }
-  html body #root .titans-field.view-top .titans-skill .skill-res { width: 15px; font-size: 11px; }
   html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag { font-size: 11px; line-height: 14px; bottom: -8px; }
   body .gold-delta small { font-size: 11px; }   /* 처치 골드 "골드 +1" 머리글(포털이라 #root 밖) */
 

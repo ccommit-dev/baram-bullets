@@ -29,8 +29,6 @@
     background: rgba(11, 16, 30, 0.9); color: #fff6d8; white-space: nowrap;
   }
   html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag { bottom: -10px !important; }
-  html body #root .titans-field.view-top .titans-skill .ctl-rhythm { font-size: 13px !important; line-height: 17px !important; padding: 0 4px !important; }
-  html body #root .titans-field.view-top .titans-skill .skill-res { width: 18px !important; font-size: 13px !important; }
 
   /* 하단 메뉴 아래 잠금 글자(STAGE n) 10 · 11px → 13px, 어두운 칩 */
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button .gt-label[data-lock]::after,

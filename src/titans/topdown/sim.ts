@@ -200,9 +200,8 @@ export type Sim = {
   roam: { x: number; y: number };
   /** 연출 — 흔들림(px) · 번쩍임 · 배율 튀김 · 히트스톱(초) · 느려짐 */
   shake: number; flash: { rgb: string; a: number }; punch: number; freeze: number; slow: number; slowUntil: number;
-  /** 스킬 손맛 조작(skillControl) — 지금 단추를 누르고 있는 미리보기(모으기 고리 · 조준 줄) · 박자 창(실제 시계 초) */
+  /** 스킬 손맛 조작(skillControl) — 지금 단추를 누르고 있는 미리보기(모으기 고리 · 조준 줄) */
   ctl: { kind: string; t0: number; aim: { x: number; y: number } | null; pinged?: boolean } | null;
-  beat: { id: string; t0: number; end: number; done?: "perfect" | "good" | "none" } | null;
   weapon: WeaponKind;
   lowFx: boolean;
   /** 지역 지도 위 장애물 발(bgObstacles) — 그리는 쪽이 지역 · 맵 크기가 바뀔 때 채운다. 비면 막힘 없음 */
@@ -249,7 +248,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, beat: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, mshots: [], events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroMove: 1, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, mshots: [], events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroMove: 1, rnd,
   };
   snapCam(S);
   return S;

@@ -55,8 +55,8 @@ import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";   // 칸 성장 탭 (202
 import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_TRAITS, loadKhanGrowth, planStatPurchase, saveKhanGrowth, spentTraitPoints, totalTraitPoints, type KhanBuyMode, type KhanGrowthSave, type KhanStatId, type KhanTraitId } from "./progression/khanGrowth";
 import { PetFieldPortrait, TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { AWAKEN_FINISH, AWAKEN_FORM, ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
-import { RESONANCE, RESONANCE_DUR, WEAPON_TWIST, affinityOf, comboLabel } from "./titans/skillCombo";
-import { BEAT_GOOD, CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeBeat, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
+import { WEAPON_TWIST, comboLabel } from "./titans/skillCombo";
+import { CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
 import { useHuntView } from "./titans/topdown/view";
 import { hunterStatusSrc, monsterArtName } from "./titans/topdown/sprites";
 import { dressFrom } from "./titans/topdown/gearDress";
@@ -783,14 +783,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [beatBestScore, setBeatBestScore] = useState(0);
   const [monsterAction, setMonsterAction] = useState<"idle" | "prepare" | "attack">("idle");
   // 스킬 손맛 조작(titans/topdown/skillControl, 2026-12-15) — 받아치기는 예고(prepare) 순간을 읽고, 이 시각까지 오는 공격 한 번을 막는다.
-  //   박자 기술은 시전 뒤 창이 열린 동안 같은 단추를 한 번 더(쿨 중이어도 그때만 눌린다)
   const monsterActionRef = useRef(monsterAction);
   monsterActionRef.current = monsterAction;
   const parryUntilRef = useRef(0);
   /** 매듭 방패 아이템(위에서 보기 들판, 2026-12-21) — 이때까지 대장 · 몬스터 공격을 막는다 */
   const shieldUntilRef = useRef(0);
-  const beatRef = useRef<{ id: TitanSkillId; t0: number; used: boolean } | null>(null);
-  const [beatFor, setBeatFor] = useState<TitanSkillId | null>(null);
   const pressRef = useRef<{ id: TitanSkillId; pid: number; t0: number; x: number; y: number; aim: { x: number; y: number } | null } | null>(null);
   const pressDoneAtRef = useRef(0);
   const [formationEngaged, setFormationEngaged] = useState(false);
@@ -4150,19 +4147,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const mult = skillLevelMult(level);
     const effect = SKILL_EFFECTS[id];
     const kitPassive = passiveTotals(save.skillInventory.learned, save.skillInventory.equipped, save.skillInventory.levels, characterRef.current.ownedCharacters);   // 캐릭터 패시브 — 스킬 피해 · 쿨 (2026-12-18)
-    // 스킬 × 캐릭터 조합(titans/skillCombo, 2026-12-18) — 캐릭터 속성과 같으면 공명(피해 · 지속 ↑), 타격 스킬은 무기 결대로 나눠 터진다
-    const resonant = affinityOf(characterRef.current.activeCharacter) === def.element, twist = WEAPON_TWIST[weaponKindRef.current];
-    const resMul = resonant ? RESONANCE : 1, comboText = comboLabel(characterRef.current.activeCharacter, weaponKindRef.current, def.element, effect.kind === "hit" || effect.kind === "execute");
+    // 스킬 × 캐릭터 조합(titans/skillCombo, 2026-12-18) — 타격 스킬은 무기 결대로 나눠 터진다
+    const twist = WEAPON_TWIST[weaponKindRef.current];
+    const comboText = comboLabel(weaponKindRef.current, effect.kind === "hit" || effect.kind === "execute");
     setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul * (1 - kitPassive.skillCd) }));   // × 지팡이 (2026-10-27)
     const geo = castGeometry();
     topdownRef.current?.cast(id, def.element, ctlKind || comboText ? { aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, manual: !!ctl, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
-    if (ctlKind === "rhythm") {
-      // 박자 창 — BEAT_GOOD 동안 같은 단추가 다시 눌린다(skillFollowUp)
-      beatRef.current = { id, t0: now, used: false };
-      setBeatFor(id);
-      topdownRef.current?.beat(id);
-      window.setTimeout(() => { if (beatRef.current?.t0 === now) { beatRef.current = null; setBeatFor((cur) => (cur === id ? null : cur)); } }, BEAT_GOOD[1] * 1000 + 60);
-    }
     // 위치를 못 재면(전장이 아직 안 그려짐) 예전 고정 위치 폭발로 — 잴 수 있으면 영웅에서 나가는 연출만 (2026-10-06)
     if (!geo) pushFx(visualKind, 56, 44, def.element === "fire" ? 18 : def.element === "wind" ? 185 : def.element === "earth" ? 75 : def.element === "light" ? 48 : 330);
     const ALLY_BUFF: TitanSkillId[] = ["stoneGuard", "thunderLink", "warcry"];
@@ -4177,7 +4167,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (ALLY_BUFF.includes(id)) geo.allies.forEach((a, i) => spawnShot("link", id, def.element, geo.hx, geo.hy, a.x, a.y, false, 60 + i * 50));
     }
     // 지속은 배속만큼 실시간이 줄어 쿨타임과 대칭 — ×2가 업타임을 2배로 만들던 버그 제거
-    const durMs = buffDurationMs(def, level, saveRef.current.battleSpeed) * (effect.kind === "buff" ? ctlRes.mult : 1) * (resonant ? RESONANCE_DUR : 1);   // 강화 기술의 손맛 보상 = 지속 시간
+    const durMs = buffDurationMs(def, level, saveRef.current.battleSpeed) * (effect.kind === "buff" ? ctlRes.mult : 1);   // 강화 기술의 손맛 보상 = 지속 시간
     const bossOnlyBurn = effect.kind === "buff" && !!effect.bossOnly;
     // 버프는 연장만 한다 — 짧은 버프가 긴 버프를 잘라먹지 않게 (물수제비 스텝이 붉은 달 난타를 1초 줄이던 문제)
     const applyBuff = (kind: BuffKind, value: number) => {
@@ -4211,10 +4201,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const { dmg, base } = computeTapHit();
       const low = effect.kind === "execute" && hpRef.current < (specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current)) * 0.3;
       const hitMult = effect.kind === "execute" ? (low ? effect.lowMult : effect.mult) : effect.mult;
-      const one = dmg * hitMult * mult * ctlRes.mult * (1 + kitPassive.skillDmg) * resMul * (twist.bossMul && (bossRef.current || specialRef.current) ? twist.bossMul : 1);
+      const one = dmg * hitMult * mult * ctlRes.mult * (1 + kitPassive.skillDmg) * (twist.bossMul && (bossRef.current || specialRef.current) ? twist.bossMul : 1);
       applyDamage(one * twist.first, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView ? undefined : def.name, skill: id, delayMs: geo ? SHOT_TRAVEL_MS : 0 });
       twist.extra.forEach((m, n) => applyDamage(one * m, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: n === 0 ? twist.name : undefined, skill: id, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + twist.gapMs * (n + 1) }));
-      if (twist.burn) applyBuff("burn", base * twist.burn.perSec * mult * resMul);
+      if (twist.burn) applyBuff("burn", base * twist.burn.perSec * mult);
       if (effect.kind === "hit" && effect.buff) {
         applyBuff(effect.buff, effect.buff === "burn" ? base * (effect.buffValue ?? 0) * mult : (effect.buffValue ?? 1) * mult);
       }
@@ -4231,26 +4221,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         : effect.value * mult;
       applyBuff(effect.buff, value);
       if (!topView) flash(`${def.name} · ${BUFF_LABEL[effect.buff]}!`);
-    }
-  };
-
-  /** 박자 이어 치기 — 시전 뒤 박자 창 안에 같은 단추를 한 번 더. 때리는 기술은 스킬 한 방의 30%(좋음 15%)를 한 번 더,
-   *  강화 기술(급류 연타 · 붉은 달)은 지속 시간을 그만큼 늘린다. 너무 이르거나 늦으면 빗나감(창이 닫힌다) */
-  const skillFollowUp = (id: TitanSkillId) => {
-    const b = beatRef.current;
-    if (!b || b.id !== id || b.used) return;
-    b.used = true;
-    setBeatFor(null);
-    const r = gradeBeat((performance.now() - b.t0) / 1000);
-    topdownRef.current?.followUp(id, r.grade, r.grade === "none" ? "빗나감" : r.text);
-    if (r.grade === "none") return;
-    const def = SKILLS.find((s) => s.id === id);
-    if (!def) return;
-    const level = Math.max(1, saveRef.current.skillInventory.levels[id] ?? 1), effect = SKILL_EFFECTS[id];
-    if (effect.kind === "hit") applyDamage(computeTapHit().dmg * effect.mult * skillLevelMult(level) * r.mult, true, { source: "skill", skill: id, delayMs: 90 });
-    else if (effect.kind === "buff" && (effect.buff === "haste" || effect.buff === "clone")) {
-      const ext = buffDurationMs(def, level, saveRef.current.battleSpeed) * r.mult, nowB = performance.now();
-      setBuffs((bf) => (effect.buff === "haste" ? { ...bf, hasteUntil: Math.max(bf.hasteUntil, nowB) + ext } : { ...bf, cloneUntil: Math.max(bf.cloneUntil, nowB) + ext }));
     }
   };
 
@@ -6056,27 +6026,25 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const equipped = save.skillInventory.equipped[sk.slot] === sk.id;
             const cd = cds[sk.id];
             const ready = learned && equipped && cd <= 0 && sk.slot !== "passive";
-            // 손맛 조작(위에서 보기만) — 모으기 · 조준 · 박자 · 돌진 · 받아치기. 탭은 예전처럼 바로 나간다
+            // 손맛 조작(위에서 보기만) — 모으기 · 조준 · 돌진 · 받아치기. 탭은 예전처럼 바로 나간다
             const ctlKind = topView ? ctlFor(sk.id, weaponKind) : undefined;
-            const beatOpen = beatFor === sk.id;
             const parryNow = ready && ctlKind === "parry" && monsterAction === "prepare";
-            const resonant = sk.slot !== "passive" && affinityOf(character.activeCharacter) === sk.element;   // 캐릭터 속성과 같은 스킬(skillCombo) — 칸에 "공명" 표
             return (
               <button
                 key={sk.id}
                 type="button"
-                className={`titans-skill tier-${SKILL_TIER[sk.id]} ${ready ? "ready" : ""} ${skillVisual === sk.id ? "casting" : ""}${beatOpen ? " beat-open" : ""}${parryNow ? " parry-now" : ""}${resonant ? " resonant" : ""}`}
-                disabled={!learned || !equipped || (cd > 0 && !beatOpen) || sk.slot === "passive"}
+                className={`titans-skill tier-${SKILL_TIER[sk.id]} ${ready ? "ready" : ""} ${skillVisual === sk.id ? "casting" : ""}${parryNow ? " parry-now" : ""}`}
+                disabled={!learned || !equipped || cd > 0 || sk.slot === "passive"}
                 onPointerDown={(e) => {
                   if (!ctlKind || (e.pointerType === "mouse" && e.button !== 0)) return;
                   // 누른 시간은 이벤트가 생긴 시각(timeStamp)으로 잰다 — 처리 시각은 메인 스레드가 바쁘면 100ms 넘게 밀려 완벽 창(0.3초)을 벗어났다
                   pressRef.current = { id: sk.id, pid: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, aim: null };
                   try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
-                  if (!beatOpen) topdownRef.current?.ctl(ctlKind, null);
+                  topdownRef.current?.ctl(ctlKind, null);
                 }}
                 onPointerMove={(e) => {
                   const p = pressRef.current;
-                  if (!p || p.pid !== e.pointerId || (ctlKind !== "aim" && ctlKind !== "dash" && ctlKind !== "counter") || beatOpen) return;
+                  if (!p || p.pid !== e.pointerId || (ctlKind !== "aim" && ctlKind !== "dash" && ctlKind !== "counter")) return;
                   p.aim = dragDir(e.clientX - p.x, e.clientY - p.y);
                   topdownRef.current?.ctl(ctlKind, p.aim);
                 }}
@@ -6086,7 +6054,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   pressRef.current = null;
                   topdownRef.current?.ctl(null);
                   pressDoneAtRef.current = performance.now();
-                  if (beatRef.current?.id === sk.id && !beatRef.current.used) { skillFollowUp(sk.id); return; }
                   coachSkillTap(petCoachRef.current, performance.now());
                   castSkill(sk.id, { id: sk.id, hold: (e.timeStamp - p.t0) / 1000, aim: p.aim });
                 }}
@@ -6095,17 +6062,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 onClick={() => {
                   // 손가락 · 마우스는 pointerup 이 이미 처리했다 — 그 뒤 따라오는 click 은 버린다(키보드 · 검사 스크립트의 el.click() 만 여기로)
                   if (performance.now() - pressDoneAtRef.current < 450) return;
-                  if (beatRef.current?.id === sk.id && !beatRef.current.used) skillFollowUp(sk.id);
-                  else { coachSkillTap(petCoachRef.current, performance.now()); castSkill(sk.id); }
+                  coachSkillTap(petCoachRef.current, performance.now()); castSkill(sk.id);
                 }}
-                title={`${ctlKind ? `${sk.name} · ${sk.desc} · ${CTL_LABEL[ctlKind].hint}` : `${sk.name} · ${sk.desc}`}${resonant ? " · 공명: 피해 ×1.35" : ""}`}
+                title={`${ctlKind ? `${sk.name} · ${sk.desc} · ${CTL_LABEL[ctlKind].hint}` : `${sk.name} · ${sk.desc}`}`}
                 aria-label={sk.name}
               >
                 <SkillIcon id={sk.id} />
                 {ctlKind && <i className={`skill-ctl ctl-${ctlKind}`} aria-hidden="true">{CTL_LABEL[ctlKind].badge}</i>}
-                {resonant && <i className="skill-res" aria-hidden="true">공명</i>}
                 <small>
-                  {!learned ? "미학습" : !equipped ? "미장착" : sk.slot === "passive" ? "패시브" : beatOpen ? "한 번 더!" : cd > 0 ? `${cd.toFixed(1)}s` : parryNow ? "지금!" : "준비"}
+                  {!learned ? "미학습" : !equipped ? "미장착" : sk.slot === "passive" ? "패시브" : cd > 0 ? `${cd.toFixed(1)}s` : parryNow ? "지금!" : "준비"}
                 </small>
                 {learned && equipped && cd > 0 && sk.slot !== "passive" && (
                   <i className="skill-cd-ring" style={{ "--cd": cd / sk.cooldownSec } as CSSProperties} aria-hidden="true" />

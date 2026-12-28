@@ -104,7 +104,7 @@ function voidBoom(S: Sim, p: P) {
 
 /** 스킬 id → 순서. 탭 · 자동은 o.aim · o.grade 가 없다 */
 const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
-  strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번(박자: 이어 치기)
+  strike: (S, o) => {   // 도토리 일격 — 내딛으며 큰 베기 한 번
     if (ranged(S)) { rangedStrike(S, o, "cutx-blade", 96); return; }
     const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
     later(S, 0.08, () => { const p = aim(S); arc(S, "big-blade", d, 170, 0.36); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
@@ -166,7 +166,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     for (let i = 0; i < 4; i += 1) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; later(S, 0.08 + 0.05 * i, () => addFx(S, { f: "rockspike", x: S.hero.x + Math.cos(a) * 58, y: S.hero.y + Math.sin(a) * 40 - 20, w: 96, dur: 0.6, kind: "px" })); }
     later(S, 0.12, () => juice(S, { shake: 6 }));
   },
-  galeChain: (S, o) => {   // 급류 연타 — 팽이처럼 돌며 회오리 베기 두 번(박자: 세 번째)
+  galeChain: (S, o) => {   // 급류 연타 — 팽이처럼 돌며 회오리 베기 두 번
     if (ranged(S)) { rangedStrike(S, o, "circ-leaf", 120); return; }
     pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     for (let i = 0; i < 2; i += 1) later(S, i * 0.14, () => addFx(S, { f: "circ", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px", flip: i === 1 }));
@@ -187,7 +187,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
       juice(S, { flash: ["255,250,200", 0.35], shake: 8, freeze: 0.06 });
     });
   },
-  bloodMoon: (S, o) => {   // 붉은 달 연격 — 한 바퀴 돌고 내리친다(박자: 핏빛 십자)
+  bloodMoon: (S, o) => {   // 붉은 달 연격 — 한 바퀴 돌고 내리친다
     if (ranged(S)) { rangedStrike(S, o, "cutx-crimson", 120); return; }
     const d = dirTo(S, o); pose(S, "spin", 0.4, undefined, o.el); sigil(S, o.el, false);
     addFx(S, { f: "circ-crimson", x: S.hero.x, y: S.hero.y - 24, w: 170, dur: 0.4, kind: "px" });
@@ -402,26 +402,6 @@ export function castSkill(S: Sim, skill: string, el: string, ctl: Omit<CastOpt, 
   later(S, 0.09, () => { juice(S, { shake: 3 }); sparkle(S, S.hero.x, S.hero.y - 46, "255,236,170", 8, 60); });
   (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S, o);
   if (o.grade === "perfect") later(S, 0.1, () => perfectPop(S, heroAt(S, -40)));
-}
-
-/** 박자 이어 치기(skillControl 박자) — 스킬마다 마무리 한 번. good 이면 작게 */
-export function castFollowUp(S: Sim, skill: string, grade: Grade) {
-  if (grade === "none") return;
-  const big = grade === "perfect", p = aim(S), d = unit(p.x - S.hero.x, p.y + 14 - S.hero.y), w = big ? 1.25 : 1;
-  if (ranged(S)) {   // 활 · 지팡이 — 이어 치기도 베지 않고 쏜다(2026-12-21)
-    const staff = S.weapon === "staff", m = aimMon(S);
-    pose(S, staff ? "raise" : "throw", 0.26, d, skill === "emberCut" ? "fire" : "blade");
-    shoot(S, heroAt(S), m ?? p, staff ? "orb" : "arrow", (staff ? 52 : 46) * w, staff ? 560 : 900, { f: skill === "emberCut" ? "explosion" : "cutx-blade", w: 110 * w, dur: 0.3, kind: "px" });
-    juice(S, big ? { shake: 6, punch: 0.05 } : { shake: 3 });
-    if (big) perfectPop(S, heroAt(S, -40));
-    return;
-  }
-  if (skill === "galeChain") { pose(S, "spin", 0.3, undefined, "wind"); addFx(S, { f: "circ-leaf", x: S.hero.x, y: S.hero.y - 24, w: 190 * w, dur: 0.36, kind: "px" }); }
-  else if (skill === "bloodMoon") { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-crimson", x: p.x, y: p.y, w: 130 * w, dur: 0.28, kind: "px" }); }
-  else if (skill === "emberCut") { pose(S, "slash", 0.26, d, "fire"); addFx(S, { f: "curve-fire", x: p.x, y: p.y, w: 130 * w, dur: 0.26, kind: "px", flip: d.x >= 0 }); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 90 * w, dur: 0.4, kind: "px" }); }
-  else { pose(S, "slash", 0.26, d, "blade"); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 120 * w, dur: 0.26, kind: "px" }); arc(S, "big-blade", d, 160 * w, 0.3); }
-  juice(S, big ? { shake: 8, punch: 0.06, freeze: 0.07 } : { shake: 5, freeze: 0.03 });
-  if (big) perfectPop(S, heroAt(S, -40));
 }
 
 /** 조준 띠 · 돌진 길에 걸린 마릿수(판정용). dir 이 없으면 무리 쪽 */

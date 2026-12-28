@@ -24,9 +24,9 @@ import { PET_SAY_MS } from "../petAdvice";
 import { stageNpcFor } from "../stageNpcs";
 import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
-import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
+import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
-import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
+import { AIM_HALF, AIM_LEN, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind } from "./skillControl";
 import { sfxCtl, sfxGearStrike, sfxRoll, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
@@ -65,16 +65,12 @@ export type TopdownHandle = {
   hit(h: HitIn, delayMs?: number): void;
   /** 스킬 시전 연출 — 스킬 id(캐릭터 고유 스킬은 u:<캐릭터>) · 원소 · 손맛 조작 결과(sfx = 소리 갈래를 고를 스킬 id, text = 판정 글자) */
   cast(skill: string, el: string, opt?: Omit<CastOpt, "el"> & { sfx?: string; text?: string }): void;
-  /** 박자 이어 치기 연출 */
-  followUp(skill: string, grade: Grade, text?: string): void;
   /** 단추를 누르는 동안의 조작 미리보기(null = 끝). aim = 화면에서 끈 방향(단위) */
   ctl(kind: CtlKind | null, aim?: { x: number; y: number } | null): void;
   /** 조준 띠 · 돌진 길에 걸린 마릿수 */
   laneCount(dir: { x: number; y: number } | null, kind: "aim" | "dash" | "counter"): number;
   /** 지금 대장 예고가 떠 있나(반격 완벽 판정) */
   threatened(): boolean;
-  /** 박자 고리 열기(id) · 닫기(null) */
-  beat(id: string | null): void;
   /** 받아치기 — 몬스터의 이번 공격을 막았다 */
   block(): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
@@ -454,17 +450,6 @@ function drawCtl(g: CanvasRenderingContext2D, S: Sim, warn: string) {
     g.save(); g.translate(H.x, H.y - 30); g.strokeStyle = `rgba(${rgb},${now2 ? 0.7 + 0.3 * Math.sin(now * 30) : 0.6})`; g.lineWidth = now2 ? 4 : 2.5;
     g.beginPath(); g.arc(0, 0, 36, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(0, 0, 36, Math.PI * 0.1, Math.PI * 0.9); g.stroke(); g.restore();
   }
-  const b = S.beat;
-  if (b && !b.done && now <= b.end) {
-    // 박자 — 줄어드는 고리가 금빛 과녁에 겹칠 때 한 번 더(BEAT_PERFECT 가운데가 과녁 자리)
-    const u = now - b.t0, rAt = (s: number) => 92 - (92 - 22) * (s / BEAT_GOOD[1]), r = rAt(u), rT = rAt((BEAT_PERFECT[0] + BEAT_PERFECT[1]) / 2);
-    const inP = u >= BEAT_PERFECT[0] && u <= BEAT_PERFECT[1], inG = u >= BEAT_GOOD[0];
-    g.save(); g.translate(H.x, H.y - 4); g.scale(1, 0.45);
-    g.strokeStyle = "rgba(255,214,80,.9)"; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, rT, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = inP ? "rgba(255,240,150,1)" : inG ? "rgba(255,255,255,.95)" : "rgba(255,255,255,.55)"; g.lineWidth = inP ? 7 : 3;
-    g.beginPath(); g.arc(0, 0, Math.max(4, r), 0, Math.PI * 2); g.stroke();
-    g.restore();
-  }
   g.restore();
 }
 
@@ -753,7 +738,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.strokeStyle = pinCol; g.lineWidth = 2.5; g.globalAlpha = 0.9; g.setLineDash([7, 5]); g.lineDashOffset = -t * 40;
     g.beginPath(); g.ellipse(pin.x, pin.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
-  // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길. 시전 뒤: 박자 고리
+  // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길
   // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다(곱하기). 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
   { const B = S.mons.find((m) => m.boss && m.dead === null), k = B ? Math.min(1, (t - (B.born ?? t)) / 1.2) : 0;
     if (k > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${Math.round(255 - 90 * k)},${Math.round(255 - 75 * k)},${Math.round(255 - 35 * k)})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
@@ -1588,13 +1573,6 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const e = (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[sfx ?? skill], b = e?.kind === "buff" ? e.buff : e?.kind === "hit" ? e.buff : undefined;
       if (b && b !== "freeze" && b !== "burn" && !text) heroTag(S, "buff");
     },
-    followUp: (skill, grade, text) => {
-      const S = simRef.current;
-      if (S.beat) S.beat.done = grade;
-      castFollowUp(S, skill, grade);
-      if (grade !== "none") { sfxSkillCast(skill, ""); sfxCtl(grade); }
-      if (text) heroText(S, text);
-    },
     ctl: (kind, aim) => {
       const S = simRef.current;
       if (!kind) { S.ctl = null; return; }
@@ -1603,7 +1581,6 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     },
     laneCount: (dir, kind) => laneCount(simRef.current, dir, kind),
     threatened: () => { const B = simRef.current.bossAtk; return !!B && !B.done; },
-    beat: (id) => { const S = simRef.current, now = performance.now() / 1000; S.beat = id ? { id, t0: now, end: now + BEAT_GOOD[1] + 0.05 } : null; },
     block: () => { heroBlock(simRef.current); sfxCtl("block"); },
     focusMul: () => 1 + FOCUS_MAX * (rushing(simRef.current) ? 1 : simRef.current.focus),
     rushMul: () => (rushing(simRef.current) ? RUSH_ATK : 1),
@@ -1766,7 +1743,6 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       }
       // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
       if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
-      if (S.beat && S.wall > S.beat.end) S.beat = null;
       const area = P.area ?? "meadow", hasBg = !!worldRef.current?.bg?.[area], sk = `${area}:${S.rect.x1}x${S.rect.y1}:${hasBg}`;
       // 배경 원화에 나무 · 바위가 그려져 있으면 따로 흩뿌리지 않는다
       if (sceneRef.current.key !== sk) {
