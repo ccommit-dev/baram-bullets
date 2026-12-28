@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import sharp from "sharp";
 
-export const REWARD_ICON_IDS = ["gem", "ally-shard", "boost", "ally-skin", "weapon-fx", "forge-ticket", "season-xp"];
+export const REWARD_ICON_IDS = ["ally-shard", "boost", "ally-skin", "weapon-fx", "forge-ticket", "season-xp"];
 const OUT = "public/ui/rewards";
 mkdirSync(OUT, { recursive: true });
 for (const id of REWARD_ICON_IDS) {

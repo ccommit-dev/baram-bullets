@@ -36,8 +36,9 @@ on:
         default: ""
 
 concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: true
+  # 손으로 돌린 실행(플레이 업로드)은 새 푸시가 와도 끝까지 간다 — 취소 여부는 새로 온 실행이 정해서, 그룹도 이벤트별로 나눈다
+  group: android-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   debug-apk:
@@ -193,9 +194,14 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
 
+      # 플레이 업로드는 main 에서만(2026-12-22 점검 5/7-3) — feat 브랜치 AAB 가 versionCode 를 써 버리면 main 이 버전을 다시 올려야 한다
+      - name: Upload to Play — main only
+        if: env.HAS_KEYSTORE == 'true' && github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' && github.ref != 'refs/heads/main'
+        run: echo "main에서만 올립니다"
+
       # 입력값은 env 로 넘긴다 — run 에 바로 넣으면 출시 노트의 따옴표 · $ 가 셸 명령이 된다
       - name: Upload to Play (draft)
-        if: env.HAS_KEYSTORE == 'true' && github.event_name == 'workflow_dispatch' && inputs.play_track != 'none'
+        if: env.HAS_KEYSTORE == 'true' && github.event_name == 'workflow_dispatch' && inputs.play_track != 'none' && github.ref == 'refs/heads/main'
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_TRACK: ${{ inputs.play_track }}

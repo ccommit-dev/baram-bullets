@@ -203,15 +203,21 @@ async function checkTree(rev, { android = false } = {}) {
     const want = entries.filter((e) => !skipFile(e.path, e.size, android)).map((e) => e.path).join("\0");
     git(["checkout-index", "-f", "-z", "--stdin", `--prefix=${dir.replace(/\\/g, "/")}/`], { env, input: want });
     rmSync(idx, { force: true });
-    symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
 
     const problems = [];
+    // node_modules 는 작업 트리 것을 빌려 쓴다 — 커밋의 의존성 파일이 작업 트리와 다르면 로컬은 통과해도 CI 의 npm ci · 빌드가 깨진다(2026-12-22 점검 7/7-3)
+    // 줄 끝(CRLF · LF)만 다른 건 같다고 본다 — npm 이 다시 쓴 파일과 autocrlf 로 꺼낸 파일이 줄 끝만 달라 매번 막히지 않게
+    const depsText = (base, f) => (existsSync(join(base, f)) ? readFileSync(join(base, f), "utf8").replace(/\r\n/g, "\n") : null);
+    const sameDeps = ["package.json", "package-lock.json"].every((f) => depsText(dir, f) === depsText(ROOT, f));
+    if (!sameDeps) problems.push("커밋의 의존성이 작업 트리와 달라요. 두 파일을 커밋에 넣거나 npm ci 후 다시");
+    symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
+
     const results = [];
-    if (!webDone) {
+    if (!webDone && sameDeps) {
       problems.push(...checkPagesTree(tree, files));
       const steps = checkSteps(dir);
-      // 타입 · 린트 · 단언은 서로 독립 — 같이 돌리고, 출시 번들 검사는 웹 빌드 뒤에
-      const after = steps.filter((s) => /check-release-build/.test(s.cmd));
+      // 타입 · 린트 · 단언은 서로 독립 — 같이 돌리고, 출시 번들 · 번들 크기 검사는 웹 빌드 뒤에(같이 돌면 빈 dist 를 본다)
+      const after = steps.filter((s) => /check-release-build|check-bundle-size/.test(s.cmd));
       const first = steps.filter((s) => !after.includes(s));
       results.push(...await Promise.all(first.map(async (s) => ({ s, r: await run(s.cmd, dir) }))));
       const webBuild = results.find(({ s }) => /\bbuild\b/.test(s.cmd));
@@ -221,7 +227,7 @@ async function checkTree(rev, { android = false } = {}) {
         else console.log(`  --   ${s.name} (웹 빌드가 깨져 건너뜀)`);
       }
     }
-    const webOk = webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0));
+    const webOk = sameDeps && (webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0)));
     let gradleRan = false;
     if (android && !existsSync(join(PASSED, `${tree}.android`))) {
       if (webOk) { const g = await gradleSteps(dir); gradleRan = g.length > 0; results.push(...g); }
