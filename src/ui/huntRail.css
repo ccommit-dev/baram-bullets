@@ -98,8 +98,7 @@
     image-rendering: auto;
     filter: drop-shadow(0 1px 0 #000);
   }
-  .rail-icon-khan { background-image: url("./mongol-nav-icons-v2.png") !important; background-size: 600% 200% !important; image-rendering: pixelated !important; }
-  .rail-icon-khan { background-position: 40% 50% !important; }
+  .rail-icon-khan { background-image: url("./rail-icons/khan-v2.png") !important; }
   .rail-icon-shop { background-image: url("./rail-icons/shop.png") !important; }
   .rail-icon-quest { background-image: url("./rail-icons/quest.png") !important; }
   .rail-icon-sword { background-image: url("./rail-icons/anvil.png") !important; }
@@ -126,7 +125,7 @@
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button > .tab-dot { position: absolute !important; top: 4px !important; right: calc(50% - 22px) !important; left: auto !important; width: 10px !important; height: 10px !important; margin: 0 !important; border-radius: 50%; background: #ff3b3b !important; box-shadow: 0 0 0 2px #1a0d0d !important; }
   /* 아이콘 줄에서 하단 메뉴로 내려간 셋은 줄에서 숨긴다(단추는 옆 보기 탭 줄 · 검사용으로 남는다) */
   html body #root .titans-layer:has(> .view-top) > .titans-tabs.titans-growth-tabs > button:is(.rail-sword, .rail-skills, .rail-relic) { display: none !important; }   /* 줄 단추 규칙(:not(.is-management-page) … > button)보다 한 칸 세게 */
-  .rail-icon-hub { background-image: url("./mongol-nav-icons-v2.png") !important; background-size: 600% 200% !important; background-position: 20% 50% !important; image-rendering: pixelated !important; }
+  .rail-icon-hub { background-image: url("./rail-icons/camp.png") !important; }   /* 2026-12-28 782KB 아이콘 묶음에서 잘라 쓰면 폰에서 빈칸이었다. 작은 파일 한 장으로 */
 
   /* 설정 — 아이콘 줄 맨 아래 칸 자리. 메뉴는 줄 왼쪽에 줄 꼭대기부터 하단 메뉴 위까지 */
   html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap {

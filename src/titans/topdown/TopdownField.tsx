@@ -11,13 +11,11 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Reac
 import { createPortal } from "react-dom";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
-import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 // 창 · 활 · 지팡이 — 나노바나나 2 통째 시트(scripts/retro/nb-hunter-sheet.mjs, 2026-12-14). 창은 예전엔 khan-base 옛 도트(철퇴 · 금 갑옷 칸)로 떨어졌고,
 //   활 · 지팡이 1판(nb-hunter-hero.mjs)은 달리기 칸에 무기가 없고 아래 공격 줄이 옆 공격을 그대로 썼다
-import bowSheetUrl from "../../ui/malgai-bow-v2.png";
-import staffSheetUrl from "../../ui/malgai-staff-v2.png";
-import spearSheetUrl from "../../ui/malgai-spear-v1.png";
+//   시트 url · 받기 캐시는 heroArt.ts(앱 부팅 때 미리 받는다)
+import { AREA_ART, FIT_BY_URL, bowSheetUrl, combatSheetUrl, generatedFailed, generatedImage, heroSheetFor, mongolImage, riderSheetUrl, spearSheetUrl, staffSheetUrl } from "./heroArt";
 // 탈것 15종 달리기 줄 + 칸마다 안장 자리(scripts/retro/nb-mount-strips.mjs, 2026-12-14)
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
@@ -153,13 +151,6 @@ type Props = {
 const OL = "#33190c";
 /** 도트 1칸 = 3 CSS px — 18 칸 시트가 54px */
 const DOT = 3;
-const mongolImages = new Map<string, HTMLImageElement>();
-const generatedImages = new Map<string, HTMLImageElement>();
-function generatedImage(url: string): HTMLImageElement | null {
-  let img = generatedImages.get(url);
-  if (!img) { img = new Image(); img.decoding = "async"; img.src = url; generatedImages.set(url, img); }
-  return img.complete && img.naturalWidth > 0 ? img : null;
-}
 // 탈것 — 칸 312 · 달리기 4칸(오른쪽 보기). MOUNT_SIZE = 칸을 그리는 크기(검 + 말 시트와 같은 116), RIDE_F = 탄 사람 배율(평소 주인공의 0.82배)
 const MOUNT_STRIPS = import.meta.glob("../../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 type MountAnchor = { x: number; y: number; foot: number };
@@ -266,26 +257,14 @@ const MOUNT_AWAKEN_GOLD = { rgb: "255,214,90" };
 const AWAKEN_LOOK = 1.14;
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
 // 캐릭터 11종 × 무기 4종 시트(나노바나나 2 — 검 · 창 · 활 · 지팡이 기본 시트를 참조로 같은 칸 · 같은 동작을 그 캐릭터로 다시 그린 것)
-const HERO_SHEETS = import.meta.glob("../../ui/heroes/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const heroSheetUrl = (hero: string, wk: string): string | undefined => HERO_SHEETS[`../../ui/heroes/${hero}-${wk}.png`];
 /** 탄 사람 시트(2026-12-21, 사용자: "캐릭터 탈것에 따라 말가이 포즈 아닌 캐릭터 리소스 수정") — 캐릭터마다 나노바나나 3 으로 정말 말에 앉은 옆모습 4칸을 그려
  *  (말은 순초록 한 덩어리로 그려 빼고) 전투 시트와 같은 312 단위로 구웠다(scripts/retro/generals.mjs ride). 칸: 대기 · 달리기 · 공격 들기 · 공격 치기.
  *  안장 자리 = 칸의 RIDER_SEAT. 예전엔 서 있는 칸을 허리에서 자르고 코드로 다리를 그려 탈것 등에 서 있는 것처럼 보였다 */
-const RIDER_SHEETS = import.meta.glob("../../ui/riders/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const riderSheetUrl = (hero: string): string | undefined => RIDER_SHEETS[`../../ui/riders/${hero}.png`];
 const RIDER_CELL = 360, RIDER_SEAT: readonly [number, number] = [174, 253], RIDER_UNIT = 312;   // 칸은 360(칼 끝 여유) · 배율은 전투 시트 312 단위(scripts/retro/generals.mjs)
 /** 앉은 시트 배율(서 있는 몸 대비) · 안장 위 내려앉힘(칸 단위) — 탈것 등 높이(안장 꼭대기)보다 엉덩이가 조금 파묻혀야 다리가 옆구리로 내려온다 */
 const RIDER_K = 1.15, RIDER_DROP = 28;
 // 칸 안으로 옮기거나 줄여 넣은 칸(<시트>.shift.json — normalize-malgai · nb-hunter-sheet). 칸 그림 점 (x, y) 가 (s·x + ex, s·y + ey) 로 갔다.
 // 거꾸로 그려 몸 자리 · 크기는 예전 그대로 — 칸째 그려 칼 궤적 · 망토 · 창끝 · 시전 효과가 칸 끝에서 잘리던 것(2026-12-18)
-type CellFit = Record<string, [number, number, number?]>;
-const SHEET_FITS = import.meta.glob(["../../ui/malgai-*.shift.json", "../../ui/heroes/*.shift.json"], { eager: true, import: "default" }) as Record<string, CellFit>;
-const fitOf = (png: string): CellFit => SHEET_FITS[png.replace(/\.png$/, ".shift.json")] ?? {};
-const FIT_BY_URL = new Map<string, CellFit>([
-  [combatSheetUrl, fitOf("../../ui/malgai-combat-v2.png")], [spearSheetUrl, fitOf("../../ui/malgai-spear-v1.png")],
-  [bowSheetUrl, fitOf("../../ui/malgai-bow-v2.png")], [staffSheetUrl, fitOf("../../ui/malgai-staff-v2.png")],
-  ...Object.entries(HERO_SHEETS).map(([p, u]) => [u, fitOf(p)] as [string, CellFit]),
-]);
 /** 위 · 아래로 갈 때도 탈것은 옆모습 — 마지막으로 본 옆쪽을 쓴다 */
 let rideSide: "left" | "right" = "right";
 /** 이번 프레임 주인공 그림 키(px, 발에서 머리까지) — 명패 앵커를 머리 위에 둔다(2026-12-15: 96px 말가이 시트인데 54 로 재 명패가 얼굴 위에 떴다) */
@@ -294,11 +273,6 @@ let referenceSheet: HTMLImageElement | null = null;
 function fieldReference(): HTMLImageElement | null {
   if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
   return referenceSheet.complete && referenceSheet.naturalWidth === 1408 && referenceSheet.naturalHeight === 768 ? referenceSheet : null;
-}
-function mongolImage(path: string): HTMLImageElement | null {
-  let img = mongolImages.get(path);
-  if (!img) { img = new Image(); img.decoding = "async"; img.src = assetUrl(`mongol-px/${path}`); mongolImages.set(path, img); }
-  return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
 const hexRgb = (h: string): [number, number, number] => {
@@ -656,7 +630,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const fw = Math.ceil((R.x1 - R.x0) / DOT), fh = Math.ceil((R.y1 - R.y0 + 220) / DOT);
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
-  const areaArt: Record<string, string> = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
+  const areaArt = AREA_ART;
   const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? "area1-steppe"}/seamless.png`);
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
@@ -1094,15 +1068,15 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.restore();
     if (front) { g.save(); xf(); front(); g.restore(); }
   };
-  const mongolHero = P.heroKey === "default" ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
   // 창 · 활 · 지팡이도 검과 같은 4×4 말가이 시트(nb-hunter-sheet.mjs). 말은 검 시트만 있다
   const wkind = P.weaponKind ?? "sword";
-  // 다른 캐릭터 11종도 같은 4×4 시트(ui/heroes/<캐릭터>-<무기>.png). 아직 없는 조합은 캐릭터 3판(작은 도트 + 코드로 그린 무기)으로
-  const ownSheet = (wk: string) => (P.heroKey === "default" ? undefined : heroSheetUrl(P.heroKey, wk));
-  const combatUrl = P.heroKey !== "default" ? ownSheet(wkind) ?? null : wkind === "sword" ? combatSheetUrl : wkind === "spear" ? spearSheetUrl : wkind === "bow" ? bowSheetUrl : wkind === "staff" ? staffSheetUrl : null;
-  // 네 시트를 미리 받아 둔다 — 처음 무기를 바꾼 몇 프레임 동안 옛 khan-base 가 비치지 않게(WebView 시트 교체 깜빡임)
-  for (const u of P.heroKey === "default" ? [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl] : ["sword", "spear", "bow", "staff"].map(ownSheet)) if (u) generatedImage(u);
+  // 다른 캐릭터도 같은 4×4 시트(ui/heroes/<캐릭터>-<무기>.png). 없는 무기 조합이면 그 캐릭터 고정 무기 시트(heroSheetFor)
+  const combatUrl = heroSheetFor(P.heroKey, wkind);
+  if (P.heroKey === "default") for (const u of [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);   // 무기를 바꿔 든 첫 프레임에 빈 칸이 없게
   const combatHero = combatUrl ? generatedImage(combatUrl) : null;
+  // 받는 중이면 옛 그림(khan-base · chars3 · world.json 주인공)을 그리지 않는다(2026-12-28 — 느린 망에서 5~14초 옛 그림이 보였다). 받다 실패했을 때만 옛 그림으로
+  const heroWaiting = !!combatUrl && !combatHero && !generatedFailed(combatUrl);
+  const mongolHero = P.heroKey === "default" && !combatHero && !heroWaiting ? mongolImage("hero/khan-base/sprite-sheet-alpha.png") : null;
   const cellFit = (combatUrl && FIT_BY_URL.get(combatUrl)) || {};
   // 검 + 밤색 말 시트는 기본 주인공 그림이다
   const horseHero = combatHero && P.heroKey === "default" && wkind === "sword" && P.activeMount === "horse" ? generatedImage(horseSheetUrl) : null;
@@ -1187,7 +1161,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       body(); heroGlow(mo, body);
     },
   });
-  const c3e = mongolHero || combatHero ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
+  const c3e = mongolHero || combatHero || heroWaiting ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
     y: Hh.y + 0.5, hero: true,
     shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
@@ -1235,7 +1209,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       heroGlow(mo, body);
     },
   });
-  const heroE = mongolHero || combatHero || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
+  const heroE = mongolHero || combatHero || heroWaiting || (c3e && c3Im) ? undefined : idx.heroes[P.heroKey] ?? idx.heroes.default;
+  // 어느 그림으로 그렸나(검사용) — nb = 나노바나나 캐릭터 시트, chars3 · old = 옛 작은 도트(2026-12-28 캐릭터 바꾼 직후 옛 도트로 떨어진 버그)
+  cv.dataset.heroArt = combatHero ? "nb" : heroWaiting ? "waiting" : mongolHero ? "khan-base" : c3e && c3Im ? "chars3" : "old";
   const heroIm = heroE ? tdImage(heroE.file) : null;
   if (heroE) ents.push({
     y: Hh.y + 0.5, hero: true,

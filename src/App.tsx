@@ -119,7 +119,8 @@ import { weaponHuntLevel, weaponIconPath } from "./titans/weapons";
 import { CREDIT_LICENSE, SKETCHFAB_CREDITS } from "./ui/credits";
 import { sheetFor } from "./titans/anim";
 import { dodgeClearReward } from "./progression/balance";
-import { HUNTING_AREAS, formatGold } from "./titans/model";
+import { HUNTING_AREAS, formatGold, huntingArea } from "./titans/model";
+import { preloadHuntArt } from "./titans/topdown/heroArt";
 import { TREASURE_DAILY, spendTreasureRun, treasureBonusGold, treasureRunsToday } from "./game/treasureRuns";
 import { loadTitansSave } from "./titans/storage";
 import { ALLY_ELEMENT, ALLY_RARITY, effectiveStars, randomOwnedAlly } from "./titans/allies";
@@ -819,6 +820,8 @@ function App() {
         loadCharacterProgress(hash),
       ]);
       if (cancelled) return;
+      // 사냥터 주인공 시트 · 지역 바닥을 지금부터 받는다(2026-12-28) — 사냥터가 그릴 때 받기 시작하면 느린 망에서 몇 초 동안 옛 그림이 보였다
+      preloadHuntArt(character.activeCharacter || "default", !!character.activeMount, huntingArea(Math.max(1, character.titanBestStage || 1)).id);
       setHighScore(best);
       // 지갑 권위는 sharedCoins다. 레거시 코인 키는 마이그레이션 하한으로만 쓰이므로
       // (progression/storage.ts 참조) 부팅 시 진행도 쪽 잔고로 맞추고 레거시 키를 따라오게 한다.

@@ -7,6 +7,7 @@
 import type { GameWorld } from "./types";
 import { loadChars3Index, loadWorldIndex, tdImage, type C3Entry, type WeaponArt, type WorldIndex } from "../titans/topdown/sprites";
 import { characterWeapon } from "../titans/weapons";
+import { FIT_BY_URL, generatedImage, heroSheetFor } from "../titans/topdown/heroArt";
 
 /** 시트 방향 칸 — titans/topdown/sim DIR_INDEX 와 같다 */
 const COL = { down: 0, up: 1, left: 2, right: 3 } as const;
@@ -36,14 +37,67 @@ function drawWeapon(g: CanvasRenderingContext2D, art: WeaponArt, im: HTMLImageEl
   g.restore();
 }
 
+/** 칸 높이 중 인물 키 비율(말가이 시트: 머리 위 · 발 아래 여백) */
+const NB_FIG = 0.8;
+/** 말가이 시트는 칸 아래 29/312 가 비어 있다 — 발을 판정 원 아래끝에 맞춘다 */
+const NB_FOOT = 29 / 312;
+/**
+ * 2026-12-28 사용자: 수비전 주인공이 옛 도트 뒷모습(chars3)이었다. 사냥터와 같은 나노바나나 캐릭터 시트(4×4: 대기 · 달리기 · 옆 공격 · 아래 공격)로 그린다.
+ * 등 모습 시트는 없어 3/4 옆모습으로 조준 쪽을 보고 옆 공격 줄을 쓴다. 시트를 받기 전에만 false(chars3 로 그린다).
+ */
+function drawSheetHero(ctx: CanvasRenderingContext2D, world: GameWorld, key: string, kind: string): boolean {
+  const url = heroSheetFor(key, kind);
+  const im = url ? generatedImage(url) : null;
+  if (!url || !im) return false;
+  const p = world.player;
+  const shooting = p.shootMs > 0 && p.anim !== "dead" && p.anim !== "hit" && p.anim !== "dash";
+  const shootK = shooting ? 1 - p.shootMs / SHOOT_MS : -1;
+  const row = shooting || p.anim === "skill" ? 2 : p.anim === "run" ? 1 : 0;
+  const col = shooting ? Math.min(3, Math.floor(shootK * 4)) : p.anim === "skill" ? 1 : p.anim === "run" ? Math.floor(p.animTime * 9) % 4 : Math.floor(p.animTime * 5) % 4;
+  const faceL = shooting || p.anim === "skill" ? Math.cos(world.aimAngle) < 0 : p.anim === "run" && Math.abs(p.vx) > 40 ? p.vx < 0 : p.facing < 0;
+  if (import.meta.env.DEV && typeof window !== "undefined") { const w = window as unknown as { __dodgeHeroSheet?: string; __dodgeHeroArt?: string }; w.__dodgeHeroSheet = shooting ? `attack-${kind}:${col}` : p.anim; w.__dodgeHeroArt = "nb"; }
+  const sw = im.naturalWidth / 4, sh = im.naturalHeight / 4;
+  const size = (p.radius * FIG_RADII) / NB_FIG;
+  const [fx0, fy0, fs = 1] = FIT_BY_URL.get(url)?.[`${row}.${col}`] ?? [0, 0];
+  const dw = size / fs, dx = -size / 2 - (fx0 * dw) / sw, dy = -size - (fy0 * dw) / sh;
+  ctx.save();
+  ctx.translate(Math.round(p.x), Math.round(p.y + p.radius + size * NB_FOOT));
+  if (p.anim === "hit") {
+    const k = Math.max(0, 1 - p.animTime / 0.35);
+    ctx.globalAlpha = 0.62 + 0.3 * (1 - k);
+    if (k > 0.4) ctx.filter = "brightness(1.6) saturate(1.4)";
+  }
+  if (p.anim === "dead") {
+    const k = Math.min(1, p.animTime / 0.5), ee = 1 - (1 - k) * (1 - k);
+    ctx.rotate(-p.facing * 1.35 * ee);
+    ctx.translate(-p.facing * 10 * ee, -size * 0.15 * ee);
+    ctx.globalAlpha = 1 - 0.35 * ee;
+    ctx.filter = "saturate(" + (1 - 0.6 * ee) + ")";
+  }
+  if (shooting) { const rel = shootK < 0.3 ? 0 : Math.sin(((shootK - 0.3) / 0.7) * Math.PI); ctx.translate(0, 1.5 * rel); ctx.scale(1 + 0.03 * rel, 1 - 0.04 * rel); }
+  if (p.landingFxMs > 0 && p.onGround) { const s = p.landingFxMs / 180; ctx.scale(1 + 0.07 * s, 1 - 0.09 * s); }
+  if (faceL) ctx.scale(-1, 1);
+  if (p.dashActiveMs > 0) {
+    for (let trail = 3; trail >= 1; trail--) {
+      ctx.globalAlpha = 0.1 * (4 - trail);
+      ctx.drawImage(im, col * sw, row * sh, sw, sh, dx - trail * 13, dy, dw, dw);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.drawImage(im, col * sw, row * sh, sw, sh, dx, dy, dw, dw);
+  ctx.restore();
+  return true;
+}
+
 export function drawDefenseHero(ctx: CanvasRenderingContext2D, world: GameWorld): boolean {
   ensure();
   const key = world.character ?? "default";
+  const kind = world.rangedWeapon === "none" ? characterWeapon(key) ?? "bow" : world.rangedWeapon;
+  if (drawSheetHero(ctx, world, key, kind)) return true;
   const e = heroes?.[key] ?? heroes?.default;
   const im = e ? tdImage(e.file) : null;
   if (!e || !im) return false;
   const p = world.player;
-  const kind = world.rangedWeapon === "none" ? characterWeapon(key) ?? "bow" : world.rangedWeapon;
   const own = e.weapons?.[kind as "sword" | "spear" | "bow" | "staff"];
   const art = own ?? W?.weapons[kind];
   const wim = art ? tdImage(art.file) : null;
