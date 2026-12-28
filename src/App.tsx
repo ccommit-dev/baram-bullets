@@ -70,6 +70,7 @@ import "./ui/botFeedback1222.css";   // 2026-12-22 저녁 준카소 갈래 피�
 import "./ui/goalUpgrade1223.css";   // 2026-12-23 통합 개편 — 퀘스트/일하기 · UI 토글 · 5보석 변신 · 스테이지 NPC · 캠프 상인 · SSSR/UUR (최종)
 import "./ui/stageNpc.css";   // 2026-12-28 돌발 퀘스트 단추 · 맵 NPC · 말 걸기 — goalUpgrade1223 의 NPC 규칙 뒤
 import "./ui/uiIcon1228.css";   // 2026-12-23 준카소 UI/ICON 피드백 — 하단 조작부 글자 · 단추, 강화 배지 가림, 하단 메뉴 대비 · 알림 수 (맨 뒤)
+import "./ui/selfEval1228.css";   // 2026-12-28 게임성 자체평가 — 자동 강화 칩 · 돌발 퀘스트 단추를 HUD 칸으로 · 잠긴 하단 칸 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

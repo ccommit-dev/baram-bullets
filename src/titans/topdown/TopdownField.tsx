@@ -1880,7 +1880,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
               aria-label={`돌발 퀘스트 · ${npc.name} (${npc.role})`}
               title={`${npc.name} · ${npc.greeting}`}
             >
-              <i className="td-npc-mark" aria-hidden="true">{props.npcHasClaimable ? "?" : "!"}</i>
+              {/* 눌러야 할 때(받을 보상이 있을 때)만 "!" — 늘 붙어 있으면 안내가 하나 더 느는 셈이다(2026-12-28 자체평가 2번) */}
+              {props.npcHasClaimable && <i className="td-npc-mark" aria-hidden="true">!</i>}
               <span className="td-npc-portrait" aria-hidden="true"><img src={art} alt="" draggable={false} /></span>
               <small>돌발 퀘스트</small>
             </button>

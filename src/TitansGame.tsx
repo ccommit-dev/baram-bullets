@@ -4812,6 +4812,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const huntBest = Math.max(character.titanBestStage, save.bestStage);
   /** 잠긴 칸 표시(data-lock) — 자물쇠를 붙인다. 이름은 그대로 보인다(2026-12-21 사용자: "ui 다 보이게", 옛 판은 이름 자리를 이 STAGE 로 바꿨다) */
   const lockAt = (id: LadderId) => (ladderOpen(id, huntBest) ? undefined : `STAGE ${ladderStep(id).stage}`);
+  // 아래 메뉴 칸이 열리는 순간 한 번 빛낸다(2026-12-28 자체평가 3번 "지금 눌러도 되는 탭인지 구분이 안 된다"). 저장을 다 읽기 전(ready 전)의 층 변화는 열림이 아니다
+  const navOpen = { skills: ladderOpen("skills", huntBest), relic: ladderOpen("relic", huntBest) };
+  const navOpenPrev = useRef<typeof navOpen | null>(null);
+  const [navGlow, setNavGlow] = useState<keyof typeof navOpen | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const prev = navOpenPrev.current; navOpenPrev.current = navOpen;
+    const opened = prev && (Object.keys(navOpen) as (keyof typeof navOpen)[]).find((k) => !prev[k] && navOpen[k]);
+    if (!opened) return;
+    setNavGlow(opened);
+    const t = window.setTimeout(() => setNavGlow(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [ready, navOpen.skills, navOpen.relic]);   // eslint-disable-line react-hooks/exhaustive-deps
   // 새 칸이 열리면 한 번 알린다. 처음 보는 저장(ladderSeen −1)은 조용히 맞춘다 — 이미 지난 저장에 안내가 줄줄이 뜨지 않게
   useEffect(() => {
     if (!ready) return;
@@ -7897,10 +7910,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {/* 위에서 보기 하단 메뉴 = 장비 · 스킬 · 캐릭터 · 유물 넷 (2026-12-17, 사용자: "하단 네비에는 장비/스킬/캐릭터/유물만 남기고") — 장비 · 스킬 · 유물은 오른쪽 아이콘 줄에서 내려왔다(같은 함수 toggleGrowth).
             모험은 오른쪽 아이콘 줄 맨 위, 설정은 그 줄 맨 아래 자리(ui/huntRail.css). 사냥터 · 성장 · 모험 · 상점 단추는 옆 보기 · 검사용으로 남기고 위에서 보기에서만 숨긴다 */}
         {topView && <button type="button" className={`nav-sword${growthOpen && tab === "sword" ? " on" : ""}`} onClick={() => toggleGrowth("sword")}><RailIcon k="sword" /><span>장비</span></button>}
-        {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
+        {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}${navGlow === "skills" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
         <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>캠프</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
-        {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
+        {topView && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
         {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
         {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
