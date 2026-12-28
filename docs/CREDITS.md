@@ -11,6 +11,7 @@
 | 사냥터 스킬 아이콘 20 (`icons/titans-*.png`) | `skills.webp` · `skills2.webp` | `scripts/retro/icons-nb.mjs` — 42점 · 팔레트 · 외곽선(icon-style) |
 | 부드러운 유물 28 · 사냥터 스킬 20 · 성문 방어 스킬 16 (`icons/relics-*` · `titans-*` · `skills-*`, 2026-12-18, 나노바나나 3 (Google Gemini)) — 위 두 줄과 유물 도트 판을 갈음 | `soft-icons/<id>.webp` (시트 5장에서 자름) | `scripts/retro/nb-soft-icons.mjs` — 바탕 알파 · lanczos · 스킬 타일은 원소 색 테 |
 | 사냥터 스킬 12종 4판 (`icons/titans-*` · `titans-tile-*`, 2026-12-28, 나노바나나 3 (Google Gemini)) — 칼날 · 불 · 둥근 방패로 겹치던 3판을 스킬마다 다른 모티프로 갈음 | `soft-icons/t-<id>.webp` (시트 `skills-v4` 한 장에서 자름) | `scripts/retro/nb-soft-icons.mjs` — 같은 굽기, 테두리는 역할 색 |
+| 변신 구슬 (`ui/awaken/orb-full.png` · `orb-empty.png`, 2026-12-28, 나노바나나 3 (Google Gemini)) — 금 테 유리 구슬 한 장, 빈 구슬은 같은 그림에서 유리 안만 어둡게 | `awaken-orb.webp` (초록 바탕 1024) | `scripts/retro/nb-awaken-orb.mjs` — 초록 빼기 · 유리 원 (512, 519) r236 |
 | 버튼 아이콘 6 (`ui/buttons/*`: 무기 강화 넷 · 시간 추가 · 골드, 2026-12-18, 나노바나나 3 (Google Gemini)) | `soft-icons/b-<id>.webp` (시트 1장에서 자름) | `scripts/retro/nb-soft-icons.mjs` buttons — 바탕 알파 · lanczos 96px |
 | 버튼 아이콘 2 (`ui/buttons/finger.png` 강화 가리키는 손가락 · `lock.png` 잠긴 칸 자물쇠, 2026-12-21, 나노바나나 3 (Google Gemini)) | `soft-icons/b-finger.webp` · `b-lock.webp` (시트 1장에서 자름) | `scripts/retro/nb-soft-icons.mjs` buttons2 — 바탕 알파 · lanczos 96px |
 | 전장 단추 도트 아이콘 4 (`ui/buttons/awaken-khan.png` 칸 각성 · `awaken-baekho.png` 백호 각성 · `roll.png` 구르기 · `goal.png` 접힌 다음 목표, 2026-12-22, 나노바나나 3 (Google Gemini)) | `ui1218/combat.png` (2 × 2 판 1장) | `scripts/retro/nb-ui-icons.mjs` combat — 자홍 바탕 빼기 · k-centroid 32점 · 1점 외곽선 · 3배 |

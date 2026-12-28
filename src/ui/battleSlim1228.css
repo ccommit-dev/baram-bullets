@@ -152,18 +152,21 @@ html body #root .titans-field.view-top .td-attack.td-attack img { width: 46px !i
 html body #root .titans-field.view-top .auto-skill.mount { display: none !important; }
 
 /* ── 2. 변신 — 하단 메뉴 "캐릭터" 아이콘 위 변신 구슬 ─────────────────────
-   유리 구슬 안에 게이지(--fill 0~1)만큼 색이 아래부터 차오른다. 아래 캐릭터 아이콘이 구슬 속에 비친다.
-   다 차면 구슬이 빛나고 둘레에 빛 고리가 돌며 "변신" — 이때만 눌린다(덜 찼을 땐 손가락이 아래 캐릭터 탭으로 간다) */
+   2판(2026-12-28 오후, 사용자: "조금더 이쁜 ICON을 캐릭터 위쪽에 추가해서 자연스럽게 채울순 없을까"): 나노바나나 3 금 테 유리 구슬 그림
+   (public/ui/awaken, scripts/retro/nb-awaken-orb.mjs). 캐릭터 얼굴은 가리지 않고 그 바로 위에 얹는다.
+   빈 구슬(orb-empty) 위에 가득 찬 구슬(orb-full)을 유리 원 안에서만, 게이지(--fill 0~1)만큼 아래부터 보여 준다 — 테는 두 그림이 같아 유리 안만 차오른다.
+   유리 원은 그림의 가운데, 지름 66.3%(위 16.85% · 아래 83.15%). 다 차면 빛나고 둘레에 빛 고리가 돌며 "변신" — 이때만 눌린다 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken {
   --orb: 176, 112, 255;
+  --liquid: none;
   position: absolute !important;
   left: 50%;
   right: auto !important;
-  top: -15px !important;
+  top: -50px !important;
   bottom: auto !important;
   translate: -50% 0;
-  width: 40px !important;
-  height: 40px !important;
+  width: 56px !important;
+  height: 56px !important;
   min-width: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -171,65 +174,63 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   border: 0 !important;
   border-image: none !important;
   border-radius: 50% !important;
-  /* 유리: 가운데는 비쳐 보이고 가장자리로 갈수록 짙다 */
-  background: radial-gradient(circle at 50% 45%, rgba(40, 18, 70, .08) 0 46%, rgba(30, 12, 60, .45) 68%, rgba(18, 6, 40, .82) 100%) !important;
-  box-shadow: 0 0 0 2px #2a1846, 0 0 0 3.5px #cdb6ff, 0 0 0 5px #4a2f7a, 0 3px 6px rgba(0, 0, 0, .55) !important;
+  background: url("/ui/awaken/orb-empty.png") center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .55));
   overflow: visible !important;
   animation: none;
   pointer-events: none !important;
   corner-shape: round !important;
 }
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-form="baekho"] { --orb: 150, 214, 255; }
-/* 구슬이 있는 동안(사냥 화면) 캐릭터 얼굴을 조금 키워 구슬 한가운데로 올린다 — "캐릭터" 글자는 구슬 아래에 그대로 보인다. 크기는 scale 로만(넓이를 바꾸면 하단 메뉴가 3px 높아져 전장을 덮는다) */
-html body #root .titans-bottom-nav:has(> .td-awaken) .nav-character-icon.nav-character-icon { scale: 1.15 !important; translate: 0 -10px; }
-/* 차오르는 빛 — 수면에 밝은 선 한 줄, 천천히 출렁인다 */
+/* 백호 모습(늑대 탈것)은 유리 속 기운만 하늘색으로 — 테는 금색 그대로 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-form="baekho"] { --orb: 150, 214, 255; --liquid: hue-rotate(-75deg) saturate(1.1); }
+/* 차오르는 기운 — 가득 찬 그림을 유리 원 안에서만, 아래부터 게이지만큼 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken::before {
-  content: "" !important;
-  position: absolute;
-  inset: 2px;
-  display: block !important;
-  border-radius: 50%;
-  background:
-    linear-gradient(to top, transparent calc(var(--fill, 0) * 100% - 1.5px), rgba(255, 255, 255, .85) calc(var(--fill, 0) * 100% - 1px), transparent calc(var(--fill, 0) * 100% + .5px)),
-    linear-gradient(to top, rgba(var(--orb), .82) 0, rgba(var(--orb), .58) calc(var(--fill, 0) * 100%), transparent calc(var(--fill, 0) * 100%)) !important;
-  background-size: 100% 100% !important;
-  mix-blend-mode: normal;
-  animation: slim-orb-slosh 2.6s ease-in-out infinite;
-  transform-origin: 50% 50%;
-  -webkit-mask: none;
-  mask: none;
-  filter: none;
-}
-/* 유리 반짝임 — 왼쪽 위 빛점과 아래 반사 */
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken::after {
   content: "" !important;
   position: absolute;
   inset: 0;
   display: block !important;
+  border-radius: 0;
+  background: url("/ui/awaken/orb-full.png") center / 100% 100% no-repeat !important;
+  -webkit-mask: radial-gradient(closest-side, #000 66%, transparent 66.6%);
+  mask: radial-gradient(closest-side, #000 66%, transparent 66.6%);
+  clip-path: inset(calc(16.85% + (1 - var(--fill, 0)) * 66.3%) 0 0 0);
+  transition: clip-path .3s linear;
+  filter: var(--liquid);
+  animation: none;
+  transform: none;
+}
+/* 수면 — 차오른 높이에 밝은 선 한 줄, 유리 안에서 천천히 출렁인다(다 차면 없앤다) */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken::after {
+  content: "" !important;
+  position: absolute;
+  left: 16.85%;
+  top: 16.85%;
+  width: 66.3%;
+  height: 66.3%;
+  display: block !important;
   border-radius: 50%;
-  background:
-    radial-gradient(ellipse 9px 6px at 32% 24%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 100%),
-    radial-gradient(ellipse 14px 4px at 50% 88%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 100%) !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 -5px 9px rgba(0, 0, 0, .35) !important;
+  background: linear-gradient(to top, transparent calc(var(--fill, 0) * 100% - 1.5px), rgba(255, 244, 255, .9) calc(var(--fill, 0) * 100% - .5px), transparent calc(var(--fill, 0) * 100% + 1px)) !important;
+  box-shadow: none !important;
+  animation: slim-orb-slosh 2.6s ease-in-out infinite;
   pointer-events: none;
 }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="1"]::after { display: none !important; }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken .td-awk-gems { display: none !important; }
-/* 빛 고리(✦ 자리) — 다 찼을 때만 둘레를 돈다 */
+/* 빛 고리(✦ 자리) — 다 찼을 때만 금 테 바깥을 돈다 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken > span {
   display: none !important;
   position: absolute !important;
-  inset: auto !important;
-  left: -8px !important;
-  top: -8px !important;
-  width: 56px !important;
-  height: 56px !important;
+  inset: -4px !important;
+  width: auto !important;
+  height: auto !important;
   margin: 0 !important;
   border-radius: 50% !important;
   corner-shape: round !important;   /* 도트 스킨 notch 가 50% 둥근 칸을 통째로 깎아 안 보였다 */
   font-size: 0 !important;
   background: conic-gradient(from 0deg, rgba(var(--orb), 0) 0 8%, rgba(255, 255, 255, .95) 12%, rgba(var(--orb), 0) 18% 33%, rgba(255, 255, 255, .95) 37%, rgba(var(--orb), 0) 43% 58%, rgba(255, 255, 255, .95) 62%, rgba(var(--orb), 0) 68% 83%, rgba(255, 255, 255, .95) 87%, rgba(var(--orb), 0) 93%) !important;
-  -webkit-mask: radial-gradient(circle, transparent 23px, #000 24px, #000 28px, transparent 29px);
-  mask: radial-gradient(circle, transparent 23px, #000 24px, #000 28px, transparent 29px);
+  -webkit-mask: radial-gradient(circle, transparent 25px, #000 26px, #000 29px, transparent 30px);
+  mask: radial-gradient(circle, transparent 25px, #000 26px, #000 29px, transparent 30px);
   animation: slim-orb-spin 1.8s linear infinite;
   pointer-events: none;
 }
@@ -240,15 +241,14 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   pointer-events: auto !important;
   animation: slim-orb-glow 1.1s ease-in-out infinite !important;
 }
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="1"]::before { animation: slim-orb-slosh 1.2s ease-in-out infinite; }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="1"] > span { display: block !important; }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="1"] > small {
   display: block !important;
   position: absolute !important;
   left: 50% !important;
-  bottom: calc(100% + 7px) !important;
-  top: auto !important;
-  transform: translateX(-50%) !important;
+  bottom: auto !important;
+  top: 64% !important;   /* 유리 아래쪽에 얹는다 — 구슬 위로 올리면 고유 스킬 이름표와 닿는다(412px) */
+  transform: translate(-50%, -50%) !important;
   padding: 1px 9px !important;
   border-radius: 999px !important;
   background: linear-gradient(180deg, #f1e4ff, #b78cff) !important;
@@ -268,7 +268,7 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
 /* 변신 중엔 구슬이 손가락을 받는다 — 누른 손을 떼는 순간 아래 캐릭터 탭이 눌리던 것을 막는다(눌러도 아무 일 없음). 구슬은 비우며 은은히 빛난다 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-on="1"] {
   pointer-events: auto !important;
-  box-shadow: 0 0 0 2px #2a1846, 0 0 0 3.5px #f1e4ff, 0 0 0 5px #4a2f7a, 0 0 16px 4px rgba(var(--orb), .9) !important;
+  filter: drop-shadow(0 0 6px rgba(var(--orb), .9)) drop-shadow(0 3px 2px rgba(0, 0, 0, .5));
 }
 @keyframes slim-orb-slosh {
   0%, 100% { transform: rotate(-4deg); }
@@ -280,15 +280,24 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   50% { translate: 0 -2px; }
 }
 @keyframes slim-orb-glow {
-  0%, 100% { box-shadow: 0 0 0 2px #2a1846, 0 0 0 3.5px #f1e4ff, 0 0 0 5px #4a2f7a, 0 0 8px 2px rgba(var(--orb), .7); }
-  50% { box-shadow: 0 0 0 2px #2a1846, 0 0 0 3.5px #ffffff, 0 0 0 5px #6a44aa, 0 0 22px 8px rgba(var(--orb), 1); }
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(var(--orb), .75)) drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
+  50% { filter: brightness(1.15) drop-shadow(0 0 11px rgba(var(--orb), 1)) drop-shadow(0 3px 2px rgba(0, 0, 0, .5)); }
 }
-/* 하단 메뉴 안에 그린다(TopdownField 가 portal) — 구슬 위 "변신" 글자가 메뉴 밖으로 나가도 잘리지 않게. 관리 화면 · 전면 창이 열린 동안엔 숨긴다 */
+/* 320px 같은 좁은 화면: 구슬을 44px 로 줄이고 6px 오른쪽으로 — 왼쪽 깃털이 x1 칩 끝을 덮었다. 그래도 캐릭터 칸(화면 폭 1/5) 위다 */
+@media (max-width: 340px) {
+  html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken { width: 44px !important; height: 44px !important; top: -39px !important; translate: calc(-50% + 6px) 0; }
+  html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken > span {
+    -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 23px, transparent 24px);
+    mask: radial-gradient(circle, transparent 19px, #000 20px, #000 23px, transparent 24px);
+  }
+}
+/* 하단 메뉴 안에 그린다(TopdownField 가 portal) — 구슬이 메뉴 위로 나가도 잘리지 않게. 관리 화면 · 전면 창이 열린 동안엔 숨긴다 */
 html body #root .titans-bottom-nav:has(> .td-awaken) { overflow: visible !important; }
 html body:has(.titans-layer.is-management-page) #root .titans-bottom-nav > .td-awaken,
 html body:has([aria-modal="true"]) #root .titans-bottom-nav > .td-awaken { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  html body #root .titans-bottom-nav > .td-awaken::before,
+  html body #root .titans-bottom-nav > .td-awaken,
+  html body #root .titans-bottom-nav > .td-awaken::after,
   html body #root .titans-bottom-nav > .td-awaken > span,
   html body #root .titans-bottom-nav > .td-awaken > small { animation: none !important; }
 }
