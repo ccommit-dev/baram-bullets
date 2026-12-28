@@ -1393,7 +1393,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.save(); g.font = `900 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
     const full = `💬 ${say.text}`;
     const tw = g.measureText(full).width, bw = tw + 18, bh = 25;
-    const bx = Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px))), by = Math.round(py - bh / 2 - (sayK < 0.08 ? (0.08 - sayK) * 60 : 0));
+    const bx = Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px)));
+    // 2026-12-28 412×915 다시 찍기: 펫이 주인공 곁에 서면 말풍선(폭 ~200)이 주인공 머리를 덮어 주인공이 또 묻혔다. 가로로 주인공 몸과 겹치면 체력 막대 위로 올린다
+    const overHero = Math.abs(bx - Hh.x) < bw / 2 + 26 && py + bh / 2 > Hh.y - heroTall - 14;
+    const by = Math.round((overHero ? Hh.y - heroTall - 14 - bh / 2 - 6 : py) - bh / 2 - (sayK < 0.08 ? (0.08 - sayK) * 60 : 0));
     g.globalAlpha = sayK > 0.86 ? Math.max(0, (1 - sayK) / 0.14) : 1;
     g.fillStyle = "rgba(18, 28, 54, 0.94)"; g.strokeStyle = "#f5cb52"; g.lineWidth = 2;
     g.beginPath(); g.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 8); g.fill(); g.stroke();
