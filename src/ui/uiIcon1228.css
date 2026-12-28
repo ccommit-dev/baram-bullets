@@ -4,20 +4,18 @@
  * 하단 메뉴는 양 끝 여백 6px 에 아이콘이 어두운 판에 묻혔다. */
 
 @media (orientation: portrait) {
-  /* ── 1. 하단 조작부 ── AUTO · AUTO · ×2 · UI: 높이 34 → 42px, 폭 80 → 116px, 글자 12 → 16px(AUTO 머리글 11 → 14px), 틈 8px */
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol { gap: 8px !important; width: 116px !important; }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row { gap: 8px !important; width: 116px !important; }
+  /* ── 1. 하단 조작부 ── AUTO 글자 12 → 16px(머리글 11 → 14px). 12/23 손맛 피드백(2026-12-28)으로 ×2 · UI 는 설정으로 옮겨 평타 · 스킬 AUTO 둘만 한 줄 —
+   *  높이 44px · 폭 80px · 틈 8px(goalUpgrade1223.css 의 한 줄 배치를 이 파일이 덮지 않게 폭을 풀어 둔다) */
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol { gap: 8px !important; width: auto !important; }
   html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn {
-    height: 42px !important; min-height: 42px !important; font-size: 16px !important; font-weight: 900 !important; padding: 0 4px 4px !important;
+    height: 44px !important; min-height: 44px !important; font-size: 16px !important; font-weight: 900 !important; padding: 0 4px 2px !important;
   }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto { width: 116px !important; font-size: 16px !important; }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row .qol-btn { width: 54px !important; flex: 0 0 54px !important; }
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-auto small { font-size: 14px !important; margin-right: 3px; }
-  /* 밝은 글자(×2 · UI)는 어두운 테로 바탕과 떼어 낸다 */
-  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn:not(.qol-auto),
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto { width: 80px !important; min-width: 80px !important; font-size: 16px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-auto small { font-size: 14px !important; margin: 0 !important; }
+  /* 꺼진 AUTO 의 밝은 글자는 어두운 테로 바탕과 떼어 낸다 */
   html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto:not(.on) { text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
-  /* 무리가 커진 만큼(42 × 3 + 8 × 2 = 142px) 왼쪽 연사 막대를 그 위 8px 로 */
-  html body #root .titans-field.view-top .tech-gauge { bottom: 158px !important; }
+  /* 왼쪽 연사 막대는 AUTO 줄(44px) 위 8px 로 — 줄은 --ac-row-bottom 보다 52px 아래 끝나 키 낮은 폰에서 줄이 올라가면 같이 올라간다 */
+  html body #root .titans-field.view-top .tech-gauge { bottom: calc(var(--ac-row-bottom, 72px) - 12px) !important; }
 
   /* 전투 화면의 11px 글자 — 14px(약 30%) · 굵게 · 어두운 칩 */
   html body #root .titans-field.view-top .td-mode b,
