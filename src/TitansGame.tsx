@@ -106,7 +106,7 @@ import { huntBlocked, whenScreenFree } from "./titans/huntPause";
 import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
-import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { sfxBossEntrance, sfxCoinIn, sfxCtl, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
 import { rollCoinDrop } from "./titans/eventCoins";
 import { URGENT_OPEN_STAGE, activeUrgent, completeUrgent, countUrgentBoss, issueUrgent, urgentFace, urgentReward, urgentTimeSec, type UrgentKind } from "./titans/urgent";
@@ -170,6 +170,7 @@ import {
 } from "./titans/allies";
 import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
+import { SheepRun, markSheepRun, sheepRunDone, sheepRunStage } from "./titans/sheepRun";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
@@ -186,7 +187,7 @@ import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId } from "./ui/GerCamp";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
-import { STAGE_QUESTS, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
+import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -578,6 +579,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [animMode, setAnimMode] = useState<"idle" | "attack">("idle");
   /** 릴스에서 가져온 순간들 (titans/huntMoments) — 황금 몬스터 시간 제한 · 무기 기술 칸 · 크게 찍히는 글자 */
   const [goldenRush, setGoldenRush] = useState<{ hits: number } | null>(null);
+  /** 황금 양 잡기(2026-12-28) — 지역마다 1~3 판을 지난 다음 판에서 하루 한 번 30초 */
+  const [sheepRun, setSheepRun] = useState<{ seq: number; areaId: string } | null>(null);
   // 2026-12-28 준카소 기믹 피드백 — 층을 넘긴 순간의 정산 한 줄(2.5초, 누르면 닫힘) · 손으로 쓴 스킬 이름 띠(0.8초) · 처음 한 번만 뜨는 안내 줄.
   // 대장 등장은 이미 "대장 등장!" 도장(showHuntStamp, 2026-12-15)이 1.5초 뜬다 — 띠를 하나 더 두지 않고 대장 머리 위 체력 막대만 굵게 했다(gimmick1228.css)
   const [clearSum, setClearSum] = useState<{ gold: number; key: number } | null>(null);
@@ -1418,6 +1421,21 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       .filter((a): a is string => !!a);
     warmMonsterSheets(arts);
   }, [save.stage]);
+
+  // 황금 양 잡기 — 지역 첫 판 + 3 판에 들어서면(하루 한 번 · 지역마다). 위에서 보기 사냥터에서만(옆 보기는 개발 서버 전용)
+  useEffect(() => {
+    const area = huntingArea(save.stage);
+    if (!topView || save.stage !== sheepRunStage(area.stageFrom) || sheepRun) return;
+    const day = dateKey();
+    if (sheepRunDone(userHash, day, area.id)) return;
+    return whenScreenFree(() => {
+      if (sheepRunDone(userHash, day, area.id)) return;
+      markSheepRun(userHash, day, area.id);
+      setSheepRun({ seq: Date.now(), areaId: area.id });
+    }, 1500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [save.stage, topView]);
+  if (import.meta.env.DEV) (window as unknown as { __sheepStart?: () => void }).__sheepStart = () => setSheepRun({ seq: Date.now(), areaId: huntingArea(saveRef.current.stage).id });
 
   useEffect(() => {
     let cancelled = false;
@@ -5777,6 +5795,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           );
         })()}
         {goldenRush && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
+        {sheepRun && (
+          <SheepRun
+            key={sheepRun.seq}
+            onCatch={(golden, x, y) => {
+              // 양 한 마리 = 보통 처치 5마리 골드(사냥터 저장 안이라 setSave). 황금 양은 끝날 때 보석으로 모아 준다
+              const g = Math.max(1, Math.floor(killGold(saveRef.current.stage, false, false) * 5));
+              setSave((prev) => ({ ...prev, gold: prev.gold + g }));
+              pushFloat(g, golden, x, y, "hero", undefined, golden ? "황금 양!" : `+${formatGold(g)}`);
+              if (golden) sfxCtl("perfect"); else sfxCoinIn(0);
+            }}
+            onDone={(caught, golden) => {
+              setSheepRun(null);
+              const gems = golden * 3;
+              if (gems > 0) void updateCharacterProgress(userHash, (c) => ({ ...c, redGems: c.redGems + gems })).then((next) => { setCharacter(next); setRedGems(next.redGems); });
+              flash(caught > 0 ? `양 ${caught}마리를 잡았습니다${gems > 0 ? ` · 보석 +${gems}` : ""}` : "양이 모두 달아났습니다", 2600);
+            }}
+          />
+        )}
         {huntStamp && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
         {/* 무기 기술 칸(연사)은 뺐다(2026-12-28 UI 리팩토링 1) — 기술 피해는 숫자로 보인다. 세는 값(weaponTechRef)은 그대로 */}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
@@ -6416,7 +6452,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       <em className="npc-area-tag">{q.areaId}지역</em>
                       {q.kind && <em className={`npc-kind-tag is-${q.kind}`}>{q.kind === "main" ? "메인" : "선택"}</em>}
                       <b>{q.title}</b>
-                      <span className="npc-reward-pill">{stageRewardText(q.reward)}</span>
+                      <span className="npc-reward-pill"><img className="npc-reward-icon" src={assetUrl(rewardIconPath(q.reward.kind))} alt="" draggable={false} />{stageRewardText(q.reward)}</span>
                     </div>
                     <small>{q.desc} ({prog.toLocaleString()}/{q.goal.toLocaleString()})</small>
                     <i className="npc-quest-bar"><em style={{ width: `${Math.min(100, Math.round((prog / Math.max(1, q.goal)) * 100))}%` }} /></i>

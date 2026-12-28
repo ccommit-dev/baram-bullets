@@ -74,3 +74,8 @@ html body #root .npc-quest-link {
 }
 html body #root .npc-talk-claim { display: block; width: 100%; margin-top: 12px; padding: 11px 12px !important; font-size: 13px !important; }
 html body #root .npc-talk-sheet { padding-top: 18px; }
+
+/* 2026-12-28 NPC 그림 2판(나노바나나 3, 56x72) — 맵에서는 0.75 배라 최근접이면 줄이 빠진다. 부드럽게 줄인다 */
+html body #root .titans-field .td-world-npc .td-wn-art { image-rendering: auto; }
+html body #root .npc-quest-avatar img { left: -2px; width: 56px; height: 72px; }
+html body #root .npc-reward-icon { width: 16px; height: 16px; margin-right: 3px; vertical-align: -3px; image-rendering: auto; }

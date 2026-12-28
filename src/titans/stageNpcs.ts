@@ -124,6 +124,8 @@ export function stageQuestsForArea(areaId: number): StageQuestDef[] {
   return STAGE_QUESTS.filter((q) => q.areaId === areaId);
 }
 
+/** 보상 아이콘(나노바나나 3 초원풍, 2026-12-28) — ui/npc/reward-<kind>.png */
+export const rewardIconPath = (kind: StageQuestReward["kind"]) => `ui/npc/reward-${kind}.png`;
 export function stageRewardText(r: StageQuestReward): string {
   switch (r.kind) {
     case "gems": return `보석 +${r.amount}`;
