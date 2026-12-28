@@ -41,7 +41,7 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
       {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{tierLabel(merged.tier)}</small></button>}
       <div className="equip-merge-head"><span>같은 장비 조합 → 등급(티어) UP · 강화/룬 유지</span>
         <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(rows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
-      {rows.length === 0 && <p className="equip-empty">세트 파츠가 없어요. 상점(꾸미기 › 장비)에서 데려와요</p>}
+      {rows.length === 0 && <p className="equip-empty">세트 파츠가 없어요. 캠프 상인에게서 데려와요</p>}
       {rows.map((it) => {
         const total = (it.need ?? mergeNeed) + 1, have = Math.min(total, (it.copies ?? 0) + 1), d = info(it.key);
         return (
@@ -57,7 +57,7 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
               {it.nextTier && d.nextText && <small className="equip-merge-next">합성 뒤 {tierLabel(it.nextTier)} {d.nextText}</small>}
             </div>
             {it.mergeable ? <button type="button" className="equip-merge-go" onClick={() => { showMerged(it); onMerge(it.key); }}>합성</button>
-              : it.nextTier ? <button type="button" className="equip-merge-shop" onClick={onShop}>여분 {total - have}개 더<small>상점 ›</small></button>
+              : it.nextTier ? <button type="button" className="equip-merge-shop" onClick={onShop}>여분 {total - have}개 더<small>캠프 상인 ›</small></button>
               : null}
           </div>
         );

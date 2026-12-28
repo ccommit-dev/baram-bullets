@@ -63,8 +63,9 @@ const gearSaved = await page.evaluate((h) => { const t = JSON.parse(localStorage
 const autoGoal = await page.evaluate(() => document.querySelector(".goal-auto-train")?.textContent?.trim());
 ok("#1b 둘째 목표 = 장비 강화 한 번 → 누르면 장비 한 칸 Lv1", /장비 강화/.test(gearGoal ?? "") && gearSaved === 1, `${gearGoal} · 장비 합 ${gearSaved}`);
 await page.evaluate(() => document.querySelector(".goal-auto-train")?.click()); await sleep(600);
-const autoOn = await page.evaluate(() => ({ pill: document.querySelector(".hud-auto-train-pill")?.textContent?.trim(), key: localStorage.getItem("dodgebullets:auto-train"), goal: !!document.querySelector(".goal-auto-train") }));
-ok("#1c 셋째 목표(STAGE 2) = 자동 강화 켜기 → 누르면 켜지고 목표가 사라진다", /자동 강화 켜기/.test(autoGoal ?? "") && autoOn.key === "1" && /ON/.test(autoOn.pill ?? "") && !autoOn.goal, `${autoGoal} · ${JSON.stringify(autoOn)}`);
+// 전장의 "자동 강화" 칩은 뺐다(2026-12-28 UI 리팩토링 1) — 켜짐은 저장 값으로, 칩이 다시 생기지 않았는지도 본다
+const autoOn = await page.evaluate(() => ({ pill: !!document.querySelector(".hud-auto-train-pill"), key: localStorage.getItem("dodgebullets:auto-train"), goal: !!document.querySelector(".goal-auto-train") }));
+ok("#1c 셋째 목표(STAGE 2) = 자동 강화 켜기 → 누르면 켜지고 목표가 사라진다", /자동 강화 켜기/.test(autoGoal ?? "") && autoOn.key === "1" && !autoOn.pill && !autoOn.goal, `${autoGoal} · ${JSON.stringify(autoOn)}`);
 
 // ── B. 기존 유저(step4, 출석 0, Lv 5) + 방치 3h ──
 await seed(

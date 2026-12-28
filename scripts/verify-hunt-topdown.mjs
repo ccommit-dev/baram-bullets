@@ -151,7 +151,7 @@ ok("주인공이 무기를 휘두른다(평타 그림 · 공격 칸)", atkSeen >
 const mini = await page.evaluate(() => { const c = document.querySelector(".td-mini"); return c ? getComputedStyle(c).display : "missing"; });
 ok("세로 전장의 중복 미니맵은 숨긴다", mini === "none", mini);
 // 2026-12-14 사용자: 성장 탭은 오른쪽 세로 아이콘 줄(ui/huntRail.css) — 하단 메뉴의 성장 · 사냥터 · 상점 단추는 숨긴다
-const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"), panel = document.querySelector(".hub-inline"), r = tabs?.getBoundingClientRect(); return { rail: !!tabs && getComputedStyle(tabs).flexDirection === "column" && r.left > innerWidth / 2 && r.height > r.width, button: !!button && getComputedStyle(button).display === "none", panelHidden: !!panel && panel.hidden && getComputedStyle(panel).display === "none" }; });
+const nav = await page.evaluate(() => { const tabs = document.querySelector(".titans-growth-tabs"), button = document.querySelector(".nav-growth"), panel = document.querySelector(".hub-inline"), r = tabs?.getBoundingClientRect(); return { rail: !!tabs && getComputedStyle(tabs).flexDirection === "column" && r.left > innerWidth / 2, button: !!button && getComputedStyle(button).display === "none", panelHidden: !!panel && panel.hidden && getComputedStyle(panel).display === "none" }; });
 ok("게임 시작 시 장비 성장 서랍은 닫힌다", nav.panelHidden, JSON.stringify(nav));
 ok("성장 탭은 오른쪽 세로 아이콘 줄 · 하단 메뉴 성장 단추는 숨김", nav.rail && nav.button, JSON.stringify(nav));
 await page.evaluate(() => document.querySelector(".nav-growth")?.click()); await sleep(500);
@@ -166,8 +166,9 @@ const layout = await page.evaluate(() => {
   const skip = document.createElement("button"); skip.className = "titans-transition-skip"; field.append(skip);
   const hidden = !power || getComputedStyle(power).visibility === "hidden";
   skip.remove();
-  const mode = field.querySelector(".td-mode")?.getBoundingClientRect(), buffs = document.querySelector(".titans-buffs")?.getBoundingClientRect();
-  const buffClear = !mode || !buffs || buffs.height < 2 || buffs.top >= mode.bottom;
+  // 집중 칩은 주인공 옆으로 옮겨 50% 넘을 때만 뜬다(2026-12-28 UI 리팩토링 1) — 떠 있을 때만 버프와 견준다
+  const modeEl = field.querySelector(".td-mode"), mode = modeEl && getComputedStyle(modeEl).display !== "none" ? modeEl.getBoundingClientRect() : null, buffs = document.querySelector(".titans-buffs")?.getBoundingClientRect();
+  const buffClear = !mode || !buffs || buffs.height < 2 || buffs.top >= mode.bottom || buffs.bottom <= mode.top || buffs.left >= mode.right || buffs.right <= mode.left;
   return { gap: nav.getBoundingClientRect().top - field.getBoundingClientRect().bottom, fits, hidden, buffClear, skillCount: skills.length };
 });
 ok("스킬 남은 시간은 버튼 안에 표시된다", layout.skillCount > 0 && layout.fits, JSON.stringify(layout));
@@ -190,20 +191,25 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
 // 자동으로 나간 돌진 스킬은 스틱과 달리 스킬 쪽을 보고 몸을 날린다(의도) — 스틱만 재게 자동 스킬을 끄고, 나가던 돌진이 끝나길 기다린다
-const autoToggle = (which, on) => page.evaluate((which, on) => { const b = document.querySelector(`.qol-btn[data-auto="${which}"]`); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, which, on);
-const autoSkill = (on) => autoToggle("skill", on);
-ok("자동 스킬 단추가 있다", await autoSkill(false));
+// AUTO 하나(2026-12-28 UI 리팩토링 1) — 평타 · 스킬 자동을 같이 켜고 끈다. 저장 값 둘(autoAttack · autoSkill)은 그대로 있다
+const autoToggle = (_which, on) => page.evaluate((on) => { const b = document.querySelector('.qol-btn[data-auto="all"]'); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, on);
+const autoSkill = (on) => autoToggle("all", on);
+// 저장은 조금 늦게 써진다(부하가 크면 0.6초를 넘는다) — 기대한 값이 될 때까지 3초 안에서 기다린다
+const autoSaved = async (want) => { let v; for (let k = 0; k < 30; k += 1) { v = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("dodgebullets:titans:mock-local-dev") || "{}"); return { attack: t.autoAttack, skill: t.autoSkill }; }); if (v.attack === want && v.skill === want) break; await sleep(100); } return v; };
+ok("AUTO 단추가 하나 있다(예전 평타 · 스킬 둘 대신)", (await page.$$(".qol-btn[data-auto]")).length === 1 && await autoSkill(false));
+{ const sv = await autoSaved(false); ok("AUTO 를 끄면 평타 · 스킬 자동이 같이 꺼진다(저장 값 둘)", sv.attack === false && sv.skill === false, JSON.stringify(sv)); }
 await sleep(900);
 // 평타 AUTO(2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리") — 끄면 공격 단추가 나오고 누르는 동안만 친다.
 // 평타 횟수 = DEV 피해 장부의 #auto(주인공 자동 공격만). 휘두름 그림(atkT)은 캐릭터 고유 스킬도 쓰므로 세지 않는다. 맞는 숫자가 0.3초쯤 늦게 오니 창 끝에 기다린다
 const autoHits = () => page.evaluate(() => { const d = window.__huntState?.().dmg ?? {}; return (d["#auto"] ?? 0) + (d["#auto@boss"] ?? 0); });
 const swings = async (ms) => { await sleep(400); const a = await autoHits(); await sleep(ms); return (await autoHits()) - a; };
-ok("평타 자동 단추가 있다(켜짐이 기본)", await page.evaluate(() => document.querySelector('.qol-btn[data-auto="attack"]')?.getAttribute("aria-pressed") === "true"));
-await autoToggle("attack", false); await sleep(400);
+await autoToggle("all", true);
+{ const sv = await autoSaved(true); ok("AUTO 를 켜면 평타 · 스킬 자동이 같이 켜진다(저장 값 둘)", sv.attack === true && sv.skill === true && await page.evaluate(() => document.querySelector('.qol-btn[data-auto="all"]')?.getAttribute("aria-pressed") === "true"), JSON.stringify(sv)); }
+await autoToggle("all", false); await sleep(400);
 const atkBtn = await page.evaluate(() => { const r = document.querySelector(".td-attack")?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
 const offSw = await swings(3000);
 let holdSw = 0; if (atkBtn) { await page.touchscreen.touchStart(atkBtn.x, atkBtn.y); holdSw = await swings(3000); await page.touchscreen.touchEnd(); }
-await autoToggle("attack", true); await sleep(300);
+await autoToggle("all", true); await sleep(300);
 const gone = await page.evaluate(() => !document.querySelector(".td-attack"));
 ok("평타 자동을 끄면 저절로 치지 않고 · 공격 단추를 누르는 동안 친다 · 다시 켜면 단추가 사라진다", !!atkBtn && offSw === 0 && holdSw >= 2 && gone, `끔 ${offSw}회 · 누름 ${holdSw}회 · 단추 ${JSON.stringify(atkBtn)} · 켠 뒤 단추 없음 ${gone}`);
 // 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다 — 지도 가운데에 가장 가까운 곳(가장자리면 카메라가 더 못 간다). 방향마다 여기서 다시 시작한다(걷다가 바위에 닿으면 멈춰 서서 몬스터를 본다)

@@ -19,7 +19,8 @@ import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
 export type CampSkill = { slot: string; label: string; id: TitanSkillId | null };
-type SpotId = "ger" | "smith" | "merchant" | "herald" | "banner";
+type SpotId = "ger" | "work" | "merchant" | "herald" | "banner";
+export type CampSpotId = SpotId;
 type Step = "camp" | "map" | "dungeon" | "ready";
 /** 고른 던전 — null 은 지금 지역 사냥터 */
 type Pick = HubCard | null;
@@ -27,7 +28,8 @@ type Pick = HubCard | null;
 /** 캠프 그림(756 × 1344) 위 자리 — [x, y, 폭, 높이] 퍼센트 · 이름표는 상자 아래 가운데 */
 const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number] }> = {
   ger: { name: "게르", box: [30, 15, 40, 18] },
-  smith: { name: "대장장이", box: [2, 34, 44, 21] },
+  // 대장장이 자리는 일하기로(2026-12-28 UI 리팩토링 3 · 4: 대장간은 장비 창 한 곳, 일하기는 아이콘 줄에서 캠프로)
+  work: { name: "일하기", box: [2, 34, 44, 21] },
   merchant: { name: "상인", box: [53, 43.5, 46, 23] },
   herald: { name: "전령", box: [9, 58, 29, 16.5] },
   banner: { name: "출정 깃발", box: [40, 61, 32, 25] },
@@ -54,15 +56,18 @@ export function GerCamp(props: {
   /** 비단길 상인 — 시간별 랜덤 특가 상품 진열 */
   merchantNode?: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
-  onGear: () => void;
+  /** 일하기 서랍 열기(사냥 화면 아이콘 줄에서 옮겨 왔다) */
+  onWork: () => void;
   onShop: () => void;
+  /** 처음 열 곳 — 다른 화면의 "상점" 안내가 상인 말 상자를 바로 연다 */
+  initialSpot?: SpotId;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
 }) {
   const { areas, cards, dots } = props;
   const [step, setStep] = useState<Step>("camp");
-  const [spot, setSpot] = useState<SpotId | null>(null);
+  const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(null);
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
@@ -156,11 +161,11 @@ export function GerCamp(props: {
         {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
       </>
     );
-    if (spot === "smith") return (
+    if (spot === "work") return (
       <>
-        <b>대장장이</b>
-        <p>풀무 불이 딱 좋소. 칼을 이리 주시오.</p>
-        <button type="button" onClick={props.onGear}>대장간 ›</button>
+        <b>일하기</b>
+        <p>골드를 들여 일을 맡기면 시간마다 골드가 들어옵니다.</p>
+        <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
       </>
     );
     if (spot === "merchant") return (
@@ -196,7 +201,8 @@ export function GerCamp(props: {
 
   return (
     <section className="hub-page ger-camp" aria-label="게르 캠프">
-      <div className="camp-scene" style={{ "--camp-art": `url(${assetUrl("ui/camp/lobby.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
+      <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/lobby.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
+        <div className="camp-art">
         {(Object.keys(SPOTS) as SpotId[]).map((id) => {
           const [x, y, w, h] = SPOTS[id].box;
           return (
@@ -217,6 +223,7 @@ export function GerCamp(props: {
             <span><b>{dodge.label}</b><small>{dodge.locked && dodge.unlock ? dodge.unlock.label.replace("사냥터 ", "") + "에 열립니다" : dodge.remaining}</small></span>
           </button>
         )}
+        </div>
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
       </div>
     </section>

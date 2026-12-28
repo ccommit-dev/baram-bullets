@@ -8,6 +8,7 @@
 //   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
@@ -22,7 +23,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -1437,6 +1438,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 피해 숫자 (2026-12-23 준카소 리소스 피드백: CRITICAL!/태그 동시 최대 2개로 상한해 3겹 겹침 방지)
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
+  const NUM_MAX_SCALE = 2.2;   // 피해 숫자는 기본 크기의 2.2배까지(튀는 순간 포함) — 표시만 바꾼다, 피해 값 · 시간은 그대로
   // 2026-12-28 다시 잰 화면: 상한을 넘긴 치명은 숫자째 사라지고, 상한 안의 둘은 같은 몬스터 위에 포개져 CRITICAL! 이 겹쳐 보였다.
   //   새것부터 보며 이미 그린 태그와 70px 안이면 태그 그림만 뺀다(숫자는 남김). 숫자 없는 tag 글자만 상한에 걸려 통째로 빠진다
   //   태그를 단 숫자는 맨 나중(맨 위)에 그리고, 그 태그 그림 자리(가로 ±50 · 위 70px)에 든 다른 숫자는 옅게(35%) — 남의 숫자가 CRITICAL! 위에 찍혀 "CR3CAL!" 로 읽혔다
@@ -1470,7 +1472,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1) * (under ? 0.35 : 1);
     // 큰 숫자 · 치명은 처음에 크게 튀었다가 줄어든다(2026-12-21, 사용자: "이펙트 차용" — 방치형 RPG 의 터지는 피해 숫자). 0.12 → 0.16초 · 튀는 폭 ×3 → ×5
-    const pop = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const pop0 = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    // 최대 크기 상한(2026-12-28 UI 리팩토링 5) — 숫자 띠 배율(큰 한 방 1.8) × 튀는 배율(1.8)이 3.2배까지 커져 주인공을 덮었다. 둘을 곱한 크기가 기본 숫자의 NUM_MAX_SCALE 배를 넘지 않게 튀는 폭만 줄인다
+    const ns = n.kind === "big" ? 1.8 : n.kind === "c" ? 1.6 : n.kind === "h" ? 1.35 : n.kind === "s" ? 0.8 : 1;
+    const unit = HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" ? ns : sz / 15;
+    const pop = Math.min(pop0, Math.max(1, NUM_MAX_SCALE / unit));
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
     const ta = n.tag && showTag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
     const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
@@ -1479,8 +1485,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
     const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
     g.save(); g.translate(x, y); g.scale(pop, pop);
-    // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로
-    const ns = n.kind === "big" ? 1.8 : n.kind === "c" ? 1.6 : n.kind === "h" ? 1.35 : n.kind === "s" ? 0.8 : 1;
+    // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로. 띠 배율 ns 는 위(상한 계산)에서 정한다
     const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
     if (!drew && n.text) {
       g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.text, 0, 0);
@@ -1587,6 +1592,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const focusText = useRef<HTMLElement>(null);
   const rollRef = useRef<HTMLButtonElement>(null);
   const awkRef = useRef<HTMLButtonElement>(null);
+  // 변신 고리는 하단 메뉴 안에 그린다(2026-12-28 UI 리팩토링 2) — 전장 안에 두면 고정 위치여도 메뉴 판 뒤로 깔렸다. 메뉴가 없으면 예전 자리(전장 안)
+  const [navHost, setNavHost] = useState<HTMLElement | null>(null);
+  useEffect(() => { setNavHost(document.querySelector<HTMLElement>(".titans-bottom-nav")); }, []);
   const simRef = useRef<Sim>(makeSim({ x0: 24, x1: 336, y0: 160, y1: 560 }));
   const tapMonRef = useRef(props.onTapMonster);
   useEffect(() => { tapMonRef.current = props.onTapMonster; }, [props.onTapMonster]);
@@ -1787,12 +1795,18 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const gemsFilled = on ? 5 : Math.min(5, Math.floor(S.awk * 5 + 0.001));
         if (B.dataset.gems !== String(gemsFilled)) B.dataset.gems = String(gemsFilled);
         // 2026-12-22 통합 피드백(P2 각성) — 덜 찼을 때 눌러도 반응이 없어 고장처럼 보였다. 덜 차면 몇 % 인지 글자로, 비활성으로 알린다
-        const lab = on ? "각성 중" : rd === "1" ? "변신!" : `${Math.floor(Math.min(0.99, S.awk) * 100)}%`, sm = B.querySelector("small");
+        const lab = on ? "각성 중" : rd === "1" ? "변신" : `${Math.floor(Math.min(0.99, S.awk) * 100)}%`, sm = B.querySelector("small");
         if (sm && sm.textContent !== lab) sm.textContent = lab;
         const dis = rd === "0" && !on ? "true" : "false";
         if (B.getAttribute("aria-disabled") !== dis) B.setAttribute("aria-disabled", dis);
         const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
         if (B.dataset.form !== form) { B.dataset.form = form; B.setAttribute("aria-label", AWAKEN_FORM[form].name); }
+        // 하단 메뉴 "캐릭터" 칸 가운데에 맞춘다(유물 칸이 숨으면 칸 자리가 옮겨 간다)
+        if (fno % 20 === 0 && B.parentElement?.classList.contains("titans-bottom-nav")) {
+          const ch = B.parentElement.querySelector<HTMLElement>(".nav-character");
+          const x = ch && ch.offsetWidth > 0 ? String(Math.round(ch.offsetLeft + ch.offsetWidth / 2)) : "";
+          if (B.dataset.x !== x) { B.dataset.x = x; B.style.left = x ? `${x}px` : ""; }
+        }
       }
       if (rollRef.current) {
         const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2);
@@ -1856,9 +1870,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
           const so = show ? "1" : "0"; if (na.dataset.on !== so) na.dataset.on = so;
         }
       }
-      const left = autoLeft(S);
-      const mt = S.manual ? (left > 0 ? `수동 ${Math.ceil(left)}` : "수동") : "자동";   // 손 떼면 남은 초(5초 뒤 자동)
-      if (mt !== modeTxt && modeRef.current) { modeTxt = mt; modeRef.current.textContent = mt; modeRef.current.parentElement!.dataset.mode = S.manual ? "manual" : "auto"; }
+      // 집중 칩(2026-12-28 UI 리팩토링 1) — 이름은 "집중" 하나("자동 집중"은 설명의 "수동 집중"과 어긋났다). 평소엔 숨기고 집중이 반 넘게 차면 주인공 옆에 작게
+      const mt = S.manual ? "manual" : "auto", fshow = S.focus >= 0.5 ? "1" : "0";
+      if (modeRef.current) { const box = modeRef.current.parentElement!; if (mt !== modeTxt) { modeTxt = mt; box.dataset.mode = mt; } if (box.dataset.show !== fshow) box.dataset.show = fshow; }
       const ft = `+${Math.round(S.focus * FOCUS_MAX * 100)}%`;
       if (ft !== focusTxt && focusText.current) { focusTxt = ft; focusText.current.textContent = ft; focusText.current.parentElement!.dataset.zero = ft === "+0%" ? "1" : "0"; }   // 0% 는 흐리게(2026-12-28 기믹 피드백 3번)
       if (focusBar.current) focusBar.current.style.transform = `scaleX(${S.focus.toFixed(3)})`;
@@ -1871,26 +1885,34 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     <>
       <canvas ref={canvasRef} className="td-canvas" aria-hidden="true" data-topdown="1" />
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
-      <div ref={heroAnchor} className="td-anchor td-hero-anchor">{props.heroInfo}</div>
-      <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
-      <div className="td-mode td-ignore" data-mode="auto" data-zero="1" aria-live="off" title="수동 집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
-        <b ref={modeRef}>자동</b>
-        <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
-        <small ref={focusText}>+0%</small>
+      <div ref={heroAnchor} className="td-anchor td-hero-anchor">
+        {props.heroInfo}
+        <div className="td-mode td-ignore" data-mode="auto" data-show="0" data-zero="1" aria-live="off" title="집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
+          <b ref={modeRef}>집중</b>
+          <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
+          <small ref={focusText}>+0%</small>
+        </div>
       </div>
+      <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
       {/* 구르기(2026-12-18) — 누르면 스틱 쪽(없으면 대장 예고 밖 · 보는 쪽)으로 몸을 날린다. 화면을 빠르게 그어도 같다 */}
       {/* 2026-12-28 12/23 손맛 피드백 2 — 누른 순간 30ms 진동 · 휙 소리. 모든 단추에 거는 8ms 진동(installTapHaptics)과 겹치지 않게 data-no-haptic */}
       <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" data-no-haptic="" aria-label="구르기"
         onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) { haptic("press"); sfxRoll(); } }}>
         <span aria-hidden="true">»</span><small>구르기</small>
       </button>
-      {/* 각성(변신, 2026-12-23 하단 보석 5칸 게이지 + 100% 펄스) */}
-      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-gems="0" data-form="khan" data-no-haptic="" aria-label="칸 각성"
-        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); else { haptic("press"); const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
-        <span aria-hidden="true">✦</span>
-        <small>각성</small>
-        <i className="td-awk-gems" aria-hidden="true"><b /><b /><b /><b /><b /></i>
-      </button>
+      {/* 각성(변신, 2026-12-23 하단 보석 5칸 게이지 + 100% 펄스) — 2026-12-28 UI 리팩토링 2: 하단 메뉴 "캐릭터" 아이콘 위 둥근 고리로 옮겼다(ui/battleSlim1228.css, --fill).
+          덜 찬 동안엔 손가락이 통과해 캐릭터 탭이 눌리고, 다 차면 빛나며 "변신" 글자 */}
+      {(() => {
+        const awkBtn = (
+        <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-gems="0" data-form="khan" data-no-haptic="" aria-label="칸 각성"
+          onPointerDown={(e) => { e.stopPropagation(); if (e.currentTarget.dataset.on === "1") return; if (awaken(simRef.current)) haptic("heavy"); else { haptic("press"); const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
+          <span aria-hidden="true">✦</span>
+          <small>각성</small>
+          <i className="td-awk-gems" aria-hidden="true"><b /><b /><b /><b /><b /></i>
+        </button>
+        );
+        return navHost ? createPortal(awkBtn, navHost) : awkBtn;
+      })()}
       {/* 스테이지별 NPC (2026-12-23) — 맵 좌측 안전 자리에 상주, 누르면 지역 NPC 퀘스트 오픈 */}
       {props.onNpcClick && (() => {
         const npc = stageNpcFor(props.stage ?? 1), art = assetUrl(npcArtPath(npc.id));

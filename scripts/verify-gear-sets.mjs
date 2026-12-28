@@ -107,9 +107,12 @@ const shopLink = await page.evaluate(() => { document.querySelector(".idle-claim
 await sleep(300);
 await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="boots"]').click()); await sleep(200);
+// 가방의 상점 칸은 캠프 상인으로 간다(2026-12-28 UI 리팩토링 4) — 상인 말 상자의 "전체 상점 가기"가 장비 칸을 연다
 await page.evaluate(() => document.querySelector(".equip-shop-link")?.click()); await sleep(700);
+const atMerchant = await page.evaluate(() => !!document.querySelector(".camp-panel.at-merchant"));
+await page.evaluate(() => document.querySelector(".camp-merchant-all")?.click()); await sleep(700);
 const toShop = await page.evaluate(() => ({ cards: document.querySelectorAll(".gear-set-card").length }));
-ok("가방의 상점 칸 → 상점 장비(지금 무기 먼저)", toShop.cards >= 1, JSON.stringify(toShop));
+ok("가방의 상점 칸 → 캠프 상인 → 전체 상점 = 상점 장비(지금 무기 먼저)", atMerchant && toShop.cards >= 1, JSON.stringify({ atMerchant, ...toShop }));
 
 // ── 합성 (2026-11-20) ──
 const mfx = await page.evaluate(async () => {

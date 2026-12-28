@@ -67,8 +67,10 @@ let s = await st();
 // 계속 싸우면 다 차는 데 약 20~27초(자동 사냥 · 타격 + 스킬 · 피격) — 스킬이 몇 번 터지느냐로 흔들려 게임 시계 10초면 0.2~0.6(17~50초)
 ok("① 자동 사냥 10초 — 게이지가 찬다(다 차는 데 17~50초 빠르기)", s.awk > 0.2 && s.awk < 0.6, `${s.awk.toFixed(3)} → 다 차는 데 약 ${Math.round(10 / Math.max(0.001, s.awk))}초`);
 ok("① 덜 찼으면 단추가 꺼져 있다", s.ready === "0" && s.on === "0", JSON.stringify(s));
-await press(); await sleep(300); s = await st();
-ok("① 덜 찬 단추를 눌러도 각성하지 않는다", !s.until, JSON.stringify(s));
+// 덜 찬 고리는 손가락을 받지 않는다(2026-12-28 하단 메뉴 캐릭터 칸 위 고리 — 누르면 캐릭터 탭이 눌린다). 단추에 직접 눌림을 보내도 각성하지 않는지 본다
+const pe0 = await page.evaluate(() => getComputedStyle(document.querySelector(".td-awaken")).pointerEvents);
+await page.evaluate(() => document.querySelector(".td-awaken").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }))); await sleep(300); s = await st();
+ok("① 덜 찬 단추를 눌러도 각성하지 않는다(고리는 손가락을 안 받는다)", !s.until && pe0 === "none", JSON.stringify({ ...s, pe0 }));
 
 // ── ② · ③ 다 차면 켜짐 → 누르면 시간 정지 → 각성 ──
 const base = await autoDps(10);

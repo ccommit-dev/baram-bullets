@@ -1,6 +1,6 @@
 import { silverFromOld } from "./economy/units";
 import { gearTierOfEnhance } from "./equipment/parts";
-import { applySkillUiHidden, currentBattleSpeed, requestBattleSpeed, setSkillDockLeft, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
+import { applySkillUiHidden, setSkillDockLeft, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
 import { fullscreenMode, isFullscreen, toggleFullscreen } from "./ui/fullscreen";
 import { bootsTierOf, chestTierOf, helmetTierOf, shieldTierOf, weaponTierOf } from "./equipment/anchors";
 import { preloadStageBackgrounds, preloadStageSprites, STAGE_BACKGROUNDS, stageBossArt, takeDrawnMonsters } from "./game/draw";
@@ -73,6 +73,7 @@ import "./ui/uiIcon1228.css";   // 2026-12-23 준카소 UI/ICON 피드백 — �
 import "./ui/selfEval1228.css";   // 2026-12-28 게임성 자체평가 — 자동 강화 칩 · 돌발 퀘스트 단추를 HUD 칸으로 · 잠긴 하단 칸 (맨 뒤)
 import "./ui/uiFeedback1228.css";   // 2026-12-28 준카소 UI/ICON 피드백 — 상단 숫자 · 목표 알약 44px · 오른쪽 끝 12px · 아래 단추 틀 한 벌 · 잠금 글자 (맨 뒤)
 import "./ui/gimmick1228.css";   // 2026-12-28 준카소 기믹 피드백 — 준비된 스킬 반짝임 · 층 정산 한 줄 · 스킬 이름 띠 · 안내 줄 · 대장 체력 막대 · 집중 0% (맨 뒤)
+import "./ui/battleSlim1228.css";   // 2026-12-28 전투 화면 UI 리팩토링 — AUTO 하나 · 변신 고리 · 아이콘 줄 둘 · 진입점 정리 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -1987,14 +1988,13 @@ function App() {
 
   const [dockLeft, setDockLeft] = useState(skillDockLeft);
   const [skillUiOff, setSkillUiOff] = useState(() => { const h = skillUiHidden(); applySkillUiHidden(h); return h; });
-  const [speedTwo, setSpeedTwo] = useState(() => currentBattleSpeed() === 2);
   // 설정 메뉴 — 사냥터에서는 TitansGame 헤더(마이페이지 옆)에, 마이페이지에서는 독에 그린다 (2026-10-08 사용자: "설정 버튼을 마이페이지 쪽으로")
   const settingsNode = (
           <div className="settings-wrap">
             <button
               type="button"
               className="settings-toggle"
-              onClick={() => { setSpeedTwo(currentBattleSpeed() === 2); setSettingsOpen((open) => !open); }}
+              onClick={() => setSettingsOpen((open) => !open)}
               aria-expanded={settingsOpen}
               aria-haspopup="menu"
             >
@@ -2030,10 +2030,7 @@ function App() {
                 <button type="button" role="menuitem" className="settings-skill-ui" aria-pressed={!skillUiOff} onClick={() => { setSkillUiHidden(!skillUiOff); setSkillUiOff(!skillUiOff); }}>
                   <span>스킬 · 재화 아이콘</span><SwitchTag on={!skillUiOff} /><small>끄면 사냥 화면의 스킬 단추와 재화 줄을 숨깁니다</small>
                 </button>
-                {/* 전투 배속 (2026-12-28, 12/23 손맛 피드백 1) — 사냥 화면 왼쪽 아래의 ×2 단추를 여기로 옮겼다. 값은 사냥 저장에 그대로(ui/skillDockPref requestBattleSpeed) */}
-                <button type="button" role="menuitem" className="settings-battle-speed" aria-pressed={speedTwo} onClick={() => { const next = speedTwo ? 1 : 2; requestBattleSpeed(next); setSpeedTwo(next === 2); }}>
-                  <span>전투 배속 ×2</span><SwitchTag on={speedTwo} /><small>켜면 사냥이 두 배로 빨라집니다</small>
-                </button>
+                {/* 전투 배속은 사냥 화면 AUTO 옆 x1/x2 칩으로 다시 옮겼다(2026-12-28 UI 리팩토링 1) */}
                 {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
                     QA 빌드(개발 서버 · 공개 사이트 · 디버그 APK)에서만, 출시 빌드에는 없다. 공개 사이트 · APK 는 둘 다 켜진 채 시작하고(progression/storage), 줄마다 따로 끈다. 바꾸면 다시 불러온다 */}
                 {QA_BUILD && qaToolsVisible() && (
