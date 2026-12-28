@@ -365,7 +365,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     characterExp: {},
     weeklyShardPacks: { week: "", bought: {} },
     firstClearDates: { hunt: "", dodge: "", forge: "", beat: "" },
-    pets: { slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0, cat: 0, frog: 0, fox: 0, penguin: 0 },
+    pets: { slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0, cat: 0, frog: 0, fox: 0, penguin: 0, eaglechick: 0, skywolf: 0 },
     activePet: "",
     ownedGear: [],
     equippedGear: {},
@@ -742,6 +742,8 @@ export function normalizeCharacterProgress(
       frog: integer(raw.pets?.frog, 0, PET_MAX_LEVEL),
       fox: integer(raw.pets?.fox, 0, PET_MAX_LEVEL),
       penguin: integer(raw.pets?.penguin, 0, PET_MAX_LEVEL),
+      eaglechick: integer(raw.pets?.eaglechick, 0, PET_MAX_LEVEL),
+      skywolf: integer(raw.pets?.skywolf, 0, PET_MAX_LEVEL),
     },
     activePet:
       typeof raw.activePet === "string" && PET_IDS.includes(raw.activePet as PetId)
