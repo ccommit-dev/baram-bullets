@@ -119,7 +119,8 @@ ok("A 루틴 보상 보석 +2 · 날짜 기록", p.redGems === gemsBefore + 2 &&
 await seed({ ...baseProgress, idleClaimedAt: now, sessionCount: 5, partyIds: ["mia"] }, { ...baseTitans, heroes: { mia: 20 }, gold: 300, lastActiveAt: now });
 await closeModal();
 // 배속 ×2 — 전 과정 절반 시간
-await page.evaluate(() => { [...document.querySelectorAll(".qol-btn")].find((b) => b.textContent.trim() === "×2")?.click(); });
+// ×2 는 사냥 화면에서 설정 창으로 옮겼다(2026-12-28) — 설정 단추와 같은 부탁을 보낸다(ui/skillDockPref requestBattleSpeed)
+await page.evaluate(() => { window.dispatchEvent(new CustomEvent("dodge-battle-speed", { detail: 2 })); });
 let bossBtn = false;
 for (let i = 0; i < 60 && !bossBtn; i += 1) {
   await sleep(1000);

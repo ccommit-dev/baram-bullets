@@ -739,3 +739,62 @@ html body #root [data-tier="GSSSSR"] {
   border-color: #e879f9 !important;
   box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.6), 0 0 14px rgba(168, 85, 247, 0.45);
 }
+
+/* ==========================================================================
+ * 2026-12-28 12/23 손맛 피드백 — 조작 단추 크기 · 간격 (위에서 보기 세로 화면)
+ * 1) 왼쪽 아래는 평타 AUTO · 스킬 AUTO 두 개만 한 줄로, 누르는 높이 44px · 사이 8px (×2 · 아이콘 켜고 끄기는 설정 창으로)
+ * 2) 구르기 52 → 64px, 각성 62 → 66px
+ * 3) 구르기 위 12px 띄워 각성, 각성 왼쪽 12px 띄워 강화 카드, 강화 카드는 구르기보다 12px 위
+ * 이 자리 값은 actionCluster.css 의 --ac-* 를 덮는다(여기가 App.tsx 에서 맨 뒤)
+ * ========================================================================== */
+@media (orientation: portrait) {
+  html body #root .titans-field.view-top:not(.pixel-arena-on) {
+    --ac-roll-w: 64px;
+    --ac-awk-w: 66px;
+    --ac-awk-up: 84px;   /* 각성 아래 = 구르기 줄 아래 + 구르기 64 + 사이 12 + 보석 줄 8 */
+  }
+  /* 평타 수동이면 맨 오른쪽 공격 단추(60px) 왼쪽 10px 에 구르기 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on):has(.td-attack) { --ac-roll-r: 78px; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol {
+    flex-direction: row !important;
+    align-items: flex-end !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn,
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto {
+    height: 44px !important;
+    min-height: 44px !important;
+    min-width: 66px !important;
+    width: 66px !important;
+    padding: 0 4px 2px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1.05 !important;
+    font-size: 13px !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-auto small { margin: 0 !important; font-size: 11px !important; }
+  html body #root .titans-field.view-top .td-roll.td-roll { width: var(--ac-roll-w); height: var(--ac-roll-w); }
+  html body #root .titans-field.view-top .td-roll.td-roll > span { width: 34px; height: 34px; }
+  html body #root .titans-field.view-top .td-awaken { width: var(--ac-awk-w) !important; height: var(--ac-awk-w) !important; }
+  html body #root .titans-field.view-top .td-awaken > span { width: 36px; height: 36px; }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .td-awaken { bottom: calc(var(--ac-row-bottom) + var(--ac-awk-up)); }
+  /* 고유 · 탈것 칸 — 구르기 왼쪽 10px */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .auto-skill-row { right: calc(var(--ac-roll-r) + var(--ac-roll-w) + 10px); }
+  /* 강화 카드 — 각성 왼쪽 12px, 구르기 위 12px */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade {
+    bottom: calc(var(--ac-row-bottom) + var(--ac-roll-w) + 12px) !important;
+    right: calc(var(--ac-awk-r) + var(--ac-awk-w) + 12px) !important;
+  }
+  html body #root .titans-field.view-top .hud-auto-train-pill {
+    right: calc(var(--ac-awk-r) + var(--ac-awk-w) + 12px);
+    bottom: calc(var(--ac-row-bottom) + var(--ac-roll-w) + 64px);
+  }
+}
+/* 키 800px 아래 폰은 전장이 하단 메뉴 밑으로 4px 들어간다(360 × 740 에서 잼) — 아래 줄을 4px 올려 메뉴와 8px 를 지킨다 */
+@media (max-height: 800px) {   /* 조건 하나짜리만 — web-frame-css 가 조건 여럿인 폭 · 방향 @media 를 막는다. --ac-* 는 세로 규칙만 읽는다 */
+  html body #root .titans-field.view-top:not(.pixel-arena-on) { --ac-skill-bottom: 12px; --ac-row-bottom: 76px; }
+  html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .battle-qol { bottom: 0 !important; }
+}

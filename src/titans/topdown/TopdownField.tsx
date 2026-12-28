@@ -27,7 +27,7 @@ import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
 import { AIM_HALF, AIM_LEN, BEAT_GOOD, BEAT_PERFECT, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind, type Grade } from "./skillControl";
-import { sfxCtl, sfxGearStrike, sfxSkillCast } from "../../ui/sfx";
+import { sfxCtl, sfxGearStrike, sfxRoll, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
@@ -1823,13 +1823,14 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         <small ref={focusText}>+0%</small>
       </div>
       {/* 구르기(2026-12-18) — 누르면 스틱 쪽(없으면 대장 예고 밖 · 보는 쪽)으로 몸을 날린다. 화면을 빠르게 그어도 같다 */}
-      <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" aria-label="구르기"
-        onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) haptic("tap"); }}>
+      {/* 2026-12-28 12/23 손맛 피드백 2 — 누른 순간 30ms 진동 · 휙 소리. 모든 단추에 거는 8ms 진동(installTapHaptics)과 겹치지 않게 data-no-haptic */}
+      <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" data-no-haptic="" aria-label="구르기"
+        onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) { haptic("press"); sfxRoll(); } }}>
         <span aria-hidden="true">»</span><small>구르기</small>
       </button>
       {/* 각성(변신, 2026-12-23 하단 보석 5칸 게이지 + 100% 펄스) */}
-      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-gems="0" data-form="khan" aria-label="칸 각성"
-        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); else { const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
+      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-gems="0" data-form="khan" data-no-haptic="" aria-label="칸 각성"
+        onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); else { haptic("press"); const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
         <span aria-hidden="true">✦</span>
         <small>각성</small>
         <i className="td-awk-gems" aria-hidden="true"><b /><b /><b /><b /><b /></i>

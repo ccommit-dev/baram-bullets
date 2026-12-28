@@ -32,3 +32,20 @@ export function setSkillUiHidden(hidden: boolean): void {
 export function applySkillUiHidden(hidden = skillUiHidden()): void {
   if (typeof document !== "undefined") document.documentElement.classList.toggle("skill-ui-hidden", hidden);
 }
+
+/**
+ * 전투 배속 ×2 (2026-12-28, 12/23 손맛 피드백 1 "×2 는 설정으로 옮겨 하단 한 줄에 AUTO 두 개만") — 값은 그대로 사냥 저장(battleSpeed)에 있고,
+ * 설정 창(App)은 사냥 화면(TitansGame)과 다른 컴포넌트라 이벤트로 바꿔 달라고 부탁한다. 지금 값은 사냥 화면이 알려 준 것을 쓴다.
+ * 마이페이지에서 설정을 열면 사냥 화면이 내려가 있어 이벤트를 못 받는다 — 부탁을 맡겨 두고 사냥 화면이 다시 뜰 때 가져간다(takeBattleSpeedRequest).
+ */
+export const BATTLE_SPEED_EVENT = "dodge-battle-speed";
+let battleSpeedNow: 1 | 2 = 1;
+let pendingSpeed: 1 | 2 | null = null;
+export const currentBattleSpeed = (): 1 | 2 => battleSpeedNow;
+export function noteBattleSpeed(speed: 1 | 2): void { battleSpeedNow = speed; }
+export function takeBattleSpeedRequest(): 1 | 2 | null { const p = pendingSpeed; pendingSpeed = null; return p; }
+export function requestBattleSpeed(speed: 1 | 2): void {
+  battleSpeedNow = speed;
+  pendingSpeed = speed;
+  window.dispatchEvent(new CustomEvent<1 | 2>(BATTLE_SPEED_EVENT, { detail: speed }));
+}

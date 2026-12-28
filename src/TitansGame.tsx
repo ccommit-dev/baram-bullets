@@ -122,7 +122,7 @@ import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
-import { SKILL_DOCK_EVENT, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
+import { BATTLE_SPEED_EVENT, SKILL_DOCK_EVENT, noteBattleSpeed, skillDockLeft, skillUiHidden, takeBattleSpeedRequest } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
@@ -1244,7 +1244,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const petCoachRef = useRef(newPetCoach(performance.now()));
   const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
   const awakenReadyRef = useRef(false);
-  const [hudUiHidden, setHudUiHidden] = useState(() => skillUiHidden());
   const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
   const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
   const petCoachStateRef = useRef({ canUpgrade: false });
@@ -1815,6 +1814,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     window.addEventListener(SKILL_DOCK_EVENT, place);
     return () => { window.clearTimeout(settle); window.removeEventListener("resize", place); window.removeEventListener(SKILL_DOCK_EVENT, place); };
   }, [formationReady, topView]);
+  // 전투 배속 ×2 — 설정 창이 바꿔 달라고 하면 받고, 지금 값은 설정 창이 읽게 알려 둔다(2026-12-28 ×2 를 사냥 화면에서 설정으로)
+  useEffect(() => { noteBattleSpeed(save.battleSpeed); }, [save.battleSpeed]);
+  //   저장은 비동기로 읽혀(ready) 그 전에 바꾸면 덮인다 — 맡겨 둔 부탁(마이페이지에서 바꾼 것)은 저장을 다 읽은 뒤 가져간다
+  useEffect(() => {
+    if (!ready) return;
+    const apply = (v: 1 | 2) => setSave((prev) => (prev.battleSpeed === v ? prev : { ...prev, battleSpeed: v }));
+    const pending = takeBattleSpeedRequest();
+    if (pending) apply(pending);
+    const onSpeed = (e: Event) => { takeBattleSpeedRequest(); apply((e as CustomEvent<1 | 2>).detail === 2 ? 2 : 1); };
+    window.addEventListener(BATTLE_SPEED_EVENT, onSpeed);
+    return () => window.removeEventListener(BATTLE_SPEED_EVENT, onSpeed);
+  }, [ready]);
   // 상단 배너 · 알림 큐 — 한 번에 하나만 띄우고 2~3초 간격으로 줄을 세워 겹침을 막는다
   const toastHoldUntil = useRef(0);
   const toastBusy = useRef(false);
@@ -6037,31 +6048,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             >
               <small>스킬</small>AUTO
             </button>
-            <div className="qol-bottom-row">
-              <button
-                type="button"
-                className={`qol-btn ${save.battleSpeed === 2 ? "on" : ""}`}
-                title="전투 배속"
-                aria-pressed={save.battleSpeed === 2}
-                onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
-              >
-                ×2
-              </button>
-              <button
-                type="button"
-                className={`qol-btn qol-ui-toggle ${!hudUiHidden ? "on" : ""}`}
-                title={hudUiHidden ? "재화 · 스킬 아이콘 표시" : "재화 · 스킬 아이콘 숨기기"}
-                aria-pressed={!hudUiHidden}
-                onClick={() => {
-                  const next = !hudUiHidden;
-                  setSkillUiHidden(next);
-                  setHudUiHidden(next);
-                  flash(next ? "스킬 · 재화 아이콘 숨김" : "스킬 · 재화 아이콘 표시", 1400);
-                }}
-              >
-                {hudUiHidden ? "UI 끔" : "UI 켬"}
-              </button>
-            </div>
+            {/* ×2 배속 · 재화 · 스킬 아이콘 켜고 끄기는 설정으로(2026-12-28, 12/23 손맛 피드백 1: "하단 한 줄에 평타AUTO · 스킬AUTO 두 개만") — App 설정 창 · ui/skillDockPref */}
           </div>
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
           {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive").map((sk) => {
