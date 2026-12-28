@@ -59,8 +59,9 @@ for (const [name, w, h] of SCREENS) for (const fixed of [0.001, 0.999]) {
     await sleep(90);
   }
   const label = `[${name} ${w}×${h} 깊이 ${fixed < 0.5 ? "낮음" : "높음"}]`;
-  const wanted = ["자동사냥", "스킬4"].filter((n) => !namesAll.has(n));
-  ok(`${label} 스킬 네 칸 · 자동 사냥이 보인다`, wanted.length === 0, wanted.join() || `전장 ${sample?.h}px`);
+  // 전장의 "자동 사냥" 칩은 뺐다(2026-12-28 UI 리팩토링 1 — AUTO 하나로 합침). 다시 생기지 않았는지만 본다
+  const wanted = ["스킬4"].filter((n) => !namesAll.has(n)).concat(namesAll.has("자동사냥") ? ["자동사냥 칩이 다시 보임"] : []);
+  ok(`${label} 스킬 네 칸이 보이고 자동 사냥 칩은 없다`, wanted.length === 0, wanted.join() || `전장 ${sample?.h}px`);
   ok(`${label} UI 끼리 안 겹친다(판 안 단추 빼고)`, hitAll.size === 0, [...hitAll].slice(0, 6).join(" · "));
   ok(`${label} 교전 중 몸이 알림 · 자동 사냥 · 스킬 · AUTO 와 안 겹친다(4px 넘게)`, bodyAll.size === 0, [...bodyAll].slice(0, 5).join(" · "));
   ok(`${label} UI 가 전장 밖으로 안 나간다`, outAll.size === 0, [...outAll].join(" · "));

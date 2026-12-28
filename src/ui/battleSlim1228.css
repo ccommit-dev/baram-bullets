@@ -307,13 +307,14 @@ html body:has([aria-modal="true"]) #root .titans-bottom-nav > .td-awaken { displ
 html body #root .titans-layer .titans-field > .inbox-btn > b.inbox-claim-badge {
   width: auto !important;
   min-width: 0 !important;
-  height: 17px !important;
-  padding: 0 6px !important;
-  font-size: 10.5px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  font-size: 11px !important;   /* 가독성 문턱 11px(scan-readability) */
   font-weight: 900 !important;
-  line-height: 17px !important;
+  line-height: 18px !important;
   letter-spacing: 0 !important;
   border-radius: 9px !important;
+  corner-shape: round !important;   /* 도트 스킨 notch 가 18px 높이에서 네 귀를 9px 씩 파 가운데 10px 만 남았다 */
   white-space: nowrap !important;
 }
 
