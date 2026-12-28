@@ -1,0 +1,67 @@
+/* 2026-12-28 준카소 UI/ICON 피드백(5/10) — 위에서 보기 세로 화면 412×915. 맨 뒤.
+ * 고치기 전 실측: 골드 숫자 12.5px · STAGE 줄 13px · 몬스터 체력 12px, 접힌 목표 알약 26px 높이 · 글자 12px,
+ * 오른쪽 아이콘 줄 · 전투력 칩이 화면 끝 6px(접힌 줄의 알림 수는 끝에 닿았다), AUTO 모서리 9px · 고유 칸은 동그라미 · 구르기 · 각성 · 스킬은 3px 네모,
+ * 하단 메뉴 잠금 글자 13px 노랑 · 자물쇠 14px · 잠긴 칸 아이콘이 열린 칸과 같은 밝기.
+ * TitansGame 은 늦게 읽히는 덩어리라 그쪽 CSS 가 뒤에 온다 — 여기 규칙은 모두 !important 로 이긴다. */
+
+@media (orientation: portrait) {
+  /* ── 1. 상단 숫자 ── 약 25% 키우고 흰 글자 + 어두운 외곽선 */
+  html body #root .titans-layer:has(> .view-top) > .titans-header .titans-gold > strong {
+    font-size: 16px !important; font-weight: 900 !important; color: #fff !important;
+    text-shadow: -1px 0 #1a0d05, 1px 0 #1a0d05, 0 -1px #1a0d05, 0 1px #1a0d05, 0 2px 0 #1a0d05 !important;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-stagebar.in-field h1 {
+    font-size: 16px !important; font-weight: 900 !important; color: #fff !important; line-height: 1.1 !important;
+    text-shadow: -1px 0 #1a0d05, 1px 0 #1a0d05, 0 -1px #1a0d05, 0 1px #1a0d05, 0 2px 0 #1a0d05 !important;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-hp > span,
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-hp .titans-hp-label {
+    font-size: 15px !important; font-weight: 900 !important; color: #fff !important;
+    text-shadow: -1px 0 #1a0d05, 1px 0 #1a0d05, 0 -1px #1a0d05, 0 1px #1a0d05 !important;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .titans-hp { min-height: 30px !important; }
+
+  /* ── 2. 목표 알약 ── 글자 12 → 15px(약 20% 넘게), 높이 44px(손가락 한 번). 아이콘도 20 → 24px */
+  html body #root .titans-field.view-top > .battle-alert-stack > .goal-dot.goal-dot { height: 44px !important; min-height: 44px !important; padding: 0 12px 0 8px !important; gap: 5px !important; }
+  html body #root .titans-field.view-top > .battle-alert-stack > .goal-dot.goal-dot > small { font-size: 15px !important; }
+  html body #root .titans-field.view-top > .battle-alert-stack > .goal-dot.goal-dot img { width: 24px !important; height: 24px !important; }
+  /* 대장전엔 목표 줄이 오른쪽 끝(대장 시계 아래)에 붙어 44px 로 키우면 접힌 아이콘 줄 손잡이에 닿는다 — 대장전 아닐 때처럼 아이콘 줄 왼쪽으로 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top.boss > .battle-alert-stack { right: 70px !important; }
+  /* 펼친 목표 띠도 같은 높이 · 글자 */
+  html body #root .titans-field.view-top > .battle-alert-stack > .battle-alert.goal { min-height: 44px !important; }
+  html body #root .titans-field.view-top > .battle-alert-stack > .battle-alert.goal > small { font-size: 14px !important; }
+  html body #root .titans-field.view-top > .battle-alert-stack > .battle-alert.goal > b { font-size: 16px !important; }
+
+  /* ── 3. 오른쪽 끝 12px ── 아이콘 줄(알림 · 캠프 · 일하기 · 상점) · 접기 단추 · 설정 · 전투력 칩 */
+  html body #root .titans-layer.titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs.titans-growth-tabs { right: 12px !important; }
+  html body #root .titans-layer.titans-layer:has(> .view-top) > .titans-bottom-nav .settings-wrap.settings-wrap { right: 12px !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .hud-power.hud-power { right: 12px !important; }
+  html body #root .titans-layer.titans-layer:not(.is-management-page) > .titans-field.view-top > .inbox-btn.inbox-btn { right: 12px !important; }
+  html body #root .titans-layer.titans-layer:not(.is-management-page):has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold { right: 12px !important; }
+  /* 접힌 줄의 알림 수는 단추 안 오른쪽 위로 — 끝에서 잘리지 않게 */
+  html body #root .titans-layer.titans-layer.rail-folded:has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold::after { right: 2px !important; left: auto !important; }
+
+  /* ── 4. 아래 조작 단추 틀 한 벌 ── AUTO · 구르기 · 고유 · 각성 · 스킬 칸: 도트 스킨 모서리(3px 깎은 네모) · 테 2px */
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto,
+  html body #root .titans-field.view-top .td-roll.td-roll.td-roll,
+  html body #root .titans-field.view-top .td-awaken.td-awaken,
+  html body #root .titans-field.view-top .titans-skill-dock .titans-skill.titans-skill {
+    border-radius: 3px !important; corner-shape: notch; border-width: 2px !important; border-style: solid !important;
+  }
+  /* 고유 칸은 테두리 대신 2px 고리(box-shadow)라 모양만 맞춘다 — 안의 그림 · 쿨 덮개도 같은 모서리 */
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill.auto-skill,
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill .auto-skill-cd,
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill .skill-icon,
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill .skill-icon img { border-radius: 3px !important; corner-shape: notch; }
+
+  /* ── 5. 안내 띠 ── 한 줄(긴 잠금 안내는 TitansGame 이 ladderLockLine 짧은 줄로) · 떠 있는 동안에도 아래 단추가 눌린다 */
+  html body #root .titans-layer:has(> .view-top) > .titans-toast.titans-toast { pointer-events: none !important; }
+
+  /* ── 6. 하단 메뉴 ── 잠금 글자 13 → 15px 흰 글자 · 어두운 칩, 자물쇠 14 → 18px, 잠긴 칸 아이콘은 흐리게 · 열린 칸 아이콘은 10% 크게 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked > span[data-lock]::after {
+    font-size: 15px !important; line-height: 17px !important; color: #fff !important; padding: 0 5px !important; background: rgba(11, 16, 30, 0.95) !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked > span[data-lock]::before { width: 18px !important; height: 20px !important; top: 0 !important; right: 0 !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked .rail-icon { filter: grayscale(0.85) brightness(0.7) !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button:not(.tab-locked) .rail-icon { scale: 1.1; }
+}

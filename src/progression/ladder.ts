@@ -79,6 +79,12 @@ export function nextLadder(huntBest: number): LadderStep | null {
   return LADDER.find((s) => huntBest < s.stage && !ladderCut(s.id)) ?? null;
 }
 
+/** 사냥터 안내 띠용 짧은 한 줄 (2026-12-28 UI/ICON 피드백: 긴 안내가 네 줄로 고유 · 구르기 칸 옆까지 올라왔다) — 얻는 것은 캠프 카드(ladderLockHint)에 남는다 */
+export function ladderLockLine(id: LadderId): string {
+  const s = ladderStep(id);
+  return id === "forge" ? `STAGE ${s.stage} · 첫 지역 개척 뒤 ${s.name} 열림` : `STAGE ${s.stage}에서 ${s.name} 열림`;
+}
+
 /** 잠긴 진입점을 눌렀을 때 — "무엇을 하면 열리는지" 한 줄 */
 export function ladderLockHint(id: LadderId): string {
   const s = ladderStep(id);
