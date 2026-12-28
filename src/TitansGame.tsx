@@ -5,7 +5,7 @@ import { AllySigInfo } from "./titans/AllySigInfo";
 import { AllyDetail } from "./titans/AllyDetail";
 import { allySignature, isSignatureHit, signatureBaseMul, SIG_HALO_CD_SEC, SIG_QUAKE_FREEZE_MS, type SigFx } from "./titans/allySignature";
 import { activeLimited, limitedAllyHitMul, limitedDaysLeft, limitedGearBossMul } from "./titans/limitedAllies";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { qaUnlockOpen, subscribeQaUnlock } from "./progression/qaUnlock";
 import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim";
 import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } from "./titans/anim";
@@ -57,7 +57,7 @@ import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_
 import { PetFieldPortrait, TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { AWAKEN_FINISH, AWAKEN_FORM, ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
 import { WEAPON_TWIST, comboLabel } from "./titans/skillCombo";
-import { CHARGE_FULL, CTL_LABEL, CTL_MAX, ctlFor, dragDir, gradeCharge, gradeLine, gradeParry, type CtlInput, type CtlResult } from "./titans/topdown/skillControl";
+import { CHARGE_FULL, CTL_LABEL, CTL_MAX, SPECIAL_WAIT, ctlFor, dragDir, gradeCharge, gradeLine, gradeParry, specialCtl, type CtlInput, type CtlKind, type CtlResult } from "./titans/topdown/skillControl";
 import { useHuntView } from "./titans/topdown/view";
 import { hunterStatusSrc, monsterArtName } from "./titans/topdown/sprites";
 import { dressFrom } from "./titans/topdown/gearDress";
@@ -74,7 +74,7 @@ import { useTween } from "./ui/useTween";
 import { ALLY_SKINS, skinPrice } from "./titans/skins";
 import { FIRST_LR_STAGE, FIRST_TEN_SSR, GACHA, gachaPool, pullOnce, pullTen, rateTable, type PullResult } from "./titans/gacha";
 import { coachBossFail, coachField, coachSkillTap, coachTick, newPetCoach } from "./titans/petAdvice";
-import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_ROLE_LABEL, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, SLOT_ROLE, autoSkillOrder, bestSkillLoadout, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
+import { BUFF_LABEL, ELEMENT_LABEL_KR, SKILL_EFFECTS, SKILL_ROLE_LABEL, SKILL_TIER, SLOT_LABEL, SLOT_ORDER, SLOT_ROLE, autoSkillOrder, activeSkillCap, cappedSkillLoadout, nextActiveCapStage, usableSkillSlots, buffDurationMs, passiveTotals, skillEffectLabel, skillLevelMult, skillPreviewPct, type BuffKind } from "./titans/skills";
 import { GEM_PACK, TITLES, WEAPON_SKINS, titleEmblem, goldPackAmount, weaponSkinIcon, weaponSkinStyle } from "./economy/gemCatalog";
 import { loadTitansSave, saveTitansSave } from "./titans/storage";
 import { PROGRESSION_BALANCE } from "./progression/balance";
@@ -650,14 +650,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 주인공 무기 (2026-10-15, 사용자: "캐릭터 아이템도 북 외에도 두 가지 더") — 북은 대장간 북(+0~15), 활·지팡이는 대장간 원정 무기(+0~20 → 15 눈금)
   // 주인공 무기 4종 (2026-10-27, titans/weapons.ts) — 검은 대장간 단계(예전 북 자리), 창 · 활 · 지팡이는 대장간 무기 강화(0~20 → 15 눈금)
   /** 고른 무기(저장) — 2026-10-28 (사용자: "아이템 탈부착은 다음 스테이지에 반영되게") 사냥터 모습 · 공격은 appliedLook(지금 스테이지에 들고 들어온 장비) */
-  const wantedWeaponKind: WeaponKind = character.equippedWeaponKind ?? "sword";
+  // 캐릭터마다 무기 하나(2026-12-21)라 캐릭터 무기가 먼저다. 저장 무기만 보면 캐릭터를 바꾼 직후 옛 무기 키로 시트를 찾다 없으면 옛 작은 도트(chars3)로 떨어졌다(2026-12-28 사용자 캡처)
+  const wantedWeaponKind: WeaponKind = characterWeapon(character.activeCharacter) ?? character.equippedWeaponKind ?? "sword";
   // 고른 무기를 든 시트를 미리 받는다 — 다음 몬스터에서 바꿔 들 때 깜빡이지 않게 (2026-12-09)
   const wantedMounted = isMountId(character.activeMount);
   useEffect(() => { preloadHeroLook(character.activeCharacter ?? "default", wantedWeaponKind, wantedMounted); }, [character.activeCharacter, wantedWeaponKind, wantedMounted]);
   const [appliedLook, setAppliedLook] = useState<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
   /** 고른 장비(아래에서 매 렌더 채운다) — spawn 이 다음 몬스터를 부를 때 꺼내 든다 */
   const lookWantedRef = useRef<{ weaponKind: WeaponKind; weaponSkin: string; shoulder: ShoulderId | null } | null>(null);
-  const weaponKind: WeaponKind = appliedLook?.weaponKind ?? wantedWeaponKind;
+  //   "다음 몬스터부터 바꿔 든다"는 무기를 고를 수 있을 때의 규칙 — 캐릭터 고정 무기와 다르면 들고 있던 무기를 버리고 캐릭터 무기를 바로 든다
+  const weaponKind: WeaponKind = appliedLook && appliedLook.weaponKind === (characterWeapon(character.activeCharacter) ?? appliedLook.weaponKind) ? appliedLook.weaponKind : wantedWeaponKind;
   const forgedWeaponLevel = weaponHuntLevel(weaponKind, drumLevel, character.expeditionWeaponForge ?? {});
   /** 메인 루프(의존성 고정)가 읽는 지금 무기 단계 */
   /** DEV — 준 피해 합계(출처별). 무기 밸런스를 실제 게임에서 잰다(scripts/_probe-weapon-dps.mjs) */
@@ -794,7 +796,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const parryUntilRef = useRef(0);
   /** 매듭 방패 아이템(위에서 보기 들판, 2026-12-21) — 이때까지 대장 · 몬스터 공격을 막는다 */
   const shieldUntilRef = useRef(0);
-  const pressRef = useRef<{ id: TitanSkillId; pid: number; t0: number; x: number; y: number; aim: { x: number; y: number } | null } | null>(null);
+  const pressRef = useRef<{ id: TitanSkillId | "unique" | "mount"; pid: number; t0: number; x: number; y: number; aim: { x: number; y: number } | null } | null>(null);
   const pressDoneAtRef = useRef(0);
   const [formationEngaged, setFormationEngaged] = useState(false);
   const [formationReady, setFormationReady] = useState(false);
@@ -1077,12 +1079,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const killCountsRef = useRef<Partial<Record<TitanMonsterKind, number>>>({});
   /** castSkill은 렌더마다 재생성 — 전투 인터벌(의존성 없음)에서 최신본을 쓰기 위한 ref */
   const castSkillRef = useRef<(id: TitanSkillId) => void>(() => {});
+  /** 한 번에 쓰는 스킬 수 상한(titans/skills.activeSkillCap) — 메인 루프 · 시전이 읽는다 */
+  const skillCapRef = useRef(1);
   /** 캐릭터 고유 스킬 (2026-12-09, titans/characterKit) — 남은 쿨(초, 배속 반영)은 캐릭터를 바꿔도 이어진다(바꿔 끼워 연달아 쏘지 못하게). 첫 전투 몇 초 뒤 첫 발 */
   const uniqueCdRef = useRef(5);
   /** 탈것 고유 스킬 쿨(2026-12-21, titans/mountKit) — 탄 탈것이 있을 때만 준다 */
   const mountCdRef = useRef(8);
-  const castMountRef = useRef<() => void>(() => {});
-  const castUniqueRef = useRef<() => void>(() => {});
+  const castMountRef = useRef<(ctl?: CtlInput) => void>(() => {});
+  const castUniqueRef = useRef<(ctl?: CtlInput) => void>(() => {});
+  /** 수동일 때 고유 · 탈것 스킬이 준비된 뒤 손을 기다린 시간(초, 2026-12-28) — SPECIAL_WAIT 지나면 저절로 */
+  const uniqueWaitRef = useRef(0), mountWaitRef = useRef(0);
   /**
    * 저사양 판정 (점검표 #12) — 코어 4개 이하 또는 메모리 3GB 이하면 이펙트·숫자
    * 동시 개수를 줄이고 대기 호흡 애니메이션을 끈다. 동료는 이미 출전 인원만 렌더한다.
@@ -2751,17 +2757,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           if (pressRef.current?.id === id) continue;   // 손으로 모으거나 조준하는 중인 스킬은 자동이 가로채지 않는다
           if (!saveRef.current.skillInventory.learned.includes(id)) continue;
           if (saveRef.current.skillInventory.equipped[sk.slot] !== id) continue;
+          if (!usableSkillSlots(saveRef.current.skillInventory.equipped, skillCapRef.current).includes(sk.slot)) continue;
           if (id === "voidFinish" && bossRef.current && hpRef.current >= (specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, true)) * 0.3 && bossLeftRef.current > 6) continue;
           castSkillRef.current(id);
         }
       }
       // 캐릭터 고유 스킬 — 자동 스위치 · 스킬 칸과 무관. 쿨은 슬롯 스킬처럼 배속 dt 로 준다
+      // 2026-12-28 고유 · 탈것 스킬은 단추로 눌러 쓴다(조작 보상). 스킬 AUTO 면 쿨마다 저절로, 수동이면 준비된 뒤 SPECIAL_WAIT 초 손을 기다렸다가 저절로
+      const specialOk = battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden";
       uniqueCdRef.current = Math.max(0, uniqueCdRef.current - dt);
-      if (uniqueCdRef.current <= 0 && battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden") castUniqueRef.current();
+      if (uniqueCdRef.current <= 0 && specialOk && pressRef.current?.id !== "unique") { uniqueWaitRef.current += dt; if (saveRef.current.autoSkill || uniqueWaitRef.current >= SPECIAL_WAIT) castUniqueRef.current(); }
       // 탈것 고유 스킬 — 탄 동안만. 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다
       if (characterRef.current.activeMount) {
         mountCdRef.current = Math.max(0, mountCdRef.current - dt);
-        if (mountCdRef.current <= 0 && uniqueCdRef.current > 1 && battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden") castMountRef.current();
+        if (mountCdRef.current <= 0 && uniqueCdRef.current > 1 && specialOk && pressRef.current?.id !== "mount") { mountWaitRef.current += dt; if (saveRef.current.autoSkill || mountWaitRef.current >= SPECIAL_WAIT) castMountRef.current(); }
       }
 
       const buff = buffsRef.current;
@@ -4156,24 +4165,27 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     sfxSkillTier(tier);
   };
 
+  /** 손맛 판정(슬롯 · 고유 · 탈것 스킬이 같이 쓴다) — 받아치기는 완벽이면 0.7초 동안 공격을 막는다 */
+  const judgeCtl = (ctlKind: CtlKind | undefined, ctl: CtlInput | undefined, now: number): CtlResult => {
+    if (ctl && ctlKind === "charge") return gradeCharge(ctl.hold);
+    if (ctl && ctlKind === "aim" && ctl.aim) return gradeLine(topdownRef.current?.laneCount(ctl.aim, "aim") ?? 0, "aim");
+    if (ctl && ctlKind === "dash") return gradeLine(topdownRef.current?.laneCount(ctl.aim, "dash") ?? 0, "dash");
+    // 반격 — 대장 예고 · 몬스터 웅크림 중이면 맞을 공격을 비켜 서며 쏘니 완벽, 아니면 쏘는 줄에 걸린 마릿수
+    if (ctl && ctlKind === "counter") return topdownRef.current?.threatened() || monsterActionRef.current === "prepare" ? { grade: "perfect", mult: 1 + CTL_MAX, text: "반격!" } : gradeLine(topdownRef.current?.laneCount(ctl.aim, "counter") ?? 0, "counter");
+    if (ctlKind === "parry") { const res = gradeParry(monsterActionRef.current); if (res.grade === "perfect") parryUntilRef.current = now + 700; return res; }
+    return { grade: "none", mult: 1 };
+  };
   /** ctl = 손으로 누른 조작(누른 시간 · 끈 방향, titans/topdown/skillControl). 자동 시전 · 키보드 클릭은 없다 → 손맛 보상 없음(×1) */
   const castSkill = (id: TitanSkillId, ctl?: CtlInput) => {
     const def = SKILLS.find((s) => s.id === id);
     if (!def) return;
     if (!save.skillInventory.learned.includes(id) || save.skillInventory.equipped[def.slot] !== id || def.slot === "passive") return;
+    if (!usableSkillSlots(save.skillInventory.equipped, skillCapRef.current).includes(def.slot)) return;   // 상한 밖(쉬는 칸)
     if (cdsRef.current[id] > 0) return;
     const now = performance.now();
     // 손맛 판정 — 위에서 보기에서만(옆 보기엔 조준 띠 · 박자 고리가 없다). 보상은 이 한 번만 최대 +30%: 피해(때리는 기술) 또는 지속 시간(강화 기술)
     const ctlKind = topView && ctl ? ctlFor(id, weaponKindRef.current) : undefined;
-    let ctlRes: CtlResult = { grade: "none", mult: 1 };
-    if (ctl && ctlKind === "charge") ctlRes = gradeCharge(ctl.hold);
-    else if (ctl && ctlKind === "aim" && ctl.aim) ctlRes = gradeLine(topdownRef.current?.laneCount(ctl.aim, "aim") ?? 0, "aim");
-    else if (ctl && ctlKind === "dash") ctlRes = gradeLine(topdownRef.current?.laneCount(ctl.aim, "dash") ?? 0, "dash");
-    else if (ctl && ctlKind === "counter") {
-      // 반격 — 대장 예고 · 몬스터 웅크림 중이면 맞을 공격을 비켜 서며 쏘니 완벽, 아니면 쏘는 줄에 걸린 마릿수
-      ctlRes = topdownRef.current?.threatened() || monsterActionRef.current === "prepare" ? { grade: "perfect", mult: 1 + CTL_MAX, text: "반격!" } : gradeLine(topdownRef.current?.laneCount(ctl.aim, "counter") ?? 0, "counter");
-    }
-    else if (ctlKind === "parry") { ctlRes = gradeParry(monsterActionRef.current); if (ctlRes.grade === "perfect") parryUntilRef.current = now + 700; }
+    const ctlRes = judgeCtl(ctlKind, ctl, now);
     const ctlPower = ctl && ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined;
     setSkillVisual(id);
     window.setTimeout(() => setSkillVisual((active) => (active === id ? null : active)), 820);
@@ -4264,7 +4276,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 캐릭터 고유 스킬 (2026-12-09, 사용자: "영구스킬도 하나씩 각자") — 장착 캐릭터 것 하나가 전투 중 쿨마다 저절로. 효과는 titans/characterKit,
    *  탄 · 오라 그림은 look 슬롯 스킬 것을 빌린다(위에서 보기 연출은 2026-12-15부터 캐릭터마다 따로 — skillFx "u:<캐릭터>").
    *  처형은 시전 순간의 HP 로 정한다(슬롯 처형처럼 아끼지 않는다 — 쿨이 짧다) */
-  const castUnique = () => {
+  const castUnique = (ctl?: CtlInput) => {
     const charId = characterRef.current.activeCharacter || "default";
     const sk = characterKit(charId).skill;
     const look = SKILLS.find((s) => s.id === sk.look);
@@ -4272,10 +4284,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 캐릭터 패시브(2026-12-28) — 고유 스킬 피해 · 쿨, 고무 지속, 회복량
     const cp = characterPassiveTotals(characterRef.current.ownedCharacters);
     uniqueCdRef.current = sk.cooldownSec * (1 - cp.uniqueCd);
+    uniqueWaitRef.current = 0;
     const now = performance.now();
     const geo = castGeometry();
+    // 손맛(2026-12-28) — 캐릭터 무기 결대로 돌진 · 조준 · 반격 · 모으기. 피해 · 회복 · 고무 지속에 한 번만 곱한다
+    const ctlKind = topView && ctl ? specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) : undefined;
+    const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
     playAttackAnim();
-    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
+    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look, ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, power: ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined, move: ctlKind === "dash" || ctlKind === "counter" ? ctlKind : undefined, text: ctlRes.text } : {}) });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
     if (geo) spawnShot("aura", sk.look, look.element, geo.hx, geo.hy + 28);
     if (sk.mult) {
       if (geo) {
@@ -4288,23 +4304,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const m = low ? sk.lowMult ?? sk.mult : bossRef.current || specialRef.current ? sk.bossMult ?? sk.mult : sk.mult;
       for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
         const { dmg } = computeTapHit(!!sk.critHit);
-        applyDamage(dmg * m * (1 + cp.uniqueDmg), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + h * 140 });
+        applyDamage(dmg * m * (1 + cp.uniqueDmg) * cm, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + h * 140 });
       }
     }
     if (sk.cdCut) { const cut = sk.cdCut; setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - cut); return next; }); }
     if (sk.war) {
-      const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * 1000) / Math.max(1, saveRef.current.battleSpeed);
+      const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed);
       setBuffs((b) => withWarPart(b, `char:${charId}`, war, until, now));
     }
     const hpBefore = partyHpRef.current;
     if (sk.heal) {
-      partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain));
+      partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain) * cm);
       setPartyHp(partyHpRef.current);
     }
     if (geo && (sk.war || sk.heal)) geo.allies.forEach((a, i) => spawnShot("link", sk.look, look.element, geo.hx, geo.hy, a.x, a.y, false, 60 + i * 50));
     if (import.meta.env.DEV) {
       // 개발 훅 — 고유 스킬 실검사가 읽는다. 고무는 상태가 반영된 뒤(다음 렌더) 값을 적는다
-      const entry: Record<string, unknown> = { t: now, id: charId, name: sk.name, hpBefore, partyHp: partyHpRef.current };
+      const entry: Record<string, unknown> = { t: now, id: charId, name: sk.name, hpBefore, partyHp: partyHpRef.current, ctl: ctlKind ?? null, grade: ctlRes.grade, mult: cm };
       ((window as unknown as { __huntUniqueLog?: unknown[] }).__huntUniqueLog ??= []).push(entry);
       window.setTimeout(() => { entry.war = warMultAt(buffsRef.current, performance.now()); }, 300);
     }
@@ -4312,22 +4328,26 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
 
   // 탈것 고유 스킬(2026-12-21, 사용자: "탑승했을때 펫트마다 고유 스킬 추가" · "몽골 기마궁술 스킬?") — 캐릭터 고유 스킬과 같은 길(탭 한 방 × mult · 회복 · 공격 버프)
-  const castMount = () => {
+  const castMount = (ctl?: CtlInput) => {
     const mid = characterRef.current.activeMount;
     if (!mid || !isMountId(mid)) return;
     const sk = MOUNT_SKILLS[mid], look = SKILLS.find((s) => s.id === sk.look);
     if (!look) return;
     const cp = characterPassiveTotals(characterRef.current.ownedCharacters);   // 캐릭터 패시브(2026-12-28) — 탈것 스킬 피해 · 쿨, 고무 지속, 회복량
     mountCdRef.current = sk.cooldownSec * (1 - cp.mountCd);
+    mountWaitRef.current = 0;
     const now = performance.now(), geo = castGeometry();
-    topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: sk.name });
+    // 손맛(2026-12-28) — 탈것은 모두 돌진: 끌어서 말을 몰면 지나간 줄의 마릿수만큼
+    const ctlKind = topView && ctl ? specialCtl("mount") : undefined;
+    const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
+    topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: [sk.name, ctlRes.text].filter(Boolean).join(" · "), ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, move: "dash" as const } : {}) });
     if (geo) { spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my); spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS); }
     for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
       const { dmg } = computeTapHit(false);
-      applyDamage(dmg * sk.mult * (1 + cp.mountSkillDmg), true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
+      applyDamage(dmg * sk.mult * (1 + cp.mountSkillDmg) * cm, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
     }
-    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
-    if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain)); setPartyHp(partyHpRef.current); }
+    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
+    if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain) * cm); setPartyHp(partyHpRef.current); }
     if (!topView) flash(`${sk.name}!`);
   };
 
@@ -4458,6 +4478,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!equippedNow && !qaOpen && slotLevels(character)[def.slot] <= 0) {
       const beatSkill = BEAT_SKILL_BY_SLOT[def.slot];
       flash(BEAT_ON ? `연습실에서 ${SKILL_LABEL[beatSkill]} 숙련 5를 먼저 올리세요` : `사냥터 ${SLOT_STAGE_LEVELS[def.slot][0]}층에서 이 칸이 열려요`);
+      return;
+    }
+    // 쓰는 스킬 수 상한 — 빈 칸에 새로 끼우면 하나가 늘어난다(같은 칸 바꿔 끼우기는 그대로)
+    if (!equippedNow && def.slot !== "passive" && !save.skillInventory.equipped[def.slot] && usableSkillSlots(save.skillInventory.equipped, skillCap).length >= skillCap) {
+      const nx = nextActiveCapStage(huntBest);
+      flash(`지금은 스킬 ${skillCap}개까지 씁니다. 낀 스킬을 빼거나 ${nx ? `STAGE ${nx}에서 한 칸 더 열립니다` : "같은 칸 스킬과 바꿔 끼우세요"}`, 2600);
       return;
     }
     if (!equippedNow) previewSkillEquip(id);
@@ -4820,6 +4846,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 다음 목표 3종 (점검표 #3): 동료 합류 · 스킬 학습 · 지역 개척 — 남은 거리를 항상 보여준다
   // 해금 계단 (progression/ladder.ts, 2026-11-13) — 사냥터 최고 층(환생해도 줄지 않는다)이 시스템을 하나씩 연다
   const huntBest = Math.max(character.titanBestStage, save.bestStage);
+  const skillCap = qaOpen ? 3 : activeSkillCap(huntBest);
+  const nextCapStage = qaOpen ? null : nextActiveCapStage(huntBest);
+  skillCapRef.current = skillCap;
+  const usableSlots = usableSkillSlots(save.skillInventory.equipped, skillCap);
   /** 잠긴 칸 표시(data-lock) — 자물쇠를 붙인다. 이름은 그대로 보인다(2026-12-21 사용자: "ui 다 보이게", 옛 판은 이름 자리를 이 STAGE 로 바꿨다) */
   const lockAt = (id: LadderId) => (ladderOpen(id, huntBest) ? undefined : `STAGE ${ladderStep(id).stage}`);
   // 아래 메뉴 칸이 열리는 순간 한 번 빛낸다(2026-12-28 자체평가 3번 "지금 눌러도 되는 탭인지 구분이 안 된다"). 저장을 다 읽기 전(ready 전)의 층 변화는 열림이 아니다
@@ -5252,14 +5282,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 자동 장착 (2026-11-19, titans/skills.bestSkillLoadout) — 칸마다 배운 스킬 중 예상 보정이 가장 큰 것. 잠긴 칸(비트 숙련 0)은 그대로 */
   const autoLoadout = useMemo(() => {
     const locks = slotLevels(character);
-    return bestSkillLoadout(save.skillInventory, (slot) => qaOpen || locks[slot] > 0);
-  }, [save.skillInventory, character, qaOpen]);
+    return cappedSkillLoadout(save.skillInventory, (slot) => qaOpen || locks[slot] > 0, skillCap);
+  }, [save.skillInventory, character, qaOpen, skillCap]);
   const autoChanged = SLOT_ORDER.filter((slot) => autoLoadout[slot] !== save.skillInventory.equipped[slot]);
   const autoPreview = SLOT_ORDER.reduce((sum, slot) => { const id = autoLoadout[slot]; return id && save.skillInventory.learned.includes(id) ? sum + skillPreviewPct(id, save.skillInventory.levels[id]) : sum; }, 0).toFixed(0);
   const autoEquipSkills = () => {
     if (!autoChanged.length) { flash("이미 가장 좋은 스킬을 끼고 있습니다"); return; }
     const locks = slotLevels(character);
-    setSave((prev) => ({ ...prev, skillInventory: { ...prev.skillInventory, equipped: bestSkillLoadout(prev.skillInventory, (slot) => qaOpen || locks[slot] > 0) } }));
+    setSave((prev) => ({ ...prev, skillInventory: { ...prev.skillInventory, equipped: cappedSkillLoadout(prev.skillInventory, (slot) => qaOpen || locks[slot] > 0, skillCap) } }));
     const first = autoLoadout[autoChanged[0]];
     if (first) previewSkillEquip(first);
     flash(`자동 장착: ${autoChanged.length}칸 바꿈, 스킬 보정 +${autoPreview}%`);
@@ -6120,7 +6150,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </button>
           </div>
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
-          {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive").map((sk) => {
+          {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive" && usableSlots.includes(sk.slot)).map((sk) => {
             const learned = save.skillInventory.learned.includes(sk.id);
             const equipped = save.skillInventory.equipped[sk.slot] === sk.id;
             const cd = cds[sk.id];
@@ -6180,21 +6210,57 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </button>
             );
           })}
-          {/* 저절로 나가는 스킬 둘(2026-12-21, 사용자: "ui도 차용") — 캐릭터 고유 · 탄 탈것. 둥근 칸 · 쿨 부채꼴로 스킬 줄 위 오른쪽에. 누르는 단추가 아니다 */}
+          {/* 고유 · 탈것 스킬 단추(2026-12-21 그림, 2026-12-28 누르는 단추로 — 사용자: "캐릭터별 고유 스킬 또는 탈것에서 바뀌는 재미를 핵심 재미로").
+              고유는 캐릭터 무기 결대로 돌진 · 조준 · 반격 · 모으기, 탈것은 돌진. 스킬 AUTO 면 쿨마다 저절로, 수동이면 준비된 뒤 3초 손을 기다린다 */}
           {topView && (() => {
-            const u = characterKit(character.activeCharacter || "default").skill, ucd = uniqueCdRef.current;
+            const charId = character.activeCharacter || "default";
+            const u = characterKit(charId).skill, ucd = uniqueCdRef.current;
             const mid = isMountId(character.activeMount) ? character.activeMount : null, ms = mid ? MOUNT_SKILLS[mid] : null, mcd = mountCdRef.current;
+            const uk = specialCtl("unique", characterWeapon(charId) ?? weaponKind), mk = specialCtl("mount");
+            // 준비 여부는 누른 순간의 쿨(ref)로 본다 — 그려 둔 칸은 다음 렌더까지 늦을 수 있다
+            const press = (key: "unique" | "mount", kind: CtlKind, live: () => boolean, fire: (ctl?: CtlInput) => void, wait: () => string) => ({
+              onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+                if (!live() || (e.pointerType === "mouse" && e.button !== 0)) return;
+                e.stopPropagation();
+                pressRef.current = { id: key, pid: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, aim: null };
+                try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
+                topdownRef.current?.ctl(kind, null);
+              },
+              onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
+                const p = pressRef.current;
+                if (!p || p.id !== key || p.pid !== e.pointerId || (kind !== "aim" && kind !== "dash" && kind !== "counter")) return;
+                p.aim = dragDir(e.clientX - p.x, e.clientY - p.y);
+                topdownRef.current?.ctl(kind, p.aim);
+              },
+              onPointerUp: (e: ReactPointerEvent<HTMLButtonElement>) => {
+                const p = pressRef.current;
+                if (!p || p.id !== key || p.pid !== e.pointerId) return;
+                pressRef.current = null;
+                topdownRef.current?.ctl(null);
+                pressDoneAtRef.current = performance.now();
+                fire({ id: key, hold: (e.timeStamp - p.t0) / 1000, aim: p.aim });
+              },
+              onPointerCancel: () => { if (pressRef.current?.id === key) pressRef.current = null; topdownRef.current?.ctl(null); },
+              onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+              onClick: (e: ReactMouseEvent) => {
+                e.stopPropagation();
+                if (performance.now() - pressDoneAtRef.current < 450) return;
+                if (live()) fire(); else flash(wait(), 2200);
+              },
+            });
             return (
-              <div className="auto-skill-row" aria-label="저절로 나가는 스킬">
-                <span role="button" tabIndex={0} className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`고유 · ${u.name} — 이 캐릭터만 가진 스킬로 ${u.cooldownSec}초마다 저절로 나갑니다`, 2800); }}>
-                  <SkillIcon id={u.look} /><i className="auto-skill-tag">{u.name}</i>
+              <div className="auto-skill-row" aria-label="고유 스킬과 탈것 스킬">
+                <button type="button" className={`auto-skill special-skill ${ucd <= 0 ? "ready" : ""}`} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={`${u.name} · ${CTL_LABEL[uk].hint}`}
+                  {...press("unique", uk, () => uniqueCdRef.current <= 0, (c) => castUnique(c), () => `${u.name}: ${Math.ceil(uniqueCdRef.current)}초 뒤에 씁니다`)}>
+                  <SkillIcon id={u.look} /><i className="auto-skill-tag">{u.name}</i><i className={`skill-ctl ctl-${uk}`} aria-hidden="true">{CTL_LABEL[uk].badge}</i>
                   {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
-                </span>
+                </button>
                 {ms && (
-                  <span role="button" tabIndex={0} className={`auto-skill mount ${mcd <= 0 ? "ready" : ""}`} title={`${ms.name} · 탈것 스킬 · 쿨 ${ms.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`탈것 스킬 · ${ms.name} (쿨 ${ms.cooldownSec}초 자동 발동)`, 2400); }}>
-                    <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i>
+                  <button type="button" className={`auto-skill special-skill mount ${mcd <= 0 ? "ready" : ""}`} data-ctl={mk} aria-label={`탈것 스킬 ${ms.name}`} title={`${ms.name} · ${CTL_LABEL[mk].hint}`}
+                    {...press("mount", mk, () => mountCdRef.current <= 0, (c) => castMount(c), () => `${ms.name}: ${Math.ceil(mountCdRef.current)}초 뒤에 씁니다`)}>
+                    <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i><i className={`skill-ctl ctl-${mk}`} aria-hidden="true">{CTL_LABEL[mk].badge}</i>
                     {mcd > 0 && <i className="auto-skill-cd" style={{ "--cd": mcd / ms.cooldownSec } as CSSProperties} aria-hidden="true" />}
-                  </span>
+                  </button>
                 )}
               </div>
             );
@@ -7244,6 +7310,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <div className="party-panel-head">
               <strong>모험가 스킬</strong>
               <small>{WEAPON_LABEL[weaponKind]} 스킬 세트 · 예상 DPS 보정 +{skillDpsPreview}%</small>
+              {/* 쓰는 스킬 상한(2026-12-28, 사용자: "초반 1개 중반 2개 후반 3개") — 칸이 남아도 상한까지만 전투에 나간다 */}
+              <em className="skill-cap-chip" data-cap={skillCap} title={nextCapStage ? `STAGE ${nextCapStage}에서 한 칸 더 씁니다` : "스킬을 모두 씁니다"}>쓰는 스킬 {usableSlots.length}/{skillCap}{nextCapStage ? <small> · STAGE {nextCapStage}에 +1</small> : null}</em>
             </div>
             {/* 모험가 스킬 연계 (2026-10-06) — 스킬은 동료가 아니라 모험가가 쓴다: 초상 → 시전 순서 ①~④ → 패시브 */}
             <div className="hero-skill-combo" aria-label="모험가 스킬 시전 순서">

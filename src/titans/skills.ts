@@ -196,3 +196,32 @@ export function bestSkillLoadout(inv: LoadoutInv, open: (slot: TitanSkillSlot) =
   }
   return out;
 }
+
+/**
+ * 한 번에 쓰는 스킬 수 상한(2026-12-28, 사용자: "스킬 개수가 너무 많아 초반 1개 중반 2개 후반 3개까지만") — 패시브는 세지 않는다.
+ * 지역으로 나눈다: 푸른 초원 · 고비 사막(1~10층) = 초반 1개, 알타이 설원 · 카라코룸 성(11~23층) = 중반 2개, 텡그리 하늘(24층~) = 후반 3개.
+ * 칸(SLOT_STAGE_LEVELS)은 그대로 열리고 저장 장착도 그대로 둔다. 상한을 넘긴 옛 장착은 칸 차례(시동 → 연계 A → 연계 B → 마무리) 앞쪽만 쓴다.
+ * 수가 줄어든 대신 손맛 조작 보상(skillControl CTL_MAX)을 키웠다.
+ */
+export const ACTIVE_SKILL_SLOTS: readonly TitanSkillSlot[] = ["starter", "linkA", "linkB", "finisher"];
+export const ACTIVE_CAP_STAGES: readonly { from: number; cap: number }[] = [{ from: 1, cap: 1 }, { from: 11, cap: 2 }, { from: 24, cap: 3 }];
+export function activeSkillCap(bestStage: number): number {
+  let cap = 1;
+  for (const s of ACTIVE_CAP_STAGES) if (bestStage >= s.from) cap = s.cap;
+  return cap;
+}
+/** 다음 상한이 열리는 층(없으면 null) */
+export function nextActiveCapStage(bestStage: number): number | null {
+  return ACTIVE_CAP_STAGES.find((s) => s.from > bestStage)?.from ?? null;
+}
+/** 지금 쓰는 스킬 칸 — 장착된 활성 칸 중 칸 차례 앞쪽 cap 개 */
+export function usableSkillSlots(equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>, cap: number): TitanSkillSlot[] {
+  return ACTIVE_SKILL_SLOTS.filter((s) => !!equipped[s]).slice(0, Math.max(0, cap));
+}
+/** 상한에 맞춘 자동 장착 — 칸마다 고른 뒤 예상 보정이 큰 활성 스킬 cap 개만 남긴다(패시브는 그대로) */
+export function cappedSkillLoadout(inv: LoadoutInv, open: (slot: TitanSkillSlot) => boolean, cap: number): Partial<Record<TitanSkillSlot, TitanSkillId>> {
+  const out = bestSkillLoadout(inv, open);
+  const ranked = ACTIVE_SKILL_SLOTS.filter((s) => !!out[s]).sort((a, b) => skillPreviewPct(out[b]!, inv.levels[out[b]!] ?? 1) - skillPreviewPct(out[a]!, inv.levels[out[a]!] ?? 1));
+  for (const s of ranked.slice(Math.max(0, cap))) delete out[s];
+  return out;
+}

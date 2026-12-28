@@ -38,3 +38,11 @@ html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .nav-pet .ra
 .titans-skill-dock .auto-skill .skill-icon { width: 30px; height: 30px; }
 .titans-skill-dock .auto-skill-cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(2, 6, 23, .72) calc(var(--cd) * 100%), transparent 0); }
 .titans-skill-dock .auto-skill-tag { position: absolute; left: 50%; bottom: -7px; translate: -50% 0; padding: 0 4px; border-radius: 6px; background: #2a1a08; color: #ffd98a; font: 800 9px/13px system-ui, sans-serif; font-style: normal; white-space: nowrap; z-index: 1; }
+/* 2026-12-28 고유 · 탈것 스킬은 누르는 단추 — 줄은 손을 통과시키고 단추만 받는다. 조작 딱지(돌진 · 끌기 · 반격 · 꾹)는 슬롯 스킬과 같은 모양 */
+.titans-skill-dock .auto-skill.special-skill { pointer-events: auto; border: 0; padding: 0; cursor: pointer; touch-action: none; width: 48px; height: 48px; font: inherit; }
+.titans-skill-dock .auto-skill.special-skill .skill-icon { width: 34px; height: 34px; }
+.titans-skill-dock .auto-skill.special-skill.ready { animation: special-skill-ready 1.1s ease-in-out infinite; }
+.titans-skill-dock .auto-skill.special-skill .skill-ctl { position: absolute; top: -6px; right: -10px; padding: 0 4px; border-radius: 6px; background: #ffe08a; color: #2a1a08; font: 900 10px/14px system-ui, sans-serif; font-style: normal; white-space: nowrap; z-index: 2; box-shadow: 0 1px 0 #000; }
+.titans-skill-dock .auto-skill.special-skill .skill-ctl.ctl-counter { background: #ffc08a; }
+.titans-skill-dock .auto-skill.special-skill:not(.ready) .skill-ctl { opacity: .7; }
+@keyframes special-skill-ready { 50% { box-shadow: 0 0 0 3px #ffe08a, 0 0 18px rgba(251, 191, 36, .8); } }

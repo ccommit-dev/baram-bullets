@@ -7,7 +7,7 @@
 //   · 반격(counter)   — 활 · 지팡이를 든 주인공의 돌진 자리(2026-12-18, 사용자: "원거리 일때는 대시공격이 아닌 추가 반격기 같은 스킬" ·
 //                       "몽골 옆으로 쏘는 화살에 영감"). 끌어서 쏠 쪽을 잡으면 그 줄에서 옆으로 비켜 서며(잠깐 맞지 않는다) 그 줄로 화살 부채를 쏜다.
 //                       대장 예고 · 몬스터 웅크림 중에 쓰면 완벽(반격). 근접 무기는 그대로 돌진
-//   보상은 그 한 번만, 최대 +30%(CTL_MAX, 가안 — 수동 집중 FOCUS_MAX 와 같은 크기). 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다.
+//   보상은 그 한 번만, 최대 +60%(CTL_MAX, 2026-12-28 +30% 에서 올림). 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다.
 //   DOM · 캔버스 없이 돌아서 노드에서 그대로 검사한다.
 
 export type CtlKind = "charge" | "aim" | "dash" | "parry" | "counter";
@@ -16,7 +16,7 @@ export type Grade = "perfect" | "good" | "none";
 /** 스킬 → 조작. 표에 없는 스킬(패시브 · 새 스킬)은 탭만 */
 export const SKILL_CTL: Record<string, CtlKind> = {
   // 지금 쓰는 9종(RETIRED_SKILL_IDS 밖) — 칸마다 둘 이상의 조작이 섞이게: 시동 = 돌진(도토리 일격은 탭만, 박자 이어 치기는 2026-12-28 뺐다), 연계 A = 받아치기 · 모으기, 연계 B = 조준 · 모으기, 마무리 = 조준 · 모으기
-  emberCut: "dash",
+  emberCut: "dash", strike: "charge",   // 도토리 일격 — 2026-12-28 탭만이던 것에 모으기(스킬 수를 1/2/3개로 줄인 대신 스킬마다 손으로 다루게)
   frostEdge: "parry", stoneGuard: "parry", crit: "charge",
   thunderLink: "aim", clone: "charge",
   meteor: "aim", voidFinish: "charge",
@@ -37,11 +37,22 @@ export function ctlFor(id: string, weapon?: string): CtlKind | undefined {
   const k = SKILL_CTL[id];
   return k === "dash" && (weapon === "bow" || weapon === "staff") ? "counter" : k;
 }
+/**
+ * 캐릭터 고유 · 탈것 스킬 조작(2026-12-28, 사용자: "캐릭터별 연계기나 고유 스킬 또는 탈것에서 바뀌는 재미를 핵심 재미로").
+ * 고유 스킬은 캐릭터 무기 결대로 — 검 돌진 · 창 조준 · 활 반격 · 지팡이 모으기. 탈것 스킬은 모두 돌진(말을 몰아 줄을 꿰뚫는다).
+ * 스킬 AUTO 면 예전처럼 쿨마다 저절로, 수동이면 준비된 뒤 SPECIAL_WAIT 초 동안 손을 기다렸다가 저절로 나간다.
+ */
+export const UNIQUE_CTL: Record<string, CtlKind> = { sword: "dash", spear: "aim", bow: "counter", staff: "charge" };
+export function specialCtl(kind: "unique" | "mount", weapon?: string): CtlKind {
+  return kind === "mount" ? "dash" : UNIQUE_CTL[weapon ?? "sword"] ?? "charge";
+}
+/** 수동일 때 고유 · 탈것 스킬이 손을 기다리는 시간(초) — 지나면 저절로(방치 보상이 줄지 않게) */
+export const SPECIAL_WAIT = 3;
 /** 반격 — 옆으로 비켜 서는 거리(맵 px) · 맞지 않는 시간(초) */
 export const COUNTER_STEP = 96, COUNTER_IFRAME = 0.42;
 
-/** 손맛 보상 상한(+30%, 가안) */
-export const CTL_MAX = 0.3;
+/** 손맛 보상 상한 — 2026-12-28 +30% → +60%(사용자: "스킬 개수를 초반 1 · 중반 2 · 후반 3개로 줄이고 스킬별로 유저가 컨트롤할 수 있게 영향력"). 전투력 · 방치 보상에는 넣지 않는다 */
+export const CTL_MAX = 0.6;
 /** 모으기 — 꽉 차는 데 걸리는 시간(초) · 꽉 찬 뒤 완벽으로 쳐 주는 시간 */
 export const CHARGE_FULL = 0.75, CHARGE_PERFECT = 0.3;
 /** 조준 · 돌진 — 손가락이 이만큼(px) 움직여야 방향으로 친다(그보다 짧으면 탭) */

@@ -73,3 +73,7 @@ html body #root .hero-skill-combo .combo-step[data-next] .combo-empty { color: #
 /* 고유 스킬 그림 + 캐릭터 얼굴 배지(2026-12-22) — 같은 그림을 쓰는 일반 스킬과 가른다 */
 .skill-preset-card .skill-unique-art { position: relative; flex: 0 0 44px; width: 44px; height: 44px; }
 .skill-preset-card .skill-unique-face { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #ffd466; background: #2a2016 center / cover no-repeat; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+
+/* 쓰는 스킬 상한 칩(2026-12-28 초반 1 · 중반 2 · 후반 3개) */
+.skill-preset-card .party-panel-head .skill-cap-chip { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: #2a1a08; color: #ffd98a; font: 800 12px/18px var(--font-cute, sans-serif); font-style: normal; }
+.skill-preset-card .party-panel-head .skill-cap-chip small { color: #f4e2b8; font-weight: 700; }

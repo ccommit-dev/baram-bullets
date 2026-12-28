@@ -26,7 +26,8 @@ const laneEnd = (S: Sim, d: P, len = AIM_LEN): P => ({ x: S.hero.x + d.x * len, 
 
 /** 조작 결과(TitansGame → TopdownField → 여기). 없으면 탭 · 자동 시전 */
 /** manual = 손으로 누른 시전(자동 · 키보드는 없다) — 반격처럼 주인공을 옮기는 기술은 손으로 쓸 때만 몸을 옮긴다 */
-export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade; manual?: boolean };
+/** move = 고유 · 탈것 스킬을 손으로 끌어 썼을 때의 몸놀림(돌진 · 비켜 서기, specialMove) */
+export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade; manual?: boolean; move?: "dash" | "counter" };
 
 /** 시전 몸짓 — TopdownField 가 castKind 로 몸을 움직인다(스킬마다 다른 몸짓, 2026-12-15) */
 function pose(S: Sim, kind: CastKind, dur: number, d?: P, el = "blade") {
@@ -444,8 +445,30 @@ export function castSkill(S: Sim, skill: string, el: string, ctl: Omit<CastOpt, 
   const o: CastOpt = { ...ctl, el };
   // 웅크려 모은 뒤(0.09초) 솟는 순간 터뜨린다 — 몸짓은 순서표마다 pose 가 정한다
   later(S, 0.09, () => { juice(S, { shake: 3 }); sparkle(S, S.hero.x, S.hero.y - 46, "255,236,170", 8, 60); });
+  if (/^[um]:/.test(skill)) specialMove(S, o);
   (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S, o);
   if (o.grade === "perfect") later(S, 0.1, () => perfectPop(S, heroAt(S, -40)));
+}
+
+/**
+ * 고유 · 탈것 스킬 몸놀림(2026-12-28) — 끌어서 쓰면 그쪽으로 몸을 날리거나(돌진: 지나간 줄의 몬스터가 맞은 몸짓) 옆으로 비켜 선다(반격: 잠깐 맞지 않는다).
+ * 그다음 그 스킬 순서표가 같은 방향(o.aim)으로 나간다. 탭 · 자동은 몸을 옮기지 않는다
+ */
+function specialMove(S: Sim, o: CastOpt) {
+  if (!o.manual || !o.aim || !o.move) return;
+  const H = S.hero, d = o.aim;
+  if (o.move === "dash") {
+    const lane = inLaneMons(S, d, DASH_LEN + 30, 30);
+    pose(S, "dash", 0.24, d, o.el);
+    addFx(S, { f: "step-dust", x: H.x, y: H.y - 14, w: 64, dur: 0.34, kind: "px", under: true });
+    warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.18);
+    lane.forEach((m, i) => later(S, 0.06 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, -d.y, d.x, "255,220,150", 6, 200); }));
+    return;
+  }
+  const step = unit(-d.y * 0.85 - d.x * 0.5, d.x * 0.85 - d.y * 0.5);
+  addFx(S, { f: "smoke", x: H.x, y: H.y - 6, w: 56, dur: 0.34, kind: "px", under: true });
+  warpHero(S, H.x + step.x * COUNTER_STEP, H.y + step.y * COUNTER_STEP * 0.8, 0.16);
+  H.iUntil = Math.max(H.iUntil ?? -9, S.t + COUNTER_IFRAME);
 }
 
 /** 조준 띠 · 돌진 길에 걸린 마릿수(판정용). dir 이 없으면 무리 쪽 */
