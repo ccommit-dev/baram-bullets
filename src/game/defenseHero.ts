@@ -7,7 +7,7 @@
 import type { GameWorld } from "./types";
 import { loadChars3Index, loadWorldIndex, tdImage, type C3Entry, type WeaponArt, type WorldIndex } from "../titans/topdown/sprites";
 import { characterWeapon } from "../titans/weapons";
-import { FIT_BY_URL, generatedImage, heroSheetFor } from "../titans/topdown/heroArt";
+import { heroSheet } from "./heroSheetSource";
 
 /** 시트 방향 칸 — titans/topdown/sim DIR_INDEX 와 같다 */
 const COL = { down: 0, up: 1, left: 2, right: 3 } as const;
@@ -46,9 +46,9 @@ const NB_FOOT = 29 / 312;
  * 등 모습 시트는 없어 3/4 옆모습으로 조준 쪽을 보고 옆 공격 줄을 쓴다. 시트를 받기 전에만 false(chars3 로 그린다).
  */
 function drawSheetHero(ctx: CanvasRenderingContext2D, world: GameWorld, key: string, kind: string): boolean {
-  const url = heroSheetFor(key, kind);
-  const im = url ? generatedImage(url) : null;
-  if (!url || !im) return false;
+  const sheet = heroSheet(key, kind);
+  if (!sheet) return false;
+  const { im, fit } = sheet;
   const p = world.player;
   const shooting = p.shootMs > 0 && p.anim !== "dead" && p.anim !== "hit" && p.anim !== "dash";
   const shootK = shooting ? 1 - p.shootMs / SHOOT_MS : -1;
@@ -58,7 +58,7 @@ function drawSheetHero(ctx: CanvasRenderingContext2D, world: GameWorld, key: str
   if (import.meta.env.DEV && typeof window !== "undefined") { const w = window as unknown as { __dodgeHeroSheet?: string; __dodgeHeroArt?: string }; w.__dodgeHeroSheet = shooting ? `attack-${kind}:${col}` : p.anim; w.__dodgeHeroArt = "nb"; }
   const sw = im.naturalWidth / 4, sh = im.naturalHeight / 4;
   const size = (p.radius * FIG_RADII) / NB_FIG;
-  const [fx0, fy0, fs = 1] = FIT_BY_URL.get(url)?.[`${row}.${col}`] ?? [0, 0];
+  const [fx0, fy0, fs = 1] = fit[`${row}.${col}`] ?? [0, 0];
   const dw = size / fs, dx = -size / 2 - (fx0 * dw) / sw, dy = -size - (fy0 * dw) / sh;
   ctx.save();
   ctx.translate(Math.round(p.x), Math.round(p.y + p.radius + size * NB_FOOT));

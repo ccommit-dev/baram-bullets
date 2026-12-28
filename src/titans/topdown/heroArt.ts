@@ -4,6 +4,7 @@
 //   그래서 받기 캐시를 이 작은 모듈로 빼 앱이 켜질 때(App 부팅) 지금 캐릭터 · 지역 그림부터 받게 하고, TopdownField 는 같은 캐시를 쓴다.
 import { assetUrl } from "../../asset";
 import { characterWeapon } from "../weapons";
+import { setHeroSheetSource } from "../../game/heroSheetSource";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
 import bowSheetUrl from "../../ui/malgai-bow-v2.png";
 import staffSheetUrl from "../../ui/malgai-staff-v2.png";
@@ -68,3 +69,10 @@ export const FIT_BY_URL = new Map<string, CellFit>([
   [bowSheetUrl, fitOf("../../ui/malgai-bow-v2.png")], [staffSheetUrl, fitOf("../../ui/malgai-staff-v2.png")],
   ...HERO_SHEET_ENTRIES.map(([p, u]) => [u, fitOf(p)] as [string, CellFit]),
 ]);
+
+// 수비전 주인공(game/defenseHero)이 같은 시트를 쓰게 건다 — 노드 검사 묶음이 이 파일(png · glob)을 들이지 않게 game/heroSheetSource 를 거친다
+setHeroSheetSource((key, kind) => {
+  const url = heroSheetFor(key, kind);
+  const im = url ? generatedImage(url) : null;
+  return url && im ? { im, url, fit: FIT_BY_URL.get(url) ?? {} } : null;
+});
