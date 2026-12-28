@@ -7,7 +7,7 @@
 //   · 동료는 그리지 않는다 — 동료 공격 신호는 주인공 장비 파츠 타격(skillFx gearStrike), 동료가 맞던 숫자는 주인공 위
 //   · 주인공 = 낀 파츠를 도트에 입힌 시트(gearDress) + 손에 든 무기(휘두름) + 높은 등급 발밑 빛
 //   · 스킬 = cast() 가 스킬마다 순서표(skillFx)대로. 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 · 번개는 sim 이 감쇠시킨다
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { assetUrl } from "../../asset";
 import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import combatSheetUrl from "../../ui/malgai-combat-v2.png";
@@ -21,6 +21,7 @@ import spearSheetUrl from "../../ui/malgai-spear-v1.png";
 import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
+import { stageNpcFor } from "../stageNpcs";
 import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, autoLeft, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castFollowUp, castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
@@ -117,6 +118,11 @@ type Props = {
   petPulse?: number;
   /** 펫 훈수 말풍선(2026-12-22, titans/petAdvice) — at = performance.now() 에 한 말. PET_SAY_MS 동안 펫 머리 위에 뜬다 */
   petSay?: { text: string; at: number } | null;
+  /** 스테이지 NPC 퀘스트 수령 가능 여부 & NPC 클릭 콜백 */
+  npcHasClaimable?: boolean;
+  onNpcClick?: () => void;
+  /** 각성 100% 도달 여부를 펫 훈수 등에 알린다 */
+  onAwakenState?: (ready: boolean) => void;
   partyHit: { id: string; text: string; key: number; boss?: boolean } | null;
   /** 몬스터 공격 예고 · 공격(TitansGame monsterAction) */
   warn: string;
@@ -496,8 +502,8 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
   if (!e || !im) return;
   const fr = Math.min(e.n - 1, Math.floor(k * e.n)), h = (w * e.ch) / e.cw;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1);
-  // 폭발은 뒤 몸이 비치게 옅게, 끝 40% 동안 사라진다(2026-12-22 준카소 리소스 피드백 — 폭발 중에도 몬스터 윤곽이 보이게)
-  if (name === "explosion") g.globalAlpha *= 0.8 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
+  // 폭발은 뒤 몸이 비치게 옅게(56%), 끝 40% 동안 사라진다(2026-12-23 준카소 리소스 피드백 — 폭발 중에도 보스·영웅 윤곽 가시성 확보)
+  if (name === "explosion") g.globalAlpha *= 0.56 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
   g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
   g.restore();
 }
@@ -1083,10 +1089,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const row = mounted ? (atk || casting ? 1 : 0) : riding ? (atk || casting ? 2 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
         const col = atk ? atkCol4(atkK) : casting ? castCol(mo.cast) : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
-        const size = mounted ? 116 : 96;
-        heroTall = riding || mounted ? 120 : size * 0.9;
+        // 2026-12-23 준카소 리소스 피드백: 영웅 스프라이트 ~25% 확대(96→118 / 116→136) + 밝은 외곽 빛으로 몬스터 무리 속 1초 식별
+        const size = mounted ? 136 : 118;
+        heroTall = riding || mounted ? 136 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
-        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         const riderIm = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
         if (riding && riderIm) {
           // 앉은 시트 — 공격 · 시전은 들기(2) → 치기(3), 나머지는 대기 칸(0). 걸음 들썩임은 탈것 칸의 안장 높이가 준다
@@ -1369,25 +1376,33 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (pinDash) { g.font = `900 11px ${font}`; g.textAlign = "center"; g.textBaseline = "bottom"; g.strokeText("돌진", hx, hy - 15); g.fillStyle = "#fff4e0"; g.fillText("돌진", hx, hy - 15); }
     g.restore();
   }
-  // 펫 훈수 말풍선(2026-12-22, 사용자: "펫이 나의 행동패턴에 맞춰서 훈수를 글자로") — 펫 머리 위 크림 판 한 줄, 끝 0.4초에 흐려진다
+  // 펫 훈수 말풍선(2026-12-23 강화 — 네이비·골드 테두리 + 펫 훈수 꼬리표로 전투 중 한눈에 읽힘)
   const say = P.petSay, sayK = say ? (performance.now() - say.at) / PET_SAY_MS : 1;
-  if (say && S.pet && sayK >= 0 && sayK < 1) {
-    const px = S.pet.x, py = S.pet.y - 40;
-    g.save(); g.font = `800 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
-    const tw = g.measureText(say.text).width, bw = tw + 16, bh = 22;
+  if (say && (S.pet || S.hero) && sayK >= 0 && sayK < 1) {
+    const px = S.pet ? S.pet.x : S.hero.x - 28, py = S.pet ? S.pet.y - 44 : S.hero.y - 62;
+    g.save(); g.font = `900 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
+    const full = `💬 ${say.text}`;
+    const tw = g.measureText(full).width, bw = tw + 18, bh = 25;
     const bx = Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px))), by = Math.round(py - bh / 2 - (sayK < 0.08 ? (0.08 - sayK) * 60 : 0));
-    g.globalAlpha = sayK > 0.88 ? Math.max(0, (1 - sayK) / 0.12) : 1;
-    g.fillStyle = "#fff6df"; g.strokeStyle = OL; g.lineWidth = 2;
-    g.beginPath(); g.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 7); g.fill(); g.stroke();
+    g.globalAlpha = sayK > 0.86 ? Math.max(0, (1 - sayK) / 0.14) : 1;
+    g.fillStyle = "rgba(18, 28, 54, 0.94)"; g.strokeStyle = "#f5cb52"; g.lineWidth = 2;
+    g.beginPath(); g.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 8); g.fill(); g.stroke();
     const tx = Math.max(bx - bw / 2 + 8, Math.min(bx + bw / 2 - 8, px));
     g.beginPath(); g.moveTo(tx - 5, by + bh / 2 - 1); g.lineTo(tx, by + bh / 2 + 6); g.lineTo(tx + 5, by + bh / 2 - 1); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(tx - 5, by + bh / 2); g.lineTo(tx, by + bh / 2 + 6); g.lineTo(tx + 5, by + bh / 2); g.stroke();
-    g.fillStyle = "#3b2415"; g.fillText(say.text, bx, by + 0.5);
+    g.fillStyle = "#fff5d6"; g.fillText(full, bx, by + 0.5);
     g.restore();
   }
-  // 피해 숫자
+  // 피해 숫자 (2026-12-23 준카소 리소스 피드백: CRITICAL!/태그 동시 최대 2개로 상한해 3겹 겹침 방지)
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
-  for (const n of S.nums) {
+  let tagShown = 0;
+  for (let ni = S.nums.length - 1; ni >= 0; ni -= 1) {
+    const n = S.nums[ni];
+    const hasTag = !!(n.tag || n.kind === "tag");
+    if (hasTag) {
+      if (tagShown >= 2) continue;
+      tagShown += 1;
+    }
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
     const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
@@ -1693,17 +1708,29 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const B = awkRef.current, on = awakened(S), k = on ? Math.max(0, (S.awkUntil - S.t) / AWAKEN_SEC) : S.awk, ks = k.toFixed(2);
         if (B.dataset.k !== ks) { B.dataset.k = ks; B.style.setProperty("--fill", ks); }
         const rd = !on && S.awk >= 1 ? "1" : "0", os = on ? "1" : "0";
-        if (B.dataset.ready !== rd) { B.dataset.ready = rd; if (rd === "1") haptic("tap"); }
+        if (B.dataset.ready !== rd) { B.dataset.ready = rd; P.onAwakenState?.(rd === "1"); if (rd === "1") haptic("tap"); }
         if (B.dataset.on !== os) B.dataset.on = os;
+        // 변신(각성) 하단 보석 5칸 채움 단계 (0~5)
+        const gemsFilled = on ? 5 : Math.min(5, Math.floor(S.awk * 5 + 0.001));
+        if (B.dataset.gems !== String(gemsFilled)) B.dataset.gems = String(gemsFilled);
         // 2026-12-22 통합 피드백(P2 각성) — 덜 찼을 때 눌러도 반응이 없어 고장처럼 보였다. 덜 차면 몇 % 인지 글자로, 비활성으로 알린다
-        const lab = on ? "각성 중" : rd === "1" ? "각성" : `${Math.floor(Math.min(0.99, S.awk) * 100)}%`, sm = B.lastElementChild as HTMLElement | null;
+        const lab = on ? "각성 중" : rd === "1" ? "변신!" : `${Math.floor(Math.min(0.99, S.awk) * 100)}%`, sm = B.querySelector("small");
         if (sm && sm.textContent !== lab) sm.textContent = lab;
         const dis = rd === "0" && !on ? "true" : "false";
         if (B.getAttribute("aria-disabled") !== dis) B.setAttribute("aria-disabled", dis);
         const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
         if (B.dataset.form !== form) { B.dataset.form = form; B.setAttribute("aria-label", AWAKEN_FORM[form].name); }
       }
-      if (rollRef.current) { const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2); if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; } const n = String(Math.floor(rollStock(S))); if (rollRef.current.dataset.stock !== n) rollRef.current.dataset.stock = n; }
+      if (rollRef.current) {
+        const k = rollLeft(S) / ROLL_CD, ks = k.toFixed(2);
+        if (rollRef.current.dataset.k !== ks) { rollRef.current.dataset.k = ks; rollRef.current.style.setProperty("--cd", ks); rollRef.current.dataset.ready = k <= 0 ? "1" : "0"; }
+        const n = String(Math.floor(rollStock(S)));
+        if (rollRef.current.dataset.stock !== n) rollRef.current.dataset.stock = n;
+        // 2026-12-23 준카소 손맛 피드백: 몬스터 3마리 이상 기사 주위에 몰리면 구르기 테두리 강조
+        const nearMobs = S.mons.filter((m) => !m.dead && !m.dying && Math.hypot(m.x - S.hero.x, m.y - S.hero.y) < 120).length;
+        const danger = nearMobs >= 3 && k <= 0 ? "1" : "0";
+        if (rollRef.current.dataset.danger !== danger) rollRef.current.dataset.danger = danger;
+      }
       // 모으기가 꽉 찬 순간 한 번 '딩'(완벽 창이 열렸다)
       if (S.ctl?.kind === "charge" && !S.ctl.pinged && chargeAt(S.wall - S.ctl.t0).perfect) { S.ctl.pinged = true; sfxCtl("full"); }
       if (S.beat && S.wall > S.beat.end) S.beat = null;
@@ -1767,11 +1794,33 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         onPointerDown={(e) => { e.stopPropagation(); if (heroRoll(simRef.current)) haptic("tap"); }}>
         <span aria-hidden="true">»</span><small>구르기</small>
       </button>
-      {/* 각성(2026-12-18, 12-18 설계 메모 "변신") — 타격 · 피격 · 스킬 · 받아치기로 단추가 아래부터 차오르고, 다 차면 빛난다. 누르면 칸 각성(백호를 타면 백호 빙의) */}
-      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-form="khan" aria-label="칸 각성"
+      {/* 각성(변신, 2026-12-23 하단 보석 5칸 게이지 + 100% 펄스) */}
+      <button ref={awkRef} type="button" className="td-awaken td-ignore" data-ready="0" data-on="0" data-gems="0" data-form="khan" aria-label="칸 각성"
         onPointerDown={(e) => { e.stopPropagation(); if (awaken(simRef.current)) haptic("heavy"); else { const b = e.currentTarget; b.classList.remove("td-deny"); void b.offsetWidth; b.classList.add("td-deny"); } }}>
-        <span aria-hidden="true">✦</span><small>각성</small>
+        <span aria-hidden="true">✦</span>
+        <small>각성</small>
+        <i className="td-awk-gems" aria-hidden="true"><b /><b /><b /><b /><b /></i>
       </button>
+      {/* 스테이지별 NPC (2026-12-23) — 맵 좌측 안전 자리에 상주, 누르면 지역 NPC 퀘스트 오픈 */}
+      {props.onNpcClick && (() => {
+        const npc = stageNpcFor(props.stage ?? 1);
+        return (
+          <button
+            type="button"
+            className={`td-stage-npc td-ignore ${props.npcHasClaimable ? "is-claimable" : ""}`}
+            data-npc={npc.id}
+            style={{ "--npc-robe": npc.robe, "--npc-hat": npc.hat, "--npc-accent": npc.accent } as CSSProperties}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); props.onNpcClick?.(); }}
+            aria-label={`${npc.name} (${npc.role}) 퀘스트 열기`}
+            title={`${npc.name} · ${npc.greeting}`}
+          >
+            <i className="td-npc-mark" aria-hidden="true">{props.npcHasClaimable ? "?" : "!"}</i>
+            <span className="td-npc-sprite" aria-hidden="true"><b className="npc-hat" /><b className="npc-head" /><b className="npc-body" /></span>
+            <small>{npc.name}</small>
+          </button>
+        );
+      })()}
     </>
   );
 });

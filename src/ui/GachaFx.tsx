@@ -10,21 +10,23 @@ import { assetUrl } from "../asset";
  * 등급색 R 하늘 · SR 보라·분홍 · SSR 금+무지개, 폭죽 수 R 3 · SR 6 · SSR 11. 정해진 시간 뒤 멈춘다(배터리). 움직임 줄이기면 빛 한 번만.
  */
 // 6등급 (2026-10-27, "레벨에 따라 리소스 · 스킬 애니메이션도 현질 유도하게 화려하게") — 신화 진홍+금 · 초월 무지개+청록, 폭죽 16 · 22
-type Tier = "N" | "R" | "SR" | "SSR" | "UR" | "LR";
+type Tier = "N" | "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR" | "LR";
 const PALETTE: Record<Tier, string[]> = {
   N: ["#e2e8f0", "#cbd5e1", "#f8fafc"],
   R: ["#7dd3fc", "#38bdf8", "#e0f2fe", "#a5f3fc"],
   SR: ["#c084fc", "#f0abfc", "#a78bfa", "#fbcfe8", "#e9d5ff"],
   SSR: ["#fde047", "#facc15", "#fb923c", "#f472b6", "#60a5fa", "#4ade80", "#fff7ae"],
+  SSSR: ["#fb7185", "#f97316", "#fde047", "#f59e0b", "#fff1f2", "#fed7aa"],
   UR: ["#fb7185", "#f43f5e", "#fde047", "#fbbf24", "#fff1f2", "#fecdd3"],
+  UUR: ["#fde047", "#5eead4", "#f0abfc", "#38bdf8", "#fb7185", "#ffffff", "#4ade80"],
   LR: ["#5eead4", "#22d3ee", "#a78bfa", "#f0abfc", "#fde047", "#4ade80", "#ffffff", "#60a5fa", "#fb7185"],
 };
-const CORE: Record<Tier, string> = { N: "#94a3b8", R: "#38bdf8", SR: "#a855f7", SSR: "#fbbf24", UR: "#f43f5e", LR: "#2dd4bf" };
-const ROCKETS: Record<Tier, number> = { N: 2, R: 3, SR: 6, SSR: 11, UR: 16, LR: 22 };
+const CORE: Record<Tier, string> = { N: "#94a3b8", R: "#38bdf8", SR: "#a855f7", SSR: "#fbbf24", SSSR: "#f97316", UR: "#f43f5e", UUR: "#fde047", LR: "#2dd4bf" };
+const ROCKETS: Record<Tier, number> = { N: 2, R: 3, SR: 6, SSR: 11, SSSR: 15, UR: 16, UUR: 24, LR: 22 };
 // 초원풍 (2026-12-21 사용자: "뽑기 이펙트도 다시 그려줘 초원 몽고풍에서 멋있게") — 하늘빛 하닥(비단 띠) · 흰 비단 · 금실.
 // 소환: 빛 알갱이 절반이 하닥 띠가 되어 소용돌이친다. 공개: 하늘(텡그리) 햇살이 천천히 돌고 하닥 띠가 바람에 흔들리며 내려온다.
 const KHADAG = ["#8ecdf5", "#bfe3fa", "#ffffff", "#f5d77a", "#6fb8ec"];
-const RIBBONS: Record<Tier, number> = { N: 6, R: 10, SR: 16, SSR: 24, UR: 30, LR: 36 };
+const RIBBONS: Record<Tier, number> = { N: 6, R: 10, SR: 16, SSR: 24, SSSR: 28, UR: 30, UUR: 38, LR: 36 };
 
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; s: number; drag: number; g: number; tw: number; px: number; py: number };
 type Rocket = { x: number; y: number; vx: number; vy: number; ty: number; c: string; at: number; big: boolean; willow: boolean };

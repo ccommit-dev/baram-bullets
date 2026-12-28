@@ -36,7 +36,7 @@ export function QuestPanel({ state, gold, prog, done = [], onBuy, onBonus, unit 
   return (
     <div className="quest-panel">
       <header className="quest-head">
-        <b>퀘스트</b>
+        <b>일하기</b>
         {/* 초당 0.3 을 반올림해 "초당 0" 인데 10분 보너스는 +33 으로 보였다(2026-12-18 QA 평가) — 10 아래는 소수 한 자리 */}
         <span><CurrencyIcon kind="gold" /> 초당 {perSec > 0 && perSec < 10 ? perSec.toFixed(1) : formatGold(Math.round(perSec))}</span>
         <button type="button" title={`10분마다 초당 퀘스트 골드 × ${QUEST_BONUS_MUL}`} className={`quest-bonus ${bonusLeft > 0 || bonus <= 0 ? "is-off" : ""}`} aria-disabled={bonusLeft > 0 || bonus <= 0} onClick={onBonus}>

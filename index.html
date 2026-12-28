@@ -30,11 +30,45 @@
       #boot-splash .studio img { width: 58px; height: 58px; object-fit: contain; }
       @keyframes boot-show { to { opacity: 1; } }
       /* 2026-12-22 시작 로고(ui/StudioSplash) 와 같은 자리 · 같은 크기 — React 가 넘겨받을 때 로고가 튀지 않게 */
-      #boot-splash { gap: 34px; background: radial-gradient(120% 80% at 50% 40%, #1a2440 0%, #0b1220 70%); }
+      #boot-splash { gap: 34px; background: radial-gradient(120% 80% at 50% 40%, #1a2440 0%, #0b1220 70%); overflow: hidden; }
       #boot-splash .logo { width: min(62vw, 260px); height: auto; }
-      #boot-splash i { width: min(72vw, 300px); height: 12px; }
+      #boot-splash i { width: min(72vw, 300px); height: 12px; position: relative; z-index: 2; }
+      #boot-splash small { position: relative; z-index: 2; }
+      #boot-splash.is-steppe { justify-content: flex-end; gap: 14px; padding: 24px 24px max(48px, calc(env(safe-area-inset-bottom, 0px) + 34px)); }
+      #boot-splash .boot-steppe-bg { position: absolute; inset: 0; background-size: cover; background-position: center 35%; filter: brightness(.72); }
+      #boot-splash .boot-steppe-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,18,32,.35) 0%, rgba(11,18,32,.25) 45%, rgba(11,18,32,.92) 100%); }
+      #boot-splash .boot-steppe-title { position: relative; z-index: 2; font-size: 24px; color: #ffe7a6; text-shadow: 0 2px 6px rgba(0,0,0,.85); }
     </style>
     <div id="root"><div id="boot-splash" role="status" aria-live="polite"><img class="logo" src="/brand/ccommit-games-logo.png" alt="CCOMMIT GAMES" /><i></i><small>불러오는 중…</small></div></div>
+    <script>
+      (function () {
+        try {
+          var sp = new URLSearchParams(location.search).get("splash");
+          var seen = localStorage.getItem("dodgebullets:studio-splash-seen:v1") === "1";
+          if (sp === "logo" || (!seen && sp !== "steppe")) return;
+          var root = document.getElementById("boot-splash");
+          var img = root && root.querySelector("img.logo");
+          if (!root || !img) return;
+          var base = (img.getAttribute("src") || "/brand/ccommit-games-logo.png").replace(/brand\/ccommit-games-logo\.png$/, "");
+          var arts = ["ui/title/bg.webp", "ui/camp/lobby.webp", "ui/camp/map.webp", "ui/prologue/p4.webp", "ui/events/banner-journal.webp"];
+          var last = Number(localStorage.getItem("dodgebullets:studio-splash-last:v1"));
+          var idx = Math.floor(Math.random() * arts.length);
+          if (arts.length > 1 && idx === last) idx = (idx + 1 + Math.floor(Math.random() * (arts.length - 1))) % arts.length;
+          localStorage.setItem("dodgebullets:studio-splash-last:v1", String(idx));
+          window.__baramSplashIdx = idx;
+          root.classList.add("is-steppe");
+          img.remove();
+          var bg = document.createElement("div");
+          bg.className = "boot-steppe-bg";
+          bg.style.backgroundImage = 'url("' + base + arts[idx] + '")';
+          root.insertBefore(bg, root.firstChild);
+          var title = document.createElement("b");
+          title.className = "boot-steppe-title";
+          title.textContent = "초원기사키우기";
+          root.insertBefore(title, root.querySelector("i"));
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

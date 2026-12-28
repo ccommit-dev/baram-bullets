@@ -122,7 +122,7 @@ import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
 import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
-import { SKILL_DOCK_EVENT, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
+import { SKILL_DOCK_EVENT, setSkillUiHidden, skillDockLeft, skillUiHidden } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
@@ -173,8 +173,8 @@ import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp, TechGauge } from "./titans/hu
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountCarryOver, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -185,6 +185,8 @@ import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea } from "./ui/GerCamp";
+import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
+import { STAGE_QUESTS, loadStageQuestClaimed, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -332,11 +334,11 @@ type ShopGroup = "currency" | "package" | "draw" | "style" | "event";
 const CASH_TAB_IDS: readonly string[] = ["gems-80", "gems-450", "gems-1200", "remove-ads", "adventurer-starter", "adventurer-mid", "adventurer-advanced"];
 const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
 const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategory, string])[]>> = {
-  draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),   // 상자는 뺐다(2026-12-18 사용자: "뽑기>상자 제거")   // 동료 뽑기는 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다   // 캐릭터 뽑기(2026-12-09) — 동료 소환과 따로   // 동료 뽑기 · 비버 상자도 여기 하나로 (2026-11-03, 사용자: "뽑기는 상점탭에만 일원화")
-  // 탈것은 꾸미기에서 뺐다(2026-12-21 사용자: "꾸미기 탈것은 삭제") — 사냥 골드를 올리는 장비라 장비창 탈것 칸의 ＋상점에서만 연다
-  style: [["gear", "장비"], ["character", "캐릭터"], ["pet", "펫"], ["title", "칭호"], ["weapon", "외형"]],
+  // 2026-12-23 사용자: "상점 꾸미기에 펫을 뽑기로 이동 · 꾸미기에 캐릭터는 삭제"
+  draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"], ["pet", "펫"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),
+  style: [["gear", "장비"], ["title", "칭호"], ["weapon", "외형"]],
 };
-const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" ? "draw" : "style");
+const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" ? "draw" : "style");
 /**
  * 상점 카드 화면 문구 (2026-10-26 사용자: "글이 너무 길다") — 상품 데이터(productCatalog)의 설명은 스토어 등록 CSV 에도 쓰여 그대로 두고,
  * 카드에선 한 줄 설명(blurb) + 짧은 효과 칩(lines)만 보인다. 없는 상품은 원래 설명 · 내용 그대로
@@ -1226,16 +1228,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (b.kind === "weapon") setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, equipmentTraining: { ...prev.equipmentTraining, weaponMastery: prev.equipmentTraining.weaponMastery + 1 } }));
     else if (b.id) { const id = b.id; setSave((prev) => ({ ...prev, gold: prev.gold - b.cost, heroes: { ...prev.heroes, [id]: prev.heroes[id] + 1 } })); }
   };
-  // 펫 훈수(2026-12-22, titans/petAdvice) — 사냥 중 행동을 세어 2초마다 한 줄을 고른다. 펫이 들판에 있을 때만 말풍선이 보인다
+  // 펫 훈수(2026-12-22~23, titans/petAdvice) — 사냥 중 행동을 세어 2초마다 한 줄을 고른다. 각성 100%·보스 출현·일상 응원까지 포함
   const petCoachRef = useRef(newPetCoach(performance.now()));
   const [petSay, setPetSay] = useState<{ text: string; at: number } | null>(null);
+  const awakenReadyRef = useRef(false);
+  const [hudUiHidden, setHudUiHidden] = useState(() => skillUiHidden());
+  const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
+  const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
   const petCoachStateRef = useRef({ canUpgrade: false });
   petCoachStateRef.current.canUpgrade = !!bestUpgrade && save.gold >= bestUpgrade.cost;
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "hidden" || battlePhaseRef.current === "stage-exit" || battlePhaseRef.current === "stage-enter") return;
       const sv = saveRef.current, eq = Object.values(sv.skillInventory.equipped).filter(Boolean).length;
-      const tip = coachTick(petCoachRef.current, { floor: sv.stage, canUpgrade: petCoachStateRef.current.canUpgrade, manualSkills: !sv.autoSkill && eq > 0, skillsEquipped: eq, skillUiHidden: skillUiHidden() }, performance.now());
+      const tip = coachTick(petCoachRef.current, { floor: sv.stage, canUpgrade: petCoachStateRef.current.canUpgrade, manualSkills: !sv.autoSkill && eq > 0, skillsEquipped: eq, skillUiHidden: skillUiHidden(), awakenReady: awakenReadyRef.current, isBoss: bossRef.current }, performance.now());
       if (tip) setPetSay({ text: tip.text, at: performance.now() });
     }, 2000);
     return () => window.clearInterval(id);
@@ -3209,7 +3215,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 자동 강화 루프 — 저장은 함수형 setSave 안에서 다시 계산(같은 틱에 두 번 사지 않게), 표시는 마지막으로 산 칸만 반짝
   useEffect(() => {
     try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
-    if (!autoTrain || (tab !== "sword" && tab !== "smithy")) return;
+    if (!autoTrain) return;
     const id = window.setInterval(() => {
       const cur = saveRef.current;
       const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", cur.equipmentTraining.weaponMastery) }];
@@ -3231,11 +3237,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setAutoTrainHit((h) => ({ slot: pick.slot, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + 1 }));
     }, 300);
     return () => window.clearInterval(id);
-  }, [autoTrain, tab]);
-  const autoTrainAffordable = (tab === "sword" || tab === "smithy") && (save.gold >= equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery) || GEAR_PARTS.some((part) => {
+  }, [autoTrain]);
+  const autoTrainAffordable = save.gold >= equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery) || GEAR_PARTS.some((part) => {
     const lv = save.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
     return gearPartValue(part, lv, character.gearEnhance?.[part] ?? 0) < GEAR_PART_DEF[part].cap && save.gold >= gearTrainingCost(part, lv);
-  }));
+  });
 
   /** 이번 주 조각팩 구매 횟수 — 주간 제한(과금 상한 설계)의 판정 */
   const shardPackBoughtThisWeek = (id: TitanHeroId): number => {
@@ -4926,6 +4932,67 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 구매 추천은 우편함에서 뺐다(2026-11-16 정리 — 받을 것 사이에 판매 권유가 같은 모양으로 섞였다). 상점 시트가 같은 추천을 보여 준다
   if (hotClaim && ladderOpen("events", huntBest) && !dismissedAlerts.includes(`hottime:${hotClaim.id}:${dateKey()}`)) inboxItems.push({ key: "hottime", small: "핫타임", title: `${hotClaim.label} · 보석 ${hotClaim.gems}`, cls: "battle-alert reward hottime-alert", claim: true, until: `${hotClaim.endHour}시까지`, run: () => { dismiss(`hottime:${hotClaim.id}:${dateKey()}`); void claimHotInbox(); } });
   inboxRef.current = inboxItems;
+  // 맵 스테이지별 NPC 퀘스트 & 캠프 시간별 랜덤 상인 (2026-12-23)
+  const activeStageNpc = stageNpcFor(save.stage);
+  const stageQuestRows = STAGE_QUESTS.map((q) => {
+    const prog = Math.min(q.goal, q.progressOf(character, save.bestStage, save.equipmentTraining.weaponMastery));
+    const claimed = stageQuestClaimed.includes(q.id);
+    const done = prog >= q.goal;
+    return { q, prog, done, claimed, claimable: done && !claimed };
+  });
+  const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
+  const areaClaimableCount = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId && r.claimable).length;
+  const inboxClaimableCount = inboxItems.filter((it) => it.claim || it.key === "attendance" || it.key === "idle-return").length;
+  const questBadgeCount = stageClaimableCount + inboxClaimableCount;
+  const claimStageQuest = async (q: StageQuestDef) => {
+    if (stageQuestClaimed.includes(q.id)) return;
+    const nextClaimed = [...stageQuestClaimed, q.id];
+    setStageQuestClaimed(nextClaimed);
+    saveStageQuestClaimed(userHash, nextClaimed);
+    sfxIdleClaim();
+    if (q.reward.kind === "gold") {
+      setSave((prev) => ({ ...prev, gold: prev.gold + q.reward.amount }));
+    } else {
+      const next = await updateCharacterProgress(userHash, (c) => ({
+        ...c,
+        redGems: c.redGems + (q.reward.kind === "gems" ? q.reward.amount : 0),
+        enhancementMaterials: c.enhancementMaterials + (q.reward.kind === "materials" ? q.reward.amount : 0),
+        sharedCoins: c.sharedCoins + (q.reward.kind === "silver" ? q.reward.amount : 0),
+      }));
+      setCharacter(next);
+      setRedGems(next.redGems);
+    }
+    flash(`퀘스트 완료 · ${q.title} (${stageRewardText(q.reward)})`, 2400);
+  };
+  const curMerchantHour = merchantHourKey(new Date(nowTick));
+  const merchantOffers = hourlyMerchantOffers(curMerchantHour, Math.max(1, save.stage));
+  const merchantBoughtNow = loadMerchantBought(userHash, curMerchantHour);
+  const effectiveMerchantBought = merchantBoughtNow.length === merchantBought.length && merchantBoughtNow.every((x, i) => x === merchantBought[i]) ? merchantBought : merchantBoughtNow;
+  const buyMerchantOffer = async (offer: MerchantOffer) => {
+    if (effectiveMerchantBought.includes(offer.id)) return;
+    if (offer.currency === "gold" && saveRef.current.gold < offer.price) { flash("골드가 부족합니다"); return; }
+    if (offer.currency === "silver" && character.sharedCoins < offer.price) { flash("은화가 부족합니다"); return; }
+    if (offer.currency === "gems" && redGems < offer.price) { flash("보석이 부족합니다"); return; }
+    if (offer.currency === "gold") setSave((prev) => ({ ...prev, gold: Math.max(0, prev.gold - offer.price) }));
+    const r = offer.reward;
+    if (r.kind === "gold") setSave((prev) => ({ ...prev, gold: prev.gold + r.amount }));
+    if (r.kind === "skillCores") setSave((prev) => ({ ...prev, skillInventory: { ...prev.skillInventory, skillCores: prev.skillInventory.skillCores + r.amount } }));
+    const nextChar = await updateCharacterProgress(userHash, (c) => ({
+      ...c,
+      sharedCoins: Math.max(0, c.sharedCoins - (offer.currency === "silver" ? offer.price : 0) + (r.kind === "silver" ? r.amount : 0)),
+      redGems: Math.max(0, c.redGems - (offer.currency === "gems" ? offer.price : 0) + (r.kind === "gems" ? r.amount : 0)),
+      enhancementMaterials: c.enhancementMaterials + (r.kind === "materials" ? r.amount : 0),
+      shoulderShards: c.shoulderShards + (r.kind === "shoulderShards" ? r.amount : 0),
+      idleBoostUntil: r.kind === "boostHours" ? Math.max(Date.now(), c.idleBoostUntil) + r.amount * 3_600_000 : c.idleBoostUntil,
+    }));
+    setCharacter(nextChar);
+    setRedGems(nextChar.redGems);
+    const nextBought = [...effectiveMerchantBought, offer.id];
+    setMerchantBought(nextBought);
+    saveMerchantBought(userHash, curMerchantHour, nextBought);
+    sfxPurchase();
+    flash(`특가 구매 · ${offer.name} (${offer.desc})`, 2400);
+  };
   // 다음 목표 — ① 지금 바로 되는 목표(소환 · 학습) ② 다음 해금 계단(사냥터 층) ③ 남은 목표(다음 지역 등)
   const nextLine = (() => {
     const open = nextGoals.filter((g) => !dismissedAlerts.includes(`goal:${g.id}:${g.value}`) && (!g.lock || ladderOpen(g.lock, huntBest)));
@@ -5606,6 +5673,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             heroHp={partyHp}
             onField={onTopdownField}
             onTapMonster={tapMonster}
+            npcHasClaimable={areaClaimableCount > 0}
+            onNpcClick={() => setInboxOpen(true)}
+            onAwakenState={(ready) => { awakenReadyRef.current = ready; }}
             targetInfo={<>
               {boss && (
                 <div className="td-boss-plate">
@@ -5614,6 +5684,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <i style={{ width: `${Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100))}%` }} />
                     <span>{formatGold(Math.max(0, hp))} / {formatGold(maxHp)}</span>
                   </div>
+                  <small className="td-boss-reward">격파 보상 · 골드 +{formatGold(Math.round(killGold(save.stage, true, false) + stageClearBonus(save.stage)))}</small>
                 </div>
               )}
               {monsterStatus}{bossWeakBadge}
@@ -5865,6 +5936,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </button>
         )}
 
+        {/* 자동 강화 빠른 토글 (STAGE 2 해금, 12/23 준카소 피드백) */}
+        {ladderOpen("dodge", huntBest) && (
+          <button
+            type="button"
+            className={`hud-auto-train-pill ${autoTrain ? "on" : ""}`}
+            aria-pressed={autoTrain}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); setAutoTrain((v) => { const n = !v; flash(n ? "자동 무기 강화 켜짐" : "자동 무기 강화 꺼짐", 1400); return n; }); }}
+            title="켜 두면 골드가 모일 때마다 자동으로 무기·장비를 강화합니다"
+          >
+            자동 강화 {autoTrain ? "ON" : "OFF"}
+          </button>
+        )}
         {/* 추천 강화 단추 — 보스전 포함 모든 상태에서 같은 자리에 고정, 살 수 있으면 밝게 깜빡이고 못 사면 필요 골드 N 표시 */}
         <button
           type="button"
@@ -5923,15 +6007,31 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             >
               <small>스킬</small>AUTO
             </button>
-            <button
-              type="button"
-              className={`qol-btn ${save.battleSpeed === 2 ? "on" : ""}`}
-              title="전투 배속"
-              aria-pressed={save.battleSpeed === 2}
-              onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
-            >
-              ×2
-            </button>
+            <div className="qol-bottom-row">
+              <button
+                type="button"
+                className={`qol-btn ${save.battleSpeed === 2 ? "on" : ""}`}
+                title="전투 배속"
+                aria-pressed={save.battleSpeed === 2}
+                onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
+              >
+                ×2
+              </button>
+              <button
+                type="button"
+                className={`qol-btn qol-ui-toggle ${!hudUiHidden ? "on" : ""}`}
+                title={hudUiHidden ? "재화 · 스킬 아이콘 표시" : "재화 · 스킬 아이콘 숨기기"}
+                aria-pressed={!hudUiHidden}
+                onClick={() => {
+                  const next = !hudUiHidden;
+                  setSkillUiHidden(next);
+                  setHudUiHidden(next);
+                  flash(next ? "스킬 · 재화 아이콘 숨김" : "스킬 · 재화 아이콘 표시", 1400);
+                }}
+              >
+                {hudUiHidden ? "UI 끔" : "UI 켬"}
+              </button>
+            </div>
           </div>
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
           {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive").map((sk) => {
@@ -6002,12 +6102,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const mid = isMountId(character.activeMount) ? character.activeMount : null, ms = mid ? MOUNT_SKILLS[mid] : null, mcd = mountCdRef.current;
             return (
               <div className="auto-skill-row" aria-label="저절로 나가는 스킬">
-                <span className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`}>
+                <span role="button" tabIndex={0} className={`auto-skill ${ucd <= 0 ? "ready" : ""}`} title={`${u.name} · 캐릭터 고유 스킬 · 쿨 ${u.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`고유 스킬 · ${u.name} (쿨 ${u.cooldownSec}초 자동 발동)`, 2400); }}>
                   <SkillIcon id={u.look} /><i className="auto-skill-tag">고유</i>
                   {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
                 </span>
                 {ms && (
-                  <span className={`auto-skill mount ${mcd <= 0 ? "ready" : ""}`} title={`${ms.name} · 탈것 스킬 · 쿨 ${ms.cooldownSec}초`}>
+                  <span role="button" tabIndex={0} className={`auto-skill mount ${mcd <= 0 ? "ready" : ""}`} title={`${ms.name} · 탈것 스킬 · 쿨 ${ms.cooldownSec}초`} onClick={(e) => { e.stopPropagation(); flash(`탈것 스킬 · ${ms.name} (쿨 ${ms.cooldownSec}초 자동 발동)`, 2400); }}>
                     <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i>
                     {mcd > 0 && <i className="auto-skill-cd" style={{ "--cd": mcd / ms.cooldownSec } as CSSProperties} aria-hidden="true" />}
                   </span>
@@ -6027,11 +6127,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         )}
         {!freeRetryCard && momentOfferCard}
-        {/* 우편함 단추 (2026-11-13) — 긴급 의뢰 딱지 자리. 받을 것 · 알림이 있을 때만, 개수와 함께 */}
-        {inboxItems.length > 0 && !boss && (
-          <button type="button" className="inbox-btn" aria-label={`우편함 ${inboxItems.length}개`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen(true)}>
-            <i className="inbox-glyph" aria-hidden="true" /><b>{inboxItems.length}</b>
-            {/* 긴급 의뢰가 있으면 남은 시간(예전 딱지) — 1분 전엔 붉게 */}
+        {/* 퀘스트 단추 (기존 우편 자리 → 초원 수비 · 스테이지 토벌 퀘스트 + 수령 알림, 받을 보상이 있을 때만 숫자 배지 표시) */}
+        {!boss && (
+          <button type="button" className="inbox-btn" aria-label={`퀘스트${questBadgeCount > 0 ? ` 받을 보상 ${questBadgeCount}개` : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen(true)}>
+            <i className="inbox-glyph" aria-hidden="true" />{questBadgeCount > 0 && <b>{questBadgeCount}</b>}
+            {/* 긴급 의뢰가 있으면 남은 시간 — 1분 전엔 붉게 */}
             {urgentNow && ladderOpen("urgent", huntBest) && (() => { const left = Math.max(0, urgentNow.deadline - nowTick); return <small className={`inbox-urgent ${left < 60_000 ? "is-last" : ""}`}>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}</small>; })()}
           </button>
         )}
@@ -6089,8 +6189,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </button>}
         {/* 2×2 (2026-10-26, 사용자: "퀘스트를 왼쪽으로 · 4번째 유물") — 장비 성장 · 스킬 / 퀘스트 · 유물 */}
         {/* 퀘스트가 맨 왼쪽 (2026-11-04, 사용자) */}
-        <button type="button" className={`rail-quest${tab === "quest" ? " on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-label="퀘스트" title="퀘스트" aria-expanded={growthOpen && tab === "quest"} onClick={() => toggleGrowth("quest")}>
-          <RailIcon k="quest" /><span className="gt-label" data-lock={lockAt("quest")}>퀘스트</span>{(QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) || (questBonusLeftMs(save.quests, Date.now()) === 0 && questBonusAmount(save.quests, goldDeflator(save.stage)) > 0)) && <i className="tab-dot" aria-label="올릴 수 있는 퀘스트" data-dot="받기" />}
+        <button type="button" className={`rail-quest${tab === "quest" ? " on" : ""}${ladderOpen("quest", huntBest) ? "" : " tab-locked"}`} aria-label="일하기" title="일하기" aria-expanded={growthOpen && tab === "quest"} onClick={() => toggleGrowth("quest")}>
+          <RailIcon k="quest" /><span className="gt-label" data-lock={lockAt("quest")}>일하기</span>{(QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) || (questBonusLeftMs(save.quests, Date.now()) === 0 && questBonusAmount(save.quests, goldDeflator(save.stage)) > 0)) && <i className="tab-dot" aria-label="올릴 수 있는 일하기" data-dot="받기" />}
         </button>
         {/* 유물 (2026-10-26, 사용자: "4번째에는 유물 추가") — 마이페이지에만 있던 유물 판을 성장 서랍으로 · 뽑기는 상점 */}
         <button type="button" className={`rail-sword${tab === "sword" ? " on" : ""}`} aria-expanded={growthOpen && tab === "sword"} onClick={() => toggleGrowth("sword")}>
@@ -6110,9 +6210,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       {questAuto && (
         <div className="inbox-backdrop quest-auto-backdrop" role="presentation" onClick={() => setQuestAuto(null)}>
-          <section className="inbox-sheet quest-auto-sheet" role="dialog" aria-modal="true" data-hunt-live="" aria-label="퀘스트 자동 진행" onClick={(event) => event.stopPropagation()}>
-            <header><b>퀘스트 자동 진행</b><button type="button" className="inbox-close" aria-label="닫기" onClick={() => setQuestAuto(null)}>×</button></header>
-            <p className="quest-auto-line">골드 <b>{formatGold(questAuto.cost)}</b>를 써서 퀘스트 <b>{questAuto.count}단계</b>를 올립니다. 가진 골드의 절반까지만 씁니다.</p>
+          <section className="inbox-sheet quest-auto-sheet" role="dialog" aria-modal="true" data-hunt-live="" aria-label="일하기 자동 진행" onClick={(event) => event.stopPropagation()}>
+            <header><b>일하기 자동 진행</b><button type="button" className="inbox-close" aria-label="닫기" onClick={() => setQuestAuto(null)}>×</button></header>
+            <p className="quest-auto-line">골드 <b>{formatGold(questAuto.cost)}</b>를 써서 일하기 <b>{questAuto.count}단계</b>를 올립니다. 가진 골드의 절반까지만 씁니다.</p>
             <div className="quest-auto-actions">
               <button type="button" className="quest-auto-go" onClick={applyQuestAuto}>올리기</button>
               <button type="button" className="quest-auto-list" onClick={() => { setQuestAuto(null); setGrowthOpen(true); setTab("quest"); setQuestProg(questProgRef.current.slice()); }}>목록 보기</button>
@@ -6122,15 +6222,69 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
-          {/* aria-modal (2026-12-21 플레이 점검) — 뒤를 덮는 창이라 사냥터를 멈추고 골드 "+1" 이 창 위로 새지 않게(huntPause · clarity.css). 구매 추천 · 소환 결과 · 확률 공시도 같다 */}
-          <section className="inbox-sheet" role="dialog" aria-modal="true" aria-label="우편함" onClick={(event) => event.stopPropagation()}>
-            <header><b>우편함</b>{inboxItems.filter((it) => it.claim).length > 1 && <button type="button" className="inbox-claim-all" onClick={() => { setInboxOpen(false); inboxItems.filter((it) => it.claim).forEach((it) => it.run()); }}>모두 받기</button>}</header>
+          <section className="inbox-sheet quest-board-sheet" role="dialog" aria-modal="true" aria-label="퀘스트" onClick={(event) => event.stopPropagation()}>
+            <header>
+              <b>퀘스트</b>
+              {stageClaimableCount + inboxItems.filter((it) => it.claim).length > 1 && (
+                <button type="button" className="inbox-claim-all" onClick={() => {
+                  stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
+                  inboxItems.filter((it) => it.claim).forEach((it) => it.run());
+                }}>모두 받기</button>
+              )}
+            </header>
             <CloseX onClose={() => setInboxOpen(false)} />
-            {inboxItems.length === 0 ? <p className="inbox-empty">새 소식이 없습니다</p> : inboxItems.map((it) => (
-              <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
-                <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
-              </button>
-            ))}
+            {/* 현재 스테이지 NPC 인사 배너 */}
+            <div className="npc-quest-banner">
+              <span className="npc-quest-avatar" style={{ "--npc-robe": activeStageNpc.robe, "--npc-hat": activeStageNpc.hat } as CSSProperties} aria-hidden="true">
+                <i className="npc-dot-hat" /><i className="npc-dot-body" />
+              </span>
+              <div>
+                <strong>{activeStageNpc.name} <em>{activeStageNpc.role}</em></strong>
+                <p>{activeStageNpc.greeting}</p>
+              </div>
+            </div>
+            {/* 스테이지별 토벌 · 수비전 퀘스트 */}
+            <div className="npc-quest-section-label">초원 수비 · 스테이지 토벌</div>
+            <div className="npc-quest-list">
+              {[...stageQuestRows]
+                .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed) || Number(a.q.areaId !== activeStageNpc.areaId) - Number(b.q.areaId !== activeStageNpc.areaId))
+                .map(({ q, prog, done, claimed, claimable }) => (
+                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""}`}>
+                  <div className="npc-quest-info">
+                    <div className="npc-quest-top">
+                      <em className="npc-area-tag">{q.areaId}지역</em>
+                      <b>{q.title}</b>
+                      <span className="npc-reward-pill">{stageRewardText(q.reward)}</span>
+                    </div>
+                    <small>{q.desc} ({prog.toLocaleString()}/{q.goal.toLocaleString()})</small>
+                    <i className="npc-quest-bar"><em style={{ width: `${Math.min(100, Math.round((prog / Math.max(1, q.goal)) * 100))}%` }} /></i>
+                  </div>
+                  {claimed ? (
+                    <span className="npc-quest-done">완료</span>
+                  ) : done ? (
+                    <button type="button" className="npc-quest-claim" onClick={() => void claimStageQuest(q)}>받기</button>
+                  ) : (
+                    <button type="button" className="npc-quest-go" onClick={() => {
+                      setInboxOpen(false);
+                      if (q.go === "dodge") openContent("dodge");
+                      else if (q.go === "smithy") openSmithy("enhance");
+                      else if (q.go === "events") openEvents("daily");
+                    }}>이동 ›</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {/* 일일 보상 · 출석 · 알림 */}
+            {inboxItems.length > 0 && (
+              <>
+                <div className="npc-quest-section-label">보상 · 알림</div>
+                {inboxItems.map((it) => (
+                  <button key={it.key} type="button" data-key={it.key} className={`${it.cls} inbox-row`} onClick={() => { setInboxOpen(false); it.run(); }}>
+                    <small>{it.small}</small><b>{it.title}{it.until && <em className="inbox-until">{it.until}</em>}</b><i className={it.claim ? "inbox-go claim" : "inbox-go"}>{it.claim ? "받기" : "이동 ›"}</i>
+                  </button>
+                ))}
+              </>
+            )}
           </section>
         </div>
       )}
@@ -6457,6 +6611,46 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onSkills={() => toggleGrowth("skills")}
             onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") openContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
             onLocked={(hint) => flash(hint, 2600)}
+            merchantNode={(() => {
+              const leftMs = msUntilNextHour(nowTick);
+              const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
+              const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
+              return (
+                <div className="camp-merchant-wrap">
+                  <div className="camp-merchant-head">
+                    <span>매 정시마다 랜덤 특가 4종 갱신</span>
+                    <em className="camp-merchant-timer">다음 갱신 {mm}:{ss}</em>
+                  </div>
+                  <div className="camp-merchant-list">
+                    {merchantOffers.map((offer) => {
+                      const bought = effectiveMerchantBought.includes(offer.id);
+                      const canAfford = offer.currency === "gold" ? save.gold >= offer.price : offer.currency === "silver" ? character.sharedCoins >= offer.price : redGems >= offer.price;
+                      const curLabel = offer.currency === "gold" ? "골드" : offer.currency === "silver" ? "은화" : "보석";
+                      return (
+                        <article key={offer.id} className={`camp-merchant-card ${bought ? "is-sold" : ""}`}>
+                          <div className="camp-merchant-info">
+                            <div className="camp-merchant-badges">
+                              <em className="cm-discount">-{offer.discountPct}%</em>
+                              {offer.tag && <em className="cm-tag">{offer.tag}</em>}
+                            </div>
+                            <b>{offer.name}</b>
+                            <small>{offer.desc}</small>
+                          </div>
+                          <button type="button" className="camp-merchant-buy" disabled={bought || !canAfford} onClick={() => void buyMerchantOffer(offer)}>
+                            {bought ? "매진" : (
+                              <>
+                                <s className="cm-orig">{offer.origPrice.toLocaleString()}</s>
+                                <strong>{curLabel} {offer.price.toLocaleString()}</strong>
+                              </>
+                            )}
+                          </button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
             heraldNode={(
               <>
                 {/* 일일 퀘스트 · 시즌 패스도 모험 카드처럼 그림 위에 이름 띠(2026-12-18, 사용자: "부족한 부분 나노바나나3로 icon이나 페이지 어색한거 수정") — 작은 아이콘 하나가 빈 칸에 떠 있었다. 팩에 그림이 없으면 예전 아이콘 */}
@@ -6649,9 +6843,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       const lvNow = character.pets[p] ?? 0, has = lvNow > 0, shop = isShopPet(p);
                       const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
                       return (
-                        <button key={p} type="button" className={`${p === pid ? "on" : ""}${has ? "" : " locked"}`} data-tier={cosmeticTier(PET_GEM_PRICE[p])} aria-pressed={p === pid}
+                        <button key={p} type="button" className={`${p === pid ? "on" : ""}${has ? "" : " locked"}`} data-tier={PET_TIER[p]} aria-pressed={p === pid}
                           title={has ? (p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`) : shop ? "상점에서 데려오기" : `몬스터 ${PET_HATCH_KILLS.toLocaleString()}마리 처치로 부화`}
                           onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { setPremiumCategory("pet"); setTab("premium"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
+                          <em className="tier-chip pet-tier-chip" data-tier={PET_TIER[p]}>{PET_TIER[p]}</em>
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
                           <PetFieldPortrait art={"pet-" + p} />
                           <small>{has ? PET_DEFS[p].name : "???"}</small>
@@ -6664,10 +6859,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               ) : (
                 <>
                   {/* 선택된 탈것 상세 · 탑승 · 강화 · 구매 */}
-                  <section className="pet-panel-main mount-panel-main" data-tier={cosmeticTier(viewDef.gemPrice)} aria-label="선택한 탈것">
+                  <section className="pet-panel-main mount-panel-main" data-tier={MOUNT_TIER[viewMid]} aria-label="선택한 탈것">
                     <span className="pet-panel-art mount-panel-art"><i style={mountAnimStyle(viewDef.art, "walk")} /></span>
                     <div className="pet-panel-info">
-                      <small><em className="tier-chip">{TIER_LABEL[cosmeticTier(viewDef.gemPrice)]}</em> {MOUNT_TRAITS[viewMid].join(" · ")}</small>
+                      <small><em className="tier-chip" data-tier={MOUNT_TIER[viewMid]}>{MOUNT_TIER[viewMid]}</em> {MOUNT_TRAITS[viewMid].join(" · ")}</small>
                       <b>{viewDef.name}{viewLv > 0 ? ` Lv.${viewLv}/${MOUNT_MAX_LEVEL}` : ""}</b>
                       <span><b>{MOUNT_SKILLS[viewMid].name}</b> {MOUNT_SKILLS[viewMid].desc} · 사냥 골드 +{(mountGoldBonus(viewMid, Math.max(1, viewLv)) * 100).toFixed(1)}%{viewDef.idleBase > 0 ? ` · 방치 +${(mountIdleBonus(viewMid, Math.max(1, viewLv)) * 100).toFixed(1)}%` : ""}</span>
                       <small className="mount-move">이동 속도 +{Math.round(viewDef.move * 100)}%</small>
@@ -6694,11 +6889,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       const riding = activeMid === mid;
                       const selected = viewMid === mid;
                       return (
-                        <button key={mid} type="button" data-mount={mid} data-tier={cosmeticTier(def.gemPrice)} className={`${selected ? "selected" : ""} ${riding ? "on" : ""} ${has ? "" : "locked"}`} aria-pressed={selected}
+                        <button key={mid} type="button" data-mount={mid} data-tier={MOUNT_TIER[mid]} className={`${selected ? "selected" : ""} ${riding ? "on" : ""} ${has ? "" : "locked"}`} aria-pressed={selected}
                           onClick={() => {
                             if (selected && has) { void equipMount(mid); return; }
                             setPickedMount(mid);
                           }}>
+                          <em className="tier-chip mount-tier-chip" data-tier={MOUNT_TIER[mid]}>{MOUNT_TIER[mid]}</em>
                           {riding && <i className="pet-card-check" aria-hidden="true">✓</i>}
                           <span className="mount-grid-thumb" aria-hidden="true"><img src={assetUrl(`titans/mounts/${mid}.webp`)} alt="" loading="lazy" /></span>
                           <small>{def.name}</small>
@@ -7336,9 +7532,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const lv = character.pets[pid] ?? 0;
               const on = character.activePet === pid;
               return (
-                <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={cosmeticTier(PET_GEM_PRICE[pid])}>
+                <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
                   <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} /></span>
-                  <div><strong><em className="tier-chip">{TIER_LABEL[cosmeticTier(PET_GEM_PRICE[pid])]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}</span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
+                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}</span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
                   <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
                     {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
                   </button>
@@ -7394,10 +7590,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const on = character.activeMount === mid;
               const cost = mountUpgradeCost(lv, mid);
               return (
-                <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-show ${on ? "on" : ""}`} data-mount={mid} data-tier={cosmeticTier(def.gemPrice)}>
+                <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-show ${on ? "on" : ""}`} data-mount={mid} data-tier={MOUNT_TIER[mid]}>
                   <span className="mount-thumb" aria-hidden="true"><i style={mountAnimStyle(def.art, "walk")} /></span>
                   <div>
-                    <strong><em className="tier-chip">{TIER_LABEL[cosmeticTier(def.gemPrice)]}</em>{def.name}{lv > 0 && <> <em>{`Lv.${lv}/${MOUNT_MAX_LEVEL}`}</em></>}</strong>
+                    <strong><em className="tier-chip" data-tier={MOUNT_TIER[mid]}>{MOUNT_TIER[mid]}</em>{def.name}{lv > 0 && <> <em>{`Lv.${lv}/${MOUNT_MAX_LEVEL}`}</em></>}</strong>
                     <span className="mount-traits">{MOUNT_TRAITS[mid].map((t) => <em key={t}>{t}</em>)}</span>
                     <p className="mount-skill"><b>{MOUNT_SKILLS[mid].name}</b> {MOUNT_SKILLS[mid].desc} (쿨 {MOUNT_SKILLS[mid].cooldownSec}초)</p>
                     <p>사냥 골드 +{(mountGoldBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{cost !== null ? ` · 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : lv >= MOUNT_MAX_LEVEL ? " · 최대" : ""}</p>

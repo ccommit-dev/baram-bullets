@@ -28,7 +28,7 @@ export type LadderStep = {
 const LADDER_ALL: readonly LadderStep[] = [
   // 2026-12-22 사용자 "성문방어 해금이 너무 김 1-2정도로 수정 상점 오픈 · 1-10 깨는 과정이 재밌어야" — 퀘스트(화면 안내)는 처음부터, 수비전 2층 · 상점 3층.
   // 동료(빠진 칸)가 쥐고 있던 3층을 상점에 주고 동료는 5층으로 민다(같은 층에 둘이 열리지 않는다)
-  { id: "quest", stage: 1, name: "퀘스트", gives: "시간마다 골드" },
+  { id: "quest", stage: 1, name: "일하기", gives: "시간마다 골드" },
   { id: "dodge", stage: 2, name: "초원 수비전", gives: "강화석 · 새 지역(사냥터 층 상한) · 매일 출석" },
   { id: "events", stage: 3, name: "이벤트 · 상점", gives: "이벤트 보상 · 보석" },
   { id: "skills", stage: 4, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
@@ -41,10 +41,10 @@ const LADDER_ALL: readonly LadderStep[] = [
   { id: "beat", stage: 11, name: "비트 수련", gives: "SP(스킬 포인트) · 은화" },
   // 비트(11)를 뺀 뒤 3일차(11층)에 열리는 게 없었다 — 대장간 14→11 · 유물 16→15 · 균열 18→16 · 천탑 21→19 로 당겨 3~6일차에 하루 하나씩(2026-12-21 점검 6/7-1).
   // 7일차(21층)는 스킬 첫 칸 Lv2(20층, progression/idle) 가 받는다
-  { id: "forge", stage: 11, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
-  { id: "relic", stage: 15, name: "유물", gives: "사냥터 능력치 영구 상승" },
-  { id: "rift", stage: 16, name: "균열", gives: "방치 보상 즉시 정산" },
-  { id: "tower", stage: 19, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
+  { id: "forge", stage: 8, name: "대장간", gives: "은화로 무기 강화(사냥터 공격력)" },
+  { id: "relic", stage: 9, name: "유물", gives: "사냥터 능력치 영구 상승" },
+  { id: "rift", stage: 12, name: "균열", gives: "방치 보상 즉시 정산" },
+  { id: "tower", stage: 15, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
   { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 

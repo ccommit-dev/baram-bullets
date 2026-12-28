@@ -51,6 +51,8 @@ export function GerCamp(props: {
   rest: { done: boolean; capHours: number };
   /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
+  /** 비단길 상인 — 시간별 랜덤 특가 상품 진열 */
+  merchantNode?: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
   onGear: () => void;
   onShop: () => void;
@@ -163,9 +165,9 @@ export function GerCamp(props: {
     );
     if (spot === "merchant") return (
       <>
-        <b>비단길 상인</b>
-        <p>먹이와 재료를 막 들여왔소. 구경하고 가시오.</p>
-        <button type="button" onClick={props.onShop}>상점 가기 ›</button>
+        <b>비단길 시간별 특가 상인</b>
+        {props.merchantNode ?? <p>먹이와 재료를 막 들여왔소. 구경하고 가시오.</p>}
+        <button type="button" className="camp-merchant-all" onClick={props.onShop}>전체 상점 가기 ›</button>
       </>
     );
     if (spot === "herald") return (

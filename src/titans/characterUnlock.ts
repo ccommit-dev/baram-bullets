@@ -28,14 +28,35 @@ export const CHARACTER_GACHA_COST = 30;
 export const CHARACTER_GACHA_REFUND = 10;
 /** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 무게 합 100 이라 무게가 곧 % 다.
  *  보석 캐릭터(여우 · 진홍) · 해금 캐릭터(폭풍 · 비취)도 낮은 확률로 나온다 — 원래 길(보석 · 해금)은 그대로. 실결제 넷은 넣지 않는다 */
-export type GachaTier = "R" | "SR" | "SSR" | "UR";
+export type GachaTier = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
+export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
+  default: "R",
+  shadow: "R",
+  azure: "R",
+  rose: "SR",
+  crimson: "SR",
+  fox: "SSR",
+  obsidian: "SSR",
+  dawn: "SSR",
+  storm: "SSSR",
+  ember: "SSSR",
+  frost: "SSSR",
+  jade: "UR",
+  yisunsin: "UUR",
+  tokugawa: "UUR",
+};
 export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier }[] = [
-  { id: "shadow", weight: 30, tier: "R" }, { id: "azure", weight: 25, tier: "R" },
-  { id: "rose", weight: 18, tier: "SR" }, { id: "crimson", weight: 12, tier: "SR" },
-  { id: "fox", weight: 8, tier: "SSR" }, { id: "storm", weight: 5, tier: "SSR" },
-  { id: "jade", weight: 2, tier: "UR" },
+  { id: "shadow", weight: 28, tier: "R" },
+  { id: "azure", weight: 24, tier: "R" },
+  { id: "rose", weight: 17, tier: "SR" },
+  { id: "crimson", weight: 12, tier: "SR" },
+  { id: "fox", weight: 8, tier: "SSR" },
+  { id: "storm", weight: 5, tier: "SSSR" },
+  { id: "jade", weight: 4, tier: "UR" },
+  { id: "yisunsin", weight: 1, tier: "UUR" },
+  { id: "tokugawa", weight: 1, tier: "UUR" },
 ];
-export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? null;
+export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? CHARACTER_TIER[id] ?? null;
 const GACHA_TOTAL = GACHA_POOL.reduce((s, g) => s + g.weight, 0);
 /** 확률 표 — 화면에 그대로 보여 준다 */
 export const gachaRate = (id: CharacterSkinId): number => Math.round((GACHA_POOL.find((g) => g.id === id)?.weight ?? 0) / GACHA_TOTAL * 100);
