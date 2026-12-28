@@ -683,6 +683,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 사냥터 오른쪽 아이콘 줄을 접었나(위에서 보기 · 세로) — 저장해 다음에도 */
   // 오른쪽 아이콘 줄은 기본 접힘(2026-12-21 라이브 점검 1번: 캐릭터가 오른쪽으로 가면 줄 밑에서 싸웠다) — 펴 두면 그대로 기억한다. 접혀도 알릴 것이 있으면 접기 단추에 빨간 점
   const [railFolded, setRailFolded] = useState(() => { try { return localStorage.getItem("hunt-rail-folded") !== "0"; } catch { return true; } });
+  // 접힌 아이콘 줄 안에 쌓인 알림 수(2026-12-23 준카소 UI/ICON: 빨간 표시가 세 곳에 흩어져 우선순위를 몰랐다 — "알림" 글자 대신 수 하나). 점은 칸마다 조건부로 그려지니 그려진 뒤 센다
+  const railRef = useRef<HTMLDivElement>(null);
+  const [railAlerts, setRailAlerts] = useState(0);
+  useLayoutEffect(() => {
+    const n = (railRef.current?.querySelectorAll(".tab-dot").length ?? 0) + (document.querySelector(".titans-field > .inbox-btn > b") ? 1 : 0);
+    setRailAlerts((p) => (p === n ? p : n));
+  });
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
@@ -6178,9 +6185,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
 
       {/* 사냥터 오른쪽 아이콘 줄 (2026-12-14, 사용자: 성장 탭 아이콘이 겹친다 → 던전 화면 우측 중간 위 아이콘으로) — 위에서 보는 사냥터에서만 세로 아이콘 줄(ui/huntRail.css), 옆 보기 · 가로는 예전 탭 줄 */}
-      <div className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
+      <div ref={railRef} className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
         {/* 접기 (2026-12-18 리뷰: 오른쪽 세로 단추들이 전투 영역 안쪽을 늘 차지한다) — 접으면 이 단추만 남고, 숨은 칸에 알림이 있으면 빨간 점 */}
-        {topView && <button type="button" className="rail-fold" aria-expanded={!railFolded} aria-label={railFolded ? "아이콘 줄 펴기" : "아이콘 줄 접기"} onClick={() => setRailFolded((f) => { try { localStorage.setItem("hunt-rail-folded", f ? "0" : "1"); } catch { /* 이번 실행만 */ } return !f; })}>{railFolded ? "‹" : "›"}</button>}
+        {topView && <button type="button" className="rail-fold" data-alerts={railFolded && railAlerts > 0 ? railAlerts : undefined} aria-expanded={!railFolded} aria-label={railFolded ? (railAlerts > 0 ? `아이콘 줄 펴기, 알림 ${railAlerts}개` : "아이콘 줄 펴기") : "아이콘 줄 접기"} onClick={() => setRailFolded((f) => { try { localStorage.setItem("hunt-rail-folded", f ? "0" : "1"); } catch { /* 이번 실행만 */ } return !f; })}>{railFolded ? "‹" : "›"}</button>}
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
         {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} aria-label="캠프" title="캠프" onClick={openHub}><RailIcon k="hub" /><span className="gt-label" data-lock={lockAt("dodge")}>캠프</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}

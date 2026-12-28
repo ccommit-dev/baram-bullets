@@ -1,0 +1,75 @@
+/* 2026-12-23 준카소 UI/ICON 피드백(5/10) — 하단 조작부 글자 · 단추, "무기 Lv." 배지 가림, 탭 바 대비 · 알림 점. 맨 뒤.
+ * 412×915 실측(고치기 전): AUTO 34px 높이 · 글자 12px · 위아래 틈 7px, ×2 · UI 틈 6px, 구르기 · 변신 · 고유 · 박자 글자 11px,
+ * 강화 배지는 단추 위로 10px 삐져나와 글자 오른쪽을 덮고, 안내 띠는 강화 단추 바로 위(바닥 170px)에 떠 고유 아이콘 옆까지 붙었다.
+ * 하단 메뉴는 양 끝 여백 6px 에 아이콘이 어두운 판에 묻혔다. */
+
+@media (orientation: portrait) {
+  /* ── 1. 하단 조작부 ── AUTO · AUTO · ×2 · UI: 높이 34 → 42px, 폭 80 → 116px, 글자 12 → 16px(AUTO 머리글 11 → 14px), 틈 8px */
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol { gap: 8px !important; width: 116px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row { gap: 8px !important; width: 116px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn {
+    height: 42px !important; min-height: 42px !important; font-size: 16px !important; font-weight: 900 !important; padding: 0 4px 4px !important;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto { width: 116px !important; font-size: 16px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-bottom-row .qol-btn { width: 54px !important; flex: 0 0 54px !important; }
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-auto small { font-size: 14px !important; margin-right: 3px; }
+  /* 밝은 글자(×2 · UI)는 어두운 테로 바탕과 떼어 낸다 */
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn:not(.qol-auto),
+  html body #root .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto:not(.on) { text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
+  /* 무리가 커진 만큼(42 × 3 + 8 × 2 = 142px) 왼쪽 연사 막대를 그 위 8px 로 */
+  html body #root .titans-field.view-top .tech-gauge { bottom: 158px !important; }
+
+  /* 전투 화면의 11px 글자 — 14px(약 30%) · 굵게 · 어두운 칩 */
+  html body #root .titans-field.view-top .td-mode b,
+  html body #root .titans-field.view-top .td-mode small { font-size: 14px !important; font-weight: 900 !important; }
+  /* 글자가 커진 만큼 위아래 여백을 1px 씩 줄여 칩 높이(29px)를 그대로 — 바로 아래 버프 칩(topdown.css 고정 top)에 닿지 않게 */
+  html body #root .titans-field.view-top .td-mode { padding-top: 2px !important; padding-bottom: 2px !important; }
+  html body #root .titans-field.view-top .td-roll.td-roll small,
+  html body #root .titans-field.view-top .td-awaken small,
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag {
+    font-size: 13px !important; font-weight: 900 !important; line-height: 16px !important; padding: 0 5px; border-radius: 6px;
+    background: rgba(11, 16, 30, 0.9); color: #fff6d8; white-space: nowrap;
+  }
+  html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag { bottom: -10px !important; }
+  html body #root .titans-field.view-top .titans-skill .ctl-rhythm { font-size: 13px !important; line-height: 17px !important; padding: 0 4px !important; }
+  html body #root .titans-field.view-top .titans-skill .skill-res { width: 18px !important; font-size: 13px !important; }
+
+  /* 하단 메뉴 아래 잠금 글자(STAGE n) 10 · 11px → 13px, 어두운 칩 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button .gt-label[data-lock]::after,
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button [data-lock]::after {
+    font-size: 13px !important; font-weight: 900 !important; color: #ffe08a !important; line-height: 15px !important;
+    padding: 0 4px; border-radius: 5px; background: rgba(11, 16, 30, 0.92);
+  }
+
+  /* ── 2. "무기 Lv." 단추 ── 폭 126 → 140px 부터(약 10%), 배지는 단추 안 오른쪽 위 5px 로 들이고 그 폭만큼 글자 자리를 비운다 */
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade {
+    min-width: 140px !important; max-width: 176px !important;
+  }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.pixel-arena-on) .hud-best-upgrade:has(> .bu-ready) { padding-right: 42px !important; }
+  html body #root .titans-field.view-top .hud-best-upgrade .tab-dot.bu-ready.bu-ready {
+    top: 5px !important; right: 5px !important; left: auto !important; bottom: auto !important;
+  }
+  /* 전투력 알림은 단추 위 10px(단추 바닥 +64 · 높이 40). 떠 있는 동안 그 자리의 "자동 강화" 칩은 쉰다 */
+  html body #root .titans-field.view-top .power-delta.power-delta { bottom: calc(var(--ac-row-bottom) + 114px) !important; }
+  html body #root .titans-field.view-top:has(> .power-delta) .hud-auto-train-pill { visibility: hidden !important; }
+  /* 안내 띠는 강화 단추 · 자동 강화 칩 · 전투력 알림 위로(하단 메뉴 60 + 구르기 줄 72 + 칩 꼭대기 147 + 틈 8 = 287px). 고유 아이콘과도 그만큼 떨어진다 */
+  html body #root .titans-layer:not(.is-management-page):not(.growth-open):has(> .view-top) > .titans-toast.titans-toast {
+    top: auto !important; bottom: calc(287px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* ── 3. 하단 메뉴 ── 다섯 칸 같은 폭, 양 끝 12px · 칸 사이 4px. 아이콘 20% → 35% 밝게 + 밝은 테 두 겹 */
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav {
+    display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; column-gap: 4px !important;
+    padding-left: 12px !important; padding-right: 12px !important;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button { width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button:not(.tab-locked) .rail-icon {
+    filter: brightness(1.35) drop-shadow(0 0 1px #fff3cf) drop-shadow(0 0 1px rgba(255, 243, 207, .8)) drop-shadow(0 1px 0 #000) !important;
+  }
+}
+
+/* 알림 표시는 하단 메뉴 점과 "무기 Lv." 배지 둘만 — 접힌 오른쪽 아이콘 줄의 "알림" 글자는 안에 쌓인 수 하나로(TitansGame data-alerts) */
+html body #root .titans-layer.titans-layer.rail-folded:has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold[data-alerts]::after {
+  content: attr(data-alerts) !important; display: block !important; min-width: 18px; text-align: center; padding: 1px 5px;
+}
+html body #root .titans-layer.titans-layer.rail-folded:has(> .view-top) > .titans-growth-tabs.titans-growth-tabs > .rail-fold.rail-fold:not([data-alerts])::after { display: none !important; }
