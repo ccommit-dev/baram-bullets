@@ -1108,22 +1108,22 @@
   },
   "pet-eaglechick": {
    "file": "topdown/m-pet-eaglechick.png",
-   "cw": 65,
+   "cw": 69,
    "ch": 82,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-eaglechick-atk.png",
-   "acw": 103,
+   "acw": 109,
    "ach": 130
   },
   "pet-skywolf": {
    "file": "topdown/m-pet-skywolf.png",
-   "cw": 87,
+   "cw": 89,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-skywolf-atk.png",
-   "acw": 139,
+   "acw": 141,
    "ach": 132
   }
  }

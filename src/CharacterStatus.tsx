@@ -58,7 +58,7 @@ import { activeSkinPack, skinText } from "./skin/skinPack";
 import { ridesVisually } from "./titans/anim";
 import { THEMES, WEAPON_FX } from "./economy/cosmetics";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
-import { weaponHuntLevel } from "./titans/weapons";
+import { weaponHuntLevel, weaponLevelName } from "./titans/weapons";
 import { resonantRunesOf } from "./equipment/gearRunes";
 import { ContentIcon } from "./ui/ContentIcon";
 import { formatPower, unifiedPower } from "./ui/powerFormat";
@@ -181,6 +181,9 @@ export function CharacterStatus({
   const levelProgress = progressToNextLevel(progress);
   // 사냥터 인형과 같은 무기 — 예전엔 weaponKind 를 안 넘겨 활 · 지팡이를 껴도 검을 들었다
   const heroWeaponKind = progress.equippedWeaponKind ?? "sword";
+  // 장착 무기 이름 · 단계 — 검만 대장간 단계(0~15), 창 · 활 · 지팡이는 무기 강화(0~20). 예전엔 무엇을 껴도 검 이름을 찍었다 (2026-12-28 대장간 · 무기 일원화)
+  const heroWeaponPlus = heroWeaponKind === "sword" ? progress.equippedWeaponLevel : progress.expeditionWeaponForge?.[heroWeaponKind] ?? 0;
+  const heroWeaponName = weaponLevelName(heroWeaponKind, weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {}));
   const recommendation =
     progress.enhancementMaterials < 8
       ? { title: "초원 수비전에서 강화 재료 모으기", content: "dodge" as const }
@@ -593,7 +596,7 @@ export function CharacterStatus({
       </section>
 
       <section className="equipment-strip" aria-label="장착 장비">
-        <div><small>무기</small><strong>+{progress.equippedWeaponLevel} {tierAt(Math.min(15, progress.equippedWeaponLevel)).name}</strong></div>
+        <div><small>무기</small><strong>+{heroWeaponPlus} {heroWeaponName}</strong></div>
         <div><small>견갑</small><strong>{progress.equippedShoulder ? ({ scout: "정찰 견갑", shadow: "그림자 견갑", ogre: "오우거 견갑", dragon: "용린 견갑" } as const)[progress.equippedShoulder] : "미장착"}</strong></div>
         <div><small>재료</small><strong>{progress.enhancementMaterials}개</strong></div>
       </section>
@@ -640,7 +643,7 @@ export function CharacterStatus({
           <ContentIcon name="forge" className="status-icon" />
           <span className="status-copy">
             <small>아이템 · 강화</small>
-            <strong>{forgeLoaded ? `+${forge.level} ${tierAt(forge.level).name}` : "…"}</strong>
+            <strong>{forgeLoaded ? (heroWeaponKind === "sword" ? `+${forge.level} ${tierAt(forge.level).name}` : `+${heroWeaponPlus} ${heroWeaponName}`) : "…"}</strong>
             <em>{forgeLoaded ? `최고 +${forge.bestLevel} · 조각 ${forge.shards} · 방지권 ${forge.tickets}` : "…"}</em>
           </span>
           <span className="status-enter">강화하기 ›</span>

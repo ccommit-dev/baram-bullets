@@ -130,7 +130,7 @@ import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSo
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearSetEnhanceCost, GEAR_ITEM_PRICE, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
-import { characterWeapon, WEAPON_EFFECTS, WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { characterWeapon, WEAPON_EFFECTS, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponLevelName, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
 import type { Tier as AllyRarity } from "./titans/allyRoster";
 import { RelicTabPanel } from "./titans/RelicTabPanel";
@@ -6618,7 +6618,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     );
                   })() : slot === "weapon" ? (
                     <>
-                      <b><em className={`tier-chip tier-${weaponEquipTier(wantedLv)}`}>{gearTierLabel(weaponEquipTier(wantedLv))}</em> {WEAPON_FORGE_NAME[wantedWeaponKind]} +{wantedLv}</b>
+                      <b><em className={`tier-chip tier-${weaponEquipTier(wantedLv)}`}>{gearTierLabel(weaponEquipTier(wantedLv))}</em> {weaponLevelName(wantedWeaponKind, wantedLv)} +{wantedLv}</b>
                       <small className="weapon-kind-stat">{lookPending ? <b className="look-pending">다음 몬스터부터 {WEAPON_LABEL[wantedWeaponKind]} · </b> : null}{weaponStatText(wantedWeaponKind).split(" · ").map((t) => <i key={t} className="stat-chip">{t}</i>)}<span className="tech-line"><em>기술</em> {WEAPON_TECH[wantedWeaponKind].name} · {WEAPON_TECH[wantedWeaponKind].desc}</span></small>
                     </>
                   ) : (
@@ -6700,7 +6700,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             )}
             mergeReady={gearBag.some((b) => b.mergeable)}
             work={[
-              { view: "forge", name: "무기 단계 강화", level: `+${drumLevel}`, icon: <ContentIcon name="forge" />, desc: "은화로 장착 무기의 단계를 올려요. 높은 단계는 실패하면 내려가거나 깨질 수 있어요" },
+              { view: "forge", name: "무기 단계 강화", level: `+${weaponKind === "sword" ? drumLevel : character.expeditionWeaponForge?.[weaponKind] ?? 0}`, icon: <ContentIcon name="forge" />, desc: "은화로 장착 무기의 단계를 올려요. 높은 단계는 실패하면 내려가거나 깨질 수 있어요" },
               { view: "gear", name: "부위 강화", icon: <img src={assetUrl("titans/gear/helmet-2.png")} alt="" />, desc: "투구, 갑옷, 장갑, 신발을 +10까지. 단계마다 숙련 효과가 10% 올라요" },
               { view: "armor", name: "견갑 강화", icon: <img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" />, desc: "강화석과 견갑 조각으로 견갑을 올려요. 실패하면 방지권을 써요" },
               { view: "exchange", name: "조합소", icon: <RewardIcon kind="forgeTickets" size={36} />, desc: "실패하고 주운 검 조각으로 방지권과 새 검을 만들어요" },

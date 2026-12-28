@@ -384,7 +384,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
   "m:raptor": (S, o) => mountClaw(S, o, 4, "170,240,110"),
   "m:deer": (S, o) => mountRoar(S, o, "circ-ice", "120,200,255"),
   "m:lion": (S, o) => mountRoar(S, o, "circ-light", "255,240,170"),
-  "m:capy": (S, o) => {   // 등불 쉼터 — 등불이 켜지며 초록 빛이 둘레를 채운다
+  "m:capy": (S, o) => {   // 방울 쉼터(초원 야크, 2026-12-28 등불 거북에서 바뀜) — 초록 빛이 둘레를 채운다
     const H = S.hero; pose(S, "channel", 0.5, undefined, o.el); sigil(S, o.el, true);
     later(S, 0.12, () => { addFx(S, { f: "aura", x: H.x, y: H.y - 30, w: 130, dur: 0.6, kind: "px" }); S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: "140,255,160", big: true }); sparkle(S, H.x, H.y - 46, "140,255,160", 20, 90); juice(S, { flash: ["140,255,160", 0.18] }); });
     bump(S, { x: H.x, y: H.y - 20 }, 110, "255,230,150", 0.6);

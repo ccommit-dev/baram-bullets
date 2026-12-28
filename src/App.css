@@ -1612,6 +1612,8 @@ img.forge-sword.painted { width: auto; max-width: 78%; object-fit: contain; }
 /* 원화는 scripts/trim-sword-art.mjs 로 투명 여백을 잘라 높이 기준으로 맞는다(이전엔 폭 600px+ 캔버스라 contain 이 폭 기준으로 줄여 5~7px '실'이 됐다).
    손 안에서는 전 티어 동일 배율 — 자루(아래쪽)를 축으로 키워 손잡이가 손에 남는다 */
 .equipment-weapon img.forge-sword.painted { width: 100%; height: 100%; max-width: none; transform: rotate(11deg) scale(1.6); transform-origin: 50% 80%; }
+/* 2026-12-28 대장간 · 무기 일원화 — 검 그림이 장비 칸의 대각선 등급 그림(icon-sword-gN)이라 기울이지 않고 점을 살린다 */
+img.forge-sword.badge { transform: none; image-rendering: pixelated; aspect-ratio: 1; }
 .training-item-icon.weapon img.sword-art { width: 34px !important; max-width: 34px; height: 40px !important; object-fit: contain; }
 .forge-sword {
   position: relative;

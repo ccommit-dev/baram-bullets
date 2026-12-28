@@ -2,7 +2,7 @@ import { CloseX } from "./ui/CloseX";
 import { partEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearTierLabel } from "./equipment/gearSets";
 import { GEAR_ENHANCE_MAX, GEAR_PARTS, GEAR_PART_DEF, emptyGearLevels, gearEnhanceCost, gearTierOfEnhance, type GearLevels, type GearPart } from "./equipment/parts";
-import { WEAPON_FORGE_NAME, WEAPON_KINDS, WEAPON_LABEL, WEAPON_GRADE_LEVELS, weaponBadgePath, weaponGradeBadge, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { WEAPON_KINDS, WEAPON_LABEL, WEAPON_GRADE_LEVELS, weaponBadgePath, weaponGradeBadge, weaponLevelName, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { CHARACTER_LABEL } from "./titans/anim";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { assetUrl } from "./asset";
@@ -264,7 +264,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
     setMaterials(next.enhancementMaterials);
     setExpForge(next.expeditionWeaponForge);
     if (!done) return;
-    const name = WEAPON_FORGE_NAME[kind];
+    const name = weaponLevelName(kind, Math.round((next.expeditionWeaponForge[kind] * 15) / 20));   // 2026-12-28 대장간 · 무기 일원화 — 등급 그림과 같은 이름
     riskFeedback(`weapon-${kind}`, outcome, shielded, `${name} +${next.expeditionWeaponForge[kind]} 강화 성공`, name, lv);
   };
 
@@ -668,7 +668,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
           <section className="forge-title-row">
             <div>
               <p className="forge-kicker">BLACKSMITH</p>
-              <h1>{view === "armor" ? "보호구 강화하기" : effView === "weapons" ? `${WEAPON_FORGE_NAME[equippedKind]} 강화` : view === "gear" ? "장비 강화" : "검 강화하기"}</h1>
+              <h1>{view === "armor" ? "보호구 강화하기" : effView === "weapons" ? `${WEAPON_LABEL[equippedKind]} 강화하기` : view === "gear" ? "장비 강화" : "검 강화하기"}</h1>
             </div>
             <div className="forge-best">
               최고 기록
@@ -861,7 +861,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
             </section>
           ) : effView === "weapons" ? (
             <section className="forge-expweapons">
-              <ForgeShowcase src={assetUrl(weaponBadgePath(selWeapon, Math.round((expForge[selWeapon] * 15) / 20)))} level={expForge[selWeapon]} name={WEAPON_FORGE_NAME[selWeapon]} tier={(expForge[selWeapon] >= 14 ? 3 : expForge[selWeapon] >= 7 ? 2 : 1) as 1 | 2 | 3} flash={gearFlash} />
+              <ForgeShowcase src={assetUrl(weaponBadgePath(selWeapon, Math.round((expForge[selWeapon] * 15) / 20)))} level={expForge[selWeapon]} name={weaponLevelName(selWeapon, Math.round((expForge[selWeapon] * 15) / 20))} tier={(expForge[selWeapon] >= 14 ? 3 : expForge[selWeapon] >= 7 ? 2 : 1) as 1 | 2 | 3} flash={gearFlash} />
               <WeaponEvolution kind={selWeapon} level={expForge[selWeapon]} max={20} />
               <p className="forge-note">높은 단계는 파괴(+0)될 수 있고, 방지권({save.tickets}장)이 막아 줍니다. 활은 기본 사격과 <b>물리</b> 스킬 무기를, 지팡이는 <b>마법</b> 스킬 무기를 세게 합니다.</p>
               {(equippedKind === "sword" ? [] : [equippedKind]).map((kind) => {
@@ -875,7 +875,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
                   <article key={riskHit?.key === `weapon-${kind}` ? `${kind}-${riskHit.seq}` : kind} className={`forge-expweapon ${kind} ${selWeapon === kind ? "on" : ""} ${riskHit?.key === `weapon-${kind}` ? `risk-${riskHit.kind}` : ""}`} onClick={() => setSelWeapon(kind)}>
                     <img src={assetUrl(weaponBadgePath(kind, Math.round((lv * 15) / 20)))} alt="" aria-hidden="true" />
                     <div>
-                      <strong>{WEAPON_FORGE_NAME[kind]} +{lv}</strong>
+                      <strong>{weaponLevelName(kind, Math.round((lv * 15) / 20))} +{lv}</strong>
                       <p>{kind === "bow" ? "기본 사격 · " : ""}{weapons.join(" · ")}</p>
                       <p className="forge-expweapon-stat">
                         피해 ×{weaponForgeDamageMul(lv).toFixed(2)}{maxed ? "" : ` → ×${weaponForgeDamageMul(lv + 1).toFixed(2)}`} · 재사용 ×{weaponForgeCooldownMul(lv).toFixed(3)}{maxed ? "" : ` → ×${weaponForgeCooldownMul(lv + 1).toFixed(3)}`}
@@ -935,7 +935,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
               <article className="forge-shop-card">
                 <div>
                   <strong>조각 → 검</strong>
-                  <p>조각 {swordCraftCost}개로 +3 강철 검을 만듭니다.</p>
+                  <p>조각 {swordCraftCost}개로 +3 {tierAt(3).name} 한 자루를 만듭니다.</p>
                 </div>
                 <button
                   type="button"

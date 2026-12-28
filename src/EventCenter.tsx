@@ -1,4 +1,5 @@
 import { formatPower, unifiedPower } from "./ui/powerFormat";
+import { weaponHuntLevel } from "./titans/weapons";
 import { CloseX } from "./ui/CloseX";
 import { HERO_ATTACK_IMPACT, heroFrames } from "./titans/spriteAnim";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -878,7 +879,7 @@ function RiftRunOverlay({ run, area, party, progress, onClose }: { run: { name: 
         <div className="rift-run-party">
           {party.map((id, i) => <AllyArt key={id} id={id as never} attacking pulse={tl.strike >= 0 ? tl.strike * 3 + i : 0} hitPulse={tl.monsters.some((p) => p === "attack") || tl.boss === "attack" ? tick : 0} partySlot={i} engaged />)}
           <span className={`rift-hero ${tl.strike >= 0 ? "is-striking" : ""}`} aria-hidden="true">
-            <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} mode={tl.strike >= 0 ? "attack" : "idle"} frame={tick % heroFrames(tl.strike >= 0 ? "attack" : "idle")} weaponLevel={progress.equippedWeaponLevel} shoulder={progress.equippedShoulder} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
+            <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} mode={tl.strike >= 0 ? "attack" : "idle"} frame={tick % heroFrames(tl.strike >= 0 ? "attack" : "idle")} weaponKind={progress.equippedWeaponKind ?? "sword"} weaponLevel={weaponHuntLevel(progress.equippedWeaponKind ?? "sword", progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
           </span>
         </div>
         <div className="rift-run-monsters">
@@ -954,7 +955,7 @@ function DuelOverlay({ duel, progress, onClose }: { duel: { rank: number; name: 
       {!done && <button type="button" className="duel-skip" onClick={(e) => { e.stopPropagation(); setStep(swings.length); }}>스킵 ›</button>}
       <div className="duel-stage">
         <div className={`duel-fighter me ${step >= 0 ? "engaged" : ""} ${meStrike ? "striking" : ""} ${foeStrike ? "hurt" : ""} ${done && !duel.win ? "down" : ""}`}>
-          <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} key={`me-${step}`} mode={meStrike ? "attack" : "idle"} frame={meStrike ? HERO_ATTACK_IMPACT : 0} weaponLevel={progress.equippedWeaponLevel} shoulder={progress.equippedShoulder} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
+          <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} key={`me-${step}`} mode={meStrike ? "attack" : "idle"} frame={meStrike ? HERO_ATTACK_IMPACT : 0} weaponKind={progress.equippedWeaponKind ?? "sword"} weaponLevel={weaponHuntLevel(progress.equippedWeaponKind ?? "sword", progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} shoulder={progress.equippedShoulder} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
           {foeStrike && sw && <b key={`fm-${step}`} className="duel-float foe-dmg">-{Math.round(sw.dmg).toLocaleString()}</b>}
         </div>
         <div className={`duel-fighter foe ${step >= 0 ? "engaged" : ""} ${foeStrike ? "striking" : ""} ${meStrike ? "hurt" : ""} ${done && duel.win ? "down" : ""}`}>

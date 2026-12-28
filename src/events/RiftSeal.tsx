@@ -4,6 +4,7 @@
  * 오른쪽 위 '자동'은 바로 끝낸다 — 지금까지 막은 만큼(최소 ×1.0)으로 정산.
  */
 import { CloseX } from "../ui/CloseX";
+import { weaponHuntLevel } from "../titans/weapons";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { CharacterProgress } from "../progression/model";
 import type { HuntingAreaDef } from "../titans/model";
@@ -188,7 +189,7 @@ export function RiftSeal({ base, area, party, progress, onFinish, onClose }: {
         <div className="rs-party" aria-hidden="true">
           {party.slice(0, 3).map((id, i) => <AllyArt key={id} id={id as never} attacking pulse={heroPulse + i} partySlot={i} engaged />)}
           <span className="rs-hero">
-            <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} mode={heroMode} frame={Math.floor(now / 90) % heroFrames(heroMode)} weaponLevel={progress.equippedWeaponLevel} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
+            <EquippedCharacter worn={progress.equippedGear} wornLevels={progress.gearSetLevels} mode={heroMode} frame={Math.floor(now / 90) % heroFrames(heroMode)} weaponKind={progress.equippedWeaponKind ?? "sword"} weaponLevel={weaponHuntLevel(progress.equippedWeaponKind ?? "sword", progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})} character={progress.activeCharacter} armorLevel={progress.armorLevel} />
           </span>
         </div>
         {monsRef.current.map((m) => {

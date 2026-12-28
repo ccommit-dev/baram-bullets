@@ -9,7 +9,8 @@
  * - 기술: 무기마다 N 번째 탭에 이름 있는 한 방(번개와 따로 센다).
  * - 스킬 세트: 무기를 바꾸면 그 무기에 장착해 둔 스킬 세트로 바뀐다(TitansSave.skillInventory.loadouts).
  */
-import { skinHasFile, skinTable } from "../skin/skinPack";
+import { skinHasFile } from "../skin/skinPack";
+import { tierAt } from "../forge/model";
 
 export type WeaponKind = "sword" | "spear" | "bow" | "staff";
 export const WEAPON_KINDS: readonly WeaponKind[] = ["sword", "spear", "bow", "staff"];
@@ -27,8 +28,6 @@ export const CHARACTER_WEAPON: Readonly<Record<string, WeaponKind>> = {
   eaglehunter: "bow", khanguard: "spear", khatun: "sword", windmage: "staff", hordegen: "spear", moonarcher: "bow", skygeneral: "sword", skyshaman: "staff",
 };
 export const characterWeapon = (id: string | undefined): WeaponKind | undefined => (id ? CHARACTER_WEAPON[id] : undefined);
-/** 대장간 · 강화 화면 이름 */
-export const WEAPON_FORGE_NAME: Record<WeaponKind, string> = skinTable<Record<WeaponKind, string>>({ sword: "비버 대검", spear: "강철 장창", bow: "참나무 장궁", staff: "수정 지팡이" });
 
 export type WeaponEffects = {
   tapMul: number; critAdd: number; bossMul: number; autoSpeedMul: number; skillCdMul: number; skillDmgMul: number;
@@ -98,6 +97,15 @@ export function weaponTier(level15: number): 1 | 2 | 3 {
 /** 새 모습이 되는 강화 단계(0~15 눈금) — 등급 N · R · SR · SSR · UR · LR 과 같다(equipment/equipTier weaponEquipTier) */
 export const WEAPON_GRADE_LEVELS = [0, 3, 6, 9, 12, 14] as const;
 export function weaponGrade(level15: number): number { let g = 0; WEAPON_GRADE_LEVELS.forEach((t, i) => { if (level15 >= t) g = i; }); return g; }
+/** 무기 이름(대장간 · 내 정보 · 공유 카드) — 검은 대장간 16단계 이름, 창 · 활 · 지팡이는 등급 그림(icon-<kind>-g0~g5)과 같은 여섯 이름 (2026-12-28 대장간 · 무기 일원화) */
+const WEAPON_GRADE_NAMES: Record<Exclude<WeaponKind, "sword">, readonly string[]> = {
+  spear: ["쇠 창", "붉은 술 창", "강철 기창", "금장 기창", "터키석 기창", "은빛 대칸의 창"],
+  bow: ["나무 활", "붉은 칠 활", "뿔 각궁", "금장 각궁", "터키석 각궁", "은빛 대칸의 활"],
+  staff: ["나무 말머리 지팡이", "붉은 술 지팡이", "은 말머리 지팡이", "금장 말머리 지팡이", "터키석 지팡이", "은빛 대칸의 지팡이"],
+};
+export function weaponLevelName(kind: WeaponKind, level15: number): string {
+  return kind === "sword" ? tierAt(level15).name : WEAPON_GRADE_NAMES[kind][weaponGrade(level15)];
+}
 /** 팩이 주는 등급별 칸 아이콘 — 없으면 null */
 export function weaponGradeBadge(kind: WeaponKind, grade: number): string | null { const p = `titans/gear/icon/${kind}-g${grade}.png`; return skinHasFile(p) ? p : null; }
 /** 장비 그림 — 검은 weapon-N(기존 검 아이콘), 나머지는 <kind>-N. **손에 드는 그림**(EquippedCharacter · 손잡이 점 WEAPON_GRIP)이라 세로로 곧다 */

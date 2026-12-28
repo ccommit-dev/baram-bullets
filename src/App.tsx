@@ -333,7 +333,7 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   // 파츠 그림 티어 = 예전 규칙과 대장간 장비 강화(equipment/parts) 중 높은 쪽 (2026-10-14)
   const ge = p.gearEnhance ?? { helmet: 0, armor: 0, gloves: 0, boots: 0 };
   const hi = (a: number, b: number) => Math.max(a, b) as 0 | 1 | 2 | 3;
-  world.player.gear = { helmet: hi(helmetTierOf(p.armorLevel ?? 0), gearTierOfEnhance(ge.helmet)), armor: hi(chestTierOf(p.equippedShoulder), gearTierOfEnhance(ge.armor)), weapon: weaponTierOf(p.equippedWeaponLevel), shield: shieldTierOf(p.dodgeBestStage), gloves: gearTierOfEnhance(ge.gloves), boots: hi(bootsTierOf(p.towerBestFloor), gearTierOfEnhance(ge.boots)) };
+  world.player.gear = { helmet: hi(helmetTierOf(p.armorLevel ?? 0), gearTierOfEnhance(ge.helmet)), armor: hi(chestTierOf(p.equippedShoulder), gearTierOfEnhance(ge.armor)), weapon: weaponTierOf(weaponHuntLevel(gateWeaponKind(p), p.equippedWeaponLevel, p.expeditionWeaponForge ?? {})),   /* 2026-12-28 장착 무기의 단계(예전엔 무엇을 껴도 검 단계) */ shield: shieldTierOf(p.dodgeBestStage), gloves: gearTierOfEnhance(ge.gloves), boots: hi(bootsTierOf(p.towerBestFloor), gearTierOfEnhance(ge.boots)) };
   // 무기 4종 (2026-10-27) — 댐 방어전 무기 = 사냥터 장착 무기. 기본 사격 단계 = 그 무기의 단계(검은 대장간 0~15 → 0~20), 물리 스킬 배수도 장착 물리 무기의 단계
   // 2026-12-21 성문 방어 무기 = 캐릭터 고정 무기(gateWeaponKind). 검 · 창은 물리 스킬 배수도 그 무기 단계로(2026-12-11 이전 규칙)
   const wk = gateWeaponKind(p);

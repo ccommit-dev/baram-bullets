@@ -35,22 +35,23 @@ export const FORGE_TIERS: SwordTier[] = [
   // 2026-10-27 무기 4종: 북 → 검 (사용자: "비버의 무기가 북이라 너무 어색해") — 이름만, 수치 · 단계는 그대로
   // 2026-11-10 단위 낮추기 2차 (economy/units): 값 · 판매가 모두 예전의 1/100 — 같은 배라 "키워서 팔기" 손익 · 단계 사이 비는 그대로 (예전 300 … 1,000만 / 500 … 1억)
   // 2026-11-18 은화 3차 ÷10 (economy/units SILVER_STEP): 값 · 판매가 ÷10. 1 아래가 되는 0~3단계 값은 1 · 1 · 1 · 2, 판매가는 반올림 대신 올림(1 · 2 · 4) — 키워서 팔기가 손해 보지 않게
-  { level: 0, name: "낡은 나무 검", cost: 1, sell: 0, chance: 1, shards: 1, hue: 205 },
-  { level: 1, name: "단단한 나무 검", cost: 1, sell: 1, chance: 0.95, shards: 1, hue: 195 },
-  { level: 2, name: "청동 검", cost: 1, sell: 2, chance: 0.88, shards: 2, hue: 180 },
-  { level: 3, name: "강철 검", cost: 2, sell: 4, chance: 0.78, shards: 3, hue: 165 },
-  { level: 4, name: "푸른 리본 검", cost: 5, sell: 8, chance: 0.67, shards: 5, hue: 200 },
-  { level: 5, name: "화염의 검", cost: 11, sell: 19, chance: 0.56, shards: 8, hue: 18 },
-  { level: 6, name: "번개의 검", cost: 24, sell: 45, chance: 0.46, shards: 12, hue: 52 },
-  { level: 7, name: "서리 군주의 검", cost: 52, sell: 105, chance: 0.37, shards: 18, hue: 190 },
-  { level: 8, name: "심연의 대검", cost: 115, sell: 250, chance: 0.29, shards: 26, hue: 268 },
-  { level: 9, name: "별빛 마법검", cost: 250, sell: 590, chance: 0.22, shards: 38, hue: 310 },
-  { level: 10, name: "용울음 검", cost: 540, sell: 1_350, chance: 0.16, shards: 55, hue: 2 },
-  { level: 11, name: "천공의 검", cost: 1_150, sell: 3_100, chance: 0.11, shards: 80, hue: 215 },
-  { level: 12, name: "차원 가르는 검", cost: 2_400, sell: 7_200, chance: 0.075, shards: 120, hue: 285 },
-  { level: 13, name: "신화의 검", cost: 5_000, sell: 16_500, chance: 0.05, shards: 180, hue: 42 },
-  { level: 14, name: "무한의 검", cost: 10_000, sell: 38_000, chance: 0.03, shards: 280, hue: 330 },
-  { level: 15, name: "초월자의 검", cost: 0, sell: 100_000, chance: 0, shards: 500, hue: 155 },
+  // 2026-12-28 대장간 · 무기 일원화(사용자: "보호구랑 대장간 무기를 일원화해줘 게임 콘텐츠도") — 이름을 장비 칸의 초원 무기 등급 그림(icon-sword-g0~g5)과 맞춘다. 등급 구간 WEAPON_GRADE_LEVELS 0 · 3 · 6 · 9 · 12 · 14
+  { level: 0, name: "녹슨 쇠 환도", cost: 1, sell: 0, chance: 1, shards: 1, hue: 205 },
+  { level: 1, name: "손질한 쇠 환도", cost: 1, sell: 1, chance: 0.95, shards: 1, hue: 195 },
+  { level: 2, name: "단련한 쇠 환도", cost: 1, sell: 2, chance: 0.88, shards: 2, hue: 180 },
+  { level: 3, name: "구리 장식 환도", cost: 2, sell: 4, chance: 0.78, shards: 3, hue: 165 },
+  { level: 4, name: "붉은 술 환도", cost: 5, sell: 8, chance: 0.67, shards: 5, hue: 200 },
+  { level: 5, name: "청동 자루 환도", cost: 11, sell: 19, chance: 0.56, shards: 8, hue: 18 },
+  { level: 6, name: "강철 곡도", cost: 24, sell: 45, chance: 0.46, shards: 12, hue: 52 },
+  { level: 7, name: "검은 자루 곡도", cost: 52, sell: 105, chance: 0.37, shards: 18, hue: 190 },
+  { level: 8, name: "담금질 곡도", cost: 115, sell: 250, chance: 0.29, shards: 26, hue: 268 },
+  { level: 9, name: "금장 곡도", cost: 250, sell: 590, chance: 0.22, shards: 38, hue: 310 },
+  { level: 10, name: "금박 기병도", cost: 540, sell: 1_350, chance: 0.16, shards: 55, hue: 2 },
+  { level: 11, name: "황금 기병도", cost: 1_150, sell: 3_100, chance: 0.11, shards: 80, hue: 215 },
+  { level: 12, name: "터키석 금장도", cost: 2_400, sell: 7_200, chance: 0.075, shards: 120, hue: 285 },
+  { level: 13, name: "칸의 금장도", cost: 5_000, sell: 16_500, chance: 0.05, shards: 180, hue: 42 },
+  { level: 14, name: "은빛 대칸의 검", cost: 10_000, sell: 38_000, chance: 0.03, shards: 280, hue: 330 },
+  { level: 15, name: "푸른 하늘의 검", cost: 0, sell: 100_000, chance: 0, shards: 500, hue: 155 },
 ];
 
 /**

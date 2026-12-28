@@ -19,6 +19,8 @@ const BL = { red: R("#7a1c24", "#b42c34", "#e85a4c"), green: R("#2c6a2c", "#4a9c
 const A = {
   horse:   { name: "밤색 말", fur: R("#4a2412", "#7c4220", "#a8622e", "#c88448"), mane: R("#1e1210", "#3a2418"), light: "#e8c8a0", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1 },
   donkey:  { name: "초원 당나귀", fur: R("#4a2412", "#7c4220", "#a8622e", "#c88448"), mane: R("#1e1210", "#3a2418"), light: "#e8c8a0", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1 },
+  bactrian: { name: "쌍봉낙타", fur: R("#4a2412", "#7c4220", "#a8622e", "#c88448"), mane: R("#1e1210", "#3a2418"), light: "#e8c8a0", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1 },
+  argali: { name: "큰뿔 아르갈리", fur: R("#4a2412", "#7c4220", "#a8622e", "#c88448"), mane: R("#1e1210", "#3a2418"), light: "#e8c8a0", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1 },
   goldhorse: { name: "황금 갑옷 말", fur: R("#4a2412", "#7c4220", "#a8622e", "#c88448"), mane: R("#1e1210", "#3a2418"), light: "#e8c8a0", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1 },
   unicorn: { name: "유니콘", fur: R("#c0b0d8", "#e4dcf2", "#f6f2fc", "#ffffff"), mane: R("#b04aa0", "#e87ac8", "#ffb4e4"), light: "#ffffff", bl: "purple", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1, horn: 1 },
   drake: { name: "천상의 백마", fur: R("#8a92aa", "#c4cadc", "#e6eaf4", "#ffffff"), mane: R("#b8862c", "#f4c84c", "#ffe58a"), light: "#ffffff", bl: "red", neck: 1, snout: "horse", ears: "horse", tail: "plume", maneNeck: 1, wings: 1 },

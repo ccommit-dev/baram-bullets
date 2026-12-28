@@ -1,4 +1,5 @@
 import { assetUrl } from "../asset";
+import { weaponBadgePath } from "../titans/weapons";
 type SwordArtProps = {
   level: number;
   hue: number;
@@ -9,15 +10,15 @@ function metal(hue: number, light: number, sat = 70): string {
   return `hsl(${hue} ${sat}% ${light}%)`;
 }
 
-/** 생성 원화 검(art-gen prop → public/forge/swords/s<nn>.png, 수직·칼끝 위) — 16티어 전부. 벡터(SwordArtVector)는 원화가 없을 때의 대체 */
+/** 대장간 검 그림 — 2026-12-28 장비 칸과 같은 초원 무기 등급 그림(weaponBadgePath, icon-sword-g0~g5)으로 일원화(사용자: "보호구랑 대장간 무기를 일원화해줘"). 예전 16장(forge/swords/s<nn>.png)은 쓰지 않는다 */
 export const PAINTED_SWORD_LEVELS = 16;
 export function swordImageUrl(level: number): string {
-  return assetUrl(`forge/swords/s${String(Math.max(0, Math.min(PAINTED_SWORD_LEVELS - 1, level))).padStart(2, "0")}.png`);
+  return assetUrl(weaponBadgePath("sword", Math.max(0, Math.min(PAINTED_SWORD_LEVELS - 1, level))));
 }
 
 export function SwordArt(props: SwordArtProps) {
   if (props.level < PAINTED_SWORD_LEVELS) {
-    return <img className="forge-sword sword-art painted" src={swordImageUrl(props.level)} alt={props.name} draggable={false} data-level={props.level} />;
+    return <img className="forge-sword sword-art painted badge" src={swordImageUrl(props.level)} alt={props.name} draggable={false} data-level={props.level} />;
   }
   return <SwordArtVector {...props} />;
 }

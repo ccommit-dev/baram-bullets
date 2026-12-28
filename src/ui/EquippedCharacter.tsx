@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { footTable, loadFootTable } from "./heroFoot";
-import { weaponIconPath } from "../titans/weapons";
+import { weaponGrade, weaponIconPath } from "../titans/weapons";
 import { assetUrl } from "../asset";
 import { WEAPON_SKINS, weaponSkinIcon, weaponSkinStyle } from "../economy/gemCatalog";
 import type { EvolutionPath, ShoulderId } from "../progression/model";
@@ -98,7 +98,7 @@ export function EquippedCharacter({ mode, frame, weaponLevel = 0, evolution = "n
   const weaponTier = Math.max(1, Math.min(3, weaponLevel >= 10 ? 3 : weaponLevel >= 5 ? 2 : 1)) as 1 | 2 | 3;
   // 강화가 눈에 보이게 (2026-11-17, 사용자: "아이템이 업그레이드 될 때마다 성능이 게임에 반영") — 그림은 3장뿐이라 단계 사이를 빛 · 크기로 잇는다.
   // 0~15 를 여섯 칸(+3 흰 빛 · +6 하늘 · +9 보라 · +12 주황 + 반짝임 · +15 금 + 반짝임), 칸마다 무기 2.5% 크게. 빛은 ui/upgradeGlow.css
-  const wGrade = weaponLevel >= 15 ? 5 : weaponLevel >= 12 ? 4 : weaponLevel >= 9 ? 3 : weaponLevel >= 6 ? 2 : weaponLevel >= 3 ? 1 : 0;
+  const wGrade = weaponGrade(weaponLevel);   // 2026-12-28 등급 구간을 장비 칸 · 대장간과 같게(WEAPON_GRADE_LEVELS — 예전엔 UUR 이 +15 에서야 켜져 +14 와 어긋났다)
   const frames = heroFrames(mode);
   const index = ((Math.floor(frame) % frames) + frames) % frames;
   // 공격 칸은 무기별 시트의 손 앵커(창 · 활 · 지팡이 — 2026-10-27), 검은 기본

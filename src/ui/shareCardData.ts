@@ -1,6 +1,6 @@
 import { assetUrl } from "../asset";
 import { SHOULDER_DEFINITIONS } from "../equipment/shoulders";
-import { swordImageUrl } from "../forge/swords";
+import { weaponBadgePath, weaponHuntLevel, weaponLevelName } from "../titans/weapons";
 import { SKILL_BY_ID } from "../game/skills";
 import { BRANCHES, STAGES } from "../game/stages";
 import type { CharacterProgress, ShoulderId } from "../progression/model";
@@ -24,8 +24,10 @@ export async function shareCardExtras(userHash: string, progress: CharacterProgr
     const cell = allyIdleCell(id as TitanHeroId, progress.equippedAllySkins[id as TitanHeroId]);
     return { name: def?.name ?? id, level: save ? save.heroes[id as TitanHeroId] ?? undefined : undefined, ...cell };
   });
+  const wk = progress.equippedWeaponKind ?? "sword";
+  const wl = weaponHuntLevel(wk, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {});
   const items: NonNullable<ShareCardInput["items"]> = [
-    { name: "대검", sub: `+${progress.equippedWeaponLevel}`, src: swordImageUrl(Math.min(15, progress.equippedWeaponLevel)) },
+    { name: weaponLevelName(wk, wl), sub: `+${wk === "sword" ? progress.equippedWeaponLevel : progress.expeditionWeaponForge?.[wk] ?? 0}`, src: assetUrl(weaponBadgePath(wk, wl)) },   // 장착 무기 그대로(2026-12-28 대장간 · 무기 일원화) — 예전엔 무엇을 껴도 "대검"과 검 그림
   ];
   if (progress.equippedShoulder) {
     items.push({ name: SHOULDER_DEFINITIONS[progress.equippedShoulder].name, sub: "견갑", src: assetUrl("titans/equipment/shoulders/shoulder-tier-sheet.png"), crop: { cols: 4, col: SHOULDER_COL[progress.equippedShoulder] } });

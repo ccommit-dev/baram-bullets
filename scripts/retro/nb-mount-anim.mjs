@@ -23,10 +23,18 @@ const CFG = {
   panda: { seat: [63, 27], td: 275, saddle: 136 },
   yak: { seat: [70, 19], td: 270, saddle: 120 },
   camel: { seat: [75, 35], td: 270, saddle: 115 },
-  unicorn: { seat: [64, 62], td: 290, saddle: 138, anchorY: [143, 147, 147, 142] },
+  // 2026-12-28 하늘 천마(날개 · 후광) → 대칸의 흑마(사용자: "날개같은 너무 비현실적인건 수정") — 날개가 없어 anchorY 도 뺐다
+  unicorn: { seat: [64, 50], td: 285, saddle: 141 },
   // 2026-12-28 새 둘(사용자: "등급별 리소스 추가") — R 초원 당나귀 · UR 황금 갑옷 말
   donkey: { seat: [72, 55], td: 250, saddle: 124 },
   goldhorse: { seat: [64, 48], td: 280, saddle: 131 },
+  // 2026-12-28 비현실 탈것 교체(사용자: "날개같은 너무 비현실적인건 수정") — 흑 그리폰 → 타이가 순록, 초록 랩터 → 마랄 사슴, 등불 거북 → 초원 야크 (id 그대로)
+  ostrich: { seat: [82, 58], td: 280, saddle: 128 },
+  raptor: { seat: [84, 59], td: 255, saddle: 133 },
+  capy: { seat: [66, 18], td: 270, saddle: 138 },
+  // 2026-12-28 새 둘(사용자: "카테고리별 종류 조금더 추가해줘") — SR 쌍봉낙타 · SSR 큰뿔 아르갈리
+  bactrian: { seat: [72, 29], td: 270, saddle: 131 },
+  argali: { seat: [77, 49], td: 260, saddle: 121 },
 };
 const COLS = 6, ROWS = 4, PT = 6, PS = 4, BODY = 100, RUN = [0, 1, 3, 4];
 

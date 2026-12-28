@@ -86,7 +86,8 @@ await seed({ ...base, equippedWeaponKind: "sword", activeCharacter: "ember", own
 await openForge();
 f = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent, cards: [...document.querySelectorAll(".forge-expweapon")].map((c) => c.textContent.slice(0, 40)) }));
 p = await prog();
-ok("창 캐릭터 → 대장간 첫 탭이 창 강화 카드 하나 · 저장 spear", /강철 장창 강화/.test(f.h1 ?? "") && f.cards.length === 1 && /강철 장창 \+8/.test(f.cards[0]) && p.equippedWeaponKind === "spear", `${f.h1} · ${f.cards.join("|")}`);
+// 2026-12-28 대장간 · 무기 일원화 — 이름이 등급 그림과 같은 이름표(weaponLevelName): 창 +8 = 사냥터 6 = SSR 강철 기창
+ok("창 캐릭터 → 대장간 첫 탭이 창 강화 카드 하나 · 저장 spear", /창 강화하기/.test(f.h1 ?? "") && f.cards.length === 1 && /강철 기창 \+8/.test(f.cards[0]) && p.equippedWeaponKind === "spear", `${f.h1} · ${f.cards.join("|")}`);
 await page.screenshot({ path: "art-gen/out/weapons-forge-spear.png" });
 const over = await page.evaluate(() => [...document.querySelectorAll(".forge-weapon-kinds button, .forge-weapon-kinds b")].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().height > 60).map((e) => e.textContent));
 ok("대장간 무기 칩 넘침 · 줄바꿈 없음", over.length === 0, over.join("|"));

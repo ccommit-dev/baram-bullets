@@ -7,40 +7,44 @@ import { MOUNT_SEAT } from "./mountRide";
  * 그림: scripts/retro/mount-pixel.mjs — 기사 도트와 같은 점 크기로 직접 찍은 15종(2026-12-09, 사용자 탈것 시안 6판 "개구리 빼고 다넣어줘"). 왼쪽을 보게 굽고 CSS 로 뒤집는다.
  *   예전 넷(boar · deer · wolf · drake)은 저장 호환으로 id 를 남기고 그림 · 이름만 바꿨다(당나귀 → 멧돼지, 늑대 → 호랑이). 새 11종은 넷의 등급 값(보석 · 효과 · 강화비)을 그대로 나눠 쓴다 — 하나만 타니 효과 상한은 그대로.
  */
-export type MountId = "boar" | "donkey" | "horse" | "capy" | "ram" | "deer" | "bear" | "panda" | "yak" | "camel" | "ostrich" | "wolf" | "lion" | "raptor" | "drake" | "goldhorse" | "unicorn";
+export type MountId = "boar" | "donkey" | "horse" | "capy" | "bactrian" | "ram" | "deer" | "bear" | "panda" | "yak" | "camel" | "ostrich" | "argali" | "wolf" | "lion" | "raptor" | "drake" | "goldhorse" | "unicorn";
 export const MOUNT_MAX_LEVEL = 10;
 /** base · perLevel = 사냥 골드, idleBase · idlePerLevel = 방치 보상 배율(전설 이상), upCost = Lv 당 강화석 (2026-11-09, 사용자 목록 B3 · B4 —
  *  "값은 6.7배인데 효과는 2.5배 · 사냥 골드뿐" · "등급과 상관없이 강화비가 같다")
  *  move = 사냥터 이동 속도(0.1 = +10%) — 등급마다 하나(영웅 10 · 전설 20 · 신화 30 · 초월 40%), 레벨과 무관 (2026-12-21, 사용자: "탈것중별로 이동속도 빠르게 등급별 추가"). 사냥터 걸음뿐이라 성문 방어 · 대장 시간 숫자는 그대로 */
 export type MountDef = { id: MountId; name: string; art: string; gemPrice: number; base: number; perLevel: number; idleBase: number; idlePerLevel: number; upCost: number; move: number };
+// 2026-12-28 사용자 "날개같은 너무 비현실적인건 수정해주고" — 하늘 천마(날개 · 후광) → 대칸의 흑마, 흑 그리폰 → 타이가 순록, 초록 랩터 → 마랄 사슴, 등불 거북 → 초원 야크. id · 값은 그대로(저장 호환), 그림은 나노바나나 3 애니메이션(scripts/retro/nb-mount-anim.mjs)
 export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, MountDef>>({
   boar: { id: "boar", name: "전투 멧돼지", art: "mount-boar", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
   // 2026-12-28 사용자 "등급별 리소스 추가" — 등급표 시안의 R 회색 당나귀 · UR 황금 갑옷 말(나노바나나 3 애니메이션, scripts/retro/nb-mount-anim.mjs). 값은 같은 등급 탈것과 같다
   donkey: { id: "donkey", name: "초원 당나귀", art: "mount-donkey", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
   horse: { id: "horse", name: "몽골 야생마", art: "mount-horse", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
-  capy: { id: "capy", name: "등불 거북", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
+  capy: { id: "capy", name: "초원 야크", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
+  // 2026-12-28 사용자 "카테고리별 종류 조금더 추가해줘" — SR 쌍봉낙타 · SSR 큰뿔 아르갈리(나노바나나 3 애니메이션). 값은 같은 등급 탈것과 같다
+  bactrian: { id: "bactrian", name: "쌍봉낙타", art: "mount-bactrian", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
   ram: { id: "ram", name: "초원 들소", art: "mount-ram", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
   deer: { id: "deer", name: "푸른 늑대", art: "mount-deer", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   bear: { id: "bear", name: "갑옷 곰", art: "mount-bear", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   panda: { id: "panda", name: "눈표범", art: "mount-panda", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   yak: { id: "yak", name: "털코뿔소", art: "mount-yak", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   camel: { id: "camel", name: "털매머드", art: "mount-camel", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
-  ostrich: { id: "ostrich", name: "흑 그리폰", art: "mount-ostrich", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
+  ostrich: { id: "ostrich", name: "타이가 순록", art: "mount-ostrich", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
+  argali: { id: "argali", name: "큰뿔 아르갈리", art: "mount-argali", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   wolf: { id: "wolf", name: "백호", art: "mount-wolf", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50, move: 0.3 },
   lion: { id: "lion", name: "설원 사자", art: "mount-lion", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50, move: 0.3 },
-  raptor: { id: "raptor", name: "초록 랩터", art: "mount-raptor", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50, move: 0.3 },
+  raptor: { id: "raptor", name: "마랄 사슴", art: "mount-raptor", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50, move: 0.3 },
   drake: { id: "drake", name: "백마", art: "mount-drake", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
   goldhorse: { id: "goldhorse", name: "황금 갑옷 말", art: "mount-goldhorse", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
-  unicorn: { id: "unicorn", name: "하늘 천마", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
+  unicorn: { id: "unicorn", name: "대칸의 흑마", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
 });
 /** 상점 순서 — 값이 싼 것부터 */
-export const MOUNT_IDS: MountId[] = ["boar", "donkey", "horse", "capy", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"];
+export const MOUNT_IDS: MountId[] = ["boar", "donkey", "horse", "capy", "bactrian", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "argali", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"];
 /** 탈것 등급 체계(R ~ UUR) — 장비 · 캐릭터 · 펫과 통일 (2026-12-23) */
 export type MountTierLabel = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
 export const MOUNT_TIER: Record<MountId, MountTierLabel> = {
   boar: "R", donkey: "R", horse: "R",
-  capy: "SR", ram: "SR",
-  deer: "SSR", bear: "SSR", panda: "SSR", yak: "SSR", camel: "SSR", ostrich: "SSR",
+  capy: "SR", bactrian: "SR", ram: "SR",
+  deer: "SSR", bear: "SSR", panda: "SSR", yak: "SSR", camel: "SSR", ostrich: "SSR", argali: "SSR",
   wolf: "SSSR", lion: "SSSR", raptor: "SSSR",
   drake: "UR", goldhorse: "UR",
   unicorn: "UUR",
@@ -57,20 +61,22 @@ export const MOUNT_TRAITS: Record<MountId, readonly string[]> = skinTable<Record
   boar: ["엄니 돌진", "쇠 투구"],
   donkey: ["긴 귀", "붉은 펠트 안장"],
   horse: ["땋은 갈기", "펠트 안장"],
-  capy: ["등껍질 등불", "느긋한 걸음"],
+  capy: ["긴 털", "목 방울"],
+  bactrian: ["두 혹", "줄무늬 펠트"],
   ram: ["굵은 뿔", "덥수룩한 어깨"],
   deer: ["푸른 털", "늑대 발톱"],
   bear: ["쇠 갑옷", "든든한 등"],
   panda: ["눈꽃 무늬", "긴 꼬리"],
   yak: ["털 갑옷", "큰 코뿔"],
   camel: ["긴 엄니", "털 망토"],
-  ostrich: ["검은 날개", "부리 돌격"],
+  ostrich: ["넓은 뿔", "눈길 걸음"],
+  argali: ["말린 큰 뿔", "바위 걸음"],
   wolf: ["흰 줄무늬", "범 발톱"],
   lion: ["눈꽃 갈기", "왕의 포효"],
-  raptor: ["등 가시", "꼬리 균형"],
+  raptor: ["큰 뿔", "붉은 여름 털"],
   drake: ["흰 갈기", "금빛 마구"],
   goldhorse: ["금빛 마갑", "붉은 보석"],
-  unicorn: ["흰 금 날개", "금빛 굴레"],
+  unicorn: ["검은 윤기 털", "은 · 터키석 굴레"],
 });
 export const isMountId = (v: unknown): v is MountId => typeof v === "string" && (MOUNT_IDS as string[]).includes(v);
 
