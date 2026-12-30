@@ -1408,9 +1408,12 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.restore();
   }
   // 펫 훈수 말풍선(2026-12-23 강화 — 네이비·골드 테두리 + 펫 훈수 꼬리표로 전투 중 한눈에 읽힘)
-  const say = P.petSay, sayK = say ? (performance.now() - say.at) / PET_SAY_MS : 1;
+  //   보스전엔 상단 보스 바 바로 아래 가운데에 1.5초만 — 주인공 쪽 타격 글자와 겹쳤다(2026-12-30 봇 피드백 1번)
+  const sayMs = P.boss ? 1500 : PET_SAY_MS;
+  const say = P.petSay, sayK = say ? (performance.now() - say.at) / sayMs : 1;
   if (say && (S.pet || S.hero) && sayK >= 0 && sayK < 1) {
-    const px = S.pet ? S.pet.x : S.hero.x - 28, py = S.pet ? S.pet.y - 44 : S.hero.y - 62;
+    const atTop = P.boss;
+    const px = atTop ? (v.x0 + v.x1) / 2 : S.pet ? S.pet.x : S.hero.x - 28, py = atTop ? v.y0 + 128 / zoom : S.pet ? S.pet.y - 44 : S.hero.y - 62;
     g.save(); g.font = `900 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
     const full = `💬 ${say.text}`;
     const tw = g.measureText(full).width, bw = tw + 18, bh = 25;
