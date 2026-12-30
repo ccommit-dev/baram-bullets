@@ -172,13 +172,13 @@ import {
 import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
 import { HerdRun, type HerdCommit } from "./herd/HerdRun";
-import { ranchBlessing } from "./herd/herdRules";
+import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, ranchBlessing, tamePet } from "./herd/herdRules";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_MAX_LEVEL, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -5133,11 +5133,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const skillDot = save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0));
   const relicDot = RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id));
   // 모험 허브 — 위에서 보기는 오른쪽 아이콘 줄 맨 위(2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동"), 옆 보기는 하단 메뉴
-  // 목동 런 · 목장 저장(2026-12-30) — 양털 · 목장 · 길들인 동물은 진행도(herd)에 함수형으로, 골드는 사냥터 저장(setSave), 황금 양 보석은 진행도 붉은 보석
+  // 목동 런 · 목장 저장(2026-12-30) — 양털 · 목장 · 편성은 진행도(herd)에 함수형으로, 골드는 사냥터 저장(setSave), 황금 양 보석은 진행도 붉은 보석
+  //   길들인 아기 동물(extra.pet)은 펫 목록에 — 없으면 Lv1 부화, 있으면 Lv+1, 다 키웠으면 양털. 장착 펫이 없으면 그 아이를 바로 데리고 다닌다
   const herdCommit: HerdCommit = (fn, extra) => {
-    const gold = Math.max(0, Math.floor(extra?.gold ?? 0)), gems = Math.max(0, Math.floor(extra?.gems ?? 0));
+    const gold = Math.max(0, Math.floor(extra?.gold ?? 0)), gems = Math.max(0, Math.floor(extra?.gems ?? 0)), pet = extra?.pet;
     if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
-    void updateCharacterProgress(userHash, (c) => ({ ...c, herd: fn(c.herd), redGems: c.redGems + gems })).then((next) => { setCharacter(next); if (gems > 0) setRedGems(next.redGems); }).catch(() => undefined);
+    void updateCharacterProgress(userHash, (c) => {
+      let next = { ...c, herd: fn(c.herd), redGems: c.redGems + gems };
+      if (pet) {
+        const got = tamePet(next.pets, pet, PET_MAX_LEVEL);
+        next = got.result === "max" ? { ...next, herd: { ...next.herd, wool: next.herd.wool + TAME_MAX_WOOL } } : { ...next, pets: got.pets, activePet: next.activePet || pet };
+      }
+      return next;
+    }).then((next) => { setCharacter(next); if (gems > 0) setRedGems(next.redGems); }).catch(() => undefined);
   };
   // 목장은 집이라 처음부터 열린다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 예전엔 성문 방어 계단(2층)에 묶여 새 계정은 잠긴 단추만 봤다. 수비전 카드만 안에서 제 계단을 본다
   const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } setCampSpot(null); setTab("hub"); };
@@ -6944,6 +6952,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onRestClaim={() => setIdleReportOpen(true)}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) || QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
             herd={character.herd}
+            pets={character.pets}
+            activePet={character.activePet}
             day={dateKey()}
             onHerdRun={() => setHerdOpen(true)}
             onHerdSave={(fn) => herdCommit(fn)}
@@ -7882,7 +7892,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               return (
                 <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
                   <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} /></span>
-                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}</span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
+                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
                   <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
                     {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
                   </button>
@@ -8638,7 +8648,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
 
       {herdOpen && (
-        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} commit={herdCommit} onClose={() => setHerdOpen(false)} />
+        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} />
       )}
       {gateNotice && (
         <AreaGateModal

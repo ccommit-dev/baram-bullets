@@ -5,7 +5,8 @@
  *   깃발 = 출정 준비(스킬 · 펫 · 변신) → 정복 지도 → 던전 고르기 → 준비 확인 → 출정
  * 펫 교체 · 변신은 아직 없는 기능이라 잠긴 빈 칸으로만 둔다(사용자 결정 2026-12-18).
  * 2026-12-30 목장 로비(사용자: "평소 마을은 초원기사 답게 목동 · 목동 테이밍 콘텐츠가 준메인") — 그림을 목장(ui/camp/ranch.webp)으로 바꾸고 대장장이 · 일하기 자리에
- *   양 우리(목동 런, herd/HerdRun) · 개집(길들인 동물 · 목장 넓히기)을 둔다. 일하기는 전령 말 상자의 단추로 옮겼다.
+ *   양 우리(목동 런, herd/HerdRun) · 개집(목동 편성 · 목장 넓히기)을 둔다. 일하기는 전령 말 상자의 단추로 옮겼다.
+ *   개집은 내 펫이 목동 런에서 맡는 칸(목양견 · 보조)을 보여 준다(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다").
  * 화면 상태(어느 단계 · 어느 곳)는 여기만 갖고, 실제로 여는 일은 TitansGame 이 넘긴 함수가 한다.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -17,8 +18,8 @@ import { formatDuration } from "../progression/idle";
 import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
-import { josa } from "./josa";
-import { ANIMAL, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, runsLeft, upgradeRanch, type HerdSave } from "../herd/herdRules";
+import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
+import { PET_DEFS, type PetId } from "../titans/pets";
 import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
@@ -65,6 +66,9 @@ export function GerCamp(props: {
   dots: Partial<Record<SpotId, boolean>>;
   /** 목장 — 양털 · 목장 양 · 길들인 동물(herd/herdRules) · 오늘 날짜 키 · 목동 런 열기 · 목장 저장 바꾸기(진행도 함수형 갱신) */
   herd: HerdSave;
+  /** 내 펫(레벨) · 장착 펫 — 목동 편성 칸을 채운다 */
+  pets: Partial<Record<PetId, number>>;
+  activePet: string;
   day: string;
   onHerdRun: () => void;
   onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
@@ -185,25 +189,22 @@ export function GerCamp(props: {
         <b>양 우리 · 목동 런</b>
         <p>양 떼를 몰아 부족 깃발 관문을 고르고 늑대를 피해 게르로 데려옵니다. 데려온 양은 양털과 골드가 되고, 황금 양은 보석이 됩니다.</p>
         <p className="camp-herd-line">오늘 보상 <b>{herdLeft}/{HERD_RUNS_PER_DAY}</b> <span>양털 <b>{props.herd.wool.toLocaleString()}</b></span></p>
-        <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 런 ›</button>
+        <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 출발 ›</button>
       </>
     );
     if (spot === "kennel") {
       const h = props.herd, cap = ranchCapacity(h.ranchLevel), cost = ranchUpgradeCost(h.ranchLevel), maxed = h.ranchLevel >= RANCH_MAX_LEVEL;
+      const party = resolveParty(h, props.pets, props.activePet);
+      const who = (m: PartyMember | null, slot: string) => (
+        <li key={slot}><small>{slot}</small><b>{m ? `${m.legacy?.name ?? (m.id in PET_DEFS ? PET_DEFS[m.id as PetId].name : ANIMAL.wolf.name)} Lv.${m.level}` : "비어 있음"}</b>{m && <em>{HERD_ROLE[m.role].name}</em>}</li>
+      );
       return (
         <>
           <b>개집 · 목장</b>
           <p>목장 양 {h.ranchSheep}/{cap}마리. 목장 가호로 새 층 도전 중 받는 피해가 {Math.round(ranchBlessing(h.ranchSheep) * 100)}% 줄어듭니다.</p>
-          {h.tamed.length === 0 ? <p>목동 런 끝에 따라온 늑대를 길들이면 목양견이 됩니다.</p> : (
-            <div className="camp-tamed">
-              {h.tamed.map((a) => {
-                const on = a.id === h.dog || a.id === h.hawk;
-                return (<button key={a.id} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={() => props.onHerdSave((cur) => a.kind === "wolf" ? { ...cur, dog: cur.dog === a.id ? "" : a.id } : { ...cur, hawk: cur.hawk === a.id ? "" : a.id })}>
-                  <img src={assetUrl(a.kind === "wolf" ? "ui/herd/dog-run.png" : "ui/herd/eagle.png")} alt="" aria-hidden="true" /><span><b>{a.name}</b><small>{on ? `${josa(ANIMAL[a.kind].role, "으로/로")} 데려갑니다` : "두고 갑니다"}</small></span>
-                </button>);
-              })}
-            </div>
-          )}
+          <ul className="camp-party">{who(party.dog, "목양견")}{who(party.aux, "보조")}</ul>
+          <p>{party.dog || party.aux ? "편성한 펫이 목동 런에서 양 떼 곁을 같이 달립니다." : "펫을 목양견 칸에 넣으면 목동 런에서 양 떼를 지킵니다. 따라온 아기 동물을 길들이면 펫이 됩니다."}</p>
+          <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 편성 ›</button>
           <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 · 양털 ${cost.toLocaleString()}`}</button>
         </>
       );
@@ -248,7 +249,7 @@ export function GerCamp(props: {
           const [x, y, w, h] = SPOTS[id].box;
           return (
             <button key={id} type="button" className={`camp-spot spot-${id} ${spot === id ? "on" : ""}`} data-spot={id} aria-expanded={spot === id} style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} onClick={(e) => { e.stopPropagation(); setSpot((s) => (s === id ? null : id)); }}>
-              <span className="camp-plate">{SPOTS[id].name}{dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}</span>
+              <span className="camp-plate">{SPOTS[id].name}{id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}{dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}</span>
             </button>
           );
         })}

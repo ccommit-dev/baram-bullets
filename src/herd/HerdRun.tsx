@@ -1,9 +1,11 @@
 /**
  * 목동 런 화면 (2026-12-30, 사용자: "초원기사 답게 목동 · 목동 테이밍 콘텐츠가 준메인") — 규칙은 herdRules.ts, 여기선 그리기 · 손가락 · 결과 · 길들이기만.
- *   출발 카드 → 달리기(캔버스: 길 배경이 아래로 흐르고 양 떼는 화면 아래 74% 줄에 머문다) → 결과(보상 · 따라온 동물) → 길들이기(차례 싸움)
+ *   목동 편성 → 달리기(캔버스: 길 배경이 아래로 흐르고 양 떼는 화면 아래 74% 줄에 머문다) → 귀환 결과(별 · 보상 · 따라온 아기 동물) → 길들이기(차례 싸움)
  *   손가락은 끌기(상대 이동) — 누른 자리로 순간 이동하지 않아 엄지가 양 떼를 가리지 않는다. 키보드 ←/→ 도 된다.
  *   보상은 판이 끝나는 순간 commit 으로 한 번 적는다(결과 창을 닫지 않고 나가도 남는다). 저장 쓰기는 부르는 쪽(TitansGame)이 진행도 함수형 갱신으로.
  *   그림은 나노바나나 3 (Google Gemini) 원본을 scripts/retro/herd-sprites.mjs 로 구운 public/ui/herd/*.
+ * 내 펫과 잇기(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다" + 시안 7장) — 편성 칸(목양견 · 보조)에 내 펫을 끼우면 양 떼 곁을 같이 달리고
+ *   펫마다 목동 역할로 돕는다. 주인공은 말을 타고 양 떼 앞에서 이끈다(사냥터 말 탄 시트 ui/malgai-horse-v2 를 그대로). 따라온 아기 동물을 붙잡으면 그 펫이 된다.
  * 전면 창(role="dialog" aria-modal)이라 떠 있는 동안 사냥터는 멈춘다(titans/huntPause).
  */
 import { useEffect, useRef, useState } from "react";
@@ -12,49 +14,94 @@ import { CloseX } from "../ui/CloseX";
 import { sfxCoinIn, sfxCtl, sfxUiDenied } from "../ui/sfx";
 import * as H from "./herdRules";
 import { josa } from "../ui/josa";
+import { PET_DEFS, PET_IDS, PET_MAX_LEVEL, PET_TIER, isShopPet, type PetId } from "../titans/pets";
+import { MOUNT_DEFS, isMountId } from "../titans/mounts";
+import { loadTopdownIndex, type TdEntry } from "../titans/topdown/sprites";
+import { skinPackDir } from "../skin/skinPack";
+import horseSheetUrl from "../ui/malgai-horse-v2.png";
 import "./herd.css";
 
-export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number }) => void;
+export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number; pet?: PetId }) => void;
 
 const SPRITES = ["track.webp", "sheep-back.png", "sheep-gold-back.png", "wolf-run.png", "dog-run.png", "eagle.png", "flag-blue.png", "flag-red.png", "wind.png", "mud.png"] as const;
 type SpriteName = (typeof SPRITES)[number];
-const cache = new Map<SpriteName, HTMLImageElement>();
-function sprite(name: SpriteName): HTMLImageElement {
-  let im = cache.get(name);
-  if (!im) { im = new Image(); im.src = assetUrl(`ui/herd/${name}`); cache.set(name, im); }
+const cache = new Map<string, HTMLImageElement>();
+function image(src: string): HTMLImageElement {
+  let im = cache.get(src);
+  if (!im) { im = new Image(); im.src = src; cache.set(src, im); }
   return im;
 }
+const sprite = (name: SpriteName) => image(assetUrl(`ui/herd/${name}`));
 const ready = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
+const MOUNT_STRIPS = import.meta.glob("../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 type Float = { text: string; x: number; y: number; t0: number; tone: "good" | "bad" | "gold" };
-type Phase = "intro" | "run" | "result" | "tame";
+type Phase = "party" | "run" | "result" | "tame";
+type Pets = Partial<Record<PetId, number>>;
+/** 편성 칸 하나 — 그릴 때 쓰는 이름 · 걷기 띠 */
+type Runner = { m: H.PartyMember; name: string; strip: TdEntry | null };
 
-export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.HerdSave; day: string; killGold: number; commit: HerdCommit; onClose: () => void }) {
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [local, setLocal] = useState(herd);          // 보상 · 먹이를 바로 보여 주려고 쥔 사본(저장은 commit)
-  const [hud, setHud] = useState({ n: 0, golden: 0, p: 0 });
-  const [result, setResult] = useState<{ r: H.RunReward; enc: H.AnimalKind | null; lostWolves: number; lostWind: number } | null>(null);
+const petName = (id: string) => (id in PET_DEFS ? PET_DEFS[id as PetId].name : id);
+const memberName = (m: H.PartyMember) => m.legacy?.name ?? petName(m.id);
+
+/** 펫 얼굴 — 사냥터 걷기 띠의 첫 칸(그림이 사냥터와 같은 아이) */
+function PetFace({ strip, legacy, className = "" }: { strip: TdEntry | null | undefined; legacy?: H.AnimalKind; className?: string }) {
+  if (legacy) return <i className={`herd-face ${className}`} aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(legacy === "wolf" ? "ui/herd/dog-run.png" : "ui/herd/eagle.png")})`, backgroundSize: legacy === "wolf" ? "400% 100%" : "contain" }} />;
+  if (!strip) return <i className={`herd-face ${className}`} aria-hidden="true" />;
+  return <i className={`herd-face ${className}`} aria-hidden="true" style={{ backgroundImage: `url(${skinPackDir("retro")}${strip.file})`, backgroundSize: `${strip.n ?? 4}00% 100%`, aspectRatio: `${strip.cw} / ${strip.ch}` }} />;
+}
+
+export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose }: {
+  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<Phase>("party");
+  const [local, setLocal] = useState(herd);          // 보상 · 먹이 · 편성을 바로 보여 주려고 쥔 사본(저장은 commit)
+  const [myPets, setMyPets] = useState<Pets>(pets);
+  const [slot, setSlot] = useState<"dog" | "aux">("dog");
+  const [hud, setHud] = useState({ n: 0, golden: 0, p: 0, left: 0 });
+  const [result, setResult] = useState<{ r: H.RunReward; enc: PetId | null; lostWolves: number; lostWind: number } | null>(null);
   const [tame, setTame] = useState<H.TameState | null>(null);
+  const [tameGot, setTameGot] = useState<"new" | "level" | "max" | null>(null);
+  const [tdx, setTdx] = useState<Record<string, TdEntry>>({});
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runRef = useRef<H.RunState | null>(null);
+  const runnersRef = useRef<Runner[]>([]);
   const floats = useRef<Float[]>([]);
   const drag = useRef<{ x: number; tx: number } | null>(null);
   const keys = useRef({ l: false, r: false });
   const course = H.COURSES[0];
-  const dog = local.tamed.find((a) => a.id === local.dog), hawk = local.tamed.find((a) => a.id === local.hawk);
+  const party = H.resolveParty(local, myPets, activePet);
+  const mount = isMountId(activeMount) ? MOUNT_DEFS[activeMount] : null;
+  const mods = H.herdMods(party, mount?.move ?? 0);
   const left = H.runsLeft(local, day);
+  const stripOf = (id: string): TdEntry | null => tdx[`pet-${id}`] ?? null;
 
-  useEffect(() => { SPRITES.forEach(sprite); }, []);
+  useEffect(() => { SPRITES.forEach(sprite); image(horseSheetUrl); }, []);
+  useEffect(() => { let on = true; void loadTopdownIndex().then((ix) => { if (on && ix) setTdx(ix.monsters); }); return () => { on = false; }; }, []);
   if (import.meta.env.DEV) (window as unknown as { __herdRun?: unknown }).__herdRun = {
-    state: () => { const R = runRef.current; return { phase, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool }; },
+    state: () => { const R = runRef.current; return { phase, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool, party: { dog: party.dog?.id ?? "", aux: party.aux?.id ?? "" }, mods }; },
     steer: (x: number) => { if (runRef.current) runRef.current.targetX = x; },
     skip: () => { if (runRef.current) runRef.current.y = course.len - 5; },
   };
 
+  /** 편성 칸 바꾸기 — 저장에 바로 적는다(다음에 열어도 그대로) */
+  const setParty = (which: "dog" | "aux", id: string) => {
+    const key = which === "dog" ? "partyDog" : "partyAux";
+    setLocal((h) => ({ ...h, [key]: id }));
+    commit((h) => ({ ...h, [key]: id }));
+  };
+  const pick = (id: string, role: H.HerdRole) => {
+    const which = slot === "dog" && H.DOG_ROLES.includes(role) ? "dog" : "aux";
+    if (which === "aux" && party.dog?.id === id) setParty("dog", "none");
+    if (which === "dog" && party.aux?.id === id) setParty("aux", "none");
+    setParty(which, id);
+  };
+
   const start = () => {
-    runRef.current = H.newRun(H.startFlock(local.ranchLevel), { dog: !!dog, hawk: !!hawk });
+    runRef.current = H.newRun(H.startFlock(local.ranchLevel), mods);
+    runnersRef.current = [party.dog, party.aux].filter((m): m is H.PartyMember => !!m).map((m) => ({ m, name: memberName(m), strip: m.legacy ? null : stripOf(m.id) }));
     floats.current = [];
-    setResult(null); setTame(null);
+    setResult(null); setTame(null); setTameGot(null);
     setPhase("run");
   };
 
@@ -83,8 +130,8 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
       seen.golden = R.golden;
       if (R.picked.size > seen.picked) { if (R.n > seen.n) floats.current.push({ text: `+${R.n - seen.n}`, x: fx, y: flockY - 50, t0: now, tone: "good" }); else if (R.n < seen.n) floats.current.push({ text: `진흙 −${seen.n - R.n}`, x: fx, y: flockY - 40, t0: now, tone: "bad" }); seen.picked = R.picked.size; }
       seen.n = R.n;
-      draw(ctx, R, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now);
-      if (now - hudAt > 100) { hudAt = now; setHud({ n: R.n, golden: R.golden, p: R.y / course.len }); }
+      draw(ctx, R, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now);
+      if (now - hudAt > 100) { hudAt = now; setHud({ n: R.n, golden: R.golden, p: R.y / course.len, left: Math.max(0, Math.ceil((course.len - R.y) / H.RUN_SPEED)) }); }
       if (R.done) { finish(R); return; }
       raf = requestAnimationFrame(frame);
     };
@@ -101,7 +148,7 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
     const next = H.applyRunReward(local, r, day);
     setLocal(next);
     commit((h) => H.applyRunReward(h, r, day), { gold: r.gold, gems: r.gems });
-    const enc = r.rewarded && R.n > 0 ? H.rollEncounter(next, R.lostToWolves > 0) : null;
+    const enc = r.rewarded && R.n > 0 ? H.rollEncounter(R.lostToWolves > 0) : null;
     setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss });
     setPhase("result");
   };
@@ -118,6 +165,10 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
   };
 
   // 길들이기
+  const beginTame = (id: PetId) => {
+    const helper = party.dog ? { name: memberName(party.dog), level: party.dog.level } : null;
+    setTame(H.newTame(id, petName(id), helper)); setTameGot(null); setPhase("tame");
+  };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
     if (a === "feed") {
@@ -128,46 +179,96 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
     const s = H.tameTurn(tame, a);
     setTame(s);
     if (s.over === "caught") {
-      const now = Date.now();
-      setLocal((h) => H.addTamed(h, s.kind, now));
-      commit((h) => H.addTamed(h, s.kind, now));
+      const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL);
+      setMyPets(got.pets); setTameGot(got.result);
+      if (got.result === "max") setLocal((h) => ({ ...h, wool: h.wool + H.TAME_MAX_WOOL }));
+      commit((h) => h, { pet: s.pet });
     }
   };
 
-  const animal = tame ? H.ANIMAL[tame.kind] : result?.enc ? H.ANIMAL[result.enc] : null;
+  const encName = result?.enc ? petName(result.enc) : "";
+  const encLv = result?.enc ? myPets[result.enc] ?? 0 : 0;
+  const stars = result ? H.runStars(result.r.sheep) : 0;
+  const bless = Math.round(H.ranchBlessing(local.ranchSheep) * 100);
+  const cards: { id: string; role: H.HerdRole; level: number; legacy?: H.TamedAnimal }[] = [
+    ...PET_IDS.map((id) => ({ id, role: H.PET_HERD_ROLE[id], level: myPets[id] ?? 0 })),
+    ...local.tamed.map((a) => ({ id: a.id, role: a.kind === "wolf" ? ("drive" as const) : ("guard" as const), level: 1, legacy: a })),
+  ];
+  const mountStrip = mount ? MOUNT_STRIPS[`../ui/mounts/${mount.art}.png`] : undefined;
+  const slotCard = (which: "dog" | "aux", label: string) => {
+    const m = which === "dog" ? party.dog : party.aux;
+    return (
+      <button type="button" className={`herd-slot${slot === which ? " is-on" : ""}${m ? "" : " is-empty"}`} aria-pressed={slot === which}
+        onClick={() => { if (slot === which && m) setParty(which, "none"); else setSlot(which); }}>
+        <span className="herd-slot-tag">{label}</span>
+        {m ? <PetFace strip={m.legacy ? null : stripOf(m.id)} legacy={m.legacy?.kind} /> : <i className="herd-face" aria-hidden="true" />}
+        <small>{m ? `${memberName(m)} Lv.${m.level}` : which === "dog" ? "몰이 · 늑대 쫓기" : "아무 펫"}</small>
+        {m && <em>{H.HERD_ROLE[m.role].name}</em>}
+      </button>
+    );
+  };
+
   return (
     <section className={`herd-run is-${phase}`} role="dialog" aria-modal="true" aria-label="목동 런">
       {phase === "run" && (
         <div className="herd-stage td-ignore" {...pointer}>
           <canvas ref={canvasRef} className="herd-canvas" aria-label={`양 ${hud.n}마리`} />
           <div className="herd-hud">
-            <span className="herd-count"><img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" />{hud.n}</span>
+            <span className="herd-count"><img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" />양 {hud.n}</span>
             {hud.golden > 0 && <span className="herd-golden">황금 양 {hud.golden}</span>}
-            <i className="herd-progress" aria-hidden="true"><em style={{ width: `${Math.round(hud.p * 100)}%` }} /></i>
+            <span className="herd-course"><small>{course.name}</small><i className="herd-progress" aria-hidden="true"><em style={{ width: `${Math.round(hud.p * 100)}%` }} /></i></span>
+            <span className="herd-timer">{Math.floor(hud.left / 60)}:{String(hud.left % 60).padStart(2, "0")}</span>
           </div>
-          <p className="herd-hint">끌어서 양 떼를 모세요</p>
+          <p className="herd-hint">좌우로 끌어 몹니다</p>
         </div>
       )}
-      {phase === "intro" && (
-        <div className="herd-card">
-          <b>목동 런 · {course.name}</b>
-          <p>양 {H.startFlock(local.ranchLevel)}마리로 출발합니다. 부족 깃발 관문을 골라 양을 불리고 늑대와 돌풍, 진흙을 피해 게르까지 데려오세요.</p>
+      {phase === "party" && (
+        <div className="herd-card herd-party">
+          <b>목동 편성</b>
+          <div className="herd-scene" aria-hidden="true">
+            {party.dog && <PetFace strip={party.dog.legacy ? null : stripOf(party.dog.id)} legacy={party.dog.legacy?.kind} className="is-run is-dog" />}
+            <i className="herd-rider" style={{ backgroundImage: `url(${horseSheetUrl})` }} />
+            {party.aux && <PetFace strip={party.aux.legacy ? null : stripOf(party.aux.id)} legacy={party.aux.legacy?.kind} className="is-run is-aux" />}
+          </div>
+          <div className="herd-slots">
+            <div className={`herd-slot is-mount${mount ? "" : " is-empty"}`}>
+              <span className="herd-slot-tag">탈것</span>
+              <i className="herd-face" aria-hidden="true" style={mountStrip ? { backgroundImage: `url(${mountStrip})`, backgroundSize: "400% 100%" } : { backgroundImage: `url(${horseSheetUrl})`, backgroundSize: "400% 200%" }} />
+              <small>{mount ? mount.name : "기본 말"}</small>
+            </div>
+            {slotCard("dog", "목양견")}
+            {slotCard("aux", "보조")}
+          </div>
+          <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+          <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 탈것은 캐릭터 창에서 바꿉니다.</p>
+          <div className="herd-pets">
+            {cards.map((c) => {
+              const have = c.level > 0, on = party.dog?.id === c.id || party.aux?.id === c.id;
+              const shop = !c.legacy && isShopPet(c.id);
+              return (
+                <button key={c.id} type="button" className={`herd-pet${have ? "" : " is-locked"}${on ? " is-on" : ""}`} data-tier={c.legacy ? undefined : PET_TIER[c.id as PetId]} disabled={!have}
+                  aria-label={have ? `${c.legacy?.name ?? petName(c.id)} Lv.${c.level} ${H.HERD_ROLE[c.role].name}` : `${petName(c.id)} 없음`}
+                  onClick={() => pick(c.id, c.role)}>
+                  <PetFace strip={c.legacy ? null : stripOf(c.id)} legacy={c.legacy?.kind} />
+                  {have ? <><em>Lv.{c.level}</em><small>{H.HERD_ROLE[c.role].name}</small></> : <small>{shop ? "상점" : "길들이기"}</small>}
+                </button>
+              );
+            })}
+          </div>
           <ul className="herd-facts">
             <li>오늘 보상 <b>{left}/{H.HERD_RUNS_PER_DAY}</b></li>
             <li>양털 <b>{local.wool.toLocaleString()}</b></li>
             <li>최고 양 떼 <b>{local.bestFlock}</b></li>
           </ul>
-          <div className="herd-helpers">
-            <span className={dog ? "on" : ""}>{dog ? `목양견 ${dog.name}` : "목양견 없음"}</span>
-            <span className={hawk ? "on" : ""}>{hawk ? `사냥 매 ${hawk.name}` : "사냥 매 없음"}</span>
-          </div>
           {left <= 0 && <p className="herd-note">오늘 보상은 다 받았습니다. 지금 달리면 연습입니다.</p>}
-          <button type="button" className="herd-go is-main" onClick={start}>출발</button>
+          <button type="button" className="herd-go is-main" onClick={start}>목동 출발 (양 {H.startFlock(local.ranchLevel) + mods.start}마리)</button>
         </div>
       )}
       {phase === "result" && result && (
-        <div className="herd-card">
-          <b>{result.r.sheep > 0 ? `양 ${result.r.sheep}마리를 게르로 데려왔습니다` : "양 떼를 모두 잃었습니다"}</b>
+        <div className="herd-card herd-result">
+          <b className="herd-banner">{result.r.sheep > 0 ? "귀환 성공!" : "양 떼를 모두 잃었습니다"}</b>
+          {result.r.sheep > 0 && <div className="herd-stars" aria-label={`별 ${stars}개`}>{[0, 1, 2].map((i) => <i key={i} className={i < stars ? "on" : ""} aria-hidden="true" />)}</div>}
+          <p className="herd-big"><img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" />양 <b>{result.r.sheep}</b>마리</p>
           {result.r.rewarded ? (
             <ul className="herd-rewards">
               <li><img src={assetUrl("ui/herd/wool.png")} alt="" aria-hidden="true" />양털 +{result.r.wool.toLocaleString()}</li>
@@ -176,42 +277,50 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
               {result.r.ranchAdd > 0 && <li>목장 양 +{result.r.ranchAdd}</li>}
             </ul>
           ) : <p className="herd-note">오늘 보상은 다 받아 연습으로 끝났습니다.</p>}
+          <p className="herd-bless">{bless > 0 ? `목장 가호: 새 층 도전에서 받는 피해 −${bless}%` : "목장 양 50마리마다 새 층 도전에서 받는 피해가 1% 줄어듭니다"}</p>
           {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, 돌풍에 {result.lostWind}마리를 잃었습니다.</p>}
-          {result.enc && animal && local.tamed.length < H.TAMED_CAP && (
+          {result.enc && (
             <div className="herd-encounter">
-              <img src={assetUrl(result.enc === "wolf" ? "ui/herd/wolf-face.png" : "ui/herd/eagle.png")} alt="" aria-hidden="true" />
-              <p>{animal.name} 한 마리가 양 떼를 따라왔습니다. 길들이면 {josa(animal.role, "이/가")} 됩니다.</p>
-              <button type="button" className="is-main" onClick={() => { setTame(H.newTame(result.enc!)); setPhase("tame"); }}>길들이기</button>
+              <PetFace strip={stripOf(result.enc)} />
+              <p>{josa(encName, "이/가")} 양 떼를 따라왔습니다. {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= PET_MAX_LEVEL ? `다 키운 펫이라 붙잡으면 양털 ${H.TAME_MAX_WOOL}을 받습니다.` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
+              <button type="button" className="is-main" onClick={() => beginTame(result.enc!)}>길들이기</button>
             </div>
           )}
           <div className="herd-row">
-            <button type="button" className={result.enc ? "" : "is-main"} onClick={start}>다시 달리기</button>
+            <button type="button" className={result.enc ? "" : "is-main"} onClick={() => setPhase("party")}>다시 달리기</button>
             <button type="button" onClick={onClose}>목장으로</button>
           </div>
         </div>
       )}
-      {phase === "tame" && tame && animal && (
+      {phase === "tame" && tame && (
         <div className="herd-card herd-tame">
-          <b>{animal.name} 길들이기</b>
-          <img className="herd-tame-face" src={assetUrl(tame.kind === "wolf" ? "ui/herd/wolf-face.png" : "ui/herd/eagle.png")} alt={animal.name} />
-          <div className="herd-bars">
-            <label>기운<i><em style={{ width: `${tame.hp}%` }} /></i></label>
-            <label className="is-love">마음<i><em style={{ width: `${tame.loyalty}%` }} /></i></label>
-            <label className="is-me">내 기운<i><em style={{ width: `${tame.me}%` }} /></i></label>
+          <b>길들이기</b>
+          <div className="herd-tame-scene">
+            <div className="herd-tame-wild">
+              <strong>{tame.name}</strong>
+              <label className="herd-hp">기운<i><em style={{ width: `${tame.hp}%` }} /></i><span>{tame.hp}/100</span></label>
+              <span className="herd-hearts" aria-label={`마음 ${tame.loyalty}`}>마음 {[0, 1, 2, 3, 4].map((i) => <i key={i} className={tame.loyalty >= (i + 1) * 20 ? "on" : tame.loyalty > i * 20 ? "half" : ""} aria-hidden="true" />)}</span>
+              <PetFace strip={stripOf(tame.pet)} className="is-wild" />
+            </div>
+            <div className="herd-tame-me">
+              <i className="herd-rider is-still" aria-hidden="true" style={{ backgroundImage: `url(${horseSheetUrl})` }} />
+              {party.dog && <PetFace strip={party.dog.legacy ? null : stripOf(party.dog.id)} legacy={party.dog.legacy?.kind} className="is-helper" />}
+            </div>
           </div>
-          <ol className="herd-log">{tame.log.slice(-3).map((l, i) => <li key={`${tame.turn}-${i}`}>{l}</li>)}</ol>
+          <label className="herd-hp is-me">내 기운<i><em style={{ width: `${tame.me}%` }} /></i><span>{tame.me}/100</span></label>
+          <ol className="herd-log">{(tame.log.length ? tame.log.slice(-3) : [tame.helper ? `${josa(tame.name, "이/가")} 경계합니다. ${josa(tame.helper.name, "이/가")} 곁을 지킵니다.` : `${josa(tame.name, "이/가")} 경계합니다.`]).map((l, i) => <li key={`${tame.turn}-${i}`}>{l}</li>)}</ol>
           {!tame.over ? (
             <div className="herd-acts">
-              <button type="button" onClick={() => act("attack")}>지치게 하기</button>
-              <button type="button" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>먹이 주기<small>양털 {H.FEED_WOOL}</small></button>
-              <button type="button" className="is-main" onClick={() => act("catch")}>붙잡기<small>{Math.round(H.catchChance(tame) * 100)}%</small></button>
+              <button type="button" className="is-attack" onClick={() => act("attack")}>지치게 하기</button>
+              <button type="button" className="is-feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>먹이 주기<small>양털 {H.FEED_WOOL}</small></button>
+              <button type="button" className="is-main is-catch" onClick={() => act("catch")}>붙잡기<small>{Math.round(H.catchChance(tame) * 100)}%</small></button>
               <button type="button" onClick={() => act("leave")}>물러나기</button>
             </div>
           ) : (
             <>
-              <p className="herd-note">{tame.over === "caught" ? `${josa(animal.role, "이/가")} 생겼습니다. 개집에서 데려갈 동물을 고릅니다.` : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
+              <p className="herd-note">{tame.over === "caught" ? (tameGot === "new" ? `${josa(tame.name, "이/가")} 내 펫이 되었습니다. 편성 칸에 넣어 함께 달릴 수 있습니다.` : tameGot === "level" ? `내 ${tame.name}의 레벨이 올랐습니다.` : `다 키운 펫이라 양털 ${H.TAME_MAX_WOOL}을 받았습니다.`) : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
               <div className="herd-row">
-                <button type="button" className="is-main" onClick={start}>다시 달리기</button>
+                <button type="button" className="is-main" onClick={() => setPhase("party")}>다시 달리기</button>
                 <button type="button" onClick={onClose}>목장으로</button>
               </div>
             </>
@@ -224,7 +333,7 @@ export function HerdRun({ herd, day, killGold, commit, onClose }: { herd: H.Herd
 }
 
 /* ── 그리기 ── */
-function draw(ctx: CanvasRenderingContext2D, R: H.RunState, W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number) {
+function draw(ctx: CanvasRenderingContext2D, R: H.RunState, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number) {
   const course = H.COURSES[0];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -237,14 +346,16 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, W: number, Hh: numbe
     const bh = W * (bg.naturalHeight / bg.naturalWidth), off = (R.y * k) % bh;
     for (let y = off - bh; y < Hh; y += bh) ctx.drawImage(bg, 0, y, W, bh + 1);
   } else { ctx.fillStyle = "#6f9a3f"; ctx.fillRect(0, 0, W, Hh); }
-  const img = (name: SpriteName, x: number, y: number, h: number, flip = false, frame = -1, frames = 1, alpha = 1) => {
-    const im = sprite(name); if (!ready(im)) return;
-    const fw = im.naturalWidth / frames, w = h * (fw / im.naturalHeight), f = frame < 0 ? 0 : frame % frames;
+  /** 띠 그림 한 칸 — 발(아래 가운데)을 (x, y) 에. rows · row = 여러 줄 시트의 줄 */
+  const strip = (im: HTMLImageElement, x: number, y: number, h: number, frame: number, frames: number, flip = false, alpha = 1, rows = 1, row = 0) => {
+    if (!ready(im)) return;
+    const fw = im.naturalWidth / frames, fh = im.naturalHeight / rows, w = h * (fw / fh), f = ((frame % frames) + frames) % frames;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
     if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(im, f * fw, 0, fw, im.naturalHeight, -w / 2, -h, w, h);
+    ctx.drawImage(im, f * fw, row * fh, fw, fh, -w / 2, -h, w, h);
     ctx.restore();
   };
+  const img = (name: SpriteName, x: number, y: number, h: number, flip = false, frame = -1, frames = 1, alpha = 1) => strip(sprite(name), x, y, h, Math.max(0, frame), frames, flip, alpha);
   const text = (s: string, x: number, y: number, size: number, fill: string, stroke = "#2a1a10") => {
     ctx.font = `900 ${size}px "Galmuri11", "Pretendard", system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y);
@@ -273,26 +384,32 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, W: number, Hh: numbe
     const y = sy(e.y);
     if (y < -120 || y > Hh + 60) return;
     if (e.t === "gate") {
+      // 부족 깃발 관문(시안 02) — 양쪽 나무 기둥 · 가로대에 천 깃발. 더하기 파랑 · 곱하기 초록 · 빼기 · 나누기 빨강
       const passed = R.gates.find((g) => g.y === e.y);
       const a = passed ? Math.max(0, 1 - (R.y - e.y) / 300) : 1;
       if (a <= 0) return;
       ctx.save(); ctx.globalAlpha = a;
-      const half = (W * 0.86) / 2;
+      const half = (W * 0.86) / 2, post = Math.max(4, 6 * k), top = y - 34 * k, foot = y + 26 * k;
       ([[e.left, innerL], [e.right, innerL + half]] as [H.GateOp, number][]).forEach(([op, x0], side) => {
-        const good = H.gateGood(op), chosen = passed && (passed.side < 0 ? 0 : 1) === side;
-        ctx.fillStyle = good ? (chosen ? "rgba(70, 150, 255, .75)" : "rgba(36, 104, 214, .58)") : (chosen ? "rgba(240, 70, 50, .75)" : "rgba(196, 44, 32, .58)");
-        ctx.fillRect(x0 + 3, y - 22 * k, half - 6, 44 * k);
-        text(H.gateLabel(op), x0 + half / 2, y, Math.round(30 * Math.min(1.3, k)), "#ffffff", good ? "#0f2a5e" : "#5a120b");
+        const chosen = passed && (passed.side < 0 ? 0 : 1) === side;
+        const cloth = op.kind === "add" ? "#2f6fd0" : op.kind === "mul" ? "#3f9a3a" : "#c8402f", edge = op.kind === "add" ? "#173a73" : op.kind === "mul" ? "#1d4d1b" : "#5a120b";
+        if (chosen) { ctx.fillStyle = "rgba(255, 240, 180, .28)"; ctx.fillRect(x0 + 4, top, half - 8, foot - top); }
+        // 기둥 둘 · 가로대
+        ctx.fillStyle = "#6b4423"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 2;
+        for (const px of [x0 + 12 * k, x0 + half - 12 * k]) { ctx.fillRect(px - post / 2, top - 6 * k, post, foot - top + 6 * k); ctx.strokeRect(px - post / 2, top - 6 * k, post, foot - top + 6 * k); }
+        ctx.fillRect(x0 + 6 * k, top - 4 * k, half - 12 * k, post * 0.9); ctx.strokeRect(x0 + 6 * k, top - 4 * k, half - 12 * k, post * 0.9);
+        // 깃발 천(아래 끝은 두 갈래)
+        const bx0 = x0 + 20 * k, bx1 = x0 + half - 20 * k, by0 = top + post * 0.9 - 2, by1 = y + 10 * k;
+        ctx.fillStyle = cloth; ctx.strokeStyle = edge; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by0); ctx.lineTo(bx1, by1); ctx.lineTo((bx0 + bx1) / 2 + 10 * k, by1 - 8 * k); ctx.lineTo((bx0 + bx1) / 2 - 10 * k, by1 - 8 * k); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.fill(); ctx.stroke();
+        text(H.gateLabel(op), x0 + half / 2, (by0 + by1) / 2 - 3 * k, Math.round(28 * Math.min(1.3, k)), "#ffffff", edge);
       });
-      img(H.gateGood(e.left) ? "flag-blue.png" : "flag-red.png", innerL + 6 * k, y + 20 * k, 70 * k);
-      img("flag-blue.png", innerL + half, y + 20 * k, 76 * k);
-      img(H.gateGood(e.right) ? "flag-blue.png" : "flag-red.png", innerL + W * 0.86 - 6 * k, y + 20 * k, 70 * k);
       ctx.restore();
     } else if (e.t === "mud" && !R.picked.has(i)) {
       img("mud.png", sx(e.x), y + 22 * k, 52 * k);
     } else if (e.t === "stray" && !R.picked.has(i)) {
       for (let j = 0; j < e.n; j++) img("sheep-back.png", sx(e.x) + (j - (e.n - 1) / 2) * 16 * k, y + 14 * k + (j % 2) * 8 * k, 30 * k, false, Math.floor(t * 6 + j), 4);
-      text(`+${e.n}`, sx(e.x), y - 30 * k, 16, "#eaffd8");
+      text(`+${e.n + R.mods.stray}`, sx(e.x), y - 30 * k, 16, "#eaffd8");
     } else if (e.t === "golden" && !R.picked.has(i)) {
       const bob = Math.sin(t * 6) * 3;
       ctx.save(); ctx.fillStyle = "rgba(255, 214, 80, .35)"; ctx.beginPath(); ctx.arc(sx(e.x), y - 10 * k, 26 * k, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -306,18 +423,26 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, W: number, Hh: numbe
     const goingRight = (-w.from * (w.scared ? -1 : 1)) > 0;
     img("wolf-run.png", sx(w.x), y + 16 * k, 40 * k, !goingRight, Math.floor(t * 12), 4, w.hit ? 0.75 : 1);
   }
-  // 양 떼 — 해바라기 배열, 위쪽부터 그려 앞(아래) 양이 덮는다
   const rad = H.flockRadius(R.n) * k, fx = sx(R.x), show = Math.min(R.n, 90), sh = 38 * k;
+  const right = R.targetX >= R.x - 2;
+  // 주인공 — 말을 타고 양 떼 앞(위)에서 이끈다. 사냥터 말 탄 시트 위 줄(달리기 4칸)
+  if (R.n > 0) strip(image(horseSheetUrl), fx + (right ? 10 : -10) * k, flockY - rad * 0.7 - 30 * k, 96 * k, Math.floor(t * 10), 4, !right, 1, 2, 0);
+  // 양 떼 — 해바라기 배열, 위쪽부터 그려 앞(아래) 양이 덮는다
   const pts: [number, number, number][] = [];
   for (let i = 0; i < show; i++) { const r = rad * Math.sqrt((i + 0.5) / Math.max(1, show)), a = i * 2.39996; pts.push([fx + Math.cos(a) * r, flockY + Math.sin(a) * r * 0.7, i]); }
   pts.sort((p, q) => p[1] - q[1]);
   ctx.fillStyle = "rgba(20, 40, 10, .18)"; ctx.beginPath(); ctx.ellipse(fx, flockY + 8 * k, rad + 10 * k, (rad + 10 * k) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   for (const [x, y, i] of pts) img("sheep-back.png", x, y + sh * 0.5 + Math.sin(t * 9 + i) * 1.2, sh, false, Math.floor(t * 8 + i), 4);
   for (let g = 0; g < R.golden; g++) img("sheep-gold-back.png", fx + (g - (R.golden - 1) / 2) * 18 * k, flockY + rad * 0.55 + sh * 0.6, sh * 1.1, false);
-  if (R.mods.dog) { const dx = fx - rad - 22 * k, run = R.targetX >= R.x; img("dog-run.png", Math.max(innerL + 10, dx), flockY + 20 * k, 34 * k, !run, Math.floor(t * 12), 4); }
-  if (R.mods.hawk) img("eagle.png", fx + Math.cos(t * 1.3) * 70 * k, flockY - rad - 70 * k + Math.sin(t * 2.1) * 10, 30 * k);
-  // 마릿수 말풍선
-  const by = flockY - rad * 0.7 - 34;
+  // 편성 펫 — 목양견은 양 떼 왼쪽, 보조는 오른쪽에서 같이 달린다(사냥터 걷기 띠 · 펫 그림은 왼쪽을 본다)
+  runners.forEach((rn, idx) => {
+    const side = idx === 0 ? -1 : 1, x = Math.max(innerL + 14, Math.min(innerL + W * 0.86 - 14, fx + side * (rad + 26 * k))), y = flockY + 18 * k + Math.sin(t * 7 + idx) * 2;
+    if (rn.strip) strip(image(skinPackDir("retro") + rn.strip.file), x, y, 44 * k, Math.floor(t * 10 + idx), rn.strip.n ?? 4, right);
+    else if (rn.m.legacy?.kind === "eagle") img("eagle.png", fx + Math.cos(t * 1.3) * 70 * k, flockY - rad - 70 * k + Math.sin(t * 2.1) * 10, 30 * k);
+    else img("dog-run.png", x, y, 34 * k, !right, Math.floor(t * 12), 4);
+  });
+  // 마릿수 말풍선 — 주인공이 위에 서므로 양 떼 아래로
+  const by = flockY + rad * 0.7 + 40 * k;
   ctx.fillStyle = R.n > 0 ? "#fff7e0" : "#ffd6cc"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 3;
   const bw = 20 + String(R.n).length * 14;
   ctx.beginPath(); ctx.roundRect?.(fx - bw / 2, by - 15, bw, 30, 9); ctx.fill(); ctx.stroke();

@@ -46,3 +46,72 @@
 .herd-log { margin: 0; padding: 8px 10px 8px 26px; border-radius: 8px; background: #f5e2b8; font-size: 13px; line-height: 1.5; min-height: 64px; }
 .herd-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .herd-hint { animation: none; } }
+
+/* 목동 편성 · 결과 · 길들이기 2판 (2026-12-30, 시안 02 · 03 · 06 · 07 — 내 펫을 편성 칸에) */
+.herd-face { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; background-position: 0 0; background-size: 400% 100%; image-rendering: pixelated; }
+.herd-run.is-run .herd-hud { gap: 6px; }
+.herd-course { flex: 1; display: grid; gap: 2px; justify-items: center; }
+.herd-course small { font-size: 11px; font-weight: 900; color: #fff7e0; text-shadow: 0 1px 0 #2a1a10, 0 0 3px #2a1a10; }
+.herd-course .herd-progress { width: 100%; }
+.herd-timer { padding: 3px 9px; border-radius: 8px; background: #1d2a4a; color: #fff7e0; border: 2px solid #2a1a10; font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
+.herd-party { gap: 8px; }
+.herd-scene { position: relative; height: 96px; border-radius: 10px; border: 3px solid #8a5a2a; overflow: hidden; background: #6f9a3f url("/ui/herd/track.webp") center / cover; }
+.herd-rider { position: absolute; left: 50%; bottom: 4px; width: 92px; height: 92px; transform: translateX(-50%); background-size: 400% 200%; background-repeat: no-repeat; background-position: 0 0; image-rendering: pixelated; animation: herd-gallop .5s steps(4) infinite; }
+.herd-rider.is-still { position: static; transform: scaleX(-1); animation: none; width: 88px; height: 88px; }   /* 왼쪽의 아기 동물을 본다 */
+@keyframes herd-gallop { to { background-position-x: 133.333%; } }
+.herd-scene .herd-face.is-run { position: absolute; bottom: 6px; width: 54px; height: auto; transform: scaleX(-1); animation: herd-gallop .55s steps(4) infinite; }
+.herd-scene .herd-face.is-dog { left: calc(50% - 112px); }
+.herd-scene .herd-face.is-aux { left: calc(50% + 58px); }
+.herd-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.herd-slot { position: relative; display: grid; justify-items: center; gap: 2px; padding: 14px 6px 6px; border-radius: 10px; border: 3px solid #8a5a2a; background: #22314f; color: #fff7e0; font: inherit; cursor: pointer; min-height: 0; }
+.herd-card .herd-slot { min-height: 0; padding: 14px 6px 6px; background: #22314f; color: #fff7e0; border-color: #8a5a2a; }
+.herd-card .herd-slot.is-on { border-color: #f2c232; box-shadow: 0 0 0 2px #f2c232; }
+.herd-slot .herd-face { width: 58px; }
+.herd-slot.is-empty .herd-face { background: rgba(255, 255, 255, .08); border-radius: 8px; }
+.herd-slot-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 6px; background: #8a5a2a; color: #fff7e0; font-size: 11px; font-weight: 900; white-space: nowrap; }
+.herd-slot small { font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; }
+.herd-slot em { font-style: normal; font-size: 10px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
+.herd-stats { margin: 0; padding: 8px 10px; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; border-radius: 10px; border: 2px solid #c9a56b; background: #fbf0d6; font-size: 13px; font-weight: 800; }
+.herd-stats b { color: #2f7a1f; }
+.herd-pets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.herd-card .herd-pet { position: relative; display: grid; justify-items: center; gap: 0; min-height: 0; padding: 4px 3px 3px; border-radius: 9px; border: 3px solid var(--t, #8a5a2a); background: #2a3a5c; color: #fff7e0; }
+.herd-pet .herd-face { width: 100%; max-width: 58px; }
+.herd-pet em { position: absolute; right: 4px; top: 3px; font-style: normal; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.herd-pet small { font-size: 10px; font-weight: 800; }
+.herd-card .herd-pet.is-on { box-shadow: 0 0 0 3px #f2c232; }
+.herd-card .herd-pet.is-locked { opacity: 1; background: #3a3a44; border-color: #6b6b75; }
+.herd-pet.is-locked .herd-face { filter: brightness(0) opacity(.55); }
+.herd-result { justify-items: stretch; text-align: center; }
+.herd-result > b.herd-banner { justify-self: center; padding: 6px 22px; border-radius: 10px; background: #b8322a; color: #fff3d6; border: 3px solid #5a120b; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2); }
+.herd-stars { display: flex; justify-content: center; gap: 6px; }
+.herd-stars i { width: 34px; height: 34px; background: #cdbb95; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.herd-stars i.on { background: linear-gradient(#ffe27a, #f2b01e); filter: drop-shadow(0 2px 0 #8a5a10); }
+.herd-big { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-size: 18px; font-weight: 900; }
+.herd-big b { font-size: 38px; color: #c88a10; -webkit-text-stroke: 1px #5a3a10; }
+.herd-big img { height: 34px; image-rendering: pixelated; align-self: center; }
+.herd-result .herd-rewards li { justify-content: flex-start; }
+.herd-bless { font-size: 12px !important; font-weight: 800; color: #2f6a1f; }
+.herd-encounter .herd-face { width: 64px; grid-row: span 2; }
+.herd-tame-scene { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 6px; padding: 10px; border-radius: 10px; border: 3px solid #8a5a2a; background: linear-gradient(#f2b26a, #d98a4a 38%, #a8b45c 39%, #7f9a44); min-height: 190px; }
+.herd-tame-wild { display: grid; gap: 4px; justify-items: center; color: #fff7e0; }
+.herd-tame-wild strong { font-size: 15px; font-weight: 900; text-shadow: 0 1px 0 #2a1a10, 0 0 3px #2a1a10; }
+.herd-tame-wild .herd-face.is-wild { width: 96px; }
+.herd-tame-me { display: flex; align-items: flex-end; justify-content: center; gap: 0; }
+.herd-tame-me .herd-face.is-helper { width: 52px; }   /* 펫 그림은 원래 왼쪽을 본다 */
+.herd-hp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; width: 100%; font-size: 11px; font-weight: 900; }
+.herd-hp i { height: 10px; border-radius: 6px; background: rgba(0, 0, 0, .35); border: 2px solid #2b1a0d; overflow: hidden; }
+.herd-hp em { display: block; height: 100%; background: #4cb04a; transition: width .25s; }
+.herd-hp.is-me em { background: #2f6fd0; }
+.herd-hp span { font-variant-numeric: tabular-nums; }
+.herd-hearts { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 900; }
+.herd-hearts i { width: 14px; height: 13px; background: rgba(0, 0, 0, .3); clip-path: path("M7 13 L1 7 C-1 4 1 0 4 0 C5.5 0 6.5 1 7 2 C7.5 1 8.5 0 10 0 C13 0 15 4 13 7 Z"); }
+.herd-hearts i.on { background: #ff5a7a; }
+.herd-hearts i.half { background: linear-gradient(90deg, #ff5a7a 50%, rgba(0, 0, 0, .3) 50%); }
+.herd-card .herd-acts .is-attack { background: #c8402f; color: #fff; }
+.herd-card .herd-acts .is-feed { background: #4c9a2a; color: #fff; }
+.herd-card .herd-acts .is-catch { background: #e2b02a; color: #2a1a0d; box-shadow: 0 3px 0 #8a6a10; }
+@media (prefers-reduced-motion: reduce) { .herd-rider, .herd-scene .herd-face.is-run { animation: none; } }
+/* 펫 카드의 목동 역할 줄 — 다른 특징 줄과 구분되게 풀색 */
+html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { color: #9be37a !important; }
+/* 출발 단추는 펫 칸이 길어도 늘 보이게 카드 아래에 붙는다 */
+.herd-party .herd-go { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 3px 0 #2b5a17, 0 -10px 12px #fff3d6; }

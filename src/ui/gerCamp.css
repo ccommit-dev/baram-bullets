@@ -89,11 +89,13 @@
 .ger-camp .camp-herd-line { display: flex; gap: 12px; align-items: baseline; }
 .ger-camp .camp-herd-line b { font-size: 15px; color: #8a3a1c; }
 .ger-camp .camp-herd-go { background: #b4321e !important; }
-.ger-camp .camp-tamed { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-.ger-camp .camp-tamed > button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; text-align: left; color: #3b2415; background: #f2e2bb; border: 2px solid #1d1426; border-radius: 8px; }
-.ger-camp .camp-tamed > button.on { background: #cfe6ff; border-color: #2563eb; }
-.ger-camp .camp-tamed img { width: 40px; height: 28px; object-fit: contain; image-rendering: pixelated; flex: none; }
-.ger-camp .camp-tamed span { display: grid; gap: 1px; min-width: 0; }
+/* 개집 = 목동 편성 요약(2026-12-30) — 목양견 · 보조 칸에 든 내 펫 */
+.ger-camp .camp-party { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.ger-camp .camp-party li { display: grid; gap: 1px; justify-items: start; min-height: 44px; padding: 4px 8px; color: #3b2415; background: #f2e2bb; border: 2px solid #1d1426; border-radius: 8px; }
+#root .ger-camp .camp-party small { font-size: 11px; font-weight: 800; color: #7a4a1e; }
+#root .ger-camp .camp-party b { font-size: 13px; font-weight: 900; color: #3b2415; }
+#root .ger-camp .camp-party em { font-style: normal; font-size: 10.5px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
+.ger-camp .camp-plate .camp-plate-n { font-size: 11px; font-weight: 900; padding: 0 5px; border-radius: 6px; background: rgba(0, 0, 0, .28); }
 .ger-camp .camp-tamed b { font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ger-camp .camp-tamed small { font-size: 11px; font-weight: 800; color: #6b4a2a; }
 .ger-camp .camp-ranch-up:disabled { background: #9b8f7a !important; }

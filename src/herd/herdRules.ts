@@ -5,11 +5,15 @@
  *   양 떼는 마리마다 움직이지 않고 한 덩어리(가운데 x · 마릿수)로 움직인다. 관문은 양 떼 가운데가 지나간 쪽 하나만 걸린다.
  *   데려온 양 = 양털(목장 재화) · 골드, 끝까지 지킨 황금 양 = 보석(하루 상한).
  * 목장 = 데려온 양이 쌓이는 우리(목장 넓히기로 커진다). 목장 양이 많을수록 손으로 깨는 새 층(도전)에서 받는 피해가 조금 준다(목장 가호).
- * 길들이기 = 런 끝에 따라온 늑대 · 독수리와의 차례 싸움(공격 · 먹이 · 붙잡기 · 물러나기). 길들인 늑대는 목양견, 독수리는 사냥 매가 되어 다음 런을 돕는다.
+ * 길들이기 = 런 끝에 따라온 아기 동물과의 차례 싸움(공격 · 먹이 · 붙잡기 · 물러나기). 따라오는 아이는 도감 펫(마멋 · 마눌 고양이 · 하닥 늑대 · 야크 · 쌍봉낙타 · 검독수리)이고,
+ *   붙잡으면 그 펫이 부화한다(이미 있으면 Lv+1, 다 키웠으면 양털). 상점 펫(보석)은 나오지 않는다.
+ * 목동 편성(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다" + 시안 07) = 탈것 · 목양견 · 보조. 펫마다 목동 역할(몰이 · 늑대 쫓기 · 짐 나르기 · 줍기)이 있고
+ *   레벨이 오를수록 세다. 탈것은 이동 속도 · 바람 저항. 예전 길들인 늑대 · 독수리(tamed)는 그대로 남아 목양견 칸에 끼울 수 있다(몰이 · 늑대 쫓기 Lv1).
  * 연계는 "하면 이득"까지만 — 목동 런을 안 해도 사냥 · 도전은 그대로 열려 있다.
  * DOM 없이 돌아서 노드에서 그대로 검사한다(scripts/verify-herd.mjs).
  */
 import { josa } from "../ui/josa";
+import type { PetId } from "../titans/pets";
 
 export type AnimalKind = "wolf" | "eagle";
 export type TamedAnimal = { id: string; kind: AnimalKind; name: string; at: number };
@@ -27,12 +31,15 @@ export type HerdSave = {
   goldenGemsToday: number;
   totalRuns: number;
   tamed: TamedAnimal[];
-  /** 런에 데려가는 목양견 · 사냥 매(tamed id, "" = 없음) */
+  /** 예전 런에 데려가던 목양견 · 사냥 매(tamed id, "" = 없음) — 편성 칸이 비었을 때 목양견 자리 기본값으로만 읽는다 */
   dog: string;
   hawk: string;
+  /** 목동 편성 — 펫 id 또는 예전 tamed id. "" = 알아서(장착 펫 → 가장 높은 레벨), "none" = 비움 */
+  partyDog: string;
+  partyAux: string;
 };
 
-export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "" };
+export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "" };
 
 /** 하루에 보상을 주는 런 수 — 그 뒤로도 달릴 수는 있지만 보상은 없다(이중 노가다 막기) */
 export const HERD_RUNS_PER_DAY = 5;
@@ -64,6 +71,8 @@ export function normalizeHerd(raw: unknown): HerdSave {
     tamed,
     dog: has(r.dog, "wolf"),
     hawk: has(r.hawk, "eagle"),
+    partyDog: typeof r.partyDog === "string" ? r.partyDog.slice(0, 40) : "",
+    partyAux: typeof r.partyAux === "string" ? r.partyAux.slice(0, 40) : "",
   };
 }
 
@@ -125,16 +134,19 @@ export const gateGood = (op: GateOp) => op.kind === "add" || op.kind === "mul";
 export function flockRadius(n: number): number { return Math.min(120, 16 + Math.sqrt(Math.max(0, n)) * 7); }
 
 /* ── 한 판 시뮬레이션 ── */
-export type RunMods = { dog: boolean; hawk: boolean };
+/** 한 판 능력치 — 편성(herdMods)이 정한다. 0 = 도움 없음
+ *  keep 떼 유지력(늑대 · 돌풍 · 진흙에 잃는 몫을 줄임) · scare 늑대를 쫓을 확률 · start 출발 양 더하기 · pick 줍는 범위 배율 더하기 · stray 떨어진 양 한 무리마다 더 ·
+ *  wind 바람 저항(밀림 · 흩어짐을 줄임) · speed 이동 속도(손가락을 따라오는 빠르기) · golden 황금 양을 지킨다 */
+export type RunMods = { keep: number; scare: number; start: number; pick: number; stray: number; wind: number; speed: number; golden: boolean };
+export const NO_MODS: RunMods = { keep: 0, scare: 0, start: 0, pick: 0, stray: 0, wind: 0, speed: 0, golden: false };
 export const WIND_PUSH = 260;          // 돌풍이 미는 빠르기(길 좌표/초)
 export const WIND_GRIP = 0.35;         // 돌풍 속에선 양 떼가 손가락을 이만큼만 따라온다(흩어진다)
 export const WIND_LOSS = 2, WIND_LOSS_PER = 0.06;   // 울타리에 몰린 동안 초당 잃는 양 = 2 + 마릿수 × 0.06
-export const WOLF_TAKE = 6;            // 늑대에 물려 잃는 양(목양견이면 절반)
+export const WOLF_TAKE = 6;            // 늑대에 물려 잃는 양(몰이 펫의 떼 유지력만큼 줄어든다)
 export const WOLF_LEAD = 420;          // 양 떼가 이만큼 앞에 오면 늑대가 뛰어나온다 — 양 떼가 그 줄에 닿을 때 길 한가운데를 지나게 빠르기를 맞춘다
 export const WOLF_SP = (TRACK_W / 2 + 30) / (WOLF_LEAD / RUN_SPEED);
 export const MUD_R = 46, MUD_TAKE = 3;
 export const PICK_R = 40;
-export const HAWK_SCARE = 0.4;         // 사냥 매가 늑대를 쫓을 확률
 export const FOLLOW = 7;               // 양 떼가 손가락 x 를 따라가는 빠르기(1/초)
 
 export type Wolf = { id: number; y: number; from: -1 | 1; x: number; t0: number; done: boolean; scared: boolean; hit: boolean };
@@ -143,8 +155,8 @@ export type RunState = {
   ev: number; wolves: Wolf[]; picked: Set<number>; gates: { y: number; side: -1 | 1; before: number; after: number }[];
   windAcc: number; done: boolean; mods: RunMods; rnd: () => number; log: string[];
 };
-export function newRun(start: number, mods: RunMods, rnd: () => number = Math.random): RunState {
-  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start, golden: 0, lostToWolves: 0, windLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, done: false, mods, rnd, log: [] };
+export function newRun(start: number, mods: RunMods = NO_MODS, rnd: () => number = Math.random): RunState {
+  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start + mods.start, golden: 0, lostToWolves: 0, windLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, done: false, mods, rnd, log: [] };
 }
 /** 한 틱 — dt 초. 손가락 x(길 좌표)는 targetX 로 넣는다 */
 export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] = COURSE_1, len = COURSE_LEN): void {
@@ -155,14 +167,15 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
   const rad = flockRadius(R.n);
   // 손가락 쪽으로(돌풍 속에선 덜 따라온다)
   const inWind = events.some((e) => e.t === "wind" && R.y >= e.y && R.y <= e.y1);
-  R.x += (R.targetX - R.x) * Math.min(1, FOLLOW * (inWind ? WIND_GRIP : 1) * dt);
+  const grip = inWind ? WIND_GRIP + (1 - WIND_GRIP) * R.mods.wind * 0.5 : 1;
+  R.x += (R.targetX - R.x) * Math.min(1, FOLLOW * (1 + R.mods.speed) * grip * dt);
   // 돌풍
   for (const e of events) {
     if (e.t !== "wind" || R.y < e.y || R.y > e.y1) continue;
-    R.x += e.dir * WIND_PUSH * dt;
+    R.x += e.dir * WIND_PUSH * (1 - R.mods.wind) * dt;
     const pinned = e.dir > 0 ? R.x + rad >= TRACK_W : R.x - rad <= 0;
     if (pinned && R.n > 0) {
-      R.windAcc += (WIND_LOSS + R.n * WIND_LOSS_PER) * (R.mods.dog ? 0.6 : 1) * dt;
+      R.windAcc += (WIND_LOSS + R.n * WIND_LOSS_PER) * (1 - R.mods.keep) * dt;
       const lose = Math.floor(R.windAcc);
       if (lose > 0) { R.windAcc -= lose; const k = Math.min(R.n, lose); R.n -= k; R.windLoss += k; }
     }
@@ -175,16 +188,17 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
       R.n = applyGate(R.n, side < 0 ? e.left : e.right);
       R.gates.push({ y: e.y, side, before, after: R.n });
     }
-    if ((e.t === "stray" || e.t === "golden") && !R.picked.has(i) && Math.abs(R.y - e.y) < PICK_R && Math.abs(R.x - e.x) < rad + PICK_R * 0.5) {
+    const pr = PICK_R * (1 + R.mods.pick);
+    if ((e.t === "stray" || e.t === "golden") && !R.picked.has(i) && Math.abs(R.y - e.y) < pr && Math.abs(R.x - e.x) < rad + pr * 0.5) {
       R.picked.add(i);
-      if (e.t === "stray") R.n = Math.min(999, R.n + e.n); else R.golden += 1;
+      if (e.t === "stray") R.n = Math.min(999, R.n + e.n + R.mods.stray); else R.golden += 1;
     }
     if (e.t === "mud" && !R.picked.has(i) && Math.abs(R.y - e.y) < MUD_R && Math.abs(R.x - e.x) < rad * 0.7 + MUD_R) {
       R.picked.add(i);
-      R.n = Math.max(0, R.n - MUD_TAKE);
+      R.n = Math.max(0, R.n - Math.round(MUD_TAKE * (1 - R.mods.keep)));
     }
     if (e.t === "wolf" && !R.wolves.some((w) => w.id === i) && R.y >= e.y - WOLF_LEAD) {
-      R.wolves.push({ id: i, y: e.y, from: e.from, x: e.from < 0 ? -30 : TRACK_W + 30, t0: R.t, done: false, scared: R.mods.hawk && R.rnd() < HAWK_SCARE, hit: false });
+      R.wolves.push({ id: i, y: e.y, from: e.from, x: e.from < 0 ? -30 : TRACK_W + 30, t0: R.t, done: false, scared: R.mods.scare > 0 && R.rnd() < R.mods.scare, hit: false });
     }
   });
   // 늑대 — 길을 가로질러 달린다. 양 떼가 그 줄을 지날 때 몸이 겹치면 문다
@@ -194,9 +208,9 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
     if (w.x < -60 || w.x > TRACK_W + 60) { w.done = true; continue; }
     if (!w.hit && !w.scared && Math.abs(R.y - w.y) < 26 && Math.abs(R.x - w.x) < rad + 18) {
       w.hit = true;
-      const take = Math.min(R.n, R.mods.dog ? Math.ceil(WOLF_TAKE / 2) : WOLF_TAKE);
+      const take = Math.min(R.n, Math.ceil(WOLF_TAKE * (1 - R.mods.keep)));
       R.n -= take; R.lostToWolves += take;
-      if (R.golden > 0 && !R.mods.dog) R.golden -= 1;   // 목양견이 없으면 황금 양부터 물어 간다
+      if (R.golden > 0 && !R.mods.golden) R.golden -= 1;   // 몰이 펫이 없으면 황금 양부터 물어 간다
     }
   }
   if (R.y >= len || R.n <= 0) R.done = true;
@@ -228,6 +242,8 @@ export function applyRunReward(save: HerdSave, r: RunReward, day: string): HerdS
     totalRuns: s.totalRuns + 1,
   };
 }
+/** 귀환 별 — 데려온 양 1마리 이상 1개 · 50 2개 · 90 3개(좋은 관문을 고르면 100마리 남짓) */
+export function runStars(sheep: number): number { return sheep <= 0 ? 0 : sheep >= 90 ? 3 : sheep >= 50 ? 2 : 1; }
 export function runsLeft(save: HerdSave, day: string): number { return save.runDay === day ? Math.max(0, HERD_RUNS_PER_DAY - save.runsToday) : HERD_RUNS_PER_DAY; }
 export function upgradeRanch(save: HerdSave): HerdSave | null {
   if (save.ranchLevel >= RANCH_MAX_LEVEL) return null;
@@ -236,31 +252,115 @@ export function upgradeRanch(save: HerdSave): HerdSave | null {
   return { ...save, wool: save.wool - cost, ranchLevel: save.ranchLevel + 1 };
 }
 
-/* ── 길들이기 ── */
-export const ANIMAL: Record<AnimalKind, { name: string; role: string; desc: string }> = {
-  wolf: { name: "초원 늑대", role: "목양견", desc: "늑대에게 잃는 양이 절반, 돌풍에 흩어지는 양이 40% 줄어듭니다" },
-  eagle: { name: "검독수리", role: "사냥 매", desc: "늑대를 40% 확률로 쫓아냅니다" },
+/* ── 목동 편성 · 펫 역할 ── */
+export type HerdRole = "drive" | "guard" | "pack" | "forage";
+export const HERD_ROLE: Record<HerdRole, { name: string; desc: string }> = {
+  drive: { name: "몰이", desc: "늑대 · 돌풍 · 진흙에 잃는 양이 줄고 황금 양을 지킵니다" },
+  guard: { name: "늑대 쫓기", desc: "달려드는 늑대를 쫓아냅니다" },
+  pack: { name: "짐 나르기", desc: "양을 더 데리고 출발하고 돌풍에 덜 밀립니다" },
+  forage: { name: "줍기", desc: "떨어진 양을 더 넓게 주워 오고 한 무리마다 더 데려옵니다" },
 };
-/** 런 끝에 따라오는 동물 — 늑대에게 물렸거나 35% 확률로 늑대, 늑대를 길들였으면 25% 확률로 독수리. 우리가 꽉 찼으면 없음 */
-export function rollEncounter(save: HerdSave, bitten: boolean, rnd: () => number = Math.random): AnimalKind | null {
-  if (save.tamed.length >= TAMED_CAP) return null;
-  const hasWolf = save.tamed.some((a) => a.kind === "wolf");
-  if (hasWolf && rnd() < 0.25) return "eagle";
-  if (bitten || rnd() < 0.35) return "wolf";
-  return null;
+/** 펫마다 목동 역할 — 생김새대로(하닥 늑대 · 코사크 여우 · 눈표범 몰이, 검독수리 · 금빛 독수리 새끼 · 고비곰 늑대 쫓기, 야크 · 쌍봉낙타 · 망아지 짐, 마멋 · 마눌 고양이 · 날쥐 줍기) */
+export const PET_HERD_ROLE: Record<PetId, HerdRole> = {
+  wolf: "drive", fox: "drive", cat: "drive",
+  boss: "guard", eaglechick: "guard", skywolf: "guard",
+  ogre: "pack", dragon: "pack", penguin: "pack",
+  slime: "forage", goblin: "forage", frog: "forage",
+};
+const LEGACY_ROLE: Record<AnimalKind, HerdRole> = { wolf: "drive", eagle: "guard" };
+/** 목양견 칸에 들어갈 수 있는 역할 — 양 떼를 지키는 아이들. 보조 칸은 아무 펫 */
+export const DOG_ROLES: readonly HerdRole[] = ["drive", "guard"];
+export type PartyMember = { id: string; role: HerdRole; level: number; legacy?: TamedAnimal };
+type Pets = Partial<Record<PetId, number>>;
+const owned = (pets: Pets, id: string): id is PetId => id in PET_HERD_ROLE && (pets[id as PetId] ?? 0) > 0;
+function member(save: HerdSave, pets: Pets, id: string): PartyMember | null {
+  if (owned(pets, id)) return { id, role: PET_HERD_ROLE[id], level: pets[id] ?? 1 };
+  const a = save.tamed.find((x) => x.id === id);
+  return a ? { id, role: LEGACY_ROLE[a.kind], level: 1, legacy: a } : null;
 }
-export type TameState = { kind: AnimalKind; hp: number; loyalty: number; me: number; turn: number; over: "caught" | "fled" | "lost" | "left" | null; log: string[] };
-export function newTame(kind: AnimalKind): TameState { return { kind, hp: 100, loyalty: 0, me: 100, turn: 0, over: null, log: [] }; }
-/** 붙잡을 확률 — 많이 지쳤고(hp 낮음) 마음을 많이 열었을수록(loyalty) */
-export function catchChance(s: TameState): number { return Math.max(0.05, Math.min(0.95, 0.1 + (1 - s.hp / 100) * 0.5 + (s.loyalty / 100) * 0.5)); }
+/** 지금 편성 — 칸이 "" 이면 알아서: 목양견 = 장착 펫(지키는 역할이면) → 가장 높은 레벨의 지키는 펫 → 예전 목양견 · 사냥 매, 보조 = 장착 펫(목양견이 아니면) */
+export function resolveParty(save: HerdSave, pets: Pets, activePet: string): { dog: PartyMember | null; aux: PartyMember | null } {
+  const fitsDog = (m: PartyMember | null) => (m && DOG_ROLES.includes(m.role) ? m : null);
+  let dog: PartyMember | null = null;
+  if (save.partyDog && save.partyDog !== "none") dog = fitsDog(member(save, pets, save.partyDog));
+  else if (save.partyDog !== "none") {
+    dog = fitsDog(member(save, pets, activePet));
+    if (!dog) {
+      const best = (Object.keys(PET_HERD_ROLE) as PetId[]).filter((id) => owned(pets, id) && DOG_ROLES.includes(PET_HERD_ROLE[id])).sort((p, q) => (pets[q] ?? 0) - (pets[p] ?? 0))[0];
+      dog = best ? member(save, pets, best) : member(save, pets, save.dog) ?? member(save, pets, save.hawk);
+    }
+  }
+  let aux: PartyMember | null = null;
+  if (save.partyAux && save.partyAux !== "none") aux = member(save, pets, save.partyAux);
+  else if (save.partyAux !== "none") aux = member(save, pets, activePet);
+  if (aux && dog && aux.id === dog.id) aux = null;
+  return { dog, aux };
+}
+/** 편성 → 한 판 능력치. mountMove = 장착 탈것의 이동 속도(titans/mounts MOUNT_DEFS.move, 0.1 ~ 0.4) */
+export function herdMods(party: { dog: PartyMember | null; aux: PartyMember | null }, mountMove = 0): RunMods {
+  const m: RunMods = { ...NO_MODS, speed: Math.max(0, mountMove), wind: Math.max(0, mountMove) / 2 };
+  const or = (a: number, b: number) => 1 - (1 - a) * (1 - b);
+  for (const p of [party.dog, party.aux]) {
+    if (!p) continue;
+    const L = Math.max(1, Math.min(10, p.level));
+    if (p.role === "drive") { m.keep = or(m.keep, 0.4 + 0.03 * (L - 1)); m.golden = true; }
+    if (p.role === "guard") m.scare = or(m.scare, 0.4 + 0.035 * (L - 1));
+    if (p.role === "pack") { m.start += 1 + Math.floor(L / 4); m.wind = or(m.wind, 0.2 + 0.02 * (L - 1)); }   // 출발 양은 관문 곱하기로 불어나 Lv1 +1 · Lv4 +2 · Lv8 +3 만
+    if (p.role === "forage") { m.pick += 0.5 + 0.05 * (L - 1); m.stray += 1 + Math.floor(L / 4); }
+  }
+  m.wind = Math.min(0.7, m.wind);
+  return m;
+}
+/** 편성 창 능력치 줄(시안 07 — 떼 유지력 · 이동 속도 · 바람 저항 + 역할 덤) */
+export function herdStatLines(m: RunMods): { k: string; label: string; value: string }[] {
+  const pct = (v: number) => `+${Math.round(v * 100)}%`;
+  const out = [
+    { k: "keep", label: "떼 유지력", value: pct(m.keep) },
+    { k: "speed", label: "이동 속도", value: pct(m.speed) },
+    { k: "wind", label: "바람 저항", value: pct(m.wind) },
+  ];
+  if (m.scare > 0) out.push({ k: "scare", label: "늑대 쫓기", value: `${Math.round(m.scare * 100)}%` });
+  if (m.start > 0) out.push({ k: "start", label: "출발 양", value: `+${m.start}` });
+  if (m.pick > 0) out.push({ k: "pick", label: "줍기 범위", value: pct(m.pick) });
+  return out;
+}
+
+/* ── 길들이기 ── */
+/** 예전 길들인 동물 이름(편성 카드) */
+export const ANIMAL: Record<AnimalKind, { name: string }> = { wolf: { name: "초원 늑대" }, eagle: { name: "검독수리" } };
+/** 런 끝에 따라오는 아기 동물 — 도감 펫(부화 길이 이미 무료인 아이들)만, 등급이 높을수록 드물고 붙잡기 어렵다. 상점 펫은 나오지 않는다(보석 상품 그대로) */
+export const ENCOUNTER_PETS: readonly { id: PetId; w: number; catchMul: number }[] = [
+  { id: "slime", w: 32, catchMul: 1 }, { id: "goblin", w: 26, catchMul: 0.9 }, { id: "wolf", w: 20, catchMul: 0.8 },
+  { id: "ogre", w: 13, catchMul: 0.7 }, { id: "dragon", w: 7, catchMul: 0.55 }, { id: "boss", w: 2, catchMul: 0.4 },
+];
+/** 늑대에게 물렸으면 그 늑대의 새끼(하닥 늑대)가 따라오고, 아니면 40% 확률로 위 표에서 하나 */
+export function rollEncounter(bitten: boolean, rnd: () => number = Math.random): PetId | null {
+  if (bitten) return "wolf";
+  if (rnd() >= 0.4) return null;
+  const sum = ENCOUNTER_PETS.reduce((s, e) => s + e.w, 0);
+  let r = rnd() * sum;
+  for (const e of ENCOUNTER_PETS) { r -= e.w; if (r < 0) return e.id; }
+  return ENCOUNTER_PETS[0].id;
+}
+export type TameState = { pet: PetId; name: string; catchMul: number; helper: { name: string; level: number } | null; hp: number; loyalty: number; me: number; turn: number; over: "caught" | "fled" | "lost" | "left" | null; log: string[] };
+/** helper = 편성 목양견(있으면 지치게 하기를 거든다) */
+export function newTame(pet: PetId, name: string, helper: TameState["helper"] = null): TameState {
+  return { pet, name, catchMul: ENCOUNTER_PETS.find((e) => e.id === pet)?.catchMul ?? 0.8, helper, hp: 100, loyalty: 0, me: 100, turn: 0, over: null, log: [] };
+}
+/** 붙잡을 확률 — 많이 지쳤고(hp 낮음) 마음을 많이 열었을수록(loyalty), 등급이 높을수록 낮다 */
+export function catchChance(s: TameState): number { return Math.max(0.05, Math.min(0.95, (0.1 + (1 - s.hp / 100) * 0.5 + (s.loyalty / 100) * 0.5) * s.catchMul)); }
 export type TameAct = "attack" | "feed" | "catch" | "leave";
 /** 한 차례 — 내 행동 뒤에 동물이 움직인다. 먹이는 부르는 쪽이 양털을 깎는다 */
 export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.random): TameState {
   if (s0.over) return s0;
   const s: TameState = { ...s0, turn: s0.turn + 1, log: [...s0.log] };
-  const nm = ANIMAL[s.kind].name;
+  const nm = s.name;
   if (act === "leave") { s.over = "left"; s.log.push("조용히 물러났습니다"); return s; }
-  if (act === "attack") { const d = 20 + Math.floor(rnd() * 13); s.hp = Math.max(1, s.hp - d); s.loyalty = Math.max(0, s.loyalty - 5); s.log.push(`${josa(nm, "이/가")} 지쳤습니다(-${d})`); }
+  if (act === "attack") {
+    const help = s.helper ? 2 * Math.max(1, Math.min(10, s.helper.level)) : 0, d = 20 + Math.floor(rnd() * 13) + help;
+    s.hp = Math.max(1, s.hp - d); s.loyalty = Math.max(0, s.loyalty - 5);
+    s.log.push(s.helper ? `${josa(s.helper.name, "과/와")} 함께 몰아 ${josa(nm, "이/가")} 지쳤습니다(-${d})` : `${josa(nm, "이/가")} 지쳤습니다(-${d})`);
+  }
   if (act === "feed") { const g = 22 + Math.floor(rnd() * 9); s.loyalty = Math.min(100, s.loyalty + g); s.log.push(`먹이를 받아먹었습니다(마음 +${g})`); }
   if (act === "catch") {
     if (rnd() < catchChance(s)) { s.over = "caught"; s.log.push(`${josa(nm, "을/를")} 길들였습니다!`); return s; }
@@ -274,9 +374,12 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
   if (s.me <= 0) { s.over = "lost"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); }
   return s;
 }
-export function addTamed(save: HerdSave, kind: AnimalKind, now: number): HerdSave {
-  if (save.tamed.length >= TAMED_CAP) return save;
-  const n = save.tamed.filter((a) => a.kind === kind).length + 1;
-  const a: TamedAnimal = { id: `${kind}-${now.toString(36)}`, kind, name: `${ANIMAL[kind].name} ${n}`, at: now };
-  return { ...save, tamed: [...save.tamed, a], dog: kind === "wolf" && !save.dog ? a.id : save.dog, hawk: kind === "eagle" && !save.hawk ? a.id : save.hawk };
+/** 다 키운 펫을 또 붙잡으면 대신 주는 양털 */
+export const TAME_MAX_WOOL = 50;
+/** 붙잡은 펫을 펫 목록에 — 없으면 Lv1 로 부화, 있으면 Lv+1, 다 키웠으면 그대로(양털은 부르는 쪽이). max = titans/pets PET_MAX_LEVEL */
+export function tamePet<T extends Partial<Record<PetId, number>>>(pets: T, id: PetId, max: number): { pets: T; result: "new" | "level" | "max" } {
+  const cur = pets[id] ?? 0;
+  if (cur <= 0) return { pets: { ...pets, [id]: 1 }, result: "new" };
+  if (cur >= max) return { pets, result: "max" };
+  return { pets: { ...pets, [id]: cur + 1 }, result: "level" };
 }
