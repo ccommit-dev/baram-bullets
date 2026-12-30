@@ -44,7 +44,7 @@ const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.st
 await scene("01-hunt", 6, async () => { await sleep(5000); });
 await scene("02-hunt-fortress", 26, async () => { await sleep(5000); });
 await scene("03-defense", 26, async () => {
-  await nav("캠프"); await click("button", "출정 깃발"); await sleep(700); await click(".camp-depart", "정복 지도"); await sleep(900); await click(".camp-node.is-here", "."); await sleep(900);
+  await nav("목장"); await click("button", "출정 깃발"); await sleep(700); await click(".camp-depart", "정복 지도"); await sleep(900); await click(".camp-node.is-here", "."); await sleep(900);
   await click(".hub-card", "초원 수비전"); await sleep(900); await click(".camp-depart", "출정"); await sleep(3000);
   await click("button", "^1-5"); await sleep(1200); await click("button", "^(출전|도전|시작|▶)"); await sleep(Number(process.env.DEF_WAIT ?? 14000));
 });
@@ -52,7 +52,7 @@ await scene("04-gear", 26, async () => { await nav("^장비"); });
 await scene("05-skills", 26, async () => { await nav("^스킬"); });
 await scene("06-character", 26, async () => { await nav("캐릭터"); });
 await scene("07-relic", 26, async () => { await nav("^유물"); });
-await scene("08-hub", 26, async () => { await nav("캠프"); });
+await scene("08-hub", 26, async () => { await nav("목장"); });
 await scene("09-gacha", 26, async () => { await nav("상점"); await click("button", "^뽑기$"); await sleep(1200); });
 await scene("10-hero", 26, async () => { await nav("^장비"); await sleep(800); const el = await page.$(".equip-rider"); await page.evaluate(() => { const keep = document.querySelector(".equip-rider"); document.documentElement.style.background = "transparent"; for (const e of document.querySelectorAll("body *")) { if (e.contains(keep) || keep.contains(e)) { if (!keep.contains(e) || e === keep) { e.style.setProperty("background", "transparent", "important"); e.style.setProperty("box-shadow", "none", "important"); e.style.setProperty("border-color", "transparent", "important"); } } else e.style.setProperty("visibility", "hidden", "important"); } document.body.style.background = "transparent"; document.querySelector(".equip-pad")?.style.setProperty("display", "none", "important"); }); await sleep(300); await el.screenshot({ path: `${OUT}/10-hero.png`, omitBackground: true }); });
 if (errors.length) console.log("페이지 오류", errors);

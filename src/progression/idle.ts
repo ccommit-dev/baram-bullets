@@ -273,6 +273,8 @@ export function computeIdleYield(
   equipped: Partial<Record<TitanSkillSlot, TitanSkillId>>,
   awaySeconds: number,
   now: number = Date.now(),
+  /** 돌아와 "도전"으로 새 층을 손수 깨는 플레이어로 볼까 — balance-sim 균형형만 켠다(방치가 넘던 벽을 돌아온 뒤 도전이 넘는다고 본다). 게임은 늘 끈다 */
+  opts: { handClears?: boolean } = {},
 ): IdleYield {
   const rate = idleRate(progress, equipped);
   const multiplier = idleMultiplier(progress);
@@ -294,7 +296,7 @@ export function computeIdleYield(
   // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 방치는 깬 층(도달 − 1)까지만 올린다. 새 층은 도전으로만 넘는다
   const catchupCeiling = Math.min(
     stageCeilingFor(progress.pioneeredArea),
-    Math.max(safeStage, idleStageCap(progress.titanBestStage)),
+    opts.handClears ? Number.MAX_SAFE_INTEGER : Math.max(safeStage, idleStageCap(progress.titanBestStage)),
     // 기준은 현재 스테이지(방치가 올린 스테이지가 다음 세션의 출발점) — 신기록 기준이면 방치만으로는 best+1에서 멈춘다
     Math.max(1, walled ? progress.titanBestStage : Math.max(progress.titanBestStage, safeStage) + IDLE_CATCHUP_BEYOND_BEST),
   );

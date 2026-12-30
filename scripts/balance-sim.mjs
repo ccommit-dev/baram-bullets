@@ -249,7 +249,9 @@ function simulate(kind) {
     let dayShards = 0;
     const equipped = equipMapFor(p);
     for (let s = 0; s < ASSUMPTIONS.sessionsPerDay; s += 1) {
-      const y = idle.computeIdleYield(p, lastEndStage, equipped, ASSUMPTIONS.hoursBetweenSessions * 3600);
+      // 손으로 깨는 새 층(2026-12-30) — 게임의 방치는 깬 층까지만 오른다. 균형형(active)은 세션마다 돌아와 "도전"으로 새 층을 깬다고 보고
+      // 예전 방치 따라잡기만큼 오르게 둔다(handClears). 방치형(앱만 켜는 유저)은 도전을 누르지 않으니 깬 층에 머문다
+      const y = idle.computeIdleYield(p, lastEndStage, equipped, ASSUMPTIONS.hoursBetweenSessions * 3600, undefined, { handClears: active });
       dayGold += y.gold; dayExp += y.exp; dayMats += y.materials;
       dayShards += Math.round(y.allyShardDrops * SHARD_MULT);
       lastEndStage = Math.max(lastEndStage, y.endStage);
