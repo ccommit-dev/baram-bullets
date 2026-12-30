@@ -4,6 +4,7 @@
  * ① 시뮬(실제 sim.ts 번들, 브라우저 없이): 방에서 서 있으면 평타가 나가고 스틱을 기울이면 안 나간다 · 방 밖은 움직여도 쏜다
  *    · 탄막(겨눈 줄 세 자리)에 서 있으면 맞고, 옆으로 비켜서면 안 맞는다 · 한 묶음은 한 번만 맞힌다 · 균열은 열십자 다섯 자리
  * ② 화면(새 계정 = 1층 도전): 방 규칙이 켜진다 · 서 있으면 평타 · 스틱을 쥔 동안 평타 0 · 층을 깨면 방 규칙이 꺼지고 그 층을 자동 사냥(움직여도 쏜다)
+ * ③ 차원 균열 = 방 전투의 던전 변형(events/riftRoom): 균열 판을 열면 깬 층에서 rift 규칙 · 처치를 센다 · 움직이는 동안 평타 0 · 끝나면 처치 등급으로 은화를 주고 도달 층은 그대로
  */
 import { build } from "esbuild";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -73,6 +74,17 @@ const results = []; const ok = (n, c, d = "") => results.push([c ? "PASS" : "FAI
   const plain = volley(null, false);
   ok("방 밖 원거리 탄은 예전처럼 한 자리", plain.spots === 1, JSON.stringify(plain));
 }
+// 균열 등급 — 처치 하나 = 예전 균열 점수 2. 0 → D · 1 → C · 4 → B · 7 → A · 10 → S
+let riftRoom;
+{
+  const dir = mkdtempSync(join(tmpdir(), "rift-room-"));
+  const out = join(dir, "rr.mjs");
+  await build({ entryPoints: ["src/events/riftRoom.ts"], bundle: true, format: "esm", platform: "neutral", outfile: out, logLevel: "error" });
+  riftRoom = await import(pathToFileURL(out).href);
+  rmSync(dir, { recursive: true, force: true });
+  const g = (k) => riftRoom.riftRoomResult(k).grade;
+  ok("균열 등급: 처치 0 D · 1 C · 4 B · 7 A · 10 S · 3 은 아직 C", g(0) === "D" && g(1) === "C" && g(3) === "C" && g(4) === "B" && g(7) === "A" && g(10) === "S", [0, 1, 3, 4, 7, 10].map(g).join(""));
+}
 
 // ── ② 화면 ──
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
@@ -112,13 +124,15 @@ for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy - (60 
 await sleep(300);
 await page.evaluate(() => window.__huntDmgReset?.());
 const hero0 = await page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y }));
+// 맞선 표본 = 전투 중 · 대열이 자리 잡음 · 살아 있는 몬스터 — 무리 사이 넘어가는 틈엔 원래 쏠 대상이 없어 표본에서 뺀다. 맞선 표본이 넷 모일 때까지(최대 6초)
+const engagedNow = () => page.evaluate(() => { const h = window.__huntState(); return h.phase === "combat" && h.formation && window.__topdown.mons.some((m) => m.dead === null); });
 let engaged = 0;
-for (let k = 0; k < 10; k += 1) { await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy - 60); await sleep(250); if (await page.evaluate(() => { const h = window.__huntState(); return h.phase === "combat" && h.formation && window.__topdown.mons.some((m) => m.dead === null); })) engaged += 1; }
+for (let k = 0; k < 24 && engaged < 4; k += 1) { await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy - 60); await sleep(250); if (await engagedNow()) engaged += 1; }
 const held = await state();
 const hero1 = await page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y }));
 await shot("room-2-moving");
 await page.touchscreen.touchEnd();
-ok("방: 스틱으로 움직이는 2.5초 동안 평타가 나가지 않는다(몬스터와 맞선 채)", held.ch?.challenge === 1 && held.auto === 0 && engaged >= 3 && Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y) > 20, `평타 ${held.auto}번 · 맞선 표본 ${engaged}/10 · 걸음 ${Math.round(Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y))}px`);
+ok("방: 스틱으로 움직이는 동안 평타가 나가지 않는다(몬스터와 맞선 채)", held.ch?.challenge === 1 && held.auto === 0 && engaged >= 4 && Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y) > 20, `평타 ${held.auto}번 · 맞선 표본 ${engaged} · 걸음 ${Math.round(Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y))}px`);
 
 // 층을 깬다(서 있으면 저절로 쏜다) → 방 규칙이 꺼지고 1층 자동 사냥
 for (let i = 0; i < 240; i += 1) { st = await state(); if (st.ch?.challenge === null && (st.ch?.best ?? 0) >= 2) break; if (st.ch?.challenge === null) break; await sleep(500); }
@@ -138,6 +152,39 @@ await page.touchscreen.touchEnd();
 for (let i = 0; i < 20 && (await state()).kills <= k0; i += 1) await sleep(500);
 const farm2 = await state();
 ok("자동 사냥 층에서는 움직이는 동안에도 쏘고, 처치가 이어진다", farm.auto > 0 && farm2.kills > k0 && farm2.ch?.stage === 1, JSON.stringify({ auto: farm.auto, kills: [k0, farm2.kills], stage: farm2.ch?.stage }));
+
+// ── ③ 차원 균열 판 — 이벤트 센터 '균열 진입'이 쏘는 신호를 그대로 보낸다(단추 쪽은 verify-retention 이 누른다) ──
+const progOf = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}"), H);
+const coins0 = (await progOf()).sharedCoins ?? 0, best0 = (await state()).ch?.best;
+const base = { name: "시험 균열", gold: 1000, exp: 10, materials: 5, shards: 0, mult: 1 };
+await page.evaluate((b, h) => { localStorage.setItem(`dodgebullets:rift-room-pending:${h}`, JSON.stringify(b)); window.dispatchEvent(new CustomEvent("dodgebullets:rift-room", { detail: b })); }, base, H);
+await sleep(1800);
+st = await state();
+const riftSt = await page.evaluate(() => ({ rift: window.__stageChallenge?.state().rift ?? null, hud: document.querySelector('[data-rift-room="hud"]')?.textContent ?? "" }));
+ok("균열 판을 열면 깬 층(1층)에서 균열 규칙이 켜지고 남은 시간 · 처치가 보인다", st.room === "rift" && st.ch?.challenge === null && st.ch?.stage === 1 && !!riftSt.rift && /차원 균열/.test(riftSt.hud) && /초/.test(riftSt.hud), JSON.stringify({ st, riftSt }));
+await shot("room-4-rift");
+for (let i = 0; i < 40 && ((await page.evaluate(() => window.__stageChallenge?.state().rift?.kills ?? 0)) < 1); i += 1) await sleep(250);
+const rk = await page.evaluate(() => window.__stageChallenge?.state().rift);
+ok("균열: 서 있으면 쏘고 처치를 센다", (rk?.kills ?? 0) >= 1, JSON.stringify(rk));
+await page.touchscreen.touchStart(sx, sy);
+for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy + (60 * k) / 6); await sleep(16); }
+await sleep(300);
+await page.evaluate(() => window.__huntDmgReset?.());
+let rEngaged = 0;
+for (let k = 0; k < 24 && rEngaged < 4; k += 1) { await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy + 60); await sleep(250); if (await engagedNow()) rEngaged += 1; }
+const rmove = await state();
+await page.touchscreen.touchEnd();
+ok("균열: 움직이는 동안 평타 0(몬스터와 맞선 채)", rmove.room === "rift" && rmove.auto === 0 && rEngaged >= 4, JSON.stringify({ room: rmove.room, auto: rmove.auto, engaged: rEngaged }));
+const killsAtEnd = (await page.evaluate(() => window.__stageChallenge?.state().rift?.kills)) ?? 0;
+await page.evaluate(() => window.__stageChallenge?.riftEnd());
+let pop = "";
+for (let i = 0; i < 30 && !/차원 균열/.test(pop); i += 1) { await sleep(150); pop = await page.evaluate(() => document.querySelector(".reward-pop")?.textContent ?? ""); }
+await sleep(500);
+st = await state();
+const after = await progOf();
+const want = Math.floor(base.gold * riftRoom.riftRoomResult(killsAtEnd).mult);
+const pending = await page.evaluate((h) => localStorage.getItem(`dodgebullets:rift-room-pending:${h}`), H);
+ok("균열이 끝나면 처치 등급만큼 은화를 주고 · 균열 규칙이 꺼지고 · 도달 층은 그대로", st.room === null && !st.ch?.rift && (after.sharedCoins ?? 0) - coins0 >= want && st.ch?.best === best0 && pending === null && /차원 균열/.test(pop), JSON.stringify({ kills: killsAtEnd, gain: (after.sharedCoins ?? 0) - coins0, want, best: [best0, st.ch?.best], pending, pop }));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 await browser.close();
 

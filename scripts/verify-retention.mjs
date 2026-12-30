@@ -84,7 +84,12 @@ await sleep(700);
 r = await page.evaluate(() => ({ modal: !!document.querySelector(".event-modal"), riftTab: !!document.querySelector(".rift-event") }));
 ok("B 추천 클릭 → 이벤트 센터 균열 탭으로", r.modal && r.riftTab, JSON.stringify(r));
 // 균열 3회 소진 → 루틴 균열 칸 완료 + 주간 카운트
-for (let i = 0; i < 3; i += 1) { await clickText(".rift-event button", "균열 진입"); await sleep(500); }
+// 2026-12-30 균열은 사냥터 방 전투가 됐다(events/riftRoom) — 진입하면 이벤트 센터가 닫히고 사냥터에서 한 판. 다음 진입은 추천 핀으로 다시 연다
+for (let i = 0; i < 3; i += 1) {
+  if (!(await page.$(".rift-event"))) { await clickInbox("recommend"); await sleep(700); }
+  await clickText(".rift-event button", "균열 진입"); await sleep(700);
+}
+if (!(await page.$(".event-modal"))) { await clickInbox("recommend"); await sleep(700); }
 await clickText(".event-tabs button", "주간 도전");
 await sleep(400);
 // 진입은 게임이 차례 줄로 하나씩 저장한다 — 0.4초 뒤에 읽으면 다른 브라우저 부하가 있을 때 아직 2회째였다(2026-11-06). 균열 칸이 3이 될 때까지(최대 5초)

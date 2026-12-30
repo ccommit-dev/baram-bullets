@@ -16,6 +16,7 @@ import { RewardChip } from "../ui/RewardIcon";
 import { formatGold } from "../titans/model";
 import { riftCharExp } from "../titans/characterLevel";
 import { ALLIES_ON } from "../progression/contentCut";
+import { RIFT_ROOM_SEC, riftRoomKillsFor } from "./riftRoom";
 import {
   RIFT_BOSS_AT_MS, RIFT_BOSS_HP, RIFT_BOSS_SCORE, RIFT_COMBO_GAP_MS, RIFT_GRADE_MIN, RIFT_MONSTER_HP, RIFT_SEAL_MS, RIFT_WALK_MS,
   riftCritChance, riftGrade, riftGradeMult, riftSpawnGapMs, riftTapDamage, type RiftGrade,
@@ -27,13 +28,14 @@ export type RiftResult = { score: number; grade: RiftGrade; mult: number };
 /**
  * 등급별 보상표 — 균열에 들어가기 전에 보여 준다(2026-12-21 라이브 점검 5번: 등급이 보상을 얼마나 바꾸는지 시작 전엔 알 수 없었다).
  * gold · materials 는 C 등급(×1.0) 기준 값. 결과 화면(grantRift)과 같은 식 — 은화 · 강화석 · 캐릭터 EXP 만 등급을 탄다.
+ * 2026-12-30 균열이 방 전투(events/riftRoom)가 되어 "막은 수" 대신 처치 수 문턱(점수 ÷ RIFT_ROOM_KILL_SCORE)을 적는다
  */
 export function RiftGradeTable({ gold, materials, exp }: { gold: number; materials: number; exp: number }) {
-  const rows = RIFT_GRADE_MIN.map((r, i) => ({ ...r, max: RIFT_GRADE_MIN[i + 1] ? RIFT_GRADE_MIN[i + 1].min - 1 : null, mult: riftGradeMult(r.grade) })).reverse();
+  const rows = RIFT_GRADE_MIN.map((r, i) => ({ ...r, min: riftRoomKillsFor(r.min), max: RIFT_GRADE_MIN[i + 1] ? riftRoomKillsFor(RIFT_GRADE_MIN[i + 1].min) - 1 : null, mult: riftGradeMult(r.grade) })).reverse();
   return (
     <div className="rift-grades" data-rift="grades">
       <table>
-        <thead><tr><th>등급</th><th>막은 수</th><th>은화</th><th>강화석</th><th>캐릭터 EXP</th></tr></thead>
+        <thead><tr><th>등급</th><th>처치 수</th><th>은화</th><th>강화석</th><th>캐릭터 EXP</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.grade} data-grade={r.grade}>
@@ -47,8 +49,8 @@ export function RiftGradeTable({ gold, materials, exp }: { gold: number; materia
         </tbody>
       </table>
       {/* 2026-12-22 라이브 점검: 화요일 '강화석 3배' 제목 옆에 기본 18 이 보여 배율 기준이 헷갈렸다 — 표 값은 오늘 배율을 이미 곱한 값이다 */}
-      <small>표의 숫자는 오늘 요일 · 이벤트 배율을 곱한 값입니다. D는 하나도 막지 못했을 때 받는 참가 보상입니다.</small>
-      <small>대장은 {RIFT_BOSS_SCORE}마리로 셉니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
+      <small>표의 숫자는 오늘 요일과 이벤트 배율을 곱한 값입니다. D는 하나도 잡지 못했을 때 받는 참가 보상입니다.</small>
+      <small>{RIFT_ROOM_SEC}초 동안 멈추면 쏘고 움직이면 탄막을 피합니다. 계정 EXP는 등급과 관계없이 {exp.toLocaleString()}입니다.</small>
     </div>
   );
 }
