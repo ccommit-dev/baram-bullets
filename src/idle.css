@@ -1215,7 +1215,7 @@
 }
 .pet-figure { --monster-size: 100%; }
 .pet-figure .titan-monster-art { filter: none; }
-.pet-chip.egg .pet-figure { filter: grayscale(1) brightness(0.5); }
+.pet-chip.egg .pet-figure { filter: grayscale(.75) brightness(.65); }   /* 2026-12-30 이름과 함께 흐린 실물(예전 회색 0.5 + ??? 는 빈 칸처럼 보였다) */
 .pet-chip.hatched .pet-figure { cursor: pointer; animation: pet-float 2.6s ease-in-out infinite alternate; }
 .pet-feed {
   margin-top: 2px;

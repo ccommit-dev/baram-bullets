@@ -41,7 +41,20 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
       {merged && <button key={merged.seq} type="button" className="merge-reveal" data-tier={merged.tier} onClick={() => setMerged(null)} aria-label="합성 결과 닫기"><i aria-hidden="true" /><img src={merged.icon} alt="" /><b>합성 성공!</b><small>{tierLabel(merged.tier)}</small></button>}
       <div className="equip-merge-head"><span>같은 장비 조합 → 등급(티어) UP · 강화/룬 유지</span>
         <button type="button" className="equip-merge-all" disabled={!anyMergeable} onClick={() => { showMerged(rows.find((r) => r.mergeable)); onMerge(); }}>모두 합성</button></div>
-      {rows.length === 0 && <p className="equip-empty">세트 파츠가 없어요. 캠프 상인에게서 데려와요</p>}
+      {/* 빈 화면(2026-12-30 슬롭 피드백 "합성 패널 60%가 비어 있다") — 한 줄 안내만 있던 자리에 합성 규칙 예시 줄과 상인 가는 단추를 둔다 */}
+      {rows.length === 0 && (
+        <div className="equip-merge-empty">
+          <div className="equip-merge-row is-demo" aria-hidden="true">
+            <div className="equip-merge-tiles">
+              {Array.from({ length: mergeNeed + 1 }, (_, k) => <span key={k} className="equip-merge-tile missing" data-tier="N"><small>{k === mergeNeed ? `0/${mergeNeed + 1}` : tierLabel("N")}</small></span>)}
+              <i>=</i>
+              <span className="equip-merge-tile result" data-tier="R"><small>{tierLabel("R")}</small></span>
+            </div>
+          </div>
+          <p className="equip-empty">같은 세트 파츠 {mergeNeed + 1}개를 모으면 한 등급 위 파츠 하나가 됩니다. 강화 단계는 그대로 남습니다.</p>
+          <button type="button" className="equip-merge-shop is-empty-go" onClick={onShop}>세트 파츠 구하러 가기<small>캠프 상인 ›</small></button>
+        </div>
+      )}
       {rows.map((it) => {
         const total = (it.need ?? mergeNeed) + 1, have = Math.min(total, (it.copies ?? 0) + 1), d = info(it.key);
         return (

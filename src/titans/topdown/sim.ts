@@ -25,11 +25,14 @@ export const AUTO_RETURN_MS = 5000;
 /** 수동 집중 최대 피해 배율(+30%, 가안) — 전투력(powerParts) · 방치 · 오프라인 보상에는 넣지 않는다
  *  2026-12-15 (플레이 소감: "드래그를 4번 해도 +6~7%, 손 떼면 수 초 만에 식는다") — 움직인 시간 대신 손으로 싸운 만큼 찬다:
  *  손으로 고른 대상을 치거나(탭 잠금) 스틱으로 움직이는 중에 주인공이 친 한 방 = 1/FOCUS_HITS, 스킬 명중 = FOCUS_SKILL.
- *  2초 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
+ *  FOCUS_HOLD_SEC 동안 더 안 차면 천천히(FOCUS_DECAY_SEC 에 걸쳐) 식는다. 다 차면 초원 질주(RUSH_SEC) — 공속 · 이속이 오르고 집중은 비운다 */
 export const FOCUS_MAX = 0.3;
-export const FOCUS_HITS = 75;   // 2026-12-21 평타가 3배 잦아져(AUTO_SWING_SCALE 0.6 → 0.2) 25 → 75 — 질주까지 걸리는 시간은 그대로   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
+// 2026-12-30 슬롭 피드백("손으로 끌어 네 번에 +6~7% 오르고 몇 초 만에 빠져 조작이 결과를 안 바꾼다") — 75 → 40 · 기다림 2 → 5초 · 식는 시간 12 → 20초.
+//   +7%(칸 0.23)까지 17타 → 9타, 손을 뗀 뒤 다 빠지기까지 4.8초 → 9.6초, 질주까지 손으로 75타 → 40타
+export const FOCUS_HITS = 40;   // 2026-12-21 평타가 3배 잦아져(AUTO_SWING_SCALE 0.6 → 0.2) 25 → 75 — 질주까지 걸리는 시간은 그대로   // 2026-12-18 평타가 0.6배 간격으로 잦아져(AUTO_SWING_SCALE) 15 → 25 — 질주까지 걸리는 시간은 예전과 같다
 export const FOCUS_SKILL = 0.1;
-export const FOCUS_DECAY_SEC = 12;
+export const FOCUS_DECAY_SEC = 20;
+export const FOCUS_HOLD_SEC = 5;
 export const RUSH_SEC = 5;
 /** 초원 질주 중 주인공 공격 간격 ÷ · 이동 속도 × */
 export const RUSH_ATK = 1.4, RUSH_MOVE = 1.5;
@@ -1433,7 +1436,7 @@ export function step(S: Sim, dtReal: number) {
   // 집중 — 스틱으로 움직인 시간만 채운다
   // 집중 — 손으로 친 만큼 찬다(gainFocus). 2초 넘게 안 차면 천천히 식고, 질주가 끝나면 비운다
   if (S.rushUntil && t >= S.rushUntil) { S.rushUntil = 0; S.focus = 0; }
-  else if (!rushing(S) && t - S.focusT > 2) S.focus = Math.max(0, S.focus - dt / FOCUS_DECAY_SEC);
+  else if (!rushing(S) && t - S.focusT > FOCUS_HOLD_SEC) S.focus = Math.max(0, S.focus - dt / FOCUS_DECAY_SEC);
   // 탄
   for (const p of S.projs.slice()) {
     const m = p.target != null ? S.mons.find((o) => o.id === p.target && o.dead === null) : null;

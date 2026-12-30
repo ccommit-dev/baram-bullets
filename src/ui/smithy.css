@@ -64,3 +64,8 @@
 .titans-layer .smithy .smithy-gear-host .smithy-have.is-short { color: #fca5a5; }
 .titans-layer .equip-info .mount-smithy-link { margin-top: 0; }
 .smithy .smithy-section-title, .smithy .smithy-note { padding: 0 6px; }
+/* 합성 빈 화면(2026-12-30 슬롭 피드백) — 규칙 예시 줄 · 설명 · 상인 단추를 가운데 세로로 */
+.titans-layer .smithy .equip-merge-empty { display: grid; justify-items: center; gap: 10px; padding: 14px 6px 8px; }
+.titans-layer .smithy .equip-merge-row.is-demo { display: flex; justify-content: center; grid-template-columns: none; width: 100%; box-sizing: border-box; }
+.titans-layer .smithy .equip-merge-empty .equip-empty { padding: 0 6px; line-height: 1.5; }
+.titans-layer .smithy .equip-merge-shop.is-empty-go { min-width: 220px; min-height: 48px; justify-items: center; }

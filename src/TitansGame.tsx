@@ -473,6 +473,11 @@ const BOSS_PICK_ON = false;
  *  2026-12-17 리뷰: 보스 실패 뒤 벽 돌파 세트 제안과 "벽 도달" 알림이 닫아도 돌아오면 다시 떴다(useState 라 다시 그릴 때 비었다) */
 const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], alerts: [] };
 
+/** 층 안 진행(몇 번째 몬스터) — 마이페이지 · 초원 수비전 · 균열에 다녀오면 TitansGame 이 새로 붙어 wave 가 1 로 돌아갔다(2026-12-30 슬롭 피드백 "화면 바꾸면 스테이지 진행이 초기화").
+ *  모듈에 들고 있다가 같은 계정 · 같은 층으로 30분 안에 돌아오면 그 몬스터부터 다시. 대장 · 특수 대결은 담지 않는다(대장은 늘 다시 도전 단추로) */
+let huntWaveMemo: { user: string; stage: number; wave: number; at: number } | null = null;
+const HUNT_WAVE_MEMO_MS = 30 * 60 * 1000;
+
 export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, attendanceDue = false, onOpenAttendance, settingsNode, initialTab }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
@@ -1306,6 +1311,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const mhp = special ? specialHp(special, stage) : monsterHp(stage, asBoss) * (isChest ? 1.6 : 1);
     const fightSec = special ? specialTimeSec(special, bossTimeRef.current) : bossTimeRef.current;
     setWave(nextWave);
+    if (!asBoss && !special && huntWaveMemo) huntWaveMemo = { ...huntWaveMemo, stage, wave: nextWave, at: Date.now() };
     setBoss(asBoss);
     if (asBoss) sfxBossEntrance();
     setChesterson(isChest);
@@ -1556,7 +1562,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         idleGateRef.current = whenScreenFree(() => setIdleReport(report));
       }
 
-      spawn(resumeStage, 1, false);
+      const memo = huntWaveMemo;
+      const resumeWave = memo && memo.user === userHash && memo.stage === resumeStage && Date.now() - memo.at < HUNT_WAVE_MEMO_MS ? Math.min(MOBS_PER_STAGE, Math.max(1, memo.wave)) : 1;
+      huntWaveMemo = { user: userHash, stage: resumeStage, wave: resumeWave, at: Date.now() };
+      spawn(resumeStage, resumeWave, false);
       saveFrozenRef.current = false;   // 다시 불러온 저장으로 준비됐다 — 환생 중 멈춘 저장을 푼다
       setReady(true);
       scheduleIdleCapNotify(progress);
@@ -1748,6 +1757,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setBossReady(false);
       bossFailStreakRef.current = 0;
       setReady(false);
+      huntWaveMemo = null;   // 환생 · 다시 시작은 1층 첫 몬스터부터
       setReloadKey((k) => k + 1);
       // later() 는 다시 불러오기 정리에서 지워진다 — 그냥 타이머로
       window.setTimeout(() => showRewardPop("ladder", r.rewarded ? `${manual ? "" : "자동 "}환생 · ${r.next.rebirthCount}회` : "다시 시작", "1층부터 다시", r.rewarded ? `${r.runBest}층 도달: 출발 골드 ${formatGold(r.startGold)} · 강화석 +${r.stones} · 결정 +${r.crystals}${r.walled ? " · 24시간 방치 2배" : ""}` : `보상 없음: ${r.rewardFrom}층부터 받습니다`), 600);
@@ -7077,7 +7087,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           <em className="tier-chip pet-tier-chip" data-tier={PET_TIER[p]}>{PET_TIER[p]}</em>
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
                           <PetFieldPortrait art={"pet-" + p} />
-                          <small>{has ? PET_DEFS[p].name : "???"}</small>
+                          <small>{PET_DEFS[p].name}</small>
                           <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );

@@ -506,7 +506,7 @@ export function CharacterStatus({
                 >
                   <PetArt id={id} area={HUNTING_AREAS[0]} />
                 </button>
-                <b>{hatched ? def.name : "???"}</b>
+                <b>{def.name}</b>
                 {hatched ? (
                   <>
                     <span>Lv.{level} · {def.desc} {effectLabel}</span>

@@ -1427,7 +1427,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   // 피해 숫자 (2026-12-23 준카소 리소스 피드백: CRITICAL!/태그 동시 최대 2개로 상한해 3겹 겹침 방지)
   g.save(); g.textAlign = "center"; g.lineJoin = "round";
-  const NUM_MAX_SCALE = 2.2;   // 피해 숫자는 기본 크기의 2.2배까지(튀는 순간 포함) — 표시만 바꾼다, 피해 값 · 시간은 그대로
+  // 피해 숫자는 기본 크기의 1.9배까지(튀는 순간 포함) — 표시만 바꾼다, 피해 값 · 시간은 그대로.
+  //   2026-12-30 슬롭 피드백("숫자가 캐릭터를 가릴 만큼 큰데 처치는 느려 이펙트만 화려하다") — 2.2 → 1.9, 띠 배율 큰 한 방 1.8 → 1.5 · 치명 1.6 → 1.4 · 주인공 1.35 → 1.2
+  const NUM_MAX_SCALE = 1.9;
   // 2026-12-28 다시 잰 화면: 상한을 넘긴 치명은 숫자째 사라지고, 상한 안의 둘은 같은 몬스터 위에 포개져 CRITICAL! 이 겹쳐 보였다.
   //   새것부터 보며 이미 그린 태그와 70px 안이면 태그 그림만 뺀다(숫자는 남김). 숫자 없는 tag 글자만 상한에 걸려 통째로 빠진다
   //   태그를 단 숫자는 맨 나중(맨 위)에 그리고, 그 태그 그림 자리(가로 ±50 · 위 70px)에 든 다른 숫자는 옅게(35%) — 남의 숫자가 CRITICAL! 위에 찍혀 "CR3CAL!" 로 읽혔다
@@ -1463,7 +1465,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 큰 숫자 · 치명은 처음에 크게 튀었다가 줄어든다(2026-12-21, 사용자: "이펙트 차용" — 방치형 RPG 의 터지는 피해 숫자). 0.12 → 0.16초 · 튀는 폭 ×3 → ×5
     const pop0 = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     // 최대 크기 상한(2026-12-28 UI 리팩토링 5) — 숫자 띠 배율(큰 한 방 1.8) × 튀는 배율(1.8)이 3.2배까지 커져 주인공을 덮었다. 둘을 곱한 크기가 기본 숫자의 NUM_MAX_SCALE 배를 넘지 않게 튀는 폭만 줄인다
-    const ns = n.kind === "big" ? 1.8 : n.kind === "c" ? 1.6 : n.kind === "h" ? 1.35 : n.kind === "s" ? 0.8 : 1;
+    const ns = n.kind === "big" ? 1.5 : n.kind === "c" ? 1.4 : n.kind === "h" ? 1.2 : n.kind === "s" ? 0.8 : 1;
     const unit = HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" ? ns : sz / 15;
     const pop = Math.min(pop0, Math.max(1, NUM_MAX_SCALE / unit));
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
