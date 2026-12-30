@@ -281,8 +281,8 @@ const PERK_SKILL_ICON: Partial<Record<PerkId, string>> = {
 };
 
 const COMMUNITY_URL = import.meta.env.VITE_COMMUNITY_URL?.trim() ?? "";
-/** 설정 메뉴에 보이는 빌드 표기 */
-const BUILD_LABEL = "2026.10";
+/** 설정 메뉴에 보이는 빌드 표기 — 판 번호 · 커밋 날짜(vite.config define, 2026-12-30 라이브 점검: "2026.10" 이 박혀 있었다). 노드 검사처럼 define 이 없으면 "개발판" */
+const BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL ?? "개발판";
 /** 사망 원인 → 다음 판을 위한 한 줄 (RETENTION G) */
 /** 패배 팁 — 방어막을 마지막으로 깎은 쪽 기준 (방어막이 유일한 생명, 2026-10-02) */
 const DEATH_TIPS: Record<string, string> = {

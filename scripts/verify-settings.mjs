@@ -96,7 +96,7 @@ await tap(".settings-menu button", "화면 방향"); await sleep(300);
 ok("한 번 더 → 자동(처음으로)", await page.evaluate(() => localStorage.getItem("dodgebullets:orientation") === "auto"));
 await tap(".settings-menu .settings-build", "초원기사키우기"); await sleep(300);   // 게임 이름이 '초원기사키우기'로 바뀌고 테스트 모드면 '빌드 …' 대신 '테스트 모드'가 적혀 클래스로 찾는다
 s = await state();
-ok("빌드 표기를 탭하면 빌드 정보 토스트", /빌드 2026/.test(s.toast), s.toast);
+ok("빌드 표기를 탭하면 빌드 정보 토스트(판 번호 · 커밋 날짜, 2026-12-30 \"2026.10\" 고정 표기를 뺐다)", /빌드 \d+\.\d+\.\d+ · \d{4}\.\d\d\.\d\d/.test(s.toast), s.toast);
 await openMenu();
 await tap(".settings-menu button", "오류 로그 복사"); await sleep(300);
 s = await state();
