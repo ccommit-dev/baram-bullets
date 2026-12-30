@@ -15,7 +15,7 @@ import { qaUnlockOpen } from "../progression/qaUnlock";
 import { GachaFx, SteppeSigil } from "./GachaFx";
 import { CloseX } from "./CloseX";
 import { sfxRelicReveal, sfxRelicSummon } from "./sfx";
-import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
+import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, byTier, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import { charLevelOf } from "../titans/characterLevel";
 import { formatPower } from "./powerFormat";
 import { foldRoster } from "./rosterFold";
@@ -104,7 +104,7 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
     <div className="character-skin-row">
       {(() => {
         // 받을 수 있는(해금 조건을 채운) 캐릭터는 접지 않는다
-        const { shown, more } = foldRoster(only ?? CHARACTER_SKINS, (skin) => ownsCharacter(skin, progress) || !!unlockStatus(skin, progress)?.met, !fold || allShown);
+        const { shown, more } = foldRoster(byTier(only ?? CHARACTER_SKINS, (skin) => CHARACTER_TIER[skin]), (skin) => ownsCharacter(skin, progress) || !!unlockStatus(skin, progress)?.met, !fold || allShown);
         return [...shown.map((skin) => {
         const owned = ownsCharacter(skin, progress);
         const active = progress.activeCharacter === skin;
@@ -175,7 +175,7 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
         </div>
       )}
       <div className="character-gacha-pool">
-        {GACHA_POOL.map(({ id, tier }) => (
+        {byTier(GACHA_POOL, (g) => g.tier).map(({ id, tier }) => (
           <span key={id} data-tier={tier} className={`${ownsCharacter(id, progress) ? "owned" : ""} ${last?.id === id ? "hit" : ""}`} data-pull={last?.id === id ? last.n : undefined}>
             <em className="cg-tier">{tier}</em>
             <Figure skin={id} /><em>{CHARACTER_LABEL[id]}</em>

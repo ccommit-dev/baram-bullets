@@ -99,6 +99,9 @@ export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier 
   { id: "zhugeliang", weight: 2, tier: "UR" },
   { id: "yukimura", weight: 2, tier: "UR" },
 ];
+/** 화면 정렬용 등급 순서(2026-12-30 사용자: "캐릭터 란에 등급별 정렬 다시해줘") — 낮은 등급부터. 같은 등급은 원래 순서를 지킨다(Array.sort 는 안정 정렬). 뽑기 판(GACHA_POOL) 자체의 순서는 건드리지 않는다 */
+export const TIER_ORDER: readonly GachaTier[] = ["R", "SR", "SSR", "SSSR", "UR", "UUR"];
+export const byTier = <T>(items: readonly T[], tierOf: (item: T) => GachaTier): T[] => [...items].sort((a, b) => TIER_ORDER.indexOf(tierOf(a)) - TIER_ORDER.indexOf(tierOf(b)));
 export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? CHARACTER_TIER[id] ?? null;
 const GACHA_TOTAL = GACHA_POOL.reduce((s, g) => s + g.weight, 0);
 /** 확률 표 — 화면에 그대로 보여 준다 */
