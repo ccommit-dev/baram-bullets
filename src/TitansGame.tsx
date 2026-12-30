@@ -868,7 +868,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (go === "dodge") { openContent(go); return; }
     const lock = go === "shop" ? "events" : go;
     if (!ladderOpen(lock, ladderBest())) { flash(ladderLockLine(lock), 3000); return; }
-    if (go === "shop") { setTab("premium"); return; }
+    if (go === "shop") { openCampMerchant(); return; }
     setGrowthOpen(true); setTab(go);
   };
   const waveRef = useRef(wave);
@@ -4998,7 +4998,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return [...shown.filter((h) => !shopLocked(h)), ...shown.filter(shopLocked)];
   }, [save.heroes]);
   // 동료 콘텐츠 제외 중(progression/contentCut)엔 동료 뽑기 대신 스킬 뽑기 — 추천 단추(runAdvice "gacha")가 탭 목록에서 뺀 동료 칸(보석 동료 · 조각팩 · 동료 뽑기)을 열었다(2026-12-21 점검 2/7-1)
-  const openAllyDraw = () => { setPremiumCategory(ALLIES_ON ? "ally" : "skill"); setTab("premium"); };
+  const openAllyDraw = () => openCampMerchant(ALLIES_ON ? "ally" : "skill");
   // retention-5: 뽑기 페이지에서 픽업 회전 D-2 이하면 보석 1,200 제안(천장 절반) — 창은 회전 종료까지
   useEffect(() => {
     if (!allyDrawOpen || gacha.rotationPool <= 2) return;
@@ -5195,7 +5195,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
   // 목장은 집이라 처음부터 열린다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 예전엔 성문 방어 계단(2층)에 묶여 새 계정은 잠긴 단추만 봤다. 수비전 카드만 안에서 제 계단을 본다
   const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } setCampSpot(null); setTab("hub"); };
-  /** 상점 안내는 캠프 상인으로(2026-12-28 UI 리팩토링 4) — 상인 말 상자에 특가와 "전체 상점 가기"가 있다. 상점이 잠긴 층이면 여는 층만 알린다 */
+  /** 상점 안내는 목장 상인으로(2026-12-28 UI 리팩토링 4) — 상인 말 상자에 특가와 "전체 상점 가기"가 있다. 상점이 잠긴 층이면 여는 층만 알린다.
+   *  2026-12-30 라이브 테스트 12번: 캐릭터 · 유물 · 펫 · 탈것 · 스킬 칸 · 주민의 상점 단추도 상점을 바로 열지 않고 여기를 지난다(상점 입구는 목장 상인 하나) */
   const openCampMerchant = (category?: PremiumCategory) => {
     setNavPopup(null); setGrowthOpen(false);
     if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; }
@@ -5906,7 +5907,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             ? character.eventCoins > 0 && <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
             : character.enhancementMaterials > 0 && <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
           {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
-          {redGems > 0 && <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 캠프 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
+          {redGems > 0 && <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 목장 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
           {/* 테스트 빌드 재화 무제한(2026-12-03 사용자 결정) — 숫자가 가짜처럼 보인다는 평가(12-09), 테스트 값이라고 밝힌다. 출시 빌드엔 없다 */}
           {QA_BUILD && qaMoneyEnabled() && <em className="wallet-qa-tag" data-wallet-qa>테스트 재화</em>}
         </div>
@@ -6730,7 +6731,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {!MANAGEMENT_PAGE_COPY[tab] && growthOpen && <CloseX className="growth-x" onClose={() => setGrowthOpen(false)} />}
         {/* 구매 추천 줄은 뺐다(2026-12-18 사용자: "상점에 구매추천 삭제") */}
         {tab === "relic" && (
-          <RelicTabPanel relics={character.relics} spare={character.relicSpare} onUpgrade={(id) => void upgradeRelics(id)} onUpgradeAll={() => void upgradeRelics("all")} chance={perm.relicChance} onShop={() => { setPremiumCategory("relic"); setTab("premium"); }} />
+          <RelicTabPanel relics={character.relics} spare={character.relicSpare} onUpgrade={(id) => void upgradeRelics(id)} onUpgradeAll={() => void upgradeRelics("all")} chance={perm.relicChance} onShop={() => openCampMerchant("relic")} />
         )}
         {tab === "quest" && (
           <QuestPanel
@@ -6869,7 +6870,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     // 탈것을 하나도 없으면 얻는 길을 단추로(2026-12-21 QA: "탈것 빈 슬롯에 획득 경로 안내 없음")
                     if (!mid) return MOUNT_IDS.some((m) => (character.mounts[m] ?? 0) > 0)
                       ? <><b>탈것 없음</b><small className="mount-info">가방의 탈것을 끌어다 놓거나 누르면 탑니다. 사냥 골드가 오릅니다.</small></>
-                      : <><b>탈것 없음</b><small className="mount-info">상점(뽑기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); setPremiumCategory("mount"); }}>탈것 데려오기 ›</button></>;
+                      : <><b>탈것 없음</b><small className="mount-info">목장 상인(뽑기 › 탈것)에서 붉은 보석으로 데려와요. 타면 사냥 골드가 올라요.</small><button type="button" className="equip-smithy-link" onClick={() => openCampMerchant("mount")}>탈것 데려오기 ›</button></>;
                     const lv = Math.max(1, mountLevel(character.mounts, mid)), cost = mountUpgradeCost(lv, mid);
                     return (
                       <div className="gear-set-enhance mount-enhance" data-mount-info={mid}>
@@ -7154,10 +7155,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <div className="character-stage-power"><i aria-hidden="true">⚔</i> 전투력 <b>{formatPower(powerNow)}</b><small>레벨 공격 +{Math.round((charAtkMul(character, cur) - 1) * 100)}%</small></div>
                   <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
-              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => { setPremiumCategory("package"); setTab("premium"); }}
+              <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => openCampMerchant("package")}
                 powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} fold />
               {/* 뽑기는 상점 뽑기 탭 한 곳(2026-12-28 UI 리팩토링 4) — 캐릭터 창 아래 뽑기 칸 대신 가는 단추 하나 */}
-              <button type="button" className="character-gacha-go" onClick={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setPremiumCategory("chardraw"); setTab("premium"); }}>상점에서 뽑기 ›</button>
+              <button type="button" className="character-gacha-go" onClick={() => openCampMerchant("chardraw")}>목장 상인에게서 뽑기 ›</button>
             </article>
           );
         })()}
@@ -7237,7 +7238,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       return (
                         <button key={p} type="button" className={`${p === pid ? "on" : ""}${has ? "" : " locked"}`} data-tier={PET_TIER[p]} aria-pressed={p === pid}
                           title={has ? (p === pid ? `${PET_DEFS[p].name} 내려두기` : `${PET_DEFS[p].name}와 같이 사냥`) : shop ? "상점에서 데려오기" : `몬스터 ${PET_HATCH_KILLS.toLocaleString()}마리 처치로 부화`}
-                          onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { setPremiumCategory("pet"); setTab("premium"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
+                          onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { openCampMerchant("pet"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
                           <em className="tier-chip pet-tier-chip" data-tier={PET_TIER[p]}>{PET_TIER[p]}</em>
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
                           <PetFieldPortrait art={"pet-" + p} />
@@ -7552,7 +7553,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       if (locked) flash(BEAT_ON ? `${SLOT_LABEL[slot]} 칸은 연습실에서 숙련을 올리면 열려요` : `${SLOT_LABEL[slot]} 칸은 사냥터 ${SLOT_STAGE_LEVELS[slot][0]}층에서 열려요`);
                       else if (next === "equip") flash(`아래 ${SLOT_LABEL[slot]} 스킬에서 장착을 누르세요`);
                       else if (next === "learn") flash(`아래 ${SLOT_LABEL[slot]} 스킬을 배우고 장착하세요`);
-                      else if (next === "draw") { flash(`${SLOT_LABEL[slot]} 스킬은 상점 스킬 뽑기에서 카드로 얻습니다`); setPremiumCategory("skill"); setTab("premium"); return; }
+                      else if (next === "draw") { flash(`${SLOT_LABEL[slot]} 스킬은 상점 스킬 뽑기에서 카드로 얻습니다`); openCampMerchant("skill"); return; }
                     }
                     setSkillSlotTab(skillSlotTab === slot ? null : slot);
                   }} title={SLOT_LABEL[slot]}>

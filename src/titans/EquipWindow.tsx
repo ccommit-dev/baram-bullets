@@ -153,9 +153,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
           </button>
         ))}
         {/* 빈 칸에 얻는 길이 없었다(2026-12-18 QA 평가: 탈것 빈 슬롯) — 칸마다 어디서 얻는지 */}
-        {shown.length === 0 && <p className="equip-empty">{view === "mount" ? "탈것이 없어요. 캠프 상인에게서 데려와요" : view === "shoulder" ? "견갑이 없어요. 캠프 상인에게서 얻어요" : view === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 캠프 상인에게서 얻어요"}</p>}
+        {shown.length === 0 && <p className="equip-empty">{view === "mount" ? "탈것이 없어요. 목장 상인에게서 데려와요" : view === "shoulder" ? "견갑이 없어요. 목장 상인에게서 얻어요" : view === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 목장 상인에게서 얻어요"}</p>}
         {onShop && view !== "weapon" && (
-          <button type="button" className="equip-shop-link" onClick={() => onShop(view === "all" || view === "armor" ? "armor" : view)}><b>＋</b><span>캠프 상인</span></button>
+          <button type="button" className="equip-shop-link" onClick={() => onShop(view === "all" || view === "armor" ? "armor" : view)}><b>＋</b><span>목장 상인</span></button>
         )}
       </div>
       {footer(bagSlot)}

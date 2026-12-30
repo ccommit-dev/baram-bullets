@@ -52,7 +52,7 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
             </div>
           </div>
           <p className="equip-empty">같은 세트 파츠 {mergeNeed + 1}개를 모으면 한 등급 위 파츠 하나가 됩니다. 강화 단계는 그대로 남습니다.</p>
-          <button type="button" className="equip-merge-shop is-empty-go" onClick={onShop}>세트 파츠 구하러 가기<small>캠프 상인 ›</small></button>
+          <button type="button" className="equip-merge-shop is-empty-go" onClick={onShop}>세트 파츠 구하러 가기<small>목장 상인 ›</small></button>
         </div>
       )}
       {rows.map((it) => {
@@ -70,7 +70,7 @@ export function GearMergePanel({ rows: items, info, mergeNeed = 2, tierLabel = (
               {it.nextTier && d.nextText && <small className="equip-merge-next">합성 뒤 {tierLabel(it.nextTier)} {d.nextText}</small>}
             </div>
             {it.mergeable ? <button type="button" className="equip-merge-go" onClick={() => { showMerged(it); onMerge(it.key); }}>합성</button>
-              : it.nextTier ? <button type="button" className="equip-merge-shop" onClick={onShop}>여분 {total - have}개 더<small>캠프 상인 ›</small></button>
+              : it.nextTier ? <button type="button" className="equip-merge-shop" onClick={onShop}>여분 {total - have}개 더<small>목장 상인 ›</small></button>
               : null}
           </div>
         );
