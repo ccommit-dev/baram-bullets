@@ -205,7 +205,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob | nul
   ctx.fillStyle = "#94a3b8"; ctx.font = `700 28px ${FONT}`;
   ctx.fillText("통합 전투력", px + pw / 2, heroTop + 56);
   ctx.fillStyle = gold; ctx.shadowColor = gold; ctx.shadowBlur = 18;
-  fitText(ctx, formatPower(input.power), pw - 40, 900, 78, 40);   // 화면과 같은 전투력 단위(÷100)
+  fitText(ctx, formatPower(input.power), pw - 40, 900, 78, 40);   // 화면과 같은 전투력 단위(POWER_UNIT · 2026-12-30 부터 1)
   ctx.fillText(formatPower(input.power), px + pw / 2, heroTop + 134);
   ctx.shadowBlur = 0;
   // 기록 2×2
