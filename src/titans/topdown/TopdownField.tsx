@@ -1413,13 +1413,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const say = P.petSay, sayK = say ? (performance.now() - say.at) / sayMs : 1;
   if (say && (S.pet || S.hero) && sayK >= 0 && sayK < 1) {
     const atTop = P.boss;
-    const px = atTop ? (v.x0 + v.x1) / 2 : S.pet ? S.pet.x : S.hero.x - 28, py = atTop ? v.y0 + 128 / zoom : S.pet ? S.pet.y - 44 : S.hero.y - 62;
     g.save(); g.font = `900 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
     const full = `💬 ${say.text}`;
     const tw = g.measureText(full).width, bw = tw + 18, bh = 25;
-    const bx = Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px)));
+    //   화면(캔버스) 좌표 = (맵 좌표 - 카메라) × zoom. v.y0 는 위 HUD 를 뺀 놀이 칸이라 쓰지 않는다 — 캔버스 위 70px(보스 바 아래)에 윗변,
+    //   가로는 왼쪽 목표 칸(~155px) 오른쪽 · 오른쪽 아이콘 줄(~345px) 왼쪽 사이
+    const topX = Math.max(S.cam.x + 160 / zoom + bw / 2, Math.min(S.cam.x + 340 / zoom - bw / 2, (v.x0 + v.x1) / 2));
+    const px = atTop ? topX : S.pet ? S.pet.x : S.hero.x - 28, py = atTop ? S.cam.y + 70 / zoom + bh : S.pet ? S.pet.y - 44 : S.hero.y - 62;
+    const bx = atTop ? Math.round(topX) : Math.round(Math.max(v.x0 + 4 + bw / 2, Math.min(v.x1 - 62 / zoom - bw / 2, px)));
     // 2026-12-28 412×915 다시 찍기: 펫이 주인공 곁에 서면 말풍선(폭 ~200)이 주인공 머리를 덮어 주인공이 또 묻혔다. 가로로 주인공 몸과 겹치면 체력 막대 위로 올린다
-    const overHero = Math.abs(bx - Hh.x) < bw / 2 + 26 && py + bh / 2 > Hh.y - heroTall - 14;
+    const overHero = !atTop && Math.abs(bx - Hh.x) < bw / 2 + 26 && py + bh / 2 > Hh.y - heroTall - 14;
     const by = Math.round((overHero ? Hh.y - heroTall - 14 - bh / 2 - 6 : py) - bh / 2 - (sayK < 0.08 ? (0.08 - sayK) * 60 : 0));
     g.globalAlpha = sayK > 0.86 ? Math.max(0, (1 - sayK) / 0.14) : 1;
     g.fillStyle = "rgba(18, 28, 54, 0.94)"; g.strokeStyle = "#f5cb52"; g.lineWidth = 2;
