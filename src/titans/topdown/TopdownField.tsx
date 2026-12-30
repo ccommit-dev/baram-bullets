@@ -21,7 +21,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -150,6 +150,8 @@ type Props = {
   heroHp?: number;
   /** 손으로 깨는 새 층(progression/stageChallenge) — 자동 걸음 · 자동 구르기 끔 */
   challenge?: boolean;
+  /** 방 전투(2026-12-30, sim ROOM_RULE) — 멈추면 평타, 움직이면 탄막 피하기. 도전 첫 층 · 차원 균열 */
+  room?: RoomKind | null;
   /** 대장 예고 공격 — 예고 · 맞음 · 피함(TitansGame 이 원정대 체력을 깎는다) */
   onField?: (e: FieldEvent) => void;
 };
@@ -1793,6 +1795,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       S.mount = P.activeMount ?? "";
       S.heroMove = isMountId(S.mount) ? 1 + MOUNT_DEFS[S.mount].move : 1;   // 탈것 등급 이동 속도(activeMount 는 가진 탈것만 온다)
       S.challenge = !!P.challenge;
+      setRoom(S, P.room ?? null);
       step(S, dt);
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }

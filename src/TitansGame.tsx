@@ -177,7 +177,7 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
-import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
+import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
@@ -5999,6 +5999,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             heroInfo={<>{heroCastTray}</>}
             heroHp={partyHp}
             challenge={challenge !== null}
+            room={challenge !== null && isRoomStage(challenge) ? "room" : null}
             onField={onTopdownField}
             onTapMonster={tapMonster}
             npcHasClaimable={stageClaimableCount > 0}

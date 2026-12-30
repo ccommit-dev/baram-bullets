@@ -96,7 +96,34 @@ export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind
 /** 원거리 몬스터(2026-12-21, 사용자: "원거리 적도 추가") — 무리 셋 중 하나는 뒤(RANGED_BACK)에 서서 쏜다.
  *  붉은 조준선 MSHOT_TELE 초 → 탄이 그 자리로 날아가 떨어진다. 그때 원 안에 있으면 맞고, 걷기 · 구르기로 피한다. 피해는 일반 몬스터와 같은 숫자만(대열 체력은 대장만 깎는다) */
 export const MSHOT_TELE = 0.7, MSHOT_R = 30, MSHOT_SP = 340, MSHOT_RANGE = 470, RANGED_BACK = 250, MSHOT_GAP: [number, number] = [2.8, 4.2];
-export type MonShot = { id: number; t0: number; at: number; x: number; y: number; fx: number; fy: number; land?: number };
+export type MonShot = { id: number; t0: number; at: number; x: number; y: number; fx: number; fy: number; land?: number;
+  /** 방 탄막 한 묶음 번호(아래 ROOM) — 한 묶음은 한 번만 맞히고, 피함 글자도 한 번만 */
+  pat?: number; quiet?: boolean };
+/**
+ * 방 전투(2026-12-30 라이브 점검 18번, progression/stageChallenge ROOM_STAGES · 차원 균열) — 손으로 깨는 도전 안의 규칙 하나.
+ * 멈춰 서 있을 때만 주인공 평타가 나가고(canHeroAutoAttack), 움직이는 동안은 쏘지 않는 대신 몬스터 탄막을 피한다.
+ * 탄막은 원거리 몬스터 탄(MonShot)을 여러 자리로 묶은 것이다 — 같은 붉은 조준 · 같은 맞음/피함 신호(mshot)라 원정대 체력은 바깥 전투(CHALLENGE_SHOT_HIT)가 깎는다.
+ *  room: 원거리 몬스터만 줄(겨눈 줄 위 세 자리)을 쏜다. 한 화면에 두 묶음까지(첫 방이라 부드럽게)
+ *  rift: 차원 균열 변형 — 원거리는 열십자 다섯 자리, 근접도 줄을 쏘고, 간격이 짧고 세 묶음까지
+ */
+export type RoomKind = "room" | "rift";
+export const ROOM_LINE_GAP = 52, ROOM_CROSS_GAP = 64;
+export const ROOM_RULE: Record<RoomKind, { packs: number; gapMul: number; melee: boolean }> = {
+  room: { packs: 2, gapMul: 1, melee: false },
+  rift: { packs: 3, gapMul: 0.7, melee: true },
+};
+/** 손으로 움직이는 중인가(스틱을 기울였거나 구르기 · 돌진으로 몸이 날고 있다) — 방 전투에서 이 동안은 평타가 안 나간다 */
+export function handMoving(S: Sim): boolean {
+  const sv = stickVec(S);
+  return Math.hypot(sv.x, sv.y) > 0.12 || !!S.hero.warp;
+}
+/** 방 규칙 켜고 끄기 — 켜지는 순간 주인공 머리 위에 규칙 한 줄 */
+export function setRoom(S: Sim, kind: RoomKind | null) {
+  if ((S.room ?? null) === kind) return;
+  S.room = kind;
+  S.mshots = [];
+  if (kind) heroText(S, "멈추면 쏩니다");
+}
 /** 각성(변신, 2026-12-18 사용자 12-18 설계 메모 "변신 기능 추가" — 주인공 변신 · 탈것 연동. 동료 각성은 동료가 꺼져 있어 뺐다).
  *  게이지 하나(S.awk 0~1)가 타격 · 피격 · 스킬 적중 · 받아치기 · 구르기로 차고(자동 사냥도 찬다), 다 차면 각성 단추가 켜진다 — 발동은 손으로만.
  *  누르면 시간 정지 AWAKEN_STOP → 폭발 → 오라 · 잔상이 AWAKEN_SEC 동안 → 끝나기 AWAKEN_FINISH_LEAD 초 전 마무리 일격 → 꺼지며 원래대로.
@@ -196,6 +223,8 @@ export type Sim = {
   stick: Stick | null; manual: boolean; focus: number;
   /** 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 자동 걸음으로 돌아가지 않고, 자동 구르기 · 돌진 비키기도 하지 않는다. 손을 떼면 그 자리에 서서 친다 */
   challenge?: boolean;
+  /** 방 전투(아래 ROOM_RULE) — 멈추면 평타, 움직이면 탄막 피하기. null = 평소 */
+  room?: RoomKind | null;
   /** 집중이 마지막으로 찬 시각 · 초원 질주가 끝나는 시각(S.t) */
   focusT: number; rushUntil: number;
   /** 탭으로 고른 대상(몬스터 id)과 그 잠금이 풀리는 시각 */
@@ -543,6 +572,7 @@ export function target(S: Sim): Mon | null {
 export function canHeroAutoAttack(S: Sim): boolean {
   const m = target(S);
   if (!m) return false;
+  if (S.room && handMoving(S)) return false;   // 방 전투 — 움직이는 동안은 쏘지 않는다
   if (S.weapon === "bow" || S.weapon === "staff") return true;
   // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
   return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
@@ -1020,11 +1050,22 @@ function stepBoss(S: Sim, t: number) {
 function stepMonShots(S: Sim, t: number) {
   const H = S.hero, live = alive(S);
   if (live.some((m) => m.boss)) { S.mshots = []; return; }
+  const R = S.room ? ROOM_RULE[S.room] : null;
+  const packs = () => new Set(S.mshots.map((A) => A.pat ?? -A.id)).size;
   for (const m of live) {
-    if (!m.ranged || m.dying || t < (m.shotNext ?? 0) || (m.born != null && t - m.born < 0.8) || S.mshots.length >= 2) continue;
-    m.shotNext = t + MSHOT_GAP[0] + S.rnd() * (MSHOT_GAP[1] - MSHOT_GAP[0]);
+    if (!(m.ranged || (R && R.melee)) || m.dying || (m.born != null && t - m.born < 0.8)) continue;
+    if (m.shotNext === undefined) m.shotNext = t + 1.2 + S.rnd() * 1.2;   // 방에선 근접도 쏜다 — 처음 쏘는 때를 따로 잡는다
+    if (t < m.shotNext || (R ? packs() >= R.packs : S.mshots.length >= 2)) continue;
+    m.shotNext = t + (MSHOT_GAP[0] + S.rnd() * (MSHOT_GAP[1] - MSHOT_GAP[0])) * (R ? R.gapMul * (m.ranged ? 1 : 1.3) : 1);
     if (Math.hypot(H.x - m.x, H.y - m.y) > MSHOT_RANGE || (S.walk && !clear(S.walk, m.x, m.y, H.x, H.y, true))) continue;
-    S.mshots.push({ id: m.id, t0: t, at: t + MSHOT_TELE, x: H.x, y: H.y, fx: m.x, fy: m.y - (m.top ?? 56) * 0.5 });
+    const fx = m.x, fy = m.y - (m.top ?? 56) * 0.5;
+    if (!R) { S.mshots.push({ id: m.id, t0: t, at: t + MSHOT_TELE, x: H.x, y: H.y, fx, fy }); continue; }
+    // 방 탄막 — 겨눈 줄(쏜 쪽 → 주인공) 위 세 자리, 균열 원거리는 열십자 다섯 자리. 옆으로 비켜서야 산다
+    const pat = m.id * 100000 + Math.round(t * 100), dx = H.x - m.x, dy = H.y - m.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const spots: [number, number][] = S.room === "rift" && m.ranged
+      ? [[0, 0], [ROOM_CROSS_GAP, 0], [-ROOM_CROSS_GAP, 0], [0, ROOM_CROSS_GAP * 0.6], [0, -ROOM_CROSS_GAP * 0.6]]
+      : [[0, 0], [ux * ROOM_LINE_GAP, uy * ROOM_LINE_GAP], [-ux * ROOM_LINE_GAP, -uy * ROOM_LINE_GAP]];
+    for (const [ox, oy] of spots) S.mshots.push({ id: m.id, t0: t, at: t + MSHOT_TELE, x: H.x + ox, y: H.y + oy, fx, fy, pat });
   }
   S.mshots = S.mshots.filter((A) => {
     const m = S.mons.find((q) => q.id === A.id);
@@ -1037,10 +1078,19 @@ function stepMonShots(S: Sim, t: number) {
       return true;
     }
     if (t < A.land) return true;
+    if (A.quiet) return false;
     const hit = ((H.x - A.x) / MSHOT_R) ** 2 + ((H.y - A.y) / (MSHOT_R * 0.55)) ** 2 <= 1;
+    const near = hit || Math.hypot(H.x - A.x, H.y - A.y) < MSHOT_R * 2.2;
     if (hit && invulnerable(S)) { heroText(S, "회피!"); S.events.push({ kind: "mshot", hit: false }); }
     else if (hit) { S.shotSrc = { x: A.fx, y: A.fy, t }; S.events.push({ kind: "mshot", hit: true }); }
-    else if (Math.hypot(H.x - A.x, H.y - A.y) < MSHOT_R * 2.2) { heroText(S, "피함!"); S.events.push({ kind: "mshot", hit: false }); }
+    else if (near && A.pat === undefined) { heroText(S, "피함!"); S.events.push({ kind: "mshot", hit: false }); }
+    // 묶음 탄막 — 맞으면 같은 묶음의 나머지는 소리 없이 떨어진다. 다 비키면 마지막 자리에서 "피함!" 한 번
+    if (A.pat !== undefined) {
+      const rest = S.mshots.filter((o) => o !== A && o.pat === A.pat && !o.quiet);
+      if (hit) for (const o of rest) o.quiet = true;
+      else if (!rest.length && near) { heroText(S, "피함!"); S.events.push({ kind: "mshot", hit: false }); }
+      else if (!rest.length) S.events.push({ kind: "mshot", hit: false });
+    }
     return false;
   });
 }

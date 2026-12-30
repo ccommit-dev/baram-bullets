@@ -16,6 +16,12 @@ export const STAGE_CHALLENGE_ON = true;
 /** 도전 중 일반 몬스터 한 번 덤빔 · 원거리 탄 한 발이 깎는 원정대 체력(0~1). 대장 공격은 원래 식(bossPressure) 그대로 */
 export const CHALLENGE_MOB_HIT = 0.05;
 export const CHALLENGE_SHOT_HIT = 0.07;
+/**
+ * 방 전투를 여는 도전 층(2026-12-30 라이브 점검 18번, 규칙은 titans/topdown/sim ROOM_RULE) — 멈추면 쏘고, 움직이면 탄막을 피한다.
+ * 시험판은 한 층: 새 계정이 켜자마자 처음 만나는 도전 층(1층, 아래 resumeStageFor). 깬 층은 예전처럼 자동 사냥으로 돈다
+ */
+export const ROOM_STAGES: readonly number[] = [1];
+export function isRoomStage(stage: number): boolean { return ROOM_STAGES.includes(Math.floor(stage)); }
 /** 도전을 깬 뒤 결과 카드가 떠 있는 시간(ms) — 아무것도 안 누르면 깬 층에서 자동 사냥을 이어 간다 */
 export const CHALLENGE_CARD_MS = 7000;
 
