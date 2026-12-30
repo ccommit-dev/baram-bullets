@@ -281,6 +281,17 @@ const PERK_SKILL_ICON: Partial<Record<PerkId, string>> = {
 };
 
 const COMMUNITY_URL = import.meta.env.VITE_COMMUNITY_URL?.trim() ?? "";
+/**
+ * 이 세션의 첫 진입인가(2026-12-30 라이브 점검 2번) — 켜면 목장에서 시작하지만(f80c6b47) 같은 탭에서 새로 고침하면 사냥터로 바로 돌아간다.
+ * sessionStorage 는 탭 · 앱을 새로 열면 비고 새로 고침에는 남는다. 모듈을 읽을 때 한 번만 정한다(StrictMode 가 useState 초기값을 두 번 불러도 같은 값)
+ */
+const RANCH_FIRST_ENTRY = (() => {
+  try {
+    if (sessionStorage.getItem("dodgebullets:ranch-entered")) return false;
+    sessionStorage.setItem("dodgebullets:ranch-entered", "1");
+  } catch { /* 저장 불가 — 늘 첫 진입처럼 */ }
+  return true;
+})();
 /** 설정 메뉴에 보이는 빌드 표기 — 판 번호 · 커밋 날짜(vite.config define, 2026-12-30 라이브 점검: "2026.10" 이 박혀 있었다). 노드 검사처럼 define 이 없으면 "개발판" */
 const BUILD_LABEL = import.meta.env.VITE_BUILD_LABEL ?? "개발판";
 /** 사망 원인 → 다음 판을 위한 한 줄 (RETENTION G) */
@@ -618,7 +629,8 @@ function App() {
   const [settingsToast, setSettingsToast] = useState("");
   /** 사냥터를 다시 열 때 첫 탭 — 마이페이지 바로가기는 "hub"(모험 허브) */
   //   켤 때는 목장에서 시작한다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 위에서 보기만. 옆 보기(개발 서버 검사)는 예전처럼 사냥터
-  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">(() => (huntView() === "top" ? "hub" : "sword"));
+  //   목장은 그 탭(세션)의 첫 진입에만(2026-12-30 라이브 점검 2번: 새로 고침마다 목장 창이 다시 떴다) — RANCH_FIRST_ENTRY
+  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">(() => (huntView() === "top" && RANCH_FIRST_ENTRY ? "hub" : "sword"));
   // 인앱 브라우저 가로 안내 (2026-10-14) — 카카오톡 등에서 가로로 돌리면 도구줄이 화면을 먹는다. 한 번 닫으면 그 기기에선 다시 안 뜬다
   const [inAppLandscape, setInAppLandscape] = useState(false);
   useEffect(() => {

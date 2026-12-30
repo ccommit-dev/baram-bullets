@@ -92,6 +92,10 @@ export type TopdownHandle = {
   inReach(boss: boolean): boolean;
   /** 덤빌 일반 몬스터를 고른다 — 닿는 거리 안에 없으면 false(웅크리지도 않는다) */
   pickStriker(): boolean;
+  /** 이어 하기 게이지(2026-12-30 라이브 점검 2번) — 각성 · 집중(0~1). 각성 · 질주 중이면 이미 쓴 것이라 0 */
+  gauges(): { awk: number; focus: number };
+  /** 저장해 둔 게이지를 되살린다(부팅 때 한 번) — 지금 값보다 큰 쪽. 집중은 되살린 때부터 다시 기다렸다 식는다 */
+  restoreGauges(g: { awk: number; focus: number }): void;
 };
 
 type AllyIn = { id: string; key: string; role: AllyRole; el: string };
@@ -1665,6 +1669,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     evade: () => { const S = simRef.current; heroText(S, "회피!"); },
     inReach: (boss) => monsterInReach(simRef.current, boss),
     pickStriker: () => !!pickStriker(simRef.current),
+    gauges: () => { const S = simRef.current; return { awk: awakened(S) ? 0 : S.awk, focus: rushing(S) ? 0 : S.focus }; },
+    restoreGauges: (g) => { const S = simRef.current; S.awk = Math.max(S.awk, Math.min(1, g.awk)); if (g.focus > S.focus) { S.focus = Math.min(1, g.focus); S.focusT = S.t; } },
   }), []);
 
   useEffect(() => { void loadTopdownIndex().then((x) => { idxRef.current = x; }); void loadWorldIndex().then((x) => { worldRef.current = x; }); void loadChars3Index().then((x) => { c3Ref.current = x?.heroes ?? null; }); void loadHunterIndex().then((x) => { hunterRef.current = x; }); }, []);

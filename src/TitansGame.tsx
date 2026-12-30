@@ -48,6 +48,7 @@ import {
   type TitanMonsterKind,
   type TitanSkillId,
   type TitanSkillSlot,
+  type HuntResume,
   type TitansSave,
 } from "./titans/model";
 import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
@@ -1327,6 +1328,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const fightSec = special ? specialTimeSec(special, bossTimeRef.current) : bossTimeRef.current;
     setWave(nextWave);
     if (!asBoss && !special && huntWaveMemo) huntWaveMemo = { ...huntWaveMemo, stage, wave: nextWave, at: Date.now() };
+    // 저장에도(2026-12-30 라이브 점검 2번) — 모듈 메모는 새로 고침에 사라진다. 게이지는 저장할 때 사냥터에서 읽어 채운다(withResume)
+    if (!asBoss && !special) setSave((prev) => (prev.huntResume?.stage === stage && prev.huntResume.wave === nextWave ? prev : { ...prev, huntResume: { stage, wave: nextWave, awk: prev.huntResume?.awk ?? 0, focus: prev.huntResume?.focus ?? 0 } }));
     setBoss(asBoss);
     if (asBoss) sfxBossEntrance();
     setChesterson(isChest);
@@ -1571,9 +1574,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
 
       const memo = huntWaveMemo;
-      const resumeWave = memo && memo.user === userHash && memo.stage === resumeStage && Date.now() - memo.at < HUNT_WAVE_MEMO_MS ? Math.min(MOBS_PER_STAGE, Math.max(1, memo.wave)) : 1;
+      // 메모가 없으면(새로 고침 · 다시 켬) 저장한 이어 하기 — 같은 층일 때만. 못 깬 층에서 깬 층으로 내려왔으면(resumeStageFor) 층이 달라 1 부터다(2026-12-30 라이브 점검 2번)
+      const savedWave = loaded.huntResume && loaded.huntResume.stage === resumeStage ? loaded.huntResume.wave : 1;
+      const resumeWave = Math.min(MOBS_PER_STAGE, Math.max(1, memo && memo.user === userHash && memo.stage === resumeStage && Date.now() - memo.at < HUNT_WAVE_MEMO_MS ? memo.wave : savedWave));
       huntWaveMemo = { user: userHash, stage: resumeStage, wave: resumeWave, at: Date.now() };
       spawn(resumeStage, resumeWave, false);
+      resumeGaugesRef.current = loaded.huntResume;   // 각성 · 집중 게이지는 층과 상관없이 — 사냥터 캔버스가 ready 뒤에 붙어 거기서 되살린다
       saveFrozenRef.current = false;   // 다시 불러온 저장으로 준비됐다 — 환생 중 멈춘 저장을 푼다
       setReady(true);
       scheduleIdleCapNotify(progress);
@@ -1614,10 +1620,30 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setSave((prev) => ({ ...prev, gold: Math.max(prev.gold, QA_GOLD_AMOUNT), skillInventory: { ...prev.skillInventory, skillCores: Math.max(prev.skillInventory.skillCores, 999) } }));
   }, [ready, save.gold, save.skillInventory.skillCores]);
 
+  /** 저장 직전에 각성 · 집중 게이지를 사냥터(캔버스 시뮬)에서 읽어 이어 하기 칸에 채운다(2026-12-30 라이브 점검 2번) — 매 프레임 setSave 로 옮기지 않는다.
+   *  부팅 때 불러온 게이지는 캔버스가 붙은 뒤 첫 저장 직전에 되살린다(부팅 코드가 돌 때는 아직 topdownRef 가 비어 있다). 캔버스가 없으면(옆 보기) 불러온 값을 그대로 둔다 */
+  const resumeGaugesRef = useRef<HuntResume | null>(null);
+  const withResume = (s: TitansSave): TitansSave => {
+    const td = topdownRef.current, pending = resumeGaugesRef.current;
+    if (td && pending) { td.restoreGauges(pending); resumeGaugesRef.current = null; }
+    const g = td?.gauges();
+    return g && s.huntResume ? { ...s, huntResume: { ...s.huntResume, awk: g.awk, focus: g.focus } } : s;
+  };
   useEffect(() => {
     if (!ready || saveFrozenRef.current) return;
-    void saveTitansSave(userHash, { ...save, lastActiveAt: Date.now() });
+    void saveTitansSave(userHash, withResume({ ...save, lastActiveAt: Date.now() }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, save, userHash]);
+  // 화면을 떠날 때(새로 고침 · 앱 내리기) 한 번 더 — 마지막 처치 뒤에 찬 게이지까지
+  useEffect(() => {
+    if (!ready) return;
+    const flush = () => { if (!saveFrozenRef.current) void saveTitansSave(userHash, withResume({ ...saveRef.current, lastActiveAt: Date.now() })); };
+    const onVis = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", onVis); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, userHash]);
 
   /** 방치 보상 확정 — 골드는 사냥터 저장에, EXP·강화석은 공유 진행도에 들어간다. */
   const claimIdle = useCallback(

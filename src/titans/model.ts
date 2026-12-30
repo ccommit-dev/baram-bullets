@@ -90,6 +90,18 @@ export type TitanSkillDef = {
   durationSec: number;
 };
 
+/** 사냥 이어 하기 (2026-12-30) — TitansSave.huntResume */
+export type HuntResume = { stage: number; wave: number; awk: number; focus: number };
+function normalizeHuntResume(v: unknown): HuntResume | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : NaN);
+  const stage = Math.floor(num(r.stage)), wave = Math.floor(num(r.wave));
+  if (!(stage >= 1) || !(wave >= 1)) return null;
+  const frac = (x: unknown) => { const n = num(x); return n > 0 ? Math.min(1, Math.round(n * 1000) / 1000) : 0; };
+  return { stage, wave: Math.min(99, wave), awk: frac(r.awk), focus: frac(r.focus) };
+}
+
 export type TitansSave = {
   gold: number;
   stage: number;
@@ -124,10 +136,14 @@ export type TitansSave = {
   totalTaps: number;
   /** QoL — 스킬 자동 시전 (쿨타임 찬 액티브를 자동 사용) */
   autoSkill: boolean;
-  /** QoL — 평타 자동 (2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리"). 끄면 위에서 보기 공격 단추를 누르는 동안만 친다. 옛 저장은 켬 */
+  /** QoL — 평타 자동 (2026-12-21, 사용자: "auto에 단순 물리, 스킬 auto를 분리"). 끄면 위에서 보기 공격 단추를 누르는 동안만 쳤다. 옛 저장은 켬.
+   *  2026-12-30 라이브 점검 1번부터 평타는 늘 자동이라 읽지 않는다(값은 옛 판 호환으로 남긴다) */
   autoAttack: boolean;
   /** QoL — 전투 배속. 공격·보스 타이머·쿨타임에 대칭 적용이라 밸런스 중립 */
   battleSpeed: 1 | 2;
+  /** 사냥 이어 하기 (2026-12-30 라이브 점검 2번: 새로 고침하면 층 안 진행 3/10 → 1/10 · 각성 · 집중 게이지가 0) — 마지막 일반 몬스터의 층 · 번째와
+   *  각성 · 집중 게이지(0~1). 부팅 때 같은 층이면 그 몬스터부터, 게이지는 층과 상관없이 되살린다. 대장 · 특수 대결은 담지 않는다. 없으면 null(처음 · 환생 뒤) */
+  huntResume: HuntResume | null;
   lastActiveAt: number;
   /** 사냥 강화 (2026-10-08, titans/huntPerks.ts) — 지역 안에서 쌓이는 런 효과. 새 지역·환생에 비워진다 */
   huntMods: HuntMods;
@@ -348,6 +364,7 @@ export function defaultTitansSave(): TitansSave {
     autoSkill: false,
     autoAttack: true,
     battleSpeed: 1,
+    huntResume: null,
     lastActiveAt: Date.now(),
     huntMods: emptyHuntMods(),
     huntPicks: 0,
@@ -476,6 +493,7 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
     autoSkill: value.autoSkill === true,
     autoAttack: value.autoAttack !== false,
     battleSpeed: value.battleSpeed === 2 ? 2 : 1,
+    huntResume: normalizeHuntResume((value as { huntResume?: unknown }).huntResume),
     lastActiveAt: n(value.lastActiveAt, Date.now(), Date.now()),
     // 사냥 강화 3택은 뺐다(2026-10-21, 사용자: "사냥터에서도 3개중 하나 선택하는 내용은 제거") → 2026-12-07 성장 검토 P1(사용자 승인)로 대장 도전 앞에서만 1장.
     // 고른 강화는 이 지역 동안 이어지므로 저장한다(지역이 바뀌면 TitansGame 이 비운다)
