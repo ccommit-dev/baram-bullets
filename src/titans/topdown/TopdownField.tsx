@@ -1478,7 +1478,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const pop = Math.min(pop0, Math.max(1, NUM_MAX_SCALE / unit));
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
     const ta = n.tag && showTag ? HX?.type[n.tag] : undefined, ts = n.tag === "critical" ? 0.9 : n.kind === "tag" ? 0.85 : 0.75;
-    const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : 6;
+    // 그림 없는 판정 글자("완벽 모으기! +60%", 2026-12-30 보상 몫을 붙여 길어졌다)도 그 반폭만큼 — 한 글자 평균 0.7 · 글자 크기로 어림
+    const edge = ta ? Math.ceil((ta.w * ts * 1.36) / 2) + 4 : n.kind === "tag" && n.text ? Math.ceil(n.text.length * sz * 0.35) + 4 : 6;
     // 보스 머리 위 큰 이름표 · 체력 막대와 겹치지 않도록 숫자를 그 위로 띄운다(일반 몬스터는 이름표 없음)
     const lift = tg && n.mon === tg.id ? (tg.boss ? 62 : 10) / zoom : 0;
     // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
@@ -1876,8 +1877,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
           const so = show ? "1" : "0"; if (na.dataset.on !== so) na.dataset.on = so;
         }
       }
-      // 집중 칩(2026-12-28 UI 리팩토링 1) — 이름은 "집중" 하나("자동 집중"은 설명의 "수동 집중"과 어긋났다). 평소엔 숨기고 집중이 반 넘게 차면 주인공 옆에 작게
-      const mt = S.manual ? "manual" : "auto", fshow = S.focus >= 0.5 ? "1" : "0";
+      // 집중 칩(2026-12-28 UI 리팩토링 1) — 이름은 "집중" 하나("자동 집중"은 설명의 "수동 집중"과 어긋났다). 평소엔 숨기고 차면 주인공 옆에 작게.
+      //   2026-12-30 라이브 점검 1번(손으로 할 이유가 안 보인다) — 반(+15%)이 아니라 손으로 두어 번 치면(+2%) 바로 보인다. 집중은 손으로만 차니 자동 사냥 중엔 그대로 숨는다
+      const mt = S.manual ? "manual" : "auto", fshow = S.focus > 0.05 ? "1" : "0";
       if (modeRef.current) { const box = modeRef.current.parentElement!; if (mt !== modeTxt) { modeTxt = mt; box.dataset.mode = mt; } if (box.dataset.show !== fshow) box.dataset.show = fshow; }
       const ft = `+${Math.round(S.focus * FOCUS_MAX * 100)}%`;
       if (ft !== focusTxt && focusText.current) { focusTxt = ft; focusText.current.textContent = ft; focusText.current.parentElement!.dataset.zero = ft === "+0%" ? "1" : "0"; }   // 0% 는 흐리게(2026-12-28 기믹 피드백 3번)

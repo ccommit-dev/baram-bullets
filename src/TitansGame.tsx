@@ -1075,8 +1075,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, []);
   const allyAttackAcc = useRef<Record<TitanHeroId, number>>(Object.fromEntries(ALLY_IDS.map((id, index) => [id, (index * .17) % 1])) as Record<TitanHeroId, number>);
   const autoAttackAcc = useRef(0);
-  /** 평타 AUTO 를 끈 동안 공격 단추를 누르고 있나(2026-12-21) — 누르는 동안만 자동 공격 간격대로 친다 */
-  const attackHoldRef = useRef(false);
   /** 캐릭터 경험치 — 처치마다 저장하지 않고 모았다가 10 이 차거나 대장을 잡으면 한 번에(titans/characterLevel) */
   const charExpPendingRef = useRef<Record<string, number>>({});
   const charExpSavedAtRef = useRef(0);
@@ -2912,10 +2910,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
-        // 평타 AUTO(2026-12-21) — 끄면 위에서 보기 공격 단추를 누르는 동안만 친다. 쌓인 시간은 한 간격까지만 둬서 누르자마자 첫 방이 나가고, 연사는 자동과 같은 간격이다(초당 피해 그대로). 옆 보기는 단추가 없어 늘 자동
-        const swingOn = saveRef.current.autoAttack || !topdownRef.current || attackHoldRef.current;
-        if (!swingOn) autoAttackAcc.current = Math.min(autoAttackAcc.current, autoInterval);
-        if (swingOn && autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
+        // 평타는 늘 자동(2026-12-30 라이브 점검 1번: "AUTO OFF 인데 계속 공격해 처치한다" — 방치형이라 평타는 늘 자동, AUTO 는 스킬만). 저장 값 autoAttack 은 읽지 않는다.
+        //   2026-12-21 ~ 12-30 에는 끄면 공격 단추를 누르는 동안만 쳤다
+        if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
           // 밀린 휘두름(2026-12-21) — 공속 3배로 간격(0.22초 · 강한 판 0.07초)이 이 고리(110ms)와 비슷하거나 짧아졌다. 한 틱에 하나만 치면
           //   무거운 기기 · 각성 · 질풍에서 휘두름이 틱 수에 묶여 초당 피해가 줄었다(자동 브라우저 6fps 에서 각성 ×1.2 가 ×1.0). 밀린 만큼 숫자를 이어서 넣는다(그림은 한 번)
           const swings = Math.min(4, Math.floor(autoAttackAcc.current / autoInterval));
@@ -4256,8 +4253,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     sfxSkillTier(tier);
   };
 
-  /** 손맛 판정(슬롯 · 고유 · 탈것 스킬이 같이 쓴다) — 받아치기는 완벽이면 0.7초 동안 공격을 막는다 */
+  /** 손맛 판정(슬롯 · 고유 · 탈것 스킬이 같이 쓴다) — 판정 글자 끝에 얻은 보상 "+N%" 를 붙인다(2026-12-30 라이브 점검 1번: 손으로 누를 이유가 화면에 안 보였다).
+   *  강화 기술은 그 몫이 지속 시간이다 */
   const judgeCtl = (ctlKind: CtlKind | undefined, ctl: CtlInput | undefined, now: number): CtlResult => {
+    const res = judgeCtlRaw(ctlKind, ctl, now);
+    return res.text && res.mult > 1 ? { ...res, text: `${res.text} +${Math.round((res.mult - 1) * 100)}%` } : res;
+  };
+  const judgeCtlRaw = (ctlKind: CtlKind | undefined, ctl: CtlInput | undefined, now: number): CtlResult => {
     if (ctl && ctlKind === "charge") return gradeCharge(ctl.hold);
     if (ctl && ctlKind === "aim" && ctl.aim) return gradeLine(topdownRef.current?.laneCount(ctl.aim, "aim") ?? 0, "aim");
     if (ctl && ctlKind === "dash") return gradeLine(topdownRef.current?.laneCount(ctl.aim, "dash") ?? 0, "dash");
@@ -5304,7 +5306,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const t = window.setInterval(() => {
       if (modalUp() || document.querySelector(".titans-toast, .hunt-hint, .titans-layer.is-management-page, .titans-layer.growth-open")) return;
       shownSec += 1;
-      if (readySkillRef.current && shownSec >= 2 && !hintSeen("skill-tap")) { showHint(`${readySkillRef.current} 준비! 아래 단추를 누르세요`); return; }
+      if (readySkillRef.current && shownSec >= 2 && !hintSeen("skill-tap")) { showHint(`${readySkillRef.current} 준비! 아래 단추를 직접 누르면 피해 최대 +${Math.round(CTL_MAX * 100)}%`, 3000); return; }
       if (topView && shownSec >= 9 && !hintSeen("focus")) showHint("집중: 직접 움직이거나 치면 차올라 피해 최대 +30%", 3000);
     }, 1000);
     return () => window.clearInterval(t);
@@ -5930,21 +5932,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {/* 무기 기술 칸(연사)은 뺐다(2026-12-28 UI 리팩토링 1) — 기술 피해는 숫자로 보인다. 세는 값(weaponTechRef)은 그대로 */}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
-        {/* 공격 단추(2026-12-21) — 평타 AUTO 를 끄면 나온다. 누르는 동안 자동 공격과 같은 간격으로 친다(초당 피해 같음). 그림은 무기마다 나노바나나 3(scripts/retro/nb-ui-icons.mjs attack) */}
-        {topView && !save.autoAttack && (
-          <button
-            type="button"
-            className="td-attack td-ignore"
-            aria-label="기본 공격"
-            onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); attackHoldRef.current = true; }}
-            onPointerUp={() => { attackHoldRef.current = false; }}
-            onPointerCancel={() => { attackHoldRef.current = false; }}
-            onLostPointerCapture={() => { attackHoldRef.current = false; }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" /><small>기본 공격</small>
-          </button>
-        )}
+        {/* 공격 단추(2026-12-21 ~ 12-30)는 뺐다 — 평타는 늘 자동이다(라이브 점검 1번). 그림(ui/buttons/attack-*.png)은 남긴다 */}
         {topView && (
           <TopdownField
             ref={topdownRef}
@@ -6287,22 +6275,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
         <div ref={skillDockRef} className="titans-skill-dock" onPointerDown={(e) => e.stopPropagation()}>
           <div className="battle-qol" role="group" aria-label="전투 편의">
-            {/* AUTO 하나(2026-12-28 UI 리팩토링 1, 사용자: "평타 AUTO + 스킬 AUTO 를 AUTO 버튼 하나로. 켜면 둘 다 자동, 끄면 둘 다 수동").
-                저장 값 둘(autoAttack · autoSkill)은 그대로 두고 단추가 둘을 같이 바꾼다. 둘 다 켜져야 켜짐으로 보이고, 섞인 옛 저장은 누를 때까지 그대로.
-                옆 보기는 공격 단추가 없어 평타가 늘 자동이라 스킬만 바꾼다 */}
+            {/* AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-30 라이브 점검 1번: AUTO 는 스킬만 켜고 끈다. 평타는 늘 자동(방치형)이라
+                "AUTO OFF 인데 계속 공격한다"가 설명문("수동: 공격 · 스킬 단추를 직접 누릅니다")과 어긋났다. 끄면 스킬을 손으로 쓰고, 손으로 쓴 스킬은 손맛 보상(skillControl CTL_MAX)을 받는다.
+                누를 때마다 안내 줄로 그 뜻을 보인다(휴대폰은 title 이 안 보인다) */}
             {(() => {
-              const autoOn = topView ? save.autoAttack && save.autoSkill : save.autoSkill;
+              const autoOn = save.autoSkill;
+              const handPct = Math.round(CTL_MAX * 100);
               return (
                 <button
                   type="button"
                   className={`qol-btn qol-auto qol-auto-all ${autoOn ? "on" : ""}`}
                   data-auto="all"
-                  title={autoOn ? "자동: 평타와 스킬을 저절로 씁니다. 끄면 직접 공격 · 스킬 단추를 누릅니다" : "수동: 공격 · 스킬 단추를 직접 누릅니다"}
+                  title={autoOn ? "스킬 자동 사용 중입니다. 평타는 늘 자동입니다" : `스킬은 직접 누릅니다. 손 조작 피해 최대 +${handPct}%`}
                   aria-pressed={autoOn}
                   onClick={() => {
-                    attackHoldRef.current = false;
                     const next = !autoOn;
-                    setSave((prev) => (topView ? { ...prev, autoAttack: next, autoSkill: next } : { ...prev, autoSkill: next }));
+                    setSave((prev) => ({ ...prev, autoSkill: next }));
+                    showHint(next ? "스킬을 자동으로 씁니다. 평타는 늘 자동입니다" : `평타는 늘 자동입니다. 스킬을 직접 누르면 피해 최대 +${handPct}%`, 3000);
                   }}
                 >
                   AUTO{!autoOn && <small>OFF</small>}
