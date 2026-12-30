@@ -42,68 +42,158 @@
   display: none;
 }
 
-/* ── 2. 돌발 퀘스트 아이콘 축소 ────────────────────────────────────────────── */
-#root .td-stage-npc {
-  min-width: 42px !important;
-  min-height: 44px !important;
-  padding: 2px 4px !important;
-  transform: scale(0.84);
-  transform-origin: top left;
-}
-#root .td-stage-npc img {
-  width: 24px !important;
-  height: 30px !important;
-}
-#root .td-stage-npc span,
-#root .td-stage-npc small,
-#root .td-stage-npc b {
-  font-size: 9.5px !important;
-  line-height: 1.1 !important;
-}
-
-/* ── 3. 다음 지역 / 다음 목표 UI 크기 & 폰트 축소 ─────────────────────────── */
-#root .battle-alert-stack .battle-alert,
-#root .battle-alert-stack .goal-dot,
-#root .battle-alert-stack > button {
-  padding: 3px 8px !important;
+/* ── 2. 돌발 퀘스트 — 전투력(Lv.N ⚔) 수준의 슬림 가로 알약 (깨진 사각 이중테 제거!) ── */
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc.td-stage-npc {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  width: auto !important;
+  max-width: 118px !important;
+  min-width: 0 !important;
+  height: 26px !important;
   min-height: 26px !important;
-  max-width: 220px !important;
-  font-size: 10.5px !important;
-  border-radius: 7px !important;
+  padding: 2px 8px 2px 3px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #d4a448 !important;
+  background: linear-gradient(180deg, rgba(28, 44, 76, 0.94) 0%, rgba(13, 21, 48, 0.96) 100%) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+  clip-path: none !important;
+  transform: none !important;
+  top: 76px !important;
+  left: 6px !important;
 }
-#root .battle-alert-stack small {
-  font-size: 9.5px !important;
-  line-height: 1.15 !important;
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc::before,
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc::after {
+  display: none !important;
+  content: none !important;
 }
-#root .battle-alert-stack b {
-  font-size: 10.5px !important;
-  line-height: 1.2 !important;
-}
-#root .battle-alert-stack .goal-art {
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc .td-npc-portrait {
   width: 20px !important;
   height: 20px !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(250, 204, 21, 0.65) !important;
+}
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc .td-npc-portrait img {
+  position: absolute !important;
+  left: -1px !important;
+  top: 0 !important;
+  width: 22px !important;
+  height: 28px !important;
+}
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc > small,
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc > span:not(.td-npc-portrait) {
+  position: static !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  color: #fef3c7 !important;
+  text-shadow: 0 1px 2px #000 !important;
+  white-space: nowrap !important;
+}
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc .td-npc-mark {
+  top: -4px !important;
+  right: -4px !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  font-size: 10px !important;
+  line-height: 15px !important;
 }
 
-/* ── 4. AUTO · ×2 크기 & 폰트 축소 + 위쪽 유료 아이콘 3종 ─────────────────── */
-#root .titans-skill-dock .battle-qol {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  align-items: stretch;
+/* ── 3. 다음 스킬 / 다음 지역 배너 — 전투력 레벨(Lv.N ⚔) 수준의 슬림 칩으로 축소 ── */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack {
+  top: 46px !important;
+  left: 6px !important;
+  right: auto !important;
+  width: auto !important;
+  max-width: min(210px, calc(100% - 148px)) !important;
 }
-#root .titans-skill-dock .qol-btn {
-  min-width: 44px !important;
-  min-height: 24px !important;
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > .battle-alert,
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > .goal-dot.goal-dot,
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > button {
   height: 24px !important;
-  padding: 0 6px !important;
-  font-size: 10.5px !important;
-  line-height: 1 !important;
-  border-radius: 6px !important;
-  letter-spacing: -0.02em;
+  min-height: 24px !important;
+  max-height: 26px !important;
+  padding: 2px 8px 2px 4px !important;
+  gap: 4px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #d4a448 !important;
+  background: linear-gradient(180deg, rgba(28, 36, 56, 0.92), rgba(15, 20, 36, 0.95)) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42) !important;
+  color: #fef3c7 !important;
 }
-#root .titans-skill-dock .qol-btn small {
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > button::before,
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > button::after {
+  display: none !important;
+}
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack .goal-art,
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack img {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px !important;
+  flex-shrink: 0 !important;
+}
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack small {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  color: #86efac !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack b {
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  color: #fffbeb !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack i {
+  font-size: 11px !important;
+  color: #fde68a !important;
+}
+
+/* ── 4. AUTO · ×1/×2 — 전투력 레벨(Lv.N ⚔) 수준의 슬림 칩으로 축소 ── */
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol.battle-qol {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  gap: 4px !important;
+  align-items: center !important;
+}
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-btn {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: auto !important;
+  min-width: 34px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 7px !important;
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  border-radius: 7px !important;
+  border: 1.5px solid #64748b !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42) !important;
+  letter-spacing: -0.02em !important;
+  white-space: nowrap !important;
+}
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-btn.on {
+  border-color: #facc15 !important;
+}
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-btn small {
+  display: inline !important;
   font-size: 8.5px !important;
-  margin-left: 2px;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  margin: 0 !important;
 }
 
 /* AUTO 위쪽 유료/혜택 아이콘 3종 (시간한정 패키지 · VIP · 광고제거) */
@@ -650,3 +740,373 @@
 #root .wallet-sheet-rows.is-grid-summary .ws-name { font-size: 11px; font-weight: 800; color: #e2e8f0; white-space: nowrap; }
 #root .wallet-sheet-rows.is-grid-summary .ws-amount { font-size: 12px; font-weight: 900; color: #fde047; }
 #root .wallet-sheet-rows.is-grid-summary .ws-uses { font-size: 9.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 11. 목동런 프리뷰 뒷모습 & 스톤에이지 스타일 길들이기 방향/애니메이션 (2026-12-31) ── */
+.herd-scene.is-backview .herd-rider.is-back {
+  width: 66px;
+  height: 79px;
+  background-size: 400% 100%;
+  background-position: 0 0;
+  animation: herd-gallop 0.48s steps(4) infinite;
+}
+.herd-scene.is-backview .herd-pet-back {
+  position: absolute;
+  bottom: 10px;
+  width: 44px;
+  height: 50px;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  animation: herd-gallop 0.45s steps(4) infinite;
+}
+.herd-scene.is-backview .herd-pet-back.is-dog { left: calc(50% - 92px); }
+.herd-scene.is-backview .herd-pet-back.is-aux { left: calc(50% + 48px); }
+
+/* 길들이기 마주보기 방향 수정: 왼쪽 야생 동물 → 오른쪽(유저) 바라봄, 오른쪽 유저/펫 → 왼쪽(야생) 바라봄 */
+.herd-tame-scene {
+  overflow: hidden;
+}
+.herd-tame-wild .herd-tame-target {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.herd-tame-wild .herd-face.is-wild {
+  transform: scaleX(-1);
+  animation: tame-wild-idle 1.4s ease-in-out infinite;
+}
+.herd-tame-me {
+  position: relative;
+}
+.herd-tame-me .herd-rider.is-tame {
+  position: static;
+  width: 90px;
+  height: 90px;
+  transform: scaleX(-1);
+  background-size: 400% 200%;
+  background-position: 0 0;
+  animation: herd-gallop 0.72s steps(4) infinite;
+}
+.herd-tame-me .herd-rider.is-tame.is-swing {
+  background-position-y: 100%;
+  animation: herd-gallop 0.36s steps(4) 2;
+}
+.herd-tame-me .herd-face.is-helper {
+  width: 52px;
+  transform: none; /* 기본 시트가 왼쪽을 보므로 왼쪽 야생 동물을 정면으로 마주봄 */
+  animation: tame-helper-idle 1.2s ease-in-out infinite;
+}
+
+/* 스톤에이지 공격 · 수비 · 먹이 · 포획 · 반격 · 도망 애니메이션 */
+.herd-tame-me.anim-dash-left {
+  animation: tame-dash-left 0.56s ease-in-out 1;
+}
+.herd-tame-target.anim-hit .herd-face.is-wild {
+  animation: tame-wild-hit 0.55s ease-out 1;
+}
+.herd-tame-target.anim-happy .herd-face.is-wild {
+  animation: tame-wild-happy 0.65s ease-out 1;
+}
+.herd-tame-target.anim-net .herd-face.is-wild {
+  animation: tame-wild-wobble 0.75s ease-in-out 1;
+}
+.herd-tame-scene.fx-attack .herd-tame-wild .herd-tame-target,
+.herd-tame-scene.fx-guard .herd-tame-wild .herd-tame-target {
+  animation: tame-wild-counter 0.85s ease-in-out 1;
+}
+.herd-tame-me.anim-guard::before {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+  border-radius: 50%;
+  border: 3px solid #38bdf8;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.35), rgba(56, 189, 248, 0.05));
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
+  pointer-events: none;
+  animation: tame-shield-pop 0.75s ease-out 1;
+}
+/* 도망가기 — 플레이어 도망(오른쪽으로 몸을 돌려 질주!) · 야생 도망(왼쪽으로 몸을 돌려 도주!) */
+.herd-tame-me.anim-flee-right .herd-rider.is-tame {
+  transform: scaleX(1) !important;
+  animation: herd-gallop 0.28s steps(4) infinite;
+}
+.herd-tame-me.anim-flee-right .herd-face.is-helper {
+  transform: scaleX(-1) !important;
+}
+.herd-tame-me.anim-flee-right {
+  animation: tame-flee-right 0.75s ease-in forwards;
+}
+.herd-tame-target.anim-flee-left .herd-face.is-wild {
+  transform: scaleX(1) !important;
+}
+.herd-tame-target.anim-flee-left {
+  animation: tame-flee-left 0.75s ease-in forwards;
+}
+
+/* 투사체 & 플로팅 배지 */
+.tame-proj {
+  position: absolute;
+  right: 28%;
+  bottom: 42%;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 5;
+  animation: tame-throw-arc 0.52s cubic-bezier(0.25, 0.7, 0.4, 1) forwards;
+}
+.tame-fx-slash, .tame-fx-heart, .tame-fx-net, .tame-fx-shield, .tame-fx-hurt {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  z-index: 6;
+  pointer-events: none;
+  text-shadow: 0 1px 2px #000;
+  animation: tame-pop-float 0.85s ease-out forwards;
+}
+.tame-fx-slash { background: #dc2626; color: #fffbeb; border: 1.5px solid #fef08a; }
+.tame-fx-heart { background: #ec4899; color: #fff; border: 1.5px solid #fbcfe8; }
+.tame-fx-net { background: #eab308; color: #1e1307; border: 1.5px solid #fffbeb; text-shadow: none; }
+.tame-fx-shield { background: #0284c7; color: #fff; border: 1.5px solid #bae6fd; }
+.tame-fx-hurt { top: 22px; background: #991b1b; color: #fecaca; border: 1.5px solid #fca5a5; }
+
+/* 스톤에이지 5버튼 레이아웃 (공격/수비 · 먹이/포획 · 도망) */
+.herd-acts.is-stoneage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.herd-acts.is-stoneage .is-guard {
+  background: #2563eb !important;
+  color: #fff !important;
+  box-shadow: 0 3px 0 #1e3a8a;
+}
+.herd-acts.is-stoneage .is-leave {
+  grid-column: span 2;
+  min-height: 36px;
+  background: #e7d7b4 !important;
+}
+.herd-acts.is-stoneage .herd-note {
+  grid-column: span 2;
+}
+
+@keyframes tame-wild-idle {
+  0%, 100% { transform: scaleX(-1) translateY(0); }
+  50% { transform: scaleX(-1) translateY(-4px); }
+}
+@keyframes tame-helper-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes tame-dash-left {
+  0% { transform: translateX(0); }
+  35% { transform: translateX(-64px) scale(1.06); }
+  60% { transform: translateX(-56px); }
+  100% { transform: translateX(0); }
+}
+@keyframes tame-wild-hit {
+  0%, 100% { transform: scaleX(-1) translateX(0); filter: none; }
+  25% { transform: scaleX(-1) translateX(-14px); filter: brightness(2.2) saturate(2); }
+  55% { transform: scaleX(-1) translateX(6px); filter: brightness(1.4); }
+}
+@keyframes tame-wild-happy {
+  0%, 100% { transform: scaleX(-1) translateY(0); }
+  30% { transform: scaleX(-1) translateY(-16px) scale(1.08); }
+  65% { transform: scaleX(-1) translateY(-8px); }
+}
+@keyframes tame-wild-wobble {
+  0%, 100% { transform: scaleX(-1) rotate(0deg); }
+  20% { transform: scaleX(-1) rotate(-14deg); }
+  45% { transform: scaleX(-1) rotate(14deg); }
+  70% { transform: scaleX(-1) rotate(-10deg); }
+}
+@keyframes tame-wild-counter {
+  0%, 52% { transform: translateX(0); }
+  72% { transform: translateX(48px); }
+  100% { transform: translateX(0); }
+}
+@keyframes tame-shield-pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  30% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+@keyframes tame-throw-arc {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 1; }
+  50% { transform: translate(-75px, -42px) scale(1.15) rotate(-180deg); opacity: 1; }
+  100% { transform: translate(-145px, 6px) scale(0.95) rotate(-360deg); opacity: 0; }
+}
+@keyframes tame-flee-right {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(180px); opacity: 0; }
+}
+@keyframes tame-flee-left {
+  0% { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(-180px); opacity: 0; }
+}
+@keyframes tame-pop-float {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+  25% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(1); }
+}
+
+/* ── 12. 잠긴 지역 모달(AreaGateModal) 고급 몽골 골드 리디자인 (2026-12-31) ── */
+html body #root .gate-modal.is-steppe-gate .gate-card.is-steppe-gate-card {
+  background: linear-gradient(180deg, #1f172e 0%, #130e1f 100%) !important;
+  border: 2.5px solid #d4a84f !important;
+  border-radius: 16px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 226, 150, 0.22) !important;
+  color: #fef3c7 !important;
+  padding: 14px 16px 16px !important;
+  gap: 12px !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-card.is-steppe-gate-card::before,
+html body #root .gate-modal.is-steppe-gate .gate-card.is-steppe-gate-card::after {
+  display: none !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-doors.is-art-banner {
+  position: relative !important;
+  height: 112px !important;
+  border-radius: 12px !important;
+  border: 2px solid #d4a84f !important;
+  overflow: hidden !important;
+  background-color: #1c2438 !important;
+  background-image: var(--gate-bg) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 10, 26, 0.35) 0%, rgba(15, 10, 26, 0.72) 100%);
+}
+html body #root .gate-modal.is-steppe-gate .gate-crest-wrap {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.28), rgba(20, 14, 34, 0.88));
+  border: 2px solid #facc15;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+}
+html body #root .gate-modal.is-steppe-gate .gate-crest {
+  width: 30px !important;
+  height: 30px !important;
+  object-fit: contain !important;
+  image-rendering: pixelated;
+  position: static !important;
+  transform: none !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-seal {
+  position: absolute !important;
+  right: 8px !important;
+  bottom: 8px !important;
+  z-index: 2;
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 10, 26, 0.86) !important;
+  border: 1.5px solid #d4a84f !important;
+  color: #fde68a !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-copy {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+html body #root .gate-modal.is-steppe-gate .gate-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+html body #root .gate-modal.is-steppe-gate .gate-area-title {
+  margin: 0 !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  color: #fffbeb !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7) !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-desc {
+  margin: 0 !important;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font-size: 12.5px !important;
+  color: #cbd5e1 !important;
+  line-height: 1.45 !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.18);
+  border: 1.5px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+html body #root .gate-modal.is-steppe-gate .gate-goal-chip b {
+  color: #fde047 !important;
+  font-weight: 900 !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-reward-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: 10px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1.5px solid rgba(74, 222, 128, 0.5);
+  font-size: 12px;
+  color: #bbf7d0;
+}
+html body #root .gate-modal.is-steppe-gate .gate-reward-box strong {
+  color: #86efac;
+  font-weight: 900;
+}
+html body #root .gate-modal.is-steppe-gate .gate-actions {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+html body #root .gate-modal.is-steppe-gate .gate-cta-primary {
+  min-height: 44px !important;
+  border-radius: 12px !important;
+  border: 2px solid #fef08a !important;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.45) !important;
+}
+html body #root .gate-modal.is-steppe-gate .gate-cta-sub {
+  min-height: 38px !important;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(212, 168, 79, 0.45) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #e2e8f0 !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}

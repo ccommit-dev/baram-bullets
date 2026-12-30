@@ -486,8 +486,8 @@ export function newTame(pet: PetId, name: string, helper: TameState["helper"] = 
 export const captureMarked = (s: TameState) => s.hp <= CAPTURE_MARK_HP;
 /** 포획 확률 — 많이 지쳤고(hp 낮음) 충성도가 높을수록, 포획 기회면 한 단 더, 등급이 높을수록 낮다 */
 export function catchChance(s: TameState): number { return Math.max(0.05, Math.min(0.95, (0.1 + (1 - s.hp / 100) * 0.5 + (s.loyalty / 100) * 0.5 + (captureMarked(s) ? CAPTURE_MARK_BONUS : 0)) * s.catchMul)); }
-export type TameAct = "attack" | "feed" | "catch" | "leave";
-/** 한 차례 — 내 행동 뒤에 동물이 움직인다. 먹이는 부르는 쪽이 양털을 깎는다 */
+export type TameAct = "attack" | "guard" | "feed" | "catch" | "leave";
+/** 한 차례 — 내 행동 뒤에 동물이 움직인다. 먹이는 부르는 쪽이 양털을 깎는다. guard = 스톤에이지식 수비(반격 피해 70% 경감 + 기운 회복 + 경계 완화) */
 export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.random): TameState {
   if (s0.over) return s0;
   const s: TameState = { ...s0, turn: s0.turn + 1, log: [...s0.log] };
@@ -498,6 +498,11 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
     s.hp = Math.max(1, s.hp - d); s.loyalty = Math.max(0, s.loyalty - 5);
     s.log.push(s.helper ? `${josa(s.helper.name, "과/와")} 함께 몰아 ${josa(nm, "이/가")} 지쳤습니다(-${d})` : `${josa(nm, "이/가")} 지쳤습니다(-${d})`);
   }
+  if (act === "guard") {
+    s.me = Math.min(100, s.me + 10);
+    s.loyalty = Math.min(100, s.loyalty + 6);
+    s.log.push("수비 자세를 취했습니다(피해 -70% · 기운 +10)");
+  }
   if (act === "feed") { const g = 22 + Math.floor(rnd() * 9); s.loyalty = Math.min(100, s.loyalty + g); s.log.push(`먹이를 받아먹었습니다(충성도 +${g})`); }
   if (act === "catch") {
     if (rnd() < catchChance(s)) { s.over = "caught"; s.log.push(`${josa(nm, "을/를")} 길들였습니다!`); return s; }
@@ -505,7 +510,8 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
   }
   // 동물 차례 — 포획 기회가 뜰 만큼 지쳤는데 충성도가 낮으면 달아나기도, 아니면 덤빈다(충성도가 높으면 덜 세게)
   if (captureMarked(s) && s.loyalty < 30 && rnd() < 0.25) { s.over = "fled"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); return s; }
-  const bite = Math.round((10 + Math.floor(rnd() * 9)) * (1 - s.loyalty / 200));
+  const rawBite = Math.round((10 + Math.floor(rnd() * 9)) * (1 - s.loyalty / 200));
+  const bite = act === "guard" ? Math.max(2, Math.round(rawBite * 0.3)) : rawBite;
   s.me = Math.max(0, s.me - bite);
   s.log.push(`${josa(nm, "이/가")} 덤볐습니다(-${bite})`);
   if (s.me <= 0) { s.over = "lost"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); }
