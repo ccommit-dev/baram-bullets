@@ -1,0 +1,30 @@
+/* 켬/끔 단추 표기 하나로 (2026-12-30 라이브 테스트 15번: 전장 "AUTO OFF"와 대장간 "자동 강화 · 꺼짐"이 서로 다른 모양이었다)
+ * 켜짐 = 노란 판 + 눌린 상태, 꺼짐 = 회색 판 + OFF. 전장 AUTO 는 이미 이 모양(battleSlim1228.css)이라 대장간 자동 강화를 거기에 맞춘다.
+ * "자동 장착"은 한 번 누르는 단추라 그대로 둔다. 글자 · 동작은 바꾸지 않고 모양과 꼬리표만 */
+html body #root .auto-train-toggle.auto-train-toggle { transition: transform .08s ease; }
+html body #root .auto-train-toggle.auto-train-toggle:not(.on) {
+  --dot-frame: var(--dot-gray) !important;
+  background: #5b6270 !important;
+  border-color: #2b2f38 !important;
+}
+html body #root .auto-train-toggle.auto-train-toggle:not(.on) > b { color: #f3f4f6 !important; text-shadow: 0 1px 0 #1d1426; }
+html body #root .auto-train-toggle.auto-train-toggle:not(.on) > small { color: #d1d5db !important; }
+html body #root .auto-train-toggle.auto-train-toggle:not(.on) > i { background: #3a3f4a; }
+/* " · 꺼짐" 꼬리표 → 전장 AUTO 와 같은 작은 OFF */
+html body #root .auto-train-toggle.auto-train-toggle:not(.on) > b::after {
+  content: "OFF";
+  margin-left: 6px;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+html body #root .auto-train-toggle.auto-train-toggle.on {
+  --dot-frame: var(--dot-gold) !important;
+  background: #f4b731 !important;
+  transform: translateY(2px);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, .28) !important;
+}
+html body #root .auto-train-toggle.auto-train-toggle.on :is(b, small) { color: #1d1426 !important; }
+/* 켜짐은 판 색으로 보인다 — 전장 AUTO 처럼 꼬리표 없이. 골드가 모자라 쉬는 "대기"만 남긴다 */
+html body #root .auto-train-toggle.auto-train-toggle.on:not(.waiting) > b::after { content: none; }
