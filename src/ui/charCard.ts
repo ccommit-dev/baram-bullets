@@ -5,7 +5,8 @@
 import { heroPortrait, sheetFor } from "../titans/anim";
 import { activeSkinPack } from "../skin/skinPack";
 
-const CARD_SHEETS = import.meta.glob("./chars-card/card-*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+// ?no-inline — 4KB 아래 그림이 data URL 로 첫 화면 js 에 박혀 캐릭터가 늘수록 번들 상한(360KB)을 밀었다(2026-12-30 캐릭터 34명에서 384KB). 늘 따로 낸 파일로 받는다
+const CARD_SHEETS = import.meta.glob("./chars-card/card-*.webp", { eager: true, query: "?no-inline", import: "default" }) as Record<string, string>;
 
 export function cardSheetFor(character: string, weaponKind?: string): string {
   const fallback = () => sheetFor(character, "idle", weaponKind);
@@ -15,7 +16,7 @@ export function cardSheetFor(character: string, weaponKind?: string): string {
 
 /** 캐릭터 초상(머리~어깨 정사각, scripts/retro/char-portraits.mjs 가 카드 첫 칸에서 자른다) — 마이페이지 아이콘 · 아래 캐릭터 단추.
  *  2026-12-21 사용자: "캐릭터 변경시에도 왼쪽 상단 마이페이지 현재 캐릭터기준으로 아이콘 수정". 말가이(카드 없음) · 팩이 꺼지면 예전 초상 */
-const PORTRAITS = import.meta.glob("./chars-card/portrait-*.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const PORTRAITS = import.meta.glob("./chars-card/portrait-*.webp", { eager: true, query: "?no-inline", import: "default" }) as Record<string, string>;
 export function portraitFor(character: string): string {
   if (activeSkinPack()?.id !== "retro") return heroPortrait();
   return PORTRAITS[`./chars-card/portrait-${character}.webp`] ?? heroPortrait();
