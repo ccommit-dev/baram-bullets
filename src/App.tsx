@@ -76,6 +76,7 @@ import "./ui/mountTile1228.css";   // 2026-12-28 상점 탈것을 뽑기 › 탈
 import "./ui/gimmick1228.css";   // 2026-12-28 준카소 기믹 피드백 — 준비된 스킬 반짝임 · 층 정산 한 줄 · 스킬 이름 띠 · 안내 줄 · 대장 체력 막대 · 집중 0% (맨 뒤)
 import "./ui/battleSlim1228.css";   // 2026-12-28 전투 화면 UI 리팩토링 — AUTO 하나 · 변신 고리 · 아이콘 줄 둘 · 진입점 정리 (맨 뒤)
 import "./ui/stageChallenge1230.css";   // 2026-12-30 손으로 깨는 새 층 — 도전 단추 · 도전 테두리 · 결과 카드 (맨 뒤)
+import "./ui/panelFit1230.css";   // 2026-12-30 라이브 테스트 11번 — 위에서 보기 관리 시트 · 서랍 높이를 내용에 맞춤 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
