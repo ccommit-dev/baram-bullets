@@ -268,7 +268,7 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
     ok("대장 배율: 5층까지 8배 · 10층부터 11배", M.bossHpMul(1) === 8 && M.bossHpMul(5) === 8 && M.bossHpMul(10) === 11 && M.bossHpMul(60) === 11 && M.bossHpMul(7) > 8 && M.bossHpMul(7) < 11);
     // 초반 처치 타수(2026-12-30 라이브 점검 19번) — 일반 몬스터에게만 1층 ×3 → 9층 ×1, 층마다 줄어든다. 대장은 늘 ×1(5층 대장 벽 그대로)
     const early = Array.from({ length: 12 }, (_, i) => M.earlyHitMul(i + 1, false));
-    ok("초반 한 방 배율: 1층 ×3 · 9층부터 ×1 · 층마다 줄어듦 · 대장 ×1", early[0] === 3 && early.slice(8).every((v) => v === 1) && early.slice(1).every((v, i) => v <= early[i]) && [1, 5, 8, 20].every((s) => M.earlyHitMul(s, true) === 1), early.map((v) => v.toFixed(2)).join(" "));
+    ok("초반 한 방 배율: 1층 ×3 · 6층부터 ×1 · 층마다 줄어듦 · 대장 ×1", early[0] === 3 && early.slice(5).every((v) => v === 1) && early.slice(1).every((v, i) => v <= early[i]) && [1, 5, 8, 20].every((s) => M.earlyHitMul(s, true) === 1), early.map((v) => v.toFixed(2)).join(" "));
     // 평타 1짜리 200방 + 기술 60 + 스킬 100 = 360 → 대장 500: 평타는 초반에 강화해도 1(내림), 기술만 tapDamage 비율로 는다
     const d = { all: 360, auto: 200, autoN: 200, tech: 60 };
     const n = M.upgradesToBeatBoss(d, 500, 0);

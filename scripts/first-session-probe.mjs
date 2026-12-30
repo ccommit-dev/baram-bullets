@@ -51,7 +51,7 @@ function probe() {
   };
   while (state.stage < TARGET_STAGE && time < 1800) {
     const dps = dpsNow();
-    // 초반 처치 타수 줄이기(2026-12-30, earlyHitMul) — 주인공 한 방(평타 · 탭 바탕)은 9층 아래 일반 몬스터에게만 세다. 동료 몫에는 곱하지 않는다
+    // 초반 처치 타수 줄이기(2026-12-30, earlyHitMul) — 주인공 한 방(평타 · 탭 바탕)은 6층 아래 일반 몬스터에게만 세다. 동료 몫에는 곱하지 않는다
     const heroDps = t.playerIdleDps(state.weaponMastery) + t.tapDamage(state.weaponMastery) * TAPS_PER_SEC;
     const mobSec = (t.monsterHp(state.stage, false) / (dps + heroDps * (t.earlyHitMul(state.stage, false) - 1))) * t.MOBS_PER_STAGE;
     const bossSec = t.monsterHp(state.stage, true) / dps;

@@ -561,11 +561,12 @@ export function bossHpMul(stage: number): number {
 /**
  * 초반 처치 타수 줄이기(2026-12-30 라이브 점검 19번: "체력 35 몬스터에 데미지 2, 6 이 쌓인다").
  * 평타는 공속 3배(AUTO_SWING_SCALE) 몫으로 한 방이 1/5 이라 초반 한 방이 1~2 에 묶여 5층 몬스터를 20번 넘게 쳤다.
- * 주인공 평타 · 무기 기술 한 방을 일반 몬스터에게만 1층 ×EARLY_HIT_MUL 에서 9층 ×1 까지 곧게 줄여 곱한다.
+ * 주인공 평타 · 무기 기술 한 방을 일반 몬스터에게만 1층 ×EARLY_HIT_MUL 에서 6층 ×1 까지 곧게 줄여 곱한다.
+ * 6층부터는 예전 그대로다 — 처음 9층까지 늘였더니 6층 사냥터를 쓰는 조작 검사(verify-hunt-topdown 방향 · 몬스터 누르기)가 무리가 너무 빨리 쓰러져 깨졌다(2026-12-30).
  * 대장 · 특수 대결은 ×1 — 5층 대장 벽(12-28 결정)과 대장 체력은 그대로다. 공속 · 몬스터 체력 · 2층 바닥 10 도 그대로다.
  * 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다(집중 · 각성과 같은 사냥 화면 배율)
  */
-export const EARLY_HIT_MUL = 3, EARLY_HIT_END = 9;
+export const EARLY_HIT_MUL = 3, EARLY_HIT_END = 6;
 export function earlyHitMul(stage: number, boss: boolean): number {
   if (boss || stage >= EARLY_HIT_END) return 1;
   const s = Math.max(1, Math.floor(stage));
