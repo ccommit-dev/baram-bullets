@@ -91,9 +91,29 @@ export function resetTestPurse(data: SaveData): SaveData {
   return d;
 }
 
+/**
+ * 판 4 (2026-12-30 라이브 점검 17번) — 펫 · 예전 길들인 동물의 충성도 칸(진행도 herd.loyalty, 펫 id 또는 tamed id → 0~100).
+ * 이미 가진 펫(pets 레벨 1 이상)과 예전 tamed 동물 중 값이 없는 아이에게 50 을 적는다(herd/herdRules LOYALTY_DEFAULT 와 같은 값을 여기 적는다 — 나중에 기본값이 바뀌어도 옛 아이는 50).
+ * 이미 값이 있으면 건드리지 않아 두 번 돌아도 같다.
+ */
+const LOYALTY_V4 = 50;
+type LoyaltySave = { pets?: Record<string, unknown>; herd?: { tamed?: unknown; loyalty?: Record<string, unknown> } };
+export function petLoyaltyV4<T extends LoyaltySave>(p: T): T {
+  if (!p || typeof p !== "object") return p;
+  const ids = [
+    ...Object.entries(p.pets && typeof p.pets === "object" ? p.pets : {}).filter(([, lv]) => typeof lv === "number" && lv > 0).map(([id]) => id),
+    ...(p.herd && Array.isArray(p.herd.tamed) ? p.herd.tamed : []).map((a) => (a && typeof a === "object" && typeof (a as { id?: unknown }).id === "string" ? (a as { id: string }).id : "")).filter(Boolean),
+  ];
+  const old = p.herd && p.herd.loyalty && typeof p.herd.loyalty === "object" ? p.herd.loyalty : {};
+  const add = ids.filter((id) => typeof old[id] !== "number");
+  if (add.length === 0) return p;
+  return { ...p, herd: { ...(p.herd ?? {}), loyalty: { ...old, ...Object.fromEntries(add.map((id) => [id, LOYALTY_V4])) } } };
+}
+
 export const MIGRATIONS: readonly SaveMigration[] = [
   { to: 2, note: "장비 합성 등급 9칸 → 6칸(R ~ UUR) · 빠진 칸은 한 칸 위 · 더 쓴 여분은 돌려줌", run: (d) => editJson<GearSave>(d, "dodgebullets:progression:v1:", regradeGearV2) },
   { to: 3, note: `채움 값으로 부푼 옛 저장(출시 번들 검사가 테스트 문구를 막는다) — TEST_PURSE_POLICY(지금 ${TEST_PURSE_POLICY}) · 출시 빌드에서만`, run: (d) => (TEST_PURSE_POLICY === "reset" && RELEASE_BUILD ? resetTestPurse(d) : d) },
+  { to: 4, note: "펫 · 예전 길들인 동물에 충성도 칸 · 가진 아이는 50", run: (d) => editJson<LoyaltySave>(d, "dodgebullets:progression:v1:", petLoyaltyV4) },
   // 예: { to: 2, note: "동료 cain 삭제 → 별 1개당 펫 먹이 10", run: (d) => editJson(d, "dodgebullets:progression:v1:", (p) => ({ ...p, ... })) },
 ];
 

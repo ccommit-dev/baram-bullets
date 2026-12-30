@@ -173,7 +173,7 @@ import {
 import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
 import { HerdRun, type HerdCommit } from "./herd/HerdRun";
-import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, ranchBlessing, tamePet } from "./herd/herdRules";
+import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
@@ -7223,7 +7223,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <section className="pet-panel-main" aria-label="동행 펫">
                     <span className="pet-panel-art">{part ? <PetFieldPortrait art={part} /> : null}</span>
                     <div className="pet-panel-info">
-                      <small>동행 펫</small>
+                      {/* 충성도(2026-12-30 라이브 점검 17번) — 목동 런 길들이기 · 편성에서 오른다(herd.loyalty) */}
+                      <small>{pid ? `동행 펫 / 충성도 ${loyaltyOf(character.herd, pid)}` : "동행 펫"}</small>
                       <b>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "없음"}</b>
                       <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
                     </div>

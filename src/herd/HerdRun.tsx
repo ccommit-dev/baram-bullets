@@ -86,6 +86,8 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   const floats = useRef<Float[]>([]);
   const drag = useRef<{ x: number; tx: number } | null>(null);
   const keys = useRef({ l: false, r: false });
+  // 길들이기 주사위 — 검사(DEV __herdRun.tame)가 씨앗을 넣어 한 판을 똑같이 되풀이한다
+  const tameRnd = useRef<() => number>(Math.random);
   const course = unlocked.find((c) => c.id === courseId) ?? unlocked[0];
   const party = H.resolveParty(local, myPets, activePet);
   const mount = isMountId(activeMount) ? MOUNT_DEFS[activeMount] : null;
@@ -99,6 +101,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     state: () => { const R = runRef.current; return { phase, course: course.id, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool, party: { dog: party.dog?.id ?? "", aux: party.aux?.id ?? "" }, mods }; },
     steer: (x: number) => { if (runRef.current) runRef.current.targetX = x; },
     skip: () => { if (runRef.current) runRef.current.y = course.len - 5; },
+    tame: (pet: PetId, seed: number) => { beginTame(pet); tameRnd.current = seeded(seed); },
   };
 
   /** 편성 칸 바꾸기 — 저장에 바로 적는다(다음에 열어도 그대로) */
@@ -162,10 +165,12 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
 
   const finish = (R: H.RunState) => {
     const r = H.runReward(local, R.n, R.golden, killGold, day);
-    const next = H.applyRunReward(local, r, day);
+    // 편성으로 데려간 아이는 보상 받은 런마다 충성도가 오른다(2026-12-30 라이브 점검 17번)
+    const went = r.rewarded ? [party.dog?.id, party.aux?.id].filter((id): id is string => !!id) : [];
+    const next = H.gainLoyalty(H.applyRunReward(local, r, day), went);
     setLocal(next);
-    commit((h) => H.applyRunReward(h, r, day), { gold: r.gold, gems: r.gems });
-    const enc = r.rewarded && R.n > 0 ? H.rollEncounter(R.lostToWolves > 0) : null;
+    commit((h) => H.gainLoyalty(H.applyRunReward(h, r, day), went), { gold: r.gold, gems: r.gems });
+    const enc = r.rewarded && R.n > 0 ? H.rollEncounter(R.lostToWolves > 0, Math.random, local.tameCount === 0) : null;
     setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss });
     setPhase("result");
   };
@@ -184,6 +189,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   // 길들이기
   const beginTame = (id: PetId) => {
     const helper = party.dog ? { name: memberName(party.dog), level: party.dog.level } : null;
+    tameRnd.current = Math.random;
     setTame(H.newTame(id, petName(id), helper)); setTameGot(null); setPhase("tame");
   };
   const act = (a: H.TameAct) => {
@@ -193,13 +199,13 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       setLocal((h) => ({ ...h, wool: h.wool - H.FEED_WOOL }));
       commit((h) => ({ ...h, wool: Math.max(0, h.wool - H.FEED_WOOL) }));
     }
-    const s = H.tameTurn(tame, a);
+    const s = H.tameTurn(tame, a, tameRnd.current);
     setTame(s);
     if (s.over === "caught") {
-      const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL);
+      const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL), isNew = got.result === "new";
       setMyPets(got.pets); setTameGot(got.result);
-      setLocal((h) => H.countTame(got.result === "max" ? { ...h, wool: h.wool + H.TAME_MAX_WOOL } : h));
-      commit(H.countTame, { pet: s.pet });
+      setLocal((h) => H.catchLoyalty(H.countTame(got.result === "max" ? { ...h, wool: h.wool + H.TAME_MAX_WOOL } : h), s.pet, s.loyalty, isNew));
+      commit((h) => H.catchLoyalty(H.countTame(h), s.pet, s.loyalty, isNew), { pet: s.pet });
     }
   };
 
@@ -221,6 +227,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
         {m ? <PetFace strip={m.legacy ? null : stripOf(m.id)} legacy={m.legacy?.kind} /> : <i className="herd-face" aria-hidden="true" />}
         <small>{m ? `${memberName(m)} Lv.${m.level}` : which === "dog" ? "몰이 · 늑대 쫓기" : "아무 펫"}</small>
         {m && <em>{H.HERD_ROLE[m.role].name}</em>}
+        {m && <small className="herd-slot-loyal">충성도 {H.loyaltyOf(local, m.id)}</small>}
       </button>
     );
   };
@@ -320,14 +327,17 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
         </div>
       )}
       {phase === "tame" && tame && (
-        <div className="herd-card herd-tame">
-          <b>길들이기</b>
+        <div className={`herd-card herd-tame${H.captureMarked(tame) ? " is-marked" : ""}`} data-tame-over={tame.over ?? ""}>
+          <b>길들이기 <small>{tame.turn + 1}번째 차례</small></b>
           <div className="herd-tame-scene">
             <div className="herd-tame-wild">
               <strong>{tame.name}</strong>
               <label className="herd-hp">기운<i><em style={{ width: `${tame.hp}%` }} /></i><span>{tame.hp}/100</span></label>
-              <span className="herd-hearts" aria-label={`마음 ${tame.loyalty}`}>마음 {[0, 1, 2, 3, 4].map((i) => <i key={i} className={tame.loyalty >= (i + 1) * 20 ? "on" : tame.loyalty > i * 20 ? "half" : ""} aria-hidden="true" />)}</span>
-              <PetFace strip={stripOf(tame.pet)} className="is-wild" />
+              <span className="herd-hearts" aria-label={`충성도 ${tame.loyalty}`}>충성도 {[0, 1, 2, 3, 4].map((i) => <i key={i} className={tame.loyalty >= (i + 1) * 20 ? "on" : tame.loyalty > i * 20 ? "half" : ""} aria-hidden="true" />)}<b>{tame.loyalty}</b></span>
+              <span className="herd-tame-target">
+                <PetFace strip={stripOf(tame.pet)} className="is-wild" />
+                {H.captureMarked(tame) && !tame.over && <em className="herd-tame-mark">포획 기회</em>}
+              </span>
             </div>
             <div className="herd-tame-me">
               <i className="herd-rider is-still" aria-hidden="true" style={{ backgroundImage: `url(${horseSheetUrl})` }} />
@@ -338,14 +348,15 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
           <ol className="herd-log">{(tame.log.length ? tame.log.slice(-3) : [tame.helper ? `${josa(tame.name, "이/가")} 경계합니다. ${josa(tame.helper.name, "이/가")} 곁을 지킵니다.` : `${josa(tame.name, "이/가")} 경계합니다.`]).map((l, i) => <li key={`${tame.turn}-${i}`}>{l}</li>)}</ol>
           {!tame.over ? (
             <div className="herd-acts">
-              <button type="button" className="is-attack" onClick={() => act("attack")}>지치게 하기</button>
-              <button type="button" className="is-feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>먹이 주기<small>양털 {H.FEED_WOOL}</small></button>
-              <button type="button" className="is-main is-catch" onClick={() => act("catch")}>붙잡기<small>{Math.round(H.catchChance(tame) * 100)}%</small></button>
-              <button type="button" onClick={() => act("leave")}>물러나기</button>
+              <button type="button" className="is-attack" data-tame="attack" onClick={() => act("attack")}>공격</button>
+              <button type="button" className="is-feed" data-tame="feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>먹이 던지기<small>양털 {H.FEED_WOOL} / 가진 양털 {local.wool.toLocaleString()}</small></button>
+              <button type="button" className="is-main is-catch" data-tame="catch" onClick={() => act("catch")}>포획<small>성공 {Math.round(H.catchChance(tame) * 100)}%</small></button>
+              <button type="button" data-tame="leave" onClick={() => act("leave")}>도망</button>
+              <p className="herd-note">기운이 {H.CAPTURE_MARK_HP}% 이하면 포획 기회가 뜹니다. 먹이로 충성도를 30 이상 올리면 달아나지 않습니다.</p>
             </div>
           ) : (
             <>
-              <p className="herd-note">{tame.over === "caught" ? (tameGot === "new" ? `${josa(tame.name, "이/가")} 내 펫이 되었습니다. 편성 칸에 넣어 함께 달릴 수 있습니다.` : tameGot === "level" ? `내 ${tame.name}의 레벨이 올랐습니다.` : `다 키운 펫이라 대신 양털을 받았습니다(+${H.TAME_MAX_WOOL}).`) : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
+              <p className="herd-note">{tame.over === "caught" ? (tameGot === "new" ? `${josa(tame.name, "이/가")} 내 펫이 되었습니다. 충성도는 ${H.loyaltyOf(local, tame.pet)}입니다. 편성 칸에 넣어 함께 달릴 수 있습니다.` : tameGot === "level" ? `내 ${tame.name}의 레벨이 올랐습니다. 충성도는 ${H.loyaltyOf(local, tame.pet)}입니다.` : `다 키운 펫이라 대신 양털을 받았습니다(+${H.TAME_MAX_WOOL}).`) : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
               <div className="herd-row">
                 <button type="button" className="is-main" onClick={() => setPhase("party")}>다시 달리기</button>
                 <button type="button" onClick={onClose}>목장으로</button>
@@ -357,6 +368,12 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       <CloseX className="herd-x" label={phase === "run" ? "그만두기" : "닫기"} onClose={onClose} />
     </section>
   );
+}
+
+/** 씨앗 주사위(mulberry32) — 검사용 길들이기 한 판을 똑같이 되풀이한다 */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 /* ── 그리기 ── */

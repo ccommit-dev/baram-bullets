@@ -5,7 +5,7 @@
  *   양 떼는 마리마다 움직이지 않고 한 덩어리(가운데 x · 마릿수)로 움직인다. 관문은 양 떼 가운데가 지나간 쪽 하나만 걸린다.
  *   데려온 양 = 양털(목장 재화) · 골드, 끝까지 지킨 황금 양 = 보석(하루 상한).
  * 목장 = 데려온 양이 쌓이는 우리(목장 넓히기로 커진다). 목장 양이 많을수록 손으로 깨는 새 층(도전)에서 받는 피해가 조금 준다(목장 가호).
- * 길들이기 = 런 끝에 따라온 아기 동물과의 차례 싸움(공격 · 먹이 · 붙잡기 · 물러나기). 따라오는 아이는 도감 펫(마멋 · 마눌 고양이 · 하닥 늑대 · 야크 · 쌍봉낙타 · 검독수리)이고,
+ * 길들이기 = 런 끝에 따라온 아기 동물과의 차례 싸움(공격 · 먹이 던지기 · 포획 · 도망). 따라오는 아이는 도감 펫(마멋 · 마눌 고양이 · 하닥 늑대 · 야크 · 쌍봉낙타 · 검독수리)이고,
  *   붙잡으면 그 펫이 부화한다(이미 있으면 Lv+1, 다 키웠으면 양털). 상점 펫(보석)은 나오지 않는다.
  * 목동 편성(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다" + 시안 07) = 탈것 · 목양견 · 보조. 펫마다 목동 역할(몰이 · 늑대 쫓기 · 짐 나르기 · 줍기)이 있고
  *   레벨이 오를수록 세다. 탈것은 이동 속도 · 바람 저항. 예전 길들인 늑대 · 독수리(tamed)는 그대로 남아 목양견 칸에 끼울 수 있다(몰이 · 늑대 쫓기 Lv1).
@@ -39,9 +39,11 @@ export type HerdSave = {
   partyAux: string;
   /** 지금까지 길들이기에 성공한 횟수(붙잡을 때마다 +1, 다 키운 펫이라 양털로 받아도 센다) — 지역 퀘스트가 읽는다. 펫이 된 아이는 tamed 에 쌓이지 않으니 tamed.length 대신 이것 */
   tameCount: number;
+  /** 충성도 0~100 (2026-12-30 라이브 점검 17번) — 펫 id 또는 예전 tamed id 마다. 길들일 때의 싸움 충성도에서 시작해 편성으로 데려간 런마다 오른다. 없으면 LOYALTY_DEFAULT. 아직 능력치에는 안 묶였다 */
+  loyalty: Record<string, number>;
 };
 
-export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0 };
+export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0, loyalty: {} };
 
 /** 하루에 보상을 주는 런 수 — 그 뒤로도 달릴 수는 있지만 보상은 없다(이중 노가다 막기) */
 export const HERD_RUNS_PER_DAY = 5;
@@ -53,6 +55,8 @@ export const GOLD_PER_SHEEP_KILLS = 0.3;
 export const TAMED_CAP = 6;
 /** 길들이기 먹이 한 번 = 양털 */
 export const FEED_WOOL = 10;
+/** 충성도(2026-12-30 라이브 점검 17번) — 값이 없는 펫 · 동물의 충성도 · 편성으로 데려간 보상 런마다 오르는 몫 */
+export const LOYALTY_DEFAULT = 50, LOYALTY_PER_RUN = 5;
 
 const int = (v: unknown, d: number, max = 1e12) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : d);
 export function normalizeHerd(raw: unknown): HerdSave {
@@ -76,7 +80,17 @@ export function normalizeHerd(raw: unknown): HerdSave {
     partyDog: typeof r.partyDog === "string" ? r.partyDog.slice(0, 40) : "",
     partyAux: typeof r.partyAux === "string" ? r.partyAux.slice(0, 40) : "",
     tameCount: int(r.tameCount, 0),
+    loyalty: r.loyalty && typeof r.loyalty === "object" ? Object.fromEntries(Object.entries(r.loyalty).filter(([k, v]) => k.length <= 40 && typeof v === "number" && Number.isFinite(v)).slice(0, 64).map(([k, v]) => [k, int(v, LOYALTY_DEFAULT, 100)])) : {},
   };
+}
+/** 펫 · 예전 동물의 충성도 */
+export function loyaltyOf(save: HerdSave, id: string): number { return save.loyalty[id] ?? LOYALTY_DEFAULT; }
+/** 편성으로 데려간 보상 런 한 번 — 데려간 아이마다 충성도 +LOYALTY_PER_RUN(최대 100) */
+export function gainLoyalty(save: HerdSave, ids: readonly string[]): HerdSave {
+  if (ids.length === 0) return save;
+  const loyalty = { ...save.loyalty };
+  for (const id of ids) loyalty[id] = Math.min(100, loyaltyOf(save, id) + LOYALTY_PER_RUN);
+  return { ...save, loyalty };
 }
 
 /* ── 목장 ── */
@@ -449,41 +463,48 @@ export const ENCOUNTER_PETS: readonly { id: PetId; w: number; catchMul: number }
   { id: "slime", w: 32, catchMul: 1 }, { id: "goblin", w: 26, catchMul: 0.9 }, { id: "wolf", w: 20, catchMul: 0.8 },
   { id: "ogre", w: 13, catchMul: 0.7 }, { id: "dragon", w: 7, catchMul: 0.55 }, { id: "boss", w: 2, catchMul: 0.4 },
 ];
-/** 늑대에게 물렸으면 그 늑대의 새끼(하닥 늑대)가 따라오고, 아니면 40% 확률로 위 표에서 하나 */
-export function rollEncounter(bitten: boolean, rnd: () => number = Math.random): PetId | null {
+/**
+ * 늑대에게 물렸으면 그 늑대의 새끼(하닥 늑대)가 따라오고, 아니면 40% 확률로 위 표에서 하나.
+ * first = 아직 한 번도 길들이지 않았다(tameCount 0) — 그때는 표에서 하나가 꼭 따라온다(2026-12-30 라이브 점검 17번: 40% 를 못 넘긴 테스터가 차례 싸움 화면을 끝내 못 봤다)
+ */
+export function rollEncounter(bitten: boolean, rnd: () => number = Math.random, first = false): PetId | null {
   if (bitten) return "wolf";
-  if (rnd() >= 0.4) return null;
+  if (!first && rnd() >= 0.4) return null;
   const sum = ENCOUNTER_PETS.reduce((s, e) => s + e.w, 0);
   let r = rnd() * sum;
   for (const e of ENCOUNTER_PETS) { r -= e.w; if (r < 0) return e.id; }
   return ENCOUNTER_PETS[0].id;
 }
+/** 포획 기회(2026-12-30 라이브 점검 17번) — 체력이 이만큼 이하면 표시가 뜨고 포획 확률이 한 단(등급 배율 앞에서 +0.1) 오른다. 지쳐 달아나는 판정도 같은 줄 */
+export const CAPTURE_MARK_HP = 30, CAPTURE_MARK_BONUS = 0.1;
 export type TameState = { pet: PetId; name: string; catchMul: number; helper: { name: string; level: number } | null; hp: number; loyalty: number; me: number; turn: number; over: "caught" | "fled" | "lost" | "left" | null; log: string[] };
 /** helper = 편성 목양견(있으면 지치게 하기를 거든다) */
 export function newTame(pet: PetId, name: string, helper: TameState["helper"] = null): TameState {
   return { pet, name, catchMul: ENCOUNTER_PETS.find((e) => e.id === pet)?.catchMul ?? 0.8, helper, hp: 100, loyalty: 0, me: 100, turn: 0, over: null, log: [] };
 }
-/** 붙잡을 확률 — 많이 지쳤고(hp 낮음) 마음을 많이 열었을수록(loyalty), 등급이 높을수록 낮다 */
-export function catchChance(s: TameState): number { return Math.max(0.05, Math.min(0.95, (0.1 + (1 - s.hp / 100) * 0.5 + (s.loyalty / 100) * 0.5) * s.catchMul)); }
+/** 포획 기회 표시 — 체력 30% 이하 */
+export const captureMarked = (s: TameState) => s.hp <= CAPTURE_MARK_HP;
+/** 포획 확률 — 많이 지쳤고(hp 낮음) 충성도가 높을수록, 포획 기회면 한 단 더, 등급이 높을수록 낮다 */
+export function catchChance(s: TameState): number { return Math.max(0.05, Math.min(0.95, (0.1 + (1 - s.hp / 100) * 0.5 + (s.loyalty / 100) * 0.5 + (captureMarked(s) ? CAPTURE_MARK_BONUS : 0)) * s.catchMul)); }
 export type TameAct = "attack" | "feed" | "catch" | "leave";
 /** 한 차례 — 내 행동 뒤에 동물이 움직인다. 먹이는 부르는 쪽이 양털을 깎는다 */
 export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.random): TameState {
   if (s0.over) return s0;
   const s: TameState = { ...s0, turn: s0.turn + 1, log: [...s0.log] };
   const nm = s.name;
-  if (act === "leave") { s.over = "left"; s.log.push("조용히 물러났습니다"); return s; }
+  if (act === "leave") { s.over = "left"; s.log.push("싸움에서 도망쳤습니다"); return s; }
   if (act === "attack") {
     const help = s.helper ? 2 * Math.max(1, Math.min(10, s.helper.level)) : 0, d = 20 + Math.floor(rnd() * 13) + help;
     s.hp = Math.max(1, s.hp - d); s.loyalty = Math.max(0, s.loyalty - 5);
     s.log.push(s.helper ? `${josa(s.helper.name, "과/와")} 함께 몰아 ${josa(nm, "이/가")} 지쳤습니다(-${d})` : `${josa(nm, "이/가")} 지쳤습니다(-${d})`);
   }
-  if (act === "feed") { const g = 22 + Math.floor(rnd() * 9); s.loyalty = Math.min(100, s.loyalty + g); s.log.push(`먹이를 받아먹었습니다(마음 +${g})`); }
+  if (act === "feed") { const g = 22 + Math.floor(rnd() * 9); s.loyalty = Math.min(100, s.loyalty + g); s.log.push(`먹이를 받아먹었습니다(충성도 +${g})`); }
   if (act === "catch") {
     if (rnd() < catchChance(s)) { s.over = "caught"; s.log.push(`${josa(nm, "을/를")} 길들였습니다!`); return s; }
     s.log.push("고삐를 피했습니다");
   }
-  // 동물 차례 — 지치고 마음을 안 열었으면 달아나기도, 아니면 덤빈다(마음을 많이 열었으면 덜 세게)
-  if (s.hp < 30 && s.loyalty < 30 && rnd() < 0.25) { s.over = "fled"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); return s; }
+  // 동물 차례 — 포획 기회가 뜰 만큼 지쳤는데 충성도가 낮으면 달아나기도, 아니면 덤빈다(충성도가 높으면 덜 세게)
+  if (captureMarked(s) && s.loyalty < 30 && rnd() < 0.25) { s.over = "fled"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); return s; }
   const bite = Math.round((10 + Math.floor(rnd() * 9)) * (1 - s.loyalty / 200));
   s.me = Math.max(0, s.me - bite);
   s.log.push(`${josa(nm, "이/가")} 덤볐습니다(-${bite})`);
@@ -501,3 +522,8 @@ export function tamePet<T extends Partial<Record<PetId, number>>>(pets: T, id: P
 }
 /** 길들이기 성공 한 번을 센다(tameCount +1) — 붙잡은 순간 HerdRun 이 commit 으로 적는다(다 키운 펫이라 양털로 받아도 센다) */
 export function countTame(save: HerdSave): HerdSave { return { ...save, tameCount: (save.tameCount || 0) + 1 }; }
+/** 붙잡은 펫의 충성도 — 처음 얻은 펫은 싸움이 끝날 때의 충성도, 이미 있던 펫은 원래 값과 그 값 중 큰 쪽 */
+export function catchLoyalty(save: HerdSave, pet: PetId, battle: number, isNew: boolean): HerdSave {
+  const v = Math.max(0, Math.min(100, Math.round(battle)));
+  return { ...save, loyalty: { ...save.loyalty, [pet]: isNew ? v : Math.max(loyaltyOf(save, pet), v) } };
+}

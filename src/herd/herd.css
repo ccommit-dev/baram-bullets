@@ -134,3 +134,13 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .herd-run.is-course-altai { --herd-tint: #cfe0f0; }
 .herd-run.is-course-karakorum { --herd-tint: #9c8a74; }
 .herd-run.is-course-tengri { --herd-tint: #b9a2ee; }
+/* 길들이기 포획 기회 · 충성도(2026-12-30 라이브 점검 17번) — 체력 30% 이하면 야생 아이에 금빛 테와 "포획 기회" 배지 */
+.herd-tame > b small { margin-left: 6px; font-size: 12px; font-weight: 800; color: #6b4a2a; }
+.herd-hearts b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.herd-tame-target { position: relative; display: grid; place-items: center; padding: 4px; border-radius: 12px; }
+.herd-tame.is-marked .herd-tame-target { box-shadow: 0 0 0 3px #f2c232, 0 0 14px 4px rgba(242, 194, 50, .75); animation: herd-tame-mark 1s ease-in-out infinite alternate; }
+.herd-tame-mark { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: #f2c232; color: #2a1a0d; border: 2px solid #2b1a0d; font-size: 12px; font-weight: 900; font-style: normal; }
+.herd-acts .herd-note { grid-column: 1 / -1; }
+.herd-slot small.herd-slot-loyal { color: #ffb6c8; }
+@keyframes herd-tame-mark { from { box-shadow: 0 0 0 3px #f2c232, 0 0 6px 2px rgba(242, 194, 50, .5); } to { box-shadow: 0 0 0 3px #f2c232, 0 0 18px 6px rgba(242, 194, 50, .9); } }
+@media (prefers-reduced-motion: reduce) { .herd-tame.is-marked .herd-tame-target { animation: none; } }
