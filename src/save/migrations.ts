@@ -55,8 +55,45 @@ export function regradeGearV2<T extends GearSave>(p: T): T {
   return { ...p, gearTiers: tiers, gearCopies: copies };
 }
 
+/**
+ * 판 3 (2026-12-30 라이브 점검 4번 "테스트 재화가 그대로 보인다: 골드 999.00T · 은화 99.00M · 붉은 보석 999.2K …") — 테스트 재화로 부푼 저장을 출시 빌드에서 어떻게 할지.
+ * 테스트 빌드(개발 서버 · 테스트판 /qa/)의 재화 무제한(progression/storage qaMoneyEnabled · qaGemsEnabled · TitansGame 사냥터 골드)은 줄면 다시 채워 저장에 그 값을 남긴다.
+ * 출시 빌드(공개판 /game/ · 플레이 AAB)에는 그 코드가 없고 새 저장은 초기값(emptyCharacterProgress · defaultTitansSave)으로 시작한다. 다만 12-18 ~ 12-22 공개판이
+ * 테스트 빌드였던 동안의 저장과, 테스트판 저장을 백업 코드로 옮긴 저장은 부푼 값을 들고 온다. 그 저장을 어떻게 할지가 이 스위치다.
+ *   "keep"(기본) — 그대로 둔다. 사용자가 정하기 전이다.
+ *   "reset" — 출시 빌드에서만, 테스트 채움 값의 90% 이상인 재화를 새 저장 초기값으로 되돌린다(은화 미러 coins:u3 도 같이 — 안 그러면 다음 불러오기에서 하한으로 되살아난다).
+ *             그 아래 값은 진짜로 모은 것과 가를 수 없어 그대로 둔다. 양털은 상한(999)이 같은 값이라 보지 않는다.
+ * 주의: 한 번 출시한 단계는 다시 돌지 않는다. 이 단계가 "keep" 으로 나간 뒤 초기화하기로 하면 이 값을 바꾸지 말고, resetTestPurse 를 부르는 단계를 하나 더 붙인다.
+ */
+export type TestPursePolicy = "keep" | "reset";
+export const TEST_PURSE_POLICY = "keep" as TestPursePolicy;   // "reset" 으로 바꾸면 초기화(위 주의)
+const RELEASE_BUILD = !import.meta.env.DEV && import.meta.env.VITE_QA_BUILD !== "true";
+/** 테스트 채움 값 → 새 저장 초기값 (progression/storage QA_PURSE · QA_GEMS_AMOUNT 의 12-30 값. 이 표는 출시 뒤 고치지 않는다) */
+const TEST_PURSE: Record<string, [filled: number, initial: number]> = {
+  sharedCoins: [99_000_000, 0], redGems: [999_999, 0], enhancementMaterials: [999_000, 0], shoulderShards: [99_000, 0], expeditionSeals: [999_000, 0],
+  eventCoins: [999_000, 0], skillPoints: [9_999, 0], towerTickets: [99, 3], beatTicketsBought: [99, 0],
+};
+const TEST_GOLD = 999e12, TEST_CORES = 999, TEST_NEAR = 0.9;
+export function resetTestPurse(data: SaveData): SaveData {
+  const near = (v: unknown, filled: number) => typeof v === "number" && v >= filled * TEST_NEAR;
+  let coinsReset = false;
+  let d = editJson<Record<string, unknown>>(data, "dodgebullets:progression:v1:", (p) => {
+    const out = { ...p };
+    for (const [k, [filled, initial]] of Object.entries(TEST_PURSE)) if (near(out[k], filled)) { out[k] = initial; if (k === "sharedCoins") coinsReset = true; }
+    return out;
+  });
+  d = editJson<{ gold?: unknown; skillInventory?: { skillCores?: unknown } }>(d, "dodgebullets:titans:", (t) => ({
+    ...t,
+    ...(near(t.gold, TEST_GOLD) ? { gold: 0 } : {}),
+    ...(t.skillInventory && near(t.skillInventory.skillCores, TEST_CORES) ? { skillInventory: { ...t.skillInventory, skillCores: 0 } } : {}),
+  }));
+  if (coinsReset && d["dodgebullets:coins:u3:"] !== undefined) d = { ...d, "dodgebullets:coins:u3:": "0" };
+  return d;
+}
+
 export const MIGRATIONS: readonly SaveMigration[] = [
   { to: 2, note: "장비 합성 등급 9칸 → 6칸(R ~ UUR) · 빠진 칸은 한 칸 위 · 더 쓴 여분은 돌려줌", run: (d) => editJson<GearSave>(d, "dodgebullets:progression:v1:", regradeGearV2) },
+  { to: 3, note: `채움 값으로 부푼 옛 저장(출시 번들 검사가 테스트 문구를 막는다) — TEST_PURSE_POLICY(지금 ${TEST_PURSE_POLICY}) · 출시 빌드에서만`, run: (d) => (TEST_PURSE_POLICY === "reset" && RELEASE_BUILD ? resetTestPurse(d) : d) },
   // 예: { to: 2, note: "동료 cain 삭제 → 별 1개당 펫 먹이 10", run: (d) => editJson(d, "dodgebullets:progression:v1:", (p) => ({ ...p, ... })) },
 ];
 
