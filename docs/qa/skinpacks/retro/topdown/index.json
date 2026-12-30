@@ -1125,6 +1125,13 @@
    "atk": "topdown/m-pet-skywolf-atk.png",
    "acw": 141,
    "ach": 132
+  },
+  "karaburan": {
+   "file": "topdown/m-karaburan.png",
+   "cw": 99,
+   "ch": 111,
+   "mode": "side",
+   "n": 4
   }
  }
 }
