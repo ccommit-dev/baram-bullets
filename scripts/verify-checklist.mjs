@@ -1,6 +1,7 @@
 import { launchBrowser } from "./launch-browser.mjs";
 import { readFileSync } from "node:fs";
 const BEAT_ON = /BEAT_ON = true/.test(readFileSync(new URL("../src/beat/beatOn.ts", import.meta.url), "utf8"));   // 비트 수련 콘텐츠 스위치(2026-12-18) — 꺼져 있으면 비트 화면 검사를 건너뛴다
+const ALLIES_ON = /ALLIES_ON = true/.test(readFileSync(new URL("../src/progression/contentCut.ts", import.meta.url), "utf8"));   // 동료 콘텐츠 스위치(2026-12-17) — 꺼져 있으면 동료 화면 검사 대신 하단 단추가 없는지 본다
 const BASE = "http://localhost:5173";
 const H = "mock-local-dev";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,6 +30,8 @@ async function seed(progress, titans, extra = {}) {
 const closeModal = async () => { await page.evaluate(() => { [...document.querySelectorAll("button")].find((b) => /받기|확인|닫기/.test(b.textContent))?.click(); }); await sleep(900); };
 const clickText = (sel, text) => page.evaluate(({ sel, text }) => { const el = [...document.querySelectorAll(sel)].find((b) => b.textContent.trim().includes(text)); el?.click(); return !!el; }, { sel, text });
 /** 콘텐츠(성문 방어·비트 수련·대장간)는 하단 바 콘텐츠 팝업에서 연다 */
+// 성문 방어 = 목장 → 출정 깃발 → 정복 지도 → 지금 지역 → 던전 → 출정(2026-12-18 ui/GerCamp, verify-weapons-play 와 같은 길). 하단의 예전 모험 단추는 없어졌다
+const openDodge = async () => { await clickText(".titans-bottom-nav button", "목장"); await sleep(700); for (const sel of ['.camp-spot[data-spot="banner"]', ".camp-panel .camp-depart", ".camp-node.is-here", '.hub-card[data-card="dodge"]', ".camp-ready .camp-depart"]) { await page.evaluate((q) => document.querySelector(q)?.click(), sel); await sleep(450); } await sleep(1200); };
 const openContent = async (label) => { await clickText(".titans-bottom-nav button", "모험"); await sleep(400); await clickText(".nav-popup-grid button", label); await sleep(1200); };
 const now = Date.now();
 
@@ -58,10 +61,16 @@ await page.evaluate(() => { localStorage.setItem("dodgebullets:prologue-seen:v1"
 for (let i = 0; i < 20 && !(await page.$(".goal-gear")); i += 1) await sleep(250);
 const gearGoal = await page.evaluate(() => document.querySelector(".goal-gear")?.textContent?.trim());
 await page.evaluate(() => document.querySelector(".goal-gear")?.click());
-for (let i = 0; i < 32 && !(await page.$(".goal-auto-train")); i += 1) await sleep(250);   // 강화 안내 띠가 걷힌 뒤 다음 목표가 뜬다
+await sleep(1500);   // 장비가 오르고 자동 강화가 저절로 켜질 틈
 const gearSaved = await page.evaluate((h) => { const t = JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").equipmentTraining ?? {}; return ["helmet", "armor", "gloves", "boots"].reduce((n, p) => n + (t[`${p}Mastery`] ?? 0), 0); }, H);
+// 2026-12-28 자동 강화 기본 켜짐(6eea6a87) — 손으로 첫 강화를 하면 자동 강화가 저절로 켜진다. 장비 목표를 누르면 그 자리에서 켜지고 골드가 다른 칸으로도 흘러간다
+const autoAfterGear = await page.evaluate(() => ({ key: localStorage.getItem("dodgebullets:auto-train"), goal: !!document.querySelector(".goal-auto-train") }));
+ok("#1b 둘째 목표 = 장비 강화 한 번 → 누르면 장비가 오르고 자동 강화가 저절로 켜진다", /장비 강화/.test(gearGoal ?? "") && gearSaved >= 1 && autoAfterGear.key === "1" && !autoAfterGear.goal, `${gearGoal} · 장비 합 ${gearSaved} · ${JSON.stringify(autoAfterGear)}`);
+// 셋째 목표는 저절로 켜지지 않은 옛 저장에만 남는다 — 장비가 이미 오른 채 자동 강화를 켠 적이 없고 골드도 쌓이지 않은 저장
+await seed({ version: 5, onboardingStep: 0, titanBestStage: 2, idleClaimedAt: now, updatedAt: now }, { stage: 2, bestStage: 2, gold: 0, heroes: {}, totalTaps: 0, lastActiveAt: now, equipmentTraining: { weaponMastery: 2, helmetMastery: 1 } });
+await page.evaluate(() => { localStorage.setItem("dodgebullets:prologue-seen:v1", "1"); document.querySelector(".title-start")?.click(); });
+for (let i = 0; i < 20 && !(await page.$(".goal-auto-train")); i += 1) await sleep(250);
 const autoGoal = await page.evaluate(() => document.querySelector(".goal-auto-train")?.textContent?.trim());
-ok("#1b 둘째 목표 = 장비 강화 한 번 → 누르면 장비 한 칸 Lv1", /장비 강화/.test(gearGoal ?? "") && gearSaved === 1, `${gearGoal} · 장비 합 ${gearSaved}`);
 await page.evaluate(() => document.querySelector(".goal-auto-train")?.click()); await sleep(600);
 // 전장의 "자동 강화" 칩은 뺐다(2026-12-28 UI 리팩토링 1) — 켜짐은 저장 값으로, 칩이 다시 생기지 않았는지도 본다
 const autoOn = await page.evaluate(() => ({ pill: !!document.querySelector(".hud-auto-train-pill"), key: localStorage.getItem("dodgebullets:auto-train"), goal: !!document.querySelector(".goal-auto-train") }));
@@ -81,7 +90,8 @@ r = await page.evaluate(() => ({ modal: !!document.querySelector(".idle-modal.id
 ok("#10 정산 팝업 단순(받은 것에 강화석 · 받기 · 막대/병목/바로가기 없음)", r.modal && r.stone && /받기/.test(r.claim ?? "") && r.clutter === 0, JSON.stringify(r));
 await closeModal();
 // 목표는 전장 알림 줄의 '다음 목표' 한 줄 + 우편함(2026-11-13 정리 — 예전엔 추천 1 + 목표 2 핀이 다퉜다)
-r = await page.evaluate(() => ({ goals: [...document.querySelectorAll(".battle-alert-stack > .battle-alert b")].map((b) => b.textContent), inbox: (window.__huntState?.()?.inbox ?? []).length }));
+// 2026-12-21 목표 배너는 처음 보인 뒤 10초가 지나면 빨간 점(.goal-dot)으로 접힌다(53b15cff) — 펼친 줄이든 접힌 점이든 목표는 하나
+r = await page.evaluate(() => ({ goals: [...document.querySelectorAll(".battle-alert-stack > .battle-alert, .battle-alert-stack > .goal-dot")].map((el) => el.querySelector("b")?.textContent ?? (el.getAttribute("aria-label") ?? "").replace(/^다음 목표 · /, "")), inbox: (window.__huntState?.()?.inbox ?? []).length }));
 ok("#3 다음 목표 한 줄 (+ 우편함)", r.goals.length === 1 && r.goals[0].length > 2, `${r.goals.join(" / ")} · 우편함 ${r.inbox}`);
 await clickText(".titans-tabs button", "스킬");
 await sleep(400);
@@ -92,6 +102,7 @@ r = await page.evaluate((h) => { const t = JSON.parse(localStorage.getItem(`dodg
 // 자동 장착(2026-11-19, 프리셋 대신): 배운 strike · crit · clone 이 각 칸 유일한 후보 → 시동기 strike · 연계 A crit · 연계 B clone
 ok("#5 자동 장착 → 배운 스킬만 칸마다 장착", r.eq.starter === "strike" && r.eq.linkA === "crit" && r.eq.linkB === "clone" && Object.values(r.eq).every((id) => ["strike", "crit", "clone"].includes(id)), JSON.stringify(r.eq));
 ok("#5 예상 DPS 보정 갱신", /\+\d+%/.test(r.preview ?? "") && r.preview !== before, `${before} → ${r.preview}`);
+if (ALLIES_ON) {
 await clickText(".titans-bottom-nav button", "동료");
 await sleep(400);
 r = await page.evaluate(() => ({ chips: [...document.querySelectorAll(".role-filter button")].map((b) => b.textContent), rec: !!document.querySelector(".recommend-party") }));
@@ -109,6 +120,13 @@ await clickText(".recommend-party", "추천");
 // 저장이 바뀔 때까지(최대 6초) — 전체 검사 부하에서 0.6초 안에 옛 편성(mia,leon)을 읽었다(2026-11-02)
 for (let i = 0; i < 30; i += 1) { await sleep(200); r = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`)).partyIds, H); if (r.length >= 3) break; }
 ok("#4 추천 편성 → 원거리 2명 보장", r.length >= 3 && r.filter((id) => ["leon", "sera"].includes(id)).length >= 2, r.join(","));
+} else {
+  // 동료는 콘텐츠에서 뺐다(2026-12-17, progression/contentCut) — 하단 메뉴에 동료 단추가 없다
+  r = await page.evaluate(() => [...document.querySelectorAll(".titans-bottom-nav button")].map((b) => b.textContent.trim()));
+  ok("#4 동료 콘텐츠 꺼짐: 하단 메뉴에 동료 단추가 없다", r.length > 0 && !r.some((t) => t.includes("동료")), r.join(","));
+}
+// 개발 서버는 테스트 모드(전부 해금)가 기본 켜짐이라 유료 상품 잠금이 풀린다 — #14 는 실제 해금 규칙(test-phase=0 · qa-mode=0)으로 같은 출석 0일 저장을 다시 심는다
+await seed({ version: 5, onboardingStep: 4, level: 5, exp: 800, attendanceStreak: 0, redGems: 500, sharedCoins: 10000, titanBestStage: 6, pioneeredArea: 2, dodgeBestStage: 2, idleClaimedAt: now, updatedAt: now }, { stage: 6, bestStage: 6, gold: 50000, heroes: {}, lastActiveAt: now }, { "dodgebullets:test-phase": "0", "dodgebullets:qa-mode": "0" });
 await clickText(".titans-bottom-nav button", "상점");
 await sleep(400);
 const catBtns = await page.evaluate(() => [...document.querySelectorAll(".titans-shop button, .premium-category button")].map((b) => b.textContent.trim()).filter((t) => t.length < 8).slice(0, 8));
@@ -121,21 +139,21 @@ await sleep(400);
 await page.evaluate(() => document.querySelector('.settings-more[aria-expanded="false"]')?.click()); await sleep(200);
 r = await page.evaluate(() => document.querySelector(".menu-badge-warn")?.textContent);
 ok("#13 세이브 백업 '권장' 배지", r === "권장", r);
-await clickText('[role="menuitem"]', "마이페이지");
-await sleep(700);
-await clickText("button", "대장간");
-await sleep(1000);
-// 2026-10-14: 마이페이지 바로가기는 모드를 바로 켜지 않고 모험 허브로 보낸다(잠금을 거치게) — 허브의 대장간 카드로 들어간다
-await page.evaluate(() => [...document.querySelectorAll(".hub-card")].find((b) => b.textContent.includes("대장간"))?.click());
-await sleep(1500);
-// 이지/하드 모드 선택 화면은 2026-10-02 에 없앴다 — 대장간은 바로 강화 화면
-await sleep(600);
-r = await page.evaluate(() => document.body.textContent.includes("정제"));
-ok("#9 대장간 재료 정제 안내", r);
+// 대장간 = 장비 성장 → 장비창 '.equip-forge-link' → 대장간 허브 작업장(2026-12-21). 작업장은 STAGE 14 부터 열려 그 위 저장을 따로 심는다. 정제 안내는 작업장 '무기 단계'(ForgeGame forge 탭)의 검 강화 판에 있다(12-21 부터 캐릭터마다 무기 하나 · 기본 활 캐릭터는 무기 판이 달라 검 캐릭터로 심는다)
+await seed({ version: 5, onboardingStep: 4, level: 20, titanBestStage: 15, pioneeredArea: 3, enhancementMaterials: 12, idleClaimedAt: now, updatedAt: now, equippedWeaponKind: "sword", activeCharacter: "obsidian", ownedCharacters: ["obsidian"] }, { stage: 15, bestStage: 15, gold: 50000, heroes: {}, totalTaps: 0, lastActiveAt: now });
+await page.evaluate(() => [...document.querySelectorAll(".titans-growth-tabs button, .titans-bottom-nav button")].find((b) => /장비 성장|^장비$/.test(b.textContent.trim()))?.click()); await sleep(500);
+await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
+for (let i = 0; i < 60 && !(await page.$(".smithy-tab-work")); i += 1) await sleep(100);
+await page.evaluate(() => document.querySelector(".smithy-tab-work")?.click()); await sleep(400);
+await page.evaluate(() => document.querySelector('.smithy-work-card[data-work="forge"] button')?.click());
+for (let i = 0; i < 60 && !(await page.$(".forge-refine-note")); i += 1) await sleep(100);
+r = await page.evaluate(() => document.querySelector(".forge-refine-note")?.textContent ?? "");
+ok("#9 대장간 재료 정제 안내", /정제/.test(r), r);
+await page.evaluate(() => document.querySelector(".forge-back")?.click()); await sleep(1500);   // 대장간 화면을 닫고 사냥터로(다음 단계가 페이지를 다시 연다)
 
 // ── C. 저사양 모드 ──
 await page.evaluateOnNewDocument(() => { Object.defineProperty(navigator, "hardwareConcurrency", { get: () => 2 }); });
-await page.goto(BASE, { waitUntil: "networkidle0" });
+await page.goto(BASE, { waitUntil: "load" });   // 2026-12-30 목장에서 시작한 뒤로 networkidle0 이 30초를 넘기는 판이 있다 — 아래 2.2초 대기로 충분하다
 await sleep(2200);
 await closeModal();
 r = await page.evaluate(() => ({ low: document.querySelector(".titans-layer")?.classList.contains("perf-low"), idleAnim: document.querySelector(".ally-idle") ? getComputedStyle(document.querySelector(".ally-idle")).animationName : "n/a" }));
@@ -143,12 +161,12 @@ ok("#12 저사양(코어2) → perf-low + 호흡 애니 제거", r.low === true 
 
 // ── D. 성문 방어 슬로모 튜토리얼 ──
 await page.evaluate((h) => { const k = `dodgebullets:progression:v1:${h}`; const p = JSON.parse(localStorage.getItem(k)); p.dodgeBestStage = 1; p.claimedRewards = []; p.onboardingStep = 4; localStorage.setItem(k, JSON.stringify(p)); }, H);
-await page.goto(BASE, { waitUntil: "networkidle0" });
+await page.goto(BASE, { waitUntil: "load" });   // 2026-12-30 목장에서 시작한 뒤로 networkidle0 이 30초를 넘기는 판이 있다 — 아래 2.2초 대기로 충분하다
 await sleep(2200);
 await closeModal();
-await openContent("성문 방어");
-await sleep(1000);
-await clickText("button", "스테이지 1-1 시작");   // 50 스테이지 이후 버튼은 "스테이지 장-칸 시작 · 이름" (2026-10-02)
+await openDodge();
+await clickText(".exp-menu-tabs button", "출전"); await sleep(500);
+await clickText("button", "스테이지");   // 첫 칸 시작 단추(verify-weapons-play 와 같은 고르기)
 await sleep(1800);
 r = await page.evaluate((h) => ({ tut: !!document.querySelector(".dodge-tutorial"), claimed: JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`)).claimedRewards.includes("dodge-tutorial") }), H);
 ok("#6 첫 원정 슬로모 튜토리얼 표시 + 1회 기록", r.tut && r.claimed, JSON.stringify(r));
@@ -157,7 +175,7 @@ r = await page.evaluate(() => !!document.querySelector(".dodge-tutorial"));
 ok("#6 7초 후 튜토리얼 종료", r === false);
 
 // ── E. 비트 ──
-await page.goto(BASE, { waitUntil: "networkidle0" });
+await page.goto(BASE, { waitUntil: "load" });   // 2026-12-30 목장에서 시작한 뒤로 networkidle0 이 30초를 넘기는 판이 있다 — 아래 2.2초 대기로 충분하다
 await sleep(2200);
 await closeModal();
 if (BEAT_ON) {

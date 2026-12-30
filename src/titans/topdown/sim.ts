@@ -106,7 +106,8 @@ export type MonShot = { id: number; t0: number; at: number; x: number; y: number
 export type AwakenForm = "khan" | "baekho";
 //   계속 싸우면 다 차는 데 약 20~27초(평타 · 무기 기술이 10초에 45번 남짓 ≈ 0.2 + 스킬 적중 10초에 5~8번 ≈ 0.15~0.24, verify-awaken 에서 쟀다)
 //   2026-12-21 평타가 0.6 → 0.2 배 간격으로 잦아져(AUTO_SWING_SCALE, 사용자 "기본공속 3배") 같은 시간에 타격이 3배 — 게이지 빠르기를 그대로 두려고 220 → 660
-export const AWK_HITS = 660, AWK_SKILL = 0.03, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
+//   2026-12-30 다 차는 데 13~14초로 빨라졌다(10초에 타격 약 225번 ≈ 0.34 · 스킬 적중 11~12번 ≈ 0.35, 스킬 대기시간 2/3 a60cd061 뒤 verify-awaken 에서 쟀다) — 20~27초로 되돌리려고 660 → 1100 · 0.03 → 0.018
+export const AWK_HITS = 1100, AWK_SKILL = 0.018, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
 export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */

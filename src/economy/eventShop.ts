@@ -81,7 +81,7 @@ const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e4 ? `
 export const EVENT_PRODUCTS: EventProduct[] = [
   // ── 이벤트 상점: 원정 시즌 보급 ──
   {
-    id: "ev-pioneer-pack", tab: "event-shop", name: "수비전 개척 패키지", desc: "초원 수비전 강화석 · 골드 · 가진 동료 모두 조각", badge: "인기", icon: "dodge", gemCost: 15, weeklyLimit: 2,
+    id: "ev-pioneer-pack", tab: "event-shop", name: "초원 개척 패키지", desc: "강화석 / 골드 / 가진 동료 모두 조각", badge: "인기", icon: "dodge", gemCost: 15, weeklyLimit: 2,
     grant: (p) => ({ materials: 60, gold: bossGold(p, 1500), allyShards: 3 }),
     summary: (p) => `강화석 60 · 골드 ${fmt(bossGold(p, 1500))} · 가진 동료 모두 조각 3`,
   },

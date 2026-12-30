@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /**
  * 사냥터 스킬 발동 검사 (2026-10-06, 사용자: "스킬이 현재 모험가 기준으로 발동되는지 구분이 안되") — dev 서버 5173.
  * 진짜 탭(page.touchscreen)으로 하단 스킬 버튼을 눌러:
@@ -9,6 +10,7 @@ import { mkdirSync } from "node:fs";
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2] ?? "store/screens/skill-cast";
 mkdirSync(OUT, { recursive: true });
+const ALLIES_ON = /ALLIES_ON = true/.test(readFileSync(new URL("../src/progression/contentCut.ts", import.meta.url), "utf8"));   // 동료 콘텐츠 스위치(2026-12-17) — 꺼져 있으면 대열에 동료가 없어 연결선도 없다
 const BASE = "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage();
@@ -71,6 +73,7 @@ await page.evaluate(() => {
       const fr = f();
       // 오라는 짧다 — 붙는 순간 자리와 그때 주인공 자리를 같이 적는다(2026-11-06: 기다렸다 재면 부하가 있을 때 이미 사라져 ["shot-impact"] 만 남았다)
       if (n.matches(".skill-shot.shot-aura")) { const h = (document.querySelector(".titans-hero .titans-hero-facing") ?? document.querySelector(".titans-hero")).getBoundingClientRect(); window.__castLog.push({ type: "aura", x: parseFloat(n.style.left), y: parseFloat(n.style.top), hero: { x: h.left + h.width / 2 - fr.left, y: h.top + h.height / 2 - fr.top, w: h.width, h: h.height } }); }
+      if (n.matches("[data-cast-banner]")) window.__castLog.push({ type: "banner", text: n.textContent, t: performance.now() });   // 시전 띠는 0.8초 — 붙는 순간을 적는다
       if (n.matches(".skill-shot.shot-impact")) window.__castLog.push({ type: "impact", x: parseFloat(n.style.left), y: parseFloat(n.style.top), t: performance.now() });
       if (n.matches(".titans-float.src-skill")) { const r = n.getBoundingClientRect(); window.__castLog.push({ type: "float", text: n.textContent, x: r.left + r.width / 2 - fr.left, y: r.top + r.height / 2 - fr.top, t: performance.now() }); }
       if (n.matches(".skill-shot.shot-shot")) { const cs = getComputedStyle(n); window.__castLog.push({ type: "shot", x: parseFloat(n.style.left), y: parseFloat(n.style.top), dx: parseFloat(cs.getPropertyValue("--dx")), dy: parseFloat(cs.getPropertyValue("--dy")), t: performance.now() }); }
@@ -96,7 +99,9 @@ ok("투사체가 영웅 가까이(몸 반경 + 40px)에서 출발한다", !!shot
 ok("투사체 끝이 몬스터 몸 안", !!shot && near({ x: shot.x + shot.dx, y: shot.y + shot.dy }, g0.mon, Math.max(g0.mon.w, g0.mon.h) / 2), JSON.stringify({ end: shot && { x: shot.x + shot.dx, y: shot.y + shot.dy }, mon: g0.mon }));
 const aura = (await page.evaluate(() => window.__castLog)).find((e) => e.type === "aura");
 ok("영웅 발밑 원소 오라", !!aura && near(aura, aura.hero, aura.hero.h), JSON.stringify(aura ?? g0.shots.map((s) => s.kind)));
-ok("영웅 머리 위 시전 이름표(초원 일격) · 화면 가운데 이름 컷인은 없다", /초원 일격/.test(g0.tag) && !g0.cutinName, g0.tag);
+// 주인공 머리 위 이름표(.hero-cast-tag)는 12-13 정리(cb16465d)로 빠졌고, 12-28 기믹 피드백(9005ee7b)부터 손으로 누른 스킬 이름은 시전 띠([data-cast-banner]) 하나로 보인다 — 예전 컷인 이름(.skill-cutin .cutin-name)은 없다
+const banner = (await page.evaluate(() => window.__castLog)).find((e) => e.type === "banner");
+ok("손으로 누른 스킬 이름이 시전 띠에(초원 일격) · 컷인 이름은 없다", /초원 일격/.test(banner?.text ?? "") && !g0.cutinName, JSON.stringify(banner ?? null));
 const log = await page.evaluate(() => window.__castLog);
 const shotT = log.find((e) => e.type === "shot")?.t ?? 0;
 const impact = log.find((e) => e.type === "impact");
@@ -111,7 +116,8 @@ await sleep(200);
 const g2 = await geom();
 await page.screenshot({ path: `${OUT}/buff-link.png` });
 const links = g2.shots.filter((s) => s.kind === "shot-link");
-ok("동료 강화는 영웅에서 동료 수만큼 연결선", links.length === 2 && links.every((l) => near(l, g2.hero, Math.max(g2.hero.w, g2.hero.h) / 2 + 40)), JSON.stringify(links));
+if (!ALLIES_ON) ok("동료 콘텐츠 꺼짐: 대열에 동료가 없어 연결선도 없다", links.length === 0, JSON.stringify(links));
+else ok("동료 강화는 영웅에서 동료 수만큼 연결선", links.length === 2 && links.every((l) => near(l, g2.hero, Math.max(g2.hero.w, g2.hero.h) / 2 + 40)), JSON.stringify(links));
 await sleep(400);
 const g3 = await geom();
 ok("걸린 강화는 영웅 머리 위 칸에 아이콘 + 남은 초", g3.tray >= 1, String(g3.tray));

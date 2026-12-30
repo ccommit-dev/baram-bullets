@@ -6337,7 +6337,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   if (performance.now() - pressDoneAtRef.current < 450) return;
                   coachSkillTap(petCoachRef.current, performance.now()); if (ready) showCastBanner(sk.name); castSkill(sk.id);
                 }}
-                title={`${ctlKind ? `${sk.name} · ${sk.desc} · ${CTL_LABEL[ctlKind].hint}` : `${sk.name} · ${sk.desc}`}`}
+                title={ctlKind ? CTL_LABEL[ctlKind].hint : sk.name}   // 툴팁 30자 이하(화면 글 규칙) · 설명은 스킬 창에 있다
                 aria-label={sk.name}
               >
                 <SkillIcon id={sk.id} />
