@@ -27,7 +27,7 @@ export type SkillEffect =
 
 export const SKILL_EFFECTS: Record<TitanSkillId, SkillEffect> = {
   // ── 시동기: 탭 배율 단발. 서로 다른 부가 효과 ──
-  strike: { kind: "hit", mult: 40 },
+  strike: { kind: "hit", mult: 27 },   // 2026-12-30 쿨 12 → 8초(슬롭 평가 "스킬 사이 빈틈") · 초당 세기는 그대로(40/12 ≈ 27/8)
   pierce: { kind: "hit", mult: 52 },
   emberCut: { kind: "hit", mult: 36, buff: "burn", buffValue: 4 },
   frostEdge: { kind: "hit", mult: 40, buff: "freeze" },

@@ -293,7 +293,7 @@ export const ALL_SKILLS: TitanSkillDef[] = skinTable<TitanSkillDef[]>([
   // 2026-10-07 비버 키우기: 이름만 북·도토리·댐 테마로 (id · 효과 · 수치 불변 — 저장 호환)
   // 2026-10-28 (사용자: "스킬에 북 내용 모두 바뀐 장비 버전으로") — 무기가 북에서 검 · 창 · 활 · 지팡이로 바뀌어 북 · 박자 · 합주 이름을 걷었다(id 그대로)
   // ── 시동기 4종: 탭 배율 단발 + 서로 다른 부가 효과 ──
-  { id: "strike", name: "도토리 일격", desc: "장착 무기로 한 방 치는 기본 시동기", slot: "starter", element: "blade", learnSpCost: 2, learnCoreCost: 0, maxLevel: 20, cooldownSec: 12, durationSec: 0 },
+  { id: "strike", name: "도토리 일격", desc: "장착 무기로 한 방 치는 기본 시동기", slot: "starter", element: "blade", learnSpCost: 2, learnCoreCost: 0, maxLevel: 20, cooldownSec: 8, durationSec: 0 },
   { id: "pierce", name: "통나무 관통", desc: "가장 강한 단발 시동기 — 무기로 꿰뚫는다", slot: "starter", element: "blade", learnSpCost: 3, learnCoreCost: 1, maxLevel: 20, cooldownSec: 10, durationSec: 0 },
   { id: "emberCut", name: "불꽃 장작 타", desc: "타격 후 화상으로 초당 탭 피해. 얼음 물방울과 함께 쓰면 열충격(탭 ×6)", slot: "starter", element: "fire", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 9, durationSec: 5 },
   { id: "frostEdge", name: "얼음 물방울", desc: "타격 후 빙결로 보스 제한시간 정지. 불꽃 장작 타와 함께 쓰면 열충격(탭 ×6)", slot: "linkA", element: "wind", learnSpCost: 4, learnCoreCost: 1, maxLevel: 20, cooldownSec: 11, durationSec: 4 },

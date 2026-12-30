@@ -6,7 +6,7 @@ import type { TitanSkillId } from "./model";
  * 피해는 탭 한 방(computeTapHit) × mult 를 hits 번. heal 은 대열 체력, war 는 공격 배율 버프(warSec 초).
  * 연출은 skillFx SEQ["m:<id>"] (위에서 보기). look 은 소리와 원소를 빌릴 슬롯 스킬이다.
  * 몽골 야생마 "기마 사법" 은 몽골 기마 궁수가 달리며 몸을 돌려 쏘던 사법(파르티아 사법)이고, 백마 "천마 연사" 가 그 위 단계다.
- * 세기는 캐릭터 고유 스킬(용기의 일격 15초 · ×7)의 절반 남짓 — 탈것 값(보석 30 · 60 · 100 · 200)이 오를수록 조금씩 세다.
+ * 세기는 캐릭터 고유 스킬(용기의 일격 10초 · ×4.5)의 절반 남짓 — 탈것 값(보석 30 · 60 · 100 · 200)이 오를수록 조금씩 세다.
  */
 export type MountSkill = { name: string; cooldownSec: number; look: TitanSkillId; mult: number; hits?: number; heal?: number; war?: number; warSec?: number; desc: string };
 

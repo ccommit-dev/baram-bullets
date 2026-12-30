@@ -7,7 +7,7 @@
  *    효과는 탭 배율 한 방 · 처형(HP 30%↓) · 동료 고무(warParts 곱 — 다른 버프 값을 덮지 않는다) · 원정대 체력 회복만.
  *    원정대 체력은 대장전에서만 깎이니 회복 스킬도 타격이나 고무를 같이 단다 — 회복만이면 일반 사냥에선 아무 일도 안 보인다.
  *    치명 · 분신 · 가속 · 화상 · 빙결은 슬롯 스킬 값을 덮거나(applyBuff) 열충격을 공짜로 부르므로 쓰지 않는다.
- *    세기는 슬롯 시동기(도토리 일격 탭 ×40 · 12초 = 초당 3.3)의 절반 안팎 — SP · 코어로 키우는 스킬 칸이 여전히 주력.
+ *    세기는 슬롯 시동기(도토리 일격 탭 ×27 · 8초 = 초당 3.4)의 절반 안팎 — SP · 코어로 키우는 스킬 칸이 여전히 주력.
  * 실결제 캐릭터(흑요석 · 새벽 · 붉은 잔영 · 서리 무희)의 상점 설명은 이 표와 글자가 같아야 한다(scripts/verify-systems.mjs).
  */
 import type { CharacterSkinId } from "./anim";
@@ -54,32 +54,32 @@ export type CharacterKit = { passive: CharacterPassive; skill: UniqueSkill };
 
 // 스킬 이름은 팩 이름표(texts)로 바꿔 부른다 — 캐릭터 이름(anim.ts CHARACTER_LABEL)과 같이(2026-12-14 초원 전사 팩)
 export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
-  default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 15, look: "strike", mult: 7, critHit: true } },
+  default: { passive: { stat: "tapDmg", value: 0.02 }, skill: { name: "용기의 일격", cooldownSec: 10, look: "strike", mult: 4.5, critHit: true } },
   // 실결제 넷(흑요석 · 새벽 · 붉은 잔영 · 서리 무희)은 상점 글자와 묶여 그대로다(scripts/verify-systems.mjs)
-  obsidian: { passive: { idle: "rate" }, skill: { name: "흑요 연참", cooldownSec: 18, look: "voidFinish", mult: 26 } },
-  dawn: { passive: { idle: "cap" }, skill: { name: "여명의 축복", cooldownSec: 24, look: "thunderLink", war: 1.25, warSec: 8 } },
-  ember: { passive: { stat: "critChance", value: 0.01 }, skill: { name: "잔영 일섬", cooldownSec: 20, look: "emberCut", mult: 22, lowMult: 40 } },
-  frost: { passive: { stat: "bossTime", value: 1 }, skill: { name: "서리 방패", cooldownSec: 25, look: "frostEdge", mult: 12, heal: 0.2 } },
+  obsidian: { passive: { idle: "rate" }, skill: { name: "흑요 연참", cooldownSec: 12, look: "voidFinish", mult: 17.5 } },
+  dawn: { passive: { idle: "cap" }, skill: { name: "여명의 축복", cooldownSec: 16, look: "thunderLink", war: 1.25, warSec: 5.5 } },
+  ember: { passive: { stat: "critChance", value: 0.01 }, skill: { name: "잔영 일섬", cooldownSec: 13, look: "emberCut", mult: 14.5, lowMult: 26 } },
+  frost: { passive: { stat: "bossTime", value: 1 }, skill: { name: "서리 방패", cooldownSec: 17, look: "frostEdge", mult: 8, heal: 0.14 } },
   // 2026-12-18 나머지 여덟 — 능력치 · 효과 갈래가 서로 겹치지 않게(연사 · 대장 특효 · 쿨 당김 · 고무 타격 · 연타 회복 · 급소 연사)
-  fox: { passive: { stat: "critDmg", value: 0.15 }, skill: { name: "여우비 화살", cooldownSec: 16, look: "crit", mult: 8, hits: 3 } },
-  crimson: { passive: { stat: "bossDmg", value: 0.08 }, skill: { name: "진홍 돌격", cooldownSec: 22, look: "meteor", mult: 12, bossMult: 30 } },
-  storm: { passive: { stat: "skillCd", value: 0.06 }, skill: { name: "뇌우 표창", cooldownSec: 12, look: "thunderLink", mult: 12, cdCut: 3 } },
-  shadow: { passive: { stat: "execDmg", value: 0.2 }, skill: { name: "그림자 처형", cooldownSec: 24, look: "voidFinish", mult: 14, war: 1.3, warSec: 4 } },
-  azure: { passive: { stat: "skillDmg", value: 0.1 }, skill: { name: "청금 수호", cooldownSec: 26, look: "stoneGuard", war: 1.15, warSec: 8, heal: 0.1 } },
-  rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 28, look: "clone", mult: 8, hits: 2, heal: 0.15 } },
-  jade: { passive: { stat: "goldGain", value: 0.08 }, skill: { name: "비취 관통", cooldownSec: 20, look: "crit", mult: 5, hits: 2, critHit: true } },
+  fox: { passive: { stat: "critDmg", value: 0.15 }, skill: { name: "여우비 화살", cooldownSec: 11, look: "crit", mult: 5.5, hits: 3 } },
+  crimson: { passive: { stat: "bossDmg", value: 0.08 }, skill: { name: "진홍 돌격", cooldownSec: 15, look: "meteor", mult: 8, bossMult: 20.5 } },
+  storm: { passive: { stat: "skillCd", value: 0.06 }, skill: { name: "뇌우 표창", cooldownSec: 8, look: "thunderLink", mult: 8, cdCut: 2 } },
+  shadow: { passive: { stat: "execDmg", value: 0.2 }, skill: { name: "그림자 처형", cooldownSec: 16, look: "voidFinish", mult: 9.5, war: 1.3, warSec: 2.5 } },
+  azure: { passive: { stat: "skillDmg", value: 0.1 }, skill: { name: "청금 수호", cooldownSec: 17, look: "stoneGuard", war: 1.15, warSec: 5, heal: 0.07 } },
+  rose: { passive: { stat: "allyDmg", value: 0.04 }, skill: { name: "장미 맹세", cooldownSec: 19, look: "clone", mult: 5.5, hits: 2, heal: 0.1 } },
+  jade: { passive: { stat: "goldGain", value: 0.08 }, skill: { name: "비취 관통", cooldownSec: 14, look: "crit", mult: 3.5, hits: 2, critHit: true } },
   // 2026-12-21 장수 둘 — 이순신은 학익진(연타 + 동료 고무), 도쿠가와는 버티며 쿨을 당기는 진(타격 + 회복 + 쿨 당김)
-  yisunsin: { passive: { stat: "openDmg", value: 0.15 }, skill: { name: "학익진", cooldownSec: 22, look: "thunderLink", mult: 6, hits: 2, war: 1.15, warSec: 6 } },
-  tokugawa: { passive: { stat: "mobDmg", value: 0.06 }, skill: { name: "인내의 진", cooldownSec: 20, look: "stoneGuard", mult: 10, heal: 0.12, cdCut: 2 } },
+  yisunsin: { passive: { stat: "openDmg", value: 0.15 }, skill: { name: "학익진", cooldownSec: 15, look: "thunderLink", mult: 4, hits: 2, war: 1.15, warSec: 4 } },
+  tokugawa: { passive: { stat: "mobDmg", value: 0.06 }, skill: { name: "인내의 진", cooldownSec: 13, look: "stoneGuard", mult: 6.5, heal: 0.08, cdCut: 1.5 } },
   // 2026-12-28 등급표 시안 여덟 — 패시브는 새 칸 여덟, 스킬은 아직 없던 효과 조합 여덟. 연타에 대장 · 처형 배율이 붙으면 한 대마다 그 배율이라 합(배율 × 연타)으로 문턱을 맞췄다
-  eaglehunter: { passive: { stat: "uniqueCd", value: 0.1 }, skill: { name: "검독수리 사냥", cooldownSec: 18, look: "crit", mult: 6, hits: 3, bossMult: 12 } },
-  khanguard: { passive: { stat: "guard", value: 0.1 }, skill: { name: "근위 방진", cooldownSec: 24, look: "stoneGuard", war: 1.2, warSec: 6, heal: 0.12, cdCut: 2 } },
-  khatun: { passive: { stat: "uniqueDmg", value: 0.15 }, skill: { name: "카툰의 칼춤", cooldownSec: 20, look: "emberCut", mult: 6, hits: 2, lowMult: 14 } },
-  windmage: { passive: { stat: "mountCd", value: 0.1 }, skill: { name: "회오리 부름", cooldownSec: 16, look: "crit", war: 1.2, warSec: 6, cdCut: 2 } },
-  hordegen: { passive: { stat: "mountSkillDmg", value: 0.2 }, skill: { name: "만인대 돌격", cooldownSec: 24, look: "meteor", mult: 10, war: 1.2, warSec: 6, bossMult: 24 } },
-  moonarcher: { passive: { stat: "rideDmg", value: 0.05 }, skill: { name: "달빛 저격", cooldownSec: 18, look: "crit", mult: 6, critHit: true, cdCut: 2 } },
-  skygeneral: { passive: { stat: "warSec", value: 0.25 }, skill: { name: "천군 강림", cooldownSec: 26, look: "voidFinish", mult: 8, lowMult: 16, war: 1.25, warSec: 6, critHit: true } },
-  skyshaman: { passive: { stat: "healGain", value: 0.25 }, skill: { name: "텡그리의 부름", cooldownSec: 24, look: "thunderLink", mult: 8, war: 1.15, warSec: 6, heal: 0.15 } },
+  eaglehunter: { passive: { stat: "uniqueCd", value: 0.1 }, skill: { name: "검독수리 사냥", cooldownSec: 12, look: "crit", mult: 4, hits: 3, bossMult: 8 } },
+  khanguard: { passive: { stat: "guard", value: 0.1 }, skill: { name: "근위 방진", cooldownSec: 16, look: "stoneGuard", war: 1.2, warSec: 4, heal: 0.08, cdCut: 1.5 } },
+  khatun: { passive: { stat: "uniqueDmg", value: 0.15 }, skill: { name: "카툰의 칼춤", cooldownSec: 13, look: "emberCut", mult: 4, hits: 2, lowMult: 9 } },
+  windmage: { passive: { stat: "mountCd", value: 0.1 }, skill: { name: "회오리 부름", cooldownSec: 11, look: "crit", war: 1.2, warSec: 4, cdCut: 1.5 } },
+  hordegen: { passive: { stat: "mountSkillDmg", value: 0.2 }, skill: { name: "만인대 돌격", cooldownSec: 16, look: "meteor", mult: 6.5, war: 1.2, warSec: 4, bossMult: 16 } },
+  moonarcher: { passive: { stat: "rideDmg", value: 0.05 }, skill: { name: "달빛 저격", cooldownSec: 12, look: "crit", mult: 4, critHit: true, cdCut: 1.5 } },
+  skygeneral: { passive: { stat: "warSec", value: 0.25 }, skill: { name: "천군 강림", cooldownSec: 17, look: "voidFinish", mult: 5, lowMult: 10.5, war: 1.25, warSec: 4, critHit: true } },
+  skyshaman: { passive: { stat: "healGain", value: 0.25 }, skill: { name: "텡그리의 부름", cooldownSec: 16, look: "thunderLink", mult: 5.5, war: 1.15, warSec: 4, heal: 0.1 } },
 });
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
