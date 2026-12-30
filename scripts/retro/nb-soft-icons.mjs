@@ -43,6 +43,22 @@ export const SHEETS = {
   "gacha-banners": [3, 1, ["b:banner-gold", "b:banner-stone", "b:banner-gem"]],
   // 뽑기 소환진(2026-12-21 사용자: "뽑기 이펙트 초원 몽고풍에서 멋있게") — 게르 천창(토오노) 바퀴 · 구름 무늬 금테 · 하닥 띠. s: → public/ui/gacha/<id>.webp(512)
   "summon": [1, 1, ["s:steppe-sigil"]],
+  // 초원 유물 28종(2026-12-30 사용자: "유물과 스킬이 아직도 특색이 없고 icon 이 난해 · 몽골 초원 리소스 풍에 어색하지 않게") — 나노바나나 3 새 채팅,
+  //   참조는 목장 그림(양털 · 양 · 검독수리 · 술드 깃발)을 색 · 외곽선 결로만. 하트 · 천사 날개 · 산호 · 하프 같은 판타지 물건을 유목 살림 · 무구로 갈았다(이름도 relics.ts 6판).
+  //   계열 = 재질 색(불 붉은 쇠 · 서리 흰 뼈 · 황금 금붙이 · 바람 천 · 대지 돌과 가죽 · 별빛 남색 무당 물건 · 물결 은과 터키석)
+  "relics-steppe-a": [4, 4, ["r:ember-spark", "r:ember-ring", "r:lava-heart", "r:sun-core", "r:frost-pebble", "r:frost-horn", "r:snow-crystal", "r:glacier-shield",
+    "r:copper-coin", "r:lucky-coin", "r:beaver-crown", "r:king-scepter", "r:wind-leaf", "r:pinwheel", "r:feather-fan", "r:cloud-wing"]],
+  "relics-steppe-b": [4, 3, ["r:river-stone", "r:bronze-shovel", "r:mountain-heart", "r:world-seed", "r:star-sand", "r:star-arrow", "r:comet-shard", "r:galaxy-pearl",
+    "r:water-drop", "r:kingfisher-feather", "r:coral-crown", "r:mermaid-harp"]],
+  // 초원 스킬 5판(같은 날 · 같은 채팅) — 용 머리 · 해골 왕관 · 표창 · 모래시계를 걷고 스킬마다 사냥터 연출(skillFx.ts)과 같은 초원 모티프 하나:
+  //   초승달 바람 베기 · 나란한 화살 셋 · 불 끄는 칼 · 얼음 창끝 / 나담 과녁 · 말발굽 질풍 · 돌가시 버들 방패 · 회오리 쌍칼 /
+  //   기마 궁수 잔상 · 먹구름 번개 · 붉은 달 베기 · 불화살 셋 / 술드 군기 충격파 · 불붙은 바위 · 얼음 강 물기둥 · 늑대 발톱
+  "skills-steppe-a": [4, 4, ["t:strike", "t:pierce", "t:emberCut", "t:frostEdge", "t:crit", "t:waterStep", "t:stoneGuard", "t:galeChain",
+    "t:clone", "t:thunderLink", "t:bloodMoon", "t:dragonBreath", "t:warcry", "t:meteor", "t:tidalBurst", "t:voidFinish"]],
+  // 패시브 넷(활 팔찌 · 당긴 활 · 전사 투구 · 게르 천창) + 성문 방어 16(초원 활 · 칼 · 창 · 무당 지팡이 · 속성 화살 · 던지는 막대 · 햇살 · 독침 · 쇠 표창 · 화살비)
+  //   1024 정사각 5줄은 줄 높이가 고르지 않아(약 245 · 203 · 197 · 183 · 196) 칸이 잘렸다. 줄마다 빈 띠를 찾아 260 씩 고른 1024×1300 판으로 다시 놓고 cut 한다
+  "skills-steppe-b": [4, 5, ["t:steel", "t:focus", "t:guardianSoul", "t:elementalMastery", "d:basic", "d:basic-sword", "d:basic-spear", "d:basic-bow",
+    "d:basic-staff", "d:fire", "d:ice", "d:bolt", "d:wind", "d:holy", "d:earth", "d:water", "d:meteor", "d:poison", "d:shadow", "d:ultimate"]],
 };
 
 // 타일 테두리 색 = 2026-12-14 업로드 판(apply-uploaded-mongol-ui.mjs)과 같은 원소 색

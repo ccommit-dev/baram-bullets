@@ -175,5 +175,11 @@ for (const id of ["speed-lines", "rush-aura", "warn-mark", "charge-aura", "parry
   meta.fxa[id] = { file: `topdown/hunter/fx/${id}.png`, cw: m.width / 4, ch: m.height, n: 4 };
 }
 meta.fxa.dust = meta.fxa["step-dust"]; meta.fxa.smoke = meta.fxa["smoke-poof"];
+// 초원 이펙트 6판(2026-12-30) — 폭발 · 보호막도 nb-fx2 띠(sheet-steppe-glow2)로 덮는다. 옛 boom · barrier 는 반짝이 많은 판타지 풍이었다
+for (const id of ["explosion", "shield"]) {
+  const m = await sharp(`${SRC}/fx2/${id}.png`).metadata();
+  fs.copyFileSync(`${SRC}/fx2/${id}.png`, `${OUT}/fx/${id}.png`);
+  meta.fxa[id] = { file: `topdown/hunter/fx/${id}.png`, cw: m.width / 4, ch: m.height, n: 4 };
+}
 fs.writeFileSync(`${OUT}/../hunter.json`, JSON.stringify(meta, null, 1) + "\n");
 console.log("num", Object.keys(meta.num.gold.glyphs).join(""), "· type", Object.keys(meta.type).join(" "), "· fx", Object.keys(meta.fx).join(" "), "· status", Object.keys(meta.status).join(" "));

@@ -18,6 +18,15 @@ const SHEETS = [
   { file: "sheet-earth.webp", mode: "key", despill: true, rows: ["water", "rockspike", "rock", "pillar", "plant", "kunai"] },
   // 각성(2026-12-18, 12-18 설계 메모 "변신") — 변신 폭발 · 칸 각성 금빛 불꽃 오라 · 백호 빙의 흰 얼음 오라 · 마무리 일격 빛기둥
   { file: "sheet-awaken.webp", mode: "glow", rows: ["awk-burst", "awk-khan", "awk-baekho", "awk-finish"] },
+  // 초원 이펙트 6판(2026-12-30 사용자: "스킬 이펙트 리소스가 난해 · 몽골 초원 리소스 풍에 어색하지 않게") — 뒤에 둔 시트가 같은 이름을 덮는다.
+  //   스킬 아이콘(nb-soft-icons skills-steppe-a)과 같은 모티프로: 먹구름 번개 · 하닥 비단 바람 기운 · 호박빛 말 혼령 · 풀잎 회오리 · 늑대 발톱(보랏빛)
+  { file: "sheet-steppe-glow.webp", mode: "glow", rows: ["thunder", "aura", "spirit", "boost", "claw"] },
+  //   화살 관통 탄(옛 쿠나이 자리 · 오른쪽을 보는 그림 그대로) · 흙더미 돌가시 · 불붙은 바위(유성우) · 얼음 강 물기둥
+  //   불 · 돌 · 먼지 폭발과 금빛 바람 돔(끝없는 매듭 ulzii) — nb-hunter 가 옛 boom · barrier 띠 대신 이 둘을 explosion · shield 로 쓴다
+  { file: "sheet-steppe-glow2.webp", mode: "glow", rows: ["explosion", "shield"] },
+  { file: "sheet-steppe-key1.webp", mode: "key", despill: true, tone: { kunai: "warm", rockspike: "warm", pillar: "cool" }, rows: ["kunai", "rockspike", "rock", "pillar"] },
+  //   물보라 · 말굽 흙먼지(step-dust = dust) · 흙먼지 뭉게구름(smoke-poof = smoke · 몬스터 쓰러짐) · 풀잎 회오리
+  { file: "sheet-steppe-key2.webp", mode: "key", despill: true, tone: { water: "cool", "step-dust": "warm", "smoke-poof": "warm", plant: "cool" }, rows: ["water", "step-dust", "smoke-poof", "plant"] },
 ];
 const FACTOR = 3, T = 0.16, KEY = [255, 0, 255];
 
@@ -78,6 +87,14 @@ for (const sh of SHEETS) {
         const o = (Y * fw * 4 + fi * fw + X) * 4;
         out[o] = Math.min(255, Math.round((sr / n / a) * 255)); out[o + 1] = Math.min(255, Math.round((sg / n / a) * 255)); out[o + 2] = Math.min(255, Math.round((sb / n / a) * 255)); out[o + 3] = Math.round(Math.min(1, a) * 255);
       }
+    }
+    // 자홍이 밴 옅은 빛(화살 꼬리 · 흙먼지가 분홍, 물기둥 끝이 보라)을 그 줄의 제 색으로 — warm = 크림 · 흙빛, cool = 얼음빛. 밝기는 그대로
+    const tone = sh.tone?.[name];
+    if (tone) for (let o = 0; o < out.length; o += 4) {
+      if (!out[o + 3]) continue;
+      const r = out[o], g = out[o + 1], b = out[o + 2], L = (r + g + b) / 3;
+      const k = tone === "warm" ? (r > g + 8 && Math.abs(g - b) < 14 ? [1.08, 1, 0.84] : null) : (b > g + 30 ? [0.82, 0.97, 1.12] : null);   // despill 뒤라 분홍은 붉은 회색(g≈b), 보라는 남보라(b≫g)로 남는다
+      if (k) for (let c = 0; c < 3; c++) out[o + c] = Math.min(255, Math.round(L * k[c]));
     }
     await sharp(out, { raw: { width: fw * 4, height: fh, channels: 4 } }).png({ compressionLevel: 9 }).toFile(`${SRC}/${name}.png`);
     console.log(`${name}: ${fw}x${fh} × 4`);

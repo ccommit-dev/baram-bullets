@@ -52,43 +52,44 @@ const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const def = (id: RelicId, family: RelicFamily, tier: Tier, name: string, stat: RelicStat, perStar?: number): RelicDef =>
   ({ id, family, tier, name, stat, perStar: perStar ?? r3(STAT_BASE[stat] * RELIC_TIER_POWER[tier]), blurb: BLURB[stat] });
 
+// 이름 6판 (2026-12-30, 사용자: "유물이 특색이 없다 · 몽골 초원 리소스 풍에 어색하지 않게") — id · 계열 · 등급 · 효과는 그대로, 물건만 초원 유목 살림 · 무구로(그림 nb-soft-icons relics-steppe-a/b)
 export const RELICS: readonly RelicDef[] = skinTable<readonly RelicDef[]>([
   // 불 — 탭 · 동료 · 대장
-  def("ember-spark", "fire", "N", "불씨 부싯돌", "tapMul"),
-  def("ember-ring", "fire", "R", "불씨 반지", "tapMul", 0.04),
-  def("lava-heart", "fire", "SSR", "용암 심장", "bossMul", 0.05),
-  def("sun-core", "fire", "LR", "태양의 핵", "tapMul"),
+  def("ember-spark", "fire", "N", "부시 쌈지", "tapMul"),
+  def("ember-ring", "fire", "R", "불씨 깍지", "tapMul", 0.04),
+  def("lava-heart", "fire", "SSR", "게르 화덕", "bossMul", 0.05),
+  def("sun-core", "fire", "LR", "태양 무당 거울", "tapMul"),
   // 서리 — 대장 시간 · 방치 · 대장
-  def("frost-pebble", "frost", "N", "서리 조약돌", "idleMul"),
-  def("frost-horn", "frost", "R", "서리 뿔피리", "bossTimeSec", 1.5),
-  def("snow-crystal", "frost", "SR", "눈꽃 결정", "idleMul", 0.04),
-  def("glacier-shield", "frost", "UR", "빙하 방패", "bossTimeSec"),
+  def("frost-pebble", "frost", "N", "서리 샤가이", "idleMul"),
+  def("frost-horn", "frost", "R", "산양 뿔나팔", "bossTimeSec", 1.5),
+  def("snow-crystal", "frost", "SR", "눈표범 송곳니", "idleMul", 0.04),
+  def("glacier-shield", "frost", "UR", "서리 버들 방패", "bossTimeSec"),
   // 황금 — 골드 · 환생 결정
-  def("copper-coin", "gold", "N", "구리 동전", "goldMul"),
-  def("lucky-coin", "gold", "R", "행운 동전", "goldMul", 0.04),
-  def("beaver-crown", "gold", "SSR", "비버 왕관", "crystalMul", 0.04),
-  def("king-scepter", "gold", "LR", "왕의 홀", "crystalMul"),
+  def("copper-coin", "gold", "N", "구리 엽전", "goldMul"),
+  def("lucky-coin", "gold", "R", "준마 금화", "goldMul", 0.04),
+  def("beaver-crown", "gold", "SSR", "칸의 왕관", "crystalMul", 0.04),
+  def("king-scepter", "gold", "LR", "칸의 황금 패자", "crystalMul"),
   // 바람 — 동료 · 탭 · 대장
-  def("wind-leaf", "wind", "N", "바람 잎사귀", "allyMul"),
-  def("feather-fan", "wind", "SR", "깃털 부채", "tapMul"),
-  def("cloud-wing", "wind", "UR", "구름 날개", "allyMul"),
+  def("wind-leaf", "wind", "N", "룽타 깃발", "allyMul"),
+  def("feather-fan", "wind", "SR", "검독수리 깃", "tapMul"),
+  def("cloud-wing", "wind", "UR", "매사냥 장갑", "allyMul"),
   // 대지 — 방치 · 대장 시간 · 결정
-  def("river-stone", "earth", "N", "강가 돌", "bossTimeSec"),
-  def("mountain-heart", "earth", "SSR", "산의 심장", "bossMul"),
-  def("world-seed", "earth", "LR", "세계수 씨앗", "crystalMul"),
+  def("river-stone", "earth", "N", "어워 돌무지", "bossTimeSec"),
+  def("mountain-heart", "earth", "SSR", "사슴돌", "bossMul"),
+  def("world-seed", "earth", "LR", "황금 안장", "crystalMul"),
   // 별빛 — 결정 · 골드 · 탭
-  def("star-sand", "star", "N", "별 모래", "crystalMul"),
-  def("comet-shard", "star", "SR", "혜성 조각", "tapMul"),
-  def("galaxy-pearl", "star", "UR", "은하 진주", "goldMul"),
+  def("star-sand", "star", "N", "무당 방울", "crystalMul"),
+  def("comet-shard", "star", "SR", "운철 단검", "tapMul"),
+  def("galaxy-pearl", "star", "UR", "별자리 무당 북", "goldMul"),
   // 4판 (2026-10-28) — 계열마다 일반 · 희귀 하나씩 더
-  def("pinwheel", "wind", "R", "바람개비", "allyMul"),
-  def("bronze-shovel", "earth", "R", "청동 삽", "bossMul"),
-  def("star-arrow", "star", "R", "별똥 화살", "tapMul"),
+  def("pinwheel", "wind", "R", "푸른 하닥", "allyMul"),
+  def("bronze-shovel", "earth", "R", "쇠 편자", "bossMul"),
+  def("star-arrow", "star", "R", "우는 화살", "tapMul"),
   // 물결 — 골드 · 방치 · 동료
-  def("water-drop", "water", "N", "물방울 구슬", "idleMul"),
-  def("kingfisher-feather", "water", "R", "물총새 깃", "allyMul"),
-  def("coral-crown", "water", "SR", "산호 왕관", "bossMul"),
-  def("mermaid-harp", "water", "UR", "인어 하프", "allyMul"),
+  def("water-drop", "water", "N", "마유주 가죽부대", "idleMul"),
+  def("kingfisher-feather", "water", "R", "은 마유주 사발", "allyMul"),
+  def("coral-crown", "water", "SR", "터키석 머리장식", "bossMul"),
+  def("mermaid-harp", "water", "UR", "마두금", "allyMul"),
 ]);
 
 /** 효과 종류별 유물 합계 상한(★ 효과만 · 세트는 따로) — 2026-10-28 */
