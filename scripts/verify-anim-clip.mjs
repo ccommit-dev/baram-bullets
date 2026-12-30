@@ -146,7 +146,7 @@ screens.push(["사냥터 전투", await probeOver(page, 4500)]);
 await clickText(".titans-bottom-nav button", "모험"); await sleep(400);
 await clickText(".bottom-nav-popup button", "^균열"); await sleep(1400);
 await clickText("button", "균열 진입"); await sleep(500);
-screens.push(["균열 연출", await probeOver(page, 4500)]);
+screens.push(["균열 방 전투", await probeOver(page, 4500)]);   // 2026-12-30 균열은 따로 뜨는 연출 대신 사냥터 방 전투(events/riftRoom) — 진입하면 사냥터를 잰다
 await sleep(3500);
 await seed(12);
 await clickText(".titans-bottom-nav button", "동료"); await sleep(700);

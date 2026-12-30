@@ -5,6 +5,7 @@
  *    · 탄막(겨눈 줄 세 자리)에 서 있으면 맞고, 옆으로 비켜서면 안 맞는다 · 한 묶음은 한 번만 맞힌다 · 균열은 열십자 다섯 자리
  * ② 화면(새 계정 = 1층 도전): 방 규칙이 켜진다 · 서 있으면 평타 · 스틱을 쥔 동안 평타 0 · 층을 깨면 방 규칙이 꺼지고 그 층을 자동 사냥(움직여도 쏜다)
  * ③ 차원 균열 = 방 전투의 던전 변형(events/riftRoom): 균열 판을 열면 깬 층에서 rift 규칙 · 처치를 센다 · 움직이는 동안 평타 0 · 끝나면 처치 등급으로 은화를 주고 도달 층은 그대로
+ * ④ 실제 길(STAGE 14 계정): 목장 균열 단추 → 이벤트 센터 균열 진입 → 두 창이 닫히고 사냥터에서 시간이 줄어든다 · 서서만 30초 버틴 등급을 적는다
  */
 import { build } from "esbuild";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -185,6 +186,37 @@ const after = await progOf();
 const want = Math.floor(base.gold * riftRoom.riftRoomResult(killsAtEnd).mult);
 const pending = await page.evaluate((h) => localStorage.getItem(`dodgebullets:rift-room-pending:${h}`), H);
 ok("균열이 끝나면 처치 등급만큼 은화를 주고 · 균열 규칙이 꺼지고 · 도달 층은 그대로", st.room === null && !st.ch?.rift && (after.sharedCoins ?? 0) - coins0 >= want && st.ch?.best === best0 && pending === null && /차원 균열/.test(pop), JSON.stringify({ kills: killsAtEnd, gain: (after.sharedCoins ?? 0) - coins0, want, best: [best0, st.ch?.best], pending, pop }));
+
+// ── ④ 실제 길 — 목장 균열 단추 → 이벤트 센터 → 균열 진입 ──
+await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
+await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
+  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 30, titanBestStage: 14, pioneeredArea: 3, idleClaimedAt: now, updatedAt: now, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
+  [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 13, bestStage: 14, gold: 0, lastActiveAt: now, autoSkill: true, autoAttack: true, equipmentTraining: { weaponMastery: 60, shoulderMastery: 0, helmetMastery: 0, armorMastery: 0, glovesMastery: 0, bootsMastery: 0 } }),
+  "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "dodgebullets:qa-mode": "0", "dodgebullets:prologue-seen:v1": "1", "hunt-view": "top", "hunt-rail-folded": "0",
+  [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
+}).catch(() => {});
+await page.waitForSelector(".td-canvas", { timeout: 90000 }).catch(() => {});
+await sleep(2500);
+for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); }); await sleep(300); }
+// 목장이 닫혀 있으면 목장 단추로 연다
+if (!(await page.$(".camp-rift"))) await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => /목장/.test(b.textContent ?? "") && !b.closest(".ger-camp"))?.click());
+await page.waitForSelector(".camp-rift", { timeout: 8000 }).catch(() => {});
+await page.evaluate(() => document.querySelector(".camp-rift")?.click());
+await page.waitForSelector(".rift-event", { timeout: 15000 }).catch(() => {});
+const hadEvent = !!(await page.$(".rift-event"));
+await page.evaluate(() => [...document.querySelectorAll(".rift-event button")].find((b) => /균열 진입/.test(b.textContent ?? ""))?.click());
+await sleep(2500);
+const r1 = await page.evaluate(() => ({ rift: window.__stageChallenge?.state().rift ?? null, stage: window.__stageChallenge?.state().stage, best: window.__stageChallenge?.state().best, room: window.__topdown?.room ?? null, event: !!document.querySelector(".event-modal"), camp: !!document.querySelector(".ger-camp") }));
+await sleep(2000);
+const r2 = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null);
+ok("실제 길: 목장 균열 → 균열 진입 → 이벤트 센터 · 목장이 닫히고 사냥터에서 균열 시간이 줄어든다", hadEvent && !!r1.rift && !r1.event && !r1.camp && r1.room === "rift" && !!r2 && r2.left < r1.rift.left && r1.best === 14, JSON.stringify({ hadEvent, r1, r2 }));
+await shot("room-5-rift-real");
+// 서서만 끝까지 — 몇 처치 · 몇 등급인지 적는다(밸런스 참고, 문턱 없음)
+let last = r2;
+for (let i = 0; i < 80; i += 1) { const cur = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null); if (!cur) break; last = cur; await sleep(500); }
+const popReal = await page.evaluate(() => document.querySelector(".reward-pop")?.textContent ?? "");
+console.log(`참고 — STAGE 14 계정(숙련 60) 13층 균열을 서서만: 처치 ${last?.kills} · 남은 ${last?.left}ms · 정산 "${popReal}"`);
+ok("실제 길: 판이 저절로 끝나고 정산된다", !(await page.evaluate(() => window.__stageChallenge?.state().rift)), JSON.stringify(last));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 await browser.close();
 

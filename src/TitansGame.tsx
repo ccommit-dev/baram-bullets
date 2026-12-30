@@ -664,6 +664,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const riftRunRef = useRef<{ base: RiftBase; kills: number; left: number } | null>(null);
   const setRiftRun = useCallback((v: { base: RiftBase; kills: number; left: number } | null) => { riftRunRef.current = v; setRiftRunState(v ? { ...v } : null); }, []);
   const finishRiftRef = useRef<() => void>(() => {});
+  /** 대장전 · 특수 대결 중에 진입하면 그 싸움을 끊지 않고 끝난 뒤 연다 */
+  const riftQueuedRef = useRef<RiftBase | null>(null);
   const lastBossHitLeftRef = useRef(0);
   /** 동료 위 피해 숫자 — 몬스터 · 대장의 공격 */
   const [partyDmg, setPartyDmg] = useState<{ id: string; text: string; key: number; boss: boolean } | null>(null);
@@ -4817,9 +4819,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 앞 판이 끝나기 전에 앱을 닫았으면 참가 보상(D)으로 정산한다 — 예전 균열의 "보상 전 판은 D ×0.3" 규칙 그대로
     const left = localStorage.getItem(riftPendingKey);
     if (left) { localStorage.removeItem(riftPendingKey); try { void grantRiftReward(userHash, JSON.parse(left) as RiftBase, riftRoomResult(0)).then(({ progress }) => setCharacter(progress)); } catch { /* 깨진 값 — 버린다 */ } }
-    const open = (e: Event) => {
-      const base = (e as CustomEvent<RiftBase>).detail;
-      if (!base) return;
+    const start = (base: RiftBase) => {
+      riftQueuedRef.current = null;
       if (riftRunRef.current) finishRiftRef.current();
       const st = farmStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage));
       localStorage.setItem(riftPendingKey, JSON.stringify(base));
@@ -4837,9 +4838,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       window.setTimeout(() => { pendingSpawnRef.current = null; spawnRef.current(st, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
       window.setTimeout(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
     };
+    const open = (e: Event) => {
+      const base = (e as CustomEvent<RiftBase>).detail;
+      if (!base) return;
+      // 대장전 · 특수 대결(균열 계단 · 긴급 의뢰 · 승급전) 중이면 끊으면 그 판 횟수를 잃는다 — 끝나면 연다
+      if (bossRef.current || specialRef.current) { riftQueuedRef.current = base; flash(`싸움이 끝나면 ${NAMES.rift}이 열립니다`); return; }
+      start(base);
+    };
     window.addEventListener(RIFT_ROOM_EVENT, open);
     // 남은 시간 — 창이 덮어 사냥이 멈춘 동안은 줄지 않는다
     const tick = window.setInterval(() => {
+      if (riftQueuedRef.current && !bossRef.current && !specialRef.current && battlePhaseRef.current === "combat") start(riftQueuedRef.current);
       const run = riftRunRef.current;
       if (!run || huntBlocked() || document.visibilityState === "hidden") return;
       const left = run.left - 250;
