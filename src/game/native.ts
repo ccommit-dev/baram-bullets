@@ -36,7 +36,8 @@ const REVIEW_ASKED_KEY = "dodgebullets:reviewAsked:v1";
  *   게임 흐름이 끊기면 본말전도다.
  */
 export async function requestReviewOnce(trigger: string): Promise<void> {
-  if (!isNativePlatform()) return;
+  // 웹 판엔 리뷰 창이 없다 — 같은 순간에 Play 설치 권유 카드를 한 번(2026-12-30, App.tsx 가 받아 marketing/storeLink 로 한 번만 띄운다)
+  if (!isNativePlatform()) { try { window.dispatchEvent(new CustomEvent("store-cta", { detail: trigger })); } catch { /* 무시 */ } return; }
   try {
     if (localStorage.getItem(REVIEW_ASKED_KEY)) return;
     localStorage.setItem(REVIEW_ASKED_KEY, `${trigger}:${Date.now()}`);

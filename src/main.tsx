@@ -12,6 +12,7 @@ import { bootGuard } from "./ui/perfGovernor";
 import { applySkinClass, prepareSkinPack } from "./skin/skinPack";
 import { onlineUrl } from "./online/config";
 import { startAnalyticsSession } from "./analytics/events";
+import { rememberFirstTouch } from "./marketing/storeLink";
 
 // 렌더보다 먼저 — 부팅 중 오류도 잡히도록
 installErrorLog();
@@ -20,6 +21,8 @@ installTapHaptics();
 installUiSfx();
 // PC 웹이면 폰 폭 기둥으로 — 첫 렌더 전에 클래스를 달아야 캔버스 · 레이아웃이 처음부터 맞는다
 installWebFrame();
+// 웹 판에 처음 들어온 길(?utm_source=) — Play 설치 링크의 utm_campaign 으로 넘긴다(marketing/storeLink)
+rememberFirstTouch();
 
 applySkinClass();   // 낮은 해상도 도트 스킨 팩이면 html.skin-pixelated (skin/skinPack)
 applyArtStyleClass();   // 그림체(셀 · 도트) — 첫 그리기 전에 html.art-pixel (ui/artStyle)

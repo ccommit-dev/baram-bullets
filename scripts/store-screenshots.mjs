@@ -4,6 +4,7 @@
  *   npm run build:web && node scripts/store-screenshots.mjs [폴더=store/screenshots]
  *
  * Play Console 규격: 세로 1080×1920 (CSS 432×768 × 2.5배율). 자동 브라우저는 옆 보기가 기본이라 휴대폰 기본인 위에서 보기를 직접 켠다.
+ * 2026-12-30 (사용자 마케팅 메모 "첫 장에 다른 방치형과 갈리는 장면") — 첫 장은 게르 캠프(메모의 "목장 로비"), 둘째 장은 황금 양 잡기, 셋째 장은 나담 활쏘기. 위에서 보기의 하단 메뉴에는 모험 · 상점이 없어 캠프 단추(.rail-hub)를 거친다. 파일 이름 순서가 올릴 순서다(Play 는 8장까지).
  */
 import { mkdirSync } from "node:fs";
 import { preview } from "vite";
@@ -28,7 +29,7 @@ const seed = async (stage = 26) => {
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
   await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, {
     "hunt-view": "top", "hunt-rail-folded": "0", "dodge-bullets:soundEnabled": "0",
-    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, unitRev: 3, onboardingStep: 4, level: 42, sharedCoins: 48200, redGems: 320, enhancementMaterials: 86, equippedWeaponLevel: 12, bestForgeLevel: 12, pioneeredArea: 4, dodgeBestStage: 18, towerBestFloor: 40, titanBestStage: stage, skillPoints: 6, beatSkills: { kick: 12, hat: 9, snare: 8, fire: 6, throat: 5 }, partyIds: ["mia", "leon", "sera", "garen"], partyCap: 4, sessionCount: 12, idleClaimedAt: now, updatedAt: now, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
+    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, unitRev: 3, onboardingStep: 4, level: 42, sharedCoins: 48200, redGems: 320, enhancementMaterials: 86, equippedWeaponLevel: 12, bestForgeLevel: 12, pioneeredArea: stage > 23 ? 5 : 4, dodgeBestStage: 18, towerBestFloor: 40, titanBestStage: stage, skillPoints: 6, beatSkills: { kick: 12, hat: 9, snare: 8, fire: 6, throat: 5 }, partyIds: ["mia", "leon", "sera", "garen"], partyCap: 4, sessionCount: 12, idleClaimedAt: now, updatedAt: now, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
     [`dodgebullets:titans:${H}`]: JSON.stringify({ goldUnit: 2, gemUnit: 1, gold: 284000, stage, bestStage: stage, swordLevel: 60, equipmentTraining: { weaponMastery: 40, shoulderMastery: 18, helmetMastery: 18, armorMastery: 18, glovesMastery: 14, bootsMastery: 14 }, skillInventory: { learned: ["strike", "emberCut", "crit", "clone", "meteor"], levels: { strike: 8, emberCut: 6, crit: 5, clone: 4, meteor: 3 }, equipped: { starter: "strike", linkA: "emberCut", linkB: "clone", finisher: "meteor" }, skillCores: 2, loadouts: {}, loadoutKind: "sword", copies: {} }, heroes: { mia: 60, leon: 52, sera: 48, garen: 44, ari: 30, nox: 22, toto: 18, kiki: 18, luna: 12, pyro: 8 }, lastActiveAt: now }),
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: today, lastClaimTimestamp: now, consecutiveDays: 6, boardIndex: 6, totalDays: 6 }),
     [`dodgebullets:beatUnlock:${H}`]: "v2:8", "dodgebullets:beat:calibrationMs": "0",
@@ -45,10 +46,22 @@ const nav = async (re) => { const r = await click(".titans-bottom-nav button, na
 const only = process.argv[3]?.split(",");
 const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.startsWith(o))) return; await boot(stage); await fn(); await shot(name); };
 
-await scene("01-hunt", 6, async () => { await sleep(5000); });
-await scene("02-hunt-fortress", 26, async () => { await sleep(5000); });
-await scene("03-defense", 26, async () => {
-  await nav("모험"); await click(".hub-card", "초원 수비전"); await sleep(2500);
+// 게르 캠프 — 양 · 말 · 게르가 보이는 로비(첫 장)
+await scene("01-camp", 26, async () => { await click(".rail-hub", ""); await sleep(1600); });
+// 나담 활쏘기 — 4지역 대장(23층)까지 넘긴 계정으로 돌발 퀘스트 창의 "나담 활쏘기 우승 › 이동"을 눌러 연다. 과녁에 몇 발 쏜 뒤 찍는다
+await scene("03-nadam", 23, async () => {
+  await click(".td-stage-npc", ""); await sleep(1200);
+  await page.evaluate(() => { const row = [...document.querySelectorAll(".npc-quest-go")].find((b) => /나담/.test(b.closest("li, .npc-quest-row, article, div")?.textContent ?? "")); row?.click(); });
+  await sleep(3500);
+  for (let i = 0; i < 4; i += 1) { await page.mouse.click(216, 520); await sleep(900); }
+  await page.mouse.click(216, 520); await sleep(160);   // 날아가는 화살까지 담는다
+});
+await scene("04-hunt", 6, async () => { await sleep(5000); });
+// 황금 양 잡기 — 지역 첫 판 + 3 판(4지역 16층 → 19층)에 들어서면 하루 한 번 저절로 열린다(titans/sheepRun)
+await scene("02-sheep", 19, async () => { await sleep(4500); await page.mouse.click(216, 420); await sleep(700); });
+await scene("05-hunt-fortress", 26, async () => { await sleep(5000); });
+await scene("06-defense", 26, async () => {
+  await click(".rail-hub", ""); await sleep(1400); await click(".camp-dodge", "초원 수비전"); await sleep(2500);
   await click("button", "^1-5"); await sleep(1200); await click("button", "^(출전|도전|시작|▶)"); await sleep(130000);   // 3웨이브 끝의 대장전
 });
 if (BEAT_ON) await scene("04-beat", 26, async () => {
@@ -59,8 +72,10 @@ if (BEAT_ON) await scene("04-beat", 26, async () => {
   for (const t = Date.now(); Date.now() - t < 13500;) { for (const k of ["ArrowLeft", "ArrowDown", "ArrowUp", "ArrowRight"]) await page.keyboard.press(k); await sleep(55); }
 });
 if (ALLIES_ON) await scene("05-ally", 26, async () => { await nav("동료"); });
-await scene("06-character", 26, async () => { await nav("캐릭터"); });
-await scene("07-hub", 26, async () => { await nav("모험"); });
-await scene("08-gacha", 26, async () => { await nav("상점"); await click("button", "^뽑기$"); await sleep(1200); });
+await scene("07-character", 26, async () => { await nav("캐릭터"); });
+await scene("08-gacha", 26, async () => {
+  await click(".rail-hub", ""); await sleep(1400); await click(".camp-spot", "상인"); await sleep(1000);
+  await click("button", "전체 상점"); await sleep(1200); await click("button", "^뽑기$"); await sleep(1200);
+});
 if (errors.length) console.log("페이지 오류", errors);
 await browser.close(); await server.close(); process.exit(0);

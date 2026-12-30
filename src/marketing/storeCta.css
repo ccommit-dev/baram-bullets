@@ -1,0 +1,5 @@
+/* 웹 판 Play 설치 길 (2026-12-30) — 설치 권유 카드 · 첫 화면 링크. 앱 · 토스에선 그리지 않는다(marketing/storeLink) */
+.store-cta-modal.store-cta-modal { position: fixed; z-index: 95; }
+.store-cta-card .store-cta-go { background: #2f9e44; border-color: #1b5e2a; color: #fff; }
+.title-screen .title-play { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 2px solid #3b2415; border-radius: 10px; background: rgba(255, 247, 230, 0.92); color: #3b2415; font-weight: 900; font-size: 15px; text-decoration: none; box-shadow: 0 2px 0 #3b2415; }
+.title-screen .title-play img { width: 20px; height: 20px; }

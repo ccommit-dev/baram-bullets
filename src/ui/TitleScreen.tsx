@@ -1,6 +1,8 @@
 import { assetUrl } from "../asset";
 import "./firstRun.css";
 import "./titleScreen.css";
+import { playStoreUrl, showStoreLinks } from "../marketing/storeLink";
+import "../marketing/storeCta.css";
 
 /**
  * 첫 화면 — 초원기사키우기.
@@ -18,6 +20,9 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
       </div>
       <div className="title-foot">
         <button type="button" className="title-start" onClick={(e) => { e.stopPropagation(); onStart(); }}>화면을 눌러 시작</button>
+        {showStoreLinks() && (
+          <a className="title-play" href={playStoreUrl("title")} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>Google Play 에서 받기</a>
+        )}
         <small className="title-note">로그인 없이 바로 시작해요 · 기록은 이 기기에 저장돼요</small>
         <span className="studio-mark"><img src={assetUrl("brand/ccommit-games-icon.png")} alt="CCOMMIT GAMES" />CCOMMIT GAMES</span>
       </div>

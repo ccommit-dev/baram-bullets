@@ -17,8 +17,16 @@ const demoUrl =
     ? "http://localhost:5173/"
     : new URL("game/index.html", window.location.href).href;
 
+// 들어온 길(?utm_source=reddit 등)을 데모 링크와 Google Play 링크에 넘긴다 — 데모는 게임의 처음 들어온 길로, Play 는 utm_campaign 으로(2026-12-30)
+const cameFrom = (new URLSearchParams(window.location.search).get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+const demoHref = cameFrom ? `${demoUrl}?utm_source=${cameFrom}` : `${demoUrl}?utm_source=landing`;
+document.querySelectorAll(".play-link").forEach((link) => {
+  const referrer = `utm_source=landing&utm_medium=site&utm_campaign=${cameFrom || "direct"}`;
+  link.setAttribute("href", `https://play.google.com/store/apps/details?id=com.ccommit.barambullets&referrer=${encodeURIComponent(referrer)}`);
+});
+
 document.querySelectorAll(".demo-link").forEach((link) => {
-  link.setAttribute("href", demoUrl);
+  link.setAttribute("href", window.location.protocol === "file:" ? demoUrl : demoHref);
 });
 
 const poster = document.querySelector(".poster");
