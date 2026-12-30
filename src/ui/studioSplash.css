@@ -313,9 +313,31 @@
 .studio-splash.is-steppe .studio-splash-load {
   width: 100%;
 }
+/* 가운데 목동 무리 (2026-12-30 라이브 테스트 14번) — 주인공 대기 6칸 · 목양견 달리기 4칸 · 양 둘(오른쪽 보게 뒤집음). 큰 배경이 늦어도 처음부터 보인다 */
+.steppe-splash-herd {
+  position: relative;
+  z-index: 2;
+  margin: auto 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 18px 10px;
+  background: radial-gradient(50% 16px at 50% calc(100% - 12px), rgba(0, 0, 0, .45), transparent 100%);
+}
+.steppe-splash-herd > i { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.steppe-splash-herd .herd-hero { width: 76px; height: 150px; margin-bottom: -6px; background-size: 456px 150px; animation: steppe-herd-hero .9s steps(6) infinite; }
+.steppe-splash-herd .herd-dog { width: 89px; height: 62px; background-size: 356px 62px; animation: steppe-herd-dog .5s steps(4) infinite; }
+.steppe-splash-herd .herd-sheep { width: 64px; height: 56px; background-size: 64px 56px; transform: scaleX(-1); animation: steppe-herd-hop .6s ease-in-out infinite; }
+.steppe-splash-herd .herd-sheep.is-b { animation-delay: -.3s; }
+@keyframes steppe-herd-hero { to { background-position: -456px 0; } }
+@keyframes steppe-herd-dog { to { background-position: -356px 0; } }
+@keyframes steppe-herd-hop { 50% { transform: scaleX(-1) translateY(-6px); } }
+/* 막대는 첫 장면부터 — 서서히 나타나는 0.22초 지연이 바쁜 첫 화면에선 1초 넘게 밀려 막대 없이 글만 보였다 */
+.studio-splash.is-steppe .studio-splash-load { animation: none; }
 @keyframes steppe-bg-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .studio-splash-load, .steppe-splash-bg, .steppe-splash-frame,
+  .studio-splash-load, .steppe-splash-bg, .steppe-splash-frame, .steppe-splash-herd > i,
   .ccommit-halo, .ccommit-ring, .ccommit-rig, .ccommit-layer.is-stick,
   .ccommit-spark, .ccommit-word i, .ccommit-sheen, .ccommit-underline {
     animation: none !important;

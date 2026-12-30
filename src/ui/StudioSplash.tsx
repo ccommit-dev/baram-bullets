@@ -22,13 +22,15 @@ type SteppeSplashScene = {
   mode: "full" | "card";
   title: string;
   tip: string;
+  /** 가운데 목동 무리를 세운다 — 그림 가운데가 비어 있는 장면만(표지 · 목장은 그림에 기사 · 양이 이미 있다) */
+  herd?: boolean;
 };
 
 /** index.html 의 부팅 스크립트 arts 배열과 동일한 순서 유지 */
 export const STEPPE_SPLASH_SCENES: readonly SteppeSplashScene[] = [
   { art: "ui/title/bg.webp", mode: "full", title: "황금 초원의 출정", tip: "바람을 가르는 초원기사가 양 떼를 몰고 나섭니다" },
   { art: "ui/camp/ranch.webp", mode: "full", title: "목장", tip: "양 떼와 목양견이 목동을 기다리고 있습니다" },
-  { art: "ui/camp/map.webp", mode: "full", title: "알타이 원정로", tip: "초원과 고비 사막을 넘어 천탑의 정상에 도전하세요" },
+  { art: "ui/camp/map.webp", mode: "full", title: "알타이 원정로", tip: "초원과 고비 사막을 넘어 천탑의 정상에 도전하세요", herd: true },
   { art: "ui/prologue/p4.webp", mode: "card", title: "황혼의 결의", tip: "검을 쥔 초원기사가 폭풍 너머 성채를 바라봅니다" },
   { art: "ui/events/banner-journal.webp", mode: "card", title: "초원의 모험 일지", tip: "오늘도 새로운 토벌 기록을 채워 보석을 모으세요" },
 ];
@@ -210,6 +212,16 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
           <figure className="steppe-splash-frame">
             <img src={artSrc} alt={scene.title} />
           </figure>
+        )}
+        {/* 가운데가 비어 보였다(2026-12-30 라이브 테스트 14번: 큰 배경이 늦게 뜨는 동안 제목 배지와 아래 글만 보였다) —
+            이미 있는 작은 도트(주인공 대기 10KB · 양 3KB · 목양견 4KB)로 목동 무리를 세운다. 새 그림 없음 · 문자열 경로라 번들에 안 들어간다 */}
+        {scene.herd && (
+          <div className="steppe-splash-herd" aria-hidden="true">
+            <i className="herd-dog" style={{ backgroundImage: `url(${assetUrl("ui/herd/dog-run.png")})` }} />
+            <i className="herd-hero" style={{ backgroundImage: `url(${assetUrl("skinpacks/retro/hero/idle-bow.webp")})` }} />
+            <i className="herd-sheep" style={{ backgroundImage: `url(${assetUrl("ui/sheep/sheep.png")})` }} />
+            <i className="herd-sheep is-b" style={{ backgroundImage: `url(${assetUrl("ui/sheep/sheep.png")})` }} />
+          </div>
         )}
         <div className="steppe-splash-bottom">
           <b className="steppe-splash-title">{scene.title}</b>
