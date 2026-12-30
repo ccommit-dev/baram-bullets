@@ -2124,7 +2124,7 @@ function App() {
                 </button>
                 {/* 외부 그림 크레딧 (2026-11-23) — Sketchfab CC BY 모델(우리 그림체로 다시 렌더). CC BY 는 작가 표기가 조건이라 게임 안에서 볼 수 있게 */}
                 <button type="button" role="menuitem" className="settings-credits-toggle" aria-expanded={creditsOpen} onClick={() => setCreditsOpen((v) => !v)}>
-                  <span>외부 그림 크레딧</span><b>{creditsOpen ? "▴" : "▾"}</b>
+                  <span>외부 그림 · 음악 크레딧</span><b>{creditsOpen ? "▴" : "▾"}</b>
                 </button>
                 {creditsOpen && (
                   <div className="settings-credits" role="note">

@@ -201,6 +201,11 @@
 | Simple Stylized Lantern (HandPainted) | mojoGameDev | https://sketchfab.com/3d-models/simple-stylized-lantern-handpainted-7d6c859014ca42e5af0c093c2ecafa33 | r-lantern.glb | 흰 상자처럼 보여 지금 '얼음 등불'보다 못했다 |
 | Cute Bronze Bell | Incg5764 | https://sketchfab.com/3d-models/cute-bronze-bell-9bece9fd423f4704b7460b85fad0634c | r-bell.glb | 지금 '폭풍 종'(번개)보다 뜻이 약했다 |
 
+## 음악
+
+배경 음악과 비트 곡은 모두 ElevenLabs 의 공개 음악 페이지에서 받은 곡이다(목록 public/audio/bgm/LICENSE.md).
+ElevenLabs Music 약관(2026-10-09) 무료 칸은 배포할 때 "Created in collaboration with ElevenLabs" 표기를 요구해서 게임 안 크레딧(설정 → 외부 그림 · 음악 크레딧)에 넣었다.
+
 ## 고르는 규칙
 
 - 라이선스는 CC0 · CC BY 만 쓴다. 상점에서 돈을 받는 게임이라 비상업(NC) · 구매 전용(Standard/Editorial)은 뺀다.

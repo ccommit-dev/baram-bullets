@@ -65,6 +65,8 @@ export const SKETCHFAB_CREDITS: readonly ModelCredit[] = [
   { title: "Wizard's Hat", author: "Incg5764", url: "https://sketchfab.com/3d-models/wizards-hat-8a9905ccc8a441cb8de17615812ceb50", use: "현자 세트 모자" },
   { title: "Arcane bracer", author: "Hobu", url: "https://sketchfab.com/3d-models/arcane-bracer-cc440a49df3c498287c70a8020e3225a", use: "현자 세트 장갑" },
   { title: "Lowpoly PBR Knight Armour", author: "soidev", url: "https://sketchfab.com/3d-models/lowpoly-pbr-knight-armour-7e8485a272784e6cb3b5bda68ff319fa", use: "현자 세트 신발" },
+  // 배경 음악 · 비트 곡(2026-12-30) — ElevenLabs Music 약관(2026-10-09) 무료 칸은 "Created in collaboration with ElevenLabs" 표기가 조건. 기록 public/audio/bgm/LICENSE.md
+  { title: "Eleven Music", author: "ElevenLabs", url: "https://elevenlabs.io/music", use: "배경 음악 · 비트 곡 전부: Created in collaboration with ElevenLabs" },
 ];
 
 export const CREDIT_LICENSE = "CC BY 4.0(Quaternius · KayKit 는 CC0). 우리 그림체(셀 음영 · 외곽선)로 다시 렌더해 바꿨습니다";
