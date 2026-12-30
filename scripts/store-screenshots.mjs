@@ -18,7 +18,7 @@ const OUT = process.argv[2] ?? "store/screenshots", PORT = 5195, BASE = `http://
 mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: "error" });
-const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu"] });
+const browser = await launchBrowser({ args: ["--no-sandbox", "--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });   // 나담 3D 활터(WebGL)도 찍히게
 const page = await browser.newPage();
 const errors = []; page.on("pageerror", (e) => errors.push(e.message.slice(0, 160)));
 await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
@@ -37,6 +37,7 @@ const seed = async (stage = 26) => {
 };
 const click = (sel, re) => page.evaluate(({ sel, re }) => { const e = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && new RegExp(re).test(x.textContent)); e?.click(); return !!e; }, { sel, re });
 const boot = async (stage) => {
+  await page.mouse.up().catch(() => {});   // 앞 장면(나담 당겨 보기)이 누른 채 끝난다
   await seed(stage); await page.goto(BASE, { waitUntil: "networkidle2", timeout: 60000 }); await sleep(2500);
   await click(".title-start", "시작"); await sleep(1200);
   for (let i = 0; i < 5; i += 1) { await click("button, .idle-claim", "^(닫기|확인|나중에|받기|×)$"); await sleep(350); }
@@ -50,11 +51,13 @@ const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.st
 await scene("01-camp", 26, async () => { await click(".rail-hub", ""); await sleep(1600); });
 // 나담 활쏘기 — 4지역 대장(23층)까지 넘긴 계정으로 돌발 퀘스트 창의 "나담 활쏘기 우승 › 이동"을 눌러 연다. 과녁에 몇 발 쏜 뒤 찍는다
 await scene("03-nadam", 23, async () => {
+  await click(".td-challenge-go", "STAGE 23"); await sleep(10000);   // 지역 대장을 넘어야 나담이 열린다(시드는 22층에 선다)
   await click(".td-stage-npc", ""); await sleep(1200);
   await page.evaluate(() => { const row = [...document.querySelectorAll(".npc-quest-go")].find((b) => /나담/.test(b.closest("li, .npc-quest-row, article, div")?.textContent ?? "")); row?.click(); });
   await sleep(3500);
-  for (let i = 0; i < 4; i += 1) { await page.mouse.click(216, 520); await sleep(900); }
-  await page.mouse.click(216, 520); await sleep(160);   // 날아가는 화살까지 담는다
+  await click(".nadam-pick .nadam-btn", "도전"); await sleep(1800);   // 2026-12-30 3D 활터 — 단계 고르기 카드에서 시작
+  for (let i = 0; i < 4; i += 1) { await page.mouse.click(216, 520); await sleep(1400); }
+  await page.mouse.down({ button: "left" }); await sleep(900);   // 누르고 있으면 과녁을 당겨 본다 — 조준점이 보이는 장면을 담는다
 });
 await scene("04-hunt", 6, async () => { await sleep(5000); });
 // 황금 양 잡기 — 지역 첫 판 + 3 판(4지역 16층 → 19층)에 들어서면 하루 한 번 저절로 열린다(titans/sheepRun)

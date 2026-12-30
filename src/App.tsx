@@ -136,7 +136,7 @@ import { ALLY_SKINS } from "./titans/skins";
 import { hasAllyAnim } from "./titans/spriteAnim";
 import { makeSupportAlly } from "./game/supportAlly";
 import { sfxTowerFloor, sfxTowerMilestone } from "./ui/sfx";
-import { nadamReward } from "./nadam/nadamRules";
+import { nadamPayout } from "./nadam/nadamRules";
 import { AreaUnlockBanner } from "./AreaUnlockBanner";
 import { IdleQaPanel } from "./dev/IdleQaPanel";
 import { bindAndroidBackButton, exitAppNative, isNativePlatform, nativePlatformName, requestReviewOnce } from "./game/native";
@@ -2405,19 +2405,26 @@ function App() {
         <Suspense fallback={<div className="lazy-screen" aria-busy="true" />}>
           <NadamGame
             area={Math.max(1, Math.min(HUNTING_AREAS.length - 1, Math.floor(progress.pioneeredArea)))}
+            pioneered={Math.floor(progress.pioneeredArea)}
             character={progress.activeCharacter || "default"}
+            pet={progress.activePet && (progress.pets as Record<string, number>)[progress.activePet] > 0 ? progress.activePet : ""}
+            claimed={progress.claimedRewards}
             insets={insets}
-            onWin={(score) => {
-              // 우승 — 다음 지역 개척 + 보석 · 강화석(진행 필드로 준다: 사냥터 저장은 TitansGame 이 덮는다)
-              const area = Math.max(1, Math.floor(progress.pioneeredArea)), opened = Math.min(HUNTING_AREAS.length, area + 1), rw = nadamReward(area);
-              void updateCharacterProgress(userHashRef.current, (current) => ({
-                ...current,
-                pioneeredArea: Math.max(current.pioneeredArea, opened),
-                redGems: current.redGems + rw.gems,
-                enhancementMaterials: current.enhancementMaterials + rw.materials,
-              })).then((next) => { setProgress(next); nadamOpenedRef.current = opened; });
+            onWin={(score, stage) => {
+              // 우승 — 지금 관문 단계면 다음 지역 개척, 단계 별 보상(첫 우승 · ★2 · ★3)은 한 번씩(진행 필드로 준다: 사냥터 저장은 TitansGame 이 덮는다)
+              const cur = Math.max(1, Math.floor(progress.pioneeredArea)), opened = stage === cur ? Math.min(HUNTING_AREAS.length, cur + 1) : 0;
+              void updateCharacterProgress(userHashRef.current, (current) => {
+                const pay = nadamPayout(stage, score, current.claimedRewards, Math.floor(current.pioneeredArea) > stage);
+                return {
+                  ...current,
+                  pioneeredArea: Math.max(current.pioneeredArea, opened),
+                  redGems: current.redGems + pay.gems,
+                  enhancementMaterials: current.enhancementMaterials + pay.materials,
+                  claimedRewards: pay.ids.length ? [...current.claimedRewards, ...pay.ids] : current.claimedRewards,
+                };
+              }).then((next) => { setProgress(next); if (opened > cur) nadamOpenedRef.current = opened; });
               if (opened === 2) void requestReviewOnce("first-pioneer");
-              if (import.meta.env.DEV) (window as unknown as { __nadamWin?: unknown }).__nadamWin = { area, opened, score };
+              if (import.meta.env.DEV) (window as unknown as { __nadamWin?: unknown }).__nadamWin = { area: stage, opened, score };
             }}
             onBack={() => {
               handleBackToHub();

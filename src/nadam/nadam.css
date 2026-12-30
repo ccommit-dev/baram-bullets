@@ -23,3 +23,31 @@
 .nadam-result-reward { margin: 0; font: 900 15px/20px var(--font-cute, system-ui, sans-serif); color: #8a4b00; }
 .nadam-btn { min-height: 44px; border-radius: 10px; border: 2px solid #2a1a08; background: #f4ecd8; color: #2a1a08; font: 900 15px/1 var(--font-cute, system-ui, sans-serif); }
 .nadam-btn.is-main { background: #4caf50; color: #fff; text-shadow: 0 1px 0 #1b5e20; }
+/* 3D 활터(2026-12-30) — 바람 칩 · 점수 꽃(화면 좌표) · 단계 고르기 · 별 보상표 */
+.nadam-3d { background: #8cc8f0; }
+.nadam-3d .nadam-field { cursor: crosshair; }
+.nadam-wind { margin: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 4px; border-radius: 999px; background: rgba(42, 26, 8, .78); color: #fff3d6; font: 900 13px/22px var(--font-cute, system-ui, sans-serif); }
+.nadam-wind img { width: 22px; height: 22px; object-fit: contain; }
+.nadam-wind.is-calm { color: #cfe8c0; }
+.nadam-pop { position: absolute; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font: 900 22px/1 var(--font-cute, system-ui, sans-serif); color: #fff; -webkit-text-stroke: 4px #2a1a08; paint-order: stroke fill; animation: nadam-pop .95s ease-out forwards; }
+.nadam-pop.is-gold { color: #ffd75a; font-size: 26px; }
+.nadam-pop.is-miss { color: #d8d8d8; font-size: 18px; }
+@keyframes nadam-pop { 0% { opacity: 0; translate: 0 8px; scale: .7; } 15% { opacity: 1; translate: 0 0; scale: 1.08; } 30% { scale: 1; } 100% { opacity: 0; translate: 0 -34px; } }
+.nadam-result-card .nadam-stars, .nadam-stars { color: #b9a98a; letter-spacing: 1px; }
+.nadam-stars i { font-style: normal; color: #c9bba0; }
+.nadam-stars i.on { color: #f2b21c; text-shadow: 0 1px 0 #7a4a00; }
+.nadam-stars.is-big { margin: 0; font-size: 30px; line-height: 1; }
+.nadam-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; }
+.nadam-stage { display: grid; gap: 2px; padding: 6px 2px; border-radius: 10px; border: 2px solid #2a1a08; background: #f4ecd8; color: #2a1a08; font: 900 13px/1.1 var(--font-cute, system-ui, sans-serif); }
+.nadam-stage.is-on { background: #ffd75a; box-shadow: 0 2px 0 #2a1a08; }
+.nadam-stage .nadam-stars { font-size: 12px; }
+.nadam-rewards { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nadam-rewards li { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(42, 26, 8, .07); text-align: left; position: relative; }
+.nadam-rewards li .nadam-stars { color: #f2b21c; font-size: 13px; text-shadow: 0 1px 0 #7a4a00; }
+.nadam-rewards li small { font: 800 12px/16px var(--font-cute, system-ui, sans-serif); }
+.nadam-rw, .nadam-result-reward { display: inline-flex; align-items: center; gap: 3px; font: 900 13px/18px var(--font-cute, system-ui, sans-serif); justify-content: center; }
+.nadam-rw img, .nadam-result-reward img { width: 18px; height: 18px; object-fit: contain; }
+.nadam-rewards li.is-got { opacity: .55; }
+.nadam-rewards li em { position: absolute; right: 6px; top: -6px; padding: 0 5px; border-radius: 6px; background: #4caf50; color: #fff; font: 900 10px/14px var(--font-cute, system-ui, sans-serif); font-style: normal; }
+/* 단계 고르기 카드는 아래에 — 위로 고른 단계의 활터(거리 · 장애물)가 보인다 */
+.nadam-result.is-pick { place-items: end center; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(10, 8, 4, 0) 30%, rgba(10, 8, 4, .55)); }

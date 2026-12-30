@@ -1793,6 +1793,32 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   ok("나담 점수: 10발 모두 정중앙 218(콤보 +2씩 · 마지막 두 배) · 6점만 66", all10 === 218 && plain === 66, `${all10} / ${plain}`);
   ok("나담 콤보: 빗나가면 끊긴다", N.scoreShots([0, 0, 2, 0, 0, 0, 0, 0, 0, 0]).shots[3].combo === 1);
   ok("나담 목표: 1지역 50 · 지역마다 +8 · 보상도 오른다", N.nadamGoal(1) === 50 && N.nadamGoal(4) === 74 && N.nadamReward(2).gems > N.nadamReward(1).gems);
+  // 3D 활터(2026-12-30) — 단계마다 바람 · 장애물이 오르지만 1단계는 예전처럼 쉽고, 어느 단계든 바람을 셈한 조준이면 정중앙이 난다(이길 수 있다)
+  const s1 = N.nadamStage(1);
+  ok("나담 1단계: 바람 · 장애물 · 움직임 없음, 가운데 조준 = 10점", s1.windMax === 0 && s1.obstacles.length === 0 && s1.move === 0 && N.shotWind(s1, 3) === 0 && N.resolveShot(s1, 0, 0, 0, 1.3).ring === 10);
+  const s3 = N.nadamStage(3);
+  ok("나담 바람: 오른쪽 바람이면 화살이 오른쪽으로 밀린다(가운데 조준이 벗어난다)", N.arrowX(0, 0.5, 1) === 0.5 && N.resolveShot({ ...s3, obstacles: [], move: 0 }, 0, 0, 0.5, 0).dx === 0.5);
+  ok("나담 바람: 단계가 오를수록 세고, 판마다 같다(씨앗 고정)", N.NADAM_STAGES.every((s, i, a) => i === 0 || s.windMax > a[i - 1].windMax) && N.shotWind(s3, 4) === N.shotWind(s3, 4) && Math.abs(N.shotWind(s3, 4)) <= s3.windMax);
+  const ob = N.nadamStage(2).obstacles[0], tFree = (Math.PI / 2 - ob.phase) / ob.speed - N.flightTime(N.nadamStage(2)) * ob.at;   // 화살이 기마병 줄을 지날 때 기마병이 끝(x = amp)에 있다
+  const tCross = (0 - ob.phase) / ob.speed - N.flightTime(N.nadamStage(2)) * ob.at;   // 그때 기마병이 길 한가운데(x = 0)
+  ok("나담 장애물: 화살 길에 기마병이 있으면 0점(막힘), 비켜 있으면 맞는다", N.resolveShot(N.nadamStage(2), 0, 0, 0, tCross).blocked === "rider" && N.resolveShot(N.nadamStage(2), 0, 0, 0, tFree).blocked === null);
+  const winnable = N.NADAM_STAGES.every((st) => Array.from({ length: N.NADAM_SHOTS }, (_, i) => i).every((i) => {
+    const w = N.shotWind(st, i);
+    for (let t = 0; t < 30; t += 0.05) { const aim = N.targetX(st, t + N.flightTime(st)) - w, h = N.resolveShot(st, aim, 0, w, t); if (h.ring === 10) return true; }
+    return false;
+  }));
+  ok("나담 단계 1 ~ 9: 바람만큼 반대로 겨누고 장애물을 기다리면 10발 모두 정중앙이 난다", winnable);
+  const freeShare = N.NADAM_STAGES.map((st) => { let free = 0, n = 0; for (let t = 0; t < 60; t += 0.1) { n += 1; if (!N.resolveShot(st, N.targetX(st, t + N.flightTime(st)), 0, 0, t).blocked) free += 1; } return free / n; });
+  const s4 = N.nadamStage(4), T4 = N.flightTime(s4);
+  let both = 0, nearFirst = 0;
+  for (let t = 0; t < 120; t += 0.05) { const hits = s4.obstacles.filter((o) => Math.abs(N.arrowX(0, 0, o.at) - N.obstacleX(o, t + T4 * o.at)) < o.w); if (hits.length >= 2) { both += 1; if (N.resolveShot(s4, 0, 0, 0, t).at === Math.min(...hits.map((o) => o.at))) nearFirst += 1; } }
+  ok("나담 장애물: 둘이 겹치면 사수에게 가까운 것이 막는다(화살이 앞 장애물을 뚫고 가지 않는다)", both > 0 && nearFirst === both, `${nearFirst}/${both}`);
+  ok("나담 장애물: 마지막 단계도 길이 열려 있는 때가 절반 넘는다", freeShare.every((f) => f > 0.5), freeShare.map((f) => f.toFixed(2)).join(" / "));
+  // 단계 보상 — 별마다 한 번, 이미 넘은 단계는 첫 우승 보상을 다시 주지 않는다
+  const p1 = N.nadamPayout(2, 200, [], false), p2 = N.nadamPayout(2, 200, p1.ids, false), pOld = N.nadamPayout(2, N.nadamGoal(2), [], true);
+  ok("나담 단계 보상: ★3 점수면 별 셋 보상을 한 번에, 다시 이겨도 0, 옛 우승 단계는 ★1 다시 안 줌", p1.stars === 3 && p1.ids.length === 3 && p1.gems === N.nadamStageRewards(2).reduce((a, r) => a + r.gems, 0) && p2.gems === 0 && p2.ids.length === 0 && pOld.gems === 0 && pOld.stars === 1, JSON.stringify({ p1, p2, pOld }));
+  ok("나담 단계 수: 관문 지역(마지막 지역 앞까지)마다 활터 단계가 하나씩 있다 — 단계가 모자라면 그 뒤 땅을 열 수 없다", N.NADAM_STAGES.length === model.HUNTING_AREAS.length - 1 && N.NADAM_STAGES.every((s, i) => s.area === i + 1), `${N.NADAM_STAGES.length} / ${model.HUNTING_AREAS.length - 1}`);
+  ok("나담 별 문턱: 목표 = ★1, ★3 은 열 발 정중앙(218)으로 닿는다", N.nadamStars(1, 49) === 0 && N.nadamStars(1, 50) === 1 && N.NADAM_STAGES.every((s) => N.nadamStarNeeds(s.area)[2] <= 218));
   const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
   const base = { ...prog.emptyCharacterProgress() };
   ok("NPC 메인: 나담 우승(개척도 오름)으로 달성 · 수비전 곁 퀘스트는 개척도로 달성 안 됨", q("npc-1-nadam").progressOf({ ...base, pioneeredArea: 2 }) === 1 && q("npc-1-nadam").progressOf(base) === 0 && q("npc-1-dodge").progressOf({ ...base, pioneeredArea: 3 }) === 0 && q("npc-1-dodge").kind === "side");

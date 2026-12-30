@@ -3,7 +3,7 @@ import { CloseX } from "./ui/CloseX";
 import { assetUrl } from "./asset";
 import { nextAreaName, stageCeilingFor } from "./progression/idle";
 import { HUNTING_AREAS, huntingArea } from "./titans/model";
-import { nadamGoal } from "./nadam/nadamRules";
+import { nadamGoal, nadamStage } from "./nadam/nadamRules";
 
 type Props = {
   /** 현재 개척도 (1~10) */
@@ -42,6 +42,7 @@ export function AreaGateModal({ pioneeredArea, onGoNadam, onDismiss }: Props) {
           <h2 className="exit-title gate-area-title">{nextAreaName(pioneeredArea) ?? "미지의 영역"}</h2>
           <p className="gate-desc">
             이 땅의 부족은 활 솜씨를 보고 따릅니다.
+            <span className="gate-goal-note">{nadamStage(pioneeredArea).windMax > 0 ? "바람과 지나가는 장애물을 보고 쏘세요. " : ""}별 셋까지 단계 보상을 받습니다.</span>
             <span className="gate-goal-chip">🏹 나담 활쏘기 <b>{goal}점</b> 달성 시 개방</span>
           </p>
           <div className="gate-reward-box">
