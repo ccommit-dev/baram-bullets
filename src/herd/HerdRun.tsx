@@ -6,6 +6,7 @@
  *   그림은 나노바나나 3 (Google Gemini) 원본을 scripts/retro/herd-sprites.mjs 로 구운 public/ui/herd/*.
  * 내 펫과 잇기(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다" + 시안 7장) — 편성 칸(목양견 · 보조)에 내 펫을 끼우면 양 떼 곁을 같이 달리고
  *   펫마다 목동 역할로 돕는다. 주인공은 말을 타고 양 떼 앞에서 이끈다(사냥터 말 탄 시트 ui/malgai-horse-v2 를 그대로). 따라온 아기 동물을 붙잡으면 그 펫이 된다.
+ * 코스(2026-12-30) — 연 지역(areaIndex 1~5)까지의 코스를 목동 편성 창에서 고른다(기본은 가장 높은 코스). 길 그림은 같고 코스마다 색을 덧칠한다(COURSE_LOOK).
  * 전면 창(role="dialog" aria-modal)이라 떠 있는 동안 사냥터는 멈춘다(titans/huntPause).
  */
 import { useEffect, useRef, useState } from "react";
@@ -36,6 +37,19 @@ const ready = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
 const MOUNT_STRIPS = import.meta.glob("../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 type Float = { text: string; x: number; y: number; t0: number; tone: "good" | "bad" | "gold" };
+/**
+ * 코스 색 — 초원 길 그림(track.webp) 위에 덧칠한다. ctx.filter 는 WebKit 에서 고르지 않아 합성 모드(color · screen · multiply)만 쓴다.
+ *   tint = [색, 합성 모드, 진하기][] · ground = 그림을 못 읽었을 때 바탕 · wind = 돌풍 이름과 띠 · 줄 색
+ */
+type CourseLook = { tint: [string, GlobalCompositeOperation, number][]; ground: string; windName: string; windFill: string; windLine: string; windStroke: string };
+const COURSE_LOOK: Record<string, CourseLook> = {
+  meadow: { tint: [], ground: "#6f9a3f", windName: "돌풍", windFill: "rgba(230, 245, 255, .18)", windLine: "rgba(255,255,255,.7)", windStroke: "#24506e" },
+  gobi: { tint: [["#d8a659", "color", 0.85], ["#f3d9a4", "soft-light", 0.5]], ground: "#c9a062", windName: "모래폭풍", windFill: "rgba(214, 160, 90, .30)", windLine: "rgba(255, 232, 190, .85)", windStroke: "#6e4a1c" },
+  altai: { tint: [["#cfe0f0", "color", 0.9], ["#ffffff", "screen", 0.45]], ground: "#e3ecf4", windName: "눈보라", windFill: "rgba(120, 160, 200, .22)", windLine: "rgba(70, 110, 160, .7)", windStroke: "#24506e" },
+  karakorum: { tint: [["#9c8a74", "color", 0.8], ["#d8cbb8", "multiply", 0.45]], ground: "#8b7a64", windName: "돌풍", windFill: "rgba(230, 230, 230, .18)", windLine: "rgba(255,255,255,.7)", windStroke: "#3a3026" },
+  tengri: { tint: [["#b9a2ee", "color", 0.8], ["#ffe9c8", "screen", 0.3]], ground: "#b3a6dc", windName: "하늘 바람", windFill: "rgba(255, 255, 255, .22)", windLine: "rgba(255,255,255,.8)", windStroke: "#3b3f7a" },
+};
+const lookOf = (id: string) => COURSE_LOOK[id] ?? COURSE_LOOK.meadow;
 type Phase = "party" | "run" | "result" | "tame";
 type Pets = Partial<Record<PetId, number>>;
 /** 편성 칸 하나 — 그릴 때 쓰는 이름 · 걷기 띠 */
@@ -51,10 +65,13 @@ function PetFace({ strip, legacy, className = "" }: { strip: TdEntry | null | un
   return <i className={`herd-face ${className}`} aria-hidden="true" style={{ backgroundImage: `url(${skinPackDir("retro")}${strip.file})`, backgroundSize: `${strip.n ?? 4}00% 100%`, aspectRatio: `${strip.cw} / ${strip.ch}` }} />;
 }
 
-export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose }: {
-  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void;
+/** areaIndex = 연 사냥터 지역(1~5, 진행도 pioneeredArea) — 그 지역까지의 코스를 고를 수 있다. 없으면 1코스만 */
+export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose, areaIndex = 1 }: {
+  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number;
 }) {
   const [phase, setPhase] = useState<Phase>("party");
+  const unlocked = H.coursesFor(areaIndex);
+  const [courseId, setCourseId] = useState(() => unlocked[unlocked.length - 1].id);   // 처음엔 가장 높은 코스 · 다시 달리기도 같은 코스
   const [local, setLocal] = useState(herd);          // 보상 · 먹이 · 편성을 바로 보여 주려고 쥔 사본(저장은 commit)
   const [myPets, setMyPets] = useState<Pets>(pets);
   const [slot, setSlot] = useState<"dog" | "aux">("dog");
@@ -69,7 +86,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   const floats = useRef<Float[]>([]);
   const drag = useRef<{ x: number; tx: number } | null>(null);
   const keys = useRef({ l: false, r: false });
-  const course = H.COURSES[0];
+  const course = unlocked.find((c) => c.id === courseId) ?? unlocked[0];
   const party = H.resolveParty(local, myPets, activePet);
   const mount = isMountId(activeMount) ? MOUNT_DEFS[activeMount] : null;
   const mods = H.herdMods(party, mount?.move ?? 0);
@@ -79,7 +96,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   useEffect(() => { SPRITES.forEach(sprite); image(horseSheetUrl); }, []);
   useEffect(() => { let on = true; void loadTopdownIndex().then((ix) => { if (on && ix) setTdx(ix.monsters); }); return () => { on = false; }; }, []);
   if (import.meta.env.DEV) (window as unknown as { __herdRun?: unknown }).__herdRun = {
-    state: () => { const R = runRef.current; return { phase, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool, party: { dog: party.dog?.id ?? "", aux: party.aux?.id ?? "" }, mods }; },
+    state: () => { const R = runRef.current; return { phase, course: course.id, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool, party: { dog: party.dog?.id ?? "", aux: party.aux?.id ?? "" }, mods }; },
     steer: (x: number) => { if (runRef.current) runRef.current.targetX = x; },
     skip: () => { if (runRef.current) runRef.current.y = course.len - 5; },
   };
@@ -130,7 +147,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       seen.golden = R.golden;
       if (R.picked.size > seen.picked) { if (R.n > seen.n) floats.current.push({ text: `+${R.n - seen.n}`, x: fx, y: flockY - 50, t0: now, tone: "good" }); else if (R.n < seen.n) floats.current.push({ text: `진흙 −${seen.n - R.n}`, x: fx, y: flockY - 40, t0: now, tone: "bad" }); seen.picked = R.picked.size; }
       seen.n = R.n;
-      draw(ctx, R, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now);
+      draw(ctx, R, course, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now);
       if (now - hudAt > 100) { hudAt = now; setHud({ n: R.n, golden: R.golden, p: R.y / course.len, left: Math.max(0, Math.ceil((course.len - R.y) / H.RUN_SPEED)) }); }
       if (R.done) { finish(R); return; }
       raf = requestAnimationFrame(frame);
@@ -181,8 +198,8 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     if (s.over === "caught") {
       const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL);
       setMyPets(got.pets); setTameGot(got.result);
-      if (got.result === "max") setLocal((h) => ({ ...h, wool: h.wool + H.TAME_MAX_WOOL }));
-      commit((h) => h, { pet: s.pet });
+      setLocal((h) => H.countTame(got.result === "max" ? { ...h, wool: h.wool + H.TAME_MAX_WOOL } : h));
+      commit(H.countTame, { pet: s.pet });
     }
   };
 
@@ -209,14 +226,14 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   };
 
   return (
-    <section className={`herd-run is-${phase}`} role="dialog" aria-modal="true" aria-label="목동 런">
+    <section className={`herd-run is-${phase} is-course-${course.id}`} role="dialog" aria-modal="true" aria-label="목동 런">
       {phase === "run" && (
         <div className="herd-stage td-ignore" {...pointer}>
           <canvas ref={canvasRef} className="herd-canvas" aria-label={`양 ${hud.n}마리`} />
           <div className="herd-hud">
             <span className="herd-count"><img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" />양 {hud.n}</span>
             {hud.golden > 0 && <span className="herd-golden">황금 양 {hud.golden}</span>}
-            <span className="herd-course"><small>{course.name}</small><i className="herd-progress" aria-hidden="true"><em style={{ width: `${Math.round(hud.p * 100)}%` }} /></i></span>
+            <span className="herd-course"><small>코스 {course.area} · {course.name}</small><i className="herd-progress" aria-hidden="true"><em style={{ width: `${Math.round(hud.p * 100)}%` }} /></i></span>
             <span className="herd-timer">{Math.floor(hud.left / 60)}:{String(hud.left % 60).padStart(2, "0")}</span>
           </div>
           <p className="herd-hint">좌우로 끌어 몹니다</p>
@@ -240,6 +257,16 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
             {slotCard("aux", "보조")}
           </div>
           <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+          <div className="herd-course-pick">
+            {unlocked.length > 1 && (
+              <div className="herd-courses" role="radiogroup" aria-label="코스">
+                {unlocked.map((c) => (
+                  <button key={c.id} type="button" role="radio" aria-checked={c.id === course.id} aria-label={`코스 ${c.area} ${c.name}`} className={c.id === course.id ? "on" : ""} onClick={() => setCourseId(c.id)}>{c.area}</button>
+                ))}
+              </div>
+            )}
+            <p><b>코스 {course.area} · {course.name}</b> {course.desc}</p>
+          </div>
           <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 탈것은 캐릭터 창에서 바꿉니다.</p>
           <div className="herd-pets">
             {cards.map((c) => {
@@ -278,7 +305,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
             </ul>
           ) : <p className="herd-note">오늘 보상은 다 받아 연습으로 끝났습니다.</p>}
           <p className="herd-bless">{bless > 0 ? `목장 가호: 새 층 도전에서 받는 피해 −${bless}%` : "목장 양 50마리마다 새 층 도전에서 받는 피해가 1% 줄어듭니다"}</p>
-          {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, 돌풍에 {result.lostWind}마리를 잃었습니다.</p>}
+          {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리를 잃었습니다.</p>}
           {result.enc && (
             <div className="herd-encounter">
               <PetFace strip={stripOf(result.enc)} />
@@ -333,8 +360,8 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
 }
 
 /* ── 그리기 ── */
-function draw(ctx: CanvasRenderingContext2D, R: H.RunState, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number) {
-  const course = H.COURSES[0];
+function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number) {
+  const look = lookOf(course.id);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, Hh);
@@ -345,7 +372,11 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, runners: Runner[], W
   if (ready(bg)) {
     const bh = W * (bg.naturalHeight / bg.naturalWidth), off = (R.y * k) % bh;
     for (let y = off - bh; y < Hh; y += bh) ctx.drawImage(bg, 0, y, W, bh + 1);
-  } else { ctx.fillStyle = "#6f9a3f"; ctx.fillRect(0, 0, W, Hh); }
+    // 코스 색 덧칠 — 아직 아무것도 안 그린 바탕 위라 길 그림에만 먹는다
+    for (const [color, mode, alpha] of look.tint) {
+      ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(0, 0, W, Hh); ctx.restore();
+    }
+  } else { ctx.fillStyle = look.ground; ctx.fillRect(0, 0, W, Hh); }
   /** 띠 그림 한 칸 — 발(아래 가운데)을 (x, y) 에. rows · row = 여러 줄 시트의 줄 */
   const strip = (im: HTMLImageElement, x: number, y: number, h: number, frame: number, frames: number, flip = false, alpha = 1, rows = 1, row = 0) => {
     if (!ready(im)) return;
@@ -371,14 +402,28 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, runners: Runner[], W
     if (e.t === "wind") {
       const y0 = sy(e.y1), y1 = sy(e.y);
       if (y1 < -40 || y0 > Hh + 40) return;
-      ctx.fillStyle = "rgba(230, 245, 255, .18)"; ctx.fillRect(innerL, y0, W * 0.86, y1 - y0);
-      ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
+      ctx.fillStyle = look.windFill; ctx.fillRect(innerL, y0, W * 0.86, y1 - y0);
+      ctx.strokeStyle = look.windLine; ctx.lineWidth = 2;
       for (let j = 0; j < 9; j++) {
         const yy = y0 + ((j * 53 + t * 40) % Math.max(1, y1 - y0)), xx = innerL + ((j * 97 + t * 260 * e.dir) % (W * 0.86) + W * 0.86) % (W * 0.86);
         ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + 28 * e.dir, yy); ctx.stroke();
       }
       img("wind.png", e.dir > 0 ? innerL + 40 * k : innerL + W * 0.86 - 40 * k, (y0 + y1) / 2 + 30 * k, 70 * k, e.dir < 0, -1, 1, 0.85);
-      text(e.dir > 0 ? "돌풍 →" : "← 돌풍", W / 2, Math.min(Hh - 30, Math.max(30, y1 - 18)), 16, "#ffffff", "#24506e");
+      text(e.dir > 0 ? `${look.windName} →` : `← ${look.windName}`, W / 2, Math.min(Hh - 30, Math.max(30, y1 - 18)), 16, "#ffffff", look.windStroke);
+      return;
+    }
+    if (e.t === "ice") {
+      // 빙판 — 옅은 하늘색 띠 · 비스듬한 반짝임. 미는 힘은 없고 양 떼가 굼떠진다
+      const y0 = sy(e.y1), y1 = sy(e.y);
+      if (y1 < -40 || y0 > Hh + 40) return;
+      ctx.fillStyle = "rgba(190, 228, 255, .42)"; ctx.fillRect(innerL, y0, W * 0.86, y1 - y0);
+      ctx.strokeStyle = "rgba(255, 255, 255, .85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(innerL, y0); ctx.lineTo(innerL + W * 0.86, y0); ctx.moveTo(innerL, y1); ctx.lineTo(innerL + W * 0.86, y1); ctx.stroke();
+      for (let j = 0; j < 12; j++) {
+        const yy = y0 + ((j * 71) % Math.max(1, y1 - y0)), xx = innerL + ((j * 131) % (W * 0.86)), a = 0.35 + 0.35 * Math.sin(t * 3 + j);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${a.toFixed(2)})`; ctx.beginPath(); ctx.moveTo(xx, yy + 8); ctx.lineTo(xx + 14, yy - 6); ctx.stroke();
+      }
+      text("빙판", W / 2, Math.min(Hh - 30, Math.max(30, y1 - 18)), 16, "#ffffff", "#2a5a86");
       return;
     }
     const y = sy(e.y);

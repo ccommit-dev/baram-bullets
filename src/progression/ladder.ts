@@ -12,7 +12,7 @@ import { BEAT_ON } from "../beat/beatOn";
 
 export type LadderId =
   | "quest" | "allies" | "skills" | "dodge" | "urgent" | "promotion" | "beat" | "forge"
-  | "relic" | "events" | "rift" | "tower" | "expedition";
+  | "relic" | "events" | "rift" | "tower" | "expedition" | "karaburan";
 
 export type LadderStep = {
   id: LadderId;
@@ -33,8 +33,9 @@ const LADDER_ALL: readonly LadderStep[] = [
   // 2026-12-28 봇 피드백("STAGE 2 진입이 보상으로 느껴지지 않는다 · 스킬 AUTO 는 처음부터 있는데 스킬 탭만 4층") — 사용자 고름: 스킬 4 → 3층 · 상점 3 → 4층(수비전 2층 · 한 층에 하나는 그대로)
   { id: "skills", stage: 3, name: "스킬", gives: "사냥터 스킬 · 대장 처치" },
   { id: "events", stage: 4, name: "이벤트 · 상점", gives: "이벤트 보상 · 보석" },
-  { id: "allies", stage: 5, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
-  { id: "urgent", stage: 6, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
+  // 2026-12-30 사용자 "5층이 비어 있다" — 동료는 빠진 칸(ladderCut)이라 5층에 아무것도 안 열렸다. 긴급 의뢰를 6 → 5층으로 당기고 동료(빠진 칸)를 6층으로 민다(칸 수는 그대로)
+  { id: "urgent", stage: 5, name: "긴급 의뢰", gives: "현상범 처치 골드 · 강화석" },
+  { id: "allies", stage: 6, name: "동료", gives: "함께 싸우는 동료 · 사냥 속도" },
   { id: "promotion", stage: 7, name: "승급전", gives: "주인공 공격력 영구 상승" },
   // 따로 들어가는 화면(비트 · 대장간 · 유물 · 균열 · 성벽 · 파견)은 하루 하나꼴로(2026-11-16 정리, 탕탕에이스 기준 "곁가지는 늦게"):
   // balance-sim 균형형 1일 5층 · 2일 10 · 3일 11 · 4일 15 · 5일 16 · 6일 19 · 7일 21 · 10일 24 — 예전엔 2일차에 넷(이벤트 · 의뢰 · 승급전 · 비트)이 한꺼번에 열렸다.
@@ -46,7 +47,9 @@ const LADDER_ALL: readonly LadderStep[] = [
   { id: "relic", stage: 9, name: "유물", gives: "사냥터 능력치 영구 상승" },
   { id: "rift", stage: 12, name: "균열", gives: "방치 보상 즉시 정산" },
   { id: "tower", stage: 15, name: "끝없는 천탑", gives: ALLIES_ON ? "동료 조각 · 방치 배율" : "방치 배율" },
-  { id: "expedition", stage: 24, name: "파견", gives: "자는 동안 강화석 · 조각" },
+  // 2026-12-30 사용자: 카라부란이 싸움에 한 번도 안 나온다 — 빈 24층(파견은 빠진 칸)에 카라부란 결전 · 부모님 구출(titans/karaburan.ts). 파견은 25층으로 민다
+  { id: "karaburan", stage: 24, name: "카라부란 결전", gives: "부모님 구출 · 이야기 마무리" },
+  { id: "expedition", stage: 25, name: "파견", gives: "자는 동안 강화석 · 조각" },
 ];
 
 /** 열리는 계단 — 비트 수련은 콘텐츠에서 뺐다(2026-12-18, beat/rpg BEAT_ON). 정의는 BY_ID 에 남겨 ladderStep("beat") 은 그대로 읽힌다 */

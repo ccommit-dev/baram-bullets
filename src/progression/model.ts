@@ -250,6 +250,9 @@ export type CharacterProgress = {
   chests: number;
   chestPoints: number;
   chestsOpened: number;
+  /** 지역 퀘스트 누적(2026-12-30, 사용자: "퀘스트가 새 콘텐츠를 쓰게") — 도전 층을 손으로 깬 수 · 긴급 의뢰 현상범을 잡은 수 */
+  handClears: number;
+  urgentCleared: number;
   /** 보상형 광고 일일 카운터 (L) */
   adRewards: { date: string; idleDouble: number; booster4h: number; bossRetry: number; dodgeDouble: number; beatDouble: number };
   /** 보상형 광고를 실제로 본 누적 횟수 (2026-11-02) — 광고 제거 제안 · 상점 노출에 쓴다 */
@@ -423,6 +426,8 @@ export function emptyCharacterProgress(): CharacterProgress {
     chests: 0,
     chestPoints: 0,
     chestsOpened: 0,
+    handClears: 0,
+    urgentCleared: 0,
     adRewards: { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0, dodgeDouble: 0, beatDouble: 0 },
     adsWatchedTotal: 0,
     momentOffers: {},
@@ -857,6 +862,8 @@ export function normalizeCharacterProgress(
     chests: integer(raw.chests, 0),
     chestPoints: integer(raw.chestPoints, 0),
     chestsOpened: integer(raw.chestsOpened, 0),
+    handClears: integer(raw.handClears, 0),
+    urgentCleared: integer(raw.urgentCleared, 0),
     pendingSkillCores: integer(raw.pendingSkillCores, 0, 100000),
     herd: normalizeHerd(raw.herd),
     gateFund: (() => {

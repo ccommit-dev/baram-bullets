@@ -13,40 +13,41 @@
 import { skinTable } from "../skin/skinPack";
 export type QuestDef = { id: string; name: string; sec: number; pay: number; unlock: number; growth: number };
 
+// 이름은 초원 일거리(2026-12-30, 사용자: "비버 테마 일하기 이름을 초원 말로") — id 는 저장 키 · 아이콘 파일 이름이라 그대로 둔다. 강 · 댐 아이콘 여섯(연꽃 · 물레방아 · 뗏목 · 등대 · 축제 · 큰 댐)은 나노바나나 3 로 다시 그렸다
 // 2026-10-28 (사용자: "퀘스트탭에 8개가 아니라 30개로") — 30줄. 줄 i 는 ~층 s_i(1 → 46)에 어울리고, 여는 값 = 그 층 사냥 골드 15분치(앞 줄 ×1.3 이상),
 // Lv.1 초당 보상 = 그 층 사냥 골드 × 0.025(앞 줄 ×1.15 이상), 주기는 3초 → 460초로 계속 길어진다. 옛 8줄은 여는 값이 가까운 자리로 옮겼다(OLD_QUEST_ORDER).
 // 퀘스트만 굴리면 1시간 91% · 하루 4% · 3일 10% · 7일 40%(그 무렵 층 사냥 골드 대비, 옛 8줄 7일 42%) · 모두 Lv25 ≈ 830만/초(45 ~ 55층 사이)
 export const QUESTS: readonly QuestDef[] = skinTable<readonly QuestDef[]>([
-  { id: "twigs", name: "나뭇가지 줍기", sec: 3, pay: 1, unlock: 10, growth: 1.25 },   // ~1층
-  { id: "acorns", name: "나무 열매 모으기", sec: 5, pay: 2, unlock: 7_900, growth: 1.2 },   // ~2.6층
-  { id: "reed-weave", name: "갈대 엮기", sec: 8, pay: 4, unlock: 11_000, growth: 1.2 },   // ~4.1층
-  { id: "dam-patch", name: "댐 틈 메우기", sec: 12, pay: 15, unlock: 46_000, growth: 1.2 },   // ~5.7층
-  { id: "mud-haul", name: "진흙 나르기", sec: 16, pay: 23, unlock: 60_000, growth: 1.2 },   // ~7.2층
-  { id: "fish-catch", name: "물고기 잡기", sec: 20, pay: 34, unlock: 78_000, growth: 1.2 },   // ~8.8층
-  { id: "lily-garden", name: "연꽃 밭 가꾸기", sec: 25, pay: 94, unlock: 130_000, growth: 1.2 },   // ~10.3층
-  { id: "river-patrol", name: "강가 순찰", sec: 30, pay: 130, unlock: 170_000, growth: 1.2 },   // ~11.9층
-  { id: "bark-strip", name: "나무껍질 벗기기", sec: 36, pay: 180, unlock: 230_000, growth: 1.2 },   // ~13.4층
-  { id: "lantern-light", name: "물길 등불 밝히기", sec: 42, pay: 250, unlock: 300_000, growth: 1.2 },   // ~15층
-  { id: "stone-stack", name: "돌탑 쌓기", sec: 50, pay: 490, unlock: 390_000, growth: 1.2 },   // ~16.5층
+  { id: "twigs", name: "땔감 줍기", sec: 3, pay: 1, unlock: 10, growth: 1.25 },   // ~1층
+  { id: "acorns", name: "산딸기 모으기", sec: 5, pay: 2, unlock: 7_900, growth: 1.2 },   // ~2.6층
+  { id: "reed-weave", name: "갈대 울타리 엮기", sec: 8, pay: 4, unlock: 11_000, growth: 1.2 },   // ~4.1층
+  { id: "dam-patch", name: "땔나무 쌓기", sec: 12, pay: 15, unlock: 46_000, growth: 1.2 },   // ~5.7층
+  { id: "mud-haul", name: "양젖 짜기", sec: 16, pay: 23, unlock: 60_000, growth: 1.2 },   // ~7.2층
+  { id: "fish-catch", name: "강물고기 잡기", sec: 20, pay: 34, unlock: 78_000, growth: 1.2 },   // ~8.8층
+  { id: "lily-garden", name: "약초 캐기", sec: 25, pay: 94, unlock: 130_000, growth: 1.2 },   // ~10.3층
+  { id: "river-patrol", name: "초원 순찰", sec: 30, pay: 130, unlock: 170_000, growth: 1.2 },   // ~11.9층
+  { id: "bark-strip", name: "장작 패기", sec: 36, pay: 180, unlock: 230_000, growth: 1.2 },   // ~13.4층
+  { id: "lantern-light", name: "게르 등불 밝히기", sec: 42, pay: 250, unlock: 300_000, growth: 1.2 },   // ~15층
+  { id: "stone-stack", name: "어워 쌓기", sec: 50, pay: 490, unlock: 390_000, growth: 1.2 },   // ~16.5층
   { id: "stepping-stones", name: "징검다리 놓기", sec: 60, pay: 840, unlock: 510_000, growth: 1.2 },   // ~18.1층
-  { id: "log-haul", name: "통나무 나르기", sec: 70, pay: 1_400, unlock: 720_000, growth: 1.2 },   // ~19.6층
-  { id: "mill-wheel", name: "물레방아 돌리기", sec: 80, pay: 2_300, unlock: 1_000_000, growth: 1.2 },   // ~21.2층
-  { id: "honey-gather", name: "벌꿀 모으기", sec: 95, pay: 3_900, unlock: 1_500_000, growth: 1.2 },   // ~22.7층
-  { id: "raft-build", name: "뗏목 만들기", sec: 110, pay: 11_000, unlock: 3_400_000, growth: 1.2 },   // ~24.3층
-  { id: "village-guard", name: "비버 마을 경비", sec: 125, pay: 18_000, unlock: 5_200_000, growth: 1.2 },   // ~25.8층
+  { id: "log-haul", name: "짐수레 끌기", sec: 70, pay: 1_400, unlock: 720_000, growth: 1.2 },   // ~19.6층
+  { id: "mill-wheel", name: "마유주 빚기", sec: 80, pay: 2_300, unlock: 1_000_000, growth: 1.2 },   // ~21.2층
+  { id: "honey-gather", name: "들꿀 모으기", sec: 95, pay: 3_900, unlock: 1_500_000, growth: 1.2 },   // ~22.7층
+  { id: "raft-build", name: "양털 깎기", sec: 110, pay: 11_000, unlock: 3_400_000, growth: 1.2 },   // ~24.3층
+  { id: "village-guard", name: "유목 마을 경비", sec: 125, pay: 18_000, unlock: 5_200_000, growth: 1.2 },   // ~25.8층
   { id: "watchtower", name: "망루 세우기", sec: 140, pay: 30_000, unlock: 7_700_000, growth: 1.2 },   // ~27.4층
-  { id: "tool-forge", name: "연장 벼리기", sec: 160, pay: 52_000, unlock: 12_000_000, growth: 1.2 },   // ~28.9층
+  { id: "tool-forge", name: "말굽 벼리기", sec: 160, pay: 52_000, unlock: 12_000_000, growth: 1.2 },   // ~28.9층
   { id: "market-trade", name: "장터 교역", sec: 180, pay: 87_000, unlock: 17_000_000, growth: 1.2 },   // ~30.5층
-  { id: "dam-road", name: "둑길 보수", sec: 200, pay: 140_000, unlock: 26_000_000, growth: 1.2 },   // ~32층
-  { id: "canal-dig", name: "물길 파기", sec: 225, pay: 240_000, unlock: 39_000_000, growth: 1.2 },   // ~33.6층
+  { id: "dam-road", name: "울타리 말뚝 박기", sec: 200, pay: 140_000, unlock: 26_000_000, growth: 1.2 },   // ~32층
+  { id: "canal-dig", name: "우물 파기", sec: 225, pay: 240_000, unlock: 39_000_000, growth: 1.2 },   // ~33.6층
   { id: "storehouse", name: "곳간 채우기", sec: 250, pay: 410_000, unlock: 58_000_000, growth: 1.2 },   // ~35.1층
-  { id: "river-lighthouse", name: "강 등대 지키기", sec: 275, pay: 670_000, unlock: 88_000_000, growth: 1.2 },   // ~36.7층
-  { id: "festival", name: "비버 축제 준비", sec: 300, pay: 1_100_000, unlock: 130_000_000, growth: 1.2 },   // ~38.2층
-  { id: "great-dam", name: "큰 댐 증축", sec: 330, pay: 1_800_000, unlock: 200_000_000, growth: 1.2 },   // ~39.8층
-  { id: "royal-banner", name: "왕의 깃발 올리기", sec: 360, pay: 2_900_000, unlock: 290_000_000, growth: 1.2 },   // ~41.3층
-  { id: "crystal-mine", name: "수정 광산 캐기", sec: 390, pay: 4_800_000, unlock: 440_000_000, growth: 1.2 },   // ~42.9층
-  { id: "star-reservoir", name: "별빛 저수지", sec: 420, pay: 7_700_000, unlock: 660_000_000, growth: 1.2 },   // ~44.4층
-  { id: "beaver-kingdom", name: "비버 왕국 세우기", sec: 460, pay: 13_000_000, unlock: 990_000_000, growth: 1.2 },   // ~46층
+  { id: "river-lighthouse", name: "역참 지키기", sec: 275, pay: 670_000, unlock: 88_000_000, growth: 1.2 },   // ~36.7층
+  { id: "festival", name: "나담 축제 준비", sec: 300, pay: 1_100_000, unlock: 130_000_000, growth: 1.2 },   // ~38.2층
+  { id: "great-dam", name: "큰 게르 짓기", sec: 330, pay: 1_800_000, unlock: 200_000_000, growth: 1.2 },   // ~39.8층
+  { id: "royal-banner", name: "칸의 깃발 올리기", sec: 360, pay: 2_900_000, unlock: 290_000_000, growth: 1.2 },   // ~41.3층
+  { id: "crystal-mine", name: "알타이 수정 캐기", sec: 390, pay: 4_800_000, unlock: 440_000_000, growth: 1.2 },   // ~42.9층
+  { id: "star-reservoir", name: "별빛 샘 지키기", sec: 420, pay: 7_700_000, unlock: 660_000_000, growth: 1.2 },   // ~44.4층
+  { id: "beaver-kingdom", name: "초원 제국 세우기", sec: 460, pay: 13_000_000, unlock: 990_000_000, growth: 1.2 },   // ~46층
 ]);
 
 export const QUEST_MAX_LEVEL = 25;

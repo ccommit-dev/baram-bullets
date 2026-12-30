@@ -173,6 +173,8 @@ import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
 import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, ranchBlessing, tamePet } from "./herd/herdRules";
+import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
+import { KaraburanRescue } from "./ui/KaraburanRescue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
@@ -2359,7 +2361,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         later(() => setBossBreak(0), 1450);
         if (paid && urgentWon) {
           setSave((prev) => ({ ...prev, gold: prev.gold + gold, urgent: completeUrgent(prev.urgent, urgentWon.urgent, urgentWon.day) }));
-          void updateCharacterProgress(userHash, (cur) => ({ ...cur, enhancementMaterials: cur.enhancementMaterials + reward.stones, eventCoins: cur.eventCoins + reward.coins })).then(setCharacter);
+          void updateCharacterProgress(userHash, (cur) => ({ ...cur, enhancementMaterials: cur.enhancementMaterials + reward.stones, eventCoins: cur.eventCoins + reward.coins, urgentCleared: cur.urgentCleared + 1 })).then(setCharacter);
           later(() => showRewardPop("ladder", "긴급 의뢰 완료", `${face.name} 처치`, `골드 +${formatGold(gold)} · 강화석 +${reward.stones} · 이벤트 코인 +${reward.coins}`, bestiaryThumb(face.art)), 500);
         }
         if (paid && specialWon.kind === "promotion") {
@@ -2609,6 +2611,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               ? Math.max(current.titanBestStage, clearedStage + 1)
               : current.titanBestStage,
             skillPoints: current.skillPoints + spGain,
+            // 지역 퀘스트 "도전 층 손으로 깨기" — 도전으로 처음 깬 층만 센다(자동 사냥 · 파밍은 세지 않는다)
+            handClears: current.handClears + (challengeClear ? 1 : 0),
             // 개척도(pioneeredArea)는 여기서 올리지 않는다 — 성문 방어만 지역을 연다.
             lastContent: "titans",
           })),
@@ -4714,6 +4718,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setChallenge(st);
     setChallengeCard(null);
     setBossReady(false);
+    if (st === KARABURAN_STAGE) flash("적장 카라부란과의 결전! 대장을 쓰러뜨려 부모님을 구하세요", 3600);
     autoBossFailRef.current = null;
     setSave((prev) => ({ ...prev, stage: st }));
     pendingStageRef.current = st;
@@ -4976,6 +4981,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 다음 목표 3종 (점검표 #3): 동료 합류 · 스킬 학습 · 지역 개척 — 남은 거리를 항상 보여준다
   // 해금 계단 (progression/ladder.ts, 2026-11-13) — 사냥터 최고 층(환생해도 줄지 않는다)이 시스템을 하나씩 연다
   const huntBest = Math.max(character.titanBestStage, save.bestStage);
+  // 24층 카라부란 결전(titans/karaburan.ts) — 대장 그림을 고르는 곳이 진행도를 모르니 도달 층을 알려 둔다(같은 값이면 아무 일 없다)
+  setKaraburanReached(huntBest);
+  const karaburanRescue = ready && ladderOpen("karaburan", huntBest) && karaburanRescueDue(character.titanBestStage, character.claimedRewards);
   // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
   const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
   const challengeOpen = challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
@@ -6587,6 +6595,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
+                      else if (q.go === "herd") setHerdOpen(true);
+                      else if (q.go === "challenge") { setTab("sword"); startChallenge(); }
                     }}>{q.talk ? "찾아가기 ›" : "이동 ›"}</button>
                   )}
                 </div>
@@ -8647,8 +8657,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         />
       )}
 
+      {karaburanRescue && (
+        <KaraburanRescue onDone={() => {
+          void updateCharacterProgress(userHash, (cur) => (cur.claimedRewards.includes(KARABURAN_SEEN) ? cur : { ...cur, redGems: cur.redGems + KARABURAN_GEMS, claimedRewards: [...cur.claimedRewards, KARABURAN_SEEN] }))
+            .then((next) => { setCharacter(next); setRedGems(next.redGems); });
+          flash("끝없는 천탑에서 카라부란을 쫓아요", 3000);
+        }} />
+      )}
       {herdOpen && (
-        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} />
+        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
       )}
       {gateNotice && (
         <AreaGateModal

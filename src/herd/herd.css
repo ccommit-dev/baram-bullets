@@ -2,6 +2,11 @@
 /* 위 지갑 줄(약 44px)은 그대로 보이게 둔다 — 마릿수 · 닫기는 그 아래 */
 .herd-run { position: absolute; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(20, 14, 8, .72); container-type: size; touch-action: none; }
 .herd-run.is-run { background: #3d5f22; }
+/* 코스(2026-12-30) — 길 그림을 읽기 전 바탕도 코스 색으로(HerdRun COURSE_LOOK 과 같은 결) */
+.herd-run.is-run.is-course-gobi { background: #a37a3f; }
+.herd-run.is-run.is-course-altai { background: #b9c9d8; }
+.herd-run.is-run.is-course-karakorum { background: #6b5d4c; }
+.herd-run.is-run.is-course-tengri { background: #8a7cb8; }
 .herd-run .herd-x { position: absolute; top: 52px; right: 10px; z-index: 3; }
 .herd-stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; }
 .herd-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
@@ -51,7 +56,8 @@
 .herd-face { display: block; width: 100%; aspect-ratio: 1; background-repeat: no-repeat; background-position: 0 0; background-size: 400% 100%; image-rendering: pixelated; }
 .herd-run.is-run .herd-hud { gap: 6px; }
 .herd-course { flex: 1; display: grid; gap: 2px; justify-items: center; }
-.herd-course small { font-size: 11px; font-weight: 900; color: #fff7e0; text-shadow: 0 1px 0 #2a1a10, 0 0 3px #2a1a10; }
+.herd-course { min-width: 0; }
+.herd-course small { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; font-weight: 900; color: #fff7e0; text-shadow: 0 1px 0 #2a1a10, 0 0 3px #2a1a10; }
 .herd-course .herd-progress { width: 100%; }
 .herd-timer { padding: 3px 9px; border-radius: 8px; background: #1d2a4a; color: #fff7e0; border: 2px solid #2a1a10; font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
 .herd-party { gap: 8px; }
@@ -115,3 +121,16 @@
 html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { color: #9be37a !important; }
 /* 출발 단추는 펫 칸이 길어도 늘 보이게 카드 아래에 붙는다 */
 .herd-party .herd-go { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 3px 0 #2b5a17, 0 -10px 12px #fff3d6; }
+/* 코스 고르기(2026-12-30) — 편성 창 능력치 줄 아래. 번호 알약(연 지역까지) + 고른 코스 이름 · 한 줄 설명. 위 장면 그림도 코스 색으로 덧칠한다(HerdRun COURSE_LOOK 과 같은 결) */
+.herd-course-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 8px; border-radius: 10px; border: 2px solid #c9a56b; background: #fbf0d6; }
+.herd-course-pick p { flex: 1 1 150px; font-size: 12px; line-height: 1.4; color: #6b4a2a; }
+.herd-course-pick p b { color: #2b1a0d; font-weight: 900; }
+.herd-courses { display: flex; gap: 4px; }
+.herd-card .herd-courses button { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.herd-card .herd-courses button.on { background: #4c9a2a; color: #fff; box-shadow: 0 2px 0 #2b5a17; }
+.herd-scene { isolation: isolate; }
+.herd-scene::before { content: ""; position: absolute; inset: 0; background: var(--herd-tint, transparent); mix-blend-mode: color; opacity: .8; pointer-events: none; }
+.herd-run.is-course-gobi { --herd-tint: #d8a659; }
+.herd-run.is-course-altai { --herd-tint: #cfe0f0; }
+.herd-run.is-course-karakorum { --herd-tint: #9c8a74; }
+.herd-run.is-course-tengri { --herd-tint: #b9a2ee; }

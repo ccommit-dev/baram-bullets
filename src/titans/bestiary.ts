@@ -8,6 +8,7 @@
  */
 import { skinTable } from "../skin/skinPack";
 import type { HuntingAreaDef, TitanMonsterKind } from "./model";
+import { KARABURAN_FACE, isKaraburanStage } from "./karaburan";
 
 export type MonsterArtDef = { art: string; name: string };
 type NormalKind = Exclude<TitanMonsterKind, "boss">;
@@ -67,6 +68,7 @@ export function huntMonsterVariant(kind: NormalKind, area: HuntingAreaDef, stage
 
 /** 사냥터 지역 보스 — 지역 첫 스테이지는 대표, 이후 셋을 돌린다 */
 export function huntBossVariant(area: HuntingAreaDef, stage: number): MonsterArtDef {
+  if (isKaraburanStage(stage)) return KARABURAN_FACE;   // 24층 결전(titans/karaburan.ts) — 그 층이 아직 도전 층일 때만
   const list = HUNT_BOSSES[area.id] ?? HUNT_BOSSES.abyss;
   return list[Math.max(0, stage - area.stageFrom) % list.length];
 }

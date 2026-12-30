@@ -37,9 +37,11 @@ export type HerdSave = {
   /** 목동 편성 — 펫 id 또는 예전 tamed id. "" = 알아서(장착 펫 → 가장 높은 레벨), "none" = 비움 */
   partyDog: string;
   partyAux: string;
+  /** 지금까지 길들이기에 성공한 횟수(붙잡을 때마다 +1, 다 키운 펫이라 양털로 받아도 센다) — 지역 퀘스트가 읽는다. 펫이 된 아이는 tamed 에 쌓이지 않으니 tamed.length 대신 이것 */
+  tameCount: number;
 };
 
-export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "" };
+export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0 };
 
 /** 하루에 보상을 주는 런 수 — 그 뒤로도 달릴 수는 있지만 보상은 없다(이중 노가다 막기) */
 export const HERD_RUNS_PER_DAY = 5;
@@ -73,6 +75,7 @@ export function normalizeHerd(raw: unknown): HerdSave {
     hawk: has(r.hawk, "eagle"),
     partyDog: typeof r.partyDog === "string" ? r.partyDog.slice(0, 40) : "",
     partyAux: typeof r.partyAux === "string" ? r.partyAux.slice(0, 40) : "",
+    tameCount: int(r.tameCount, 0),
   };
 }
 
@@ -92,6 +95,8 @@ export type GateOp = { kind: "add" | "mul" | "sub" | "div"; n: number };
 export type CourseEvent =
   | { t: "gate"; y: number; left: GateOp; right: GateOp }
   | { t: "wind"; y: number; y1: number; dir: -1 | 1 }
+  /** 빙판(알타이 · 텡그리) — 미는 힘은 없고 양 떼가 손가락을 느슨하게만 따라온다(돌풍의 WIND_GRIP 과 같은 방식) */
+  | { t: "ice"; y: number; y1: number }
   | { t: "wolf"; y: number; from: -1 | 1 }
   | { t: "stray"; y: number; x: number; n: number }
   | { t: "golden"; y: number; x: number }
@@ -121,7 +126,116 @@ export const COURSE_1: CourseEvent[] = [
   { t: "golden", y: 8400, x: 260 },
   { t: "gate", y: 8950, left: D(2), right: A(20) },
 ];
-export const COURSES = [{ id: "meadow", name: "초원 목초지", len: COURSE_LEN, events: COURSE_1 }] as const;
+/** 2코스 — 고비 모래길. 모래폭풍(돌풍)이 길고 잦고, 폭풍 한가운데 관문이 있다. 진흙은 하나뿐 */
+export const COURSE_2: CourseEvent[] = [
+  { t: "stray", y: 600, x: 260, n: 3 },
+  { t: "gate", y: 1200, left: M(2), right: A(6) },
+  { t: "wind", y: 1700, y1: 2750, dir: 1 },
+  { t: "gate", y: 2300, left: A(8), right: S(5) },
+  { t: "golden", y: 3100, x: 80 },
+  { t: "gate", y: 3600, left: S(4), right: M(2) },
+  { t: "wind", y: 4100, y1: 5200, dir: -1 },
+  { t: "gate", y: 4700, left: D(2), right: A(12) },
+  { t: "wolf", y: 5600, from: 1 },
+  { t: "mud", y: 6000, x: 180 },
+  { t: "gate", y: 6500, left: A(12), right: S(6) },
+  { t: "wind", y: 7000, y1: 7950, dir: 1 },
+  { t: "stray", y: 7500, x: 70, n: 4 },
+  { t: "gate", y: 8200, left: A(15), right: M(2) },
+  { t: "golden", y: 8600, x: 290 },
+  { t: "gate", y: 9000, left: A(10), right: D(2) },
+];
+/** 3코스 — 알타이 눈길. 빙판 위에선 양 떼가 굼떠서 관문 쪽을 미리 바꾸고 진흙을 일찍 피해야 한다. 짧은 눈보라 하나 */
+export const COURSE_3: CourseEvent[] = [
+  { t: "stray", y: 600, x: 100, n: 3 },
+  { t: "gate", y: 1200, left: A(5), right: M(2) },
+  { t: "ice", y: 1500, y1: 2600 },
+  { t: "mud", y: 1900, x: 270 },
+  { t: "gate", y: 2400, left: M(2), right: S(5) },
+  { t: "wolf", y: 3000, from: 1 },
+  { t: "golden", y: 3400, x: 70 },
+  { t: "gate", y: 3900, left: S(6), right: A(10) },
+  { t: "ice", y: 4300, y1: 5300 },
+  { t: "mud", y: 4600, x: 100 },
+  { t: "mud", y: 4900, x: 260 },
+  { t: "gate", y: 5200, left: A(12), right: S(5) },
+  { t: "wind", y: 5800, y1: 6400, dir: -1 },
+  { t: "gate", y: 6700, left: D(2), right: A(10) },
+  { t: "ice", y: 7000, y1: 8100 },
+  { t: "wolf", y: 7300, from: -1 },
+  { t: "gate", y: 7700, left: M(2), right: S(6) },
+  { t: "stray", y: 8200, x: 280, n: 5 },
+  { t: "golden", y: 8500, x: 90 },
+  { t: "gate", y: 9000, left: A(20), right: D(2) },
+];
+/** 4코스 — 카라코룸 성벽길. 늑대가 잦고 관문이 촘촘하다. 둘 다 나쁜 관문(−N · ÷N)에선 덜 나쁜 쪽을 골라야 한다 */
+export const COURSE_4: CourseEvent[] = [
+  { t: "stray", y: 600, x: 180, n: 4 },
+  { t: "gate", y: 1100, left: A(6), right: M(2) },
+  { t: "wolf", y: 1700, from: -1 },
+  { t: "gate", y: 2100, left: S(3), right: D(2) },
+  { t: "wolf", y: 2600, from: 1 },
+  { t: "gate", y: 3000, left: M(2), right: A(12) },
+  { t: "wolf", y: 3500, from: -1 },
+  { t: "wolf", y: 3800, from: 1 },
+  { t: "golden", y: 4100, x: 180 },
+  { t: "gate", y: 4500, left: A(10), right: M(2) },
+  { t: "mud", y: 4950, x: 120 },
+  { t: "gate", y: 5400, left: D(2), right: S(8) },
+  { t: "wolf", y: 5900, from: 1 },
+  { t: "gate", y: 6300, left: M(2), right: A(15) },
+  { t: "wolf", y: 6800, from: -1 },
+  { t: "wolf", y: 7100, from: 1 },
+  { t: "gate", y: 7500, left: A(15), right: S(5) },
+  { t: "stray", y: 7900, x: 300, n: 5 },
+  { t: "gate", y: 8400, left: S(10), right: D(2) },
+  { t: "golden", y: 8700, x: 60 },
+  { t: "gate", y: 9100, left: S(10), right: A(20) },
+];
+/** 5코스 — 텡그리 구름길. 돌풍 · 빙판 · 늑대 · 진흙이 모두 겹치는 가장 어려운 길 */
+export const COURSE_5: CourseEvent[] = [
+  { t: "stray", y: 500, x: 180, n: 3 },
+  { t: "gate", y: 1000, left: A(5), right: S(3) },
+  { t: "wind", y: 1400, y1: 2300, dir: 1 },
+  { t: "gate", y: 1900, left: A(6), right: S(4) },
+  { t: "ice", y: 2600, y1: 3500 },
+  { t: "wolf", y: 3000, from: -1 },
+  { t: "gate", y: 3300, left: D(2), right: M(2) },
+  { t: "mud", y: 3700, x: 260 },
+  { t: "golden", y: 3900, x: 80 },
+  { t: "gate", y: 4300, left: S(6), right: A(10) },
+  { t: "wind", y: 4700, y1: 5600, dir: -1 },
+  { t: "wolf", y: 5000, from: 1 },
+  { t: "gate", y: 5300, left: D(2), right: A(12) },
+  { t: "ice", y: 5900, y1: 6900 },
+  { t: "mud", y: 6200, x: 120 },
+  { t: "mud", y: 6400, x: 260 },
+  { t: "gate", y: 6700, left: M(2), right: S(8) },
+  { t: "wolf", y: 7100, from: -1 },
+  { t: "wolf", y: 7300, from: 1 },
+  { t: "wind", y: 7600, y1: 8300, dir: 1 },
+  { t: "gate", y: 7900, left: A(15), right: S(5) },
+  { t: "golden", y: 8400, x: 300 },
+  { t: "wolf", y: 8600, from: 1 },
+  { t: "gate", y: 9000, left: A(10), right: D(2) },
+];
+/**
+ * 코스 — 지역(사냥터 1~5)마다 하나. 그 지역을 열면(진행도 pioneeredArea) 고를 수 있다.
+ * 길이 · 보상 · 하루 상한은 모두 같다 — 어려운 코스는 데려오는 양이 조금 적을 수 있다.
+ */
+export type CourseDef = { id: string; name: string; area: number; desc: string; len: number; events: readonly CourseEvent[] };
+export const COURSES: readonly CourseDef[] = [
+  { id: "meadow", name: "초원 목초지", area: 1, desc: "관문과 늑대, 진흙이 고루 나옵니다", len: COURSE_LEN, events: COURSE_1 },
+  { id: "gobi", name: "고비 모래길", area: 2, desc: "모래폭풍이 길고 잦습니다", len: COURSE_LEN, events: COURSE_2 },
+  { id: "altai", name: "알타이 눈길", area: 3, desc: "빙판에선 양 떼가 굼뜹니다", len: COURSE_LEN, events: COURSE_3 },
+  { id: "karakorum", name: "카라코룸 성벽길", area: 4, desc: "늑대가 잦고 관문이 촘촘합니다", len: COURSE_LEN, events: COURSE_4 },
+  { id: "tengri", name: "텡그리 구름길", area: 5, desc: "모든 위험이 겹치는 가장 어려운 길입니다", len: COURSE_LEN, events: COURSE_5 },
+];
+/** 연 지역(1~5)까지의 코스 — 적어도 1코스는 늘 열려 있다 */
+export function coursesFor(areaIndex: number): CourseDef[] {
+  const a = Math.max(1, Math.floor(Number.isFinite(areaIndex) ? areaIndex : 1));
+  return COURSES.filter((c) => c.area <= a);
+}
 
 export function applyGate(n: number, op: GateOp): number {
   const v = op.kind === "add" ? n + op.n : op.kind === "mul" ? n * op.n : op.kind === "sub" ? n - op.n : Math.floor(n / op.n);
@@ -141,6 +255,7 @@ export type RunMods = { keep: number; scare: number; start: number; pick: number
 export const NO_MODS: RunMods = { keep: 0, scare: 0, start: 0, pick: 0, stray: 0, wind: 0, speed: 0, golden: false };
 export const WIND_PUSH = 260;          // 돌풍이 미는 빠르기(길 좌표/초)
 export const WIND_GRIP = 0.35;         // 돌풍 속에선 양 떼가 손가락을 이만큼만 따라온다(흩어진다)
+export const ICE_GRIP = 0.2;           // 빙판 위에선 이만큼만(미끄러져 굼뜨다) — 바람 저항은 빙판엔 듣지 않는다
 export const WIND_LOSS = 2, WIND_LOSS_PER = 0.06;   // 울타리에 몰린 동안 초당 잃는 양 = 2 + 마릿수 × 0.06
 export const WOLF_TAKE = 6;            // 늑대에 물려 잃는 양(몰이 펫의 떼 유지력만큼 줄어든다)
 export const WOLF_LEAD = 420;          // 양 떼가 이만큼 앞에 오면 늑대가 뛰어나온다 — 양 떼가 그 줄에 닿을 때 길 한가운데를 지나게 빠르기를 맞춘다
@@ -165,9 +280,10 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
   const y0 = R.y;
   R.y = Math.min(len, R.y + RUN_SPEED * dt);
   const rad = flockRadius(R.n);
-  // 손가락 쪽으로(돌풍 속에선 덜 따라온다)
+  // 손가락 쪽으로(돌풍 · 빙판 위에선 덜 따라온다 — 겹치면 더 느슨한 쪽)
   const inWind = events.some((e) => e.t === "wind" && R.y >= e.y && R.y <= e.y1);
-  const grip = inWind ? WIND_GRIP + (1 - WIND_GRIP) * R.mods.wind * 0.5 : 1;
+  const onIce = events.some((e) => e.t === "ice" && R.y >= e.y && R.y <= e.y1);
+  const grip = Math.min(inWind ? WIND_GRIP + (1 - WIND_GRIP) * R.mods.wind * 0.5 : 1, onIce ? ICE_GRIP : 1);
   R.x += (R.targetX - R.x) * Math.min(1, FOLLOW * (1 + R.mods.speed) * grip * dt);
   // 돌풍
   for (const e of events) {
@@ -383,3 +499,5 @@ export function tamePet<T extends Partial<Record<PetId, number>>>(pets: T, id: P
   if (cur >= max) return { pets, result: "max" };
   return { pets: { ...pets, [id]: cur + 1 }, result: "level" };
 }
+/** 길들이기 성공 한 번을 센다(tameCount +1) — 붙잡은 순간 HerdRun 이 commit 으로 적는다(다 키운 펫이라 양털로 받아도 센다) */
+export function countTame(save: HerdSave): HerdSave { return { ...save, tameCount: (save.tameCount || 0) + 1 }; }

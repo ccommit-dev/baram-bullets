@@ -1,4 +1,4 @@
-// 목동 런 · 내 펫 편성 (2026-12-30, herd/herdRules.ts) 순수 로직 검사 — 펫 역할 · 편성 고르기 · 한 판 능력치 · 아기 동물 길들이기 · 예전 저장.  node scripts/verify-herd.mjs
+// 목동 런 · 내 펫 편성 (2026-12-30, herd/herdRules.ts) 순수 로직 검사 — 펫 역할 · 편성 고르기 · 한 판 능력치 · 아기 동물 길들이기 · 예전 저장 · 지역 코스 · 길들이기 횟수.  node scripts/verify-herd.mjs
 import { build } from "esbuild";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,6 +34,7 @@ ok("예전 저장: 편성 칸 기본값", old.partyDog === "" && old.partyAux ==
 ok("예전 저장: 길들인 동물 · 목양견 그대로", old.tamed.length === 2 && old.dog === "w1" && old.hawk === "e1");
 const legacy = H.resolveParty(old, {}, "");
 ok("예전 저장: 펫이 없으면 예전 목양견이 목양견 칸에", legacy.dog?.id === "w1" && legacy.dog.role === "drive" && legacy.dog.level === 1, JSON.stringify(legacy.dog));
+ok("예전 저장: 길들이기 횟수는 0 부터", old.tameCount === 0 && H.HERD_DEFAULT.tameCount === 0 && H.normalizeHerd({ tameCount: "x" }).tameCount === 0 && H.normalizeHerd({ tameCount: 3 }).tameCount === 3);
 ok("예전 저장: 다시 저장해도 그대로", JSON.stringify(H.normalizeHerd(JSON.parse(JSON.stringify(old)))) === JSON.stringify(old));
 
 // ③ 편성 고르기 — 칸이 비면(""): 목양견 = 장착 펫(지키는 역할이면) → 가장 높은 지키는 펫, 보조 = 장착 펫(목양견이 아니면)
@@ -108,6 +109,116 @@ ok("다 키운 펫은 그대로(양털로 대신)", t3.result === "max" && t3.pe
 
 // ⑧ 귀환 별
 ok("별: 0 → 0 · 1 → 1 · 50 → 2 · 90 → 3", [0, 1, 49, 50, 89, 90].map(H.runStars).join("") === "011223");
+
+// ⑨ 길들이기 횟수 — 붙잡을 때마다 +1(펫이 된 아이는 tamed 에 쌓이지 않는다)
+const c1 = H.countTame(fresh), c2 = H.countTame(c1);
+ok("길들이기 성공마다 tameCount +1 · tamed 는 그대로", c1.tameCount === 1 && c2.tameCount === 2 && c2.tamed.length === 0 && fresh.tameCount === 0);
+ok("길들이기 횟수는 저장을 거쳐도 남는다", H.normalizeHerd(JSON.parse(JSON.stringify(c2))).tameCount === 2);
+
+// ⑩ 지역 코스 — 하나씩 · 1코스 그대로 · 연 지역까지만
+ok("보상 · 하루 상한 그대로(런 5 · 황금 양 보석 2 · 하루 6 · 골드 × 0.3)", H.HERD_RUNS_PER_DAY === 5 && H.GOLDEN_GEMS === 2 && H.GOLDEN_GEMS_DAY_CAP === 6 && H.GOLD_PER_SHEEP_KILLS === 0.3);
+{
+  const day = "2026-12-30";
+  let sv = { ...H.HERD_DEFAULT };
+  const first = H.runReward(sv, 40, 5, 100, day);
+  ok("보상 식 — 양털 = 양 · 골드 = 처치 골드 × 양 × 0.3 · 보석은 하루 6까지", first.wool === 40 && first.gold === Math.floor(100 * 40 * 0.3) && first.gems === 6, JSON.stringify(first));
+  for (let i = 0; i < H.HERD_RUNS_PER_DAY; i++) sv = H.applyRunReward(sv, H.runReward(sv, 10, 0, 100, day), day);
+  ok("6번째 런은 보상 없음", H.runReward(sv, 10, 0, 100, day).rewarded === false && H.runsLeft(sv, day) === 0);
+}
+ok("코스 5개 · 지역 1~5 에 하나씩", H.COURSES.length === 5 && H.COURSES.every((c, i) => c.area === i + 1), H.COURSES.map((c) => `${c.area}:${c.id}`).join(" "));
+ok("코스 id 가 겹치지 않는다", new Set(H.COURSES.map((c) => c.id)).size === H.COURSES.length);
+ok("1코스는 그대로(초원 목초지 · COURSE_1)", H.COURSES[0].id === "meadow" && H.COURSES[0].events === H.COURSE_1 && H.COURSES[0].len === H.COURSE_LEN);
+ok("코스 길이는 모두 같다", H.COURSES.every((c) => c.len === H.COURSE_LEN));
+ok("연 지역까지만 — 1 → 1개 · 3 → 3개 · 5 → 5개", H.coursesFor(1).length === 1 && H.coursesFor(3).length === 3 && H.coursesFor(5).length === 5);
+ok("이상한 값 — 0 · NaN → 1코스 · 99 → 5개", H.coursesFor(0).length === 1 && H.coursesFor(Number.NaN).length === 1 && H.coursesFor(99).length === 5 && H.coursesFor(0)[0].id === "meadow");
+const validOp = (op) => ["add", "mul", "sub", "div"].includes(op.kind) && Number.isInteger(op.n) && op.n >= (op.kind === "mul" || op.kind === "div" ? 2 : 1);
+for (const c of H.COURSES) {
+  const bad = [];
+  c.events.forEach((e, i) => {
+    if (i > 0 && e.y < c.events[i - 1].y) bad.push(`${i}: y 순서`);
+    if (!(e.y > 0 && e.y < c.len)) bad.push(`${i}: y 범위`);
+    if ("x" in e && !(e.x >= 0 && e.x <= H.TRACK_W)) bad.push(`${i}: x 범위`);
+    if ((e.t === "wind" || e.t === "ice") && !(e.y1 > e.y && e.y1 <= c.len)) bad.push(`${i}: y1`);
+    if (e.t === "wind" && e.dir !== 1 && e.dir !== -1) bad.push(`${i}: dir`);
+    if (e.t === "wolf" && (e.y < H.WOLF_LEAD || (e.from !== 1 && e.from !== -1))) bad.push(`${i}: 늑대`);
+    if (e.t === "gate" && !(validOp(e.left) && validOp(e.right))) bad.push(`${i}: 관문`);
+    if (e.t === "stray" && !(Number.isInteger(e.n) && e.n > 0)) bad.push(`${i}: 길 잃은 양`);
+  });
+  const kinds = c.events.reduce((m, e) => ({ ...m, [e.t]: (m[e.t] ?? 0) + 1 }), {});
+  ok(`${c.name} — 사건 정렬 · 값 확인`, bad.length === 0 && (kinds.gate ?? 0) >= 6, bad.join(", ") || JSON.stringify(kinds));
+}
+{
+  const a = H.newRun(5, H.NO_MODS, () => 0.5), b = H.newRun(5, H.NO_MODS, () => 0.5);
+  for (let i = 0; i < 60 * 60 && !a.done; i++) { H.stepRun(a, 1 / 60); H.stepRun(b, 1 / 60, H.COURSE_1, H.COURSE_LEN); }
+  ok("stepRun(R, dt) = 1코스와 같다", a.n === b.n && a.y === b.y && a.gates.length === b.gates.length, `${a.n} / ${b.n}`);
+}
+{
+  const ice = [{ t: "ice", y: 10, y1: 5000 }];
+  const R1 = H.newRun(5, H.NO_MODS), R2 = H.newRun(5, H.NO_MODS);
+  R1.y = R2.y = 100; R1.targetX = R2.targetX = 330;
+  for (let i = 0; i < 30; i++) { H.stepRun(R1, 1 / 60, ice, 9600); H.stepRun(R2, 1 / 60, [], 9600); }
+  ok("빙판 위에선 양 떼가 손가락을 느슨하게 따라온다(맨땅의 0.6배 안)", R1.x - 180 < (R2.x - 180) * 0.6, `빙판 ${Math.round(R1.x)} · 맨땅 ${Math.round(R2.x)}`);
+}
+/**
+ * 무난한 플레이어 흉내 — 0.2초마다 다시 보고 ±20 만큼 흔들린다. 앞 관문은 더 많이 남는 쪽, 없으면 길 잃은 양 · 황금 양을 줍고, 진흙 · 늑대는 비켜 가고, 돌풍엔 맞바람 쪽으로 손을 더 민다.
+ * 서툰 플레이어(careful=false) — 0.45초마다 · ±50, 관문 고르기와 줍기만 한다.
+ */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function play(course, { seed, lv = 1, mods = H.NO_MODS, careful = true }) {
+  const rnd = seeded(seed), react = careful ? 0.2 : 0.45, jitter = careful ? 20 : 50;
+  const R = H.newRun(H.startFlock(lv), mods, seeded(seed * 7 + 1));
+  const ev = course.events;
+  let next = 0, want = H.TRACK_W / 2;
+  const decide = () => {
+    const rad = H.flockRadius(R.n);
+    const gate = ev.find((e) => e.t === "gate" && e.y > R.y && e.y - R.y < 900);
+    const pk = ev.find((e, i) => (e.t === "stray" || e.t === "golden") && !R.picked.has(i) && e.y > R.y - 10 && e.y - R.y < 600);
+    let desired = R.x;
+    if (pk && (!gate || pk.y < gate.y)) desired = pk.x;
+    else if (gate) {
+      const l = H.applyGate(R.n, gate.left), r = H.applyGate(R.n, gate.right);
+      desired = l > r || (l === r && R.x < H.TRACK_W / 2) ? 90 : 270;
+    }
+    if (careful) {
+      ev.forEach((e, i) => {
+        if (e.t !== "mud" || R.picked.has(i) || e.y < R.y - 20 || e.y - R.y > 400) return;
+        const need = rad * 0.7 + H.MUD_R + 14;
+        if (Math.abs(desired - e.x) < need) desired = e.x + (desired === e.x ? (e.x < H.TRACK_W / 2 ? 1 : -1) : Math.sign(desired - e.x)) * need;
+      });
+      for (const w of R.wolves) {
+        if (w.done || w.hit || w.scared || w.y < R.y || w.y - R.y > 320 || (gate && gate.y < w.y)) continue;
+        const wx = w.x - w.from * H.WOLF_SP * ((w.y - R.y) / H.RUN_SPEED);
+        if (Math.abs(desired - wx) < rad + 30) desired = wx < H.TRACK_W / 2 ? wx + rad + 40 : wx - rad - 40;
+      }
+      const wind = ev.find((e) => e.t === "wind" && R.y + 60 >= e.y && R.y <= e.y1);
+      if (wind) {
+        const onIce = ev.some((e) => e.t === "ice" && R.y >= e.y && R.y <= e.y1);
+        const grip = Math.min(H.WIND_GRIP + (1 - H.WIND_GRIP) * mods.wind * 0.5, onIce ? H.ICE_GRIP : 1);
+        desired -= wind.dir * H.WIND_PUSH * (1 - mods.wind) / (H.FOLLOW * (1 + mods.speed) * grip);
+      }
+    }
+    return desired + (rnd() * 2 - 1) * jitter;
+  };
+  while (!R.done) {
+    if (R.t >= next) { want = decide(); next = R.t + react; }
+    R.targetX = clamp(want, 0, H.TRACK_W);
+    H.stepRun(R, 1 / 60, ev, course.len);
+  }
+  return R;
+}
+const SEEDS = 24;
+const setups = [{ lv: 1 }, { lv: 1, mods: H.herdMods({ dog: { id: "a", role: "drive", level: 1 }, aux: { id: "b", role: "guard", level: 1 } }, 0) }, { lv: 5 }];
+console.log("  코스            | 무난한 플레이어 평균(최소~최대) | 서툰 플레이어 평균(최소~최대) | 황금 양 평균");
+for (const c of H.COURSES) {
+  const good = [], sloppy = [], golden = [];
+  for (const su of setups) for (let seed = 1; seed <= SEEDS; seed++) {
+    const r = play(c, { ...su, seed }); good.push(r.n); golden.push(r.golden);
+    sloppy.push(play(c, { ...su, seed, careful: false }).n);
+  }
+  const av = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length), f = (a) => `${av(a)} (${Math.min(...a)}~${Math.max(...a)})`;
+  console.log(`  ${c.name.padEnd(12)} | ${f(good).padEnd(28)} | ${f(sloppy).padEnd(26)} | ${(golden.reduce((x, y) => x + y, 0) / golden.length).toFixed(1)}`);
+  ok(`${c.name} — 무난한 플레이어는 늘 양을 데려온다`, Math.min(...good) > 0, `최소 ${Math.min(...good)}`);
+}
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

@@ -18,7 +18,7 @@ const party = ["mia", "leon", "garen", "luna"];
 const seed = async (stage) => {
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
 await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
-  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage + 1, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], monsterKills: { slime: 500 } }),
+  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage + 1, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift", "story:karaburan-rescue"], monsterKills: { slime: 500 } }),
   [`dodgebullets:titans:${H}`]: JSON.stringify({ stage, bestStage: stage + 1, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
     skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10 } }),
   "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "hunt-view": "top", "hunt-rail-folded": "0",
@@ -50,7 +50,7 @@ await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); a
 // ② NPC 창
 await page.click(".td-stage-npc"); await sleep(500);
 const npcSheet = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet.is-quest > header b")?.textContent, cards: [...document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card.is-ready").length, avatar: !!document.querySelector(".quest-board-sheet.is-quest .npc-quest-avatar img"), talkGo: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go')?.textContent }));
-ok("NPC 단추 → 돌발 퀘스트 창(토벌 · 강화 · 말 걸기 카드)", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.includes("npc-2-talk") && npcSheet.cards.includes("npc-2-kill") && npcSheet.avatar, JSON.stringify(npcSheet));
+ok("NPC 단추 → 돌발 퀘스트 창(현상범 · 강화 · 말 걸기 카드 — 2지역 처치 퀘스트는 2026-12-30 긴급 의뢰로 바꿨다)", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.includes("npc-2-talk") && npcSheet.cards.includes("npc-2-urgent") && npcSheet.avatar, JSON.stringify(npcSheet));
 ok("말 걸기 카드는 '찾아가기'", /찾아가기/.test(npcSheet.talkGo ?? ""), String(npcSheet.talkGo));
 ok("퀘스트 단추 숫자는 NPC 의 받을 퀘스트를 세지 않는다(알림 창의 받기 줄만 센다)", npcSheet.claimable > 0 && (Number(badgeBefore) || 0) === claimRows, `단추 ${badgeBefore} · 알림 받기 줄 ${claimRows} · NPC 받을 것 ${npcSheet.claimable}`);
 await shot("2-npc-sheet");
