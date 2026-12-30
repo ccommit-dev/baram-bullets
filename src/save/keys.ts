@@ -44,6 +44,7 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
   "dodgebullets:fx-wait:",
   "dodgebullets:hint:",   // 사냥터 처음 한 번 안내(스킬 준비 · 집중) 본 기억 — TitansGame hintSeen
   "dodgebullets:sheep-run:v1:",
+  "dodgebullets:rift-room-pending:",   // 끝나기 전 차원 균열 판(2026-12-30, events/riftRoom) — 다음 실행에 참가 보상으로 정산하고 지운다. 판 하나짜리 임시 값이라 백업하지 않는다
   "dodgebullets:store-cta:v1:",   // 웹 판 Play 설치 권유 본 기억 · 처음 들어온 길(2026-12-30, marketing/storeLink)   // 황금 양 잡기 하루 한 번 표시(2026-12-28) — 잃어도 그날 한 번 더 열릴 뿐
 ];
 
