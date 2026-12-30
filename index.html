@@ -52,7 +52,7 @@
           var img = root && root.querySelector("img.logo");
           if (!root || !img) return;
           var base = (img.getAttribute("src") || "/brand/ccommit-games-logo.png").replace(/brand\/ccommit-games-logo\.png$/, "");
-          var arts = ["ui/title/bg.webp", "ui/camp/lobby.webp", "ui/camp/map.webp", "ui/prologue/p4.webp", "ui/events/banner-journal.webp"];
+          var arts = ["ui/title/bg.webp", "ui/camp/ranch.webp", "ui/camp/map.webp", "ui/prologue/p4.webp", "ui/events/banner-journal.webp"];
           var last = Number(localStorage.getItem("dodgebullets:studio-splash-last:v1"));
           var idx = Math.floor(Math.random() * arts.length);
           if (arts.length > 1 && idx === last) idx = (idx + 1 + Math.floor(Math.random() * (arts.length - 1))) % arts.length;

@@ -27,7 +27,7 @@ type SteppeSplashScene = {
 /** index.html 의 부팅 스크립트 arts 배열과 동일한 순서 유지 */
 export const STEPPE_SPLASH_SCENES: readonly SteppeSplashScene[] = [
   { art: "ui/title/bg.webp", mode: "full", title: "황금 초원의 출정", tip: "바람을 가르는 초원기사가 사냥터로 향합니다" },
-  { art: "ui/camp/lobby.webp", mode: "full", title: "게르 캠프", tip: "대장간과 상인, 전령이 출정을 기다리고 있습니다" },
+  { art: "ui/camp/ranch.webp", mode: "full", title: "목장", tip: "양 떼와 목양견이 목동을 기다리고 있습니다" },
   { art: "ui/camp/map.webp", mode: "full", title: "알타이 원정로", tip: "초원과 고비 사막을 넘어 천탑의 정상에 도전하세요" },
   { art: "ui/prologue/p4.webp", mode: "card", title: "황혼의 결의", tip: "검을 쥔 초원기사가 폭풍 너머 성채를 바라봅니다" },
   { art: "ui/events/banner-journal.webp", mode: "card", title: "초원의 모험 일지", tip: "오늘도 새로운 토벌 기록을 채워 보석을 모으세요" },
