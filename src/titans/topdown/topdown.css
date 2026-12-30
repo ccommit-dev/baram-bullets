@@ -17,6 +17,7 @@
 .td-target-anchor .td-boss-hp > i { display: block; height: 100%; background: linear-gradient(90deg, #dc2626, #f97316); transition: width 120ms linear; }
 .td-target-anchor .td-boss-hp > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 900; color: #fff8e6; text-shadow: 0 1px 1px #000; line-height: 1; }
 .td-target-anchor .boss-weak { top: auto; bottom: calc(100% + 46px); }
+.td-target-anchor .td-boss-plate .boss-weak { bottom: calc(100% + 8px); }
 /* 걸린 상태(화상 · 빙결) — 나노바나나 시안 상태 아이콘, 몬스터 오른쪽 위에 세로로 */
 .td-target-anchor .td-status { position: absolute; left: 100%; top: -4px; display: grid; gap: 2px; }
 .td-target-anchor .td-status img { width: 20px; height: 20px; image-rendering: pixelated; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55)); }
@@ -433,3 +434,6 @@ html.skin-ui-dot #root .titans-wallet > span + span { border-left: 0 !important;
 @media (orientation: portrait) {
   html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top:not(.boss):has(> .hud-power) > .battle-alert-stack { right: 114px !important; width: min(210px, calc(100% - 206px)) !important; }
 }
+
+/* 보스전 알림 단추 — 자리는 지키고 반투명(2026-12-30 봇 피드백 3번: 알림이 사라지면 캠프 단추가 그 자리로 올라왔다) */
+.titans-field > .inbox-btn.is-quiet { opacity: .5; }

@@ -2182,7 +2182,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }, 780);
       const sx = clampFloatX(spot.x, 46);   // 합산 숫자는 커진다
       sumFloatRef.current = { id, total: dmg, at: pn, bump: 0, timer, x: sx, y: spot.y };
-      setFloats((prev) => [...prev.slice(lowFxRef.current ? -8 : -18), { id, x: sx, y: spot.y, text: formatGold(dmg), crit: false, source, sum: true, bump: 0 }]);
+      setFloats((prev) => [...prev.slice(lowFxRef.current ? -3 : -5), { id, x: sx, y: spot.y, text: formatGold(dmg), crit: false, source, sum: true, bump: 0 }]);
       return;
     }
     const rect = fieldRef.current?.getBoundingClientRect();
@@ -2194,7 +2194,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const id = ++floatId.current;
     // 저사양 모드는 동시 숫자를 절반으로 — 숫자 폭주가 프레임을 먹는다
     const show = () => {
-      setFloats((prev) => [...prev.slice(lowFxRef.current ? -8 : -18), { id, x, y, text: formatGold(dmg), crit, source, hue, label, skill }]);
+      setFloats((prev) => [...prev.slice(lowFxRef.current ? -3 : -5), { id, x, y, text: formatGold(dmg), crit, source, hue, label, skill }]);
       window.setTimeout(() => {
         setFloats((prev) => prev.filter((f) => f.id !== id));
       }, label ? 900 : 700);
@@ -5953,15 +5953,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             targetInfo={<>
               {boss && (
                 <div className="td-boss-plate">
+                  {/* 약점 배지는 이름표 안에서 이름표 위 8px 에 둔다(2026-12-30 봇 피드백 1번 — 보상 줄이 붙어 이름표가 높아지자 고정 46px 배지가 이름을 덮었다) */}
+                  {bossWeakBadge}
                   <strong className="td-boss-name">BOSS · {label}</strong>
-                  <div className="td-boss-hp">
+                  {/* 머리 위엔 막대만 — 체력 숫자는 상단 보스 바에 이미 있다(2026-12-30 봇 피드백 1번) */}
+                  <div className="td-boss-hp" aria-label={`보스 체력 ${formatGold(Math.max(0, hp))} / ${formatGold(maxHp)}`}>
                     <i style={{ width: `${Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100))}%` }} />
-                    <span>{formatGold(Math.max(0, hp))} / {formatGold(maxHp)}</span>
                   </div>
                   <small className="td-boss-reward">격파 보상 · 골드 +{formatGold(Math.round(killGold(save.stage, true, false) + stageClearBonus(save.stage)))}</small>
                 </div>
               )}
-              {monsterStatus}{bossWeakBadge}
+              {monsterStatus}
               <span className="td-status" aria-label="몬스터 상태">{now < buffs.burnUntil && (!buffs.burnBossOnly || boss) && <img src={hunterStatusSrc("st-burn")} alt="화상" />}{now < buffs.freezeUntil && <img src={hunterStatusSrc("st-freeze")} alt="빙결" />}</span>
             </>}
           />
@@ -6419,8 +6421,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {!freeRetryCard && momentOfferCard}
         {/* 알림 단추 (우편 자리) — 출석 · 귀환 정산 · 일일 루틴 · 승급전 · 긴급 의뢰 · 핫타임. 지역 퀘스트는 들판 NPC 가 따로 연다(2026-12-28 분리), 받을 보상이 있을 때만 숫자 배지 */}
-        {!boss && (
-          <button type="button" className="inbox-btn" aria-label={`알림${inboxClaimableCount > 0 ? ` 받을 보상 ${inboxClaimableCount}개` : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen("mail")}>
+        {/* 보스전에도 숨기지 않고 반투명으로 자리를 지킨다 — 숨기면 아래 캠프 단추가 이 자리로 올라와 잘못 누른다(2026-12-30 봇 피드백 3번) */}
+        {(
+          <button type="button" className={`inbox-btn${boss ? " is-quiet" : ""}`} aria-label={`알림${inboxClaimableCount > 0 ? ` 받을 보상 ${inboxClaimableCount}개` : ""}`} onPointerDown={(event) => event.stopPropagation()} onClick={() => setInboxOpen("mail")}>
             <i className="inbox-glyph" aria-hidden="true" />{inboxClaimableCount > 0 && <b className="inbox-claim-badge">받기</b>}
             {/* 긴급 의뢰가 있으면 남은 시간 — 1분 전엔 붉게 */}
             {urgentNow && ladderOpen("urgent", huntBest) && (() => { const left = Math.max(0, urgentNow.deadline - nowTick); return <small className={`inbox-urgent ${left < 60_000 ? "is-last" : ""}`}>{Math.floor(left / 60000)}:{String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}</small>; })()}
