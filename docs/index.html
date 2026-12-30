@@ -45,7 +45,7 @@
         <a href="#games">게임</a>
         <a href="#features">특징</a>
         <a class="demo-link" href="game/index.html">DEMO PLAY</a>
-        <a class="nav-cta" href="#play">출시 알림</a>
+        <a class="nav-cta play-link" href="https://play.google.com/store/apps/details?id=com.ccommit.barambullets&amp;referrer=utm_source%3Dlanding%26utm_medium%3Dsite%26utm_campaign%3Ddirect" target="_blank" rel="noopener">Google Play</a>
       </nav>
     </header>
 
@@ -175,7 +175,7 @@
               <h3>초원 수비전</h3>
               <p>
                 성문 앞을 끌어서 움직이며 몰려오는 적을 막으세요. 장을 깰 때마다
-                강화석을 얻고 다음 땅으로 가는 길이 열립니다.
+                강화석과 은화를 얻습니다. 다음 땅은 나담 활쏘기에서 우승해 엽니다.
               </p>
               <ul>
                 <li>끌어서 이동</li>
@@ -238,23 +238,23 @@
 
       <section class="cta-section section" id="play">
         <div class="cta-inner reveal">
-          <p class="eyebrow"><span></span> COMING TO MOBILE</p>
+          <p class="eyebrow"><span></span> NOW ON GOOGLE PLAY</p>
           <h2>당신의 최고 기록은<br />아직 시작되지 않았다.</h2>
-          <p>Android와 iOS에서 곧 만나요. 언제 어디서든 가볍게 한 판.</p>
+          <p>Android는 Google Play에서 받을 수 있습니다. iOS는 준비 중입니다.</p>
           <div class="demo-play-action">
             <a class="button demo-play-button demo-link" href="game/index.html">
               <span aria-hidden="true">▶</span>
               <span><small>브라우저에서 바로</small><strong>DEMO PLAY</strong></span>
             </a>
-            <p>설치 없이 현재 개발 버전을 바로 플레이할 수 있습니다.</p>
+            <p>설치 없이 브라우저에서 바로 플레이할 수 있습니다. 웹 진행은 세이브 백업 코드로 앱에 옮길 수 있습니다.</p>
           </div>
-          <div class="store-actions" aria-label="출시 예정 스토어">
-            <div class="store-button" aria-disabled="true">
+          <div class="store-actions" aria-label="스토어">
+            <a class="store-button play-link" href="https://play.google.com/store/apps/details?id=com.ccommit.barambullets&amp;referrer=utm_source%3Dlanding%26utm_medium%3Dsite%26utm_campaign%3Ddirect" target="_blank" rel="noopener">
               <span class="play-symbol" aria-hidden="true"></span>
               <span
-                ><small>COMING SOON ON</small><strong>Google Play</strong></span
+                ><small>GET IT ON</small><strong>Google Play</strong></span
               >
-            </div>
+            </a>
             <div class="store-button" aria-disabled="true">
               <svg class="apple-symbol" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -267,49 +267,6 @@
               >
             </div>
           </div>
-          <form class="notify-form" id="notify-form" novalidate>
-            <div class="notify-heading">
-              <span class="notify-icon" aria-hidden="true">⌁</span>
-              <div>
-                <strong>출시 알림 받기</strong>
-                <p>스토어 출시일에 문자로 한 번만 알려드릴게요.</p>
-              </div>
-            </div>
-            <div class="phone-field">
-              <label for="notify-phone">휴대폰 번호</label>
-              <div class="phone-input-row">
-                <span>+82</span>
-                <input
-                  id="notify-phone"
-                  name="phone"
-                  type="tel"
-                  inputmode="numeric"
-                  autocomplete="tel"
-                  maxlength="13"
-                  placeholder="010-1234-5678"
-                  aria-describedby="phone-message"
-                  required
-                />
-                <button type="submit">알림 신청</button>
-              </div>
-              <p
-                class="field-message"
-                id="phone-message"
-                aria-live="polite"
-              ></p>
-            </div>
-            <label class="consent-row">
-              <input id="notify-consent" type="checkbox" required />
-              <span
-                ><b>필수</b> 출시 알림을 위한 휴대폰 번호 수집·이용에
-                동의합니다.</span
-              >
-            </label>
-            <p class="notify-demo-note">
-              현재는 화면 테스트용이며 번호가 서버로 전송되거나 저장되지
-              않습니다.
-            </p>
-          </form>
         </div>
       </section>
     </main>

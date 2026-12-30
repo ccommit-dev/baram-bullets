@@ -143,6 +143,8 @@ import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, star
 import { ENTRY_HUD_BAND, TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
 import { SaveBackupModal } from "./SaveBackupModal";
+import { StoreCtaCard } from "./marketing/StoreCtaCard";
+import { claimStoreCta, openPlayStore, showStoreLinks } from "./marketing/storeLink";
 import { PlayCloudChoice } from "./ui/PlayCloudPanel";
 import { startPlayCloud } from "./save/playCloud";
 import { copyToClipboard } from "./game/backup";
@@ -602,6 +604,13 @@ function App() {
   const [eventOpen, setEventOpen] = useState(false);
   const [eventTab, setEventTab] = useState<"daily" | "rift" | "weekly" | "journal" | "season">("daily");
   const [backupOpen, setBackupOpen] = useState(false);
+  // 웹 판 Play 설치 권유 — 앱이면 리뷰 창이 뜰 순간(game/native requestReviewOnce 의 "store-cta" 신호)에 설치마다 한 번(2026-12-30)
+  const [storeCta, setStoreCta] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (claimStoreCta()) setStoreCta(t.replace(/^first-/, "")); };
+    window.addEventListener("store-cta", on);
+    return () => window.removeEventListener("store-cta", on);
+  }, []);
   const [settingsToast, setSettingsToast] = useState("");
   /** 사냥터를 다시 열 때 첫 탭 — 마이페이지 바로가기는 "hub"(모험 허브) */
   const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">("sword");
@@ -2173,6 +2182,12 @@ function App() {
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
                   <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
                 </button>
+                {/* 웹 판만 — Play 앱 설치 길(2026-12-30, marketing/storeLink) */}
+                {showStoreLinks() && (
+                  <button type="button" role="menuitem" className="menu-store-link" onClick={() => { setSettingsOpen(false); openPlayStore("settings"); }}>
+                    <span>앱으로 받기</span><b>Google Play</b><small>세이브 백업 코드로 이어 합니다</small>
+                  </button>
+                )}
                 {paymentEnvironment() !== "web" && (
                   <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); void handleRestorePurchases(); }}>
                     <span>구매 복원</span><b>스토어</b>
@@ -3045,6 +3060,7 @@ function App() {
         <SaveBackupModal userHash={userHashRef.current} onClose={() => setBackupOpen(false)} />
       )}
       {bootReady && !backupOpen && <PlayCloudChoice userHash={userHashRef.current} />}
+      {storeCta && <StoreCtaCard trigger={storeCta} onClose={() => setStoreCta(null)} />}
       {settingsToast && <div className="titans-toast settings-copy-toast">{settingsToast}</div>}
       {inAppLandscape && (() => {
         const fm = fullscreenMode();
