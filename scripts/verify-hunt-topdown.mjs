@@ -26,7 +26,7 @@ const seed = async (view) => {
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
   await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) if (v !== null) localStorage.setItem(k, v); location.href = "/"; }, {
     // 장비 파츠 다섯(세트 섞어서 · 등급 섞어서) — 2판 장비 타격 · 입힌 주인공을 본다
-    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"],
+    [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift", "story:karaburan-rescue"],
       ownedGear: ["sword-helmet", "sword-armor", "staff-gloves", "bow-boots", "spear-shoulder"], equippedGear: { helmet: "sword-helmet", armor: "sword-armor", gloves: "staff-gloves", boots: "bow-boots", shoulder: "spear-shoulder" }, gearTiers: { "sword-helmet": "SSR", "sword-armor": "UR", "spear-shoulder": "SR" } }),
     // 스킬은 자동 시전 — 2판 스킬 순서표 연출을 본다
     [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 6, bestStage: 8, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
