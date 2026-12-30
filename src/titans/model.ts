@@ -52,12 +52,19 @@ export type HuntingAreaDef = {
   groundArt: string;
 };
 
+// 60일(두 달) 플레이타임 기준 10지역 · 120스테이지(일반 + 어려움 240단) 확장 (2026-12-31)
+// 1~5지역 경계(1~5, 6~10, 11~15, 16~23, 24~35)를 유지해 초반 해금/튜토리얼/CI 곡선을 보존하고 6~10지역을 확장한다.
 export const HUNTING_AREAS: HuntingAreaDef[] = skinTable<HuntingAreaDef[]>([
   { id: "meadow", name: "새벽 초원", stageFrom: 1, stageTo: 5, normalKinds: ["slime", "goblin"], bossName: "이끼 골렘", rewardMultiplier: 1, sky: "#155e75", ground: "#166534", accent: "#67e8f9", background: assetUrl("titans/backgrounds/meadow.webp"), groundArt: assetUrl("titans/backgrounds/ground-meadow.webp") },
-  { id: "forest", name: "그림자 숲", stageFrom: 6, stageTo: 10, normalKinds: ["goblin", "wolf"], bossName: "월광 원숭이왕", rewardMultiplier: 1.45, sky: "#1e3a5f", ground: "#14532d", accent: "#a7f3d0", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
-  { id: "ruins", name: "붉은 폐허", stageFrom: 11, stageTo: 15, normalKinds: ["wolf", "ogre"], bossName: "고대 오우거", rewardMultiplier: 2.05, sky: "#7f1d1d", ground: "#451a03", accent: "#fdba74", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
-  { id: "volcano", name: "용암 협곡", stageFrom: 16, stageTo: 23, normalKinds: ["ogre", "dragon"], bossName: "화염 비룡", rewardMultiplier: 3.1, sky: "#7c2d12", ground: "#3f1d16", accent: "#fb7185", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
-  { id: "abyss", name: "심연의 성", stageFrom: 24, stageTo: 9999, normalKinds: ["dragon", "wolf", "ogre"], bossName: "심연의 타이탄", rewardMultiplier: 5, sky: "#312e81", ground: "#1e1b4b", accent: "#c4b5fd", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
+  { id: "forest", name: "고비 사막", stageFrom: 6, stageTo: 10, normalKinds: ["goblin", "wolf"], bossName: "사막 전갈왕", rewardMultiplier: 1.45, sky: "#1e3a5f", ground: "#14532d", accent: "#a7f3d0", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
+  { id: "ruins", name: "알타이 설산", stageFrom: 11, stageTo: 15, normalKinds: ["wolf", "ogre"], bossName: "설산 늑대왕", rewardMultiplier: 2.05, sky: "#7f1d1d", ground: "#451a03", accent: "#fdba74", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
+  { id: "volcano", name: "카라코룸 성채", stageFrom: 16, stageTo: 23, normalKinds: ["ogre", "dragon"], bossName: "강철 투구왕", rewardMultiplier: 3.1, sky: "#7c2d12", ground: "#3f1d16", accent: "#fb7185", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
+  { id: "abyss", name: "하늘 진영", stageFrom: 24, stageTo: 35, normalKinds: ["dragon", "wolf", "ogre"], bossName: "먹구름 카라부란", rewardMultiplier: 5, sky: "#312e81", ground: "#1e1b4b", accent: "#c4b5fd", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
+  { id: "steppe2", name: "황혼의 대초원", stageFrom: 36, stageTo: 48, normalKinds: ["wolf", "goblin", "ogre"], bossName: "황혼 기병대장", rewardMultiplier: 7.4, sky: "#4c1d95", ground: "#1e3a2f", accent: "#f59e0b", background: assetUrl("titans/backgrounds/meadow.webp"), groundArt: assetUrl("titans/backgrounds/ground-meadow.webp") },
+  { id: "desert2", name: "붉은 모래 협곡", stageFrom: 49, stageTo: 62, normalKinds: ["ogre", "wolf", "dragon"], bossName: "적사 폭군", rewardMultiplier: 11, sky: "#7c2d12", ground: "#431407", accent: "#fb923c", background: assetUrl("titans/backgrounds/forest.webp"), groundArt: assetUrl("titans/backgrounds/ground-forest.webp") },
+  { id: "tundra", name: "혹한의 빙하령", stageFrom: 63, stageTo: 78, normalKinds: ["wolf", "ogre", "dragon"], bossName: "서리 거인왕", rewardMultiplier: 16.5, sky: "#0f172a", ground: "#1e293b", accent: "#38bdf8", background: assetUrl("titans/backgrounds/ruins.webp"), groundArt: assetUrl("titans/backgrounds/ground-ruins.webp") },
+  { id: "citadel", name: "검은 칸의 성채", stageFrom: 79, stageTo: 98, normalKinds: ["ogre", "dragon"], bossName: "흑철 대칸", rewardMultiplier: 24, sky: "#450a0a", ground: "#271414", accent: "#f43f5e", background: assetUrl("titans/backgrounds/volcano.webp"), groundArt: assetUrl("titans/backgrounds/ground-volcano.webp") },
+  { id: "sky", name: "영원한 천공왕좌", stageFrom: 99, stageTo: 9999, normalKinds: ["dragon", "ogre", "wolf"], bossName: "태초의 폭풍룡", rewardMultiplier: 36, sky: "#1e1b4b", ground: "#0f172a", accent: "#e879f9", background: assetUrl("titans/backgrounds/abyss.webp"), groundArt: assetUrl("titans/backgrounds/ground-abyss.webp") },
 ]);
 
 export function huntingArea(stage: number): HuntingAreaDef {

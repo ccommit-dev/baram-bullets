@@ -1,15 +1,13 @@
 /**
- * 게르 캠프 로비 (2026-12-18, 사용자 설계 메모 "게르 캠프 로비") — 메뉴 단추를 여기저기 흩뿌리는 대신 캠프 한 화면이 허브다.
- * 모험 탭(hub) 자리를 대신한다. 그림 한 장(나노바나나 3 원본 → scripts/retro/camp-lobby.mjs → public/ui/camp/) 위 다섯 곳을 누른다.
- *   게르 = 휴식 · 방치 정산 · 대장장이 = 대장간 허브(ui/Smithy) · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
- *   깃발 = 출정 준비(스킬 · 펫 · 변신) → 정복 지도 → 던전 고르기 → 준비 확인 → 출정
- * 펫 교체 · 변신은 아직 없는 기능이라 잠긴 빈 칸으로만 둔다(사용자 결정 2026-12-18).
- * 2026-12-30 목장 로비(사용자: "평소 마을은 초원기사 답게 목동 · 목동 테이밍 콘텐츠가 준메인") — 그림을 목장(ui/camp/ranch.webp)으로 바꾸고 대장장이 · 일하기 자리에
- *   양 우리(목동 런, herd/HerdRun) · 개집(목동 편성 · 목장 넓히기)을 둔다. 일하기는 전령 말 상자의 단추로 옮겼다.
- *   개집은 내 펫이 목동 런에서 맡는 칸(목양견 · 보조)을 보여 준다(2026-12-30, 사용자: "목동 런과 실제 내 펫과 연관이 없어 보인다").
- * 화면 상태(어느 단계 · 어느 곳)는 여기만 갖고, 실제로 여는 일은 TitansGame 이 넘긴 함수가 한다.
+ * 목장 메인 로비 (2026-12-31 개편)
+ * - 목장이 메인 상태: 내 양 · 펫 · 탈것을 터치로 관리(먹이 주기 · 털갈이/깎기 · 오물 치우기 · 쓰다듬기)
+ * - 개집(`kennel`)과 양 우리(`pen`) 출발 UI 분리
+ * - 상인(`merchant`) 클릭 시 미리보기 없이 전체 상점으로 바로 이동
+ * - 특별 상인(`specialMerchant`) 별도 이미지/아이콘(특정 시간 랜덤 출현 — 있다/없다 표시, 있을 때 특가 상품 오픈)
+ * - 대장간(`smithy`) 목장 안 상시 배치 이미지 — 클릭 시 대장간 직행
+ * - 하단 출동 바: 일반 / 어려움 등급 선택 + 스테이지 출동 버튼 (자동사냥 효율은 마지막 클리어 스테이지 기준 안내)
  */
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { assetUrl } from "../asset";
 import type { HubCard } from "../titans/hubCards";
 import type { TitanSkillId } from "../titans/model";
@@ -19,30 +17,36 @@ import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
 import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
+import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
+import { MOUNT_DEFS, isMountId } from "../titans/mounts";
 import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
 export type CampSkill = { slot: string; label: string; id: TitanSkillId | null };
-type SpotId = "ger" | "pen" | "kennel" | "merchant" | "herald" | "banner";
+type SpotId = "ger" | "pen" | "kennel" | "smithy" | "merchant" | "specialMerchant" | "herald" | "banner";
 export type CampSpotId = SpotId;
 type Step = "camp" | "map" | "dungeon" | "ready";
 export type CampStep = Step;
-/** 고른 던전 — null 은 지금 지역 사냥터 */
 type Pick = HubCard | null;
 
-/** 목장 그림(756 × 1344) 위 자리 — [x, y, 폭, 높이] 퍼센트 · 이름표는 상자 아래 가운데 */
+/** 목장 그림(756 × 1344) 위 자리 — [x, y, 폭, 높이] 퍼센트 */
 const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number] }> = {
-  ger: { name: "게르", box: [30, 15, 40, 18] },
-  // 대장장이(12-28 일하기) 자리는 목장 양 우리와 개집으로(2026-12-30). 일하기는 전령 말 상자 단추
-  pen: { name: "양 우리", box: [1, 35, 46, 14] },
-  kennel: { name: "개집", box: [2, 49.5, 25, 8.5] },
-  merchant: { name: "상인", box: [53, 43.5, 46, 23] },
-  herald: { name: "전령", box: [9, 58, 29, 16.5] },
-  banner: { name: "출정 깃발", box: [40, 61, 32, 25] },
+  ger: { name: "게르", box: [32, 13, 36, 16] },
+  smithy: { name: "대장간", box: [70, 21, 27, 17] },
+  pen: { name: "양 우리", box: [2, 31, 40, 14] },
+  kennel: { name: "개집", box: [2, 46, 25, 10] },
+  specialMerchant: { name: "특별 상인", box: [65, 39, 32, 15] },
+  merchant: { name: "상인", box: [66, 56, 32, 16] },
+  herald: { name: "전령", box: [5, 58, 28, 15] },
+  banner: { name: "출정 깃발", box: [35, 58, 28, 17] },
 };
-/** 정복 지도(756 × 1344) 위 지역 빈터 — 아래(첫 지역)에서 위로 [x, y] 퍼센트 */
-const MAP_NODES: [number, number][] = [[50, 87], [48, 69], [48, 51], [50, 31], [52, 12]];
+
+/** 정복 지도(10지역, 60일 원정) — 아래(1지역)에서 위로 지그재그 배치 */
+const MAP_NODES: [number, number][] = [
+  [50, 91], [32, 82], [66, 73], [34, 64], [64, 55],
+  [36, 46], [64, 37], [36, 28], [62, 19], [50, 10],
+];
 
 const cardIcon = (card: HubCard) =>
   card.id === "dodge" || card.id === "beat" || card.id === "forge"
@@ -50,47 +54,69 @@ const cardIcon = (card: HubCard) =>
     : <img className="nav-icon-svg" src={assetUrl(card.id === "tower" ? "ui/idle/tower.png" : card.id === "rift" ? "ui/idle/rift.png" : "ui/idle/expedition.png")} alt="" aria-hidden="true" />;
 
 export function GerCamp(props: {
+  userHash: string;
   areas: CampArea[];
   hereName: string;
-  /** 모험 카드(titans/hubCards) — 싸우는 것은 던전, 대장간은 대장장이, 파견은 전령 */
   cards: HubCard[];
   power: string;
   skills: CampSkill[];
-  /** 게르 — 오늘 귀환 정산을 받았나(routine claim) · 오프라인 상한 시간. 균열로 가는 길은 아래 균열 단추(cards 의 rift)가 맡는다 */
-  /** claim — 받을 귀환 정산(은화 글자). 목장에서 시작하면 사냥터 우편함이 가려 게르에서 받는다(2026-12-30) */
   rest: { done: boolean; capHours: number; claim: string | null };
   onRestClaim: () => void;
-  /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
-  /** 비단길 상인 — 시간별 랜덤 특가 상품 진열 */
   merchantNode?: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
-  /** 목장 — 양털 · 목장 양 · 길들인 동물(herd/herdRules) · 오늘 날짜 키 · 목동 런 열기 · 목장 저장 바꾸기(진행도 함수형 갱신) */
   herd: HerdSave;
-  /** 내 펫(레벨) · 장착 펫 — 목동 편성 칸을 채운다 */
   pets: Partial<Record<PetId, number>>;
   activePet: string;
+  activeMount?: string;
   day: string;
-  onHerdRun: () => void;
+  onHerdRun: (mode: "pen" | "kennel") => void;
   onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
-  /** 일하기 서랍 열기(사냥 화면 아이콘 줄에서 옮겨 왔다 · 2026-12-30 부터 전령 말 상자 단추) */
+  onRanchReward?: (reward: { gold: number; wool: number; text: string }) => void;
+  onForge: () => void;
   onWork: () => void;
   onShop: () => void;
-  /** 처음 열 곳 — 다른 화면의 "상점" 안내가 상인 말 상자를 바로 연다 */
   initialSpot?: SpotId;
-  /** 처음 열 단계 — 다른 화면의 초원 수비전 안내는 정복 지도("map")를 바로 연다(2026-12-30) */
   initialStep?: Step;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
-  /** 목장이 집이라(2026-12-30) 사냥터로 한 번에 나가는 단추 — 서 있는 층 · 도전할 층(없으면 null) · 도전 중인가 */
+  /** 일반 / 어려움 등급 */
+  difficulty: "normal" | "hard";
+  onDifficulty: (next: "normal" | "hard") => void;
+  /** 자동사냥 효율 기준 = 마지막 클리어 스테이지 */
+  lastClearedStage: number;
   depart: { stage: number; challenge: number | null; ongoing: boolean };
-  /** 사냥터로 나간다 — true 면 나가자마자 새 층 도전을 시작한다 */
   onDepart: (withChallenge: boolean) => void;
 }) {
   const { areas, cards } = props;
   const herdLeft = runsLeft(props.herd, props.day);
-  const dots: Partial<Record<SpotId, boolean>> = { ...props.dots, pen: herdLeft > 0, ger: !!props.rest.claim };
+  const [now, setNow] = useState(() => Date.now());
+  const [care, setCare] = useState<RanchCareState>(() => tickRanchCare(loadRanchCare(props.userHash), Date.now()));
+  const [floatMsg, setFloatMsg] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
+  const [petBounce, setPetBounce] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      setCare((prev) => {
+        const next = tickRanchCare(prev, t);
+        if (next !== prev) saveRanchCare(props.userHash, next);
+        return next;
+      });
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, [props.userHash]);
+
+  const spMerchant = specialMerchantStatus(now);
+  const shearReady = now >= care.shearReadyAt;
+  const dots: Partial<Record<SpotId, boolean>> = {
+    ...props.dots,
+    pen: herdLeft > 0,
+    ger: !!props.rest.claim,
+    specialMerchant: spMerchant.present,
+  };
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(null);
@@ -98,14 +124,10 @@ export function GerCamp(props: {
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
   const expedition = card("expedition"), dodge = card("dodge"), rift = card("rift");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
-  // 균열 바로 가기 (2026-12-21 라이브 점검 5번: 캠프에서 균열까지 다섯 번을 눌러야 했다) — 던전 목록과 같은 카드(잠금 · 남은 횟수)를 읽는다.
-  // 잠겼으면 열리는 층을 단추에 적고 누르면 안내만(2026-12-21 라이브 재테스트 1번의 잠긴 균열 단추와 같은 처리)
   const openRift = () => { if (!rift) return; if (rift.locked) locked(rift); else props.onGo(rift); };
   const riftLine = !rift ? "" : rift.locked
     ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")}에 열립니다` : "아직 잠겨 있습니다")
     : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤 초기화` : rift.remaining;
-  // 초원 수비전 바로 가기(12-22 목장 왼쪽 위 칩 · 출정 깃발 단추)는 뺐다(2026-12-30 라이브 테스트 13번: 진입이 두 곳이라 헷갈린다) — 수비전은 정복 지도 노드(다음 땅 · 던전 고르기) 하나로 들어간다.
-  //   다른 화면의 수비전 안내(목표 · 퀘스트 · 마이페이지)도 initialStep "map" 으로 이 지도를 연다
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
@@ -114,17 +136,63 @@ export function GerCamp(props: {
     props.onLocked(a.state === "done" ? `${a.name}: 이미 정복한 땅입니다` : a.state === "open" ? `${a.name}: 사냥터에서 대장을 넘으면 닿아요` : `${a.name}: 앞 지역을 먼저 정복하세요`);
   };
 
+  const popFloat = (text: string, x = 50, y = 46) => {
+    const id = Date.now() + Math.random();
+    setFloatMsg({ id, text, x, y });
+    window.setTimeout(() => setFloatMsg((cur) => (cur?.id === id ? null : cur)), 1350);
+  };
+
+  const commitCare = (next: RanchCareState, reward: { gold: number; wool: number; text: string }, x = 50, y = 46) => {
+    setCare(next);
+    saveRanchCare(props.userHash, next);
+    if (reward.wool > 0) props.onHerdSave((h) => ({ ...h, wool: h.wool + reward.wool }));
+    props.onRanchReward?.(reward);
+    popFloat(reward.text, x, y);
+  };
+
+  const handleFeed = () => {
+    const res = feedRanchAction(care, Date.now());
+    const gold = Math.max(15, props.lastClearedStage * 12);
+    commitCare(res.next, { gold, wool: res.wool, text: `🌾 먹이 주기! +${gold}G${res.wool > 0 ? ` · 양털 +${res.wool}` : ""}` }, 46, 44);
+  };
+  const handleShear = () => {
+    const res = shearRanchAction(care, Date.now(), Math.max(1, props.herd.ranchSheep));
+    if (!res.ok) {
+      const m = Math.max(1, Math.ceil(res.waitSec / 60));
+      popFloat(`✂️ 털 자라는 중 (${m}분)`, 38, 46);
+      return;
+    }
+    const gold = Math.max(25, props.lastClearedStage * 18);
+    commitCare(res.next, { gold, wool: res.wool, text: `✂️ 털갈이! 양털 +${res.wool} · +${gold}G` }, 42, 42);
+  };
+  const handleClean = (poopId?: number) => {
+    const res = cleanPoopAction(care, poopId);
+    if (res.cleaned <= 0) {
+      popFloat("✨ 목장이 깨끗해요!", 52, 52);
+      return;
+    }
+    const gold = res.cleaned * Math.max(20, props.lastClearedStage * 14);
+    commitCare(res.next, { gold, wool: 0, text: `🧹 오물 정리! +${gold}G` }, 54, 52);
+  };
+  const handlePetTouch = (tag: string, x: number, y: number, label: string) => {
+    setPetBounce(tag);
+    window.setTimeout(() => setPetBounce((cur) => (cur === tag ? null : cur)), 420);
+    const next = petAnimalAction(care, Date.now());
+    const gold = Math.max(10, props.lastClearedStage * 8);
+    commitCare(next, { gold, wool: 0, text: `♥ ${label} 기분 UP! +${gold}G` }, x, y);
+  };
+
   if (step !== "camp") {
-    const title = step === "map" ? "정복 지도" : step === "dungeon" ? "던전 고르기" : "출정 준비 확인";
+    const title = step === "map" ? "정복 지도 · 10지역" : step === "dungeon" ? "던전 고르기" : "출정 준비 확인";
     return (
       <section className={`hub-page ger-camp camp-step step-${step}`} aria-label={title}>
         <header className="camp-step-head">
           <button type="button" className="camp-back" onClick={back} aria-label="뒤로">‹</button>
           <h3>{title}</h3>
-          <button type="button" className="camp-home" onClick={() => setStep("camp")}>캠프</button>
+          <button type="button" className="camp-home" onClick={() => setStep("camp")}>목장</button>
         </header>
         {step === "map" && (
-          <div className="camp-map" style={{ "--map-art": `url(${assetUrl("ui/camp/map.webp")})` } as CSSProperties}>
+          <div className="camp-map is-10-areas" style={{ "--map-art": `url(${assetUrl("ui/camp/map.webp")})` } as CSSProperties}>
             {areas.map((a, i) => (
               <button key={a.id} type="button" className={`camp-node is-${a.state}`} data-area={a.id} style={{ left: `${MAP_NODES[i]?.[0] ?? 50}%`, top: `${MAP_NODES[i]?.[1] ?? 50}%` }} onClick={() => tapArea(a)}>
                 <i aria-hidden="true">{a.state === "done" ? "✓" : a.state === "here" ? "⚑" : a.state === "locked" ? "✕" : i + 1}</i>
@@ -166,8 +234,7 @@ export function GerCamp(props: {
                   <button type="button" onClick={props.onSkills}>바꾸기</button>
                 </dd>
               </div>
-              <div className="is-soon"><dt>펫</dt><dd>준비 중</dd></div>
-              <div className="is-soon"><dt>변신</dt><dd>준비 중</dd></div>
+              <div><dt>난이도</dt><dd><b>{props.difficulty === "hard" ? "어려움 (난이도 2.4× · 보상 2.4×)" : "일반"}</b></dd></div>
             </dl>
             <button type="button" className="camp-depart" onClick={() => { setStep("camp"); props.onGo(pick); }}>출정 ›</button>
           </div>
@@ -180,8 +247,7 @@ export function GerCamp(props: {
     if (spot === "ger") return (
       <>
         <b>게르 · 휴식</b>
-        {/* 귀환 정산과 균열을 같은 '정산'으로 불러 섞였다(2026-12-21 라이브 점검 5번) — 게르는 귀환 정산만 설명하고, 단추는 균열이라고 적는다 */}
-        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간). 쌓인 몫은 다시 들어올 때 {NAMES.idleClaim}으로 받습니다.{props.rest.done && !props.rest.claim ? ` 오늘 ${NAMES.idleClaim}은 받았습니다.` : ""}</p>
+        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간 · 마지막 클리어 STAGE {props.lastClearedStage} 기준). 쌓인 몫은 {NAMES.idleClaim}으로 받습니다.</p>
         {props.rest.claim && <button type="button" className="camp-rest-claim" onClick={props.onRestClaim}>{NAMES.idleClaim} 받기 · 은화 {props.rest.claim}</button>}
         <p>{NAMES.rift}에서는 방치 2시간치를 바로 받습니다.</p>
         {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
@@ -189,10 +255,10 @@ export function GerCamp(props: {
     );
     if (spot === "pen") return (
       <>
-        <b>양 우리 · 목동 런</b>
+        <b>양 우리 · 목동 출정</b>
         <p>양 떼를 몰아 부족 깃발 관문을 고르고 늑대를 피해 게르로 데려옵니다. 데려온 양은 양털과 골드가 되고, 황금 양은 보석이 됩니다.</p>
         <p className="camp-herd-line">오늘 보상 <b>{herdLeft}/{HERD_RUNS_PER_DAY}</b> <span>양털 <b>{props.herd.wool.toLocaleString()}</b></span></p>
-        <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 출발 ›</button>
+        <button type="button" className="camp-herd-go" onClick={() => props.onHerdRun("pen")}>양 떼 출정하기 ›</button>
       </>
     );
     if (spot === "kennel") {
@@ -203,20 +269,22 @@ export function GerCamp(props: {
       );
       return (
         <>
-          <b>개집 · 목장</b>
-          <p>목장 양 {h.ranchSheep}/{cap}마리. 목장 가호로 새 층 도전 중 받는 피해가 {Math.round(ranchBlessing(h.ranchSheep) * 100)}% 줄어듭니다.</p>
+          <b>개집 · 목양견 편성 & 목장</b>
+          <p>목장 양 {h.ranchSheep}/{cap}마리 · 가호 피해 -{Math.round(ranchBlessing(h.ranchSheep) * 100)}%</p>
           <ul className="camp-party">{who(party.dog, "목양견")}{who(party.aux, "보조")}</ul>
-          <p>{party.dog || party.aux ? "편성한 펫이 목동 런에서 양 떼 곁을 같이 달립니다." : "펫을 목양견 칸에 넣으면 목동 런에서 양 떼를 지킵니다. 따라온 아기 동물을 길들이면 펫이 됩니다."}</p>
-          <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 편성 ›</button>
+          <button type="button" className="camp-herd-go" onClick={() => props.onHerdRun("kennel")}>목양견 편성하기 ›</button>
           <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 · 양털 ${cost.toLocaleString()}`}</button>
         </>
       );
     }
-    if (spot === "merchant") return (
+    if (spot === "specialMerchant") return (
       <>
-        <b>비단길 시간별 특가 상인</b>
-        {props.merchantNode ?? <p>먹이와 재료를 막 들여왔소. 구경하고 가시오.</p>}
-        <button type="button" className="camp-merchant-all" onClick={props.onShop}>전체 상점 가기 ›</button>
+        <b>비단길 특별 상인 {spMerchant.present ? <em className="sp-status-on">방문 중</em> : <em className="sp-status-off">부재중</em>}</b>
+        {spMerchant.present ? (
+          props.merchantNode ?? <p>희귀 보물을 싣고 잠시 들렀소! 특가 상품을 확인하시오.</p>
+        ) : (
+          <p>지금은 초원을 이동 중이오. 약 <b>{spMerchant.leftMin}분 뒤</b> 무작위 시간대에 다시 찾아올 예정이오.</p>
+        )}
       </>
     );
     if (spot === "herald") return (
@@ -231,11 +299,11 @@ export function GerCamp(props: {
     if (spot === "banner") return (
       <>
         <b>출정 깃발</b>
-        <p>스킬 · 펫 · 변신을 갖추고 정복 지도로 떠나요.</p>
+        <p>스킬을 정비하고 정복 지도에서 원하는 지역과 던전을 고르세요.</p>
         <div className="camp-banner-row">
           <button type="button" onClick={props.onSkills}>스킬</button>
-          <button type="button" className="tab-locked" onClick={() => props.onLocked("펫 교체는 준비 중이에요")}>펫 · 준비 중</button>
-          <button type="button" className="tab-locked" onClick={() => props.onLocked("변신은 준비 중이에요")}>변신 · 준비 중</button>
+          <button type="button" onClick={() => props.onHerdRun("kennel")}>목양견</button>
+          <button type="button" onClick={() => { setSpot(null); props.onForge(); }}>대장간</button>
         </div>
         <button type="button" className="camp-depart" onClick={() => { setSpot(null); setStep("map"); }}>출정 › 정복 지도</button>
       </>
@@ -243,37 +311,184 @@ export function GerCamp(props: {
     return null;
   })();
 
+  const activePetName = props.activePet in PET_DEFS ? PET_DEFS[props.activePet as PetId].name : "목양견";
+  const activeMountName = props.activeMount && isMountId(props.activeMount) ? MOUNT_DEFS[props.activeMount].name : "초원마";
+  const sheepCount = Math.min(4, Math.max(2, props.herd.ranchSheep));
+
   return (
     <section className="hub-page ger-camp" aria-label="목장">
       <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/ranch.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
-        <div className="camp-art">
-        {(Object.keys(SPOTS) as SpotId[]).map((id) => {
-          const [x, y, w, h] = SPOTS[id].box;
-          return (
-            <button key={id} type="button" className={`camp-spot spot-${id} ${spot === id ? "on" : ""}`} data-spot={id} aria-expanded={spot === id} style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }} onClick={(e) => { e.stopPropagation(); setSpot((s) => (s === id ? null : id)); }}>
-              <span className="camp-plate">{SPOTS[id].name}{id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}{dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}</span>
-            </button>
-          );
-        })}
-        {rift && (
-          <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
-            <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
-            <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
-          </button>
-        )}
+        {/* 목장 상태 바 (포만감 · 기분 · 양털) */}
+        <div className="ranch-status-strip" onClick={(e) => e.stopPropagation()}>
+          <span title="목장 포만감">🌾 {Math.round(care.hunger)}%</span>
+          <span title="동물 기분">♥ {Math.round(care.mood)}%</span>
+          <span title="보유 양털">🧶 {props.herd.wool.toLocaleString()}</span>
         </div>
+
+        <div className="camp-art">
+          {(Object.keys(SPOTS) as SpotId[]).map((id) => {
+            const [x, y, w, h] = SPOTS[id].box;
+            const handleSpotClick = (e: React.MouseEvent) => {
+              e.stopPropagation();
+              // 상인 클릭 시 미리보기 없이 전체 상점으로 바로 이동 (2026-12-31)
+              if (id === "merchant") { setSpot(null); props.onShop(); return; }
+              // 대장간 클릭 시 바로 대장간으로 이동
+              if (id === "smithy") { setSpot(null); props.onForge(); return; }
+              setSpot((s) => (s === id ? null : id));
+            };
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`camp-spot spot-${id} ${spot === id ? "on" : ""} ${id === "specialMerchant" && !spMerchant.present ? "is-away" : ""}`}
+                data-spot={id}
+                aria-expanded={spot === id}
+                style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }}
+                onClick={handleSpotClick}
+              >
+                {id === "smithy" && (
+                  <img className="camp-prop-img prop-smithy" src={assetUrl("ui/camp/ranch-smithy.png")} alt="" aria-hidden="true" />
+                )}
+                {id === "specialMerchant" && (
+                  <img className={`camp-prop-img prop-special ${spMerchant.present ? "" : "is-away"}`} src={assetUrl("ui/camp/special-merchant.png")} alt="" aria-hidden="true" />
+                )}
+                <span className="camp-plate">
+                  {SPOTS[id].name}
+                  {id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}
+                  {id === "specialMerchant" && <small className={`camp-plate-sp ${spMerchant.present ? "on" : "off"}`}>{spMerchant.present ? "방문!" : "부재"}</small>}
+                  {dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* 생동감 있는 인터랙티브 목장 동물 & 오물 레이어 */}
+          <div className="ranch-live-layer" aria-label="목장 돌보기">
+            {Array.from({ length: sheepCount }).map((_, idx) => {
+              const positions: [number, number][] = [[24, 41], [35, 44], [16, 45], [30, 38]];
+              const [sx, sy] = positions[idx % positions.length];
+              const key = `sheep-${idx}`;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={`ranch-critter is-sheep ${petBounce === key ? "is-happy" : ""}`}
+                  style={{ left: `${sx}%`, top: `${sy}%`, animationDelay: `${idx * 0.55}s` }}
+                  aria-label="양 쓰다듬기"
+                  onClick={(e) => { e.stopPropagation(); handlePetTouch(key, sx, sy, "초원 양"); }}
+                >
+                  <span className="critter-emoji" aria-hidden="true">🐑</span>
+                  {shearReady && idx === 0 && <em className="critter-badge">털!</em>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={`ranch-critter is-pet ${petBounce === "pet" ? "is-happy" : ""}`}
+              style={{ left: "14%", top: "53%" }}
+              aria-label={`${activePetName} 쓰다듬기`}
+              onClick={(e) => { e.stopPropagation(); handlePetTouch("pet", 14, 53, activePetName); }}
+            >
+              <span className="critter-emoji" aria-hidden="true">🐕</span>
+              <small className="critter-tag">{activePetName}</small>
+            </button>
+            <button
+              type="button"
+              className={`ranch-critter is-mount ${petBounce === "mount" ? "is-happy" : ""}`}
+              style={{ left: "48%", top: "48%" }}
+              aria-label={`${activeMountName} 쓰다듬기`}
+              onClick={(e) => { e.stopPropagation(); handlePetTouch("mount", 48, 48, activeMountName); }}
+            >
+              <img className="critter-horse-img" src={assetUrl("ui/buttons/nav-pet-horse.png")} alt="" aria-hidden="true" />
+              <small className="critter-tag">{activeMountName}</small>
+            </button>
+            {care.poops.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="ranch-poop"
+                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                aria-label="오물 치우기"
+                onClick={(e) => { e.stopPropagation(); handleClean(p.id); }}
+              >
+                💩
+              </button>
+            ))}
+            {floatMsg && (
+              <span key={floatMsg.id} className="ranch-float-msg" style={{ left: `${floatMsg.x}%`, top: `${floatMsg.y}%` }}>
+                {floatMsg.text}
+              </span>
+            )}
+          </div>
+
+          {rift && (
+            <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
+              <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
+              <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
+            </button>
+          )}
+        </div>
+
+        {/* 목장 돌보기 4단 액션 바 (먹이 · 털갈이 · 오물 · 쓰다듬기) */}
+        <div className="ranch-care-bar" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="ranch-care-btn" onClick={handleFeed}>
+            <span>🌾</span><b>먹이주기</b>
+          </button>
+          <button type="button" className={`ranch-care-btn ${shearReady ? "is-ready" : ""}`} onClick={handleShear}>
+            <span>✂️</span><b>털갈이</b>
+          </button>
+          <button type="button" className={`ranch-care-btn ${care.poops.length > 0 ? "is-ready" : ""}`} onClick={() => handleClean()}>
+            <span>🧹</span><b>오물{care.poops.length > 0 ? `(${care.poops.length})` : ""}</b>
+          </button>
+          <button type="button" className="ranch-care-btn" onClick={() => handlePetTouch("mount", 48, 48, activeMountName)}>
+            <span>💛</span><b>쓰다듬기</b>
+          </button>
+        </div>
+
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
       </div>
-      {/* 사냥터로 출정 — 깃발 → 지도 → 던전 → 준비 네 번 대신 한 번. 도전 중이면 그 층으로 돌아가는 단추 하나 */}
-      <div className="camp-depart-bar">
-        {props.depart.ongoing ? (
-          <button type="button" className="camp-go-challenge" onClick={() => props.onDepart(false)}><b>도전</b><small>STAGE {props.depart.challenge}</small></button>
-        ) : (
-          <>
-            <button type="button" className="camp-go-hunt" onClick={() => props.onDepart(false)}><b>사냥터로 출정</b><small>STAGE {props.depart.stage} 자동 사냥</small></button>
-            {props.depart.challenge !== null && <button type="button" className="camp-go-challenge" onClick={() => props.onDepart(true)}><b>도전</b><small>STAGE {props.depart.challenge}</small></button>}
-          </>
-        )}
+
+      {/* 스테이지 등급(일반/어려움) + 출동 바 — 버튼을 눌러야 전투 진행, 자동사냥 효율은 마지막 클리어 스테이지 기준 */}
+      <div className="camp-depart-wrap">
+        <div className="camp-diff-row" role="radiogroup" aria-label="스테이지 난이도">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={props.difficulty === "normal"}
+            className={`camp-diff-btn ${props.difficulty === "normal" ? "on" : ""}`}
+            onClick={() => props.onDifficulty("normal")}
+          >
+            일반
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={props.difficulty === "hard"}
+            className={`camp-diff-btn is-hard ${props.difficulty === "hard" ? "on" : ""}`}
+            onClick={() => props.onDifficulty("hard")}
+          >
+            어려움 <em>난이도 2.4× · 보상 2.4×</em>
+          </button>
+        </div>
+        <div className="camp-depart-bar">
+          {props.depart.ongoing ? (
+            <button type="button" className={`camp-go-challenge ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(false)}>
+              <b>⚔ 스테이지 출동</b><small>{props.difficulty === "hard" ? "어려움 " : ""}도전 STAGE {props.depart.challenge}</small>
+            </button>
+          ) : (
+            <>
+              <button type="button" className={`camp-go-hunt ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(false)}>
+                <b>⚔ 스테이지 출동</b><small>{props.difficulty === "hard" ? "어려움 · " : ""}STAGE {props.depart.stage} 전투 시작</small>
+              </button>
+              {props.depart.challenge !== null && (
+                <button type="button" className={`camp-go-challenge ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(true)}>
+                  <b>도전</b><small>STAGE {props.depart.challenge}</small>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <small className="camp-idle-note">자동사냥·방치 보상 효율은 마지막 클리어 STAGE {props.lastClearedStage} 기준으로 적용됩니다</small>
       </div>
     </section>
   );

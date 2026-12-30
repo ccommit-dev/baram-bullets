@@ -1,0 +1,652 @@
+/* ============================================================================
+ * 2026-12-31 대규모 업데이트 통합 스타일 (update1231.css — 최우선 레이어)
+ * 1. 인터랙티브 목장 씬 (동물/오물 터치 · 돌보기 바 · 대장간 · 특별 상인 · 일반/어려움 출동 바)
+ * 2. AUTO 위 유료/혜택 아이콘 3종 (한정 패키지 · VIP · 광고 제거) + VIP 모달 + 상점 바로가기
+ * 3. 상시 기본공격 아이콘(자동/공격) · 하단 펫 야생말 아이콘
+ * 4. HUD 정리: 내 정보 초상화 아래로 축소 · 돌발 퀘스트 축소 · 다음 지역/AUTO/×2 축소
+ * 5. 재화 한눈에 2열 요약 시트 · 어려움 모드 뱃지
+ * ============================================================================ */
+
+/* ── 1. 좌상단 '내 정보' — 초상화 그림 가리지 않게 아래로 작게 배치 ───────── */
+#root .titans-header .titans-back {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 44px;
+  padding: 2px 4px;
+}
+#root .titans-header .titans-back .mypage-icon {
+  position: static;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+#root .titans-header .titans-back .mypage-label {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin-top: 1px;
+  padding: 0 2px;
+  font-size: 9px !important;
+  line-height: 1.05 !important;
+  font-weight: 800;
+  color: #fde68a;
+  background: transparent !important;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+#root .titans-header .titans-back .mypage-title {
+  display: none;
+}
+
+/* ── 2. 돌발 퀘스트 아이콘 축소 ────────────────────────────────────────────── */
+#root .td-stage-npc {
+  min-width: 42px !important;
+  min-height: 44px !important;
+  padding: 2px 4px !important;
+  transform: scale(0.84);
+  transform-origin: top left;
+}
+#root .td-stage-npc img {
+  width: 24px !important;
+  height: 30px !important;
+}
+#root .td-stage-npc span,
+#root .td-stage-npc small,
+#root .td-stage-npc b {
+  font-size: 9.5px !important;
+  line-height: 1.1 !important;
+}
+
+/* ── 3. 다음 지역 / 다음 목표 UI 크기 & 폰트 축소 ─────────────────────────── */
+#root .battle-alert-stack .battle-alert,
+#root .battle-alert-stack .goal-dot,
+#root .battle-alert-stack > button {
+  padding: 3px 8px !important;
+  min-height: 26px !important;
+  max-width: 220px !important;
+  font-size: 10.5px !important;
+  border-radius: 7px !important;
+}
+#root .battle-alert-stack small {
+  font-size: 9.5px !important;
+  line-height: 1.15 !important;
+}
+#root .battle-alert-stack b {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+}
+#root .battle-alert-stack .goal-art {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+/* ── 4. AUTO · ×2 크기 & 폰트 축소 + 위쪽 유료 아이콘 3종 ─────────────────── */
+#root .titans-skill-dock .battle-qol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: stretch;
+}
+#root .titans-skill-dock .qol-btn {
+  min-width: 44px !important;
+  min-height: 24px !important;
+  height: 24px !important;
+  padding: 0 6px !important;
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  border-radius: 6px !important;
+  letter-spacing: -0.02em;
+}
+#root .titans-skill-dock .qol-btn small {
+  font-size: 8.5px !important;
+  margin-left: 2px;
+}
+
+/* AUTO 위쪽 유료/혜택 아이콘 3종 (시간한정 패키지 · VIP · 광고제거) */
+#root .hud-paid-stack {
+  position: absolute;
+  left: 6px;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 16;
+  pointer-events: auto;
+}
+#root .hud-paid-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 3px 2px 2px;
+  border-radius: 9px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(180deg, rgba(31, 20, 48, 0.94), rgba(15, 10, 26, 0.96));
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #fef3c7;
+  cursor: pointer;
+}
+#root .hud-paid-btn.is-limited { border-color: #f97316; }
+#root .hud-paid-btn.is-vip { border-color: #eab308; }
+#root .hud-paid-btn.is-adfree { border-color: #38bdf8; }
+#root .hud-paid-btn.is-adfree.is-owned { border-color: #22c55e; opacity: 0.9; }
+#root .hud-paid-btn img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#root .hud-paid-btn span {
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fffbeb;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+#root .hud-paid-btn.has-claim {
+  animation: hud-paid-pulse 1.5s ease-in-out infinite;
+}
+#root .hud-paid-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid #fff;
+}
+@keyframes hud-paid-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.65); }
+  50% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
+}
+
+/* ── 5. 상시 기본공격 아이콘 (AUTO ON=자동 / OFF=공격) ───────────────────── */
+#root .titans-skill-dock .td-attack {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 2px solid #f59e0b;
+  background: radial-gradient(circle at 50% 35%, #3b2a1a, #1a1110);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: #fffbeb;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+#root .titans-skill-dock .td-attack img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#root .titans-skill-dock .td-attack small {
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fde68a;
+}
+#root .titans-skill-dock .td-attack.is-auto {
+  border-color: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+}
+#root .titans-skill-dock .td-attack.is-auto small {
+  background: #0284c7;
+  color: #ffffff;
+}
+#root .titans-skill-dock .td-attack.is-holding {
+  transform: scale(0.93);
+  border-color: #fbbf24;
+}
+
+/* ── 6. 하단 펫 탭 몽골 야생말 아이콘 ─────────────────────────────────────── */
+#root .nav-pet .nav-pet-horse {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  margin: 0 auto;
+}
+
+/* ── 7. 어려움 난이도 배지 & 다크 톤 ─────────────────────────────────────── */
+#root .stage-diff-badge {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  vertical-align: middle;
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+  color: #fef2f2;
+  border: 1px solid #fca5a5;
+}
+#root .titans-field.is-hard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 42px rgba(127, 29, 29, 0.45);
+  z-index: 2;
+}
+
+/* ── 8. 인터랙티브 목장 씬 (GerCamp) ──────────────────────────────────────── */
+#root .ger-camp .ranch-status-strip {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  z-index: 4;
+  display: flex;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(20, 15, 29, 0.82);
+  border: 1.5px solid #d4a84f;
+  color: #fffbeb;
+  font-size: 11px;
+  font-weight: 800;
+}
+#root .ger-camp .camp-prop-img {
+  position: absolute;
+  inset: 2px 4px 16px;
+  width: calc(100% - 8px);
+  height: calc(100% - 18px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55));
+}
+#root .ger-camp .camp-prop-img.is-away {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+#root .ger-camp .camp-plate-sp {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+#root .ger-camp .camp-plate-sp.on { background: #facc15; color: #2b1808; }
+#root .ger-camp .camp-plate-sp.off { background: #64748b; color: #f8fafc; }
+#root .ger-camp .sp-status-on {
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  margin-left: 4px;
+}
+#root .ger-camp .sp-status-off {
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #64748b;
+  color: #fff;
+  margin-left: 4px;
+}
+
+/* 살아 움직이는 목장 동물 & 오물 */
+#root .ger-camp .ranch-live-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+#root .ger-camp .ranch-critter {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  animation: ranch-bob 2.2s ease-in-out infinite;
+}
+#root .ger-camp .ranch-critter.is-happy {
+  animation: ranch-hop 0.38s ease-out 1;
+}
+#root .ger-camp .critter-emoji {
+  font-size: 22px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+#root .ger-camp .critter-horse-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+#root .ger-camp .critter-tag {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(29, 20, 38, 0.78);
+  color: #fef3c7;
+  white-space: nowrap;
+}
+#root .ger-camp .critter-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #271507;
+  border: 1px solid #1d1426;
+}
+#root .ger-camp .ranch-poop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  font-size: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px dashed #fbbf24;
+  border-radius: 999px;
+  padding: 2px 4px;
+  cursor: pointer;
+  animation: ranch-bob 1.4s ease-in-out infinite;
+}
+#root .ger-camp .ranch-float-msg {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  z-index: 6;
+  animation: ranch-float-up 1.3s ease-out forwards;
+}
+@keyframes ranch-bob {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, calc(-50% - 4px)); }
+}
+@keyframes ranch-hop {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  45% { transform: translate(-50%, calc(-50% - 12px)) scale(1.18); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes ranch-float-up {
+  0% { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 34px)); }
+}
+
+/* 목장 돌보기 4단 액션 바 */
+#root .ger-camp .ranch-care-bar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+#root .ger-camp .camp-scene.has-panel .ranch-care-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+#root .ger-camp .ranch-care-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 40px;
+  padding: 3px 2px;
+  border-radius: 8px;
+  border: 2px solid #1d1426;
+  background: rgba(59, 36, 21, 0.92);
+  color: #fffbeb;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#root .ger-camp .ranch-care-btn.is-ready {
+  background: linear-gradient(180deg, #b45309, #78350f);
+  border-color: #facc15;
+}
+#root .ger-camp .ranch-care-btn span { font-size: 14px; line-height: 1; }
+#root .ger-camp .ranch-care-btn b { font-size: 10px; white-space: nowrap; }
+
+/* 난이도(일반/어려움) + 스테이지 출동 바 */
+#root .ger-camp .camp-depart-wrap {
+  display: grid;
+  gap: 5px;
+}
+#root .ger-camp .camp-diff-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 6px;
+}
+#root .ger-camp .camp-diff-btn {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 2px solid #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#root .ger-camp .camp-diff-btn.on {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+}
+#root .ger-camp .camp-diff-btn.is-hard.on {
+  border-color: #fca5a5;
+  background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+  color: #fff1f2;
+}
+#root .ger-camp .camp-diff-btn em {
+  font-style: normal;
+  font-size: 9.5px;
+  margin-left: 4px;
+  opacity: 0.92;
+}
+#root .ger-camp .camp-go-hunt.is-hard,
+#root .ger-camp .camp-go-challenge.is-hard {
+  background: linear-gradient(180deg, #dc2626, #7f1d1d) !important;
+  border-color: #fca5a5 !important;
+}
+#root .ger-camp .camp-idle-note {
+  text-align: center;
+  font-size: 10px;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+
+/* 10지역 정복 지도 노드 축소(겹침 방지) */
+#root .ger-camp .camp-map.is-10-areas .camp-node {
+  padding: 2px 6px 3px;
+}
+#root .ger-camp .camp-map.is-10-areas .camp-node i {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+}
+#root .ger-camp .camp-map.is-10-areas .camp-node b { font-size: 11px; }
+#root .ger-camp .camp-map.is-10-areas .camp-node small { font-size: 9.5px; }
+
+/* ── 9. 인앱 결제 상점 VIP · 한정 · 광고제거 상단 띠 & VIP 모달 ────────────── */
+#root .shop-paid-quickstrip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 0 8px;
+}
+#root .spq-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  border: 2px solid #d4a84f;
+  background: linear-gradient(180deg, #271b3c, #171024);
+  color: #fffbeb;
+  text-align: left;
+  cursor: pointer;
+}
+#root .spq-btn.is-limited { border-color: #f97316; }
+#root .spq-btn.is-vip { border-color: #eab308; }
+#root .spq-btn.is-adfree { border-color: #38bdf8; }
+#root .spq-btn.has-claim { box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55); }
+#root .spq-btn img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+#root .spq-btn span { display: grid; gap: 1px; min-width: 0; }
+#root .spq-btn b { font-size: 11px; font-weight: 900; color: #fffbeb; white-space: nowrap; }
+#root .spq-btn small { font-size: 9.5px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* VIP 모달 */
+#root .vip-modal {
+  position: relative;
+  width: min(94vw, 390px);
+  max-height: 82svh;
+  overflow: auto;
+  padding: 14px;
+  border-radius: 14px;
+  border: 2.5px solid #eab308;
+  background: linear-gradient(180deg, #1f1633, #120d1f);
+  color: #fef3c7;
+  display: grid;
+  gap: 10px;
+}
+#root .vip-head {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding-right: 24px;
+}
+#root .vip-head img { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+#root .vip-head strong { font-size: 16px; color: #fde047; }
+#root .vip-head strong em { font-style: normal; font-size: 12px; color: #f8fafc; margin-left: 6px; }
+#root .vip-head small { display: block; font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+#root .vip-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 5px;
+}
+#root .vip-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); }
+#root .vip-tier-list { display: grid; gap: 6px; }
+#root .vip-tier-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+#root .vip-tier-row.is-unlocked { border-color: #eab308; background: rgba(234, 179, 8, 0.1); }
+#root .vip-tier-info { display: grid; gap: 2px; }
+#root .vip-tier-info b { font-size: 12.5px; color: #fffbeb; }
+#root .vip-tier-info small { font-size: 10.5px; color: #94a3b8; }
+#root .vip-tier-info em { font-style: normal; font-size: 11px; font-weight: 800; color: #fde68a; }
+#root .vip-btn-claim {
+  min-width: 60px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 2px solid #fef08a;
+  background: linear-gradient(180deg, #16a34a, #15803d);
+  color: #fff;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+}
+#root .vip-btn-shop {
+  min-width: 60px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1.5px solid #64748b;
+  background: #334155;
+  color: #e2e8f0;
+  font-weight: 800;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+#root .vip-btn-done { font-size: 11px; font-weight: 800; color: #86efac; padding: 0 6px; }
+
+/* ── 10. 재화 한눈에 2열 요약 그리드 ──────────────────────────────────────── */
+#root .wallet-sheet-panel.is-compact-summary {
+  max-width: 390px;
+  padding: 12px;
+}
+#root .wallet-sheet-rows.is-grid-summary {
+  display: grid;
+  gap: 8px;
+  max-height: 62svh;
+  overflow: auto;
+}
+#root .wallet-sheet-rows.is-grid-summary .ws-group-block {
+  display: grid;
+  gap: 4px;
+}
+#root .wallet-sheet-rows.is-grid-summary .ws-group {
+  font-size: 11px;
+  color: #fde68a;
+  padding: 2px 4px;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.25);
+}
+#root .wallet-sheet-rows.is-grid-summary .ws-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+#root .wallet-sheet-rows.is-grid-summary .wallet-sheet-row {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  row-gap: 1px;
+  align-items: center;
+  padding: 6px 7px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#root .wallet-sheet-rows.is-grid-summary .ws-icon { grid-row: 1 / 3; width: 24px; height: 24px; }
+#root .wallet-sheet-rows.is-grid-summary .ws-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+#root .wallet-sheet-rows.is-grid-summary .ws-name { font-size: 11px; font-weight: 800; color: #e2e8f0; white-space: nowrap; }
+#root .wallet-sheet-rows.is-grid-summary .ws-amount { font-size: 12px; font-weight: 900; color: #fde047; }
+#root .wallet-sheet-rows.is-grid-summary .ws-uses { font-size: 9.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

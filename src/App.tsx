@@ -79,6 +79,7 @@ import "./ui/stageChallenge1230.css";   // 2026-12-30 손으로 깨는 새 층 �
 import "./ui/panelFit1230.css";   // 2026-12-30 라이브 테스트 11번 — 위에서 보기 관리 시트 · 서랍 높이를 내용에 맞춤 (맨 뒤)
 import "./ui/toggle1230.css";   // 2026-12-30 라이브 테스트 15번 — 켬/끔 단추 = 켜짐 노란 판 + 눌림 · 꺼짐 회색 판 + OFF (맨 뒤)
 import "./ui/live1230Fit.css";   // 2026-12-30 라이브 점검 7 · 8 · 10 — 글자 맞춤 공통 규칙 · 머리 안 · 하단 메뉴 높이 · 변신 고리 (맨 뒤)
+import "./ui/update1231.css";   // 2026-12-31 통합 업데이트 — 인터랙티브 목장 · 일반/어려움 · VIP/한정/광고제거 · HUD/지갑 정리 (최종)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

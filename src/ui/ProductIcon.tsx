@@ -12,6 +12,8 @@ const SHOP_ART = new Set([
 ]);
 
 export function productIconPath(id: string): string | null {
+  if (id === "remove-ads") return "ui/shop/adfree-badge.png";
+  if (id === "daily-deal" || id === "weekend-pack" || id === "adventurer-starter") return "ui/shop/limited-pack-icon.png";
   return SHOP_ART.has(id) ? `ui/shop/${id}.png` : null;
 }
 

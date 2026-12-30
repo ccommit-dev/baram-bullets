@@ -196,6 +196,7 @@ import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
+import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
 import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
@@ -655,8 +656,29 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [challenge, setChallengeState] = useState<number | null>(null);
   const challengeRef = useRef<number | null>(null);
   const setChallenge = useCallback((v: number | null) => { challengeRef.current = v; setChallengeState(v); }, []);
-  // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리에서 연다
+  // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리(pen) · 개집(kennel) 분리(2026-12-31)
   const [herdOpen, setHerdOpen] = useState(false);
+  const [herdMode, setHerdMode] = useState<"pen" | "kennel">("pen");
+  // 스테이지 일반 / 어려움 등급 (2026-12-31, save/keys.ts 등록)
+  const DIFF_KEY_PREFIX = "dodgebullets:stage-diff:v1:";
+  const [difficulty, setDifficultyState] = useState<"normal" | "hard">(() => {
+    try { return localStorage.getItem(DIFF_KEY_PREFIX + userHash) === "hard" ? "hard" : "normal"; } catch { return "normal"; }
+  });
+  const difficultyRef = useRef<"normal" | "hard">(difficulty);
+  difficultyRef.current = difficulty;
+  const setDifficulty = useCallback((next: "normal" | "hard") => {
+    difficultyRef.current = next;
+    setDifficultyState(next);
+    try { localStorage.setItem(DIFF_KEY_PREFIX + userHash, next); } catch { /* ignore */ }
+  }, [userHash]);
+  // VIP 누적 결제 등급 & 모달 (2026-12-31)
+  const [vip, setVip] = useState<VipSave>(() => loadVip(userHash));
+  const vipRef = useRef<VipSave>(vip);
+  vipRef.current = vip;
+  const [vipModalOpen, setVipModalOpen] = useState(false);
+  // 기본공격 버튼 수동 홀드 (AUTO OFF 일 때 직접 공격)
+  const attackHoldRef = useRef(false);
+  const [attackHolding, setAttackHolding] = useState(false);
   const [challengeCard, setChallengeCard] = useState<{ kind: "clear" | "fail"; stage: number; retry: boolean; key: number } | null>(null);
   const failChallengeRef = useRef<(down: boolean) => void>(() => {});
   // 차원 균열 = 방 전투의 던전 변형(2026-12-30, events/riftRoom) — 깬 층에서 RIFT_ROOM_SEC 초, 처치 수로 등급. null = 균열 판 아님. 도전(challenge)과 따로 둬 도달 층 기록을 건드리지 않는다
@@ -1344,8 +1366,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     relicBurnPoolRef.current = 0;   // 앞 대상에 모인 화상이 새 몬스터에 떨어지지 않게
     bossFightDmgRef.current = { all: 0, auto: 0, autoN: 0, tech: 0 };
     const isChest = !asBoss && (Math.random() < 0.04 || (import.meta.env.DEV && !!(window as unknown as { __huntForceGolden?: boolean }).__huntForceGolden));
-    // 특수 대결 — 체력 · 시간은 종류마다 (현상범: 아래 층 대장의 55% · 2/3 시간, 수호자: 문턱 아래 층 대장의 1.1배 · 대장 시간)
-    const mhp = special ? specialHp(special, stage) : monsterHp(stage, asBoss) * (isChest ? 1.6 : 1);
+    // 특수 대결 — 체력 · 시간은 종류마다. 어려움 등급은 체력 ×2.4(난이도 2배 이상, 2026-12-31)
+    const hardHpMul = difficultyRef.current === "hard" ? 2.4 : 1;
+    const mhp = Math.round((special ? specialHp(special, stage) : monsterHp(stage, asBoss) * (isChest ? 1.6 : 1)) * hardHpMul);
     const fightSec = special ? specialTimeSec(special, bossTimeRef.current) : bossTimeRef.current;
     setWave(nextWave);
     if (!asBoss && !special && huntWaveMemo) huntWaveMemo = { ...huntWaveMemo, stage, wave: nextWave, at: Date.now() };
@@ -2487,8 +2510,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 아기 슬라임 펫(§1) — 사냥 골드 가산
       const petGold = (1 + activePetEffect(characterRef.current.pets, characterRef.current.activePet, "gold")) * (1 + activeMountGold(characterRef.current.mounts, characterRef.current.activeMount));   // 탈것도 같이 곱한다 (2026-11-03)
       const warmupMult = characterRef.current.warmupUntil > Date.now() ? 2 : 1;
+      const hardRewardMul = difficultyRef.current === "hard" ? 2.4 : 1;
+      const vipGoldMul = 1 + vipStatus(vipRef.current).goldBonusPct / 100;
       const goldGain = Math.floor(
         (killGold(s.stage, wasBoss, chestRef.current) + (wasBoss ? stageClearBonus(s.stage) : 0)) *
+          hardRewardMul *
+          vipGoldMul *
           codexMult *
           petGold *
           warmupMult *
@@ -2959,9 +2986,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }
         } else petAccRef.current = 0;
         autoAttackAcc.current += dt;
-        // 평타는 늘 자동(2026-12-30 라이브 점검 1번: "AUTO OFF 인데 계속 공격해 처치한다" — 방치형이라 평타는 늘 자동, AUTO 는 스킬만). 저장 값 autoAttack 은 읽지 않는다.
-        //   2026-12-21 ~ 12-30 에는 끄면 공격 단추를 누르는 동안만 쳤다
-        if (autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
+        // 2026-12-31: AUTO 해제 시 자동 공격 중지 — AUTO ON 이거나 기본공격 버튼을 누르는 동안만 평타 실행
+        if ((saveRef.current.autoAttack || attackHoldRef.current) && autoAttackAcc.current >= autoInterval && (!topdownRef.current || topdownRef.current.canAutoAttack())) {
           // 밀린 휘두름(2026-12-21) — 공속 3배로 간격(0.22초 · 강한 판 0.07초)이 이 고리(110ms)와 비슷하거나 짧아졌다. 한 틱에 하나만 치면
           //   무거운 기기 · 각성 · 질풍에서 휘두름이 틱 수에 묶여 초당 피해가 줄었다(자동 브라우저 6fps 에서 각성 ×1.2 가 ×1.0). 밀린 만큼 숫자를 이어서 넣는다(그림은 한 번)
           const swings = Math.min(4, Math.floor(autoAttackAcc.current / autoInterval));
@@ -3200,17 +3226,18 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           lastBossHitLeftRef.current = left;
           const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
           const role = partyRoleEffects(characterRef.current.partyIds);
-          // × 칸의 근위창수 패시브(2026-12-28) — 대장에게 받는 피해
-          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard);
+          const hardDmgMul = difficultyRef.current === "hard" ? 2.0 : 1;
+          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * hardDmgMul;
           partyHpRef.current = Math.max(0, partyHpRef.current - frac);
           setPartyHp(partyHpRef.current);
           if (target) setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(frac * label)).toLocaleString()}`, key: performance.now(), boss: true });
           if (partyHpRef.current <= 0) { partyDownRef.current = true; bossLeftRef.current = 0; }
         } else if ((challengeRef.current !== null || riftRunRef.current) && !partyDownRef.current) {
-          // 도전 중(2026-12-30) — 일반 몬스터 덤빔도 원정대 체력을 깎는다. 다하면 도전 실패(차원 균열 판이면 판이 끝난다)
-          partyHpRef.current = Math.max(0, partyHpRef.current - CHALLENGE_MOB_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)));
+          // 도전 중(2026-12-30) — 일반 몬스터 덤빔도 원정대 체력을 깎는다. 어려움 등급은 피해 2배
+          const mobHit = CHALLENGE_MOB_HIT * (difficultyRef.current === "hard" ? 2.0 : 1) * (1 - ranchBlessing(characterRef.current.herd.ranchSheep));
+          partyHpRef.current = Math.max(0, partyHpRef.current - mobHit);
           setPartyHp(partyHpRef.current);
-          setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(CHALLENGE_MOB_HIT * label)).toLocaleString()}`, key: performance.now(), boss: false });
+          setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(mobHit * label)).toLocaleString()}`, key: performance.now(), boss: false });
           if (partyHpRef.current <= 0) failChallengeRef.current(true);
         } else if (target) {
           setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(label * (0.02 + Math.random() * 0.02))).toLocaleString()}`, key: performance.now(), boss: false });
@@ -4686,8 +4713,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const { progress, bonus } = result;
       setCharacter(progress);
       setRedGems(progress.redGems);
+      // 결제 누적 금액을 VIP 레벨에 반영 (2026-12-31)
+      const prodObj = STORE_PRODUCTS.find((p) => p.id === productId);
+      const krw = prodObj ? parsePriceKrw(priceLabel(prodObj)) : 1_100;
+      const nextVip = addVipSpend(userHash, krw);
+      setVip(nextVip);
       sfxSlotUnlock();
-      flash(`${STORE_PRODUCTS.find((p) => p.id === productId)?.name ?? productId} 구매 완료${bonus ? ` · 보너스 보석 +${bonus}` : ""}`);
+      flash(`${prodObj?.name ?? productId} 구매 완료${bonus ? ` · 보너스 보석 +${bonus}` : ""} (VIP +₩${krw.toLocaleString()})`);
     } finally {
       setClaimingProduct(null);
     }
@@ -5266,14 +5298,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
   // 목장은 집이라 처음부터 열린다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 예전엔 성문 방어 계단(2층)에 묶여 새 계정은 잠긴 단추만 봤다. 수비전 카드만 안에서 제 계단을 본다
   const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } setCampSpot(null); setTab("hub"); };
-  /** 상점 안내는 목장 상인으로(2026-12-28 UI 리팩토링 4) — 상인 말 상자에 특가와 "전체 상점 가기"가 있다. 상점이 잠긴 층이면 여는 층만 알린다.
-   *  2026-12-30 라이브 테스트 12번: 캐릭터 · 유물 · 펫 · 탈것 · 스킬 칸 · 주민의 상점 단추도 상점을 바로 열지 않고 여기를 지난다(상점 입구는 목장 상인 하나) */
+  /** 상인 클릭 시 미리보기 없이 전체 상점으로 바로 이동 (2026-12-31) */
   const openCampMerchant = (category?: PremiumCategory) => {
     setNavPopup(null); setGrowthOpen(false);
     if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; }
-    // 어디서 왔는지(탈것 · 장비)는 상점 칸으로 기억해 둔다 — 상인 말 상자의 "전체 상점 가기"가 그 칸을 연다
     if (category) setPremiumCategory(category);
-    setCampSpot({ spot: "merchant", seq: Date.now() }); setTab("hub");
+    setTab("premium");
   };
   // 우편함 (2026-12-18 QA 평가: "누르면 상세 대신 이벤트 화면 · 만료일 · 전체 받기 없음") — 바로 받는 줄(claim)은 "받기", 화면을 옮기는 줄은 "이동 ›".
   //   받을 줄이 있으면 머리에 "모두 받기", 기한이 있는 줄(핫타임 · 일일 루틴)은 기한을 적는다. 핫타임은 이벤트 화면을 열지 않고 그 자리에서 받는다
@@ -5898,18 +5928,27 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         return (
           // aria-modal — 전면 창이라 사냥터를 멈추고(huntBlocked) 골드 증감 "+1" 이 창 위로 새지 않는다(clarity.css, 2026-12-21 캡처)
           <div className="wallet-sheet" role="dialog" aria-modal="true" aria-label="재화 한눈에" onClick={() => setWalletSheet(false)}>
-            <div className="wallet-sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="wallet-sheet-panel is-compact-summary" onClick={(e) => e.stopPropagation()}>
               <CloseX onClose={() => setWalletSheet(false)} />
-              <b className="wallet-sheet-title">재화 한눈에</b>
-              <div className="wallet-sheet-rows">
-                {/* 0 인 재화 줄은 숨긴다(2026-12-28 UI 리팩토링 6) — 골드 줄만 늘 있다. 줄이 다 빈 묶음은 제목도 뺀다 */}
-                {groups.map(([g, label]) => { const list = rows.filter((r) => r.group === g && (Math.floor(r.amount) > 0 || r.name === "골드")); return list.length === 0 ? [] : [<b key={`g-${g}`} className="ws-group">{label}</b>, ...list.map((r) => (
-                  <div key={r.name} className="wallet-sheet-row" data-currency={r.name}>
-                    <img className="ws-icon" src={r.icon} width={30} height={30} alt="" aria-hidden="true" />
-                    <span className="ws-name">{r.name}</span><strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
-                    <span className="ws-flow"><span className="ws-line"><em>얻는 곳</em>{r.gets}</span><span className="ws-line"><em>쓰는 곳</em>{r.uses}</span></span>
+              <b className="wallet-sheet-title">재화 한눈에 요약</b>
+              <div className="wallet-sheet-rows is-grid-summary">
+                {groups.map(([g, label]) => { const list = rows.filter((r) => r.group === g && (Math.floor(r.amount) > 0 || r.name === "골드")); return list.length === 0 ? null : (
+                  <div key={`g-${g}`} className="ws-group-block">
+                    <b className="ws-group">{label}</b>
+                    <div className="ws-grid">
+                      {list.map((r) => (
+                        <div key={r.name} className="wallet-sheet-row" data-currency={r.name}>
+                          <img className="ws-icon" src={r.icon} width={24} height={24} alt="" aria-hidden="true" />
+                          <div className="ws-meta">
+                            <span className="ws-name">{r.name}</span>
+                            <strong className="ws-amount">{formatGold(Math.floor(r.amount))}</strong>
+                          </div>
+                          <small className="ws-uses">{r.uses}</small>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))]; })}
+                ); })}
               </div>
               <button type="button" className="wallet-sheet-close" onClick={() => setWalletSheet(false)}>닫기</button>
             </div>
@@ -5986,7 +6025,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       <section
         ref={fieldRef}
-        className={`titans-field ${topView ? "view-top" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
+        className={`titans-field ${topView ? "view-top" : ""} ${difficulty === "hard" ? "is-hard" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
         data-weapon-fx={equippedFxDef ? character.equippedWeaponFx : undefined}
         data-theme={equippedThemeDef ? character.equippedTheme : undefined}
         data-area={area.id}
@@ -6070,6 +6109,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             heroHp={partyHp}
             challenge={challenge !== null}
             room={riftRun ? "rift" : challenge !== null && isRoomStage(challenge) ? "room" : null}
+            hardMode={difficulty === "hard"}
             onField={onTopdownField}
             onTapMonster={tapMonster}
             npcHasClaimable={stageClaimableCount > 0}
@@ -6102,6 +6142,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div>
             <p className="titans-kicker">BEAVER DAM · IDLE DEFENSE</p>
             <h1>
+              {difficulty === "hard" && <em className="stage-diff-badge">어려움</em>}
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
               {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${wave}/${MOBS_PER_STAGE}`}
             </h1>
@@ -6385,31 +6426,71 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </button>
         {powerDelta && <div key={powerDelta.key} className="power-delta" role="status" data-power-delta>전투력 {formatPowerPair(powerDelta.from, powerDelta.to)[0]} → <b>{formatPowerPair(powerDelta.from, powerDelta.to)[1]}</b> <em>▲ {Math.round((powerDelta.to / Math.max(1, powerDelta.from) - 1) * 100)}%</em></div>}
         <div ref={skillDockRef} className="titans-skill-dock" onPointerDown={(e) => e.stopPropagation()}>
+          {/* AUTO 아이콘 위쪽 유료/혜택 아이콘 3종: 시간한정 패키지 · VIP · 광고제거 (2026-12-31) */}
+          {(() => {
+            const vs = vipStatus(vip);
+            const leftMs = msUntilNextHour(nowTick);
+            const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
+            const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
+            return (
+              <div className="hud-paid-stack" role="group" aria-label="한정 패키지 · VIP · 광고 제거">
+                <button
+                  type="button"
+                  className="hud-paid-btn is-limited"
+                  title="시간 한정 패키지"
+                  onClick={() => { setPremiumCategory("package"); setTab("premium"); }}
+                >
+                  <img src={assetUrl("ui/shop/limited-pack-icon.png")} alt="" aria-hidden="true" />
+                  <span>{mm}:{ss}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`hud-paid-btn is-vip ${vs.claimable.length > 0 ? "has-claim" : ""}`}
+                  title={`VIP Lv.${vs.level} · 결제 누적 보상`}
+                  onClick={() => setVipModalOpen(true)}
+                >
+                  <img src={assetUrl("ui/shop/vip-crown.png")} alt="" aria-hidden="true" />
+                  <span>VIP {vs.level}</span>
+                  {vs.claimable.length > 0 && <i className="hud-paid-dot" aria-label="VIP 보상 수령 가능" />}
+                </button>
+                <button
+                  type="button"
+                  className={`hud-paid-btn is-adfree ${character.adFree ? "is-owned" : ""}`}
+                  title={character.adFree ? "광고 제거 적용 중" : "광고 제거 영구 구매"}
+                  onClick={() => {
+                    if (character.adFree) { flash("광고 제거가 영구 적용되어 있습니다", 2200); return; }
+                    setPremiumCategory("package");
+                    setTab("premium");
+                  }}
+                >
+                  <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
+                  <span>{character.adFree ? "적용중" : "NO AD"}</span>
+                </button>
+              </div>
+            );
+          })()}
           <div className="battle-qol" role="group" aria-label="전투 편의">
-            {/* AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-30 라이브 점검 1번: AUTO 는 스킬만 켜고 끈다. 평타는 늘 자동(방치형)이라
-                "AUTO OFF 인데 계속 공격한다"가 설명문("수동: 공격 · 스킬 단추를 직접 누릅니다")과 어긋났다. 끄면 스킬을 손으로 쓰고, 손으로 쓴 스킬은 손맛 보상(skillControl CTL_MAX)을 받는다.
-                누를 때마다 안내 줄로 그 뜻을 보인다(휴대폰은 title 이 안 보인다) */}
             {(() => {
-              const autoOn = save.autoSkill;
+              const autoOn = save.autoAttack && save.autoSkill;
               const handPct = Math.round(CTL_MAX * 100);
               return (
                 <button
                   type="button"
                   className={`qol-btn qol-auto qol-auto-all ${autoOn ? "on" : ""}`}
                   data-auto="all"
-                  title={autoOn ? "스킬 자동 사용 중입니다. 평타는 늘 자동입니다" : `스킬은 직접 누릅니다. 손 조작 피해 최대 +${handPct}%`}
+                  title={autoOn ? "자동 공격 · 스킬 자동 사용 중" : `수동 전투 모드 · 공격/스킬 직접 조작 (+${handPct}%)`}
                   aria-pressed={autoOn}
                   onClick={() => {
                     const next = !autoOn;
-                    setSave((prev) => ({ ...prev, autoSkill: next }));
-                    showHint(next ? "스킬을 자동으로 씁니다. 평타는 늘 자동입니다" : `평타는 늘 자동입니다. 스킬을 직접 누르면 피해 최대 +${handPct}%`, 3000);
+                    setSave((prev) => ({ ...prev, autoAttack: next, autoSkill: next }));
+                    showHint(next ? "AUTO 켜짐: 평타와 스킬을 자동으로 사용합니다" : `AUTO 꺼짐: 공격 버튼과 스킬을 직접 눌러 싸웁니다 (+${handPct}%)`, 2800);
                   }}
                 >
                   AUTO{!autoOn && <small>OFF</small>}
                 </button>
               );
             })()}
-            {/* 전투 배속 칩(2026-12-28 UI 리팩토링 1: 설정에서 다시 AUTO 옆으로) — 저장 값 battleSpeed 그대로 */}
+            {/* 전투 배속 칩 */}
             <button
               type="button"
               className={`qol-btn qol-speed ${save.battleSpeed === 2 ? "on" : ""}`}
@@ -6422,6 +6503,29 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               x{save.battleSpeed}
             </button>
           </div>
+          {/* 기본공격 아이콘 — AUTO ON 이어도 사라지지 않고 '자동' 표시로 상시 노출, OFF 시 누르거나 홀드해 직접 공격 (2026-12-31) */}
+          {topView && (
+            <button
+              type="button"
+              className={`td-attack ${save.autoAttack ? "is-auto" : "is-manual"} ${attackHolding ? "is-holding" : ""}`}
+              aria-label={save.autoAttack ? "기본 공격 (자동)" : "기본 공격 (수동)"}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                attackHoldRef.current = true;
+                setAttackHolding(true);
+                if (!saveRef.current.autoAttack) {
+                  autoAttackAcc.current = Math.max(autoAttackAcc.current, 0.35);
+                  tapMonster();
+                }
+              }}
+              onPointerUp={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+              onPointerLeave={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+              onPointerCancel={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+            >
+              <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" />
+              <small>{save.autoAttack ? "자동" : "공격"}</small>
+            </button>
+          )}
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
           {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive" && usableSlots.includes(sk.slot)).map((sk) => {
             const learned = save.skillInventory.learned.includes(sk.id);
@@ -6666,11 +6770,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
-            {/* 이 지역 NPC 가 주는 퀘스트 — 토벌 · 수비 · 강화 · 맵에서 말 걸기 */}
-            <div className="npc-quest-section-label">받을 수 있는 퀘스트</div>
+            {/* 현재 지역 돌발 퀘스트만 표시 + 바로 진행 버튼 (2026-12-31) */}
+            <div className="npc-quest-section-label">{activeStageNpc.areaId}지역 · {area.name} 퀘스트</div>
             <div className="npc-quest-list">
               {[...stageQuestRows]
-                .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed) || Number(a.q.areaId !== activeStageNpc.areaId) - Number(b.q.areaId !== activeStageNpc.areaId))
+                .filter((r) => r.q.areaId === activeStageNpc.areaId)
+                .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed))
                 .map(({ q, prog, done, claimed, claimable }) => (
                 <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
                   <div className="npc-quest-info">
@@ -6688,16 +6793,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   ) : done ? (
                     <button type="button" className="npc-quest-claim" onClick={() => void claimStageQuest(q)}>받기</button>
                   ) : (
-                    <button type="button" className="npc-quest-go" onClick={() => {
+                    <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
-                      if (q.talk) { flash(q.talk === activeStageNpc.id ? `${activeStageNpc.name}에게 걸어가 말을 걸어요 · 화면을 끌면 움직여요` : "그 지역 사냥터에서 만날 수 있어요", 3200); return; }
-                      if (q.go === "nadam") { if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) onOpenContent("nadam"); else flash("지역 대장을 넘으면 나담 활쏘기에 도전합니다", 2800); return; }
+                      if (q.talk) { talkToNpc(); return; }
+                      if (q.go === "nadam") { if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) onOpenContent("nadam"); else { setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600); } return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
-                      else if (q.go === "herd") setHerdOpen(true);
+                      else if (q.go === "herd") { setHerdMode("pen"); setHerdOpen(true); }
                       else if (q.go === "challenge") { setTab("sword"); startChallenge(); }
-                    }}>{q.talk ? "찾아가기 ›" : "이동 ›"}</button>
+                      else { setTab("sword"); }
+                    }}>바로 진행 ›</button>
                   )}
                 </div>
               ))}
@@ -7053,6 +7159,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           //   루틴 줄은 전령 말 상자로, 카드는 깃발 → 정복 지도 → 던전 고르기 → 준비 확인 · 대장간은 대장장이 · 파견은 전령으로 갈라 들어간다
           <GerCamp
             key={campSpot?.seq ?? 0}
+            userHash={userHash}
             areas={campAreas}
             hereName={huntingArea(save.stage).name}
             cards={hubCardList}
@@ -7064,12 +7171,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             herd={character.herd}
             pets={character.pets}
             activePet={character.activePet}
+            activeMount={character.activeMount}
             day={dateKey()}
-            onHerdRun={() => setHerdOpen(true)}
+            onHerdRun={(mode) => { setHerdMode(mode); setHerdOpen(true); }}
             onHerdSave={(fn) => herdCommit(fn)}
-            // 아직 목동 런을 한 번도 안 했으면 양 우리 말 상자를 펼친 채로 연다 — 켜자마자 목동부터(2026-12-30)
-            initialSpot={campSpot?.spot ?? (campSpot?.step || character.herd.totalRuns > 0 ? undefined : "pen")}
+            onRanchReward={(r) => {
+              if (r.gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + r.gold }));
+            }}
+            onForge={() => openSmithy("enhance")}
+            initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
+            difficulty={difficulty}
+            onDifficulty={(next) => {
+              setDifficulty(next);
+              flash(next === "hard" ? "어려움 난이도 선택: 적 체력·공격 2배+, 보상 2.4배!" : "일반 난이도로 변경했습니다", 2400);
+            }}
+            lastClearedStage={Math.max(1, farmStage(reachedStage(character.titanBestStage, save.bestStage)))}
             depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
             onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
@@ -7737,6 +7854,26 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {tab === "premium" && (
           <>
+            {/* 인앱 결제 상단 VIP · 한정 패키지 · 광고 제거 바로가기 띠 (2026-12-31) */}
+            {(premiumCategory === "package" || premiumCategory === "currency") && (() => {
+              const vs = vipStatus(vip);
+              return (
+                <div className="shop-paid-quickstrip" role="group" aria-label="VIP 및 주요 유료 혜택">
+                  <button type="button" className="spq-btn is-limited" onClick={() => setPremiumCategory("package")}>
+                    <img src={assetUrl("ui/shop/limited-pack-icon.png")} alt="" aria-hidden="true" />
+                    <span><b>시간 한정</b><small>특가 패키지</small></span>
+                  </button>
+                  <button type="button" className={`spq-btn is-vip ${vs.claimable.length > 0 ? "has-claim" : ""}`} onClick={() => setVipModalOpen(true)}>
+                    <img src={assetUrl("ui/shop/vip-crown.png")} alt="" aria-hidden="true" />
+                    <span><b>VIP Lv.{vs.level}</b><small>{vs.claimable.length > 0 ? `보상 ${vs.claimable.length}개!` : `골드 +${vs.goldBonusPct}%`}</small></span>
+                  </button>
+                  <button type="button" className={`spq-btn is-adfree ${character.adFree ? "is-owned" : ""}`} onClick={() => { if (!character.adFree) void buyPaidProduct("remove-ads"); else flash("광고 제거가 이미 적용되어 있습니다", 2000); }}>
+                    <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
+                    <span><b>광고 제거</b><small>{character.adFree ? "적용 완료" : "영구 제거"}</small></span>
+                  </button>
+                </div>
+              );
+            })()}
             {SHOP_SUBTABS[shopGroupOf(premiumCategory)] && (
               <FilterChips className="shop-sub-tabs" label="상점 종류" value={premiumCategory} items={SHOP_SUBTABS[shopGroupOf(premiumCategory)]!} onChange={setPremiumCategory} />
             )}
@@ -8329,7 +8466,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             테스트 해금으로 이미 열렸으면 층과 상관없이 보인다(2026-12-30 라이브 점검 3번: 유물 뽑기 안내가 가리키는 유물 칸이 테스트판 낮은 층에서 숨어 있었다) */}
         {topView && (huntBest >= ladderStep("relic").stage - 1 || ladderOpen("relic", huntBest)) && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
         {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
-        {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
+        {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><img className="nav-pet-horse" src={assetUrl("ui/buttons/nav-pet-horse.png")} alt="" /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {ALLIES_ON && <button type="button" className={`nav-heroes${tab === "heroes" ? " on" : ""}${ladderOpen("allies", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (topView && tab === "heroes") { setTab("sword"); return; } if (!ladderOpen("allies", huntBest)) { flash(ladderLockLine("allies"), 3000); return; } setTab("heroes"); }}><ContentIcon name="ally" /><span>동료</span></button>}
         <button type="button" className={`nav-shop ${tab === "premium" || tab === "event-shop" || tab === "event-shop2" ? "on" : ""}${ladderOpen("events", huntBest) ? "" : " tab-locked"}`} onClick={() => { setNavPopup(null); if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}><ContentIcon name="shop" /><span data-lock={lockAt("events")}>상점</span>{character.chests > 0 && <i className="tab-dot" aria-label="안 연 비버 상자" data-dot="상자" />}</button>
@@ -8771,8 +8908,65 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }} />
       )}
       {herdOpen && (
-        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
+        <HerdRun mode={herdMode} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
       )}
+      {vipModalOpen && (() => {
+        const vs = vipStatus(vip);
+        const claimTier = async (level: number) => {
+          const tier = VIP_TIERS.find((t) => t.level === level);
+          if (!tier || vs.level < level || vip.claimedLevels.includes(level)) return;
+          const nextVip = markVipClaimed(userHash, level);
+          setVip(nextVip);
+          const updated = await updateCharacterProgress(userHash, (cur) => ({
+            ...cur,
+            redGems: cur.redGems + tier.reward.gems,
+            enhancementMaterials: cur.enhancementMaterials + tier.reward.materials,
+            sharedCoins: cur.sharedCoins + tier.reward.silver,
+          }));
+          setCharacter(updated);
+          setRedGems(updated.redGems);
+          sfxSlotUnlock();
+          flash(`VIP Lv.${level} 보상 수령! 보석 +${tier.reward.gems} · 강화석 +${tier.reward.materials} · 은화 +${tier.reward.silver}`, 2800);
+        };
+        return (
+          <div className="inbox-backdrop vip-backdrop" role="presentation" onClick={() => setVipModalOpen(false)}>
+            <section className="vip-modal" role="dialog" aria-modal="true" aria-label="VIP 등급 혜택" onClick={(e) => e.stopPropagation()}>
+              <CloseX onClose={() => setVipModalOpen(false)} />
+              <div className="vip-head">
+                <img src={assetUrl("ui/shop/vip-crown.png")} alt="" aria-hidden="true" />
+                <div>
+                  <strong>VIP Lv.{vs.level} <em>{vs.title}</em></strong>
+                  <small>누적 결제 ₩{vs.spendKrw.toLocaleString()} · 사냥 골드 영구 +{vs.goldBonusPct}%</small>
+                  <div className="vip-bar"><i style={{ width: `${vs.pct}%` }} /></div>
+                  <small className="vip-next">{vs.nextNeed ? `다음 VIP Lv.${vs.level + 1}까지 ₩${vs.remainKrw.toLocaleString()}` : "최고 VIP 등급 달성!"}</small>
+                </div>
+              </div>
+              <div className="vip-tier-list">
+                {VIP_TIERS.map((t) => {
+                  const unlocked = vs.level >= t.level;
+                  const claimed = vip.claimedLevels.includes(t.level);
+                  return (
+                    <div key={t.level} className={`vip-tier-row ${unlocked ? "is-unlocked" : ""} ${claimed ? "is-claimed" : ""}`}>
+                      <div className="vip-tier-info">
+                        <b>VIP Lv.{t.level} · {t.title}</b>
+                        <small>누적 ₩{t.needKrw.toLocaleString()} · 골드 +{t.goldBonusPct}%</small>
+                        <em>보석 +{t.reward.gems} · 강화석 +{t.reward.materials} · 은화 +{t.reward.silver}</em>
+                      </div>
+                      {claimed ? (
+                        <span className="vip-btn-done">수령 완료</span>
+                      ) : unlocked ? (
+                        <button type="button" className="vip-btn-claim" onClick={() => void claimTier(t.level)}>받기</button>
+                      ) : (
+                        <button type="button" className="vip-btn-shop" onClick={() => { setVipModalOpen(false); setPremiumCategory("package"); setTab("premium"); }}>충전 ›</button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        );
+      })()}
       {gateNotice && (
         <AreaGateModal
           pioneeredArea={character.pioneeredArea}

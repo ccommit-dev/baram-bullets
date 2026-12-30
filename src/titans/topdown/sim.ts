@@ -1510,20 +1510,30 @@ export function step(S: Sim, dtReal: number) {
     if (tgNow && b.id === tgNow.id) return 1;
     return (a.ranged ? 1 : 0) - (b.ranged ? 1 : 0) || a.id - b.id;   // 원거리는 뒷자리
   });
-  // 오른쪽 부채꼴 5자리(앞줄 선두 1 + 상하 부채꼴 2 + 바깥 부채꼴 2) — 모든 쌍 간격 >= 몸 너비 × 1.85(빈 틈 >= 85%)
-  const fanOffset = (slot: number, bodyW: number): { x: number; y: number } => {
+  // 오른쪽 부채꼴 5자리 + 몬스터별 개성 오프셋(군집 방지 · 각개 자연 이동, 2026-12-31)
+  const fanOffset = (slot: number, bodyW: number, monId: number): { x: number; y: number } => {
     const W = Math.max(54, bodyW);
-    const sep = W * 1.86;
+    const sep = W * 1.9;
+    // 몬스터별 고유 각도/거리 편차 + 시간에 따른 완만한 좌우 유영
+    const seed = ((monId * 2654435761) >>> 0) % 1000 / 1000;
+    const seed2 = (((monId + 7) * 1597334677) >>> 0) % 1000 / 1000;
+    const swayAngle = t * (0.9 + seed * 0.7) + seed2 * Math.PI * 2;
+    const jitterX = (seed - 0.5) * W * 1.15 + Math.cos(swayAngle) * 26;
+    const jitterY = (seed2 - 0.5) * W * 1.45 + Math.sin(swayAngle * 1.15) * 34;
+    // 슬롯 0~7을 영웅 주변 반원~전방으로 넓게 분산 (한 덩어리로 몰리지 않게)
     const slots: [number, number][] = [
-      [Math.max(72, W * 1.32), 0],
-      [Math.max(114, W * 2.1), -sep * 0.92],
-      [Math.max(114, W * 2.1), sep * 0.92],
-      [Math.max(206, W * 3.8), -sep * 0.52],
-      [Math.max(206, W * 3.8), sep * 0.52],
+      [Math.max(76, W * 1.38), -12],
+      [Math.max(122, W * 2.2), -sep * 0.96],
+      [Math.max(122, W * 2.2), sep * 0.96],
+      [Math.max(204, W * 3.65), -sep * 0.55],
+      [Math.max(204, W * 3.65), sep * 0.55],
+      [-Math.max(94, W * 1.7), -sep * 0.85],
+      [-Math.max(94, W * 1.7), sep * 0.85],
+      [Math.max(268, W * 4.7), 0],
     ];
-    if (slot < slots.length) return { x: slots[slot][0], y: slots[slot][1] };
+    if (slot < slots.length) return { x: slots[slot][0] + jitterX * 0.65, y: slots[slot][1] + jitterY * 0.7 };
     const extra = slot - slots.length;
-    return { x: Math.max(296, W * 5.4) + Math.floor(extra / 2) * sep, y: (extra % 2 === 0 ? -1 : 1) * sep * 0.72 };
+    return { x: Math.max(280, W * 5.0) + Math.floor(extra / 2) * sep + jitterX, y: (extra % 2 === 0 ? -1 : 1) * sep * 0.82 + jitterY };
   };
   stepBoss(S, t);
   stepMonShots(S, t);
@@ -1539,7 +1549,8 @@ export function step(S: Sim, dtReal: number) {
     // 예고 중엔 대장이 서서 힘을 모은다(걸어오지 않는다)
     if (m.boss && S.bossAtk && S.bossAtk.id === m.id && !S.bossAtk.done) { m.mv = false; if (Math.abs(H.x - m.x) > 6) m.face = H.x > m.x ? "right" : "left"; continue; }
     const mr = m.rad ?? 20, mw = Math.max(54, m.w ?? mr / 0.36), x0m = m.x;
-    // 목표 자리: 보스는 영웅 오른쪽 정면, 일반 몬스터는 영웅 오른쪽 부채꼴 자리
+    const paceMul = 0.88 + (((m.id * 73) % 27) / 100);
+    // 목표 자리: 보스는 영웅 오른쪽 정면, 일반 몬스터는 영웅 주변 각개 분산 자리
     let gx: number, gy: number;
     if (m.boss) {
       // 맵 오른쪽 끝(아이콘 줄 뒤)에 박히지 않게 여유를 두고 영웅 오른쪽에 선다
@@ -1548,7 +1559,7 @@ export function step(S: Sim, dtReal: number) {
       gy = clamp(H.y, r.y0 + 50, r.y1 - 24);
     } else {
       const slot = Math.max(0, normalOrder.indexOf(m));
-      const off = fanOffset(slot, mw);
+      const off = fanOffset(slot, mw, m.id);
       gx = clamp(H.x + (m.ranged ? Math.max(off.x, RANGED_BACK) : off.x), r.x0 + 20, r.x1 - 20);   // 원거리는 거리를 둔다(다가가면 물러난다)
       gy = clamp(H.y + off.y, r.y0 + 44, r.y1 - 16);
       if (S.walk && !walkable(S.walk, gx, gy)) {
@@ -1566,26 +1577,28 @@ export function step(S: Sim, dtReal: number) {
     if (S.walk && (m.pathT ?? -9) > t && pathDist(S.walk, m.x, m.y) > 900) S.farT = t + 1.5;
     const wp = S.walk && (m.pathT ?? -9) > t ? towardHero(S.walk, m.x, m.y) : null;
     if (stun) { /* 멈칫 */ }
-    else if (wp) { const ex = wp.x - m.x, ey = wp.y - m.y, l = Math.hypot(ex, ey) || 1; mx = (ex / l) * m.sp; my = (ey / l) * m.sp; }
-    else if (gd > 6) {
-      const moveSp = Math.min(m.sp * 1.45, gd / Math.max(dt, 0.016));
-      mx = (gdx / gd) * moveSp; my = (gdy / gd) * moveSp;
-      // 물러나지 않기(2026-12-21) — 자리는 주인공을 따라 움직여, 주인공이 다가가면 앞쪽 몬스터가 주인공을 본 채 뒷걸음질로 물러났다(걷는 표본의 30%).
-      //   주인공에게서 멀어지는 몫은 버리고 옆으로 자리 찾기만 둔다. 너무 붙으면 아래 보호 구역이 오른쪽으로 민다. 피해와 처치는 바깥 전투가 정한다(heroHurt · killTarget)
+    else if (wp) { const ex = wp.x - m.x, ey = wp.y - m.y, l = Math.hypot(ex, ey) || 1; mx = (ex / l) * m.sp * paceMul; my = (ey / l) * m.sp * paceMul; }
+    else if (gd > 8) {
+      const moveSp = Math.min(m.sp * 1.38 * paceMul, gd / Math.max(dt, 0.016));
+      // 직선 군집 이동 방지: 각개 미세 측면 회전 성분 추가
+      const flank = m.boss ? 0 : Math.sin(t * 1.7 + m.id * 2.13) * 0.24;
+      const ux0 = gdx / gd, uy0 = gdy / gd;
+      const ux = ux0 * Math.cos(flank) - uy0 * Math.sin(flank);
+      const uy = ux0 * Math.sin(flank) + uy0 * Math.cos(flank);
+      mx = ux * moveSp; my = uy * moveSp;
       const hd0 = Math.hypot(dx, dy) || 1, along = (mx * dx + my * dy) / hd0;
-      //   원거리 몬스터는 뺀다: 다가가면 물러나 거리를 두는 것이 그 몬스터의 일이다(RANGED_BACK). 물러날 때는 아래 보는 쪽 규칙이 가는 쪽을 보게 해 등 돌려 걸어간다
       if (along < 0 && !m.ranged) { mx -= (along * dx) / hd0; my -= (along * dy) / hd0; }
     }
-    // 몬스터 간격 유지: 두 몸 평균 너비 × 1.85 이상(몸 사이 85% 이상 빈 틈)
+    // 몬스터 간격 유지: 두 몸 평균 너비 × 2.05 이상(자연스러운 각개 간격)
     for (const o of live) {
       if (o === m) continue;
       const ex = m.x - o.x, ey = m.y - o.y, e = Math.hypot(ex, ey);
       const ow = Math.max(54, o.w ?? (o.rad ?? 20) / 0.36);
-      const rr = ((mw + ow) * 0.5) * 1.85;
+      const rr = ((mw + ow) * 0.5) * 2.05;
       if (e < rr) {
         const ux = e > 0.01 ? ex / e : (m.id > o.id ? 1 : -1);
         const uy = e > 0.01 ? ey / e : (m.id % 2 ? 0.5 : -0.5);
-        mx += ux * (rr - e) * 5.2; my += uy * (rr - e) * 5.2;
+        mx += ux * (rr - e) * 6.2; my += uy * (rr - e) * 6.2;
       }
     }
     // 영웅 몸통 보호 구역: 몬스터가 영웅 위로 겹치지 않도록 밀어내고 오른쪽으로 유도

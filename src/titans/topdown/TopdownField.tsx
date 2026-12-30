@@ -152,6 +152,8 @@ type Props = {
   challenge?: boolean;
   /** 방 전투(2026-12-30, sim ROOM_RULE) — 멈추면 평타, 움직이면 탄막 피하기. 도전 첫 층 · 차원 균열 */
   room?: RoomKind | null;
+  /** 어려움 모드(2026-12-31) — 어두운 초원 배경 톤 + 몬스터 붉은 오라 */
+  hardMode?: boolean;
   /** 대장 예고 공격 — 예고 · 맞음 · 피함(TitansGame 이 원정대 체력을 깎는다) */
   onField?: (e: FieldEvent) => void;
 };
@@ -652,10 +654,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
   const areaArt = AREA_ART;
-  const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? "area1-steppe"}/seamless.png`);
+  const areaKey = ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
+  const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? areaArt[areaKey] ?? "area1-steppe"}/seamless.png`);
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
-  const bgE = WI?.bg?.[P.area ?? "meadow"], bgIm = bgE ? tdImage(bgE.file) : null;
+  const bgE = WI?.bg?.[areaKey], bgIm = bgE ? tdImage(bgE.file) : null;
   // 2026-12-14: 위에서 내려다본 지역 지도(bg)가 먼저 — 시안 판(274px 옆모습 풍경)을 맵 전체로 늘리면 큰 덩어리로 번지고 지평선이 탑뷰와 어긋났다
   //   한 장을 맵 전체로 늘리면 원화 1px 이 화면 7px 덩어리가 되고 나무 하나가 화면 1/3 을 덮었다 — 가로 2장 거울 이음으로 깔아 배율을 절반으로(이웃 칸은 좌우 · 상하 뒤집어 이음매가 맞는다)
   if (bgE && bgIm) {
@@ -672,7 +675,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   } else if (reference) {
     // Each background occupies one isolated 274×272 tile in the provided sheet.
     const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
-    const i = areaIndex[P.area ?? "meadow"] ?? 0;
+    const i = areaIndex[areaKey] ?? 0;
     const k = Math.max(fw / 274, fh / 272), sw = fw / k, sh = fh / k;
     g.drawImage(reference, 20 + i * 274 + (274 - sw) / 2, 21 + (272 - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else if (mongolBg) {
@@ -682,7 +685,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (!floorRef.current || floorRef.current.key !== fk) floorRef.current = { c: makeFloor(fw, fh, P.ground, P.accent), key: fk };
     g.drawImage(floorRef.current.c, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   }
-  drawMapEdge(g, R, R.y0 - 220, P.area, v);
+  // 어려움 모드: 어두운 초원/황혼 톤 필터 + 붉은 전장 기운 (2026-12-31)
+  if (P.hardMode) {
+    g.save();
+    g.fillStyle = "rgba(18, 10, 32, 0.34)";
+    g.fillRect(R.x0 - 400, R.y0 - 600, fw * DOT + 800, fh * DOT + 1200);
+    g.restore();
+  }
+  drawMapEdge(g, R, R.y0 - 220, areaKey, v);
   if (!idx) { g.restore(); return; }
   // 바닥에 깐 작은 지형지물(꽃 · 풀)
   if (WI) for (const p of props) {
@@ -1306,6 +1316,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   ents.sort((p, q) => p.y - q.y);
   for (const e of ents) e.shadow?.();
+  if (P.hardMode) {
+    for (const m of S.mons) {
+      if (m.dead !== null || !inView(m.x, m.y)) continue;
+      g.save();
+      g.fillStyle = m.boss ? "rgba(220,38,68,0.34)" : "rgba(185,28,58,0.24)";
+      g.beginPath(); g.ellipse(m.x, m.y - 2, m.boss ? 42 : 24, m.boss ? 16 : 9, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "rgba(248,113,113,0.55)"; g.lineWidth = 1.6; g.stroke();
+      g.restore();
+    }
+  }
   // 발밑 고리 = 내 주인공 표시 + 집중 게이지(2026-12-15, 플레이 소감: "몸이 가려져 뭘 조종하는지 안 보인다" · "게이지는 좌상단 배지가 아니라 발밑 링으로")
   //   옅은 점선 바탕 위에 집중만큼 금빛 호 — 초원 질주 중엔 고리 전체가 주황으로 맥박 친다
   {

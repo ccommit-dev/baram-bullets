@@ -46,6 +46,9 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
   "dodgebullets:sheep-run:v1:",
   "dodgebullets:rift-room-pending:",   // 끝나기 전 차원 균열 판(2026-12-30, events/riftRoom) — 다음 실행에 참가 보상으로 정산하고 지운다. 판 하나짜리 임시 값이라 백업하지 않는다
   "dodgebullets:store-cta:v1:",   // 웹 판 Play 설치 권유 본 기억 · 처음 들어온 길(2026-12-30, marketing/storeLink)   // 황금 양 잡기 하루 한 번 표시(2026-12-28) — 잃어도 그날 한 번 더 열릴 뿐
+  "dodgebullets:ranch-care:v1:", // 목장 인터랙티브 돌보기 상태(먹이·털갈이·오물·기분, 2026-12-31)
+  "dodgebullets:stage-diff:v1:", // 스테이지 난이도(일반/어려움, 2026-12-31)
+  "dodgebullets:vip:v1:",        // VIP 누적 결제·보상 수령 상태(2026-12-31)
 ];
 
 /** 마이그레이션이 쓰는 키 — 저장 판 번호와 이전 직전 사본 */

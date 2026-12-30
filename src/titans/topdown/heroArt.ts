@@ -47,13 +47,24 @@ export function mongolImage(path: string): HTMLImageElement | null {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 /** 지역 → 바닥 그림 폴더 */
-export const AREA_ART: Record<string, string> = { meadow: "area1-steppe", forest: "area2-gobi", ruins: "area3-altai", volcano: "area4-karakoram", abyss: "area5-tengri" };
+export const AREA_ART: Record<string, string> = {
+  meadow: "area1-steppe",
+  forest: "area2-gobi",
+  ruins: "area3-altai",
+  volcano: "area4-karakoram",
+  abyss: "area5-tengri",
+  steppe2: "area1-steppe",
+  desert2: "area2-gobi",
+  tundra: "area3-altai",
+  citadel: "area4-karakoram",
+  sky: "area5-tengri",
+};
 export const areaFloorPath = (area?: string) => `backgrounds/${AREA_ART[area ?? "meadow"] ?? "area1-steppe"}/seamless.png`;
 
 /** 앱이 켜질 때 — 지금 캐릭터 시트 · 탈 때 시트 · 지금 지역 바닥을 먼저 받는다 */
 export function preloadHuntArt(hero: string, mounted: boolean, area: string): void {
   if (typeof Image === "undefined") return;
-  const wk = characterWeapon(hero) ?? "bow";
+  const wk = characterWeapon(hero) ?? "sword";
   const sheet = heroSheetFor(hero, wk);
   if (sheet) generatedImage(sheet);
   if (mounted) { const r = riderSheetUrl(hero); if (r) generatedImage(r); }

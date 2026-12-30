@@ -65,9 +65,9 @@ function PetFace({ strip, legacy, className = "" }: { strip: TdEntry | null | un
   return <i className={`herd-face ${className}`} aria-hidden="true" style={{ backgroundImage: `url(${skinPackDir("retro")}${strip.file})`, backgroundSize: `${strip.n ?? 4}00% 100%`, aspectRatio: `${strip.cw} / ${strip.ch}` }} />;
 }
 
-/** areaIndex = 연 사냥터 지역(1~5, 진행도 pioneeredArea) — 그 지역까지의 코스를 고를 수 있다. 없으면 1코스만 */
-export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose, areaIndex = 1 }: {
-  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number;
+/** areaIndex = 연 사냥터 지역(1~10, 진행도 pioneeredArea) — 그 지역까지의 코스를 고를 수 있다. mode = "pen"(양우리 출발) | "kennel"(개집 편성) */
+export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose, areaIndex = 1, mode = "pen" }: {
+  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel";
 }) {
   const [phase, setPhase] = useState<Phase>("party");
   const unlocked = H.coursesFor(areaIndex);
@@ -247,55 +247,68 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
         </div>
       )}
       {phase === "party" && (
-        <div className="herd-card herd-party">
-          <b>목동 편성</b>
+        <div className={`herd-card herd-party is-mode-${mode}`}>
+          <b>{mode === "kennel" ? "개집 · 목양견 편성" : "양 우리 · 목동 출정"}</b>
           <div className="herd-scene" aria-hidden="true">
             {party.dog && <PetFace strip={party.dog.legacy ? null : stripOf(party.dog.id)} legacy={party.dog.legacy?.kind} className="is-run is-dog" />}
             <i className="herd-rider" style={{ backgroundImage: `url(${horseSheetUrl})` }} />
             {party.aux && <PetFace strip={party.aux.legacy ? null : stripOf(party.aux.id)} legacy={party.aux.legacy?.kind} className="is-run is-aux" />}
           </div>
-          <div className="herd-slots">
-            <div className={`herd-slot is-mount${mount ? "" : " is-empty"}`}>
-              <span className="herd-slot-tag">탈것</span>
-              <i className="herd-face" aria-hidden="true" style={mountStrip ? { backgroundImage: `url(${mountStrip})`, backgroundSize: "400% 100%" } : { backgroundImage: `url(${horseSheetUrl})`, backgroundSize: "400% 200%" }} />
-              <small>{mount ? mount.name : "기본 말"}</small>
-            </div>
-            {slotCard("dog", "목양견")}
-            {slotCard("aux", "보조")}
-          </div>
-          <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
-          <div className="herd-course-pick">
-            {unlocked.length > 1 && (
-              <div className="herd-courses" role="radiogroup" aria-label="코스">
-                {unlocked.map((c) => (
-                  <button key={c.id} type="button" role="radio" aria-checked={c.id === course.id} aria-label={`코스 ${c.area} ${c.name}`} className={c.id === course.id ? "on" : ""} onClick={() => setCourseId(c.id)}>{c.area}</button>
-                ))}
+          {mode === "kennel" ? (
+            <>
+              <div className="herd-slots">
+                <div className={`herd-slot is-mount${mount ? "" : " is-empty"}`}>
+                  <span className="herd-slot-tag">탈것</span>
+                  <i className="herd-face" aria-hidden="true" style={mountStrip ? { backgroundImage: `url(${mountStrip})`, backgroundSize: "400% 100%" } : { backgroundImage: `url(${horseSheetUrl})`, backgroundSize: "400% 200%" }} />
+                  <small>{mount ? mount.name : "기본 말"}</small>
+                </div>
+                {slotCard("dog", "목양견")}
+                {slotCard("aux", "보조")}
               </div>
-            )}
-            <p><b>코스 {course.area} · {course.name}</b> {course.desc}</p>
-          </div>
-          <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 탈것은 캐릭터 창에서 바꿉니다.</p>
-          <div className="herd-pets">
-            {cards.map((c) => {
-              const have = c.level > 0, on = party.dog?.id === c.id || party.aux?.id === c.id;
-              const shop = !c.legacy && isShopPet(c.id);
-              return (
-                <button key={c.id} type="button" className={`herd-pet${have ? "" : " is-locked"}${on ? " is-on" : ""}`} data-tier={c.legacy ? undefined : PET_TIER[c.id as PetId]} disabled={!have}
-                  aria-label={have ? `${c.legacy?.name ?? petName(c.id)} Lv.${c.level} ${H.HERD_ROLE[c.role].name}` : `${petName(c.id)} 없음`}
-                  onClick={() => pick(c.id, c.role)}>
-                  <PetFace strip={c.legacy ? null : stripOf(c.id)} legacy={c.legacy?.kind} />
-                  {have ? <><em>Lv.{c.level}</em><small>{H.HERD_ROLE[c.role].name}</small></> : <small>{shop ? "상점" : "길들이기"}</small>}
-                </button>
-              );
-            })}
-          </div>
-          <ul className="herd-facts">
-            <li>오늘 보상 <b>{left}/{H.HERD_RUNS_PER_DAY}</b></li>
-            <li>양털 <b>{local.wool.toLocaleString()}</b></li>
-            <li>최고 양 떼 <b>{local.bestFlock}</b></li>
-          </ul>
-          {left <= 0 && <p className="herd-note">오늘 보상은 다 받았습니다. 지금 달리면 연습입니다.</p>}
-          <button type="button" className="herd-go is-main" onClick={start}>목동 출발 (양 {H.startFlock(local.ranchLevel) + mods.start}마리)</button>
+              <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+              <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
+              <div className="herd-pets">
+                {cards.map((c) => {
+                  const have = c.level > 0, on = party.dog?.id === c.id || party.aux?.id === c.id;
+                  const shop = !c.legacy && isShopPet(c.id);
+                  return (
+                    <button key={c.id} type="button" className={`herd-pet${have ? "" : " is-locked"}${on ? " is-on" : ""}`} data-tier={c.legacy ? undefined : PET_TIER[c.id as PetId]} disabled={!have}
+                      aria-label={have ? `${c.legacy?.name ?? petName(c.id)} Lv.${c.level} ${H.HERD_ROLE[c.role].name}` : `${petName(c.id)} 없음`}
+                      onClick={() => pick(c.id, c.role)}>
+                      <PetFace strip={c.legacy ? null : stripOf(c.id)} legacy={c.legacy?.kind} />
+                      {have ? <><em>Lv.{c.level}</em><small>{H.HERD_ROLE[c.role].name}</small></> : <small>{shop ? "상점" : "길들이기"}</small>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="herd-row">
+                <button type="button" className="is-main" onClick={onClose}>편성 저장 완료</button>
+                <button type="button" onClick={start}>바로 시험 달리기</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="herd-course-pick">
+                {unlocked.length > 1 && (
+                  <div className="herd-courses" role="radiogroup" aria-label="코스">
+                    {unlocked.map((c) => (
+                      <button key={c.id} type="button" role="radio" aria-checked={c.id === course.id} aria-label={`코스 ${c.area} ${c.name}`} className={c.id === course.id ? "on" : ""} onClick={() => setCourseId(c.id)}>{c.area}</button>
+                    ))}
+                  </div>
+                )}
+                <p><b>코스 {course.area} · {course.name}</b> {course.desc}</p>
+              </div>
+              <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+              <ul className="herd-facts">
+                <li>오늘 보상 <b>{left}/{H.HERD_RUNS_PER_DAY}</b></li>
+                <li>목장 양 <b>{local.ranchSheep}마리</b></li>
+                <li>양털 <b>{local.wool.toLocaleString()}</b></li>
+                <li>최고 양 떼 <b>{local.bestFlock}</b></li>
+              </ul>
+              {left <= 0 && <p className="herd-note">오늘 보상은 다 받았습니다. 지금 달리면 연습입니다.</p>}
+              <button type="button" className="herd-go is-main" onClick={start}>목동 출발 (양 {H.startFlock(local.ranchLevel) + mods.start}마리)</button>
+            </>
+          )}
         </div>
       )}
       {phase === "result" && result && (
@@ -486,25 +499,58 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     img("wolf-run.png", sx(w.x), y + 16 * k, 40 * k, !goingRight, Math.floor(t * 12), 4, w.hit ? 0.75 : 1);
   }
   const rad = H.flockRadius(R.n) * k, fx = sx(R.x), show = Math.min(R.n, 90), sh = 38 * k;
-  const right = R.targetX >= R.x - 2;
-  // 주인공 — 말을 타고 양 떼 앞(위)에서 이끈다. 사냥터 말 탄 시트 위 줄(달리기 4칸)
-  if (R.n > 0) strip(image(horseSheetUrl), fx + (right ? 10 : -10) * k, flockY - rad * 0.7 - 30 * k, 96 * k, Math.floor(t * 10), 4, !right, 1, 2, 0);
-  // 양 떼 — 해바라기 배열, 위쪽부터 그려 앞(아래) 양이 덮는다
+  // 2026-12-31 목동런 방향 개선: 양 떼가 위쪽(전방) 관문으로 달리고, 목동은 양 떼 바로 뒤에서 좌우 조향 방향으로 몸을 기울여 몰아 올린다 + 하단 속도 먼지
+  const steer = Math.max(-1, Math.min(1, (R.targetX - R.x) / 55));
+  const facingLeft = steer < -0.08;
+  // 전방 질주 속도선 & 먼지(위→아래로 흘러 전진감을 또렷하게)
+  ctx.save();
+  ctx.strokeStyle = "rgba(255, 250, 230, .24)";
+  ctx.lineWidth = 1.5;
+  for (let s = 0; s < 6; s++) {
+    const lx = innerL + ((s * 67 + 28) % Math.max(1, W * 0.86));
+    const ly = ((t * 420 + s * 145) % (Hh + 80)) - 40;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 22); ctx.stroke();
+  }
+  ctx.restore();
+  // 양 떼 — 해바라기 배열, 위쪽(앞)부터 그려 아래 양이 자연스럽게 덮는다
   const pts: [number, number, number][] = [];
-  for (let i = 0; i < show; i++) { const r = rad * Math.sqrt((i + 0.5) / Math.max(1, show)), a = i * 2.39996; pts.push([fx + Math.cos(a) * r, flockY + Math.sin(a) * r * 0.7, i]); }
+  for (let i = 0; i < show; i++) { const r = rad * Math.sqrt((i + 0.5) / Math.max(1, show)), a = i * 2.39996; pts.push([fx + Math.cos(a) * r, flockY - 12 * k + Math.sin(a) * r * 0.68, i]); }
   pts.sort((p, q) => p[1] - q[1]);
-  ctx.fillStyle = "rgba(20, 40, 10, .18)"; ctx.beginPath(); ctx.ellipse(fx, flockY + 8 * k, rad + 10 * k, (rad + 10 * k) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(20, 40, 10, .18)"; ctx.beginPath(); ctx.ellipse(fx, flockY - 4 * k, rad + 10 * k, (rad + 10 * k) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
   for (const [x, y, i] of pts) img("sheep-back.png", x, y + sh * 0.5 + Math.sin(t * 9 + i) * 1.2, sh, false, Math.floor(t * 8 + i), 4);
-  for (let g = 0; g < R.golden; g++) img("sheep-gold-back.png", fx + (g - (R.golden - 1) / 2) * 18 * k, flockY + rad * 0.55 + sh * 0.6, sh * 1.1, false);
-  // 편성 펫 — 목양견은 양 떼 왼쪽, 보조는 오른쪽에서 같이 달린다(사냥터 걷기 띠 · 펫 그림은 왼쪽을 본다)
+  for (let g = 0; g < R.golden; g++) img("sheep-gold-back.png", fx + (g - (R.golden - 1) / 2) * 18 * k, flockY - 12 * k + rad * 0.5 + sh * 0.55, sh * 1.1, false);
+  // 편성 펫 — 양 떼 양쪽 옆구리를 감싸며 위쪽으로 몰이 (안쪽/조향 방향으로 자연스럽게 시선 정렬)
   runners.forEach((rn, idx) => {
-    const side = idx === 0 ? -1 : 1, x = Math.max(innerL + 14, Math.min(innerL + W * 0.86 - 14, fx + side * (rad + 26 * k))), y = flockY + 18 * k + Math.sin(t * 7 + idx) * 2;
-    if (rn.strip) strip(image(skinPackDir("retro") + rn.strip.file), x, y, 44 * k, Math.floor(t * 10 + idx), rn.strip.n ?? 4, right);
-    else if (rn.m.legacy?.kind === "eagle") img("eagle.png", fx + Math.cos(t * 1.3) * 70 * k, flockY - rad - 70 * k + Math.sin(t * 2.1) * 10, 30 * k);
-    else img("dog-run.png", x, y, 34 * k, !right, Math.floor(t * 12), 4);
+    const side = idx === 0 ? -1 : 1, x = Math.max(innerL + 16, Math.min(innerL + W * 0.86 - 16, fx + side * (rad + 26 * k))), y = flockY + 10 * k + Math.sin(t * 8 + idx) * 2.2;
+    const petFaceRight = Math.abs(steer) > 0.15 ? !facingLeft : side < 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(steer * 0.16);
+    if (rn.strip) strip(image(skinPackDir("retro") + rn.strip.file), 0, 0, 44 * k, Math.floor(t * 10 + idx), rn.strip.n ?? 4, petFaceRight);
+    else if (rn.m.legacy?.kind === "eagle") img("eagle.png", Math.cos(t * 1.3) * 40 * k, -rad - 58 * k + Math.sin(t * 2.1) * 10, 30 * k);
+    else img("dog-run.png", 0, 0, 34 * k, !petFaceRight, Math.floor(t * 12), 4);
+    ctx.restore();
   });
-  // 마릿수 말풍선 — 주인공이 위에 서므로 양 떼 아래로
-  const by = flockY + rad * 0.7 + 40 * k;
+  // 목동(주인공) — 양 떼 뒤쪽 중앙에서 전방으로 몰며 조향 방향으로 자연스럽게 기울여 달린다 + 발굽 먼지
+  if (R.n > 0) {
+    const riderX = fx - steer * 14 * k;
+    const riderY = flockY + rad * 0.72 + 54 * k;
+    // 발굽 먼지 3알 (아래쪽 뒤로 흩어짐)
+    ctx.save();
+    for (let d = 0; d < 3; d++) {
+      const ph = (t * 4.5 + d * 0.33) % 1;
+      ctx.fillStyle = `rgba(232, 218, 178, ${(0.55 * (1 - ph)).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(riderX + (d - 1) * 10 * k, riderY - 4 * k + ph * 20 * k, (4 + ph * 5) * k, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(20, 36, 12, .26)";
+    ctx.beginPath(); ctx.ellipse(riderX, riderY - 4 * k, 28 * k, 9 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(riderX, riderY);
+    ctx.rotate(steer * 0.22);
+    strip(image(horseSheetUrl), 0, 0, 88 * k, Math.floor(t * 10), 4, facingLeft, 1, 2, 0);
+    ctx.restore();
+  }
+  // 마릿수 말풍선 — 양 떼 위쪽 깔끔하게
+  const by = flockY - rad * 0.75 - 26 * k;
   ctx.fillStyle = R.n > 0 ? "#fff7e0" : "#ffd6cc"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 3;
   const bw = 20 + String(R.n).length * 14;
   ctx.beginPath(); ctx.roundRect?.(fx - bw / 2, by - 15, bw, 30, 9); ctx.fill(); ctx.stroke();
