@@ -6,7 +6,7 @@ export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
 export const ATTACK_SHEET = assetUrl("titans/character/base/hero-attack.png");
 
 /** 구매 캐릭터 스킨 — 2판 시트는 Blender 동물 옷(2026-11-19, art-gen/blender/hero_skins.py · lib/suit_kit.py), 1판 PNG 는 옛 팔레트 파생(scripts/make-character-skins.mjs) */
-export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade", "yisunsin", "tokugawa", "eaglehunter", "khanguard", "khatun", "windmage", "hordegen", "moonarcher", "skygeneral", "skyshaman"] as const;
+export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade", "yisunsin", "tokugawa", "eaglehunter", "khanguard", "khatun", "windmage", "hordegen", "moonarcher", "skygeneral", "skyshaman", "herder", "spearling", "wolfscout", "herbshaman", "blackbanner", "stargazer", "caravan", "gwonyul", "qijiguang", "goldarrow", "zhugeliang", "yukimura"] as const;
 export type CharacterSkinId = (typeof CHARACTER_SKINS)[number];
 
 // 팩 이름표(texts)로 바꿔 부른다 — 도트 팩은 캐릭터마다 다른 받은 주인공이라 이름도 그 그림대로(2026-12-09)
@@ -38,6 +38,20 @@ export const CHARACTER_LABEL: Record<CharacterSkinId, string> = skinTable({
   moonarcher: "달빛 궁수",
   skygeneral: "천상 장군",
   skyshaman: "하늘 무당",
+  // 2026-12-28 사용자: "캐릭터 UR SR, R 더만들어줘" — 아래 등급을 둘씩 채운다(R 초원 목동 · 견습 창병, SR 늑대털 척후 · 약초 무녀, UR 흑기 장군 · 별점 술사)
+  herder: "초원 목동",
+  spearling: "견습 창병",
+  wolfscout: "늑대털 척후",
+  herbshaman: "약초 무녀",
+  blackbanner: "흑기 장군",
+  stargazer: "별점 술사",
+  // 2026-12-30 사용자: "캐릭터도 UR, SR 개수가 너무 없어 마저 추가" · "조선 일본 중국 장수도 넣어도되" — SR · UR 셋씩(초원 하나 + 장수 둘)
+  caravan: "대상 호위병",
+  gwonyul: "권율",
+  qijiguang: "척계광",
+  goldarrow: "황금 화살 칸비",
+  zhugeliang: "제갈량",
+  yukimura: "사나다 유키무라",
 });
 
 /** 캐릭터를 얻는 길 (2026-12-09, 사용자: "상점에서 사거나 뽑기로 얻거나 콘텐츠에서 해금되게") — 실결제(paid)는 예전 char-* 상품 그대로,
@@ -54,10 +68,18 @@ export const CHARACTER_ACQUIRE: Record<CharacterSkinId, CharacterAcquire> = {
   eaglehunter: { kind: "gems", cost: 120 }, khanguard: { kind: "gems", cost: 120 }, khatun: { kind: "gems", cost: 120 }, windmage: { kind: "gems", cost: 120 },
   hordegen: { kind: "gems", cost: 150 }, moonarcher: { kind: "gems", cost: 150 },
   skygeneral: { kind: "gems", cost: 200 }, skyshaman: { kind: "gems", cost: 200 },
+  // 2026-12-28 R · SR 넷은 뽑기 캐릭터(목동 · 창병 · 척후 · 무녀 — 그림자 · 청금 · 장미와 같은 길), UR 둘은 보석 150(황금 대군 장수 · 달빛 궁수와 같은 값)
+  herder: { kind: "gacha", weight: 20 }, spearling: { kind: "gacha", weight: 18 }, wolfscout: { kind: "gacha", weight: 12 }, herbshaman: { kind: "gacha", weight: 10 },
+  blackbanner: { kind: "gems", cost: 150 }, stargazer: { kind: "gems", cost: 150 },
+  // 2026-12-30 SR 셋은 뽑기, UR 셋은 보석 150(흑기 장군 · 별점 술사와 같은 값)
+  caravan: { kind: "gacha", weight: 9 }, gwonyul: { kind: "gacha", weight: 8 }, qijiguang: { kind: "gacha", weight: 8 },
+  goldarrow: { kind: "gems", cost: 150 }, zhugeliang: { kind: "gems", cost: 150 }, yukimura: { kind: "gems", cost: 150 },
 };
 /** 팩에 그림이 없을 때(팩 끔) 빌려 입는 기존 스킨 — 새 6종은 기본 그림(1.7MB/종)을 따로 두지 않는다 */
 const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost", yisunsin: "obsidian", tokugawa: "frost",
-  eaglehunter: "frost", khanguard: "frost", khatun: "obsidian", windmage: "obsidian", hordegen: "frost", moonarcher: "frost", skygeneral: "obsidian", skyshaman: "obsidian" };
+  eaglehunter: "frost", khanguard: "frost", khatun: "obsidian", windmage: "obsidian", hordegen: "frost", moonarcher: "frost", skygeneral: "obsidian", skyshaman: "obsidian",
+  herder: "frost", spearling: "frost", wolfscout: "obsidian", herbshaman: "obsidian", blackbanner: "obsidian", stargazer: "obsidian",
+  caravan: "frost", gwonyul: "obsidian", qijiguang: "obsidian", goldarrow: "obsidian", zhugeliang: "obsidian", yukimura: "frost" };
 
 /** 보석으로 사는 3D 캐릭터 (2026-11-25, 사용자: "주인공 캐릭터 상품 추가" → "보석으로 판매") — 실결제 상품(char-*)이 아니다. 2026-12-09 부터 패시브 · 고유 스킬이 붙는다(titans/characterKit).
  * 남의 리그라 손 앵커가 따로(equipment/charAnchors.ts) · 탈것 위 시트 없음(타지 않는다 — 탈것 효과는 그대로) · 입는 파츠는 그리지 않는다 */

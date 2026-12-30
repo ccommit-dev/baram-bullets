@@ -2438,6 +2438,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           runeFxRef.current.goldMul *   // 황금 룬 (2026-11-17)
           khanFxRef.current.goldMul *   // 칸의 성장 · 특성 · 천사 각성 골드 배율
           (1 + passiveTotals(saveRef.current.skillInventory.learned, saveRef.current.skillInventory.equipped, saveRef.current.skillInventory.levels, characterRef.current.ownedCharacters).goldGain) *   // 캐릭터 패시브(비취 매 궁수 · 2026-12-18)
+          (wasBoss ? 1 + characterPassiveTotals(characterRef.current.ownedCharacters).bossGold : 1) *   // 견습 창병 패시브(대장 처치 골드, 2026-12-28)
           (firstClearToday ? 2 : 1),
       );
       // 돈 들어오는 연출 (2026-12-09, ui/coinFly.ts) — 몬스터 발밑에 동전이 흩어졌다가 지갑 금화로 들어간다. 저사양이면 반만
@@ -2742,7 +2743,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 캐릭터 패시브 갈래(2026-12-18, titans/characterKit) — 대장 · 승급전 피해, 남은 체력 30% 아래 처형 피해
     const hpMaxNow = specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, bossRef.current);
     //   2026-12-21 장수 둘: HP 70% 이상 적(선제 · 이순신) · 대장 아닌 일반 몬스터(도쿠가와)
-    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1 + passive.mobDmg) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (hpRef.current >= hpMaxNow * 0.7 ? 1 + passive.openDmg : 1) * (isMountId(characterRef.current.activeMount) ? 1 + passive.rideDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1);
+    const kit = (bossRef.current || specialRef.current ? 1 + passive.bossDmg : 1 + passive.mobDmg) * (hpRef.current < hpMaxNow * 0.3 ? 1 + passive.execDmg : 1) * (hpRef.current >= hpMaxNow * 0.7 ? 1 + passive.openDmg : 1) * (isMountId(characterRef.current.activeMount) ? 1 + passive.rideDmg : 1) * (now < giantUntilRef.current ? GIANT_DMG : 1)
+      * (hpRef.current >= hpMaxNow * 0.3 && hpRef.current < hpMaxNow * 0.7 ? 1 + passive.midDmg : 1) * (partyHpRef.current < 0.5 ? 1 + passive.rallyDmg : 1) * (now < b.cloneUntil ? 1 + passive.cloneDmg : 1)   // 2026-12-28 초원 목동 · 늑대털 척후 · 별점 술사 패시브
+      * (now < b.hasteUntil ? 1 + passive.hasteDmg : 1) * (now < b.burnUntil ? 1 + passive.burnDmg : 1) * (now < b.freezeUntil ? 1 + passive.freezeDmg : 1) * (now < b.critUntil ? 1 + passive.critBuffDmg : 1) * (now < b.warcryUntil ? 1 + passive.warDmg : 1)
+      * ((bossRef.current || specialRef.current) && hpRef.current < hpMaxNow * 0.3 ? 1 + passive.bossExecDmg : 1);   // 2026-12-30 대상 호위병 · 권율 · 척계광 · 황금 화살 칸비 · 제갈량 · 사나다 유키무라 패시브
     // DEV 측정 모드 (scripts/_probe-weapon-dps2.mjs) — 치명을 굴리지 않고 기댓값으로. 운석 같은 큰 한 방 몇 번의 치명이 측정을 ±15% 흔들었다
     if (import.meta.env.DEV && (window as unknown as { __huntProbe?: { expectCrit?: boolean } }).__huntProbe?.expectCrit) {
       return { dmg: base * hm.tapMul * clone * kit * (1 + Math.min(1, critChance) * (3.2 * hm.critDmgMul * khanFxRef.current.critDmgMul * (1 + passive.critDmg) - 1)), crit: false, base: base * hm.tapMul };
@@ -4374,14 +4378,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const low = !!sk.lowMult && hpRef.current < hpMax * 0.3;
       // 캐릭터마다 다른 고유 스킬(2026-12-18, 사용자: "캐릭터마다 특성 스킬 모두 다르게") — 연타 · 확정 치명 · 대장 배율
       const m = low ? sk.lowMult ?? sk.mult : bossRef.current || specialRef.current ? sk.bossMult ?? sk.mult : sk.mult;
-      for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
+      const hits = (sk.hits ?? 1) > 1 ? (sk.hits ?? 1) + cp.hitsUp : 1;   // 흑기 장군 패시브(연타 스킬 +타, 2026-12-28)
+      for (let h = 0; h < hits; h += 1) {
         const { dmg } = computeTapHit(!!sk.critHit);
         applyDamage(dmg * m * (1 + cp.uniqueDmg) * cm, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + h * 140 });
       }
     }
     if (sk.cdCut) { const cut = sk.cdCut; setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - cut); return next; }); }
     if (sk.war) {
-      const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed);
+      const war = 1 + (sk.war - 1) * (1 + cp.warPow), until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed);   // × 약초 무녀 패시브(고무 세기, 2026-12-28)
       setBuffs((b) => withWarPart(b, `char:${charId}`, war, until, now));
     }
     const hpBefore = partyHpRef.current;
@@ -4414,11 +4419,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
     topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: [sk.name, ctlRes.text].filter(Boolean).join(" · "), ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, move: "dash" as const } : {}) });
     if (geo) { spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my); spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS); }
-    for (let h = 0; h < Math.max(1, sk.hits ?? 1); h += 1) {
+    for (let h = 0, hits = (sk.hits ?? 1) > 1 ? (sk.hits ?? 1) + cp.hitsUp : 1; h < hits; h += 1) {
       const { dmg } = computeTapHit(false);
       applyDamage(dmg * sk.mult * (1 + cp.mountSkillDmg) * cm, true, { source: "skill", clientX: geo?.clientMx, clientY: geo?.clientMy, label: topView || h > 0 ? undefined : sk.name, skill: sk.look, delayMs: (geo ? SHOT_TRAVEL_MS : 0) + 120 + h * 130 });
     }
-    if (sk.war) { const war = sk.war, until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
+    if (sk.war) { const war = 1 + (sk.war - 1) * (1 + cp.warPow), until = now + ((sk.warSec ?? 6) * (1 + cp.warSec) * cm * 1000) / Math.max(1, saveRef.current.battleSpeed); setBuffs((b) => withWarPart(b, `mount:${mid}`, war, until, now)); }
     if (sk.heal && !partyDownRef.current) { partyHpRef.current = Math.min(1, partyHpRef.current + sk.heal * (1 + cp.healGain) * cm); setPartyHp(partyHpRef.current); }
     if (!topView) flash(`${sk.name}!`);
   };

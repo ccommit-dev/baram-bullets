@@ -26,7 +26,7 @@ export const ownsCharacter = (skin: CharacterSkinId, p: CharacterProgress): bool
 /** 캐릭터 뽑기 — 한 번 보석 30, 이미 가진 캐릭터가 나오면 보석 10 돌려받음 */
 export const CHARACTER_GACHA_COST = 30;
 export const CHARACTER_GACHA_REFUND = 10;
-/** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 확률은 무게 ÷ 무게 합(gachaRate) — 2026-12-28 새 8종을 더해 합이 118 이다.
+/** 뽑기 판 (2026-12-11, 사용자 피드백 5 "캐릭터 뽑기 3개만 나옴 · 특징별 등급 · 특색") — 3종 → 7종 · 등급(R~UR). 확률은 무게 ÷ 무게 합(gachaRate) — 2026-12-28 새 8종을 더해 합이 118, 같은 날 R · SR · UR 여섯을 더해 182, 12-30 SR · UR 여섯을 더해 213 이다.
  *  보석 캐릭터(여우 · 진홍) · 해금 캐릭터(폭풍 · 비취)도 낮은 확률로 나온다 — 원래 길(보석 · 해금)은 그대로. 실결제 넷은 넣지 않는다 */
 export type GachaTier = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
 export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
@@ -52,6 +52,18 @@ export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
   moonarcher: "UR",
   skygeneral: "UUR",
   skyshaman: "UUR",
+  herder: "R",
+  spearling: "R",
+  wolfscout: "SR",
+  herbshaman: "SR",
+  blackbanner: "UR",
+  stargazer: "UR",
+  caravan: "SR",
+  gwonyul: "SR",
+  qijiguang: "SR",
+  goldarrow: "UR",
+  zhugeliang: "UR",
+  yukimura: "UR",
 };
 export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier }[] = [
   { id: "shadow", weight: 28, tier: "R" },
@@ -72,11 +84,26 @@ export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier 
   { id: "moonarcher", weight: 2, tier: "UR" },
   { id: "skygeneral", weight: 1, tier: "UUR" },
   { id: "skyshaman", weight: 1, tier: "UUR" },
+  // 2026-12-28 R · SR · UR 둘씩 — 같은 등급 기존 무게보다 조금 낮게(R 20 · 18, SR 12 · 10, UR 2 · 2)
+  { id: "herder", weight: 20, tier: "R" },
+  { id: "spearling", weight: 18, tier: "R" },
+  { id: "wolfscout", weight: 12, tier: "SR" },
+  { id: "herbshaman", weight: 10, tier: "SR" },
+  { id: "blackbanner", weight: 2, tier: "UR" },
+  { id: "stargazer", weight: 2, tier: "UR" },
+  // 2026-12-30 SR · UR 셋씩 — SR 은 앞 SR(12 · 10)보다 낮게 9 · 8 · 8, UR 은 2
+  { id: "caravan", weight: 9, tier: "SR" },
+  { id: "gwonyul", weight: 8, tier: "SR" },
+  { id: "qijiguang", weight: 8, tier: "SR" },
+  { id: "goldarrow", weight: 2, tier: "UR" },
+  { id: "zhugeliang", weight: 2, tier: "UR" },
+  { id: "yukimura", weight: 2, tier: "UR" },
 ];
 export const gachaTier = (id: CharacterSkinId): GachaTier | null => GACHA_POOL.find((g) => g.id === id)?.tier ?? CHARACTER_TIER[id] ?? null;
 const GACHA_TOTAL = GACHA_POOL.reduce((s, g) => s + g.weight, 0);
 /** 확률 표 — 화면에 그대로 보여 준다 */
-export const gachaRate = (id: CharacterSkinId): number => Math.round((GACHA_POOL.find((g) => g.id === id)?.weight ?? 0) / GACHA_TOTAL * 100);
+//  2026-12-30 무게 합이 213 이 되며 UUR(무게 1)이 정수 반올림으로 0% 로 보였다 — 소수 한 자리(0.5%)로 보인다
+export const gachaRate = (id: CharacterSkinId): number => Math.round((GACHA_POOL.find((g) => g.id === id)?.weight ?? 0) / GACHA_TOTAL * 1000) / 10;
 
 export function rollCharacterGacha(rand: number = Math.random()): CharacterSkinId {
   let r = rand * GACHA_TOTAL;

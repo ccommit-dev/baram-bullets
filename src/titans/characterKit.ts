@@ -22,10 +22,19 @@ import { skinTable } from "../skin/skinPack";
 //  2026-12-28 등급표 시안 여덟을 더하며 여덟을 더 열었다 — 고유 스킬 · 탈것 스킬 · 고무 · 회복 · 원정대 피해처럼 이미 있는 값 하나에 곱하는 칸이다(TitansGame):
 //  uniqueDmg · uniqueCd = 고유 스킬 피해 · 쿨(castUnique), mountSkillDmg · mountCd = 탈것 스킬 피해 · 쿨(castMount), rideDmg = 탈것을 탄 동안 피해(computeTapHit),
 //  warSec = 동료 고무 지속(슬롯 · 고유 · 탈것 고무), healGain = 고유 · 탈것 스킬의 원정대 회복량, guard = 대장에게 받는 원정대 피해
+//  2026-12-28 사용자 "캐릭터 UR SR, R 더" — R · SR · UR 둘씩 여섯을 더하며 여섯을 더 열었다(TitansGame):
+//  midDmg = 적 HP 30~70% 피해(computeTapHit, 선제 · 처형 사이 칸), bossGold = 대장 처치 골드(처치 보상), rallyDmg = 원정대 체력 50% 아래일 때 피해(computeTapHit),
+//  warPow = 고유 · 탈것 스킬 고무의 오름폭(1 + (배율 − 1) × (1 + 값)), hitsUp = 연타(2타 이상) 고유 · 탈것 스킬의 타수 + 값, cloneDmg = 분신 버프 중 피해(computeTapHit)
+//  2026-12-30 사용자 "캐릭터도 UR, SR 개수가 너무 없어" — SR · UR 셋씩 여섯을 더하며 여섯을 더 열었다(모두 computeTapHit 조건 곱 한 칸):
+//  hasteDmg = 가속 버프 중, burnDmg = 적이 불타는 동안, freezeDmg = 적이 얼어붙은 동안, critBuffDmg = 치명 버프 중, warDmg = 동료 고무 중, bossExecDmg = 대장 HP 30% 아래
 export type CharacterHuntStat = "tapDmg" | "critChance" | "bossTime" | "allyDmg" | "critDmg" | "bossDmg" | "execDmg" | "skillDmg" | "skillCd" | "goldGain" | "openDmg" | "mobDmg"
-  | "uniqueDmg" | "uniqueCd" | "mountSkillDmg" | "mountCd" | "rideDmg" | "warSec" | "healGain" | "guard";
+  | "uniqueDmg" | "uniqueCd" | "mountSkillDmg" | "mountCd" | "rideDmg" | "warSec" | "healGain" | "guard"
+  | "midDmg" | "bossGold" | "rallyDmg" | "warPow" | "hitsUp" | "cloneDmg"
+  | "hasteDmg" | "burnDmg" | "freezeDmg" | "critBuffDmg" | "warDmg" | "bossExecDmg";
 export const CHARACTER_HUNT_STATS: readonly CharacterHuntStat[] = ["tapDmg", "critChance", "bossTime", "allyDmg", "critDmg", "bossDmg", "execDmg", "skillDmg", "skillCd", "goldGain", "openDmg", "mobDmg",
-  "uniqueDmg", "uniqueCd", "mountSkillDmg", "mountCd", "rideDmg", "warSec", "healGain", "guard"];
+  "uniqueDmg", "uniqueCd", "mountSkillDmg", "mountCd", "rideDmg", "warSec", "healGain", "guard",
+  "midDmg", "bossGold", "rallyDmg", "warPow", "hitsUp", "cloneDmg",
+  "hasteDmg", "burnDmg", "freezeDmg", "critBuffDmg", "warDmg", "bossExecDmg"];
 export type CharacterPassive = { stat: CharacterHuntStat; value: number } | { idle: "rate" | "cap" };
 export type UniqueSkill = {
   name: string;
@@ -80,6 +89,21 @@ export const CHARACTER_KIT: Record<CharacterSkinId, CharacterKit> = skinTable({
   moonarcher: { passive: { stat: "rideDmg", value: 0.05 }, skill: { name: "달빛 저격", cooldownSec: 12, look: "crit", mult: 4, critHit: true, cdCut: 1.5 } },
   skygeneral: { passive: { stat: "warSec", value: 0.25 }, skill: { name: "천군 강림", cooldownSec: 17, look: "voidFinish", mult: 5, lowMult: 10.5, war: 1.25, warSec: 4, critHit: true } },
   skyshaman: { passive: { stat: "healGain", value: 0.25 }, skill: { name: "텡그리의 부름", cooldownSec: 16, look: "thunderLink", mult: 5.5, war: 1.15, warSec: 4, heal: 0.1 } },
+  // 2026-12-28 R · SR · UR 둘씩 — 패시브는 새 칸 여섯(R · SR 은 낮게, UR 은 높게), 스킬은 아직 없던 효과 조합 여섯
+  //  12-30 고유 스킬 쿨 2/3 조정(a60cd06)과 같은 규칙: 쿨 2/3(정수), 한 번에 나가는 값은 새 쿨 ÷ 옛 쿨 비율(0.5 단위)
+  herder: { passive: { stat: "midDmg", value: 0.05 }, skill: { name: "목동의 연사", cooldownSec: 11, look: "crit", mult: 3, hits: 2, cdCut: 0.5 } },
+  spearling: { passive: { stat: "bossGold", value: 0.08 }, skill: { name: "찌르기 연습", cooldownSec: 12, look: "strike", mult: 4, bossMult: 6.5, cdCut: 0.5 } },
+  wolfscout: { passive: { stat: "rallyDmg", value: 0.08 }, skill: { name: "늑대 기습", cooldownSec: 12, look: "emberCut", mult: 4.5, lowMult: 9.5, cdCut: 1.5 } },
+  herbshaman: { passive: { stat: "warPow", value: 0.12 }, skill: { name: "약초 연기", cooldownSec: 15, look: "frostEdge", mult: 4, heal: 0.07, bossMult: 8 } },
+  blackbanner: { passive: { stat: "hitsUp", value: 1 }, skill: { name: "흑기 돌파", cooldownSec: 13, look: "voidFinish", mult: 2.5, critHit: true, bossMult: 5 } },
+  stargazer: { passive: { stat: "cloneDmg", value: 0.2 }, skill: { name: "별똥 점괘", cooldownSec: 15, look: "meteor", mult: 6, lowMult: 12, heal: 0.08 } },
+  // 2026-12-30 SR · UR 셋씩(대상 호위병 · 권율 · 척계광 / 황금 화살 칸비 · 제갈량 · 사나다 유키무라) — 같은 2/3 규칙
+  caravan: { passive: { stat: "hasteDmg", value: 0.08 }, skill: { name: "대상 방진", cooldownSec: 13, look: "stoneGuard", mult: 3.5, war: 1.1, warSec: 3.5, cdCut: 0.5 } },
+  gwonyul: { passive: { stat: "burnDmg", value: 0.1 }, skill: { name: "행주 화살비", cooldownSec: 13, look: "crit", mult: 2, hits: 2, critHit: true, cdCut: 0.5 } },
+  qijiguang: { passive: { stat: "freezeDmg", value: 0.1 }, skill: { name: "원앙진", cooldownSec: 13, look: "strike", mult: 4.5, lowMult: 9, bossMult: 9 } },
+  goldarrow: { passive: { stat: "critBuffDmg", value: 0.15 }, skill: { name: "황금 화살", cooldownSec: 12, look: "crit", mult: 2.5, hits: 2, lowMult: 6.5, cdCut: 1.5 } },
+  zhugeliang: { passive: { stat: "warDmg", value: 0.12 }, skill: { name: "팔진도", cooldownSec: 16, look: "thunderLink", mult: 4, war: 1.2, warSec: 4, critHit: true } },
+  yukimura: { passive: { stat: "bossExecDmg", value: 0.15 }, skill: { name: "적진 돌파", cooldownSec: 15, look: "emberCut", mult: 4, lowMult: 9.5, war: 1.15, warSec: 3.5 } },
 });
 
 /** 표에 없는 값(옛 저장의 모르는 캐릭터)은 기본 모험가 */
@@ -116,6 +140,18 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "warSec" ? `동료 고무 지속 +${pct(p.value)}%`
     : p.stat === "healGain" ? `원정대 회복량 +${pct(p.value)}%`
     : p.stat === "guard" ? `대장에게 받는 피해 -${pct(p.value)}%`
+    : p.stat === "midDmg" ? `HP 30~70% 적 피해 +${pct(p.value)}%`
+    : p.stat === "bossGold" ? `대장 처치 골드 +${pct(p.value)}%`
+    : p.stat === "rallyDmg" ? `원정대 체력 50%↓ 피해 +${pct(p.value)}%`
+    : p.stat === "warPow" ? `고유 · 탈것 고무 세기 +${pct(p.value)}%`
+    : p.stat === "hitsUp" ? `연타 스킬 +${p.value}타`
+    : p.stat === "cloneDmg" ? `분신 중 피해 +${pct(p.value)}%`
+    : p.stat === "hasteDmg" ? `가속 중 피해 +${pct(p.value)}%`
+    : p.stat === "burnDmg" ? `불타는 적 피해 +${pct(p.value)}%`
+    : p.stat === "freezeDmg" ? `얼어붙은 적 피해 +${pct(p.value)}%`
+    : p.stat === "critBuffDmg" ? `치명 버프 중 피해 +${pct(p.value)}%`
+    : p.stat === "warDmg" ? `동료 고무 중 피해 +${pct(p.value)}%`
+    : p.stat === "bossExecDmg" ? `대장 HP 30%↓ 피해 +${pct(p.value)}%`
     : `동료 피해 +${pct(p.value)}%`;
 }
 /** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투.
