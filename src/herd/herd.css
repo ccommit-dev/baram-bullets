@@ -70,14 +70,14 @@
 .herd-slot.is-empty .herd-face { background: rgba(255, 255, 255, .08); border-radius: 8px; }
 .herd-slot-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 6px; background: #8a5a2a; color: #fff7e0; font-size: 11px; font-weight: 900; white-space: nowrap; }
 .herd-slot small { font-size: 11px; font-weight: 800; line-height: 1.25; text-align: center; }
-.herd-slot em { font-style: normal; font-size: 10px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
+.herd-slot em { font-style: normal; font-size: 11px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
 .herd-stats { margin: 0; padding: 8px 10px; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; border-radius: 10px; border: 2px solid #c9a56b; background: #fbf0d6; font-size: 13px; font-weight: 800; }
 .herd-stats b { color: #2f7a1f; }
 .herd-pets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .herd-card .herd-pet { position: relative; display: grid; justify-items: center; gap: 0; min-height: 0; padding: 4px 3px 3px; border-radius: 9px; border: 3px solid var(--t, #8a5a2a); background: #2a3a5c; color: #fff7e0; }
 .herd-pet .herd-face { width: 100%; max-width: 58px; }
-.herd-pet em { position: absolute; right: 4px; top: 3px; font-style: normal; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
-.herd-pet small { font-size: 10px; font-weight: 800; }
+.herd-pet em { position: absolute; right: 4px; top: 3px; font-style: normal; font-size: 11px; font-weight: 900; color: #fff; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.herd-pet small { font-size: 11px; font-weight: 800; white-space: nowrap; }
 .herd-card .herd-pet.is-on { box-shadow: 0 0 0 3px #f2c232; }
 .herd-card .herd-pet.is-locked { opacity: 1; background: #3a3a44; border-color: #6b6b75; }
 .herd-pet.is-locked .herd-face { filter: brightness(0) opacity(.55); }

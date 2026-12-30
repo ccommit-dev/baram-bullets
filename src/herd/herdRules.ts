@@ -255,10 +255,10 @@ export function upgradeRanch(save: HerdSave): HerdSave | null {
 /* ── 목동 편성 · 펫 역할 ── */
 export type HerdRole = "drive" | "guard" | "pack" | "forage";
 export const HERD_ROLE: Record<HerdRole, { name: string; desc: string }> = {
-  drive: { name: "몰이", desc: "늑대 · 돌풍 · 진흙에 잃는 양이 줄고 황금 양을 지킵니다" },
+  drive: { name: "몰이", desc: "잃는 양이 줄고 황금 양을 지킵니다" },
   guard: { name: "늑대 쫓기", desc: "달려드는 늑대를 쫓아냅니다" },
-  pack: { name: "짐 나르기", desc: "양을 더 데리고 출발하고 돌풍에 덜 밀립니다" },
-  forage: { name: "줍기", desc: "떨어진 양을 더 넓게 주워 오고 한 무리마다 더 데려옵니다" },
+  pack: { name: "짐 나르기", desc: "양을 더 데리고 출발하고 덜 밀립니다" },
+  forage: { name: "줍기", desc: "떨어진 양을 더 넓게, 더 많이 줍습니다" },
 };
 /** 펫마다 목동 역할 — 생김새대로(하닥 늑대 · 코사크 여우 · 눈표범 몰이, 검독수리 · 금빛 독수리 새끼 · 고비곰 늑대 쫓기, 야크 · 쌍봉낙타 · 망아지 짐, 마멋 · 마눌 고양이 · 날쥐 줍기) */
 export const PET_HERD_ROLE: Record<PetId, HerdRole> = {

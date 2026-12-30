@@ -94,8 +94,8 @@
 .ger-camp .camp-party li { display: grid; gap: 1px; justify-items: start; min-height: 44px; padding: 4px 8px; color: #3b2415; background: #f2e2bb; border: 2px solid #1d1426; border-radius: 8px; }
 #root .ger-camp .camp-party small { font-size: 11px; font-weight: 800; color: #7a4a1e; }
 #root .ger-camp .camp-party b { font-size: 13px; font-weight: 900; color: #3b2415; }
-#root .ger-camp .camp-party em { font-style: normal; font-size: 10.5px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
-.ger-camp .camp-plate .camp-plate-n { font-size: 11px; font-weight: 900; padding: 0 5px; border-radius: 6px; background: rgba(0, 0, 0, .28); }
+#root .ger-camp .camp-party em { font-style: normal; font-size: 11px; font-weight: 900; padding: 0 6px; border-radius: 999px; background: #f2c232; color: #2a1a0d; }
+.ger-camp .camp-plate .camp-plate-n { font-size: 11px; font-weight: 900; padding: 0 5px; border-radius: 6px; background: #f2e2bb; color: #3b2415; }
 .ger-camp .camp-tamed b { font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ger-camp .camp-tamed small { font-size: 11px; font-weight: 800; color: #6b4a2a; }
 .ger-camp .camp-ranch-up:disabled { background: #9b8f7a !important; }

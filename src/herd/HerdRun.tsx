@@ -282,7 +282,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
           {result.enc && (
             <div className="herd-encounter">
               <PetFace strip={stripOf(result.enc)} />
-              <p>{josa(encName, "이/가")} 양 떼를 따라왔습니다. {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= PET_MAX_LEVEL ? `다 키운 펫이라 붙잡으면 양털 ${H.TAME_MAX_WOOL}을 받습니다.` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
+              <p>{josa(encName, "이/가")} 양 떼를 따라왔습니다. {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= PET_MAX_LEVEL ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
               <button type="button" className="is-main" onClick={() => beginTame(result.enc!)}>길들이기</button>
             </div>
           )}
@@ -318,7 +318,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
             </div>
           ) : (
             <>
-              <p className="herd-note">{tame.over === "caught" ? (tameGot === "new" ? `${josa(tame.name, "이/가")} 내 펫이 되었습니다. 편성 칸에 넣어 함께 달릴 수 있습니다.` : tameGot === "level" ? `내 ${tame.name}의 레벨이 올랐습니다.` : `다 키운 펫이라 양털 ${H.TAME_MAX_WOOL}을 받았습니다.`) : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
+              <p className="herd-note">{tame.over === "caught" ? (tameGot === "new" ? `${josa(tame.name, "이/가")} 내 펫이 되었습니다. 편성 칸에 넣어 함께 달릴 수 있습니다.` : tameGot === "level" ? `내 ${tame.name}의 레벨이 올랐습니다.` : `다 키운 펫이라 대신 양털을 받았습니다(+${H.TAME_MAX_WOOL}).`) : tame.over === "left" ? "다음에 다시 만날 수 있습니다." : "놓쳤습니다. 다음 런에서 다시 따라올 수 있습니다."}</p>
               <div className="herd-row">
                 <button type="button" className="is-main" onClick={() => setPhase("party")}>다시 달리기</button>
                 <button type="button" onClick={onClose}>목장으로</button>
