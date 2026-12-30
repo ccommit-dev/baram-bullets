@@ -38,6 +38,7 @@ import {
   playerIdleDps,
   AUTO_SWING_MIN,
   AUTO_SWING_SCALE,
+  earlyHitMul,
   huntingArea,
   stageClearBonus,
   equipmentTrainingCost,
@@ -2962,7 +2963,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const impactMs = topdownRef.current?.heroAttack(autoInterval * 0.95);
           const fly = heroAttackFx();   // 무기마다 다른 한 방(2026-10-28) — 활 · 지팡이는 날아가 꽂히는 순간 맞는 그림
           // 자동 공격에도 대장간 단계 · 무기 탭 배율 (2026-10-27 감사: 예전엔 숙련만 봐서 방치하면 대장간 강화가 사냥 DPS 를 전혀 안 올렸다)
-          for (let k = 0; k < swings; k += 1) applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare, false, { fromAlly: "tap", source: "hero", fxDelayMs: (impactMs ?? fly ?? 0) + Math.round(k * autoInterval * 1000) });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
+          for (let k = 0; k < swings; k += 1) applyDamage(playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current) * (topdownRef.current?.comboMul() ?? 1) * (performance.now() < giantUntilRef.current ? GIANT_DMG : 1) * swingShare * earlyHitMul(saveRef.current.stage, !!bossRef.current || !!specialRef.current), false, { fromAlly: "tap", source: "hero", fxDelayMs: (impactMs ?? fly ?? 0) + Math.round(k * autoInterval * 1000) });   // 기본 공격 3연계(위에서 보기, 2026-12-18) — 1 · 0.9 · 1.1, 한 바퀴 평균 1
           // 무기 기술 · 황금 몬스터 연타 — 예전엔 탭이 셌다. 탭 공격을 뺀 뒤(2026-12-11, 사용자: "탭 누르면 공격하는 기능 삭제")엔 주인공 자동 공격이 센다
           if (chestRef.current) { setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r)); if (!lowFxRef.current) pushFxAt("coin", "monster", 0.5, 0.35, 70, 40, undefined, 0.2); }
           const tech = WEAPON_TECH[weaponKindRef.current];
@@ -2974,7 +2975,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const comboMs = weaponKindRef.current === "sword" ? topdownRef.current?.comboAttack() : undefined;
             if (tech.fx === "bolt") pushFxAt("bolt", "monster", 0.5, 0.3, 58, 30, 285);
             else pushFxAt("slash", "monster", 0.5, 0.45, 44, 50, undefined, 0.05);
-            applyDamage(computeTapHit().base * mul * swingShare, true, { source: "hero", delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
+            applyDamage(computeTapHit().base * mul * swingShare * earlyHitMul(saveRef.current.stage, !!bossRef.current || !!specialRef.current), true, { source: "hero", delayMs: comboMs ?? (impactMs != null ? impactMs + 40 : 120) });
           }
         }
       } else {

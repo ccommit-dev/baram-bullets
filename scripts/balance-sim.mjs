@@ -145,7 +145,8 @@ function playTitans(state, seconds, stageCeiling) {
     const partyDps = partyMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, false), 0);
     const partyBossDps = partyMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, true), 0);
     const soloDps = titans.playerIdleDps(state.weaponMastery) + titans.tapDamage(state.weaponMastery) * gearFx.tapMul * ASSUMPTIONS.tapsPerSecond;
-    const dps = partyDps + soloDps;
+    // 초반 처치 타수 줄이기(2026-12-30, titans/model earlyHitMul) — 주인공 한 방은 9층 아래 일반 몬스터에게만 세다. 대장은 그대로
+    const dps = partyDps + soloDps * titans.earlyHitMul(state.stage, false);
     const bossDps = partyBossDps + soloDps;
 
     // 일반 몬스터 10마리
