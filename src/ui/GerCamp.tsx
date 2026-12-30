@@ -17,7 +17,7 @@ import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, r
 import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
-import horseSheetUrl from "./malgai-horse-v2.png";
+import { PenPastureCanvas } from "../herd/PenPastureCanvas";
 import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
@@ -34,8 +34,8 @@ const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number
   smithy: { name: "대장간", box: [70, 21, 27, 17] },
   pen: { name: "양 우리", box: [2, 31, 40, 14] },
   kennel: { name: "개집", box: [2, 46, 25, 10] },
-  specialMerchant: { name: "특별 상인", box: [65, 39, 32, 15] },
-  merchant: { name: "상인", box: [66, 56, 32, 16] },
+  merchant: { name: "상인", box: [65, 39, 32, 15] },
+  specialMerchant: { name: "특별 상인", box: [66, 56, 32, 16] },
   herald: { name: "전령", box: [5, 58, 28, 15] },
   banner: { name: "출정 깃발", box: [35, 58, 28, 17] },
 };
@@ -45,8 +45,6 @@ const MAP_NODES: [number, number][] = [
   [50, 91], [32, 82], [66, 73], [34, 64], [64, 55],
   [36, 46], [64, 37], [36, 28], [62, 19], [50, 10],
 ];
-
-type Roamer = { id: string; x: number; y: number; faceLeft: boolean };
 
 const cardIcon = (card: HubCard) =>
   card.id === "dodge" || card.id === "beat" || card.id === "forge"
@@ -92,20 +90,7 @@ export function GerCamp(props: {
   const [now, setNow] = useState(() => Date.now());
   const [care, setCare] = useState<RanchCareState>(() => tickRanchCare(loadRanchCare(props.userHash), Date.now()));
   const [floatMsg, setFloatMsg] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
-  const [petBounce, setPetBounce] = useState<string | null>(null);
-  const [feedDrop, setFeedDrop] = useState<number>(0);
-
-  // 양 우리 전용 화면 안 목동 · 양 · 펫 · 탈것 자유 배회 좌표
-  const [roamers, setRoamers] = useState<Record<string, Roamer>>({
-    shepherd: { id: "shepherd", x: 52, y: 58, faceLeft: false },
-    mount: { id: "mount", x: 74, y: 46, faceLeft: true },
-    pet: { id: "pet", x: 28, y: 66, faceLeft: false },
-    "sheep-0": { id: "sheep-0", x: 24, y: 38, faceLeft: false },
-    "sheep-1": { id: "sheep-1", x: 46, y: 34, faceLeft: true },
-    "sheep-2": { id: "sheep-2", x: 68, y: 64, faceLeft: true },
-    "sheep-3": { id: "sheep-3", x: 36, y: 54, faceLeft: false },
-    "sheep-4": { id: "sheep-4", x: 80, y: 62, faceLeft: true },
-  });
+  const [pastureAct, setPastureAct] = useState<{ kind: "feed" | "shear" | "clean" | "pet"; seq: number } | null>(null);
 
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
@@ -123,25 +108,6 @@ export function GerCamp(props: {
     }, 15_000);
     return () => window.clearInterval(id);
   }, [props.userHash]);
-
-  // 양 우리 화면이 열려 있을 때 목동과 동물들이 자연스럽게 울타리 안을 돌아다닌다
-  useEffect(() => {
-    if (step !== "penCare") return;
-    const id = window.setInterval(() => {
-      setRoamers((prev) => {
-        const next: Record<string, Roamer> = { ...prev };
-        for (const k of Object.keys(next)) {
-          if (Math.random() > 0.62) continue;
-          const cur = next[k];
-          const nx = Math.max(14, Math.min(86, cur.x + (Math.random() - 0.5) * 34));
-          const ny = Math.max(24, Math.min(78, cur.y + (Math.random() - 0.5) * 24));
-          next[k] = { ...cur, x: nx, y: ny, faceLeft: nx < cur.x };
-        }
-        return next;
-      });
-    }, 1900);
-    return () => window.clearInterval(id);
-  }, [step]);
 
   const spMerchant = specialMerchantStatus(now);
   const shearReady = now >= care.shearReadyAt;
@@ -184,42 +150,32 @@ export function GerCamp(props: {
   const handleFeed = () => {
     const res = feedRanchAction(care, Date.now());
     const gold = Math.max(15, props.lastClearedStage * 12);
-    setFeedDrop(Date.now());
-    // 먹이를 주면 동물들이 가운데 먹이통으로 모여든다!
-    setRoamers((prev) => {
-      const next: Record<string, Roamer> = { ...prev };
-      Object.keys(next).forEach((k, idx) => {
-        const angle = (idx / Math.max(1, Object.keys(next).length)) * Math.PI * 2;
-        const tx = 50 + Math.cos(angle) * 20;
-        const ty = 52 + Math.sin(angle) * 14;
-        next[k] = { ...next[k], x: tx, y: ty, faceLeft: tx > 50 };
-      });
-      return next;
-    });
-    commitCare(res.next, { gold, wool: res.wool, text: `🌾 먹이 주기! +${gold}G${res.wool > 0 ? ` · 양털 +${res.wool}` : ""}` }, 50, 44);
+    setPastureAct({ kind: "feed", seq: Date.now() });
+    commitCare(res.next, { gold, wool: res.wool, text: `🌾 건초 급여! +${gold}G${res.wool > 0 ? ` · 양털 +${res.wool}` : ""}` }, 50, 44);
   };
   const handleShear = () => {
     const res = shearRanchAction(care, Date.now(), Math.max(1, props.herd.ranchSheep));
     if (!res.ok) {
       const m = Math.max(1, Math.ceil(res.waitSec / 60));
-      popFloat(`✂️ 털 자라는 중 (${m}분)`, 44, 46);
+      popFloat(`✂️ 털 자라는 중 (${m}분)`, 48, 46);
       return;
     }
     const gold = Math.max(25, props.lastClearedStage * 18);
-    commitCare(res.next, { gold, wool: res.wool, text: `✂️ 털갈이! 양털 +${res.wool} · +${gold}G` }, 46, 42);
+    setPastureAct({ kind: "shear", seq: Date.now() });
+    commitCare(res.next, { gold, wool: res.wool, text: `✂️ 털갈이! 양털 +${res.wool} · +${gold}G` }, 48, 42);
   };
   const handleClean = (poopId?: number) => {
     const res = cleanPoopAction(care, poopId);
     if (res.cleaned <= 0) {
-      popFloat("✨ 우리가 아주 깨끗해요!", 52, 52);
+      popFloat("✨ 초원이 아주 깨끗해요!", 50, 50);
       return;
     }
     const gold = res.cleaned * Math.max(20, props.lastClearedStage * 14);
-    commitCare(res.next, { gold, wool: 0, text: `🧹 오물 정리! +${gold}G` }, 54, 52);
+    setPastureAct({ kind: "clean", seq: Date.now() });
+    commitCare(res.next, { gold, wool: 0, text: `🧹 오물 정리! +${gold}G` }, 52, 50);
   };
-  const handlePetTouch = (tag: string, x: number, y: number, label: string) => {
-    setPetBounce(tag);
-    window.setTimeout(() => setPetBounce((cur) => (cur === tag ? null : cur)), 420);
+  const handlePetTouch = (x: number, y: number, label: string) => {
+    setPastureAct({ kind: "pet", seq: Date.now() });
     const next = petAnimalAction(care, Date.now());
     const gold = Math.max(10, props.lastClearedStage * 8);
     commitCare(next, { gold, wool: 0, text: `♥ ${label} 기분 UP! +${gold}G` }, x, y);
@@ -227,18 +183,15 @@ export function GerCamp(props: {
 
   const activePetName = props.activePet in PET_DEFS ? PET_DEFS[props.activePet as PetId].name : "목양견";
   const activeMountName = props.activeMount && isMountId(props.activeMount) ? MOUNT_DEFS[props.activeMount].name : "초원마";
-  const sheepCount = Math.min(5, Math.max(2, props.herd.ranchSheep));
+  const sheepCount = Math.min(7, Math.max(3, props.herd.ranchSheep));
 
-  /* ── 양 우리 전용 신규 화면 (목동 · 양 · 펫 · 탈것 돌보기 + 양 떼 출정) ── */
+  /* ── 양 우리 전용 신규 화면 (생동감 있는 초원 들판 캔버스 + 목동 채찍/막대기 몰이 + 풀 뜯는 양 떼) ── */
   if (step === "penCare") {
-    const sh = roamers.shepherd;
-    const mt = roamers.mount;
-    const pt = roamers.pet;
     return (
       <section className="hub-page ger-camp camp-step step-penCare" aria-label="양 우리 돌보기">
         <header className="camp-step-head">
           <button type="button" className="camp-back" onClick={() => setStep("camp")} aria-label="뒤로">‹</button>
-          <h3>양 우리 · 목장 돌보기</h3>
+          <h3>양 우리 · 초원 방목</h3>
           <button type="button" className="camp-home" onClick={() => setStep("camp")}>목장</button>
         </header>
 
@@ -249,86 +202,26 @@ export function GerCamp(props: {
           <span>🧶 양털 <b>{props.herd.wool.toLocaleString()}</b></span>
         </div>
 
-        <div className="pen-care-stage" role="region" aria-label="양 우리 초원">
-          <div className="pen-fence-top" aria-hidden="true" />
-          {feedDrop > 0 && Date.now() - feedDrop < 1600 && (
-            <span key={feedDrop} className="pen-feed-pile" aria-hidden="true">🌾🌾</span>
-          )}
-          {/* 자유롭게 배회하는 목동(유저) */}
-          <button
-            type="button"
-            className={`pen-roamer is-shepherd ${sh.faceLeft ? "is-left" : ""} ${petBounce === "shepherd" ? "is-happy" : ""}`}
-            style={{ left: `${sh.x}%`, top: `${sh.y}%` }}
-            onClick={() => handlePetTouch("shepherd", sh.x, sh.y, "목동 말가이")}
-          >
-            <i className="pen-rider-art" style={{ backgroundImage: `url(${horseSheetUrl})` }} aria-hidden="true" />
-            <small className="critter-tag">목동</small>
-          </button>
-
-          {/* 양 떼 */}
-          {Array.from({ length: sheepCount }).map((_, idx) => {
-            const key = `sheep-${idx}`;
-            const r = roamers[key] ?? { id: key, x: 25 + idx * 14, y: 40 + (idx % 2) * 16, faceLeft: idx % 2 === 1 };
-            return (
-              <button
-                key={key}
-                type="button"
-                className={`pen-roamer is-sheep ${r.faceLeft ? "is-left" : ""} ${petBounce === key ? "is-happy" : ""}`}
-                style={{ left: `${r.x}%`, top: `${r.y}%` }}
-                aria-label="초원 양 쓰다듬기"
-                onClick={() => handlePetTouch(key, r.x, r.y, "초원 양")}
-              >
-                <span className="critter-emoji" aria-hidden="true">🐑</span>
-                {shearReady && idx === 0 && <em className="critter-badge">털갈이!</em>}
-              </button>
-            );
-          })}
-
-          {/* 장착 펫 */}
-          <button
-            type="button"
-            className={`pen-roamer is-pet ${pt.faceLeft ? "is-left" : ""} ${petBounce === "pet" ? "is-happy" : ""}`}
-            style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
-            onClick={() => handlePetTouch("pet", pt.x, pt.y, activePetName)}
-          >
-            <span className="critter-emoji" aria-hidden="true">🐕</span>
-            <small className="critter-tag">{activePetName}</small>
-          </button>
-
-          {/* 장착 탈것 */}
-          <button
-            type="button"
-            className={`pen-roamer is-mount ${mt.faceLeft ? "is-left" : ""} ${petBounce === "mount" ? "is-happy" : ""}`}
-            style={{ left: `${mt.x}%`, top: `${mt.y}%` }}
-            onClick={() => handlePetTouch("mount", mt.x, mt.y, activeMountName)}
-          >
-            <img className="critter-horse-img" src={assetUrl("ui/buttons/nav-pet-horse.png")} alt="" aria-hidden="true" />
-            <small className="critter-tag">{activeMountName}</small>
-          </button>
-
-          {/* 오물 */}
-          {care.poops.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className="ranch-poop"
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              aria-label="오물 치우기"
-              onClick={() => handleClean(p.id)}
-            >
-              💩
-            </button>
-          ))}
-
+        <div className="pen-care-stage is-canvas-pasture" role="region" aria-label="양 우리 초원 들판">
+          <PenPastureCanvas
+            sheepCount={sheepCount}
+            shearReady={shearReady}
+            poops={care.poops}
+            petName={activePetName}
+            mountName={activeMountName}
+            action={pastureAct}
+            onCleanPoop={(id) => handleClean(id)}
+            onPetTap={(label, x, y) => handlePetTouch(x, y, label)}
+          />
           {floatMsg && (
             <span key={floatMsg.id} className="ranch-float-msg" style={{ left: `${floatMsg.x}%`, top: `${floatMsg.y}%` }}>
               {floatMsg.text}
             </span>
           )}
-          <div className="pen-fence-bottom" aria-hidden="true" />
+          <span className="pen-pasture-tip">들판을 누르면 목동이 채찍으로 양 떼를 몰아요</span>
         </div>
 
-        {/* 4종 돌보기 버튼 */}
+        {/* 4종 돌보기 버튼 (고대비 초원풍) */}
         <div className="pen-care-actions">
           <button type="button" className="ranch-care-btn" onClick={handleFeed}>
             <span>🌾</span><b>먹이주기</b>
@@ -339,14 +232,14 @@ export function GerCamp(props: {
           <button type="button" className={`ranch-care-btn ${care.poops.length > 0 ? "is-ready" : ""}`} onClick={() => handleClean()}>
             <span>🧹</span><b>오물{care.poops.length > 0 ? `(${care.poops.length})` : ""}</b>
           </button>
-          <button type="button" className="ranch-care-btn" onClick={() => handlePetTouch("mount", mt.x, mt.y, activeMountName)}>
+          <button type="button" className="ranch-care-btn" onClick={() => handlePetTouch(50, 48, activeMountName)}>
             <span>💛</span><b>쓰다듬기</b>
           </button>
         </div>
 
         {/* 양 떼 출정하기 버튼 */}
         <button type="button" className="pen-care-depart" onClick={() => props.onHerdRun("pen")}>
-          <b>🐑 양 떼 출정하기 ›</b>
+          <b>양 떼 출정하기 ›</b>
           <small>오늘 보상 {herdLeft}/{HERD_RUNS_PER_DAY} · 양털과 황금 양 획득</small>
         </button>
       </section>
