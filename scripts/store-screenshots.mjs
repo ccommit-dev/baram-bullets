@@ -61,7 +61,10 @@ await scene("04-hunt", 6, async () => { await sleep(5000); });
 await scene("02-sheep", 19, async () => { await sleep(4500); await page.mouse.click(216, 420); await sleep(700); });
 await scene("05-hunt-fortress", 26, async () => { await sleep(5000); });
 await scene("06-defense", 26, async () => {
-  await click(".rail-hub", ""); await sleep(1400); await click(".camp-dodge", "초원 수비전"); await sleep(2500);
+  // 목장 왼쪽 위 수비전 칩은 뺐다(2026-12-30) — 깃발 › 정복 지도 › 지금 땅 › 초원 수비전 › 출정
+  await click(".rail-hub", ""); await sleep(1400);
+  for (const sel of ['.camp-spot[data-spot="banner"]', ".camp-panel .camp-depart", ".camp-node.is-here", '.hub-card[data-card="dodge"]', ".camp-ready .camp-depart"]) { await click(sel, ""); await sleep(500); }
+  await sleep(2000);
   await click("button", "^1-5"); await sleep(1200); await click("button", "^(출전|도전|시작|▶)"); await sleep(130000);   // 3웨이브 끝의 대장전
 });
 if (BEAT_ON) await scene("04-beat", 26, async () => {

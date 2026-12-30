@@ -191,7 +191,7 @@ import { claimableHotTime, hotTimeClaimKey, nextHotTime } from "./events/hotTime
 import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
-import { GerCamp, type CampArea, type CampSpotId } from "./ui/GerCamp";
+import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
 import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
@@ -269,6 +269,8 @@ type TitansGameProps = {
   settingsNode?: ReactNode;
   /** 처음 열 탭 (2026-10-14) — 마이페이지의 콘텐츠 바로가기는 모드를 바로 켜지 않고 모험 허브(hub)로 보낸다 */
   initialTab?: ShopTab;
+  /** 목장을 정복 지도 단계로 연다(2026-12-30 라이브 테스트 13번) — 마이페이지의 초원 수비전 칸은 수비전을 바로 켜지 않고 지도 노드로 보낸다 */
+  initialCampStep?: CampStep;
   /** 이벤트 센터를 특정 탭으로 연다 (추천 배너·루틴 보드) */
   onOpenEvents?: (tab: "daily" | "rift" | "weekly" | "journal" | "season") => void;
   /** 오늘 받을 출석이 있다 — 우편함 한 줄(2026-12-21, 출석 창은 저절로 열지 않는다) */
@@ -484,7 +486,7 @@ const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], a
 let huntWaveMemo: { user: string; stage: number; wave: number; at: number } | null = null;
 const HUNT_WAVE_MEMO_MS = 30 * 60 * 1000;
 
-export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, attendanceDue = false, onOpenAttendance, settingsNode, initialTab }: TitansGameProps) {
+export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, attendanceDue = false, onOpenAttendance, settingsNode, initialTab, initialCampStep }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
   const [ready, setReady] = useState(false);
@@ -721,7 +723,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 오른쪽 아이콘 줄은 알림 · 캠프 둘만 남아 접기를 뺐다(2026-12-28 UI 리팩토링 3). 늘 펼친다 — 저장 키 hunt-rail-folded 는 읽지도 지우지도 않는다
   const railRef = useRef<HTMLDivElement>(null);
   // 캠프를 특정 곳(상인)으로 바로 연다 — 상점 안내가 캠프 상인 한 곳으로 모였다(UI 리팩토링 4). seq 가 바뀌면 캠프를 새로 그린다
-  const [campSpot, setCampSpot] = useState<{ spot: CampSpotId; seq: number } | null>(null);
+  //   step 은 정복 지도처럼 목장 안 단계를 바로 여는 길(2026-12-30 수비전 진입 하나로)
+  const [campSpot, setCampSpot] = useState<{ spot?: CampSpotId; step?: CampStep; seq: number } | null>(() => (initialCampStep ? { step: initialCampStep, seq: 1 } : null));
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
@@ -847,10 +850,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setTabRaw(t);
   };
   const CONTENT_LADDER: Record<string, LadderId | undefined> = { dodge: "dodge", beat: "beat", forge: "forge", tower: "tower" };
-  const openContent: typeof onOpenContent = (c) => {
+  const launchContent: typeof onOpenContent = (c) => {
     const id = CONTENT_LADDER[c as string];
     if (id && !ladderOpen(id, ladderBest())) { flash(ladderLockLine(id), 3000); return; }
     onOpenContent(c);
+  };
+  // 초원 수비전 안내(목표 · 퀘스트 · 주민 · 구매 추천 · 귀환 정산)는 수비전을 바로 켜지 않고 목장 정복 지도를 연다(2026-12-30 라이브 테스트 13번: 진입은 지도 노드 하나).
+  //   지도의 준비 확인 "출정"만 launchContent 로 수비전을 켠다
+  const openContent: typeof onOpenContent = (c) => {
+    if (c !== "dodge") { launchContent(c); return; }
+    if (!ladderOpen("dodge", ladderBest())) { flash(ladderLockLine("dodge"), 3000); return; }
+    setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "map", seq: Date.now() }); setTabRaw("hub");
   };
   /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
   const npcGo = (go: NpcGo) => {
@@ -6983,13 +6993,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onHerdRun={() => setHerdOpen(true)}
             onHerdSave={(fn) => herdCommit(fn)}
             // 아직 목동 런을 한 번도 안 했으면 양 우리 말 상자를 펼친 채로 연다 — 켜자마자 목동부터(2026-12-30)
-            initialSpot={campSpot?.spot ?? (character.herd.totalRuns === 0 ? "pen" : undefined)}
+            initialSpot={campSpot?.spot ?? (campSpot?.step || character.herd.totalRuns > 0 ? undefined : "pen")}
+            initialStep={campSpot?.step}
             depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
             onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
-            onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") openContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
+            onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") launchContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
             onLocked={(hint) => flash(hint, 2600)}
             merchantNode={(() => {
               const leftMs = msUntilNextHour(nowTick);

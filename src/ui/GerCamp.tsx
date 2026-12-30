@@ -27,6 +27,7 @@ export type CampSkill = { slot: string; label: string; id: TitanSkillId | null }
 type SpotId = "ger" | "pen" | "kennel" | "merchant" | "herald" | "banner";
 export type CampSpotId = SpotId;
 type Step = "camp" | "map" | "dungeon" | "ready";
+export type CampStep = Step;
 /** 고른 던전 — null 은 지금 지역 사냥터 */
 type Pick = HubCard | null;
 
@@ -77,6 +78,8 @@ export function GerCamp(props: {
   onShop: () => void;
   /** 처음 열 곳 — 다른 화면의 "상점" 안내가 상인 말 상자를 바로 연다 */
   initialSpot?: SpotId;
+  /** 처음 열 단계 — 다른 화면의 초원 수비전 안내는 정복 지도("map")를 바로 연다(2026-12-30) */
+  initialStep?: Step;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
@@ -88,7 +91,7 @@ export function GerCamp(props: {
   const { areas, cards } = props;
   const herdLeft = runsLeft(props.herd, props.day);
   const dots: Partial<Record<SpotId, boolean>> = { ...props.dots, pen: herdLeft > 0, ger: !!props.rest.claim };
-  const [step, setStep] = useState<Step>("camp");
+  const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(null);
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
@@ -101,8 +104,8 @@ export function GerCamp(props: {
   const riftLine = !rift ? "" : rift.locked
     ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")}에 열립니다` : "아직 잠겨 있습니다")
     : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤 초기화` : rift.remaining;
-  // 초원 수비전 바로 가기(2026-12-22 라이브 점검: 마이페이지 · 캠프 · 출정 · 전령 어디서도 수비전 시작을 못 찾았다 — 깃발 → 지도 → 다음 땅을 눌러야 했다)
-  const openDodge = () => { if (!dodge) return; if (dodge.locked) locked(dodge); else props.onGo(dodge); };
+  // 초원 수비전 바로 가기(12-22 목장 왼쪽 위 칩 · 출정 깃발 단추)는 뺐다(2026-12-30 라이브 테스트 13번: 진입이 두 곳이라 헷갈린다) — 수비전은 정복 지도 노드(다음 땅 · 던전 고르기) 하나로 들어간다.
+  //   다른 화면의 수비전 안내(목표 · 퀘스트 · 마이페이지)도 initialStep "map" 으로 이 지도를 연다
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
@@ -234,7 +237,6 @@ export function GerCamp(props: {
           <button type="button" className="tab-locked" onClick={() => props.onLocked("펫 교체는 준비 중이에요")}>펫 · 준비 중</button>
           <button type="button" className="tab-locked" onClick={() => props.onLocked("변신은 준비 중이에요")}>변신 · 준비 중</button>
         </div>
-        {dodge && <button type="button" className={dodge.locked ? "tab-locked" : undefined} onClick={openDodge}>{dodge.label} ›</button>}
         <button type="button" className="camp-depart" onClick={() => { setSpot(null); setStep("map"); }}>출정 › 정복 지도</button>
       </>
     );
@@ -257,12 +259,6 @@ export function GerCamp(props: {
           <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
             <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
             <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
-          </button>
-        )}
-        {dodge && (
-          <button type="button" className={`camp-dodge ${dodge.locked ? "is-locked" : ""}`} data-camp="dodge" onClick={(e) => { e.stopPropagation(); setSpot(null); openDodge(); }}>
-            {cardIcon(dodge)}
-            <span><b>{dodge.label}</b><small>{dodge.locked && dodge.unlock ? dodge.unlock.label.replace("사냥터 ", "") + "에 열립니다" : dodge.remaining}</small></span>
           </button>
         )}
         </div>

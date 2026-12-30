@@ -630,7 +630,8 @@ function App() {
   /** 사냥터를 다시 열 때 첫 탭 — 마이페이지 바로가기는 "hub"(모험 허브) */
   //   켤 때는 목장에서 시작한다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 위에서 보기만. 옆 보기(개발 서버 검사)는 예전처럼 사냥터
   //   목장은 그 탭(세션)의 첫 진입에만(2026-12-30 라이브 점검 2번: 새로 고침마다 목장 창이 다시 떴다) — RANCH_FIRST_ENTRY
-  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">(() => (huntView() === "top" && RANCH_FIRST_ENTRY ? "hub" : "sword"));
+  // "map" = 목장 정복 지도(2026-12-30 수비전 진입 하나로) — 마이페이지 초원 수비전 칸이 쓴다
+  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy" | "map">(() => (huntView() === "top" && RANCH_FIRST_ENTRY ? "hub" : "sword"));
   // 인앱 브라우저 가로 안내 (2026-10-14) — 카카오톡 등에서 가로로 돌리면 도구줄이 화면을 먹는다. 한 번 닫으면 그 기기에선 다시 안 뜬다
   const [inAppLandscape, setInAppLandscape] = useState(false);
   useEffect(() => {
@@ -1961,6 +1962,8 @@ function App() {
     setMenuTab("play");
     setProfileRefresh((value) => value + 1);
     setMode("titans");
+    // 지도에서 수비전에 다녀오면 목장으로 — 정복 지도 단계는 마이페이지에서 들어올 때 한 번만
+    setTitansStartTab((t) => (t === "map" ? "hub" : t));
     // 화면의 progress 가 아니라 저장본에서 합친다 — 오래된 화면 값이 부팅 결제 정산·다른 화면의 저장을 덮어쓰지 않게
     void migrateLegacyProgress(userHashRef.current).then(setProgress);
   };
@@ -2324,7 +2327,8 @@ function App() {
                 </button>
               </>
             )}
-            {!(gameState === "playing" || gameState === "paused" || gameState === "perk") && <button
+            {/* 수비전 로비(ready)는 오른쪽 위 X 하나로 나간다(2026-12-30 라이브 테스트 13번: 위 "사냥터로" · X · 아래 "사냥터로 돌아가기"가 겹쳤다) */}
+            {!(gameState === "playing" || gameState === "paused" || gameState === "perk" || gameState === "ready") && <button
               type="button"
               className="exit-toggle"
               onClick={handleBackToHub}
@@ -2362,10 +2366,9 @@ function App() {
             // 마이페이지에서 성문 방어·비트·대장간을 바로 켜던 버그 (2026-10-14, 사용자: "마이 페이지 쪽에서는 모험 플레이할 수 있는 버그") —
             // 잠금(온보딩 단계)도 거치지 않고 출격했다. 이제 사냥터 말고는 모험 허브로 보내 잠금·안내를 거친다
             setProfileCodex(null);
-            // 초원 수비전 카드는 열려 있으면 수비전 화면으로 바로(2026-12-22 라이브 점검: 캠프만 열리고 수비전 시작을 못 찾았다). 잠겼으면 예전처럼 캠프에서 안내를 본다
-            if (content === "dodge" && ladderOpen("dodge", progress.titanBestStage)) { syncState("ready"); setMode("dodge"); return; }
+            // 초원 수비전 카드는 목장 정복 지도로(2026-12-30 라이브 테스트 13번: 수비전 진입은 지도 노드 하나). 12-22 에는 수비전 화면을 바로 켰다
             // 대장간 목표는 대장간 허브로 바로(2026-12-21) — 허브는 잠금 없이 열리고 작업장만 STAGE 14 전엔 미리 보기
-            setTitansStartTab(content === "titans" ? "sword" : content === "forge" ? "smithy" : "hub");
+            setTitansStartTab(content === "titans" ? "sword" : content === "forge" ? "smithy" : content === "dodge" ? "map" : "hub");
             setMode("titans");
           }}
           onBack={() => { setProfileCodex(null); setTitansStartTab("sword"); setMode("titans"); }}
@@ -2433,7 +2436,8 @@ function App() {
       {bootReady && appMode === "titans" && titleOpen === null && !splashOpen && (
         <Suspense fallback={<div className="lazy-screen" aria-busy="true" />}>
         <TitansGame
-          initialTab={titansStartTab}
+          initialTab={titansStartTab === "map" ? "hub" : titansStartTab}
+          initialCampStep={titansStartTab === "map" ? "map" : undefined}
           settingsNode={settingsNode}
           insets={insets}
           userHash={userHashRef.current}
@@ -2598,9 +2602,6 @@ function App() {
                     </small>
                   </button>
                 )}
-                <button type="button" className="cta cta-ghost" onClick={handleBackToHub}>
-                  사냥터로 돌아가기
-                </button>
                 {towerIntent && gameState === "ready" && (
                   <div className="tower-brief-modal" role="dialog" aria-modal="true" aria-label="끝없는 천탑">
                     <div className="tower-brief-card">
