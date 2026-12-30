@@ -53,6 +53,10 @@ export const STAGE_NPCS: readonly StageNpcDef[] = [
   { areaId: 3, id: "altan", name: "정찰병 알탄", role: "설산 감시자", greeting: "눈보라 너머로 괴수 무리가 몰려옵니다. 전선을 지켜 주십시오!", robe: "#0f766e", hat: "#e2e8f0", accent: "#67e8f9", pos: [0.20, 0.42], chapter: "3장 초원 통일", story: ["설원의 늑대 왕이 카라부란 편에 섰습니다. 설원 부족만 남았습니다.","늑대 왕을 꺾고 나담에서 이기면 초원이 하나가 됩니다."] },
   { areaId: 4, id: "orhon", name: "대장장이 오르혼", role: "성채 장인", greeting: "강철 같은 무기가 필요할 때지. 장비를 단련하고 성채를 돌파하게!", robe: "#991b1b", hat: "#f59e0b", accent: "#fde047", pos: [0.78, 0.40], chapter: "4장 칸 즉위", story: ["모든 부족이 자네를 칸으로 부르네. 옛 도읍 카라코룸에서 칸의 칼을 받아 가게.","성채 대장을 넘고 나담에서 이기면 하늘 길이 열리네."] },
   { areaId: 5, id: "sor", name: "수호자 소르", role: "천탑 현자", greeting: "카라부란이 바로 위 구름 절벽에 있네. 그를 꺾고 부모님을 구한 뒤, 달아나면 천탑까지 쫓게!", robe: "#5b21b6", hat: "#fde68a", accent: "#c4b5fd", pos: [0.22, 0.36], chapter: "5장 카라부란 결전", story: ["카라부란은 먹구름 거인 뒤 하늘 진영에 숨었네. 부모님도 거기 계시네.","칸이여, 원정을 떠나게. 하늘을 넘으면 부모님을 만날 걸세."] },
+];
+
+const EXPANDED_STAGE_NPCS: readonly StageNpcDef[] = [
+  ...STAGE_NPCS,
   { areaId: 6, id: "batu", name: "원로 바투", role: "황혼 기병대", greeting: "황혼의 대초원에 잔존 기병들이 집결했네. 더욱 단련해 돌파하게!", robe: "#581c87", hat: "#fbbf24", accent: "#f59e0b", pos: [0.20, 0.40], chapter: "6장 황혼의 대초원", story: ["카라부란 너머의 원정길은 두 달의 시련이라네.", "황혼 초원을 평정하고 붉은 협곡으로 나아가게."] },
   { areaId: 7, id: "temur", name: "대상주 테무르", role: "적사 상단", greeting: "붉은 모래 협곡의 폭군을 꺾으면 전설의 교역로가 열리오!", robe: "#9a3412", hat: "#fed7aa", accent: "#fb923c", pos: [0.78, 0.38], chapter: "7장 붉은 협곡", story: ["협곡의 괴수들은 이전보다 훨씬 강인하오.", "어려움 난이도에도 도전해 보상을 키워 보시오."] },
   { areaId: 8, id: "altan", name: "빙하 척후 알탄", role: "빙하 감시자", greeting: "혹한의 빙하령에 서리 거인이 깨어났습니다. 전선을 지켜 주십시오!", robe: "#0e7490", hat: "#e0f2fe", accent: "#38bdf8", pos: [0.22, 0.42], chapter: "8장 혹한의 빙하", story: ["서리 거인왕을 꺾어야 검은 성채로 진군할 수 있습니다.", "빙하령의 추위를 견디려면 장비와 유물을 더욱 단련해야 합니다."] },
@@ -154,7 +158,7 @@ export const STAGE_QUESTS: readonly StageQuestDef[] = [
 
 export function stageNpcFor(stage: number): StageNpcDef {
   const idx = stageAreaIndex(stage) - 1;
-  return STAGE_NPCS[Math.min(STAGE_NPCS.length - 1, idx)] ?? STAGE_NPCS[0];
+  return EXPANDED_STAGE_NPCS[Math.min(EXPANDED_STAGE_NPCS.length - 1, idx)] ?? EXPANDED_STAGE_NPCS[0];
 }
 
 export function stageQuestsForArea(areaId: number): StageQuestDef[] {
