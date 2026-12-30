@@ -594,6 +594,19 @@ function drawNumText(g: CanvasRenderingContext2D, HX: HunterIndex, tone: "gold" 
   return true;
 }
 
+/** 피해 숫자 비켜 그리는 자리 후보(맵 점, 앞부터 먼저) — 제자리 · 위 · 왼쪽 위 · 오른쪽 위 · 더 위(2026-12-30 라이브 점검 9번) */
+const NUM_SPOTS: readonly (readonly [number, number])[] = [[0, 0], [0, -16], [-26, -8], [26, -8], [0, -32]];
+/** 숫자마다 처음 고른 자리 — 매 프레임 다시 고르면 몬스터가 움직일 때 숫자가 떨린다 */
+const numPlace = new WeakMap<object, readonly [number, number]>();
+
+/** 도트 숫자 띠 한 줄의 폭(배율 1) — drawNumText 와 같은 셈(외곽선 1점 겹치기). 글리프가 없으면 0 */
+function numTextW(HX: HunterIndex, tone: "gold" | "silver", text: string): number {
+  const f = HX.num[tone]; if (!f) return 0;
+  let w = 0;
+  for (const ch of text) { const gl = f.glyphs[ch]; if (!gl) return 0; w += gl[1] - 1; }
+  return w;
+}
+
 function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, size, floor: floorRef }: DrawCtx) {
   const g0 = cv.getContext("2d");
   if (!g0) return;
@@ -1465,11 +1478,22 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   }
   const bigAt = [...bigKept];
   const order = [...S.nums.filter((n) => !tagged.has(n)).reverse(), ...tagAt.map((p) => p.n).reverse()];
+  // 개발 탐침(2026-12-30 라이브 점검 9번) — 그린 숫자 · 글자 그림 상자와 주인공 · 몬스터 몸 상자를 화면 CSS 점으로 남긴다(window.__tdNumLogOn 일 때만)
+  const numProbe = import.meta.env.DEV && (window as unknown as { __tdNumLogOn?: boolean }).__tdNumLogOn ? { T: g.getTransform(), boxes: [] as [number, number, number, number, string][] } : null;
+  // 2026-12-30 라이브 점검 9번 — 숫자 · CRITICAL! · N연격이 주인공과 몬스터를 자주 가렸다(잰 값: 숫자가 주인공 몸 상자에 닿은 프레임 54~70% · 치명 글자 그림 높이 89px · 동시 최대 5개).
+  //   ① 한 숫자(글자 그림 · 이름표 포함) 높이는 화면 NUM_MAX_PX 까지 ② 동시에 NUM_MAX 개까지(태그 단 것 먼저, 그다음 새것) ③ 처음 그릴 때 주인공 · 몬스터 몸에 덜 닿는 자리를 골라 두고(떨리지 않게 숫자마다 한 번),
+  //   그 뒤 움직인 주인공 몸에 닿으면 그 프레임엔 머리 위로 올린다. 표시만 바꾼다 — S.nums(검사가 읽는 값) · 피해 · 시간은 그대로
+  const NUM_MAX_PX = 56, NUM_MAX = S.lowFx ? 4 : 5;
+  const hwB = Math.max(16, heroTall * 0.3), heroBox = [Hh.x - hwB, Hh.y - heroTall - 14, Hh.x + hwB, Hh.y];
+  const monBoxes = S.mons.filter((m) => m.dead === null && inView(m.x, m.y, 0)).map((m) => { const tp = m.top ?? (m.boss ? 150 : 56); return [m.x - tp * 0.4, m.y - tp * 0.85, m.x + tp * 0.4, m.y]; });
+  const ovA = (a: number[], b: number[]) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  let looseLeft = NUM_MAX - tagAt.length;
   for (const n of order) {
     const hasTag = !!(n.tag || n.kind === "tag"), showTag = tagged.has(n);
     if (hasTag && !showTag && n.kind === "tag") continue;
     if ((n.kind === "c" || n.kind === "h" || n.kind === "big") && !bigKept.has(n)) continue;
     if ((n.kind === "n" || n.kind === "s") && bigAt.some((b) => Math.abs(b.x - n.x) < 40 && n.y - b.y > -30 && n.y - b.y < 16)) continue;
+    if (!showTag) { if (looseLeft <= 0) continue; looseLeft -= 1; }   // order 는 태그 없는 숫자를 새것부터 돈다 — 새것이 남는다
     const under = !showTag && tagAt.some((p) => Math.abs(p.x - n.x) < 50 && n.y - p.y > -70 && n.y - p.y < 10);
     const k = (t - n.t0) / numLife(n);
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
@@ -1489,8 +1513,33 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 보스 머리 위 큰 이름표 · 체력 막대와 겹치지 않도록 숫자를 그 위로 띄운다(일반 몬스터는 이름표 없음)
     const lift = tg && n.mon === tg.id ? (tg.boss ? 62 : 10) / zoom : 0;
     // 오른쪽은 아이콘 줄(.rail-*, 화면 끝 56px)이 캔버스를 덮는다 — 그 안쪽까지만
-    const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
-    g.save(); g.translate(x, y); g.scale(pop, pop);
+    const x0 = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, n.x))), y0 = Math.round(n.y - lift - 14 * Math.min(1, k * 3));
+    // 그리기 전에 상자를 잰다(배율 1 · 기준점 0,0) — 띠 숫자 · 글꼴 숫자 · 글자 그림 · 이름표. 아래 그리는 식과 같은 크기
+    const tone = n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver";
+    const bandW = HX && n.text && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" ? numTextW(HX, tone, n.text) * ns : 0;
+    const textW = bandW || (n.text ? g.measureText(n.text).width : 0), textH = n.text ? (bandW ? HX!.num.gold.h * ns : sz) + 1 : 0;
+    const tagW = ta ? Math.round(ta.w * ts) : 0, tagH = ta ? Math.round(ta.h * ts) : 0;
+    const labelW = n.label ? (g.font = `800 11px ${font}`, g.measureText(n.label).width) : 0;
+    g.font = `800 ${sz}px ${font}`;
+    const tagMid = n.kind === "tag" && !!ta, bTop = tagMid ? -tagH / 2 : -(textH + (ta ? tagH + 2 : 0) + (n.label ? 14 : 0)), bBot = tagMid ? tagH / 2 : 2, bHalf = Math.max(textW, tagW, labelW) / 2;
+    const sc = Math.min(pop, NUM_MAX_PX / zoom / Math.max(1, bBot - bTop));
+    const boxAt = (px: number, py: number) => [px - bHalf * sc, py + bTop * sc, px + bHalf * sc, py + bBot * sc];
+    let pl = numPlace.get(n);
+    if (!pl) {
+      let best = NUM_SPOTS[0], bestS = Infinity;
+      for (const sp of NUM_SPOTS) {
+        const b = boxAt(x0 + sp[0], y0 + sp[1]), s = ovA(b, heroBox) * 4 + monBoxes.reduce((a, m) => a + ovA(b, m), 0);
+        if (s < bestS - 1) { bestS = s; best = sp; }
+        if (s <= 0) break;
+      }
+      pl = best; numPlace.set(n, pl);
+    }
+    const x = Math.round(Math.max(v.x0 + edge, Math.min(v.x1 - edge - 58 / zoom, x0 + pl[0])));
+    let y = y0 + pl[1];
+    const hb = boxAt(x, y);
+    if (Math.min(hb[2], heroBox[2]) - Math.max(hb[0], heroBox[0]) > 2 && hb[3] > heroBox[1] + 2 && hb[1] < heroBox[3]) y -= hb[3] - (heroBox[1] - 2);
+    y = Math.round(y);
+    g.save(); g.translate(x, y); g.scale(sc, sc);
     // 도트 숫자 띠(나노바나나 시안 — 치명 · 스킬 = 금색, 평타 · 동료 = 은색). 맞는 숫자(hurt)는 빨간 글꼴 그대로. 띠 배율 ns 는 위(상한 계산)에서 정한다
     const drew = !!HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" && drawNumText(g, HX, n.kind === "c" || n.kind === "big" || n.kind === "h" ? "gold" : "silver", n.text, 0, 0, ns);
     if (!drew && n.text) {
@@ -1509,6 +1558,13 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     if (n.label) { g.font = `800 11px ${font}`; g.strokeStyle = OL; g.lineWidth = 4.5; g.strokeText(n.label, 0, top - 2); g.fillStyle = "#ffffff"; g.fillText(n.label, 0, top - 2); }
     g.restore();
+    if (numProbe) { const b = boxAt(x, y); numProbe.boxes.push([b[0], b[1], b[2], b[3], `${n.kind}${ta ? ":tag" : ""}`]); }
+  }
+  if (numProbe) {
+    const T = numProbe.T, css = (bx: readonly (number | string)[]) => { const a = T.transformPoint({ x: +bx[0], y: +bx[1] }), b = T.transformPoint({ x: +bx[2], y: +bx[3] }); return [a.x / devPx, a.y / devPx, b.x / devPx, b.y / devPx].map((q) => Math.round(q)); };
+    const log = ((window as unknown as { __tdNumLog?: unknown[] }).__tdNumLog ??= []);
+    if (log.length > 4000) log.splice(0, 1000);
+    log.push({ t: S.t, nums: numProbe.boxes.map((b) => [...css(b), b[4]]), hero: css(heroBox), mons: monBoxes.map(css) });
   }
   g.restore();
   g.restore();
@@ -1880,6 +1936,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const on = onScreen ? "1" : "0", nr = reach ? "1" : "0";
         if (ne.dataset.on !== on) ne.dataset.on = on;
         if (ne.dataset.near !== nr) ne.dataset.near = nr;
+        // "말 걸기"는 주인공 반대쪽 옆에(2026-12-30 라이브 점검 9번 — 머리 위에 띄우면 닿으러 온 주인공을 덮었다, 잰 값 45프레임 중 35)
+        const nside = H.x >= N.x ? "l" : "r";
+        if (ne.dataset.side !== nside) ne.dataset.side = nside;
         if (na) {
           const dx = N.x - H.x, dy = N.y - H.y, d = Math.hypot(dx, dy) || 1, show = !!P.npcTalkPending && d > NPC_TALK_R * 1.6;
           if (show) { na.style.transform = `translate3d(${hx + (dx / d) * 78 - 14}px, ${hy + heroTall * zoom * 0.5 + (dy / d) * 78 - 14}px, 0) rotate(${Math.atan2(dy, dx)}rad)`; }

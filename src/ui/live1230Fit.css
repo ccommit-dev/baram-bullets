@@ -1,0 +1,182 @@
+/*
+ * 12-30 라이브 점검 7 · 8 · 10번 — 글자 잘림 · 상단 겹침 · 변신 고리 (맨 뒤)
+ * 7. 잘림 다섯 곳(좌상단 내 정보 · 환생 칸, 무기 단추 골드, "꾹" 딱지 스킬 칸, 수비전 로비 목록, 대장간 아래 안내)을 한 벌 규칙으로 맞춘다.
+ *    공통 규칙: 단추 · 판 안 글자는 11px 아래로 내리지 않고, 넘치면 말줄임 대신 단어 단위로 줄을 바꾸고, 판 테두리에서 안쪽 여백을 둔다.
+ *    "꾹" 칸이 잘린 진짜 까닭은 하단 메뉴였다 — 잠긴 칸의 STAGE 칩이 이름 아래 한 줄을 더 차지해(좁은 폰은 두 줄) 메뉴가 전장이 비워 둔 높이(--td-nav-h)보다
+ *    13~35px 높아졌고, 전장 맨 아래 AUTO · 스킬 줄이 그만큼 메뉴 밑에 깔렸다. STAGE 칩을 아이콘 위에 얹어 메뉴 높이를 잠금과 상관없이 같게 한다.
+ * 8. 머리(40px) 안의 것은 머리 밖으로 나가지 않는다 — "내 정보" 이름표는 머리 아래로 1px, 테스트 재화 딱지는 8px 나가 스테이지 막대 위 테두리를 덮었다.
+ * 10. 변신 구슬 — 덜 찼을 땐 어두운 원뿐이라 무엇인지 몰랐다. 유리 둘레에 차오르는 금 고리(--fill)와 가운데 칸 투구 아이콘을 둔다. 다 차면 빛나며 "변신"(battleSlim1228 그대로).
+ * @media 는 web-frame-css 가 PC 기둥에 옮기는 꼴(orientation: portrait)만 쓴다.
+ */
+
+/* ── 0. 공통 맞춤 규칙 ─────────────────────────────────────────────── */
+/* 판 · 단추 안 글자: 줄어들 수 있게(min-width 0) · 말줄임 대신 단어 단위 줄바꿈 · 판 밖으로 안 나감 */
+html body #root :is(
+  .titans-header .header-rebirth-btn > :is(b, small),
+  .titans-field .hud-best-upgrade > :is(b, small),
+  .exp-menu-content .route-list .pioneer-row > :is(.pioneer-name, .pioneer-meta),
+  .exp-menu-content .route-list .pioneer-meta > span,
+  .exp-menu-content .wallet-item :is(b, small, span),
+  .exp-menu-content .day-event-choices > button > :is(b, small, span),
+  .smithy .smithy-note
+) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
+}
+/* 11px 아래 글자 없음 — 9.5 · 10px 로 재어진 작은 이름표 · 딱지만 11px 로(더 큰 글자는 건드리지 않는다) */
+html body #root .titans-layer.titans-layer :is(
+  .titans-field.view-top .titans-skill-dock .titans-skill .skill-name,
+  .titans-field.view-top .titans-skill-dock .auto-skill .skill-ctl,
+  .titans-field.view-top .titans-skill-dock .auto-skill .auto-skill-tag,
+  .titans-field.view-top .td-stage-npc small,
+  .titans-field.view-top .td-world-npc .td-wn-name,
+  .titans-field.view-top .inbox-btn .inbox-urgent,
+  .smithy .smithy-tab-sub
+) { font-size: 11px !important; }
+
+/* ── 7a / 8. 머리 — 안의 것은 머리(40px) 안에 ───────────────────────── */
+@media (orientation: portrait) {
+  /* "내 정보" 이름표 — 얼굴 칸 아래 끝에 겹치되 머리 밖으로 나가지 않게(전엔 bottom −6px 로 머리 아래 1px) */
+  html body #root .titans-layer:has(> .view-top) > .titans-header .titans-back.titans-back::after { bottom: -2px !important; letter-spacing: -0.03em; }
+  /* 환생 칸 — 9.5px 세 줄(환생 · 8 · 층)이 32px 칸에서 아래가 잘렸다. 결정 그림 왼쪽 + 두 줄 11px */
+  html body #root .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn.header-rebirth-btn {
+    display: grid !important;
+    grid-template-columns: 14px auto !important;
+    grid-template-rows: 13px 13px !important;
+    align-content: center !important;
+    align-items: center !important;
+    justify-items: start !important;
+    column-gap: 2px;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 32px;
+    padding: 0 5px 0 4px !important;
+    box-sizing: border-box;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn.header-rebirth-btn > img { grid-row: 1 / 3; width: 14px !important; height: 14px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-header .header-rebirth-btn.header-rebirth-btn > :is(b, small) { font-size: 11px !important; line-height: 13px !important; white-space: nowrap !important; }
+}
+/* 테스트 재화 딱지(QA 빌드) — 지갑 알약 아래 테두리에 걸치되 머리 안에서 끝난다(전엔 bottom −13px 로 스테이지 막대를 8px 덮었다). 글자는 check-release-build 가 찾으니 그대로 */
+html body #root .titans-header .titans-wallet .wallet-qa-tag { bottom: -4px !important; font-size: 11px !important; line-height: 13px !important; padding: 0 5px !important; }
+
+/* ── 7b. 무기 단추 — 높이 40px 고정이라 아래 골드 줄이 7px 칸에 잘렸다. 내용만큼 키우고 아래 기준은 그대로 ── */
+@media (orientation: portrait) {
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade.hud-best-upgrade {
+    height: auto !important;
+    min-height: 40px !important;
+    padding-top: 3px !important;
+    padding-bottom: 4px !important;
+    overflow: visible !important;
+  }
+  html body #root .titans-field.view-top .hud-best-upgrade.hud-best-upgrade > b { line-height: 18px !important; }
+  html body #root .titans-field.view-top .hud-best-upgrade.hud-best-upgrade > small.bu-cost { display: block; line-height: 15px !important; white-space: nowrap !important; }
+}
+
+/* ── 7c. 하단 메뉴 높이를 잠금과 상관없이 같게 — 잠긴 칸 STAGE 칩을 아이콘 위에 얹는다 ── */
+@media (orientation: portrait) {
+  /* 메뉴 한 줄의 실제 높이는 58px(칸 46 + 위아래 여백 · 테두리) — 짧은 폰(7vh < 58)에서 전장이 4px 더 내려가 메뉴 밑에 깔리지 않게 아래 끝을 맞춘다 */
+  html body #root .titans-layer:has(> .view-top) { --td-nav-h: clamp(58px, 7vh, 60px); }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked.tab-locked > span[data-lock] { position: static !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked.tab-locked > span[data-lock]::after {
+    position: absolute !important;
+    left: 50% !important;
+    top: 17px !important;   /* 아이콘 아래쪽 절반 위 — 자물쇠(selfEval1228 18×21)는 그 위에 얹힌다 */
+    translate: -50% 0;
+    z-index: 1;
+    display: block !important;
+    max-width: calc(100% - 2px);
+    font-size: 12px !important;
+    line-height: 15px !important;
+    letter-spacing: -0.02em;
+    padding: 0 3px !important;
+    white-space: nowrap !important;
+    pointer-events: none;
+  }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav > button.tab-locked.tab-locked > span[data-lock]::before { z-index: 2; }
+}
+
+/* ── 7d. 스킬 칸 이름표 · 조작 딱지(꾹 · 반격) — 이름표는 칸 폭 안에서 두 줄까지(옆 칸 이름과 겹쳤다), 딱지는 11px ── */
+html body #root .titans-field.view-top .titans-skill-dock .titans-skill .skill-name.skill-name {
+  width: max-content !important;
+  max-width: calc(100% + 6px) !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  text-align: center;
+  line-height: 12px !important;
+  letter-spacing: -0.04em;   /* 네 글자 이름(초원 일격)은 40px 칸에서도 한 줄 */
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* ── 7e. 수비전 로비 목록 — 갈림길 줄은 빈 갈림길 칸(70px)을 늘 비워 두어 이름이 잘리고 "이전 스테이지 클리어 시 해금"과 겹쳤다 ── */
+html body #root .exp-menu-content .route-map.route-list .route-row > .route-side:not(:has(> *)) { display: none !important; }
+/* 이름이 먼저 — 이름은 줄을 바꿔서라도 다 보이고, 잠금 안내는 두 줄로 접힌다 */
+html body #root .exp-menu-content .route-list .pioneer-row.pioneer-row { align-items: center; }
+html body #root .exp-menu-content .route-list .pioneer-row.pioneer-row > .pioneer-name { flex: 1 1 auto !important; line-height: 1.15 !important; }
+html body #root .exp-menu-content .route-list .pioneer-row.pioneer-row > .pioneer-meta { flex: 0 1 auto !important; justify-content: flex-end; text-align: right; }
+html body #root .exp-menu-content .route-list .pioneer-row.pioneer-row > .pioneer-meta > span:not([class]) { flex: 0 1 auto; width: min-content; min-width: 6.5em !important; font-size: 11px !important; line-height: 1.15 !important; }
+/* 재화 칸 — 이름표 윗줄이 칸 위 테두리에 붙어 잘려 보였다 */
+html body #root .exp-menu-content .wallet-item.wallet-item { padding-top: 3px !important; padding-bottom: 3px !important; }
+
+/* ── 7f. 대장간 아래 안내(세트 파츠 · 탈것 없음) — 어두운 판용 옅은 글자(#d8c79c)가 크림 칸에 남아 안 읽혔다. 크림 칸의 진갈색 + 안쪽 여백 ── */
+html body #root .smithy .smithy-note.smithy-note { color: #5e4229 !important; padding: 8px 10px !important; line-height: 1.45 !important; }
+
+/* ── 10. 변신 구슬 — 금 고리 게이지 + 칸 아이콘 ─────────────────────── */
+/* 고리 — 유리 둘레(지름 66% 안쪽 띠)를 게이지(--fill 0~1)만큼 시계 방향으로 금색이 채운다. 남은 칸은 어둡게. 크기는 %(closest-side)라 44px 구슬에도 맞는다 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before {
+  content: "" !important;
+  position: absolute;
+  inset: 0;
+  display: block !important;
+  border-radius: 50% !important;
+  background: conic-gradient(from 0deg, #ffe27a 0 calc(var(--fill, 0) * 360deg), rgba(14, 8, 28, 0.78) calc(var(--fill, 0) * 360deg) 360deg) !important;
+  -webkit-mask: radial-gradient(closest-side, transparent 50%, #000 51.5%, #000 65%, transparent 66.5%);
+  mask: radial-gradient(closest-side, transparent 50%, #000 51.5%, #000 65%, transparent 66.5%);
+  clip-path: none !important;
+  filter: drop-shadow(0 0 2px rgba(255, 214, 90, 0.7));
+  transition: none;
+  animation: none !important;
+  transform: none !important;
+  pointer-events: none;
+}
+/* 칸 아이콘 — 유리 가운데. 덜 찼을 땐 흐리게, 다 차거나 변신 중엔 제 색 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after {
+  content: "" !important;
+  position: absolute;
+  left: 25%;
+  top: 25%;
+  width: 50%;
+  height: 50%;
+  display: block !important;
+  border-radius: 50%;
+  background: url("/ui/buttons/awaken-khan.png") center / contain no-repeat !important;
+  image-rendering: pixelated;
+  box-shadow: none !important;
+  filter: grayscale(0.55) brightness(0.8);
+  animation: none !important;
+  transform: none !important;
+  pointer-events: none;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-form="baekho"]::after { background-image: url("/ui/buttons/awaken-baekho.png") !important; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:is([data-ready="1"], [data-on="1"])::after { display: block !important; filter: none; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"]::before { background: #ffe27a !important; filter: drop-shadow(0 0 4px rgba(255, 226, 122, 1)); }
+/* 다 찼을 때 "변신" 이름표는 아이콘 위에(아이콘 그림이 이름표를 덮었다) — 유리 아래쪽 테두리에 걸쳐 투구 얼굴을 가리지 않게 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > small { z-index: 3 !important; top: 80% !important; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > span { z-index: 2; }
+
+/* ── 9. 맵 NPC "말 걸기" — 머리 위(top -28px)에 뜨면 닿으러 온 주인공 머리를 덮었다. 주인공 반대쪽 옆, 몸 가운데 높이로(data-side 는 TopdownField 가 정한다) ── */
+html body #root .titans-field .td-world-npc[data-side] .td-wn-talk { top: 10px !important; }
+html body #root .titans-field .td-world-npc[data-side="l"] .td-wn-talk { left: auto !important; right: calc(100% + 2px) !important; transform: none !important; transform-origin: 100% 50%; animation-name: live1230-talk-pop !important; }
+html body #root .titans-field .td-world-npc[data-side="r"] .td-wn-talk { left: calc(100% + 2px) !important; transform: none !important; transform-origin: 0 50%; animation-name: live1230-talk-pop !important; }
+@keyframes live1230-talk-pop { from { scale: 1; } to { scale: 1.08; } }
+
+/* ── 8. 대장전 상단 — 원정대 막대(34~56)가 한 줄 더 들어와 목표 알약이 64~108 로 내려가는데, 돌발 퀘스트 단추는 평소 자리(top 101, selfEval1228)에 남아 10px 겹쳤다.
+ *  대장전에서만 평소 간격(알약 아래 19px)을 지켜 내린다 */
+@media (orientation: portrait) {
+  html body #root .titans-field.view-top.boss .td-stage-npc.td-stage-npc { top: 127px !important; }
+}
