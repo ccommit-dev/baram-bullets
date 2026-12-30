@@ -4,6 +4,8 @@
  *   게르 = 휴식 · 방치 정산 · 대장장이 = 대장간 허브(ui/Smithy) · 상인 = 상점(먹이 · 재료) · 전령 = 일일 퀘스트 · 시즌 패스
  *   깃발 = 출정 준비(스킬 · 펫 · 변신) → 정복 지도 → 던전 고르기 → 준비 확인 → 출정
  * 펫 교체 · 변신은 아직 없는 기능이라 잠긴 빈 칸으로만 둔다(사용자 결정 2026-12-18).
+ * 2026-12-30 목장 로비(사용자: "평소 마을은 초원기사 답게 목동 · 목동 테이밍 콘텐츠가 준메인") — 그림을 목장(ui/camp/ranch.webp)으로 바꾸고 대장장이 · 일하기 자리에
+ *   양 우리(목동 런, herd/HerdRun) · 개집(길들인 동물 · 목장 넓히기)을 둔다. 일하기는 전령 말 상자의 단추로 옮겼다.
  * 화면 상태(어느 단계 · 어느 곳)는 여기만 갖고, 실제로 여는 일은 TitansGame 이 넘긴 함수가 한다.
  */
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -15,21 +17,24 @@ import { formatDuration } from "../progression/idle";
 import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
+import { josa } from "./josa";
+import { ANIMAL, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, runsLeft, upgradeRanch, type HerdSave } from "../herd/herdRules";
 import "./gerCamp.css";
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
 export type CampSkill = { slot: string; label: string; id: TitanSkillId | null };
-type SpotId = "ger" | "work" | "merchant" | "herald" | "banner";
+type SpotId = "ger" | "pen" | "kennel" | "merchant" | "herald" | "banner";
 export type CampSpotId = SpotId;
 type Step = "camp" | "map" | "dungeon" | "ready";
 /** 고른 던전 — null 은 지금 지역 사냥터 */
 type Pick = HubCard | null;
 
-/** 캠프 그림(756 × 1344) 위 자리 — [x, y, 폭, 높이] 퍼센트 · 이름표는 상자 아래 가운데 */
+/** 목장 그림(756 × 1344) 위 자리 — [x, y, 폭, 높이] 퍼센트 · 이름표는 상자 아래 가운데 */
 const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number] }> = {
   ger: { name: "게르", box: [30, 15, 40, 18] },
-  // 대장장이 자리는 일하기로(2026-12-28 UI 리팩토링 3 · 4: 대장간은 장비 창 한 곳, 일하기는 아이콘 줄에서 캠프로)
-  work: { name: "일하기", box: [2, 34, 44, 21] },
+  // 대장장이(12-28 일하기) 자리는 목장 양 우리와 개집으로(2026-12-30). 일하기는 전령 말 상자 단추
+  pen: { name: "양 우리", box: [1, 35, 46, 14] },
+  kennel: { name: "개집", box: [2, 49.5, 25, 8.5] },
   merchant: { name: "상인", box: [53, 43.5, 46, 23] },
   herald: { name: "전령", box: [9, 58, 29, 16.5] },
   banner: { name: "출정 깃발", box: [40, 61, 32, 25] },
@@ -56,7 +61,12 @@ export function GerCamp(props: {
   /** 비단길 상인 — 시간별 랜덤 특가 상품 진열 */
   merchantNode?: ReactNode;
   dots: Partial<Record<SpotId, boolean>>;
-  /** 일하기 서랍 열기(사냥 화면 아이콘 줄에서 옮겨 왔다) */
+  /** 목장 — 양털 · 목장 양 · 길들인 동물(herd/herdRules) · 오늘 날짜 키 · 목동 런 열기 · 목장 저장 바꾸기(진행도 함수형 갱신) */
+  herd: HerdSave;
+  day: string;
+  onHerdRun: () => void;
+  onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
+  /** 일하기 서랍 열기(사냥 화면 아이콘 줄에서 옮겨 왔다 · 2026-12-30 부터 전령 말 상자 단추) */
   onWork: () => void;
   onShop: () => void;
   /** 처음 열 곳 — 다른 화면의 "상점" 안내가 상인 말 상자를 바로 연다 */
@@ -65,7 +75,9 @@ export function GerCamp(props: {
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
 }) {
-  const { areas, cards, dots } = props;
+  const { areas, cards } = props;
+  const herdLeft = runsLeft(props.herd, props.day);
+  const dots: Partial<Record<SpotId, boolean>> = { ...props.dots, pen: herdLeft > 0 };
   const [step, setStep] = useState<Step>("camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(null);
@@ -161,13 +173,34 @@ export function GerCamp(props: {
         {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
       </>
     );
-    if (spot === "work") return (
+    if (spot === "pen") return (
       <>
-        <b>일하기</b>
-        <p>골드를 들여 일을 맡기면 시간마다 골드가 들어옵니다.</p>
-        <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
+        <b>양 우리 · 목동 런</b>
+        <p>양 떼를 몰아 부족 깃발 관문을 고르고 늑대를 피해 게르로 데려옵니다. 데려온 양은 양털과 골드가 되고, 황금 양은 보석이 됩니다.</p>
+        <p className="camp-herd-line">오늘 보상 <b>{herdLeft}/{HERD_RUNS_PER_DAY}</b> <span>양털 <b>{props.herd.wool.toLocaleString()}</b></span></p>
+        <button type="button" className="camp-herd-go" onClick={props.onHerdRun}>목동 런 ›</button>
       </>
     );
+    if (spot === "kennel") {
+      const h = props.herd, cap = ranchCapacity(h.ranchLevel), cost = ranchUpgradeCost(h.ranchLevel), maxed = h.ranchLevel >= RANCH_MAX_LEVEL;
+      return (
+        <>
+          <b>개집 · 목장</b>
+          <p>목장 양 {h.ranchSheep}/{cap}마리. 목장 가호로 새 층 도전 중 받는 피해가 {Math.round(ranchBlessing(h.ranchSheep) * 100)}% 줄어듭니다.</p>
+          {h.tamed.length === 0 ? <p>목동 런 끝에 따라온 늑대를 길들이면 목양견이 됩니다.</p> : (
+            <div className="camp-tamed">
+              {h.tamed.map((a) => {
+                const on = a.id === h.dog || a.id === h.hawk;
+                return (<button key={a.id} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={() => props.onHerdSave((cur) => a.kind === "wolf" ? { ...cur, dog: cur.dog === a.id ? "" : a.id } : { ...cur, hawk: cur.hawk === a.id ? "" : a.id })}>
+                  <img src={assetUrl(a.kind === "wolf" ? "ui/herd/dog-run.png" : "ui/herd/eagle.png")} alt="" aria-hidden="true" /><span><b>{a.name}</b><small>{on ? `${josa(ANIMAL[a.kind].role, "으로/로")} 데려갑니다` : "두고 갑니다"}</small></span>
+                </button>);
+              })}
+            </div>
+          )}
+          <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 · 양털 ${cost.toLocaleString()}`}</button>
+        </>
+      );
+    }
     if (spot === "merchant") return (
       <>
         <b>비단길 시간별 특가 상인</b>
@@ -180,6 +213,7 @@ export function GerCamp(props: {
         <b>부족 전령</b>
         <p>칸께서 맡기신 일이 있습니다!</p>
         {props.heraldNode}
+        <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
         {expedition && <button type="button" className={expedition.locked ? "tab-locked" : ""} onClick={() => (expedition.locked ? locked(expedition) : props.onGo(expedition))}>{expedition.label} · {expedition.remaining} ›</button>}
       </>
     );
@@ -200,8 +234,8 @@ export function GerCamp(props: {
   })();
 
   return (
-    <section className="hub-page ger-camp" aria-label="게르 캠프">
-      <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/lobby.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
+    <section className="hub-page ger-camp" aria-label="목장">
+      <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/ranch.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
         <div className="camp-art">
         {(Object.keys(SPOTS) as SpotId[]).map((id) => {
           const [x, y, w, h] = SPOTS[id].box;

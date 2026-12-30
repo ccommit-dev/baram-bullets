@@ -10,6 +10,7 @@
  *
  * 4개 콘텐츠가 서로 다른 변수 하나씩을 담당한다. 자세한 근거는 IDLE_REDESIGN.md.
  */
+import { idleStageCap } from "./stageChallenge";
 import { chapterStageLabel } from "../game/stageLabel";
 import { activeMountIdle } from "../titans/mounts";
 import type { SkillId } from "../beat/rpg";
@@ -290,8 +291,10 @@ export function computeIdleYield(
   // 산출은 시간별로 그 시점의 스테이지 killGold를 적분한다.
   // DPS 벽을 본 지역에서는 방치가 신기록을 만들지 못한다 — 마지막 지역은 상한이 없어(9999) 세션마다 +3이 무한히 이어지는 것을 막는다
   const walled = progress.wallAreas.includes(huntingArea(safeStage).id);
+  // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 방치는 깬 층(도달 − 1)까지만 올린다. 새 층은 도전으로만 넘는다
   const catchupCeiling = Math.min(
     stageCeilingFor(progress.pioneeredArea),
+    Math.max(safeStage, idleStageCap(progress.titanBestStage)),
     // 기준은 현재 스테이지(방치가 올린 스테이지가 다음 세션의 출발점) — 신기록 기준이면 방치만으로는 best+1에서 멈춘다
     Math.max(1, walled ? progress.titanBestStage : Math.max(progress.titanBestStage, safeStage) + IDLE_CATCHUP_BEYOND_BEST),
   );

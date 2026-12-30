@@ -99,7 +99,7 @@ ok("창 강화 → 단계가 바뀐다(성공 +1 · 실패 그대로 · 파괴 0
 // ── 4. 댐 방어전 — 장착 무기(검)로 싸운다 ──
 // 성문 방어 = 캠프 → 출정 깃발 → 정복 지도 → 지금 지역 → 던전 고르기 → 준비 확인 → 출정(2026-12-18 ui/GerCamp). 예전 모험 탭은 없어졌다
 const openDodge = async () => {
-  await clickText(".titans-bottom-nav button", "캠프"); await sleep(700);
+  await clickText(".titans-bottom-nav button", "목장"); await sleep(700);
   for (const sel of ['.camp-spot[data-spot="banner"]', ".camp-panel .camp-depart", ".camp-node.is-here", '.hub-card[data-card="dodge"]', ".camp-ready .camp-depart"]) { await page.evaluate((s) => document.querySelector(s)?.click(), sel); await sleep(450); }
   await sleep(1200);
 };

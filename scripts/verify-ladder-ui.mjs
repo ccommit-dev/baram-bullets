@@ -37,7 +37,7 @@ const clickNav = (label) => page.evaluate((l) => [...document.querySelectorAll("
 await boot(2);
 const n2 = await nav(), t2 = await tabs();
 // 하단 메뉴 = 사냥터 · 캠프 · 캐릭터 · 상점(+ 옆 보기의 설정) — 캠프는 성문 방어 계단(2층, 71859d2c)이라 이미 열림 · 동료는 콘텐츠 제외(ALLIES_ON=false)라 단추가 없다
-ok("2층: 상점 잠김 · 사냥터 · 캠프 · 캐릭터 · 설정 열림 · 동료 단추 없음", n2["상점"] && n2["사냥터"] === false && n2["캠프"] === false && n2["캐릭터"] === false && n2["설정"] === false && !("동료" in n2), JSON.stringify(n2));
+ok("2층: 상점 잠김 · 사냥터 · 목장 · 캐릭터 · 설정 열림 · 동료 단추 없음", n2["상점"] && n2["사냥터"] === false && n2["목장"] === false && n2["캐릭터"] === false && n2["설정"] === false && !("동료" in n2), JSON.stringify(n2));
 ok("2층: 성장 탭 일하기(옛 퀘스트) 열림 · 스킬 · 유물 잠김", t2["일하기"] === false && t2["스킬"] && t2["유물"] && t2["장비성장"] === false, JSON.stringify(t2));
 await clickNav("상점"); await sleep(300);
 const leak2 = await page.evaluate(() => ({ toast: document.querySelector(".titans-toast")?.textContent ?? "", shop: !![...document.querySelectorAll(".titans-bottom-nav button")].find((b) => b.textContent.includes("상점"))?.classList.contains("on") }));   // 상점 단추가 켜졌는가(.titans-shop 은 사냥터 탭에도 있는 공통 판)
@@ -58,9 +58,9 @@ if (OUT) await page.screenshot({ path: `${OUT}/ladder-s2.png` });
 // ── 5층 ──
 await boot(5);
 const n5 = await nav();
-ok("5층: 캠프 열림 · 상점 열림(4층부터) · 동료 단추 없음", n5["캠프"] === false && n5["상점"] === false && !("동료" in n5), JSON.stringify(n5));
+ok("5층: 목장 열림 · 상점 열림(4층부터) · 동료 단추 없음", n5["목장"] === false && n5["상점"] === false && !("동료" in n5), JSON.stringify(n5));
 // 모험 탭은 게르 캠프 로비(2026-12-18, ui/GerCamp)로 바뀌었다 — 일일 퀘스트 · 시즌 패스는 전령, 던전 카드는 깃발 → 정복 지도 → 던전 고르기
-await clickNav("캠프"); await sleep(700);
+await clickNav("목장"); await sleep(700);
 await page.evaluate(() => document.querySelector('.camp-spot[data-spot="herald"]')?.click()); await sleep(300);
 const routine = await page.evaluate(() => [...document.querySelectorAll(".hub-routine > button")].map((b) => ({ t: b.textContent.trim().slice(0, 8), locked: b.classList.contains("tab-locked"), op: getComputedStyle(b).opacity })));
 ok("5층 캠프: 전령의 일일 퀘스트 · 시즌 패스는 이벤트 계단(4층) 뒤라 열림", routine.length >= 2 && routine.every((r) => !r.locked && Number(r.op) >= 0.8), JSON.stringify(routine));

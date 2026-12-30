@@ -1,0 +1,28 @@
+/* 손으로 깨는 새 층 (2026-12-30, progression/stageChallenge · 사용자: "궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중")
+ *   깬 층에서 자동 사냥 중일 때 위 가운데 "도전 STAGE n" 단추 · 도전 중엔 붉은 테두리와 원정대 체력 · 끝나면 가운데 결과 카드(창이 아니라 사냥은 이어진다) */
+html body #root .titans-field.view-top > .td-challenge-go {
+  position: absolute; top: 124px; left: 50%; transform: translateX(-50%); z-index: 22; display: inline-flex; align-items: baseline; gap: 6px;
+  min-height: 44px; padding: 6px 16px; border-radius: 999px; border: 2px solid #2b1a0d; background: #b4321e; color: #fff7e6;
+  box-shadow: 0 3px 0 #5e170c, 0 0 0 3px rgba(255, 214, 90, .55); font-weight: 900; white-space: nowrap; animation: td-challenge-pulse 1.6s steps(2) infinite;
+}
+html body #root .titans-field.view-top > .td-challenge-go b { font-size: 16px; color: #ffe066; }
+html body #root .titans-field.view-top > .td-challenge-go span { font-size: 13px; }
+@keyframes td-challenge-pulse { 50% { box-shadow: 0 3px 0 #5e170c, 0 0 0 6px rgba(255, 214, 90, .25); } }
+html body #root .titans-field.view-top > .td-challenge-frame { position: absolute; inset: 0; z-index: 7; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(214, 58, 38, .85), inset 0 0 36px rgba(214, 58, 38, .35); }
+/* 도전 중 원정대 체력 — 대장전 자리(왼쪽 위 34px)는 층 줄에 가려 위 가운데(도전 단추 자리)로 */
+html body #root .titans-field.view-top > .titans-party-hp.td-challenge-hp { top: 124px !important; left: 50% !important; transform: translateX(-50%); width: min(56%, 200px) !important; padding: 4px 8px 5px; border-radius: 10px; background: rgba(36, 22, 12, .78); z-index: 22; }
+html body #root .titans-field.view-top > .titans-party-hp.td-challenge-hp > small { color: #fff7e6; font-weight: 900; text-align: center; }
+html body #root .titans-field.view-top > .td-challenge-hp small b { color: #ffd24a; margin-right: 4px; }
+html body #root .titans-field.view-top > .td-challenge-card {
+  position: absolute; top: 34%; left: 50%; transform: translateX(-50%); z-index: 24; width: min(86%, 300px); display: grid; gap: 6px; padding: 12px 14px;
+  border-radius: 12px; border: 3px solid #2b1a0d; background: #fff3d6; color: #2b1a0d; text-align: center; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); animation: td-card-in .25s ease-out;
+}
+html body #root .titans-field.view-top > .td-challenge-card > b { font-size: 17px; font-weight: 900; color: #3b2415; }
+html body #root .titans-field.view-top > .td-challenge-card.is-clear > b { color: #2f7a1f; }
+html body #root .titans-field.view-top > .td-challenge-card.is-fail > b { color: #b4321e; }
+html body #root .titans-field.view-top > .td-challenge-card > small { font-size: 13px; color: #6b4a2a; }
+html body #root .titans-field.view-top > .td-challenge-card > div { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; margin-top: 2px; }
+html body #root .titans-field.view-top > .td-challenge-card button { min-height: 44px; padding: 4px 8px; border-radius: 9px; border: 2px solid #2b1a0d; background: #f2e2bb; color: #2b1a0d; font-size: 14px; font-weight: 900; }
+html body #root .titans-field.view-top > .td-challenge-card button.is-main { background: #b4321e; color: #fff7e6; }
+@keyframes td-card-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { html body #root .titans-field.view-top > :is(.td-challenge-go, .td-challenge-card) { animation: none; } }

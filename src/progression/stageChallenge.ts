@@ -1,0 +1,45 @@
+/**
+ * 손으로 깨는 새 층 (2026-12-30, 사용자: "자동사냥은 있지만 궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중할 수 있게")
+ *
+ * 한 번도 못 깬 층(도달한 가장 높은 층)은 "도전"이다. 도전은 손으로 한다: 자동 걸음 · 자동 구르기가 꺼지고, 일반 몬스터의 덤빔 · 탄도
+ * 원정대 체력을 깎는다(평소엔 숫자만). 체력이 다하거나 대장 시간이 끝나면 도전 실패 → 바로 아래 깬 층으로 돌아가 자동 사냥.
+ * 깬 층은 자동 사냥이 돈다. 자동 사냥은 깬 층 끝까지만 올라가고, 그 층을 되풀이해 골드를 모은다(파밍).
+ * 방치(오프라인) 따라잡기도 깬 층까지만 올린다.
+ *
+ * "도달"은 사냥터 저장 bestStage · 진행도 titanBestStage 와 같은 뜻이다 — 대장을 잡은 층 + 1. 그래서 도달 층 아래가 깬 층이다.
+ * 환생은 이번 판 bestStage 만 비우고 titanBestStage 는 남으니, 환생 뒤에도 예전에 깬 층은 자동으로 올라간다.
+ * 위에서 보기 사냥터에서만 쓴다(옆 보기는 개발 서버 전용이고 스틱이 없다).
+ */
+
+/** 도전 규칙 스위치 — 끄면 예전처럼 자동 사냥이 층을 끝없이 올린다 */
+export const STAGE_CHALLENGE_ON = true;
+/** 도전 중 일반 몬스터 한 번 덤빔 · 원거리 탄 한 발이 깎는 원정대 체력(0~1). 대장 공격은 원래 식(bossPressure) 그대로 */
+export const CHALLENGE_MOB_HIT = 0.05;
+export const CHALLENGE_SHOT_HIT = 0.07;
+/** 도전을 깬 뒤 결과 카드가 떠 있는 시간(ms) — 아무것도 안 누르면 깬 층에서 자동 사냥을 이어 간다 */
+export const CHALLENGE_CARD_MS = 7000;
+
+/** 도달 층 — 사냥터 저장 bestStage 와 진행도 titanBestStage 중 큰 값 */
+export function reachedStage(bestStage: number, titanBestStage: number): number {
+  return Math.max(1, Math.floor(bestStage) || 1, Math.floor(titanBestStage) || 1);
+}
+/** 지금 도전할 층 = 도달 층 */
+export function challengeStage(reached: number): number { return Math.max(1, Math.floor(reached)); }
+/** 자동 사냥이 머무는 층 = 깬 층 가운데 가장 높은 층(도달 층 − 1). 아직 아무 층도 못 깼으면 1 */
+export function farmStage(reached: number): number { return Math.max(1, Math.floor(reached) - 1); }
+/** 이 층이 아직 못 깬 새 층인가 */
+export function isFrontier(stage: number, reached: number): boolean { return Math.floor(stage) >= Math.floor(reached); }
+/** 자동 사냥이 이 층 대장을 잡고 다음 층으로 넘어가도 되나 — 다음 층도 이미 깬 층일 때만 */
+export function autoMayAdvance(stage: number, reached: number): boolean { return !STAGE_CHALLENGE_ON || Math.floor(stage) + 1 < Math.floor(reached); }
+/** 방치 따라잡기가 올려 줄 수 있는 가장 높은 층 */
+export function idleStageCap(reached: number): number { return STAGE_CHALLENGE_ON ? farmStage(reached) : Number.MAX_SAFE_INTEGER; }
+/**
+ * 부팅 때 이어 갈 층 — 저장이 못 깬 층에 서 있으면 깬 층(파밍)으로 내린다. 아무 층도 못 깬 새 계정(도달 1)만 1층 도전으로 시작한다.
+ * 반환: 이어 갈 층 · 바로 도전으로 시작하나
+ */
+export function resumeStageFor(stage: number, reached: number): { stage: number; challenge: boolean } {
+  const s = Math.max(1, Math.floor(stage));
+  if (!STAGE_CHALLENGE_ON || !isFrontier(s, reached)) return { stage: s, challenge: false };
+  if (Math.floor(reached) <= 1) return { stage: 1, challenge: true };
+  return { stage: farmStage(reached), challenge: false };
+}

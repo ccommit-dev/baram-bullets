@@ -84,3 +84,16 @@
 .ger-camp .camp-ready .camp-depart { min-height: 48px; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; border: 2px solid #1d1426; border-radius: 10px; box-shadow: 0 3px 0 #1d1426; font-weight: 900; }
 
 @media (prefers-reduced-motion: reduce) { .ger-camp .camp-plate, .ger-camp .camp-panel, .ger-camp .camp-node.is-here { animation: none; } }
+
+/* 목장(2026-12-30) — 양 우리 · 개집 말 상자 */
+.ger-camp .camp-herd-line { display: flex; gap: 12px; align-items: baseline; }
+.ger-camp .camp-herd-line b { font-size: 15px; color: #8a3a1c; }
+.ger-camp .camp-herd-go { background: #b4321e !important; }
+.ger-camp .camp-tamed { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.ger-camp .camp-tamed > button { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; text-align: left; color: #3b2415; background: #f2e2bb; border: 2px solid #1d1426; border-radius: 8px; }
+.ger-camp .camp-tamed > button.on { background: #cfe6ff; border-color: #2563eb; }
+.ger-camp .camp-tamed img { width: 40px; height: 28px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.ger-camp .camp-tamed span { display: grid; gap: 1px; min-width: 0; }
+.ger-camp .camp-tamed b { font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ger-camp .camp-tamed small { font-size: 11px; font-weight: 800; color: #6b4a2a; }
+.ger-camp .camp-ranch-up:disabled { background: #9b8f7a !important; }

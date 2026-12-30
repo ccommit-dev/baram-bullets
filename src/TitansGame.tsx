@@ -106,7 +106,7 @@ import { huntBlocked, whenScreenFree } from "./titans/huntPause";
 import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
-import { sfxBossEntrance, sfxCoinIn, sfxCtl, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
 import { rollCoinDrop } from "./titans/eventCoins";
 import { URGENT_OPEN_STAGE, activeUrgent, completeUrgent, countUrgentBoss, issueUrgent, urgentFace, urgentReward, urgentTimeSec, type UrgentKind } from "./titans/urgent";
@@ -170,7 +170,9 @@ import {
 } from "./titans/allies";
 import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
-import { SheepRun, markSheepRun, sheepRunDone, sheepRunStage } from "./titans/sheepRun";
+import { HerdRun, type HerdCommit } from "./herd/HerdRun";
+import { ranchBlessing } from "./herd/herdRules";
+import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
@@ -313,7 +315,7 @@ const GACHA_LAST_COUNT = 10, GACHA_LAST_PAUSE_MS = 950;
 const ALLY_PAGE_SIZE = 6;   // 접힌 카드가 한 줄씩이 되어 폰 세로 시트에도 6장이 들어간다(2026-11-03, 예전 폰 4장)
 const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: string; desc: string }>> = {
   // 모험 허브 (2026-10-13, docs/FOCUS_CAPYGO P0): 콘텐츠·모험 팝업 둘을 한 화면으로 — 카드 6장 + 루틴 줄
-  hub: { kicker: "CAMP", title: "게르 캠프", desc: "게르, 대장장이, 상인, 전령, 출정 깃발이 있는 캠프입니다." },
+  hub: { kicker: "RANCH", title: "목장", desc: "게르와 양 우리, 개집, 상인, 전령, 출정 깃발이 있는 목장입니다." },
   // 대장간 허브 (2026-12-21, QA 테스트 "대장간 단일 허브") — 숙련 · 세트 파츠 강화 · 합성 · 작업장(대장간 화면)을 한 시트에
   smithy: { kicker: "BLACKSMITH", title: "대장간", desc: "강화, 합성, 작업장을 한곳에서 합니다." },
   expedition: { kicker: "EXPEDITION", title: "파견", desc: "벤치 동료를 보내 두면 시간이 지난 뒤 조각·강화석을 들고 돌아옵니다." },
@@ -584,8 +586,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [animMode, setAnimMode] = useState<"idle" | "attack">("idle");
   /** 릴스에서 가져온 순간들 (titans/huntMoments) — 황금 몬스터 시간 제한 · 무기 기술 칸 · 크게 찍히는 글자 */
   const [goldenRush, setGoldenRush] = useState<{ hits: number } | null>(null);
-  /** 황금 양 잡기(2026-12-28) — 지역마다 1~3 판을 지난 다음 판에서 하루 한 번 30초 */
-  const [sheepRun, setSheepRun] = useState<{ seq: number; areaId: string } | null>(null);
   // 2026-12-28 준카소 기믹 피드백 — 층을 넘긴 순간의 정산 한 줄(2.5초, 누르면 닫힘) · 손으로 쓴 스킬 이름 띠(0.8초) · 처음 한 번만 뜨는 안내 줄.
   // 대장 등장은 이미 "대장 등장!" 도장(showHuntStamp, 2026-12-15)이 1.5초 뜬다 — 띠를 하나 더 두지 않고 대장 머리 위 체력 막대만 굵게 했다(gimmick1228.css)
   const [clearSum, setClearSum] = useState<{ gold: number; key: number } | null>(null);
@@ -629,6 +629,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 위에서 보는 사냥터(2026-12-11, titans/topdown) — 켜져 있으면 캔버스가 같은 전투를 그린다(꺼져 있으면 ref 는 null)
   const topdownRef = useRef<TopdownHandle>(null);
   const topView = useHuntView() === "top";
+  const topViewRef = useRef(topView);
+  topViewRef.current = topView;
   // 몬스터 한 번 덤빔 = 동료 한 명 피격 (2026-10-19) — 예전엔 한 카운터를 전원이 받아 덤빌 때마다 파티가 같이 움찔하고 공격이 끊겼다
   const [allyHit, setAllyHit] = useState<Record<string, number>>({});
   /** 원정대 체력 (titans/bossPressure, 2026-10-27) — 대장전마다 1 에서 시작, 대장의 공격이 깎는다. 0 이면 대장 도전 실패 */
@@ -639,6 +641,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const partyDownRef = useRef(false);
   /** 원정대 쓰러짐 연출 (2026-10-28, 사용자: "죽는모션 피격 애니메이션 모두 수정") — 대장 반격에 체력 0 이면 1.3초 쓰러졌다 일어난다 */
   const [partyKo, setPartyKo] = useState(0);
+  // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge, 사용자: "궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중") — 도전 중인 층(null = 자동 사냥) · 결과 카드
+  const [challenge, setChallengeState] = useState<number | null>(null);
+  const challengeRef = useRef<number | null>(null);
+  const setChallenge = useCallback((v: number | null) => { challengeRef.current = v; setChallengeState(v); }, []);
+  // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리에서 연다
+  const [herdOpen, setHerdOpen] = useState(false);
+  const [challengeCard, setChallengeCard] = useState<{ kind: "clear" | "fail"; stage: number; retry: boolean; key: number } | null>(null);
+  const failChallengeRef = useRef<(down: boolean) => void>(() => {});
   const lastBossHitLeftRef = useRef(0);
   /** 동료 위 피해 숫자 — 몬스터 · 대장의 공격 */
   const [partyDmg, setPartyDmg] = useState<{ id: string; text: string; key: number; boss: boolean } | null>(null);
@@ -1327,10 +1337,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     chestRef.current = isChest;
     hpRef.current = mhp;
     bossLeftRef.current = fightSec;
-    // 원정대 체력은 대장전마다 가득 (일반 몬스터의 공격은 숫자만)
-    partyHpRef.current = 1;
-    setPartyHp(1);
-    partyDownRef.current = false;
+    // 원정대 체력은 대장전마다 가득 (일반 몬스터의 공격은 숫자만). 도전 중엔 층 첫 몬스터 · 대장 때만 채운다 — 일반 몬스터 덤빔이 체력을 깎는다
+    if (challengeRef.current === null || nextWave <= 1 || asBoss) {
+      partyHpRef.current = 1;
+      setPartyHp(1);
+      partyDownRef.current = false;
+    }
     lastBossHitLeftRef.current = fightSec;
     // 보스 약점 — 보스전 시작과 함께 첫 창. 일반 몬스터는 약점 없음
     const weak = asBoss ? rollBossWeak(performance.now(), null, Math.random, WEAK_WINDOW_MS + saveRef.current.huntMods.weakWindowMs + allyFeatureEffects(characterRef.current.partyIds).weakWindowMs) : null;
@@ -1428,20 +1440,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     warmMonsterSheets(arts);
   }, [save.stage]);
 
-  // 황금 양 잡기 — 지역 첫 판 + 3 판에 들어서면(하루 한 번 · 지역마다). 위에서 보기 사냥터에서만(옆 보기는 개발 서버 전용)
-  useEffect(() => {
-    const area = huntingArea(save.stage);
-    if (!topView || save.stage !== sheepRunStage(area.stageFrom) || sheepRun) return;
-    const day = dateKey();
-    if (sheepRunDone(userHash, day, area.id)) return;
-    return whenScreenFree(() => {
-      if (sheepRunDone(userHash, day, area.id)) return;
-      markSheepRun(userHash, day, area.id);
-      setSheepRun({ seq: Date.now(), areaId: area.id });
-    }, 1500);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [save.stage, topView]);
-  if (import.meta.env.DEV) (window as unknown as { __sheepStart?: () => void }).__sheepStart = () => setSheepRun({ seq: Date.now(), areaId: huntingArea(saveRef.current.stage).id });
+  // 사냥 중 황금 양 잡기(12-28, titans/sheepRun)는 목동 런으로 옮겼다(2026-12-30, 사용자 설계 메모 "황금 양은 목동 런에 흡수") — 하루 한 번 표시 키(sheep-run:v1)는 DEVICE_KEY_PREFIXES 에 그대로 둔다
 
   useEffect(() => {
     let cancelled = false;
@@ -1524,9 +1523,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const result = computeIdleYield(progress, stage, loaded.skillInventory.equipped, eligibleAwaySeconds);
 
       // P1 따라잡기 — 방치가 진행시킨 스테이지(endStage)에서 재개한다
-      const resumeStage = Math.max(stage, result.endStage);
+      const climbed = Math.max(stage, result.endStage);
+      // 손으로 깨는 새 층(2026-12-30) — 못 깬 층에 서 있으면 깬 층(파밍)에서 이어 간다. 아무 층도 못 깬 새 계정만 1층 도전으로 시작
+      const rs = topViewRef.current ? resumeStageFor(climbed, reachedStage(Math.max(loaded.bestStage, climbed), progress.titanBestStage)) : { stage: climbed, challenge: false };
+      const resumeStage = rs.stage;
+      if (rs.challenge) setChallenge(resumeStage);
       // 방치가 올린 층도 이번 판 도달(bestStage)로 친다 — 환생 미리 보기가 복귀 직후 옛 층을 보였다
-      setSave({ ...loaded, stage: resumeStage, bestStage: Math.max(loaded.bestStage, resumeStage), lastActiveAt: Date.now() });
+      setSave({ ...loaded, stage: resumeStage, bestStage: Math.max(loaded.bestStage, climbed), lastActiveAt: Date.now() });
       setCharacter(progress);
       setEquippedShoulder(progress.equippedShoulder);
       setSkillPoints(progress.skillPoints);
@@ -2504,7 +2507,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 지역 끝 대장을 잡아도 성문 방어 개척 전에는 같은 스테이지에 머물렀다). 테스트 모드를 끄면 예전처럼 성문 방어로 연다
       const gateBlocked =
         wasBoss && !qaUnlockOpen() && s.stage >= stageCeilingFor(characterRef.current.pioneeredArea);
-      const advancing = wasBoss && !gateBlocked;
+      // 손으로 깨는 새 층(2026-12-30) — 자동 사냥은 깬 층 끝에서 같은 층을 되풀이한다(파밍). 도전을 깨면 기록만 올리고 그 층에서 자동 사냥을 이어 간다
+      const inChallenge = challengeRef.current !== null;
+      const farmHold = wasBoss && !gateBlocked && !inChallenge && topViewRef.current && !autoMayAdvance(s.stage, reachedStage(s.bestStage, characterRef.current.titanBestStage));
+      const advancing = wasBoss && !gateBlocked && !farmHold;
+      const challengeClear = advancing && inChallenge;
+      const moving = advancing && !challengeClear;
+      const nextStage = moving ? s.stage + 1 : s.stage;
 
       // 캐릭터 레벨(2026-12-21, titans/characterLevel) — 장착한 캐릭터가 경험치를 받는다. 10 이 모이거나 대장을 잡으면 저장하고, 레벨이 오르면 한 줄 알린다
       {
@@ -2537,10 +2546,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         skillInventory: wasBoss ? { ...prev.skillInventory, skillCores: prev.skillInventory.skillCores + 1 } : prev.skillInventory,
         // 사냥 강화 (2026-10-08): 보스마다 선택권 +1(최대 3) · 새 지역으로 넘어가면 지역 효과는 비운다 (지역 = 런)
         huntPicks: 0,   // 사냥 강화 3택 제거 (2026-10-21)
-        huntMods: advancing && huntingArea(prev.stage + 1).id !== huntingArea(prev.stage).id ? { ...prev.huntMods, tapMul: 1, allyMul: 1, bossTimeBonus: 0, cooldownMul: 1, burnMul: 1, freezeMul: 1, critDmgMul: 1, weakWindowMs: 0, weakBonus: 0, weakHunt: false, thermalShock: false, chainLightning: false, picked: [] } : prev.huntMods,
+        huntMods: moving && huntingArea(prev.stage + 1).id !== huntingArea(prev.stage).id ? { ...prev.huntMods, tapMul: 1, allyMul: 1, bossTimeBonus: 0, cooldownMul: 1, burnMul: 1, freezeMul: 1, critDmgMul: 1, weakWindowMs: 0, weakBonus: 0, weakHunt: false, thermalShock: false, chainLightning: false, picked: [] } : prev.huntMods,
         totalKills: prev.totalKills + 1,
         bestStage: advancing ? Math.max(prev.bestStage, prev.stage + 1) : prev.bestStage,
-        stage: advancing ? prev.stage + 1 : prev.stage,
+        stage: moving ? prev.stage + 1 : prev.stage,
       }));
 
       if (wasBoss) {
@@ -2561,7 +2570,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (climbed.perk) {
           // 깜짝 선물 · 대장 사다리 · 유물 조각은 받기만 하고 카드는 띄우지 않는다(2026-12-18, 사용자: "콘텐츠 진행시에 불필요하게 ui 팝업이 많이떠서 플레이에 지장"). 사다리 단계는 마이페이지 · 유물 조각은 유물 탭에 남는다
           void updateCharacterProgress(userHash, (cur) => ({ ...cur, bossLadder: climbLadder(cur.bossLadder, clearedStage).ladder })).then(setCharacter);
-        } else if (Math.random() < permRef.current.relicChance) {
+        } else if (!farmHold && Math.random() < permRef.current.relicChance) {
+          // 깬 층 파밍(2026-12-30 farmHold)에서 같은 대장을 되풀이해 잡을 때는 굴리지 않는다 — 예전엔 환생 뒤 다시 오를 때만 굴렀다
           // 유물 (2026-10-26, "오늘도 환생 2" 차용) — 이미 잡아 본 높이의 대장을 다시 잡으면 확률로 조각 1개. 환생해도 남는다
           const roll = Math.random();
           // 조각은 남은 조각으로 — 강화 재료(3개 = ★ 한 단계, 유물 탭에서 강화)
@@ -2596,6 +2606,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setSkillPoints(next.skillPoints);
         });
         if (gateBlocked) {
+          if (inChallenge) setChallenge(null);
           sfxGateBlocked();
           setGateNotice(true);
           flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`);
@@ -2614,8 +2625,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         stageGoldRef.current = 0;
         window.setTimeout(() => setClearSum((c) => (c?.key === sumKey ? null : c)), 2500);
         // "STAGE n CLEAR! +골드" 토스트 · 첫 보스 뒤 방치 안내 토스트는 뺐다(2026-12-18, 사용자: "콘텐츠 진행시에 불필요하게 ui 팝업이 많이떠서 플레이에 지장") — 같은 순간 STAGE CLEAR 띠 · 골드 날아가기가 이미 알린다
-        pendingStageRef.current = s.stage + 1;
-        pendingSpawnRef.current = [s.stage + 1, 1];
+        if (challengeClear) { setChallenge(null); setChallengeCard({ kind: "clear", stage: s.stage, retry: false, key: Date.now() }); }
+        pendingStageRef.current = nextStage;
+        pendingSpawnRef.current = [nextStage, 1];
         later(() => {
           battlePhaseRef.current = "stage-clear";
           setBattlePhase("stage-clear");
@@ -2626,7 +2638,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }, 820);
         later(() => {
           pendingSpawnRef.current = null;
-          spawn(s.stage + 1, 1, false);
+          spawn(nextStage, 1, false);
           battlePhaseRef.current = "stage-enter";
           setBattlePhase("stage-enter");
         }, 1500);
@@ -3001,15 +3013,21 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           partyDownRef.current = false;
           // 벽 미터 (RETENTION D): 제한시간 동안 깎은 비율 — 추천 배너가 정량 게이지로 보여준다
           setWallInfo({ ratio: Math.max(0.02, Math.min(0.99, 1 - hpRef.current / Math.max(1, monsterHp(saveRef.current.stage, true)))), stage: saveRef.current.stage });
-          setBossReady(true);
-          spawn(saveRef.current.stage, MOBS_PER_STAGE, false);
-          battlePhaseRef.current = "combat";
-          setBattlePhase("combat");
+          // 도전 중 대장에게 지면 바로 아래 깬 층으로(progression/stageChallenge). 1층은 그 자리에서 다시 도전
+          const challengeLost = challengeRef.current !== null;
+          if (challengeLost) failChallengeRef.current(false);
+          else {
+            setBossReady(true);
+            spawn(saveRef.current.stage, MOBS_PER_STAGE, false);
+            battlePhaseRef.current = "combat";
+            setBattlePhase("combat");
+          }
           // DPS 벽 감지 (LIVEOPS §1.3) — 2연속 실패 = 이 지역의 벽.
           // 벽은 실패가 아니라 이정표다: 최초 도달 시 보석 보상 + 돌파 3택 배너,
           // 그리고 wallAreas 기록이 환생 조건(3지역)을 채운다.
           bossFailStreakRef.current += 1;
-          autoBossFailRef.current = { power: powerNowRef.current, at: Date.now(), ups: failUps, weaponAt: saveRef.current.equipmentTraining.weaponMastery };
+          // 도전 실패는 깬 층으로 내려가니 그 층 대장의 자동 도전을 막지 않는다(전투력 +10% · 60초 기다림은 같은 층 재도전에만)
+          autoBossFailRef.current = challengeLost ? null : { power: powerNowRef.current, at: Date.now(), ups: failUps, weaponAt: saveRef.current.equipmentTraining.weaponMastery };
           sfxBossFail();
           sessionBossFailsRef.current += 1;
           coachBossFail(petCoachRef.current, performance.now());
@@ -3121,6 +3139,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           setPartyHp(partyHpRef.current);
           if (target) setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(frac * label)).toLocaleString()}`, key: performance.now(), boss: true });
           if (partyHpRef.current <= 0) { partyDownRef.current = true; bossLeftRef.current = 0; }
+        } else if (challengeRef.current !== null && !partyDownRef.current) {
+          // 도전 중(2026-12-30) — 일반 몬스터 덤빔도 원정대 체력을 깎는다. 다하면 도전 실패
+          partyHpRef.current = Math.max(0, partyHpRef.current - CHALLENGE_MOB_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)));
+          setPartyHp(partyHpRef.current);
+          setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(CHALLENGE_MOB_HIT * label)).toLocaleString()}`, key: performance.now(), boss: false });
+          if (partyHpRef.current <= 0) failChallengeRef.current(true);
         } else if (target) {
           setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(label * (0.02 + Math.random() * 0.02))).toLocaleString()}`, key: performance.now(), boss: false });
         }
@@ -3206,6 +3230,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (!e.hit || huntBlocked() || bossRef.current) return;
       if (performance.now() < shieldUntilRef.current) { topdownRef.current?.block(); return; }   // 매듭 방패(들판 아이템)는 탄도 막는다
       const label = partyMaxHpLabel(saveRef.current.stage);
+      if (challengeRef.current !== null && !partyDownRef.current) {
+        // 도전 중(2026-12-30) — 원거리 탄도 원정대 체력을 깎는다
+        partyHpRef.current = Math.max(0, partyHpRef.current - CHALLENGE_SHOT_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)));
+        setPartyHp(partyHpRef.current);
+        setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(CHALLENGE_SHOT_HIT * label)).toLocaleString()}`, key: performance.now(), boss: false });
+        if (partyHpRef.current <= 0) failChallengeRef.current(true);
+        return;
+      }
       setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(label * (0.02 + Math.random() * 0.02))).toLocaleString()}`, key: performance.now(), boss: false });
       return;
     }
@@ -4656,6 +4688,48 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [walletSheet, setWalletSheet] = useState(false);
   /** 스킬 판 접기 (2026-12-07, 사용자: "스킬 단순화") — 지금 배울 수 없는 스킬(SP · 코어 · 카드 모자람)은 접어 두고 장착 · 보유 · 배울 수 있는 것만. 칸을 누르거나 '더 보기'면 다 */
   const [skillShowAll, setSkillShowAll] = useState(false);
+  // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 도전을 연다: 도달 층으로 올라가 첫 몬스터부터 손으로
+  const startChallenge = () => {
+    if (challengeRef.current !== null || bossRef.current || specialRef.current) return;
+    const st = challengeStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage));
+    if (!qaUnlockOpen() && st > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
+    setChallenge(st);
+    setChallengeCard(null);
+    setBossReady(false);
+    autoBossFailRef.current = null;
+    setSave((prev) => ({ ...prev, stage: st }));
+    pendingStageRef.current = st;
+    pendingSpawnRef.current = [st, 1];
+    battlePhaseRef.current = "stage-exit";
+    setBattlePhase("stage-exit");
+    later(() => { pendingSpawnRef.current = null; spawn(st, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
+    later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
+    flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
+  };
+  // 도전 실패 — 체력이 다했거나(down) 대장 시간이 끝났다. 바로 아래 깬 층으로 내려가 자동 사냥, 1층은 그 자리에서 다시 도전
+  failChallengeRef.current = (down: boolean) => {
+    const st = challengeRef.current ?? saveRef.current.stage;
+    const back = Math.max(1, st - 1), retry = st <= 1;
+    setChallenge(retry ? 1 : null);
+    setBossReady(false);
+    partyDownRef.current = false;
+    if (down) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); sfxBossFail(); }
+    setSave((prev) => ({ ...prev, stage: back }));
+    spawn(back, 1, false);
+    battlePhaseRef.current = "combat";
+    setBattlePhase("combat");
+    setChallengeCard({ kind: "fail", stage: st, retry, key: Date.now() });
+  };
+  useEffect(() => {
+    if (!challengeCard) return;
+    const id = window.setTimeout(() => setChallengeCard((c) => (c?.key === challengeCard.key ? null : c)), CHALLENGE_CARD_MS);
+    return () => window.clearTimeout(id);
+  }, [challengeCard]);
+  if (import.meta.env.DEV) (window as unknown as { __stageChallenge?: unknown }).__stageChallenge = {
+    start: () => startChallenge(),
+    fail: () => failChallengeRef.current(true),
+    state: () => ({ challenge: challengeRef.current, stage: saveRef.current.stage, best: saveRef.current.bestStage, titanBest: characterRef.current.titanBestStage, partyHp: partyHpRef.current }),
+  };
   const tryBossChallenge = () => {
     const s = saveRef.current;
     // 대장 앞 강화 카드 끔 (2026-12-11, 사용자 피드백 4 "대장 앞 강화 카드 선택 콘텐츠 삭제") — 바로 도전. 이미 고른 강화(huntMods)는 저장에 남아 그대로 적용된다
@@ -4884,6 +4958,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 다음 목표 3종 (점검표 #3): 동료 합류 · 스킬 학습 · 지역 개척 — 남은 거리를 항상 보여준다
   // 해금 계단 (progression/ladder.ts, 2026-11-13) — 사냥터 최고 층(환생해도 줄지 않는다)이 시스템을 하나씩 연다
   const huntBest = Math.max(character.titanBestStage, save.bestStage);
+  // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
+  const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
+  const challengeOpen = challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
   const skillCap = qaOpen ? 3 : activeSkillCap(huntBest);
   const nextCapStage = qaOpen ? null : nextActiveCapStage(huntBest);
   skillCapRef.current = skillCap;
@@ -5038,6 +5115,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const skillDot = save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0));
   const relicDot = RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id));
   // 모험 허브 — 위에서 보기는 오른쪽 아이콘 줄 맨 위(2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동"), 옆 보기는 하단 메뉴
+  // 목동 런 · 목장 저장(2026-12-30) — 양털 · 목장 · 길들인 동물은 진행도(herd)에 함수형으로, 골드는 사냥터 저장(setSave), 황금 양 보석은 진행도 붉은 보석
+  const herdCommit: HerdCommit = (fn, extra) => {
+    const gold = Math.max(0, Math.floor(extra?.gold ?? 0)), gems = Math.max(0, Math.floor(extra?.gems ?? 0));
+    if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
+    void updateCharacterProgress(userHash, (c) => ({ ...c, herd: fn(c.herd), redGems: c.redGems + gems })).then((next) => { setCharacter(next); if (gems > 0) setRedGems(next.redGems); }).catch(() => undefined);
+  };
   const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockLine("dodge"), 3000); return; } setCampSpot(null); setTab("hub"); };
   /** 상점 안내는 캠프 상인으로(2026-12-28 UI 리팩토링 4) — 상인 말 상자에 특가와 "전체 상점 가기"가 있다. 상점이 잠긴 층이면 여는 층만 알린다 */
   const openCampMerchant = (category?: PremiumCategory) => {
@@ -5805,24 +5888,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           );
         })()}
         {goldenRush && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
-        {sheepRun && (
-          <SheepRun
-            key={sheepRun.seq}
-            onCatch={(golden, x, y) => {
-              // 양 한 마리 = 보통 처치 5마리 골드(사냥터 저장 안이라 setSave). 황금 양은 끝날 때 보석으로 모아 준다
-              const g = Math.max(1, Math.floor(killGold(saveRef.current.stage, false, false) * 5));
-              setSave((prev) => ({ ...prev, gold: prev.gold + g }));
-              pushFloat(g, golden, x, y, "hero", undefined, golden ? "황금 양!" : `+${formatGold(g)}`);
-              if (golden) sfxCtl("perfect"); else sfxCoinIn(0);
-            }}
-            onDone={(caught, golden) => {
-              setSheepRun(null);
-              const gems = golden * 3;
-              if (gems > 0) void updateCharacterProgress(userHash, (c) => ({ ...c, redGems: c.redGems + gems })).then((next) => { setCharacter(next); setRedGems(next.redGems); });
-              flash(caught > 0 ? `양 ${caught}마리를 잡았습니다${gems > 0 ? ` · 보석 +${gems}` : ""}` : "양이 모두 달아났습니다", 2600);
-            }}
-          />
-        )}
         {huntStamp && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
         {/* 무기 기술 칸(연사)은 뺐다(2026-12-28 UI 리팩토링 1) — 기술 피해는 숫자로 보인다. 세는 값(weaponTechRef)은 그대로 */}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
@@ -5869,6 +5934,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             stage={save.stage}
             heroInfo={<>{heroCastTray}</>}
             heroHp={partyHp}
+            challenge={challenge !== null}
             onField={onTopdownField}
             onTapMonster={tapMonster}
             npcHasClaimable={stageClaimableCount > 0}
@@ -5913,6 +5979,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             )}
           </div>
         </div>
+        {/* 손으로 깨는 새 층(2026-12-30) — 깬 층에서 자동 사냥 중이면 다음 새 층 도전 단추, 도전 중엔 원정대 체력, 끝나면 결과 카드(누르지 않아도 사냥은 이어진다) */}
+        {topView && challengeOpen && !challengeCard && (<button type="button" className="td-challenge-go td-ignore" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); startChallenge(); }}><b>도전</b><span>STAGE {challengeTarget}</span></button>)}
+        {topView && challenge !== null && !boss && (<div className={`titans-party-hp td-challenge-hp ${partyHp < 0.3 ? "low" : ""}`} role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>도전</b> 원정대 {Math.round(partyHp * partyMaxHpLabel(save.stage)).toLocaleString()}</small></div>)}
+        {topView && challenge !== null && <div className="td-challenge-frame" aria-hidden="true" />}
+        {topView && challengeCard && (<div key={challengeCard.key} className={`td-challenge-card td-ignore is-${challengeCard.kind}`} role="status" onPointerDown={(e) => e.stopPropagation()}>
+          <b>{challengeCard.kind === "clear" ? `STAGE ${challengeCard.stage} 돌파` : challengeCard.retry ? "쓰러졌습니다. 다시 도전합니다" : `STAGE ${challengeCard.stage} 도전 실패`}</b>
+          <small>{challengeCard.kind === "clear" ? "깬 층은 자동 사냥이 돕니다" : challengeCard.retry ? "스틱으로 움직여 공격을 피하세요" : `STAGE ${Math.max(1, challengeCard.stage - 1)}에서 자동 사냥으로 힘을 기릅니다`}</small>
+          {!challengeCard.retry && <div><button type="button" className="is-main" onClick={(e) => { e.stopPropagation(); startChallenge(); }}>{challengeCard.kind === "clear" ? `다음 도전 STAGE ${challengeCard.stage + 1}` : "다시 도전"}</button><button type="button" onClick={(e) => { e.stopPropagation(); setChallengeCard(null); }}>자동 사냥</button></div>}
+        </div>)}
         {/* "자동 사냥" 상태 줄은 뺐다(2026-12-28 UI 리팩토링 1) — AUTO 단추가 같은 일을 알린다. 방치 보상 시간은 귀환 정산 창이 알린다 */}
         {/* I 전장 테마 파티클 — 오로라 띠 · 꽃잎 · 공허 별 */}
         {equippedThemeDef && (
@@ -6389,7 +6464,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       <div ref={railRef} className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
         {/* 접기 단추는 뺐다(2026-12-28 UI 리팩토링 3) — 줄이 알림 · 캠프 둘이라 접을 일이 없다 */}
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
-        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} aria-label="캠프" title="캠프" onClick={openHub}><RailIcon k="hub" /><span className="gt-label" data-lock={lockAt("dodge")}>캠프</span></button>}
+        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} aria-label="목장" title="목장" onClick={openHub}><RailIcon k="hub" /><span className="gt-label" data-lock={lockAt("dodge")}>목장</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {KHAN_ON && <button type="button" className={`rail-khan${tab === "khan" ? " on" : ""}`} aria-expanded={growthOpen && tab === "khan"} onClick={() => { setGrowthOpen((o) => (tab === "khan" ? !o : true)); setTab("khan"); }}>
           <RailIcon k="khan" /><span className="gt-label">칸 성장</span>{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" data-dot="포인트" />}
@@ -6554,10 +6629,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
           {/* 제목이 바로 옆 전환 탭과 같은 말이라 빼고 전환 탭이 제목 역할을 한다 (동료 도감 / 상점 — 2026-09-18) */}
-          {(tab === "heroes" || tab === "hub" || tab === "smithy" || tab === "character" || tab === "pet") && <h2 className="hub-sheet-title">{tab === "hub" ? "게르 캠프" : tab === "smithy" ? "대장간" : tab === "character" ? "캐릭터" : tab === "pet" ? "펫 · 탈것" : "동료"}</h2>}
+          {(tab === "heroes" || tab === "hub" || tab === "smithy" || tab === "character" || tab === "pet") && <h2 className="hub-sheet-title">{tab === "hub" ? "목장" : tab === "smithy" ? "대장간" : tab === "character" ? "캐릭터" : tab === "pet" ? "펫 · 탈것" : "동료"}</h2>}
           {tab === "expedition" && (
             <nav className="hub-sheet-switch" aria-label="파견 메뉴">
-              <button type="button" onClick={() => setTab("hub")}>캠프</button>
+              <button type="button" onClick={() => setTab("hub")}>목장</button>
               <button type="button" className="on">파견</button>
             </nav>
           )}
@@ -6841,7 +6916,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             power={formatPower(powerNow)}
             skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
             rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
-            dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done), work: QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
+            dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) || QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
+            herd={character.herd}
+            day={dateKey()}
+            onHerdRun={() => setHerdOpen(true)}
+            onHerdSave={(fn) => herdCommit(fn)}
             initialSpot={campSpot?.spot}
             onWork={() => toggleGrowth("quest")}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}
@@ -8090,7 +8169,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             모험은 오른쪽 아이콘 줄 맨 위, 설정은 그 줄 맨 아래 자리(ui/huntRail.css). 사냥터 · 성장 · 모험 · 상점 단추는 옆 보기 · 검사용으로 남기고 위에서 보기에서만 숨긴다 */}
         {topView && <button type="button" className={`nav-sword${growthOpen && tab === "sword" ? " on" : ""}`} onClick={() => toggleGrowth("sword")}><RailIcon k="sword" /><span>장비</span></button>}
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}${navGlow === "skills" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
-        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>캠프</span></button>
+        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>목장</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
         {/* 유물 칸은 여는 층(STAGE 9) 한 층 전부터 잠긴 채 보인다(2026-12-28 UI 리팩토링 6) — 그 전엔 숨긴다 */}
         {topView && huntBest >= ladderStep("relic").stage - 1 && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
@@ -8529,6 +8608,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         />
       )}
 
+      {herdOpen && (
+        <HerdRun herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} commit={herdCommit} onClose={() => setHerdOpen(false)} />
+      )}
       {gateNotice && (
         <AreaGateModal
           pioneeredArea={character.pioneeredArea}

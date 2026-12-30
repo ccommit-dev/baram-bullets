@@ -193,6 +193,8 @@ export type Sim = {
   /** 늦춰 그릴 것(스킬 순서표) — 시각(S.t)이 되면 꺼내 부른다 */
   queue: { at: number; run: () => void }[];
   stick: Stick | null; manual: boolean; focus: number;
+  /** 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 자동 걸음으로 돌아가지 않고, 자동 구르기 · 돌진 비키기도 하지 않는다. 손을 떼면 그 자리에 서서 친다 */
+  challenge?: boolean;
   /** 집중이 마지막으로 찬 시각 · 초원 질주가 끝나는 시각(S.t) */
   focusT: number; rushUntil: number;
   /** 탭으로 고른 대상(몬스터 id)과 그 잠금이 풀리는 시각 */
@@ -1066,7 +1068,7 @@ export function stickVec(S: Sim): { x: number; y: number } {
   return { x: (st.knob.x - st.base.x) / STICK_R, y: (st.knob.y - st.base.y) / STICK_R };
 }
 /** 자동으로 돌아가기까지 남은 초(수동일 때만, 손 떼고부터) */
-export function autoLeft(S: Sim): number { return S.manual && !(S.stick?.active) ? Math.max(0, AUTO_RETURN_MS / 1000 - (S.wall - S.lastTouch)) : 0; }
+export function autoLeft(S: Sim): number { return S.manual && !S.challenge && !(S.stick?.active) ? Math.max(0, AUTO_RETURN_MS / 1000 - (S.wall - S.lastTouch)) : 0; }
 
 const HERO_FOOT = 10;
 
@@ -1335,7 +1337,8 @@ export function step(S: Sim, dtReal: number) {
   if (S.slowUntil && S.t > S.slowUntil) { S.slow = 1; S.slowUntil = 0; }
   const dt = dtReal * S.slow;
   const t = (S.t += dt), H = S.hero, r = S.rect;
-  if (S.manual && !(S.stick?.active) && S.wall - S.lastTouch > AUTO_RETURN_MS / 1000) S.manual = false;
+  if (S.challenge) S.manual = true;
+  else if (S.manual && !(S.stick?.active) && S.wall - S.lastTouch > AUTO_RETURN_MS / 1000) S.manual = false;
   // 늦춘 연출
   if (S.queue.length) { const due = S.queue.filter((q) => q.at <= t); S.queue = S.queue.filter((q) => q.at > t); for (const q of due) q.run(); }
   // 주인공 이동 — 길 거리 지도는 주인공 칸이 바뀌면 다시 잰다(몬스터 · 주인공이 강 · 장애물을 돌아간다)

@@ -1,5 +1,6 @@
 import { GEAR_ENHANCE_MAX, normalizeGearLevels } from "../equipment/parts";
 import { normalizeCharacterExp } from "../titans/characterLevel";
+import { HERD_DEFAULT, normalizeHerd, type HerdSave } from "../herd/herdRules";
 import { characterWeapon, normalizeWeaponKind, type WeaponKind } from "../titans/weapons";
 import { emptyBeatCosmetics, normalizeBeatCosmetics } from "../beat/shop";
 import { legacySeenMonsters } from "../titans/bestiary";
@@ -255,6 +256,8 @@ export type CharacterProgress = {
   adsWatchedTotal: number;
   /** 결제로 받았지만 아직 사냥터 저장에 들어가지 않은 스킬 코어 — 사냥터가 준비되면 옮긴다 (2026-10-02 리뷰 #4) */
   pendingSkillCores: number;
+  /** 목장 · 목동 런 · 길들인 동물 (2026-12-30, herd/herdRules) — 양털 · 목장 양 · 하루 보상 횟수 · 목양견 */
+  herd: HerdSave;
   /** 성문 원정 기금 (economy/gateFund) — 샀는가 · 받은 단계 */
   gateFund: GateFundState;
   /** 순간 제안 창 (economy/momentOffers): 상품 id → 만료·보너스 */
@@ -425,6 +428,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     momentOffers: {},
     gateFund: emptyGateFund(),
     pendingSkillCores: 0,
+    herd: { ...HERD_DEFAULT, tamed: [] },
     bossLadder: emptyLadder(),
     heroRank: 0,
     climb: emptyClimb(),
@@ -854,6 +858,7 @@ export function normalizeCharacterProgress(
     chestPoints: integer(raw.chestPoints, 0),
     chestsOpened: integer(raw.chestsOpened, 0),
     pendingSkillCores: integer(raw.pendingSkillCores, 0, 100000),
+    herd: normalizeHerd(raw.herd),
     gateFund: (() => {
       const g = raw.gateFund as { paid?: unknown; claimed?: unknown } | undefined;
       const known = new Set(GATE_FUND_TIERS.map((t) => t.id));

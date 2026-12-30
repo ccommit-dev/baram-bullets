@@ -75,6 +75,7 @@ import "./ui/uiFeedback1228.css";   // 2026-12-28 준카소 UI/ICON 피드백 �
 import "./ui/mountTile1228.css";   // 2026-12-28 상점 탈것을 뽑기 › 탈것 두 칸 타일로(펫과 같은 격자) — 장면 배경은 mount-show.css 값 그대로
 import "./ui/gimmick1228.css";   // 2026-12-28 준카소 기믹 피드백 — 준비된 스킬 반짝임 · 층 정산 한 줄 · 스킬 이름 띠 · 안내 줄 · 대장 체력 막대 · 집중 0% (맨 뒤)
 import "./ui/battleSlim1228.css";   // 2026-12-28 전투 화면 UI 리팩토링 — AUTO 하나 · 변신 고리 · 아이콘 줄 둘 · 진입점 정리 (맨 뒤)
+import "./ui/stageChallenge1230.css";   // 2026-12-30 손으로 깨는 새 층 — 도전 단추 · 도전 테두리 · 결과 카드 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

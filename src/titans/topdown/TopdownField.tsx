@@ -144,6 +144,8 @@ type Props = {
   onTapMonster?: () => void;
   /** 주인공 체력 0~1(원정대 체력 — 대장전에서만 줄어든다) — 머리 위 막대 */
   heroHp?: number;
+  /** 손으로 깨는 새 층(progression/stageChallenge) — 자동 걸음 · 자동 구르기 끔 */
+  challenge?: boolean;
   /** 대장 예고 공격 — 예고 · 맞음 · 피함(TitansGame 이 원정대 체력을 깎는다) */
   onField?: (e: FieldEvent) => void;
 };
@@ -1771,6 +1773,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       S.wall = now / 1000;
       S.mount = P.activeMount ?? "";
       S.heroMove = isMountId(S.mount) ? 1 + MOUNT_DEFS[S.mount].move : 1;   // 탈것 등급 이동 속도(activeMount 는 가진 탈것만 온다)
+      S.challenge = !!P.challenge;
       step(S, dt);
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }
