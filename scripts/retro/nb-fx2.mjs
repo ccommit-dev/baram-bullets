@@ -24,7 +24,7 @@ const SHEETS = [
   //   화살 관통 탄(옛 쿠나이 자리 · 오른쪽을 보는 그림 그대로) · 흙더미 돌가시 · 불붙은 바위(유성우) · 얼음 강 물기둥
   //   불 · 돌 · 먼지 폭발과 금빛 바람 돔(끝없는 매듭 ulzii) — nb-hunter 가 옛 boom · barrier 띠 대신 이 둘을 explosion · shield 로 쓴다
   { file: "sheet-steppe-glow2.webp", mode: "glow", rows: ["explosion", "shield"] },
-  { file: "sheet-steppe-key1.webp", mode: "key", despill: true, tone: { kunai: "warm", rockspike: "warm", pillar: "cool" }, rows: ["kunai", "rockspike", "rock", "pillar"] },
+  { file: "sheet-steppe-key1.webp", mode: "key", despill: true, tone: { kunai: "warm", rockspike: "warm", pillar: "cool" }, shaft: ["kunai"], rows: ["kunai", "rockspike", "rock", "pillar"] },
   //   물보라 · 말굽 흙먼지(step-dust = dust) · 흙먼지 뭉게구름(smoke-poof = smoke · 몬스터 쓰러짐) · 풀잎 회오리
   { file: "sheet-steppe-key2.webp", mode: "key", despill: true, tone: { water: "cool", "step-dust": "warm", "smoke-poof": "warm", plant: "cool" }, rows: ["water", "step-dust", "smoke-poof", "plant"] },
 ];
@@ -75,7 +75,10 @@ for (const sh of SHEETS) {
     const pad = 6, cw = Math.max(...boxes.map((b) => b.x1 - b.x0 + 1)) + pad * 2, ch = Math.max(...boxes.map((b) => b.b - b.t + 1)) + pad * 2;
     const fw = Math.ceil(cw / FACTOR), fh = Math.ceil(ch / FACTOR), out = Buffer.alloc(fw * 4 * fh * 4);
     for (const [fi, bx] of boxes.entries()) {
-      const ox = Math.round((bx.x0 + bx.x1) / 2 - cw / 2), oy = Math.round((bx.t + bx.b) / 2 - ch / 2);
+      // shaft: 탄처럼 칸을 돌려 그리는 띠는 화살대(가장 많이 찬 가로줄)를 칸 가운데에 — 상자 가운데로 맞추면 꼬리 바람이 큰 칸에서 화살이 11px 처져 날며 출렁였다
+      let cy = (bx.t + bx.b) / 2;
+      if (sh.shaft?.includes(name)) { let best = -1; for (let y = bx.t; y <= bx.b; y++) { let n = 0; for (let x = bx.x0; x <= bx.x1; x++) if (A[y * W + x] > 0.8) n++; if (n > best) { best = n; cy = y; } } }
+      const ox = Math.round((bx.x0 + bx.x1) / 2 - cw / 2), oy = Math.round(cy - ch / 2);
       for (let Y = 0; Y < fh; Y++) for (let X = 0; X < fw; X++) {
         let sa = 0, sr = 0, sg = 0, sb = 0, n = 0;
         for (let dy = 0; dy < FACTOR; dy++) for (let dx = 0; dx < FACTOR; dx++) {
