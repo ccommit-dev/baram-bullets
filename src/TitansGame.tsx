@@ -2625,7 +2625,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         stageGoldRef.current = 0;
         window.setTimeout(() => setClearSum((c) => (c?.key === sumKey ? null : c)), 2500);
         // "STAGE n CLEAR! +골드" 토스트 · 첫 보스 뒤 방치 안내 토스트는 뺐다(2026-12-18, 사용자: "콘텐츠 진행시에 불필요하게 ui 팝업이 많이떠서 플레이에 지장") — 같은 순간 STAGE CLEAR 띠 · 골드 날아가기가 이미 알린다
-        if (challengeClear) { setChallenge(null); setChallengeCard({ kind: "clear", stage: s.stage, retry: false, key: Date.now() }); }
+        // 돌파 카드는 대장 퇴장 · 동전 연출이 끝나고 다음 판이 들어올 때(1.5초 뒤) 띄운다 — 바로 띄우면 쓰러지는 대장 이름표 · 동전이 카드 위에 겹쳤다
+        if (challengeClear) setChallenge(null);
         pendingStageRef.current = nextStage;
         pendingSpawnRef.current = [nextStage, 1];
         later(() => {
@@ -2639,6 +2640,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         later(() => {
           pendingSpawnRef.current = null;
           spawn(nextStage, 1, false);
+          if (challengeClear) setChallengeCard({ kind: "clear", stage: s.stage, retry: false, key: Date.now() });
           battlePhaseRef.current = "stage-enter";
           setBattlePhase("stage-enter");
         }, 1500);

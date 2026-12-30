@@ -14,11 +14,12 @@ const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).sli
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const party = ["mia", "leon", "garen", "luna"];
 
+// 서 있는 층은 이미 깬 층으로 둔다(최고 = stage + 1) — 못 깬 층이면 위에서 보기가 한 층 아래 깬 층에서 자동 사냥을 시작한다(2026-12-30 progression/stageChallenge)
 const seed = async (stage) => {
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
 await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
-  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], monsterKills: { slime: 500 } }),
-  [`dodgebullets:titans:${H}`]: JSON.stringify({ stage, bestStage: stage, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
+  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage + 1, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], monsterKills: { slime: 500 } }),
+  [`dodgebullets:titans:${H}`]: JSON.stringify({ stage, bestStage: stage + 1, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
     skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10 } }),
   "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "hunt-view": "top", "hunt-rail-folded": "0",
   [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
