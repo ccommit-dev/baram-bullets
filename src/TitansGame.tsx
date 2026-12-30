@@ -7750,7 +7750,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 재화마다 머리줄 하나 + 1회 · 10회 상품 칸. 확률 정보는 머리줄의 단추로 그 재화 아래에 펼친다(유물별 확률 공시) */}
             {premiumCategory === "relic" && (
               <section className="relic-draw-page relic-gacha-page relic-shop-list" aria-label="유물 뽑기">
-                <p className="list-note">조각 {RELIC_SHARDS_PER_STAR}개면 유물 탭에서 ★+1, 같은 계열 3개면 세트 효과</p>
+                {/* 올리는 곳 = 아래 메뉴 유물 칸(위에서 보기) · 오른쪽 유물 단추(옆 보기). 아직 안 열렸으면 여는 층을 말한다 — 2026-12-30 라이브 점검 3번: 없는 "유물 탭"을 가리켰다 */}
+                <p className="list-note">{ladderOpen("relic", huntBest)
+                  ? `조각 ${RELIC_SHARDS_PER_STAR}개면 ${topView ? "아래 메뉴" : "오른쪽"} 유물에서 ★+1 올립니다. 같은 계열 3개면 세트 효과입니다.`
+                  : `뽑은 조각은 모아 둡니다. STAGE ${ladderStep("relic").stage}에서 ${topView ? "아래 메뉴" : "오른쪽"} 유물이 열리면 ${RELIC_SHARDS_PER_STAR}개마다 ★+1 올립니다.`}</p>
                 {RELIC_BANNERS.map((banner) => {
                   // 들어간 조각 + 남은 조각(2026-10-28 중복 소진) — 남은 조각으로 채울 수 있는 유물은 나오지 않는다
                   const merged = relicMerged(character.relics, character.relicSpare);
@@ -8220,8 +8223,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}${navGlow === "skills" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
         <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}`} onClick={openHub}><ContentIcon name="event" /><span>목장</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
-        {/* 유물 칸은 여는 층(STAGE 9) 한 층 전부터 잠긴 채 보인다(2026-12-28 UI 리팩토링 6) — 그 전엔 숨긴다 */}
-        {topView && huntBest >= ladderStep("relic").stage - 1 && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
+        {/* 유물 칸은 여는 층(STAGE 9) 한 층 전부터 잠긴 채 보인다(2026-12-28 UI 리팩토링 6) — 그 전엔 숨긴다.
+            테스트 해금으로 이미 열렸으면 층과 상관없이 보인다(2026-12-30 라이브 점검 3번: 유물 뽑기 안내가 가리키는 유물 칸이 테스트판 낮은 층에서 숨어 있었다) */}
+        {topView && (huntBest >= ladderStep("relic").stage - 1 || ladderOpen("relic", huntBest)) && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}
         {/* 펫은 오른쪽 아이콘 줄에서 하단 메뉴로 내렸다(2026-12-21 사용자: "우측에 있는 펫 아이콘을 하단으로 빼줘") */}
         {topView && <button type="button" className={`nav-pet${tab === "pet" ? " on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(tab === "pet" ? "sword" : "pet"); }}><span className="rail-icon rail-icon-pet" aria-hidden="true"><PetFieldPortrait art={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0) ?? "pet-slime"} /></span><span>펫</span></button>}
         {/* 동료는 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
