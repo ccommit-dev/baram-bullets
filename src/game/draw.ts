@@ -916,6 +916,18 @@ function drawFocusSlow(ctx: CanvasRenderingContext2D, world: GameWorld): void {
   ctx.restore();
 }
 
+function drawHudShade(ctx: CanvasRenderingContext2D, world: GameWorld): void {
+  const top = world.safeTop, end = top + 108;
+  const g = ctx.createLinearGradient(0, 0, 0, end);
+  g.addColorStop(0, "rgba(8,13,26,.72)");
+  g.addColorStop(Math.min(0.95, (top + 80) / end), "rgba(8,13,26,.58)");
+  g.addColorStop(1, "rgba(8,13,26,0)");
+  ctx.save();
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, world.width, end);
+  ctx.restore();
+}
+
 /** 보스 막대의 세로 위치(safeTop 기준) — verify-dodge-hud 가 DOM HUD 와 겹치지 않는지 잰다 */
 export const BOSS_BAR_TOP = 270;   // 270 → 350 → 270: 궁수 대장 원화가 사라지고 보스 몬스터(106~136px)가 412 띠에 떠서, 겹치지 않게 안내 배너 바로 아래로
 
@@ -1198,6 +1210,9 @@ function drawFrameInner(ctx: CanvasRenderingContext2D, world: GameWorld): void {
     ctx.restore();
   }
 
+  // 위쪽 HUD 그늘(2026-12-30 슬롭 피드백 "수비전 적이 HUD 와 겹친다") — 바위는 화면 맨 위(HUD 띠 0~safeTop+100)에서 나타나 ×1 · 레벨 막대 밑을 지나갔다.
+  //   떨어지는 자리 · 시간은 회피 밸런스라 그대로 두고, 그 띠를 어둡게 덮어 바위가 HUD 뒤에서 흐리게 나오는 것으로 보이게 한다. 일섬 게이지 · 대장 막대(270)는 이 뒤에 그려 그대로 선명하다
+  drawHudShade(ctx, world);
   drawFocusSlow(ctx, world);
 
   if (world.bossSpawned && !world.bossDefeated) {
