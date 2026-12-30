@@ -29,6 +29,8 @@ const STEPS: { icon: string; title: string; text: string }[] = [
   // 2026-11-16 정리(탕탕에이스 기준 "몇 번 해 보면 아는 것만"): 4칸 · 명사 12개 → 3칸 · 첫 5분에 쓰는 것만.
   // 모험 · 성문 방어 · 비트 · 대장간은 해금 계단이 열릴 때 하나씩 안내한다(progression/ladder.ts)
   // 2026-12-30 손으로 깨는 새 층(progression/stageChallenge) — 깬 층만 자동, 새 층은 도전 단추로 직접
+  // 2026-12-30 목장에서 시작(사용자: "시작부터 던전이 아니라 목동") — 집은 목장, 사냥터는 출정해서 간다
+  { icon: "ui/herd/wool.png", title: "목장에서 시작", text: "양 우리에서 양 떼를 몰아 양털과 골드를 모아요. 출정하면 사냥터로 가요" },
   { icon: "ui/content-icons/ui-pointer.png", title: "깬 층은 자동 사냥", text: "깬 층은 알아서 싸우고 골드를 모아요. 새 층은 도전을 눌러 직접 움직여 깨요" },
   { icon: CURRENCY_ICON_PATH.gold, title: "골드로 성장", text: "모은 골드로 장비를 올려요" },
   { icon: "ui/idle/tower.png", title: "대장 잡고 다음 땅으로", text: "대장을 넘을수록 부모님께 가까워져요. 꺼 둬도 보상이 쌓여요" },

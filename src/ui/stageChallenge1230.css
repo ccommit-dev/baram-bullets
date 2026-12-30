@@ -26,3 +26,12 @@ html body #root .titans-field.view-top > .td-challenge-card button { min-height:
 html body #root .titans-field.view-top > .td-challenge-card button.is-main { background: #b4321e; color: #fff7e6; }
 @keyframes td-card-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { html body #root .titans-field.view-top > :is(.td-challenge-go, .td-challenge-card) { animation: none; } }
+/* 목장이 집(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 그림 아래 사냥터로 출정 · 도전 단추 줄. 그림을 단추 줄만큼 줄여 한 화면에 들어오게 */
+#root .ger-camp .camp-scene, #root .ger-camp .camp-depart-bar { width: min(100%, calc((100svh - 290px) * 9 / 16)); }
+#root .ger-camp .camp-depart-bar { display: flex; gap: 8px; margin: 0 auto; }
+#root .ger-camp .camp-depart-bar button { flex: 1 1 0; display: grid; gap: 1px; justify-items: center; min-height: 50px; padding: 4px 10px; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; border: 3px solid #1d1426; border-radius: 8px; box-shadow: 0 3px 0 #1d1426; cursor: pointer; }
+#root .ger-camp .camp-depart-bar .camp-go-hunt { background: #3f8a3a; }
+#root .ger-camp .camp-depart-bar .camp-go-challenge { background: #b4321e; }
+#root .ger-camp .camp-depart-bar b { font-size: 16px; font-weight: 900; color: #fffdf0; white-space: nowrap; }
+#root .ger-camp .camp-depart-bar small { font-size: 12px; font-weight: 800; color: #f3e6c4; white-space: nowrap; }
+#root .ger-camp .camp-depart-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d1426; }

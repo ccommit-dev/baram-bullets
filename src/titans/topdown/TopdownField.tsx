@@ -1600,6 +1600,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const floorRef = useRef<FloorCache | null>(null);
   const sceneRef = useRef<{ key: string; props: Prop[] }>({ key: "", props: [] });
   const sizeRef = useRef({ w: 360, h: 600, dpr: 1, font: "sans-serif", zoom: 0.68 });
+  /** 전장 크기 다시 재기 — 창에 덮여 미뤄 둔 첫 맵 크기를 창이 걷히면 잰다 */
+  const measureRef = useRef<() => void>(() => {});
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
   const lastStrike = useRef(0);
@@ -1693,13 +1695,17 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   // 크기 — 캔버스 = 전장 전체. 놀이 칸은 위 HUD(스테이지 줄 · 체력 막대) 아래부터 스킬 칸 위까지
   useEffect(() => {
     const cv = canvasRef.current!;
-    const ro = new ResizeObserver(() => {
+    const measure = () => {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
       const zoom = r.width > r.height ? 0.8 : 0.68;
       sizeRef.current = { w: r.width, h: r.height, dpr, font: getComputedStyle(cv).fontFamily || "sans-serif", zoom };
-      setView(simRef.current, { x0: 24 / zoom, x1: (r.width - 24) / zoom, y0: Math.round(r.height * 0.22) / zoom, y1: (r.height - 72) / zoom });
-    });
+      // 맵 크기는 처음 잰 놀이 칸으로 정해진다 — 목장 같은 창이 전장을 덮어 줄여 둔 동안에는 재지 않고, 창이 걷힌 뒤 잰다
+      //   (2026-12-30 켜면 목장에서 시작: 목장 아래 432px 전장으로 재서 맵이 놀이 칸의 5.9배로 좁아졌다 · 원래 10배)
+      if (simRef.current.sized || !huntBlocked()) setView(simRef.current, { x0: 24 / zoom, x1: (r.width - 24) / zoom, y0: Math.round(r.height * 0.22) / zoom, y1: (r.height - 72) / zoom });
+    };
+    measureRef.current = measure;
+    const ro = new ResizeObserver(measure);
     ro.observe(cv);
     return () => ro.disconnect();
   }, []);
@@ -1767,7 +1773,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다
       // 사냥이 이어지는 아래 서랍(퀘스트, data-hunt-pause 없음)이 열려 있으면 카메라를 올린다 — 2026-12-22 라이브 점검: 서랍이 전장 아래 절반을 덮어
       //   주인공 · 몬스터가 안 보이는데 처치 수만 올랐다
-      if (++blockN % 6 === 0) { blocked = huntBlocked(); simRef.current.camHigh = !!document.querySelector(".titans-layer > .hub-inline:not([hidden])"); }
+      if (++blockN % 6 === 0) { const was = blocked; blocked = huntBlocked(); simRef.current.camHigh = !!document.querySelector(".titans-layer > .hub-inline:not([hidden])"); if (was && !blocked && !simRef.current.sized) measureRef.current(); }
       if (blocked) return;
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;

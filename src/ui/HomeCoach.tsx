@@ -25,6 +25,7 @@ const SIDE_STEPS: Step[] = [
 // 위에서 보기 화면 (2026-12-17, 사용자: "하단 네비에는 장비/스킬/캐릭터/유물만 · 모험을 우측 상단 아이콘으로") — 하단 넷 + 오른쪽 아이콘 줄.
 //   2026-12-18 첫 안내를 친절하게(구르기 · 캐릭터마다 다른 스킬) — 문구만 바꿨다
 const TOP_STEPS: Step[] = [
+  { sel: ".titans-growth-tabs .rail-hub", title: "목장", text: "켜면 여기서 시작해요. 양 우리에서 양을 몰고, 출정하면 사냥터로 가요" },
   { sel: ".titans-field .hud-best-upgrade", title: "추천 강화", text: "지금 가장 이득인 성장 하나예요. 누르면 바로 올려요" },
   { sel: ".qol-btn", title: "AUTO · ×2", text: "AUTO 는 스킬을 알아서 쓰고, ×2 는 싸움을 빠르게 돌려요" },
   { sel: ".td-roll", title: "구르기", text: "누르거나 화면을 휙 튕기면 굴러서 붉은 예고 자리를 피해요" },
@@ -32,7 +33,6 @@ const TOP_STEPS: Step[] = [
   { sel: ".titans-bottom-nav .nav-skills", title: "스킬", text: "스킬을 끼워요. 캐릭터 무기에 따라 같은 스킬도 다르게 터져요" },
   { sel: ".titans-bottom-nav .nav-character", title: "캐릭터", text: "캐릭터마다 무기, 패시브, 고유 스킬이 달라요" },
   { sel: ".titans-bottom-nav .nav-relic", title: "유물", text: "모은 유물을 올려 사냥터 능력치를 영구히 올려요" },
-  { sel: ".titans-growth-tabs .rail-hub", title: "목장", text: "양 우리에서 양을 몰고, 개집에서 목양견을 봐요. 출정 깃발로 다른 싸움에 나가요" },
   { sel: ".titans-growth-tabs .rail-quest", title: "퀘스트", text: "시간마다 골드가 들어와요" },
   { sel: ".titans-growth-tabs .rail-shop", title: "상점", text: "뽑기, 재화, 꾸미기가 있어요" },
   { sel: ".titans-header .titans-back", title: "마이페이지", text: "얼굴을 누르면 설정, 저장, 이 안내 다시 보기가 있어요" },

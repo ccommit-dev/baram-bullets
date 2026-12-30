@@ -5123,7 +5123,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
     void updateCharacterProgress(userHash, (c) => ({ ...c, herd: fn(c.herd), redGems: c.redGems + gems })).then((next) => { setCharacter(next); if (gems > 0) setRedGems(next.redGems); }).catch(() => undefined);
   };
-  const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } if (!ladderOpen("dodge", huntBest)) { flash(ladderLockLine("dodge"), 3000); return; } setCampSpot(null); setTab("hub"); };
+  // 목장은 집이라 처음부터 열린다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 예전엔 성문 방어 계단(2층)에 묶여 새 계정은 잠긴 단추만 봤다. 수비전 카드만 안에서 제 계단을 본다
+  const openHub = () => { setNavPopup(null); if (topView && tab === "hub") { setTab("sword"); return; } setCampSpot(null); setTab("hub"); };
   /** 상점 안내는 캠프 상인으로(2026-12-28 UI 리팩토링 4) — 상인 말 상자에 특가와 "전체 상점 가기"가 있다. 상점이 잠긴 층이면 여는 층만 알린다 */
   const openCampMerchant = (category?: PremiumCategory) => {
     setNavPopup(null); setGrowthOpen(false);
@@ -6466,7 +6467,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       <div ref={railRef} className="titans-tabs titans-growth-tabs" onClickCapture={(e) => { if ((e.target as HTMLElement).closest("button:not(.growth-drawer-close):not(.rail-shop):not(.rail-fold)")) revealGrowthPanel(); }}>
         {/* 접기 단추는 뺐다(2026-12-28 UI 리팩토링 3) — 줄이 알림 · 캠프 둘이라 접을 일이 없다 */}
         {/* 모험 (2026-12-17, 사용자: "모험을 우측 상단 아이콘으로 이동") — 위에서 보는 사냥터에서만 이 줄 맨 위. 옆 보기는 하단 메뉴 그대로 */}
-        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} aria-label="목장" title="목장" onClick={openHub}><RailIcon k="hub" /><span className="gt-label" data-lock={lockAt("dodge")}>목장</span></button>}
+        {topView && <button type="button" className={`rail-hub${tab === "hub" ? " on" : ""}`} aria-label="목장" title="목장" onClick={openHub}><RailIcon k="hub" /><span className="gt-label">목장</span></button>}
         {/* 칸 성장은 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 뺀다 */}
         {KHAN_ON && <button type="button" className={`rail-khan${tab === "khan" ? " on" : ""}`} aria-expanded={growthOpen && tab === "khan"} onClick={() => { setGrowthOpen((o) => (tab === "khan" ? !o : true)); setTab("khan"); }}>
           <RailIcon k="khan" /><span className="gt-label">칸 성장</span>{totalTraitPoints(save.bestStage, khanGrowth.awakening) > spentTraitPoints(khanGrowth.traits) && <i className="tab-dot" aria-label="남은 특성 포인트" data-dot="포인트" />}
@@ -6626,7 +6627,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 관리 페이지(동료·뽑기·상점)는 전장을 가리는 전체 페이지가 아니라 하단 바 위로 올라오는 시트다 (사용자 지시: 하단 UI) */}
       {MANAGEMENT_PAGE_COPY[tab] && <div className={`hub-sheet-backdrop ${sheetClosing ? "closing" : ""}`} onClick={closeSheet} aria-hidden="true" />}
       {/* 장비 성장·스킬은 전장 아래 인라인, 관리 페이지(동료·뽑기·상점)는 같은 섹션을 시트로 띄운다 */}
-      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
+      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} data-home={tab === "hub" ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
         {MANAGEMENT_PAGE_COPY[tab] && <button type="button" className="hub-sheet-handle" onClick={closeSheet} aria-label="닫기 · 아래로 밀어도 닫힌다" onPointerDown={(e) => { sheetDragY.current = e.clientY; }} onPointerMove={(e) => { if (sheetDragY.current !== null && e.clientY - sheetDragY.current > 36) { sheetDragY.current = null; closeSheet(); } }} onPointerUp={() => { sheetDragY.current = null; }}><i /></button>}
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
@@ -6917,13 +6918,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             cards={hubCardList}
             power={formatPower(powerNow)}
             skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
-            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character) }}
+            rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character), claim: idleReport && !idleReportOpen ? formatGold(idleReport.result.gold) : null }}
+            onRestClaim={() => setIdleReportOpen(true)}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) || QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
             herd={character.herd}
             day={dateKey()}
             onHerdRun={() => setHerdOpen(true)}
             onHerdSave={(fn) => herdCommit(fn)}
-            initialSpot={campSpot?.spot}
+            // 아직 목동 런을 한 번도 안 했으면 양 우리 말 상자를 펼친 채로 연다 — 켜자마자 목동부터(2026-12-30)
+            initialSpot={campSpot?.spot ?? (character.herd.totalRuns === 0 ? "pen" : undefined)}
+            depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
+            onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
@@ -8171,7 +8176,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             모험은 오른쪽 아이콘 줄 맨 위, 설정은 그 줄 맨 아래 자리(ui/huntRail.css). 사냥터 · 성장 · 모험 · 상점 단추는 옆 보기 · 검사용으로 남기고 위에서 보기에서만 숨긴다 */}
         {topView && <button type="button" className={`nav-sword${growthOpen && tab === "sword" ? " on" : ""}`} onClick={() => toggleGrowth("sword")}><RailIcon k="sword" /><span>장비</span></button>}
         {topView && <button type="button" className={`nav-skills${growthOpen && tab === "skills" ? " on" : ""}${ladderOpen("skills", huntBest) ? "" : " tab-locked"}${navGlow === "skills" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("skills")}><RailIcon k="skills" /><span data-lock={lockAt("skills")}>스킬</span>{skillDot && <i className="tab-dot" aria-label="쓸 수 있는 스킬 카드" data-dot="새 카드" />}</button>}
-        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}${ladderOpen("dodge", huntBest) ? "" : " tab-locked"}`} onClick={openHub}><ContentIcon name="event" /><span data-lock={lockAt("dodge")}>목장</span></button>
+        <button type="button" className={`nav-hub${tab === "hub" ? " on" : ""}`} onClick={openHub}><ContentIcon name="event" /><span>목장</span></button>
         <button type="button" className={`nav-character ${tab === "character" ? "on" : ""}`} onClick={() => { setNavPopup(null); setGrowthOpen(false); setTab(topView && tab === "character" ? "sword" : "character"); }}><span className="content-icon nav-character-icon" aria-hidden="true" style={{ backgroundImage: `url(${portraitFor(character.activeCharacter)})` }} /><span>캐릭터</span></button>
         {/* 유물 칸은 여는 층(STAGE 9) 한 층 전부터 잠긴 채 보인다(2026-12-28 UI 리팩토링 6) — 그 전엔 숨긴다 */}
         {topView && huntBest >= ladderStep("relic").stage - 1 && <button type="button" className={`nav-relic${growthOpen && tab === "relic" ? " on" : ""}${ladderOpen("relic", huntBest) ? "" : " tab-locked"}${navGlow === "relic" ? " tab-just-opened" : ""}`} onClick={() => toggleGrowth("relic")}><RailIcon k="relic" /><span data-lock={lockAt("relic")}>유물</span>{relicDot && <i className="tab-dot" aria-label="강화할 수 있는 유물" data-dot="강화" />}</button>}

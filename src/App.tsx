@@ -613,7 +613,8 @@ function App() {
   }, []);
   const [settingsToast, setSettingsToast] = useState("");
   /** 사냥터를 다시 열 때 첫 탭 — 마이페이지 바로가기는 "hub"(모험 허브) */
-  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">("sword");
+  //   켤 때는 목장에서 시작한다(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 위에서 보기만. 옆 보기(개발 서버 검사)는 예전처럼 사냥터
+  const [titansStartTab, setTitansStartTab] = useState<"sword" | "hub" | "smithy">(() => (huntView() === "top" ? "hub" : "sword"));
   // 인앱 브라우저 가로 안내 (2026-10-14) — 카카오톡 등에서 가로로 돌리면 도구줄이 화면을 먹는다. 한 번 닫으면 그 기기에선 다시 안 뜬다
   const [inAppLandscape, setInAppLandscape] = useState(false);
   useEffect(() => {

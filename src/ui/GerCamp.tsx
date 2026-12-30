@@ -55,7 +55,9 @@ export function GerCamp(props: {
   power: string;
   skills: CampSkill[];
   /** 게르 — 오늘 귀환 정산을 받았나(routine claim) · 오프라인 상한 시간. 균열로 가는 길은 아래 균열 단추(cards 의 rift)가 맡는다 */
-  rest: { done: boolean; capHours: number };
+  /** claim — 받을 귀환 정산(은화 글자). 목장에서 시작하면 사냥터 우편함이 가려 게르에서 받는다(2026-12-30) */
+  rest: { done: boolean; capHours: number; claim: string | null };
+  onRestClaim: () => void;
   /** 전령 — 기존 일일 퀘스트 · 시즌 패스 단추 줄(같은 클래스라 검사 스크립트가 그대로 찾는다) */
   heraldNode: ReactNode;
   /** 비단길 상인 — 시간별 랜덤 특가 상품 진열 */
@@ -74,10 +76,14 @@ export function GerCamp(props: {
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
+  /** 목장이 집이라(2026-12-30) 사냥터로 한 번에 나가는 단추 — 서 있는 층 · 도전할 층(없으면 null) · 도전 중인가 */
+  depart: { stage: number; challenge: number | null; ongoing: boolean };
+  /** 사냥터로 나간다 — true 면 나가자마자 새 층 도전을 시작한다 */
+  onDepart: (withChallenge: boolean) => void;
 }) {
   const { areas, cards } = props;
   const herdLeft = runsLeft(props.herd, props.day);
-  const dots: Partial<Record<SpotId, boolean>> = { ...props.dots, pen: herdLeft > 0 };
+  const dots: Partial<Record<SpotId, boolean>> = { ...props.dots, pen: herdLeft > 0, ger: !!props.rest.claim };
   const [step, setStep] = useState<Step>("camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(null);
@@ -168,7 +174,8 @@ export function GerCamp(props: {
       <>
         <b>게르 · 휴식</b>
         {/* 귀환 정산과 균열을 같은 '정산'으로 불러 섞였다(2026-12-21 라이브 점검 5번) — 게르는 귀환 정산만 설명하고, 단추는 균열이라고 적는다 */}
-        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간). 쌓인 몫은 다시 들어올 때 {NAMES.idleClaim}으로 받습니다.{props.rest.done ? ` 오늘 ${NAMES.idleClaim}은 받았습니다.` : ""}</p>
+        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간). 쌓인 몫은 다시 들어올 때 {NAMES.idleClaim}으로 받습니다.{props.rest.done && !props.rest.claim ? ` 오늘 ${NAMES.idleClaim}은 받았습니다.` : ""}</p>
+        {props.rest.claim && <button type="button" className="camp-rest-claim" onClick={props.onRestClaim}>{NAMES.idleClaim} 받기 · 은화 {props.rest.claim}</button>}
         <p>{NAMES.rift}에서는 방치 2시간치를 바로 받습니다.</p>
         {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
       </>
@@ -259,6 +266,17 @@ export function GerCamp(props: {
         )}
         </div>
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
+      </div>
+      {/* 사냥터로 출정 — 깃발 → 지도 → 던전 → 준비 네 번 대신 한 번. 도전 중이면 그 층으로 돌아가는 단추 하나 */}
+      <div className="camp-depart-bar">
+        {props.depart.ongoing ? (
+          <button type="button" className="camp-go-challenge" onClick={() => props.onDepart(false)}><b>도전</b><small>STAGE {props.depart.challenge}</small></button>
+        ) : (
+          <>
+            <button type="button" className="camp-go-hunt" onClick={() => props.onDepart(false)}><b>사냥터로 출정</b><small>STAGE {props.depart.stage} 자동 사냥</small></button>
+            {props.depart.challenge !== null && <button type="button" className="camp-go-challenge" onClick={() => props.onDepart(true)}><b>도전</b><small>STAGE {props.depart.challenge}</small></button>}
+          </>
+        )}
       </div>
     </section>
   );

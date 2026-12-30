@@ -29,7 +29,8 @@ const seed = async (extra = {}) => {
   }).catch(() => {});
   await page.waitForNavigation({ waitUntil: "load", timeout: 60000 }).catch(() => {});
   await sleep(1500);
-  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "확인" || b.textContent.trim() === "받기")?.click(); }); await sleep(300); }
+  // 켜면 목장에서 시작한다(2026-12-30) — 뜬 창과 함께 목장(×)도 닫고 사냥터를 본다
+  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); if (document.querySelector(".ger-camp")) document.querySelector(".hub-sheet-close")?.click(); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "확인" || b.textContent.trim() === "받기")?.click(); }); await sleep(300); }
   await page.waitForFunction(() => !!window.__topdown && document.querySelector(".td-awaken"), { timeout: 20000 }).catch(() => {});
 };
 const st = () => page.evaluate(() => { const S = window.__topdown, B = document.querySelector(".td-awaken"); return { t: S.t, awk: S.awk, until: S.awkUntil, form: S.awkForm, freeze: S.freeze, hurtT: S.hero.hurtT, ready: B?.dataset.ready, on: B?.dataset.on, fill: B?.style.getPropertyValue("--fill"), label: B?.getAttribute("aria-label") }; });
