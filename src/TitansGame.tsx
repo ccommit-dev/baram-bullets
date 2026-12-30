@@ -94,6 +94,7 @@ import {
   SLOT_STAGE_LEVELS,
   SP_PER_NEW_STAGE,
   stageToNextSlotLevel,
+  nextSlotLevelStage,
   nextAreaName,
   slotLevels,
   stageCeilingFor,
@@ -886,6 +887,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const tick = () => {
       const field = fieldRef.current;
       if (!field) return;
+      // 위에서 보기엔 겹칠 DOM 대열이 없다 — 재지 않는다. 재면 110ms 마다 레이아웃을 강제로 다시 계산해 대장전 프레임이 떨어졌다(2026-12-30 준카소 피드백 2)
+      if (field.classList.contains("view-top")) return;
       // 교전 중(다 걸어 들어온 뒤)엔 도착 순간 한 번 끝까지 풀고(같은 계산을 여러 번 돌려 수렴) 다음 만남까지 굳힌다 (2026-10-20, 사용자 "첫 공격 전에만 움직이게").
       // 예전처럼 320ms 마다 밀고 · 2px 씩 되돌리면 교전 중 동료가 4~8px 미끄러졌다(verify-walk-y). 걸을 때는 예전대로 틱마다 한 번
       const settled = field.classList.contains("phase-combat") && !field.querySelector(".is-approaching");
@@ -1029,6 +1032,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const MARGIN = 16, MAX = 0.14;   // 주민 발 = 지평선 아래 14px(villageNpcs.css)
     const field = fieldRef.current;
     if (!field) return;
+    // 위에서 보기엔 주민 · DOM 대열이 없다 — 0.1초마다 전장 높이를 재 레이아웃을 강제로 다시 계산하던 것을 건너뛴다(2026-12-30 준카소 피드백 2)
+    if (field.classList.contains("view-top")) return;
     const ground = field.querySelector<HTMLElement>(".titans-ground");
     const on = !!ground && !!field.querySelector(".village-npc");
     const line = on && ground ? ground.getBoundingClientRect().top + MARGIN : 0, cap = field.getBoundingClientRect().height * MAX;
@@ -2029,6 +2034,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   }, [userHash]);
 
   const pushFx = (kind: FxBurst["kind"], x: number, y: number, hue?: number, el?: string, mod?: string) => {
+    // 위에서 보기는 캔버스(TopdownField)가 타격을 그린다 — DOM 이펙트(.titans-fx)는 topdown.css 가 숨긴다. 숨긴 채 타격마다 상자를 재고 상태를 바꿔
+    //   화면 전체를 다시 그리던 것이 대장전 프레임 저하의 주원인이었다(2026-12-30 준카소 피드백 2 · 4배 저하 프로파일 getBoundingClientRect 17%)
+    if (topViewRef.current) return;
     const id = ++fxId.current;
     setFx((prev) => [...prev.slice(lowFxRef.current ? -8 : -22), { id, kind, x, y, hue, el, mod }]);
     window.setTimeout(() => {
@@ -2041,6 +2049,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
    * 지금 그 캐릭터 상자를 재서 상자 안 비율(fx, fy)에 놓는다. 못 재면(전장 밖 · 아직 안 그려짐) 예전 고정 자리
    */
   const fxSpot = (target: "monster" | "hero" | "pet" | TitanHeroId, fx: number, fy: number, fallbackX: number, fallbackY: number, jitter = 0): { x: number; y: number } => {
+    if (topViewRef.current) return { x: fallbackX, y: fallbackY };   // 위에서 보기엔 잴 DOM 몸이 없다(pushFx 위 설명)
     const field = fieldRef.current;
     const sel = target === "monster" ? ".titans-monster .titan-monster-art" : target === "hero" ? ".titans-hero .titans-hero-facing" : target === "pet" ? ".titans-pet" : `.titans-allies .ally-${target} .ally-body`;
     const el = field?.querySelector(sel) ?? (target === "hero" ? field?.querySelector(".titans-hero") : target !== "monster" && target !== "pet" ? field?.querySelector(`.titans-allies .ally-${target}`) : null);
@@ -2050,6 +2059,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return { x: ((r.left + r.width * (fx + j()) - fr.left) / fr.width) * 100, y: ((r.top + r.height * (fy + j()) - fr.top) / fr.height) * 100 };
   };
   const pushFxAt = (kind: FxBurst["kind"], target: Parameters<typeof fxSpot>[0], fx: number, fy: number, fallbackX: number, fallbackY: number, hue?: number, jitter = 0, el?: string, mod?: string) => {
+    if (topViewRef.current) return;   // pushFx 위 설명
     const { x, y } = fxSpot(target, fx, fy, fallbackX, fallbackY, jitter);
     // 가장자리 캐릭터에 붙인 이펙트가 전장 밖으로 나가지 않게 반폭만큼 안쪽으로 — 시그니처(120px · 회전 · 고리)가 왼쪽 끝 원거리 동료 · 오른쪽 몬스터에서 삐져나갔다(verify-anim-clip)
     const fw = fieldRef.current?.getBoundingClientRect().width ?? 0;
@@ -2103,6 +2113,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
    * 돌려준 ms 뒤에 맞는 그림(번쩍임 · 불꽃). 피해 숫자 · 체력은 바로(fxDelayMs) — 처치 속도 · 숫자 합산이 그대로다. 못 재면 0
    */
   const spawnHeroProj = (kind: "bow" | "staff"): number => {
+    if (topViewRef.current) return 0;   // 위에서 보기는 캔버스가 탄을 그리고 꽂히는 때(heroAttack)를 준다 — DOM 탄(.skill-shot)은 숨겨져 있다
     const field = fieldRef.current;
     const fr = field?.getBoundingClientRect();
     const h = field?.querySelector(".titans-hero")?.getBoundingClientRect();
@@ -5247,6 +5258,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const step = nextLadder(huntBest);
     // 접힌 목표 알약에 진행 칩(2026-12-22 통합 피드백 "수비전까지 8/10") — 바로 다음 층에 열리면 이 층 처치 수, 아니면 열리는 층
     if (step) return { art: undefined as string | undefined, chip: huntBest + 1 === step.stage && save.stage === huntBest && !boss ? `${step.name}까지 ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}` : `${step.name} · S${step.stage}`, small: "다음 열림", text: `${step.name} · STAGE ${step.stage}`, cls: "battle-alert goal ladder-goal", run: () => flash(ladderLockLine(step.id), 3000) };
+    // 계단이 다 열린 뒤엔 스킬 칸 레벨이 열리는 층(2026-12-30 준카소 피드백 6/7-1: 15층 천탑 뒤로 다음 목표가 비었다)
+    const slotStep = nextSlotLevelStage(huntBest);
+    if (slotStep) { const nm = `${SLOT_LABEL[slotStep.slot]} 칸 Lv${slotStep.level}`; return { art: undefined as string | undefined, chip: `${nm} · S${slotStep.stage}`, small: "다음 열림", text: `${nm} · STAGE ${slotStep.stage}`, cls: "battle-alert goal ladder-goal", run: () => flash(`STAGE ${slotStep.stage}에서 ${SLOT_LABEL[slotStep.slot]} 칸 레벨이 오릅니다(Lv${slotStep.level})`, 3000) }; }
     const g = open[0];
     return g ? { art: g.art, small: g.label, text: g.value, cls: `battle-alert goal goal-${g.id}`, run: () => { dismiss(`goal:${g.id}:${g.value}`); g.onClick(); } } : null;
   })();
@@ -6123,11 +6137,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div className="titans-clear-banner">{specialBanner ?? "STAGE CLEAR"}</div>
         )}
         {clearSum && (() => {
-          const step = nextLadder(huntBest);
+          const step = nextLadder(huntBest), slotStep = step ? null : nextSlotLevelStage(huntBest);
           return (
             <button key={clearSum.key} type="button" className="hunt-clear-sum" data-clear-sum onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setClearSum(null); }}>
               <b><img src={assetUrl(CURRENCY_ICON_PATH.gold)} alt="골드" />+{formatGold(clearSum.gold)}</b>
-              {step && <small>다음 열림: {step.name} (STAGE {step.stage})</small>}
+              {step ? <small>다음 열림: {step.name} (STAGE {step.stage})</small> : slotStep && <small>다음 열림: {SLOT_LABEL[slotStep.slot]} 칸 Lv{slotStep.level} (STAGE {slotStep.stage})</small>}
             </button>
           );
         })()}

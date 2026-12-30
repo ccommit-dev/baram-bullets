@@ -555,6 +555,10 @@ function App() {
    */
   const progressRef = useRef(progress);
   useEffect(() => { progressRef.current = progress; }, [progress]);
+  // 손으로 한 판(성문 · 수비전) 경험치에 곱하는 방치 산출 배율(progression/balance · 2026-12-30 준카소 피드백 6/7-3).
+  //   idle 은 따로 나뉜 조각이라 첫 화면 번들에 넣지 않고 진행도가 바뀔 때 늦게 읽어 둔다
+  const idleMulRef = useRef(1);
+  useEffect(() => { let on = true; void import("./progression/idle").then((m) => { if (on) idleMulRef.current = m.idleMultiplier(progress); }); return () => { on = false; }; }, [progress]);
   const [shoulderDrop, setShoulderDrop] = useState("");
   /** 허브에서 "끝없는 성벽"을 눌러 성문 메뉴에 들어왔다 — 메뉴가 뜨면 한 번 등반을 시작한다 (2026-10-13 P0) */
   const [towerIntent, setTowerIntent] = useState(false);
@@ -1280,7 +1284,7 @@ function App() {
             );
             coinsRef.current = nextCoins;
             setCoins(nextCoins);
-            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);
+            const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage, idleMulRef.current);
             const branch = branchOf(world.stageIndex);
             let nextProgress = await grantCharacterReward(
               userHashRef.current,
@@ -1901,7 +1905,7 @@ function App() {
     const stage = getStage(world.stageIndex);
     const survivalRatio = Math.min(1, world.stageElapsedMs / stage.durationMs);
     const reward = extractCoinValue(world, progress.talents);
-    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
+    const growth = dodgeClearReward(rewardDepth(world.stageIndex), world.maxCombo, progressRef.current.titanBestStage, idleMulRef.current);   // 갈림길 · 성벽은 인덱스가 50 · 70 부터라 깊이로 — 클리어와 같은 셈 (2026-12-14)
     soundRef.current.stopBgm();
     soundRef.current.playCoin();
     clearKeys(inputRef.current);

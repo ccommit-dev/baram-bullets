@@ -91,7 +91,19 @@ function checkPagesTree(tree, files) {
   return ["game", "qa"].filter((site) => files.has(`docs/${site}/index.html`)).flatMap((site) => {
     const html = git(["show", `${tree}:docs/${site}/index.html`]);
     const refs = [...html.matchAll(new RegExp(`(?:src|href)="(?:\\./|/baram-bullets/${site}/)?(assets/[^"?#]+)"`, "g"))].map((m) => `docs/${site}/${m[1]}`);
-    return refs.filter((f) => !files.has(f)).map((f) => `Pages: ${site}/index.html 이 가리키는 ${f} 가 커밋에 없어요`);
+    // 나눠 받는 조각(lazy import · 미리 받기 목록)은 index.html 이 아니라 진입 JS 안에 이름만 있다 — .js 를 따라가며 그 안의 "assets/…" · "./…" 도 견준다.
+    //   index.html 만 보면 조각 하나가 hunk 커밋에서 빠져도 통과하고, 그 화면만 빈 채로 사이트에 올라갔다(2026-12-30 준카소 피드백 7/7-1)
+    const from = new Map(refs.map((r) => [r, "index.html"])), queue = refs.filter((r) => r.endsWith(".js") && files.has(r));
+    while (queue.length) {
+      const js = queue.shift();
+      for (const m of git(["show", `${tree}:${js}`]).matchAll(/["'`](?:\.\/|assets\/)([\w.-]+\.(?:js|css))["'`]/g)) {
+        const p = `docs/${site}/assets/${m[1]}`;
+        if (from.has(p)) continue;
+        from.set(p, js.split("/").pop());
+        if (p.endsWith(".js") && files.has(p)) queue.push(p);
+      }
+    }
+    return [...from].filter(([p]) => !files.has(p)).map(([p, by]) => `Pages: ${site}/${by} 이 가리키는 ${p} 가 커밋에 없어요`);
   });
 }
 

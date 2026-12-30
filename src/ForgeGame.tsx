@@ -31,6 +31,7 @@ import { loadForgeSave, saveForgeSave } from "./forge/storage";
 import { SwordArt } from "./forge/swords";
 import { WeaponEvolution } from "./forge/WeaponEvolution";
 import { forgeSuccessExp } from "./progression/balance";
+import { idleMultiplier } from "./progression/idle";
 import { COIN_UNIT } from "./economy/units";
 import { grantCharacterReward, loadCharacterProgress, updateCharacterProgress } from "./progression/storage";
 import { armorTierOf } from "./ui/EquippedCharacter";
@@ -116,6 +117,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
   const timerRef = useRef<number | null>(null);
   const firstClearRef = useRef("");
   const bestStageRef = useRef(1);   // 경험치를 최고 사냥 층에 묶는다(progression/balance forgeSuccessExp)
+  const idleMulRef = useRef(1);     // 그 "방치 N분 치"에 곱하는 방치 산출 배율(2026-12-30 준카소 피드백 6/7-3)
   const toastRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -125,6 +127,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
       let forge = loaded;
       let progress = character;
       bestStageRef.current = character.titanBestStage;
+      idleMulRef.current = idleMultiplier(character);
 
       // v4 → v5 지갑 통합. 구 대장간 골드를 공유 지갑으로 한 번만 옮긴다.
       // 한 번도 강화하지 않은 세이브는 구 기본값(1,000,000)을 들고 있을 뿐이므로
@@ -331,7 +334,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
             }));
           }
           void grantCharacterReward(userHash, `forge:${prev.totalAttempts}:${Date.now()}`, {
-            exp: forgeSuccessExp(nextLevel, bestStageRef.current) * (firstToday ? 2 : 1),
+            exp: forgeSuccessExp(nextLevel, bestStageRef.current, idleMulRef.current) * (firstToday ? 2 : 1),
             lastContent: "forge",
           }).then(() =>
             updateCharacterProgress(userHash, (current) => ({

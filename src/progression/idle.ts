@@ -120,6 +120,16 @@ export function stageToNextSlotLevel(slot: TitanSkillSlot, slotLevel: number): n
   return SLOT_STAGE_LEVELS[slot][slotLevel] ?? null;
 }
 
+/** 최고 층 다음으로 스킬 칸 레벨이 열리는 가장 가까운 층 — 해금 계단(ladder)이 다 열린 뒤(15층 천탑 다음)의 다음 목표.
+ *  계단만 보면 16~34층 동안 "다음에 열릴 것"이 비었다(2026-12-30 준카소 피드백 6/7-1). 다 열렸으면 null */
+export function nextSlotLevelStage(huntBest: number): { stage: number; slot: TitanSkillSlot; level: number } | null {
+  let best: { stage: number; slot: TitanSkillSlot; level: number } | null = null;
+  for (const slot of Object.keys(SLOT_STAGE_LEVELS) as TitanSkillSlot[]) {
+    SLOT_STAGE_LEVELS[slot].forEach((stage, i) => { if (stage > huntBest && (!best || stage < best.stage)) best = { stage, slot, level: i + 1 }; });
+  }
+  return best;
+}
+
 /**
  * 비트를 끄면 SP 가 들어올 곳이 없다(출석은 2026-10-08 에 SP 를 뺐다). 사냥터 최고 층을 새로 넘길 때마다 준다 — 층마다 한 번.
  * 배울 스킬 19개가 SP 144(평균 7.6)라 2 면 새 층 3~4개마다 하나를 배운다. 속도 고정(30일차 25층)으로 30일에 약 50

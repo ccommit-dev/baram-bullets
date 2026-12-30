@@ -53,7 +53,7 @@ import {
 } from "./game/storage";
 import { track as trackEvent } from "./analytics/events";
 import { beatMasteryMedals, weeklyRanking } from "./beat/ranking";
-import { IDLE, masteryToNextSlotLevel, SLOT_BY_BEAT_SKILL, slotLevelFromMastery } from "./progression/idle";
+import { IDLE, idleMultiplier, masteryToNextSlotLevel, SLOT_BY_BEAT_SKILL, slotLevelFromMastery } from "./progression/idle";
 import { beatBossStage } from "./beat/beatPerks";
 import { haptic } from "./ui/haptics";
 import { shadowPortrait } from "./events/shadowArena";
@@ -746,7 +746,7 @@ export function BeatGame({
                 }
                 const rewardId = `beat:${track.id}:${Date.now()}`;
                 await grantCharacterReward(userHash, rewardId, {
-                  exp: beatClearExp(charProgRef.current?.titanBestStage ?? 1) * (beatFirst ? 2 : 1),
+                  exp: beatClearExp(charProgRef.current?.titanBestStage ?? 1, charProgRef.current ? idleMultiplier(charProgRef.current) : 1) * (beatFirst ? 2 : 1),
                   sharedCoins: reward * (beatFirst ? 2 : 1),
                   lastContent: "beat",
                 });
