@@ -15,3 +15,7 @@
     max-height: calc(100dvh - var(--td-head-h, 40px) - 44px - var(--td-nav-h, 54px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+/* 서랍이 짧아지면 아래로 전장 단추 줄(AUTO · 배속 · 스킬)이 서랍 끝에 반쯤 덮인 채 드러나 빈 곳을 누르면 AUTO 가 바뀌었다 — 서랍이 열린 동안은 예전처럼(서랍이 덮던 때) 단추 줄을 숨긴다 */
+@media (orientation: portrait) {
+  html body #root .titans-layer.growth-open:not(.is-management-page):is(.page-sword, .page-skills, .page-khan, .page-relic):has(> .view-top) > .titans-field.view-top .titans-skill-dock { visibility: hidden !important; pointer-events: none !important; }
+}
