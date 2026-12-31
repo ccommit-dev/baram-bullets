@@ -115,7 +115,7 @@ const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${
 const picks = [];
 // 손가락을 다시 대는 순간 카드를 눌러 닫을 수도 있어 — 뜬 카드는 페이지 안에서 바로 적는다
 await page.evaluate(() => { window.__roomPicks = []; new MutationObserver(() => { const d = document.querySelector(".room-pick"); if (d && !window.__roomPicks.some((p) => p.at === +d.dataset.roomPick)) window.__roomPicks.push({ at: +d.dataset.roomPick, n: d.querySelectorAll(".boss-pick-card").length, modal: d.getAttribute("aria-modal") }); }).observe(document.body, { childList: true, subtree: true }); });
-const takePick = async () => { const p = await page.evaluate(() => { const d = document.querySelector(".room-pick"); if (!d) return null; const r = { at: +d.dataset.roomPick, n: d.querySelectorAll(".boss-pick-card").length, modal: d.getAttribute("aria-modal") }; d.querySelector(".boss-pick-card")?.click(); return r; }); if (p) { picks.push(p); if (picks.length === 1) await sleep(50); } return p; };
+const takePick = async () => { const p = await page.evaluate(() => { const d = document.querySelector(".room-pick"); if (!d) return null; const r = { at: +d.dataset.roomPick, n: d.querySelectorAll(".boss-pick-card").length, modal: d.getAttribute("aria-modal"), rift: /균열/.test(d.textContent ?? "") }; d.querySelector(".boss-pick-card")?.click(); return r; }); if (p) { picks.push(p); if (picks.length === 1) await sleep(50); } return p; };
 if (!RULE_ON) { await page.evaluate(() => window.__stageChallenge?.start()); await sleep(1200); }
 let st = await state();
 ok(RULE_ON ? "새 계정은 1층 도전으로 시작하고 방 규칙이 켜진다" : "규칙 끔: 도전을 걸면(DEV 훅) 1층 방 규칙이 켜진다", st.ch?.challenge === 1 && st.room === "room", JSON.stringify(st));
@@ -152,7 +152,7 @@ ok("방을 깬다: 도전이 끝나고 도달 층이 2 가 된다", st.ch?.chall
   let mods = await modsNow(); for (let k = 0; k < 30 && (mods?.picked?.length ?? 0) > 0; k += 1) { await sleep(100); mods = await modsNow(); }   // 저장은 조금 늦게 써진다
   const seen = await page.evaluate(() => window.__roomPicks ?? []);
   ok("방 3 · 6 · 9 를 지날 때마다 강화 3장이 뜬다(전면 창이라 사냥이 멈춘다)", [3, 6, 9].every((n) => seen.some((p) => p.at === n && p.n === 3 && p.modal === "true")), JSON.stringify(seen));
-  ok("방 카드로 고른 강화는 도전 동안만 — 깬 뒤 사냥 강화가 비워진다", !!mods && (mods.picked?.length ?? 0) === 0 && mods.lastPickStage !== -1 && mods.tapMul === 1, JSON.stringify(mods)); }
+  ok("방 카드로 고른 강화는 도전 동안만 — 깬 뒤 사냥 강화가 비워진다", !!mods && (mods.picked?.length ?? 0) === 0 && mods.lastPickStage !== 1e9 && mods.tapMul === 1, JSON.stringify(mods)); }
 await sleep(2500);
 st = await state();
 const go = await page.evaluate(() => ({ card: document.querySelector(".td-challenge-card")?.innerText.replace(/\s+/g, " ").trim() ?? "", btn: document.querySelector(".td-challenge-go")?.innerText.replace(/\s+/g, " ").trim() ?? "" }));
@@ -188,10 +188,17 @@ for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy + (60 
 await sleep(300);
 await page.evaluate(() => window.__huntDmgReset?.());
 let rEngaged = 0;
-for (let k = 0; k < 24 && rEngaged < 4; k += 1) { await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy + 60); await sleep(250); if (await engagedNow()) rEngaged += 1; }
+for (let k = 0; k < 24 && rEngaged < 4; k += 1) { if (await takePick()) { await page.touchscreen.touchEnd(); await sleep(200); await page.touchscreen.touchStart(sx, sy + 60); rEngaged = 0; await page.evaluate(() => window.__huntDmgReset?.()); } await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy + 60); await sleep(250); if (await engagedNow()) rEngaged += 1; }
 const rmove = await state();
 await page.touchscreen.touchEnd();
 ok("균열: 움직이는 동안 평타 0(몬스터와 맞선 채)", rmove.room === "rift" && rmove.auto === 0 && rEngaged >= 4, JSON.stringify({ room: rmove.room, auto: rmove.auto, engaged: rEngaged }));
+// 균열 = 방 전투의 던전 변형이라 방 카드도 같다(2026-12-31 층 도전이 꺼진 뒤 실제로 카드가 도는 곳) — 3마리째를 잡으면 강화 3장
+let riftPick = picks.find((p) => p.rift) ?? null;
+for (let i = 0; i < 120 && !riftPick; i += 1) { await takePick(); riftPick = picks.find((p) => p.rift) ?? null; if (!riftPick) await sleep(250); }
+// 저장은 조금 늦게 쓰인다 — 고른 강화가 저장에 보일 때까지 3초 안에서 기다린다
+let riftMods = null;
+for (let i = 0; i < 12; i += 1) { riftMods = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) ?? "{}").huntMods ?? null, H); if ((riftMods?.picked?.length ?? 0) >= 1) break; await sleep(250); }
+ok("균열: 3마리째를 잡으면 강화 3장이 뜨고(전면 창) · 고른 강화가 이번 균열에 얹힌다", riftPick?.at === 3 && riftPick?.n === 3 && riftPick?.modal === "true" && (riftMods?.picked?.length ?? 0) >= 1 && riftMods?.lastPickStage === 1e9, JSON.stringify({ riftPick, picked: riftMods?.picked, mark: riftMods?.lastPickStage }));
 const killsAtEnd = (await page.evaluate(() => window.__stageChallenge?.state().rift?.kills)) ?? 0;
 await page.evaluate(() => window.__stageChallenge?.riftEnd());
 let pop = "";
@@ -201,19 +208,26 @@ st = await state();
 const after = await progOf();
 const want = Math.floor(base.gold * riftRoom.riftRoomResult(killsAtEnd).mult);
 const pending = await page.evaluate((h) => localStorage.getItem(`dodgebullets:rift-room-pending:${h}`), H);
+let riftModsEnd = null;
+for (let i = 0; i < 12; i += 1) { riftModsEnd = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) ?? "{}").huntMods ?? null, H); if ((riftModsEnd?.picked?.length ?? 0) === 0) break; await sleep(250); }
+ok("균열이 끝나면 균열에서 고른 강화가 비워진다", (riftModsEnd?.picked?.length ?? 0) === 0 && riftModsEnd?.lastPickStage !== 1e9, JSON.stringify(riftModsEnd));
 ok("균열이 끝나면 처치 등급만큼 은화를 주고 · 균열 규칙이 꺼지고 · 도달 층은 그대로", st.room === null && !st.ch?.rift && (after.sharedCoins ?? 0) - coins0 >= want && st.ch?.best === best0 && pending === null && /차원 균열/.test(pop), JSON.stringify({ kills: killsAtEnd, gain: (after.sharedCoins ?? 0) - coins0, want, best: [best0, st.ch?.best], pending, pop }));
 
 // ── ④ 실제 길 — 목장 균열 단추 → 이벤트 센터 → 균열 진입 ──
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
 await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
   [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 30, titanBestStage: 14, pioneeredArea: 3, idleClaimedAt: now, updatedAt: now, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
-  [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 13, bestStage: 14, gold: 0, lastActiveAt: now, autoSkill: true, autoAttack: true, equipmentTraining: { weaponMastery: 60, shoulderMastery: 0, helmetMastery: 0, armorMastery: 0, glovesMastery: 0, bootsMastery: 0 } }),
+  [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 13, bestStage: 14, gold: 0, lastActiveAt: now, autoSkill: true, autoAttack: true, huntMods: { picked: ["bossTime"], bossTimeBonus: 5, lastPickStage: 1e9 }, equipmentTraining: { weaponMastery: 60, shoulderMastery: 0, helmetMastery: 0, armorMastery: 0, glovesMastery: 0, bootsMastery: 0 } }),
   "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "dodgebullets:qa-mode": "0", "dodgebullets:prologue-seen:v1": "1", "hunt-view": "top", "hunt-rail-folded": "0",
   [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
 }).catch(() => {});
 await page.waitForSelector(".td-canvas", { timeout: 90000 }).catch(() => {});
 await sleep(2500);
 for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); }); await sleep(300); }
+// 판 도중 앱을 닫아 방 카드 강화가 저장에 남은 계정(표식 1e9) — 다시 열면 비워진다
+let leak = null;
+for (let i = 0; i < 12; i += 1) { leak = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) ?? "{}").huntMods ?? null, H); if ((leak?.picked?.length ?? 1) === 0) break; await sleep(250); }
+ok("판 도중 닫혀 남은 방 카드 강화는 다시 열면 비워진다", (leak?.picked?.length ?? 1) === 0 && leak?.bossTimeBonus === 0 && leak?.lastPickStage !== 1e9, JSON.stringify(leak));
 // 목장이 닫혀 있으면 목장 단추로 연다
 if (!(await page.$(".camp-rift"))) await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => /목장/.test(b.textContent ?? "") && !b.closest(".ger-camp"))?.click());
 await page.waitForSelector(".camp-rift", { timeout: 8000 }).catch(() => {});
@@ -229,7 +243,8 @@ ok("실제 길: 목장 균열 → 균열 진입 → 이벤트 센터 · 목장�
 await shot("room-5-rift-real");
 // 서서만 끝까지 — 몇 처치 · 몇 등급인지 적는다(밸런스 참고, 문턱 없음)
 let last = r2;
-for (let i = 0; i < 80; i += 1) { const cur = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null); if (!cur) break; last = cur; await sleep(500); }
+// 방 카드 창이 뜨면 균열 시간이 멈춘다 — 첫 장을 바로 골라 판을 잇는다
+for (let i = 0; i < 120; i += 1) { await takePick(); const cur = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null); if (!cur) break; last = cur; await sleep(500); }
 const popReal = await page.evaluate(() => document.querySelector(".reward-pop")?.textContent ?? "");
 console.log(`참고 — STAGE 14 계정(숙련 60) 13층 균열을 서서만: 처치 ${last?.kills} · 남은 ${last?.left}ms · 정산 "${popReal}"`);
 ok("실제 길: 판이 저절로 끝나고 정산된다", !(await page.evaluate(() => window.__stageChallenge?.state().rift)), JSON.stringify(last));

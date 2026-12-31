@@ -5017,35 +5017,46 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 방 전투 3 · 6 · 9번째 방 카드(2026-12-31 라이브 재테스트 P3-6, 궁수 전설식 방 돌파) — 방 전투 도전 층(stageChallenge ROOM_STAGES)에서 처치 3 · 6 · 9번째마다 사냥 강화 3장 중 하나.
   //   대장 앞 3택(BOSS_PICK_ON)은 12-11 사용자가 지운 그대로 둔다. 고른 강화는 이 도전 동안만 — 도전이 끝나면(깸 · 실패 · 다른 층) 고르기 전 huntMods 로 되돌린다.
   //   huntMods 를 쓰는 곳(피해 · 쿨 · 화상 …)이 이미 saveRef 를 읽어 그대로 붙는다. 중간에 앱을 닫아 남은 강화는 lastPickStage = ROOM_PICK_MARK 로 알아보고 다음 방 도전에서 비운다
-  const [roomPick, setRoomPick] = useState<{ at: number; cards: HuntPerkDef[] } | null>(null);
+  const [roomPick, setRoomPick] = useState<{ at: number; rift: boolean; cards: HuntPerkDef[] } | null>(null);
   const [roomPickLeft, setRoomPickLeft] = useState(0);
   // 혜택 단추 접기(2026-12-31 라이브 재테스트 P2-1: 전투 화면 요소 약 20 → 14) — 한정 패키지 · VIP · 광고 제거 셋을 평소엔 "혜택" 한 칸으로, 누르면 6초 펼친다
   const [paidOpen, setPaidOpen] = useState(false);
   useEffect(() => { if (!paidOpen) return; const tm = window.setTimeout(() => setPaidOpen(false), 6000); return () => window.clearTimeout(tm); }, [paidOpen]);
-  const roomRunRef = useRef<{ stage: number; done: number[]; backup: HuntMods; armed: boolean } | null>(null);
+  const roomRunRef = useRef<{ key: string; done: number[]; backup: HuntMods; armed: boolean } | null>(null);
+  // 방 카드가 도는 판 — 방 전투 도전 층, 또는 차원 균열(던전 변형). 같은 날 층 도전이 꺼져(STAGE_CHALLENGE_ON) 지금 실제로 도는 쪽은 균열이다
+  //   셈은 "지금 싸우는 몬스터 번호"(처치 수 + 1) — 도전은 wave, 균열은 균열 처치 수 + 1
+  const roomKey = riftRun ? "rift" : challenge !== null && isRoomStage(challenge) ? `room:${challenge}` : null;
+  const roomCount = riftRun ? riftRun.kills + 1 : wave;
   useEffect(() => {
-    if (challenge === null || !isRoomStage(challenge) || riftRun || roomPick || boss) return;
-    if (roomRunRef.current?.stage !== challenge) {
+    if (!roomKey || roomPick || boss) return;
+    if (roomRunRef.current?.key !== roomKey) {
       const cur = saveRef.current.huntMods;
-      roomRunRef.current = { stage: challenge, done: [], backup: cur.lastPickStage === ROOM_PICK_MARK ? emptyHuntMods() : cur, armed: false };
+      roomRunRef.current = { key: roomKey, done: [], backup: cur.lastPickStage === ROOM_PICK_MARK ? emptyHuntMods() : cur, armed: roomKey === "rift" };
     }
     const run = roomRunRef.current;
     // 도전을 막 열면 wave 는 직전 사냥 층 값이 남아 있다가 첫 몬스터가 나올 때 1 로 돌아간다 — 1 을 본 뒤부터 센다(다시 도전 때 곧바로 카드가 뜨지 않게)
-    if (!run.armed) { if (wave > 1) return; run.armed = true; }
-    const at = ROOM_PICK_AT.find((n) => wave > n && !run.done.includes(n));   // wave = 지금 싸우는 몬스터 번호(처치 수 + 1)
+    if (!run.armed) { if (roomCount > 1) return; run.armed = true; }
+    const at = ROOM_PICK_AT.find((n) => roomCount > n && !run.done.includes(n));
     if (at == null) return;
     run.done.push(at);
     const s = saveRef.current;
     const cards = pickHuntPerks(s.huntMods, { learned: s.skillInventory.learned, equipped: Object.values(s.skillInventory.equipped).filter(Boolean) as TitanSkillId[] }, Math.random, 0);
-    if (cards.length) setRoomPick({ at, cards });
-  }, [wave, challenge, riftRun, roomPick, boss]);
+    if (cards.length) setRoomPick({ at, rift: roomKey === "rift", cards });
+  }, [roomKey, roomCount, roomPick, boss]);
   useEffect(() => {
     const run = roomRunRef.current;
-    if (!run || challenge === run.stage) return;
+    if (!run || roomKey === run.key) return;
     roomRunRef.current = null;
     setRoomPick(null);
     setSave((prev) => ({ ...prev, huntMods: run.backup }));
-  }, [challenge]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [roomKey]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // 판 도중 새로 고침 · 앱 종료 — 되돌릴 기록(roomRunRef)은 사라지고 강화만 저장에 남는다. 표식이 남아 있으면 저장을 다 읽은 뒤 한 번 비운다(대장 3택이 꺼져 huntMods 에 다른 값은 없다)
+  const roomLeakCheckedRef = useRef(false);
+  useEffect(() => {
+    if (!ready || roomLeakCheckedRef.current) return;
+    roomLeakCheckedRef.current = true;
+    if (!roomRunRef.current && saveRef.current.huntMods.lastPickStage === ROOM_PICK_MARK) setSave((prev) => ({ ...prev, huntMods: emptyHuntMods() }));
+  }, [ready]);   // eslint-disable-line react-hooks/exhaustive-deps
   const chooseRoomPerk = (card: HuntPerkDef | null) => {
     setRoomPick(null);
     if (!card) return;
@@ -6108,8 +6119,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {roomPick && (
         <div className="boss-pick room-pick" role="dialog" aria-modal="true" aria-label="방 돌파 강화 고르기" data-room-pick={roomPick.at}>
           <div className="boss-pick-sheet">
-            <b className="boss-pick-title">방 {roomPick.at} 돌파: 강화 하나를 고르세요</b>
-            <small className="boss-pick-sub">이번 도전 동안만 유지됩니다. <b>{roomPickLeft}초</b>가 지나면 첫 장을 고릅니다.</small>
+            <b className="boss-pick-title">{roomPick.rift ? `${NAMES.rift} ${roomPick.at}마리 처치` : `방 ${roomPick.at} 돌파`}: 강화 하나를 고르세요</b>
+            <small className="boss-pick-sub">{roomPick.rift ? `이번 ${NAMES.rift} 동안만` : "이번 도전 동안만"} 유지됩니다. <b>{roomPickLeft}초</b>가 지나면 첫 장을 고릅니다.</small>
             <i className="boss-pick-timer" aria-hidden="true" style={{ animationDuration: `${BOSS_PICK_SEC}s` }} />
             <div className="boss-pick-cards">
               {roomPick.cards.map((c) => (
@@ -9219,7 +9230,8 @@ export function monsterTemper(stage: number, boss: boolean): { pace: number; com
 /** 대장 3택 제한 시간(초) — 2026-12-09 3 → 10 */
 const BOSS_PICK_SEC = 10;
 /** 방 전투 카드를 여는 방(처치 수) · 방 카드로 고른 강화 표시(huntMods.lastPickStage) — 위 roomPick 주석 */
-const ROOM_PICK_AT = [3, 6, 9], ROOM_PICK_MARK = -1;
+// 표식은 저장 손질(normalizeHuntMods: lastPickStage 0~1e9)을 지나도 남아야 한다 — -1 은 0 으로 잘려 새로 고침 뒤 못 알아봤다. 실제 층은 1e9 에 닿지 않는다
+const ROOM_PICK_AT = [3, 6, 9], ROOM_PICK_MARK = 1e9;
 
 /** 골드 +N / −N 이 지갑 옆에 잠깐 떠오른다 (2026-12-09 자체평가 "돈을 쓰고 모으는 맛이 없다"). 0.6초마다 묶어 한 번 — 처치마다 뜨면 어지럽다 */
 function GoldDelta({ value }: { value: number }) {
