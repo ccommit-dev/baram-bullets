@@ -18,7 +18,18 @@ const HERE = dirname(fileURLToPath(import.meta.url)), NB = join(HERE, "vendor", 
 const SHEETS = {
   "creatures-steppe-6.webp": [["slime", 0, 255, 46], ["goblin", 255, 522, 60], ["sf-tentacle", 522, 840, 52], ["void-imp", 840, 1125, 58], ["sf-ghost", 1125, 1344, 60]],
   "creatures-steppe-7.webp": [["moss-golem-clean", 0, 270, 100], ["abyss-titan", 270, 645, 104], ["magma-golem", 645, 1040, 92], ["karaburan", 1040, 1344, 100]],
+  // 8판(2026-12-31 사용자: "2달 stage 에 맞춰 … 더 필요하면 더 추가해서") — 두 달치로 늘린 지역 6~10(황혼의 대초원 · 붉은 모래 협곡 · 혹한의 빙하령 · 검은 칸의 성채 · 영원한 천공왕좌)에는 제 몬스터 · 대장이 없었다.
+  //   지역마다 종류별 새 얼굴 하나(8~10번 장, 열넷)와 대장 둘(11 · 12번 장, 열)을 같은 대화에서 이어 받았다. 새 id 라 팩 시트는 없고 낱장 · 도감 · 위에서 보는 시트만 굽는다(FRESH)
+  "creatures-steppe-8.webp": [["dusk-wolf", 0, 264, 54], ["dusk-raider", 264, 510, 68], ["steppe-bison", 510, 810, 66], ["sand-hyena", 810, 1070, 52], ["canyon-brute", 1070, 1344, 72]],
+  "creatures-steppe-9.webp": [["death-worm", 0, 255, 64], ["snow-lynx", 255, 540, 50], ["woolly-rhino", 540, 835, 62], ["snow-owl", 835, 1090, 56], ["iron-guard", 1090, 1344, 68]],
+  "creatures-steppe-10.webp": [["fire-archer", 0, 340, 64], ["sky-luu", 340, 690, 72], ["sky-guard", 690, 1000, 68], ["star-deer", 1000, 1344, 72]],
+  "creatures-steppe-11.webp": [["dusk-captain", 0, 270, 108], ["redsand-tyrant", 270, 530, 104], ["frost-giant-king", 530, 805, 106], ["iron-khan", 805, 1075, 108], ["storm-luu", 1075, 1344, 108]],
+  "creatures-steppe-12.webp": [["dusk-eagle-king", 0, 270, 96], ["death-worm-king", 270, 515, 104], ["mammoth-chief", 515, 800, 96], ["siege-yak", 800, 1075, 96], ["khan-garid", 1075, 1344, 104]],
 };
+/** 팩 시트(monsters · bosses)가 없는 id — 낱장(titans/generated/monsters) · 도감 · 위에서 보는 시트만 쓴다. 카라부란과 8판 스물넷 */
+const FRESH = new Set(["karaburan", ...["8", "9", "10", "11", "12"].flatMap((n) => SHEETS[`creatures-steppe-${n}.webp`].map((c) => c[0]))]);
+/** 인자로 장 번호를 주면 그 장만(예: 8 9 10 11 12). 없으면 모두 */
+const ONLY = process.argv.slice(2);
 
 /** 가운데 x 가 [xa, xb) 인 덩어리(40점 넘는 것)를 모은 상자 */
 function blobs(P) {
@@ -44,7 +55,7 @@ function cut(P, B, xa, xb) {
 
 const tmp = join(tmpdir(), "creatures-steppe6"), ids = [];
 mkdirSync(tmp, { recursive: true });
-for (const [file, cells] of Object.entries(SHEETS)) {
+for (const [file, cells] of Object.entries(SHEETS).filter(([f]) => !ONLY.length || ONLY.includes(f.match(/-(\d+)\.webp$/)[1]))) {
   const S = await load(join(NB, file));
   keyBackground(S, 1);
   const B = blobs(S);
@@ -57,19 +68,18 @@ for (const [file, cells] of Object.entries(SHEETS)) {
     ids.push(id);
   }
 }
-const packIds = ids.filter((id) => id !== "karaburan");   // 카라부란은 팩 시트가 없다(낱장 + 위에서 보는 시트뿐)
-execFileSync(process.execPath, [join(HERE, "own-rebake.mjs"), ...packIds], { stdio: "inherit" });
+const packIds = ids.filter((id) => !FRESH.has(id));
+if (packIds.length) execFileSync(process.execPath, [join(HERE, "own-rebake.mjs"), ...packIds], { stdio: "inherit" });
 execFileSync(process.execPath, [join(HERE, "topdown-sprites.mjs"), "--monsters", ...ids], { stdio: "inherit" });
 
-// 카라부란 낱장(옆 보기 · 도감) — 팩이 아닌 저장소 그림 titans/generated/monsters/karaburan{,-hit,-defeat}.png(512) · thumbs/karaburan.webp(128). own-rebake 의 낱장 계산과 같은 칸을 4배(점 그대로)
+// 팩 시트가 없는 id 의 낱장(옆 보기 · 도감) — 팩이 아닌 저장소 그림 titans/generated/monsters/<id>{,-hit,-defeat}.png(512) · thumbs/<id>.webp(128). own-rebake 의 낱장 계산과 같은 칸을 4배(점 그대로)
 {
-  const { vendorSheet } = await import("./vendor-monsters.mjs");
-  const sheet = await vendorSheet("karaburan", 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, false, 1), G = join(PUB, "titans", "generated", "monsters");
-  const cellPng = (c, r) => sharp(sheet.d, { raw: { width: sheet.w, height: sheet.h, channels: 4 } }).extract({ left: c * 128, top: r * 128, width: 128, height: 128 });
-  for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) {
-    if (!existsSync(join(G, "karaburan" + suf + ".png"))) continue;
-    await sharp(await cellPng(c, r).png().toBuffer()).resize(512, 512, { kernel: "nearest" }).png({ palette: true, dither: 0 }).toFile(join(G, "karaburan" + suf + ".png"));
+  const { vendorSheet } = await import("./vendor-monsters.mjs"), G = join(PUB, "titans", "generated", "monsters");
+  for (const id of ids.filter((x) => FRESH.has(x))) {
+    const sheet = await vendorSheet(id, 128, { x0: 0.04, y0: 0.04, x1: 0.96, y1: 0.97 }, false, 1);
+    const cellPng = (c, r) => sharp(sheet.d, { raw: { width: sheet.w, height: sheet.h, channels: 4 } }).extract({ left: c * 128, top: r * 128, width: 128, height: 128 });
+    for (const [suf, c, r] of [["", 0, 0], ["-hit", 0, 3], ["-defeat", 1, 3]]) await sharp(await cellPng(c, r).png().toBuffer()).resize(512, 512, { kernel: "nearest" }).png({ palette: true, dither: 0 }).toFile(join(G, id + suf + ".png"));
+    await cellPng(0, 0).webp({ lossless: true }).toFile(join(G, "thumbs", id + ".webp"));
+    console.log(id, "낱장 512 × 3 · thumb 128");
   }
-  await cellPng(0, 0).webp({ lossless: true }).toFile(join(G, "thumbs", "karaburan.webp"));
-  console.log("karaburan 낱장 512 × 3 · thumb 128");
 }
