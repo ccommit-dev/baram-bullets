@@ -283,10 +283,10 @@ html body #root .hud-paid-btn {
 #root .hud-paid-btn.is-adfree { border-color: #38bdf8 !important; }
 #root .hud-paid-btn.is-adfree.is-owned { border-color: #22c55e !important; opacity: 0.9; }
 #root .hud-paid-btn img {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
-  image-rendering: pixelated;
+  image-rendering: auto;   /* 2026-12-31 나노바나나 3 칠한 아이콘(nb-paid-icons.mjs) — 도트가 아니라 auto, 단추 30px 안에서 2px 키움 */
 }
 #root .hud-paid-btn span {
   font-size: 7px;
