@@ -1310,3 +1310,75 @@ html body #root .ger-camp .ranch-chore small { font-size: 10px; color: #f5deb3; 
 #root .ger-camp .ranch-chore.is-ready { background: linear-gradient(180deg, #d97706 0%, #92400e 100%); border-color: #fef08a; }
 #root .ger-camp .ranch-chore.is-locked { opacity: 0.62; filter: grayscale(0.5); }
 html body #root .ger-camp.step-penCare .ranch-care-btn.is-open { border-color: #fef08a !important; }
+
+/* ── 14. 스킬 카드 배지 겹침 해소 + 유물 세트 접기/펼치기 슬롭 정리 (2026-12-31) ── */
+/* (사냥터 우측 하단 스킬/구르기/고유·탈것/원형 물약 변신 배치는 최종 시트 hudSquare1231.css 맨 아래에서 통합 제어) */
+
+/* 스킬 카드: 보유 카드 태그와 시전 역할 배지 겹침 해소 + 버튼 문구 깔끔 줄바꿈 */
+html body #root .titans-shop > .skill-learn-card:not(.is-open) > div > strong > .skill-card-tag {
+  position: static !important;
+  order: 3 !important;
+  align-self: center !important;
+  margin: 2px 0 0 !important;
+  font-size: 10.5px !important;
+  line-height: 16px !important;
+  box-shadow: none !important;
+}
+html body #root .titans-shop > .skill-learn-card:not(.is-open) > .skill-card-actions > button.is-main {
+  flex-wrap: wrap !important;
+  gap: 1px 4px !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.15 !important;
+}
+html body #root .titans-shop > .skill-learn-card:not(.is-open) > .skill-card-actions > button.is-main small {
+  max-width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  line-height: 1.15 !important;
+}
+
+/* 유물 세트 효과 접기/펼치기 깔끔 스타일 */
+html body #root .relic-sets-details {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1.5px solid #a9894e;
+  border-radius: 10px;
+  background: rgba(12, 22, 42, 0.9);
+  color: #f7e7b4;
+}
+html body #root .relic-sets-details > summary {
+  cursor: pointer;
+  font: 800 13px/1.4 system-ui, sans-serif;
+  color: #fde68a;
+}
+html body #root .relic-sets-details > summary span {
+  margin-left: 6px;
+  color: #cbd5e1;
+  font-weight: 600;
+  font-size: 11.5px;
+}
+html body #root .relic-sets-details .relic-set-chips {
+  list-style: none;
+  margin: 8px 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+html body #root .relic-sets-details .relic-set-chip {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  font: 600 11.5px/1.35 system-ui, sans-serif;
+  color: #e2e8f0;
+}
+html body #root .relic-sets-details .relic-set-chip b { color: #fde047; font-weight: 800; }
+html body #root .relic-sets-details .relic-set-state {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  color: #86efac;
+}

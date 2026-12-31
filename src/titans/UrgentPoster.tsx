@@ -45,7 +45,7 @@ export function UrgentPoster({
 }) {
   return (
     <div className="urgent-backdrop" role="presentation" onPointerDown={(event) => event.stopPropagation()} onClick={onClose}>
-      <div className="urgent-poster" role="dialog" aria-modal="true" aria-label="긴급 의뢰" data-urgent="poster" onClick={(event) => event.stopPropagation()}>
+      <div className="urgent-poster" role="dialog" aria-modal="true" data-hunt-live="" aria-label="긴급 의뢰" data-urgent="poster" onClick={(event) => event.stopPropagation()}>
         <CloseX onClose={onClose} />
         <small className="urgent-kicker">긴급 의뢰 · {URGENT_LABEL[kind]}</small>
         <h2>현상범</h2>

@@ -61,7 +61,7 @@ export function paidStoreNote(): string {
   const env = paymentEnvironment();
   if (isStoreApp(env)) return billingReady === null ? "결제를 불러오는 중입니다…" : `이 기기에서는 결제를 쓸 수 없습니다 (${storeName(env)} 확인)`;
   if (env === "toss") return "결제를 불러오는 중입니다…";
-  return "유료 상품은 토스 앱과 안드로이드 앱에서 구매할 수 있습니다.";
+  return "유료 상품은 결제가 지원되는 앱에서 구매할 수 있습니다.";
 }
 
 /** 유료 상품을 화면에 보일까 — 실결제가 되거나 QA 빌드(테스트 구매)일 때만. 웹 출시 빌드에서는 숨긴다 */

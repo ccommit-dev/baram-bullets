@@ -252,3 +252,239 @@ html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-man
   html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc { top: 82px !important; }
   html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { left: 8px !important; max-width: calc(100% - 80px) !important; }
 }
+
+/* ── 2026-12-31 최종 정렬:
+   1) 구르기 = 기본공격 오른쪽 (아래 줄 [기본공격 | 구르기])
+   2) 장착 스킬 = 그 위 줄 ([스킬2 | 스킬1], 3개 이상이면 [스킬4 | 스킬3])
+   3) 고유·탈것 스킬(.auto-skill-row) = 구르기/스킬 위쪽 오른편 별도 줄 (너비 맞춤, 겹침 없음)
+   4) 변신 아이콘 = 절반 크기 작은 원형 물약 모양 + 충전 링 ── */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top {
+  --hud-btn: 54px;
+  --hud-step: 60px;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .td-attack.td-attack.td-attack {
+  position: absolute !important;
+  right: var(--hud-step) !important;
+  bottom: 0 !important;
+  left: auto !important;
+  top: auto !important;
+  width: var(--hud-btn) !important;
+  height: var(--hud-btn) !important;
+  margin: 0 !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .td-roll.td-roll {
+  position: absolute !important;
+  right: 8px !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: var(--hud1231-dock-b) !important;
+  width: var(--hud-btn) !important;
+  height: var(--hud-btn) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .td-roll.td-roll {
+  bottom: var(--hud1231-dock-b) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill {
+  position: absolute !important;
+  right: 0 !important;
+  bottom: var(--hud-step) !important;
+  left: auto !important;
+  top: auto !important;
+  width: var(--hud-btn) !important;
+  height: var(--hud-btn) !important;
+  margin: 0 !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill {
+  right: var(--hud-step) !important;
+  bottom: var(--hud-step) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill {
+  right: 0 !important;
+  bottom: calc(var(--hud-step) * 2) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill {
+  right: var(--hud-step) !important;
+  bottom: calc(var(--hud-step) * 2) !important;
+}
+
+/* 고유·탈것 스킬: 구르기/스킬 위쪽 오른편 별도 줄 (너비 자동 맞춤) */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row {
+  position: absolute !important;
+  z-index: 9 !important;
+  right: 8px !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: calc(var(--hud1231-dock-b) + var(--hud-step)) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  width: max-content !important;
+  height: auto !important;
+  pointer-events: auto !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill) > .auto-skill-row {
+  bottom: calc(var(--hud1231-dock-b) + var(--hud-step) * 2) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row {
+  bottom: calc(var(--hud1231-dock-b) + var(--hud-step) * 3) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill {
+  position: relative !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: 2px 0 0 !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .skill-icon {
+  width: 24px !important;
+  height: 24px !important;
+  margin: 0 auto !important;
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  font-size: 0 !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .skill-icon img {
+  width: 100% !important;
+  height: 100% !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .auto-skill-tag {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 1px !important;
+  transform: translateX(-50%) !important;
+  translate: none !important;
+  max-width: 38px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  line-height: 11px !important;
+  font-style: normal !important;
+  color: #fff7dc !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: 1px 0 #10162a, -1px 0 #10162a, 0 1px #10162a, 0 -1px #10162a !important;
+  z-index: 3 !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .skill-ctl {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: -9px !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  translate: none !important;
+  z-index: 4 !important;
+  font-size: 9px !important;
+  line-height: 12px !important;
+  padding: 0 4px !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .auto-skill-cd {
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 0 !important;
+  corner-shape: square !important;
+}
+
+@media (max-width: 340px) {
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top {
+    --hud-btn: 48px;
+    --hud-step: 54px;
+  }
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    height: 38px !important;
+  }
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill .skill-icon {
+    width: 21px !important;
+    height: 21px !important;
+  }
+}
+
+/* 변신 아이콘 — 절반 크기(38px) 원형 물약 모양 + 충전 링 유지 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore,
+html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore {
+  --awk-w: 38px;
+  top: -40px !important;
+  left: 50% !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  translate: -50% 0 !important;
+  border: 0 !important;
+  border-image: none !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)) !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after {
+  display: none !important;
+  content: none !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > span {
+  display: grid !important;
+  place-items: center !important;
+  position: relative !important;
+  inset: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  translate: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  margin: 2px auto 0 !important;
+  box-sizing: border-box !important;
+  border: 2px solid #edcc7a !important;
+  border-radius: 50% !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3h6v3l-1 1v2c0 1 4 3 4 7a6 6 0 0 1-12 0c0-4 4-6 4-7V7L9 6z' fill='%2370e6ee' stroke='%23fff1c2' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7 16c1-2 3-1 5-1s4-1 5 1a5 5 0 0 1-10 0z' fill='%2324a9d5'/%3E%3Cpath d='M9 3h6v2H9z' fill='%23e3b34f'/%3E%3C/svg%3E") center / 20px 20px no-repeat,
+    conic-gradient(#f6c453 calc(var(--fill, 0) * 100%), #24304a 0) !important;
+  box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.55) !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > span {
+  border-color: #fef08a !important;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.9) !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > small,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > small {
+  display: block !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 29px !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  padding: 0 4px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #fde68a !important;
+  font-size: 9px !important;
+  font-weight: 900 !important;
+  line-height: 12px !important;
+  white-space: nowrap !important;
+  z-index: 4 !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small::before {
+  content: "" !important;
+  display: none !important;
+}

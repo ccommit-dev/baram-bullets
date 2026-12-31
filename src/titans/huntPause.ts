@@ -4,24 +4,33 @@
  * 2026-12-18 리뷰: 장비 · 캐릭터 같은 패널(화면 82%)을 열고 12초 읽는 동안에도 STAGE 4/10 → 6/10 으로 흘렀다 — 패널도 같이 멈춘다.
  * 창마다 상태를 TitansGame 으로 끌어오지 않고 화면에 보이는 창으로 판단한다 — App 쪽 창(출석 · 이벤트 · 성벽 안내)도 같이 잡힌다.
  * 전장 위 작은 카드(순간 제안 .moment-offer)는 aria-modal 이 없어 멈추지 않는다.
- * 퀘스트 서랍과 그 안의 자동 진행 창(data-hunt-live)은 멈추지 않는다(2026-12-21 사용자: "퀘스트볼때 게임 멈추지않게")
- * 목장(hub) 판도 data-hunt-live — 목장에서 실시간 사냥 창(herd/CampHuntLive)으로 사냥을 지켜본다(2026-12-31)
+ * 퀘스트 서랍 · 알림 · 돌발 퀘스트 · 긴급 의뢰(data-hunt-live)는 전투를 멈추지 않는다.
+ * 목장(hub) 판도 data-hunt-live — 목장에서 실시간 사냥 창(herd/CampHuntLive)으로 사냥을 지켜본다(2026-12-31).
  */
-export function huntBlocked(): boolean { return covered(false); }
+const hasBox = (el: Element): boolean => el.getClientRects().length > 0 || [...el.children].some((c) => c.getClientRects().length > 0);
 
-/** skipHome — 목장(data-home)은 그 위에 들어올 때 창(귀환 정산)을 띄워도 되는 집 화면이라 빼고 본다(2026-12-30 목장에서 시작) */
-function covered(skipHome: boolean): boolean {
+export function huntBlocked(): boolean {
   if (typeof document === "undefined") return false;
-  // 패널 틀(.hub-inline)은 display: contents 라 제 상자가 없다 — 그땐 자식 상자로 본다
-  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause]')) if (!el.hasAttribute("data-hunt-live") && !(skipHome && el.hasAttribute("data-home")) && (el.getClientRects().length > 0 || [...el.children].some((c) => c.getClientRects().length > 0))) return true;
+  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause]')) {
+    if (!el.hasAttribute("data-hunt-live") && hasBox(el)) return true;
+  }
+  return false;
+}
+
+/** 전투를 계속하는 창(알림 · 돌발 퀘스트 · 긴급 의뢰)도 다른 자동 팝업과 겹치지 않게 별도로 센다.
+ *  skipHome — 목장(data-home)은 들어올 때 창(귀환 정산)을 띄워도 되는 집 화면이라 빼고 본다. */
+export function screenOccupied(skipHome = false): boolean {
+  if (typeof document === "undefined") return false;
+  for (const el of document.querySelectorAll('[aria-modal="true"], [data-hunt-pause], [role="dialog"][data-hunt-live]')) {
+    if (skipHome && el.hasAttribute("data-home")) continue;
+    if (hasBox(el)) return true;
+  }
   return false;
 }
 
 /**
- * 들어올 때 뜨는 창(귀환 정산 · 출석 …)을 한 번에 하나씩 — 2026-12-18 리뷰: 들어오자마자 출석(화면 78%)과 귀환 정산이 겹쳐 떠
- * 전투를 보기 전에 창 둘을 치워야 했다.
- * 처음 firstDelayMs 동안은 전투 화면을 먼저 보이고, 그 뒤엔 다른 창이 없는 상태가 0.6초 이어질 때 연다.
- * 먼저 부른 쪽이 먼저 열린다(같은 순간이면 등록 순서). 돌려준 함수로 취소한다
+ * 들어올 때 뜨는 창(귀환 정산 · 출석 …)을 한 번에 하나씩 — 처음 firstDelayMs 동안은 전투 화면을 먼저 보이고,
+ * 그 뒤엔 다른 창이 없는 상태가 0.6초 이어질 때 연다.
  */
 const queue: { at: number; open: () => void }[] = [];
 let timer = 0, freeSince = 0;
@@ -29,7 +38,7 @@ function pump(): void {
   timer = 0;
   if (!queue.length) return;
   const now = Date.now();
-  if (covered(true)) freeSince = 0;
+  if (screenOccupied(true)) freeSince = 0;
   else if (!freeSince) freeSince = now;
   const head = queue[0];
   if (now >= head.at && freeSince && now - freeSince >= 600) { queue.shift(); freeSince = 0; head.open(); }

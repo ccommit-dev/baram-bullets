@@ -156,22 +156,22 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
           </li>
         ))}
       </ol>
-      {/* 세트 효과 (2026-12-22 시안) — 계열마다 한 줄: 이름 · 모은 수 · 효과 · 켜졌으면 ✓. 분모는 다음 목표(3종 전엔 세트, 3종부터는 전부) */}
+      {/* 세트 효과 — 접기/펼치기 요약으로 깔끔하게 정리 (2026-12-31) */}
       {famOn.length > 0 && (
-        <section className="relic-set-panel" aria-label="유물 세트 효과">
-          <b className="relic-set-title">유물 세트 효과</b>
-          <ul>
+        <details className="relic-sets-details" aria-label="유물 세트 효과">
+          <summary>유물 세트 효과 <span>{RELIC_FAMILIES.filter((f) => setActive(relics, f)).length}개 적용 중</span></summary>
+          <ul className="relic-set-chips">
             {famOn.map((f) => (
               <li key={f} className={`relic-set-chip ${setActive(relics, f) ? "on" : ""} ${setFull(relics, f) ? "full" : ""}`} data-family={f} title={RELIC_SET[f].name}>
                 <b>{RELIC_FAMILY_LABEL[f]} {familyOwned(relics, f)}/{familyOwned(relics, f) < RELIC_SET_NEED ? RELIC_SET_NEED : RELICS.filter((r) => r.family === f).length}</b>
                 <span>{RELIC_SET[f].blurb}{setFull(relics, f) ? ` ×${RELIC_SET_FULL_MUL}` : ""}</span>
-                <i aria-label={setActive(relics, f) ? "켜짐" : "꺼짐"}>{setFull(relics, f) ? "✔✔" : setActive(relics, f) ? "✔" : ""}</i>
+                <em className="relic-set-state">{setFull(relics, f) ? "최대" : setActive(relics, f) ? "적용" : ""}</em>
               </li>
             ))}
           </ul>
           {statLine && <small className="relic-set-foot relic-stat-total">{statLine}</small>}
-          <small className="relic-set-foot">조각 {NEED}개로 ★ 한 단계 · 대장을 다시 잡으면 {Math.round(chance * 100)}% 확률로 조각</small>
-        </section>
+          <small className="relic-set-foot">조각 {NEED}개로 ★ 한 단계 · 대장 처치 시 {Math.round(chance * 100)}% 확률로 획득</small>
+        </details>
       )}
     </div>
   );

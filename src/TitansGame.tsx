@@ -353,7 +353,7 @@ const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategor
   // 2026-12-23 사용자: "상점 꾸미기에 펫을 뽑기로 이동 · 꾸미기에 캐릭터는 삭제"
   // 2026-12-28 사용자: "탈것 ui 뽑기로 이동하고 펫처럼" — 탈것은 꾸미기 묶음(아래 탭 없이 장비창 ＋상점으로만 열림)에서 뽑기 › 펫 옆 칸으로
   draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"], ["pet", "펫"], ["mount", "탈것"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),
-  style: [["gear", "장비"], ["title", "칭호"], ["weapon", "외형"]],
+  style: [["title", "칭호"], ["weapon", "외형"]],
 };
 const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "merchant" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" || c === "mount" ? "draw" : "style");
 /**
@@ -6780,8 +6780,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </button>
             );
           })}
-          {/* 고유 · 탈것 스킬 단추(2026-12-21 그림, 2026-12-28 누르는 단추로 — 사용자: "캐릭터별 고유 스킬 또는 탈것에서 바뀌는 재미를 핵심 재미로").
-              고유는 캐릭터 무기 결대로 돌진 · 조준 · 반격 · 모으기, 탈것은 돌진. 스킬 AUTO 면 쿨마다 저절로, 수동이면 준비된 뒤 3초 손을 기다린다 */}
+        </div>
+          {/* 고유 · 탈것 스킬 — 구르기 위쪽 오른편의 별도 줄에 분리 배치 (2026-12-31) */}
           {topView && (() => {
             const charId = character.activeCharacter || "default";
             const u = characterKit(charId).skill, ucd = uniqueCdRef.current;
@@ -6819,7 +6819,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               },
             });
             return (
-              <div className="auto-skill-row" aria-label="고유 스킬과 탈것 스킬">
+              <div className="auto-skill-row" aria-label="고유 스킬과 탈것 스킬" onPointerDown={(e) => e.stopPropagation()}>
                 <button type="button" className={`auto-skill special-skill ${ucd <= 0 ? "ready" : ""}`} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={CTL_LABEL[uk].hint}
                   {...press("unique", uk, () => uniqueCdRef.current <= 0, (c) => castUnique(c), () => `${u.name}: ${Math.ceil(uniqueCdRef.current)}초 뒤에 씁니다`)}>
                   <SkillIcon id={u.look} /><i className="auto-skill-tag">{u.name}</i><i className={`skill-ctl ctl-${uk}`} aria-hidden="true">{CTL_LABEL[uk].badge}</i>
@@ -6835,7 +6835,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </div>
             );
           })()}
-        </div>
         {/* 결제 타이밍 카드 (retention-2~5): 무료 +10초 → 순간 제안 1장. 창이 닫히면 상점 패키지 탭에 정가로 남는다 */}
         {freeRetryCard && (
           <div className="moment-offer free" role="dialog" onPointerDown={(e) => e.stopPropagation()}>
@@ -6943,7 +6942,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
-          <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "돌발 퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
+          <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" data-hunt-live="" aria-label={inboxOpen === "quest" ? "돌발 퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
             <header>
               <b>{inboxOpen === "quest" ? "돌발 퀘스트" : "알림"}</b>
               {inboxOpen === "mail" && inboxItems.filter((it) => it.claim).length > 1 && (
@@ -7017,7 +7016,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* NPC 대화 — 맵에서 NPC 발치에 닿아 "말 걸기"를 눌렀을 때(2026-12-28) */}
       {npcTalk && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setNpcTalk(false)}>
-          <section className="inbox-sheet quest-board-sheet npc-talk-sheet" role="dialog" aria-modal="true" aria-label={`${activeStageNpc.name} 대화`} onClick={(event) => event.stopPropagation()}>
+          <section className="inbox-sheet quest-board-sheet npc-talk-sheet" role="dialog" aria-modal="true" data-hunt-live="" aria-label={`${activeStageNpc.name} 대화`} onClick={(event) => event.stopPropagation()}>
             <CloseX onClose={() => setNpcTalk(false)} />
             <div className="npc-quest-banner is-talk">
               <span className="npc-quest-avatar" aria-hidden="true"><img src={assetUrl(npcArtPath(activeStageNpc.id))} alt="" draggable={false} /></span>
@@ -8521,11 +8520,30 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 </article>
               );
             })}
-            {/* 재화 팩 — 수량이 진행도 비례라 후반에도 유의미하다. 그림은 상자 · 물약(2026-11-24, Sketchfab CC BY → 셀 렌더 art-gen/blender/sketchfab_icons.py) */}
-            {premiumCategory === "currency" && paidStoreVisible() && cashProducts.length > 0 && <>
-              <p className="list-note cash-head cash-banner"><b>첫 구매 2배</b><span>보석 팩은 팩마다 처음 살 때 두 배로 받습니다</span></p>
-              <p className="list-note cash-head shop-sec">보석</p>
-              {cashProducts.map((product) => renderPaidCard(product))}
+            {/* 붉은 보석 현금 충전 — 웹 공개판에서도 충전 상품과 구매 안내를 명확히 노출 (2026-12-31) */}
+            {premiumCategory === "currency" && <>
+              <p className="list-note cash-head cash-banner"><b>붉은 보석 충전</b><span>보석 팩은 팩마다 첫 구매 2배</span></p>
+              {paidStoreVisible() ? (
+                cashProducts.length > 0 && <>
+                  <p className="list-note cash-head shop-sec">보석</p>
+                  {cashProducts.map((product) => renderPaidCard(product))}
+                </>
+              ) : (
+                <>
+                  <p className="list-note">{paidStoreNote()}</p>
+                  {STORE_PRODUCTS.filter((p) => p.visible && p.id.startsWith("gems-")).map((product) => (
+                    <article key={product.id} className="titans-card premium-product-card pkg-row gem-pack" data-product={product.id}>
+                      <ProductIcon id={product.id} />
+                      <div>
+                        <strong>{product.name}{product.badge && <em>{product.badge}</em>}<em className="first-double-badge">첫 구매 2배</em></strong>
+                        <p>{SHOP_COPY[product.id]?.blurb ?? product.description}</p>
+                        <PaidContents productId={product.id} />
+                      </div>
+                      <button type="button" onClick={() => flash(paidStoreNote(), 2800)}>{priceLabel(product)}</button>
+                    </article>
+                  ))}
+                </>
+              )}
               <p className="list-note cash-head shop-sec">보석으로 사기</p>
             </>}
             {premiumCategory === "currency" && <><article className="titans-card premium-product-card gem-product">
