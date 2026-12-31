@@ -192,5 +192,8 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .herd-scene.is-3d-track { background-size: 100% auto; background-position: center 40%; }
 .herd-scene.is-own-track::before { display: none; }
 
-/* 탈것이 없을 때 = 지금 캐릭터가 걸어서 몬다(2026-12-31) — 칸 200 정사각 4칸 띠, 부드러운 원본이라 pixelated 를 끈다 */
-.herd-scene.is-backview .herd-rider.is-back.is-own { width: 104px; height: 104px; bottom: -2px; image-rendering: auto; animation-duration: .5s; }
+/* 탈것 위에 지금 캐릭터를 앉힌다(2026-12-31) — 탈것 그림 크기는 인라인(가로÷세로가 탈것마다 다르다), 캐릭터는 안장 자리(left · top)에 장화 바닥 가운데를 맞춘다 */
+.herd-scene.is-backview .herd-rider.is-back.is-mount { background-size: 100% 100%; }
+.herd-rider-char { position: absolute; aspect-ratio: 256 / 304; transform: translate(-50%, -84.87%); background-size: 100% 100%; background-repeat: no-repeat; animation: herd-rider-sway .84s ease-in-out infinite; transform-origin: 50% 84.87%; }
+@keyframes herd-rider-sway { 0%, 100% { transform: translate(-50%, -84.87%) rotate(-2.5deg); } 50% { transform: translate(-50%, -86.5%) rotate(2.5deg); } }
+@media (prefers-reduced-motion: reduce) { .herd-rider-char { animation: none; } }

@@ -118,7 +118,7 @@ export function skillEffectLabel(id: TitanSkillId, level: number): string {
   const cd = def.cooldownSec > 0 ? ` · 쿨 ${def.cooldownSec}초` : "";
   switch (e.kind) {
     case "hit": {
-      const extra = e.buff === "burn" ? ` + 화상 초당 탭×${(e.buffValue! * m).toFixed(1)}` : e.buff === "freeze" ? " + 보스 시간 정지" : e.buff === "war" ? ` + 동료 ×${(e.buffValue! * m).toFixed(2)}` : "";
+      const extra = e.buff === "burn" ? ` + 화상 초당 탭×${(e.buffValue! * m).toFixed(1)}` : e.buff === "freeze" ? " + 보스 시간 정지" : e.buff === "war" ? (ALLIES_ON ? ` + 동료 ×${(e.buffValue! * m).toFixed(2)}` : ` + 탭 피해 +${Math.round((e.buffValue! * m - 1) * 100)}%`) : "";
       return `탭 ×${Math.round(e.mult * m)}${extra}${dur}${cd}`;
     }
     case "execute":
@@ -128,7 +128,7 @@ export function skillEffectLabel(id: TitanSkillId, level: number): string {
       const text =
         e.buff === "crit" ? `치명 확률 +${Math.round(v * 100)}%`
         : e.buff === "clone" ? `탭 ×${v.toFixed(2)}`
-        : e.buff === "war" ? `동료 ×${v.toFixed(2)}`
+        : e.buff === "war" ? (ALLIES_ON ? `동료 ×${v.toFixed(2)}` : `탭 피해 +${Math.round((v - 1) * 100)}%`)
         : e.buff === "haste" ? `영웅 공속 +${Math.round((1 / v - 1) * 100)}%`
         : e.buff === "burn" ? `보스 화상 초당 탭×${v.toFixed(1)}`
         : "빙결";

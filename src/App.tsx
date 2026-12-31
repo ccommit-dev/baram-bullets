@@ -82,6 +82,7 @@ import "./ui/live1230Fit.css";   // 2026-12-30 라이브 점검 7 · 8 · 10 —
 import "./ui/update1231.css";   // 2026-12-31 통합 업데이트 — 인터랙티브 목장 · 일반/어려움 · VIP/한정/광고제거 · HUD/지갑 정리 (최종)
 import "./ui/liveEval1231.css";   // 2026-12-31 라이브 재테스트 P2 — AUTO 를 "자동 켬/끔"으로 · 변신 구슬 "변신 N%"
 import "./ui/tossNotices.css";   // 2026-12-31 앱인토스 전용 안내 — 생성형 AI 고지 · 이용 시간 안내
+import "./ui/hudSquare1231.css";   // 2026-12-31 사냥터 HUD 네모 칸 · 2 × 2 스킬 · 변신 반원 게이지 (최종)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
@@ -166,6 +167,7 @@ import {
 } from "./progression/storage";
 import { activeMomentOffers, MOMENT_OFFERS, momentTimeLeft, paidOffersUnlocked } from "./economy/momentOffers";
 import { ALLIES_ON } from "./progression/contentCut";
+import { KARABURAN_SEEN } from "./titans/karaburan";
 import { STORE_PRODUCTS } from "./economy/productCatalog";
 import { claimGateFundTier, gemValueRatio, GATE_FUND_TOTAL_GEMS } from "./economy/gateFund";
 import { paidStoreNote, paidStoreVisible, purchaseInFlight, purchaseProduct } from "./payments/store";
@@ -594,6 +596,8 @@ function App() {
   /** 비밀 상인 (game/secretMerchant.ts, 2026-12-10) — 비밀 대장 결과 화면에만 낮은 확률로. 다음 판을 시작하면 떠난다 */
   const [secretMerchant, setSecretMerchant] = useState<{ bought: SecretOfferId[]; note: string; busy: boolean } | null>(null);
   const [pioneeredAreaIndex, setPioneeredAreaIndex] = useState<number | null>(null);
+  // 개발 서버에서만: 지역 개척 컷씬을 바로 띄운다(scripts/verify-device-matrix.mjs 가 기기 크기마다 확인한다)
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __areaCut: setPioneeredAreaIndex, __openNadamDev: () => setAppMode("nadam") }); }, []);
   /** 나담 우승으로 연 지역 — 사냥터로 돌아올 때 개척 연출을 띄운다 */
   const nadamOpenedRef = useRef(0);
   // 부팅 때 저장을 읽고 정한다 — 30일을 다 받았거나(attendanceDone) 오늘 이미 받았으면 자동으로 열지 않는다 (2026-10-02)
@@ -2624,6 +2628,8 @@ function App() {
                       <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
                       <b className="tower-brief-title">끝없는 천탑</b>
                       <p className="tower-brief-rule">1층부터 쓰러질 때까지 오릅니다. 등반권은 1층을 깨야 1장 씁니다.</p>
+                      {/* 구출 이야기 끝 장("카라부란은 천탑으로 달아났습니다")을 천탑이 받는다(2026-12-31) — 천탑 쪽에는 카라부란 이야기가 한 줄도 없었다 */}
+                      {progress.claimedRewards.includes(KARABURAN_SEEN) && <p className="tower-brief-rule">달아난 카라부란이 이 탑 위 어딘가에 숨었습니다.</p>}
                       <div className="tower-brief-stats">
                         <span><small>최고 기록</small><b>{progress.towerBestFloor}층</b></span>
                         <span className={progress.towerTickets <= 0 ? "empty" : ""}><small>등반권</small><b>{progress.towerTickets}장</b></span>
@@ -3063,7 +3069,7 @@ function App() {
       {splashOpen && <StudioSplash ready={bootReady} onDone={() => setSplashOpen(false)} tasks={() => [
         loadTitans(),
         preloadImage("ui/title/bg.webp"),
-        preloadImage("ui/title/plate.webp"),
+        preloadImage("ui/title/logo.webp"),
         preloadImage("brand/ccommit-games-icon.png"),
         ...(typeof document !== "undefined" && document.fonts ? [document.fonts.ready] : []),
       ]} />}

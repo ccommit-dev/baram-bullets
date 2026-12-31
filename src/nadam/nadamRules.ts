@@ -13,9 +13,10 @@ export const ARROW_SPEED = 42;
 /** 과녁 판 반지름 ÷ 점수 반지름 — 그림(public/nadam/target.webp)의 나무 테가 점수 밖이다(scripts/retro/nb-nadam.mjs) */
 export const TARGET_FACE_R = 117.5 / 110;
 
-/** 이 지역(지금 개척도 1~4)에서 이겨야 하는 점수 — 다음 땅일수록 높다 */
+/** 이 지역에서 이겨야 하는 점수 — 다음 땅일수록 높다.
+ *  2026-12-31 "너무 쉽다"(1단계 네 발에 36점 · 콤보 3): 50 + 8 → 80 + 10. 6점만 맞히면 66점이라, 콤보를 두어 번은 이어야 넘는다 */
 export function nadamGoal(area: number): number {
-  return 50 + 8 * (Math.max(1, Math.floor(area)) - 1);
+  return 80 + 10 * (Math.max(1, Math.floor(area)) - 1);
 }
 
 /** 과녁 가운데에서 떨어진 정도(0 = 정중앙, 1 = 테두리) → 고리 점수 */
@@ -78,43 +79,44 @@ export type NadamStage = {
   obstacles: NadamObstacle[];
 };
 
-/** 관문 지역(개척도) 1 ~ 9 = 활터 단계 1 ~ 9(2026-12-31 지역이 10개로 늘었다). 1단계는 예전처럼 쉽다(바람 · 장애물 없음, 과녁도 서 있다).
+/** 관문 지역(개척도) 1 ~ 9 = 활터 단계 1 ~ 9(2026-12-31 지역이 10개로 늘었다). 1단계는 바람 · 장애물이 없고 과녁이 천천히 오간다
+ *  (2026-12-31 "너무 쉽다": 서 있는 과녁에 조준이 남아 열 번 누르기만 하면 됐다 — 과녁을 움직이고 손떨림을 키우고, 쏠 때마다 조준이 흐트러진다 · shotStartAim).
  *  5단계부터는 장애물을 셋으로 두고 거리 · 바람 · 과녁 움직임 · 손떨림으로 어려워진다 — 장애물을 더 넣으면 길이 열린 때가 절반 아래로 준다 */
 export const NADAM_STAGES: readonly NadamStage[] = [
-  { area: 1, name: "초원 예선", dist: 18, windMax: 0, sway: 0.06, move: 0, obstacles: [] },
-  { area: 2, name: "고비 본선", dist: 22, windMax: 0.35, sway: 0.08, move: 0, obstacles: [
+  { area: 1, name: "초원 예선", dist: 18, windMax: 0, sway: 0.11, move: 0.3, obstacles: [] },
+  { area: 2, name: "고비 본선", dist: 22, windMax: 0.35, sway: 0.13, move: 0.35, obstacles: [
     { kind: "rider", at: 0.45, cx: 0, amp: 4.2, speed: 0.9, phase: 0, w: 1 },
   ] },
-  { area: 3, name: "알타이 16강", dist: 26, windMax: 0.55, sway: 0.1, move: 0.35, obstacles: [
+  { area: 3, name: "알타이 16강", dist: 26, windMax: 0.55, sway: 0.15, move: 0.42, obstacles: [
     { kind: "shield", at: 0.7, cx: 0, amp: 1.8, speed: 1.3, phase: 1.2, w: 0.6 },
     { kind: "rider", at: 0.4, cx: 0, amp: 4.5, speed: 1.1, phase: 2.4, w: 1 },
   ] },
-  { area: 4, name: "카라코룸 8강", dist: 30, windMax: 0.75, sway: 0.12, move: 0.5, obstacles: [
+  { area: 4, name: "카라코룸 8강", dist: 30, windMax: 0.75, sway: 0.17, move: 0.5, obstacles: [
     { kind: "shield", at: 0.72, cx: 0, amp: 2, speed: 1.5, phase: 0.4, w: 0.6 },
     { kind: "rider", at: 0.38, cx: 0, amp: 4.8, speed: 1.25, phase: 3.1, w: 1 },
     { kind: "shield", at: 0.52, cx: 0, amp: 2.4, speed: 0.95, phase: 2.2, w: 0.6 },
   ] },
-  { area: 5, name: "하늘 진영 준결승", dist: 32, windMax: 0.85, sway: 0.13, move: 0.55, obstacles: [
+  { area: 5, name: "하늘 진영 준결승", dist: 32, windMax: 0.85, sway: 0.18, move: 0.55, obstacles: [
     { kind: "rider", at: 0.36, cx: 0, amp: 5, speed: 1.3, phase: 0.9, w: 1 },
     { kind: "shield", at: 0.55, cx: 0, amp: 2.2, speed: 1.1, phase: 2.6, w: 0.6 },
     { kind: "shield", at: 0.74, cx: 0, amp: 2, speed: 1.6, phase: 0.2, w: 0.6 },
   ] },
-  { area: 6, name: "황혼 대초원 결승", dist: 34, windMax: 0.95, sway: 0.14, move: 0.6, obstacles: [
+  { area: 6, name: "황혼 대초원 결승", dist: 34, windMax: 0.95, sway: 0.19, move: 0.6, obstacles: [
     { kind: "rider", at: 0.34, cx: 0, amp: 5.2, speed: 1.35, phase: 1.7, w: 1 },
     { kind: "shield", at: 0.56, cx: 0, amp: 2.4, speed: 1.2, phase: 0.6, w: 0.6 },
     { kind: "shield", at: 0.76, cx: 0, amp: 2.1, speed: 1.7, phase: 2.9, w: 0.6 },
   ] },
-  { area: 7, name: "붉은 협곡 왕중왕전", dist: 36, windMax: 1.05, sway: 0.15, move: 0.65, obstacles: [
+  { area: 7, name: "붉은 협곡 왕중왕전", dist: 36, windMax: 1.05, sway: 0.2, move: 0.65, obstacles: [
     { kind: "rider", at: 0.33, cx: 0, amp: 5.4, speed: 1.4, phase: 2.5, w: 1 },
     { kind: "rider", at: 0.58, cx: 0, amp: 5, speed: 1.15, phase: 0.3, w: 1 },
     { kind: "shield", at: 0.78, cx: 0, amp: 2.2, speed: 1.75, phase: 1.4, w: 0.6 },
   ] },
-  { area: 8, name: "빙하령 칸의 시험", dist: 38, windMax: 1.15, sway: 0.16, move: 0.7, obstacles: [
+  { area: 8, name: "빙하령 칸의 시험", dist: 38, windMax: 1.15, sway: 0.21, move: 0.7, obstacles: [
     { kind: "rider", at: 0.32, cx: 0, amp: 5.6, speed: 1.45, phase: 0.5, w: 1 },
     { kind: "shield", at: 0.55, cx: 0, amp: 2.6, speed: 1.3, phase: 2.1, w: 0.6 },
     { kind: "rider", at: 0.77, cx: 0, amp: 5.2, speed: 1.2, phase: 3.6, w: 1 },
   ] },
-  { area: 9, name: "검은 칸의 대나담", dist: 40, windMax: 1.25, sway: 0.17, move: 0.75, obstacles: [
+  { area: 9, name: "검은 칸의 대나담", dist: 40, windMax: 1.25, sway: 0.22, move: 0.75, obstacles: [
     { kind: "rider", at: 0.3, cx: 0, amp: 5.8, speed: 1.5, phase: 1.1, w: 1 },
     { kind: "shield", at: 0.54, cx: 0, amp: 2.6, speed: 1.4, phase: 3.3, w: 0.6 },
     { kind: "rider", at: 0.78, cx: 0, amp: 5.4, speed: 1.25, phase: 0.7, w: 1 },
@@ -142,9 +144,22 @@ export function windSpeed(wind: number): number {
   return Math.round(Math.abs(wind) * 80) / 10;
 }
 
-/** 손떨림 — 조준점이 이만큼 흔들린다(화면 조준점 = 손가락 조준 + 이것) */
-export function aimSway(stage: NadamStage, t: number): { x: number; y: number } {
-  return { x: stage.sway * Math.sin(1.7 * t) * Math.cos(0.6 * t), y: stage.sway * 0.8 * Math.sin(2.3 * t + 0.7) };
+/** 시위를 오래 당기면 팔이 떨린다 — 당긴 시간(초) → 손떨림 배수. 2.5초까지는 그대로, 그 뒤 1초에 +0.6, 2.5배에서 멈춘다 */
+export function holdFatigue(held: number): number {
+  return 1 + Math.min(1.5, Math.max(0, held - 2.5) * 0.6);
+}
+/** 손떨림 — 조준점이 이만큼 흔들린다(화면 조준점 = 손가락 조준 + 이것). held = 시위를 당기고 있은 시간 */
+export function aimSway(stage: NadamStage, t: number, held = 0): { x: number; y: number } {
+  const k = stage.sway * holdFatigue(held);
+  return { x: k * Math.sin(1.7 * t) * Math.cos(0.6 * t), y: k * 0.8 * Math.sin(2.3 * t + 0.7) };
+}
+/** shot 번째 화살을 메겼을 때 조준이 가 있는 자리 — 쏠 때마다 활이 흐트러져 다시 겨눠야 한다(판마다 같다 · 씨앗 고정).
+ *  가운데에서 늘 0.9 넘게 떨어져 있어, 겨누지 않고 누르기만 하면 2점도 못 낸다. 단계가 오를수록 더 멀리 튄다 */
+export function shotStartAim(stage: NadamStage, shot: number): { x: number; y: number } {
+  const h = Math.sin((stage.area * 53 + shot * 17 + 3) * 78.233) * 43758.5453;
+  const u = h - Math.floor(h);
+  const ang = u * Math.PI * 2, r = 1.15 + 0.07 * stage.area + 0.35 * ((u * 7) % 1);
+  return { x: Math.round(r * Math.cos(ang) * 100) / 100, y: Math.round(r * 0.7 * Math.sin(ang) * 100) / 100 };
 }
 
 /** 과녁 가운데 가로 자리(m) — 시각 t */
@@ -177,10 +192,10 @@ export function resolveShot(stage: NadamStage, aimX: number, aimY: number, wind:
 
 // ── 단계 보상 ─────────────────────────────────────────────
 
-/** 별 문턱 — ★1 = 목표 점수(우승), ★2 · ★3 은 더 높다. ★3 은 200점에서 멈춘다(열 발 정중앙이 218 — 7단계부터 목표 × 2.1 이 그보다 높아진다) */
+/** 별 문턱 — ★1 = 목표 점수(우승), ★2 · ★3 은 더 높다. ★2 는 190, ★3 은 210점에서 멈춘다(열 발 정중앙이 218) */
 export function nadamStarNeeds(area: number): [number, number, number] {
   const g = nadamGoal(area);
-  return [g, Math.round(g * 1.5), Math.min(200, Math.round(g * 2.1))];
+  return [g, Math.min(190, Math.round(g * 1.3)), Math.min(210, Math.round(g * 1.6))];
 }
 export function nadamStars(area: number, score: number): 0 | 1 | 2 | 3 {
   const [n1, n2, n3] = nadamStarNeeds(area);

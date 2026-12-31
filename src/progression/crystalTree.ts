@@ -13,6 +13,7 @@
 import type { CharacterProgress } from "./model";
 import { killGold, MOBS_PER_STAGE, stageClearBonus } from "../titans/model";
 import { relicEffects, RELIC_DROP_CHANCE } from "../titans/relics";
+import { ALLIES_ON } from "./contentCut";
 
 export type TreeLine = "atk" | "gold" | "idle" | "start" | "crystal" | "boss" | "relic";
 export type CrystalTree = Record<TreeLine, number> & { keys: TreeLine[] };
@@ -20,7 +21,7 @@ export type CrystalTree = Record<TreeLine, number> & { keys: TreeLine[] };
 type LineDef = { id: TreeLine; name: string; max: number; cost: (lv: number) => number; label: string; short: (lv: number) => string; key?: number };
 
 export const TREE_LINES: readonly LineDef[] = [
-  { id: "atk", name: "공격력", max: 40, cost: (lv) => 3 + lv, label: "탭 · 동료 피해", short: (lv) => `+${lv * 5}%` },
+  { id: "atk", name: "공격력", max: 40, cost: (lv) => 3 + lv, label: ALLIES_ON ? "탭 · 동료 피해" : "탭 피해", short: (lv) => `+${lv * 5}%` },
   { id: "gold", name: "처치 골드", max: 40, cost: (lv) => 3 + lv, label: "처치 골드", short: (lv) => `+${lv * 5}%` },
   { id: "idle", name: "방치 효율", max: 60, cost: () => 2, label: "방치 배율", short: (lv) => `+${(lv * 0.04).toFixed(2)}` },
   { id: "start", name: "시작 스테이지", max: 30, cost: (lv) => 4 + lv * 2, label: "환생 뒤 시작", short: (lv) => `${1 + lv}층` },

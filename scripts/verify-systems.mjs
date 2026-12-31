@@ -71,11 +71,16 @@ writeFileSync(entry, [
   `export * as onboarding from "${root}/src/progression/onboarding";`,
   `export * as cut from "${root}/src/progression/contentCut";`,
   `export * as nadam from "${root}/src/nadam/nadamRules";`,
+  `export * as body from "${root}/src/titans/combatBody";`,
+  `export * as awkLooks from "${root}/src/titans/awakenLooks";`,
+  `export * as tdSim from "${root}/src/titans/topdown/sim";`,
+  `export * as weaponsMod from "${root}/src/titans/weapons";`,
+  `export * as animMod from "${root}/src/titans/anim";`,
   `export * as stageNpcs from "${root}/src/titans/stageNpcs";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, riftClimb, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { awkLooks, tdSim, body, weaponsMod, animMod, nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, riftClimb, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -244,7 +249,7 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   const shape = (s) => ["mult", "lowMult", "war", "heal", "hits", "critHit", "bossMult", "cdCut"].filter((k) => s[k]).join("+");
   ok("캐릭터 34종: 패시브 능력치 갈래 34가지 · 고유 스킬 효과 갈래 34가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 34 && new Set(ids.map((id) => shape(K[id].skill))).size === 34, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
   const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
-  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([, v]) => v > 0), JSON.stringify(all));
+  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([k, v]) => v > 0 || (!cut.ALLIES_ON && k === "allyDmg")), JSON.stringify(all));   // 동료를 뺀 동안 동료 피해 패시브는 탭 피해로 센다(2026-12-31)
   const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);
   ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(기본 탭 +2% · 진홍 대장 피해 +8%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.02) < 1e-9 && Math.abs(withChar.bossDmg - 0.08) < 1e-9);
   const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade", "fox", "crimson"] }, {}, 10);
@@ -254,6 +259,32 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
     const L = charLv, need = (a, b) => { let t = 0; for (let l = a; l < b; l += 1) t += L.charExpNeed(l); return t; };
     ok("캐릭터 레벨: 0 = Lv1 · 다음까지 12 · 경험치를 다 채우면 다음 레벨", L.charLevelInfo(0).level === 1 && L.charLevelInfo(0).need === 12 && L.charLevelInfo(11).level === 1 && L.charLevelInfo(12).level === 2 && L.charLevelInfo(12).into === 0);
     ok("캐릭터 레벨: 최고 Lv 30 에서 멈춘다 · 공격 +58%", L.charLevelInfo(need(1, 30)).level === 30 && L.charLevelInfo(need(1, 30)).max && L.charLevelInfo(1e9).level === 30 && Math.abs(L.charAtkMulAt(30) - 1.58) < 1e-9, `Lv30 누적 ${need(1, 30)}`);
+    // 캐릭터 체력 · 방어(titans/combatBody, 2026-12-31 "체력 방여력도 캐릭터별 상세 조정 레벨업 무기착용별 … 수치별 벨런싱")
+    {
+      const W = weaponsMod, ids = animMod.CHARACTER_SKINS, melee = ids.filter((c) => W.isMeleeWeapon(W.CHARACTER_WEAPON[c])), far = ids.filter((c) => !W.isMeleeWeapon(W.CHARACTER_WEAPON[c]));
+      const at = (c, lv = 1, g = 0) => body.heroBody(c, lv, W.CHARACTER_WEAPON[c], g);
+      ok("캐릭터 몸: 34명 모두 표에 있고 체력 · 방어 짝이 서로 다르다", ids.every((c) => body.CHARACTER_BODY[c]) && new Set(ids.map((c) => `${W.CHARACTER_WEAPON[c]}|${body.CHARACTER_BODY[c].hp}|${body.CHARACTER_BODY[c].def}`)).size === ids.length, ids.filter((c) => !body.CHARACTER_BODY[c]).join(","));
+      ok("캐릭터 몸: 근접(검 · 창)은 누구든 원거리(활 · 지팡이) 누구보다 덜 맞는다", Math.max(...melee.map((c) => at(c).taken)) < Math.min(...far.map((c) => at(c).taken)), `${Math.max(...melee.map((c) => at(c).taken)).toFixed(2)} < ${Math.min(...far.map((c) => at(c).taken)).toFixed(2)}`);
+      ok("캐릭터 몸: 레벨이 오르면 체력이, 무기 등급이 오르면 방어가 오른다 — 근접이 더 많이", ids.every((c) => at(c, 30).hp > at(c, 1).hp && at(c, 1, 5).def > at(c, 1, 0).def) && at("default", 30).hp / at("default", 1).hp > at("herder", 30).hp / at("herder", 1).hp && at("default", 1, 5).def - at("default").def > at("herder", 1, 5).def - at("herder").def);
+      ok("캐릭터 몸: 다 키워도 받는 피해가 바닥(45%) 아래로 안 내려간다 · 방어 상한 50%", ids.every((c) => at(c, 30, 5).taken >= body.TAKEN_FLOOR && at(c, 30, 5).def <= body.DEF_CAP), `가장 단단한 몸 ${Math.min(...ids.map((c) => at(c, 30, 5).taken)).toFixed(2)}`);
+      const E = W.WEAPON_EFFECTS, crit = (k) => 1 + (0.08 + E[k].critAdd) * 2.2, dps = (k, boss) => E[k].tapMul * E[k].closeMul * E[k].autoSpeedMul * crit(k) * (boss ? E[k].bossMul : 1);
+      ok("근접 피해: 검 · 창 평타가 활 · 지팡이보다 세다(붙어야 치는 값) — 원거리는 배율 없음", Math.min(dps("sword"), dps("spear")) > Math.max(dps("bow"), dps("staff")) && E.bow.closeMul === 1 && E.staff.closeMul === 1 && dps("spear", true) > dps("sword", true), ["sword", "spear", "bow", "staff"].map((k) => `${k} ${dps(k).toFixed(2)}`).join(" · "));
+      // 캐릭터마다 다른 변신(titans/awakenLooks, 2026-12-31 "변신시에 리소스가 조금 변하면 … 캐릭터별로 각각 변신이 달라야")
+      const LK = awkLooks.AWAKEN_LOOKS, hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+      ok("변신: 34명 모두 표에 있고 이름 · 마무리 이름이 서로 다르다", ids.every((c) => LK[c]) && new Set(ids.map((c) => LK[c].name)).size === ids.length && new Set(ids.map((c) => LK[c].finishName)).size === ids.length, ids.filter((c) => !LK[c]).join(","));
+      ok("변신: 수호 형상 그림이 캐릭터마다 한 장씩 있다(public/titans/awaken)", ids.every((c) => existsSync(`public/titans/awaken/${c}.webp`)), ids.filter((c) => !existsSync(`public/titans/awaken/${c}.webp`)).join(","));
+      ok("변신: 색 · 몸 색 짝(빛 색 · 옷 색 · 머리 색)이 겹치는 캐릭터가 없다", new Set(ids.map((c) => `${LK[c].rgb}|${LK[c].hue}|${LK[c].hair}`)).size === ids.length);
+      const tint = (rgb, c) => awkLooks.awakenTint(...rgb, LK[c]);
+      ok("변신 몸 색: 살빛 · 외곽선 · 흰 곳은 그대로, 옷은 그 캐릭터 색으로 바뀐다", ids.every((c) => tint([236, 178, 132], c).join() === "236,178,132" && tint([20, 14, 10], c).join() === "20,14,10" && tint([250, 250, 250], c).join() === "250,250,250" && tint([96, 120, 150], c).join() !== "96,120,150"));
+      ok("변신 몸 색: 캐릭터가 다르면 같은 옷도 다른 색이 된다(푸른 옷 한 점을 34명이 칠한 색이 20가지 넘게)", new Set(ids.map((c) => tint([70, 110, 170], c).map((v) => v >> 3).join())).size > 20 && hueGap(LK.frost.hue, LK.ember.hue) > 90, String(new Set(ids.map((c) => tint([70, 110, 170], c).map((v) => v >> 3).join())).size));
+      ok("변신: 사냥 화면이 캐릭터 이름을 쓴다 — 칸 각성은 캐릭터 것, 백호 빙의는 신수 것", tdSim.awakenShowOf("khan", "fox").name === LK.fox.name && tdSim.awakenShowOf("khan", "fox").rgb === LK.fox.rgb && tdSim.awakenShowOf("khan", "fox").aura === "awk-khan" && tdSim.awakenShowOf("baekho", "fox").name === "백호 빙의" && tdSim.awakenShowOf("khan", "없는캐릭터").name === LK.default.name);
+      // 지역 개척 컷씬 · 활터 아이콘 · 제목 로고 그림(2026-12-31) — 지역마다 문장 · 도착 전경, 6 ~ 10지역도 제 그림
+      const areaIds = ["meadow", "forest", "ruins", "volcano", "abyss", "steppe2", "desert2", "tundra", "citadel", "sky"], cutSrc = readFileSync("src/AreaUnlockBanner.tsx", "utf8");
+      ok("지역 컷씬: 10지역 모두 문장 · 도착 전경이 있고 행군 · 로고 그림이 있다", areaIds.every((a) => existsSync(`public/ui/area/emblem-${a}.webp`) && existsSync(`public/ui/area/arrive-${a}.webp`)) && existsSync("public/ui/area/journey.webp") && existsSync("public/ui/title/logo.webp"));
+      ok("지역 컷씬: 2 ~ 10지역 이야기가 지역 id 로 다 있다(떠남 · 도착)", areaIds.slice(1).every((a) => new RegExp(`\\n  ${a}: \\{ leaveTitle:`).test(cutSrc)) && !/"푸른 초원":|"텡그리 하늘":/.test(cutSrc));
+      ok("활터 아이콘: 화살 · 콤보 · 바람 · 별 · 과녁 · 문장 · 메달 · 목표 깃발", ["arrow", "combo", "wind", "star", "star-off", "bullseye", "crest", "medal", "goal"].every((n) => existsSync(`public/nadam/ui-${n}.webp`)));
+      ok("무기 한 줄: 근접은 근접 피해 · 받는 피해 감소가 적힌다", /근접 공격/.test(W.weaponStatText("sword")) && /근접 피해 \+25%/.test(W.weaponStatText("sword")) && /탭 \+20%/.test(W.weaponStatText("sword")) && !/근접 피해/.test(W.weaponStatText("bow")), W.weaponStatText("spear"));
+    }
     const p0 = { ...prog.emptyCharacterProgress(), ownedCharacters: ["fox"], characterExp: { fox: need(1, 11) } };
     const tA = power.powerParts(p0, {}, 10), tB = power.powerParts({ ...p0, activeCharacter: "fox" }, {}, 10);
     ok("캐릭터 레벨: 장착한 캐릭터 레벨만 전투력에 곱한다(가진 것 모두가 아니다)", Math.abs(tB.tap / tA.tap - 1.2) < 1e-9 && Math.abs(tB.base / tA.base - 1.2) < 1e-9, `${(tB.tap / tA.tap).toFixed(3)}`);
@@ -1811,10 +1842,15 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const all10 = N.scoreShots(Array(10).fill(0)).total, plain = N.scoreShots([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).total;
   ok("나담 점수: 10발 모두 정중앙 218(콤보 +2씩 · 마지막 두 배) · 6점만 66", all10 === 218 && plain === 66, `${all10} / ${plain}`);
   ok("나담 콤보: 빗나가면 끊긴다", N.scoreShots([0, 0, 2, 0, 0, 0, 0, 0, 0, 0]).shots[3].combo === 1);
-  ok("나담 목표: 1지역 50 · 지역마다 +8 · 보상도 오른다", N.nadamGoal(1) === 50 && N.nadamGoal(4) === 74 && N.nadamReward(2).gems > N.nadamReward(1).gems);
-  // 3D 활터(2026-12-30) — 단계마다 바람 · 장애물이 오르지만 1단계는 예전처럼 쉽고, 어느 단계든 바람을 셈한 조준이면 정중앙이 난다(이길 수 있다)
+  ok("나담 목표: 1지역 80 · 지역마다 +10 · 6점만 맞혀서는(66) 못 넘는다 · 보상도 오른다", N.nadamGoal(1) === 80 && N.nadamGoal(4) === 110 && plain < N.nadamGoal(1) && N.nadamReward(2).gems > N.nadamReward(1).gems);
+  // 3D 활터(2026-12-30) — 단계마다 바람 · 장애물이 오르고, 어느 단계든 바람을 셈한 조준이면 정중앙이 난다(이길 수 있다).
+  // 2026-12-31 "너무 쉽다": 1단계도 과녁이 오가고, 쏠 때마다 조준이 흐트러져 다시 겨눠야 한다
   const s1 = N.nadamStage(1);
-  ok("나담 1단계: 바람 · 장애물 · 움직임 없음, 가운데 조준 = 10점", s1.windMax === 0 && s1.obstacles.length === 0 && s1.move === 0 && N.shotWind(s1, 3) === 0 && N.resolveShot(s1, 0, 0, 0, 1.3).ring === 10);
+  ok("나담 1단계: 바람 · 장애물 없음, 과녁은 천천히 오간다 — 과녁 가운데를 따라 겨누면 10점", s1.windMax === 0 && s1.obstacles.length === 0 && s1.move > 0 && s1.move <= 0.4 && N.shotWind(s1, 3) === 0 && N.resolveShot(s1, N.targetX(s1, 1.3 + N.flightTime(s1)), 0, 0, 1.3).ring === 10);
+  const starts = N.NADAM_STAGES.flatMap((st) => Array.from({ length: N.NADAM_SHOTS }, (_, i) => ({ st, i, a: N.shotStartAim(st, i) })));
+  const lazy = N.NADAM_STAGES.map((st) => N.scoreShots(Array.from({ length: N.NADAM_SHOTS }, (_, i) => { const a = N.shotStartAim(st, i); return N.resolveShot({ ...st, obstacles: [] }, a.x, a.y, 0, 1 + i * 2).off; })).total);
+  ok("나담 조준 흐트러짐: 화살마다 조준이 가운데에서 벗어나 시작한다(판마다 같다) — 겨누지 않고 누르기만 하면 목표에 못 닿는다", starts.every(({ st, i, a }) => Math.hypot(a.x, a.y) >= 0.8 && Math.abs(a.x) <= 3 && Math.abs(a.y) <= 2 && N.shotStartAim(st, i).x === a.x) && lazy.every((t, k) => t < N.nadamGoal(k + 1) / 2), lazy.join(" / "));
+  ok("나담 손떨림: 단계가 오를수록 크고, 시위를 오래 당기면 더 떨린다(2.5초까지는 그대로 · 2.5배에서 멈춘다)", N.NADAM_STAGES.every((s, i, a) => i === 0 || s.sway > a[i - 1].sway) && N.holdFatigue(2) === 1 && N.holdFatigue(4) > 1.5 && N.holdFatigue(60) === 2.5 && Math.abs(N.aimSway(s1, 1, 5).y) > Math.abs(N.aimSway(s1, 1, 0).y));
   const s3 = N.nadamStage(3);
   ok("나담 바람: 오른쪽 바람이면 화살이 오른쪽으로 밀린다(가운데 조준이 벗어난다)", N.arrowX(0, 0.5, 1) === 0.5 && N.resolveShot({ ...s3, obstacles: [], move: 0 }, 0, 0, 0.5, 0).dx === 0.5);
   ok("나담 바람: 단계가 오를수록 세고, 판마다 같다(씨앗 고정)", N.NADAM_STAGES.every((s, i, a) => i === 0 || s.windMax > a[i - 1].windMax) && N.shotWind(s3, 4) === N.shotWind(s3, 4) && Math.abs(N.shotWind(s3, 4)) <= s3.windMax);
@@ -1837,7 +1873,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p1 = N.nadamPayout(2, 200, [], false), p2 = N.nadamPayout(2, 200, p1.ids, false), pOld = N.nadamPayout(2, N.nadamGoal(2), [], true);
   ok("나담 단계 보상: ★3 점수면 별 셋 보상을 한 번에, 다시 이겨도 0, 옛 우승 단계는 ★1 다시 안 줌", p1.stars === 3 && p1.ids.length === 3 && p1.gems === N.nadamStageRewards(2).reduce((a, r) => a + r.gems, 0) && p2.gems === 0 && p2.ids.length === 0 && pOld.gems === 0 && pOld.stars === 1, JSON.stringify({ p1, p2, pOld }));
   ok("나담 단계 수: 관문 지역(마지막 지역 앞까지)마다 활터 단계가 하나씩 있다 — 단계가 모자라면 그 뒤 땅을 열 수 없다", N.NADAM_STAGES.length === model.HUNTING_AREAS.length - 1 && N.NADAM_STAGES.every((s, i) => s.area === i + 1), `${N.NADAM_STAGES.length} / ${model.HUNTING_AREAS.length - 1}`);
-  ok("나담 별 문턱: 목표 = ★1, ★3 은 열 발 정중앙(218)으로 닿는다", N.nadamStars(1, 49) === 0 && N.nadamStars(1, 50) === 1 && N.NADAM_STAGES.every((s) => N.nadamStarNeeds(s.area)[2] <= 218));
+  ok("나담 별 문턱: 목표 = ★1, 별마다 더 높고, ★3 은 열 발 정중앙(218)으로 닿는다", N.nadamStars(1, 79) === 0 && N.nadamStars(1, 80) === 1 && N.NADAM_STAGES.every((s) => { const [a, b, c] = N.nadamStarNeeds(s.area); return a < b && b < c && c <= 218; }), N.NADAM_STAGES.map((s) => N.nadamStarNeeds(s.area).join("-")).join(" / "));
   const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
   const base = { ...prog.emptyCharacterProgress() };
   ok("NPC 나담 퀘스트: 마지막 지역 앞까지 지역마다 하나 — 5지역부터도 관문 창만이 아니라 퀘스트 줄로 활터에 간다", Array.from({ length: model.HUNTING_AREAS.length - 1 }, (_, i) => i + 1).every((a) => q(`npc-${a}-nadam`)?.go === "nadam" && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a + 1 }) === 1 && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a }) === 0));

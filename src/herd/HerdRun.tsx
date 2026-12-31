@@ -15,11 +15,12 @@ import { CloseX } from "../ui/CloseX";
 import { sfxCoinIn, sfxCtl, sfxUiDenied } from "../ui/sfx";
 import * as H from "./herdRules";
 import { josa } from "../ui/josa";
-import { PET_DEFS, PET_IDS, PET_MAX_LEVEL, PET_TIER, isShopPet, petEffectLabel, type PetId } from "../titans/pets";
+import { PET_DEFS, PET_IDS, PET_TIER, isShopPet, petEffectLabel, petLevelCap, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
 import { loadTopdownIndex, type TdEntry } from "../titans/topdown/sprites";
 import { skinPackDir } from "../skin/skinPack";
 import horseSheetUrl from "../ui/malgai-horse-v2.png";
+import mountSeats from "./mountSeats.json";
 import "./herd.css";
 import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
 
@@ -59,22 +60,25 @@ const POSE: Partial<Record<SpriteName, string>> = {
 const sprite = (name: SpriteName) => image(assetUrl(POSE[name] ? `ui/ranch/${POSE[name]}.webp` : `ui/herd/${name}`));
 /** 목장 3D 그림 한 장(public/ui/ranch/<art>.webp) */
 const ranchArt = (art: string) => image(assetUrl(`ui/ranch/${art}.webp`));
-/** 탈것마다 목동이 그 탈것을 탄 뒷모습(나노바나나 3, 2026-12-31 사용자 "목동 런의 목동은 … 늘 갈색 말" 남은 것) — 없으면 갈색 말 */
-const RIDER_ART = new Set(["boar", "donkey", "horse", "capy", "bactrian", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "argali", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"]);
-export const runRiderArt = (mountId?: string | null) => (mountId && RIDER_ART.has(mountId) ? `run-rider-${mountId}` : "run-rider");
+/**
+ * 목동 = 탈것(목동 없이 안장만) 위에 지금 캐릭터를 앉힌다(2026-12-31, 사용자: "탈것을 탄 채로도 지금 캐릭터가 보이게") — 나노바나나 3.
+ *   전에는 run-rider-<탈것> 한 장에 회색 옷 목동이 같이 그려져 있어 누구를 골라도 같은 사람이 탔다.
+ *   ui/ranch/run-mount-<탈것>.webp = 뒤에서 본 탈것 / ui/herd/rider/<캐릭터>.webp = 안장에 앉아 오르가를 든 뒷모습(칸 256×304 · 장화 바닥 가운데가 anchor).
+ *   mountSeats.json 의 탈것마다 [cx, foot, size, h, 가로÷세로] — 안장 자리 · 캐릭터 크기 · 예전 그림 대비 높이. 굽는 법 scripts/ranch/cut-mount-riders.mjs
+ *   탈것이 없거나 그림이 없는 탈것은 갈색 말.
+ */
+type Seat = [cx: number, foot: number, size: number, h: number, aspect: number];
+const SEATS = mountSeats.seats as unknown as Record<string, Seat>;
+export const runMountId = (mountId?: string | null) => (mountId && SEATS[mountId] ? mountId : "horse");
+const herdRiderUrl = (character: string) => assetUrl(`ui/herd/rider/${character || "default"}.webp`);
 /** 그림마다 높이 220 으로 맞춰 잘랐으니, 시트 안 원래 키(같은 시트의 말 = 1)로 되돌려 목동 크기를 같게 한다 — scripts/ranch/vendor/riders1~3 실측 */
 const RIDER_SCALE: Record<string, number> = { boar: 0.92, donkey: 1.03, capy: 0.97, bactrian: 1.06, ram: 1.02, bear: 0.98, panda: 0.98, ostrich: 1.06, argali: 0.95, raptor: 1.12, yak: 1.02, camel: 1.02, wolf: 0.95, lion: 0.95 };
-/**
- * 탈것이 없을 때의 목동 = 지금 캐릭터(2026-12-31, 사용자: "바뀐 캐릭터가 양들을 막대기질하면서 목동하면서 달리는 걸로") — 나노바나나 3.
- *   ui/herd/hero/<캐릭터>.webp = 뒤에서 본 달리기 4칸(몰이 막대를 들었다 내리친다). 칸 200 · 발은 아래 가운데. 굽는 법 scripts/retro/nb-sheet-strips.mjs
- *   탈것을 타면 그 탈것을 탄 목동 그림(run-rider-<탈것>)이 먼저다.
- */
-const herdHeroUrl = (character: string) => assetUrl(`ui/herd/hero/${character || "default"}.webp`);
-const riderScale = (art: string) => RIDER_SCALE[art.replace("run-rider-", "")] ?? 1;
-/** 펫마다 그 아이의 뒷모습(마멋 · 마눌 고양이 · 야크 송아지 …) — 도감 펫과 같은 동물. 하늘을 나는 아이(검독수리 · 독수리 새끼)는 날갯짓 */
-const RUN_PET = new Set<string>(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf"]);
-const RUN_PET_FLY = new Set<string>(["boss", "eaglechick"]);
-export const runPetArt = (id: string): string | null => (RUN_PET.has(id) ? `run-pet-${id}` : null);
+const riderScale = (mountId: string) => RIDER_SCALE[mountId] ?? 1;
+/** 펫마다 그 아이의 뒷모습(마멋 · 마눌 고양이 · 야크 송아지 …) — 도감 펫과 같은 동물. 하늘을 나는 아이(검독수리 · 독수리 새끼)는 날갯짓
+ *  아기 양 · 방카르 강아지와 예전에 길들인 늑대 · 독수리(tamed)도 같은 결의 뒷모습이 있다(2026-12-31, 예전엔 도트 뒷모습이 섞여 3D 목동 옆에서 어색했다 · vendor/petback2.png) */
+const RUN_PET = new Set<string>(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf", "lamb", "bankhar"]);
+const RUN_PET_FLY = new Set<string>(["run-pet-boss", "run-pet-eaglechick", "run-pet-tamedeagle"]);
+export const runPetArt = (id: string, legacyKind?: "wolf" | "eagle"): string | null => (legacyKind ? `run-pet-tamed${legacyKind}` : RUN_PET.has(id) ? `run-pet-${id}` : null);
 /** 효과 알갱이 — 판(RunState)마다 따로 */
 type RunFx = { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: "wool" | "spark" | "dust"; size: number };
 const runFx = new WeakMap<H.RunState, { parts: RunFx[]; lastN: number; lastGolden: number; lastT: number }>();
@@ -112,8 +116,8 @@ function PetFace({ strip, legacy, className = "" }: { strip: TdEntry | null | un
 }
 
 /** areaIndex = 연 사냥터 지역(1~10, 진행도 pioneeredArea) — 그 지역까지의 코스를 고를 수 있다. mode = "pen"(양우리 출발) | "kennel"(개집 편성) */
-export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose, areaIndex = 1, mode = "pen", character = "default" }: {
-  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel"; character?: string;
+export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activeMount, commit, onClose, areaIndex = 1, mode = "pen", character = "default" }: {
+  herd: H.HerdSave; day: string; killGold: number; pets: Pets; petStages?: Partial<Record<PetId, number>>; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel"; character?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("party");
   const unlocked = H.coursesFor(areaIndex);
@@ -147,7 +151,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   const left = H.runsLeft(local, day);
   const stripOf = (id: string): TdEntry | null => tdx[`pet-${id}`] ?? null;
 
-  useEffect(() => { SPRITES.forEach(sprite); image(horseSheetUrl); image(herdHeroUrl(character)); }, [character]);
+  useEffect(() => { SPRITES.forEach(sprite); image(horseSheetUrl); image(herdRiderUrl(character)); image(herdRiderUrl("default")); ranchArt(`run-mount-${runMountId(mount?.id)}`); }, [character, mount?.id]);
   useEffect(() => { let on = true; void loadTopdownIndex().then((ix) => { if (on && ix) setTdx(ix.monsters); }); return () => { on = false; }; }, []);
   if (import.meta.env.DEV) (window as unknown as { __herdRun?: unknown }).__herdRun = {
     state: () => { const R = runRef.current; return { phase, course: course.id, n: R?.n ?? 0, y: R?.y ?? 0, golden: R?.golden ?? 0, gates: R?.gates.length ?? 0, wolves: R?.lostToWolves ?? 0, wool: local.wool, party: { dog: party.dog?.id ?? "", aux: party.aux?.id ?? "" }, mods, mark: R?.mark ?? -1, lassoed: R?.lassoed ?? false, reach: R ? H.lassoReach(R) : false, tameHp: tame?.hp ?? 0 }; },
@@ -208,7 +212,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       seen.n = R.n;
       // 늑대가 달려든다 — 띠는 1.6초에 한 번만(늑대 둘이 연달아 나와도 한 번)
       if (R.wolves.length > seen.spawned) { seen.spawned = R.wolves.length; if (now - seen.ambushAt > 1600) { seen.ambushAt = now; setAmbush((a) => a + 1); } }
-      draw(ctx, R, course, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now, runRiderArt(mount?.id), mount ? null : herdHeroUrl(character));
+      draw(ctx, R, course, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now, runMountId(mount?.id), herdRiderUrl(character));
       if (now - hudAt > 100) { hudAt = now; setHud({ n: R.n, golden: R.golden, p: R.y / course.len, left: Math.max(0, Math.ceil((course.len - R.y) / H.RUN_SPEED)), lasso: H.markedWolf(R) ? (H.lassoReach(R) ? 2 : 1) : 0 }); }
       if (R.done) { finish(R); return; }
       raf = requestAnimationFrame(frame);
@@ -302,7 +306,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       tameFxTimer.current = window.setTimeout(() => setTameFx(null), 920);
     }
     if (s.over === "caught") {
-      const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL), isNew = got.result === "new";
+      const got = H.tamePet(myPets, s.pet, petLevelCap(petStageOf(petStages, s.pet))), isNew = got.result === "new";
       setMyPets(got.pets); setTameGot(got.result);
       window.setTimeout(() => setTamedShow(true), 700);
       setLocal((h) => H.catchLoyalty(H.countTame(got.result === "max" ? { ...h, wool: h.wool + H.TAME_MAX_WOOL } : h), s.pet, s.loyalty, isNew));
@@ -361,17 +365,22 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
           <div className={`herd-scene is-backview is-3d-track${lookOf(course.id).track ? " is-own-track" : ""}`} aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(`ui/ranch/${lookOf(course.id).track ?? "run-track"}.webp`)})` }}>
             {party.dog && (
               <i
-                className={`herd-pet-back is-dog${party.dog.legacy || !runPetArt(party.dog.id) ? "" : " is-3d"}`}
-                style={{ backgroundImage: `url(${party.dog.legacy || !runPetArt(party.dog.id) ? assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.dog.id)}.webp`)})` }}
+                className={`herd-pet-back is-dog${runPetArt(party.dog.id, party.dog.legacy?.kind) ? " is-3d" : ""}`}
+                style={{ backgroundImage: `url(${runPetArt(party.dog.id, party.dog.legacy?.kind) ? assetUrl(`ui/ranch/${runPetArt(party.dog.id, party.dog.legacy?.kind)}.webp`) : assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`)})` }}
               />
             )}
-            {mount
-              ? <i className="herd-rider is-back is-3d" style={{ backgroundImage: `url(${assetUrl(`ui/ranch/${runRiderArt(mount.id)}.webp`)})` }} />
-              : <i className="herd-rider is-back is-own" style={{ backgroundImage: `url(${herdHeroUrl(character)})` }} />}
+            {(() => {
+              const id = runMountId(mount?.id), [cx, foot, size, h, aspect] = SEATS[id], mh = 80 * h * riderScale(id);   // 캐릭터의 오르가 · 날개가 틀 위로 잘리지 않게 92 → 80
+              return (
+                <i className="herd-rider is-back is-3d is-mount" style={{ width: mh * aspect, height: mh, backgroundImage: `url(${assetUrl(`ui/ranch/run-mount-${id}.webp`)})` }}>
+                  <b className="herd-rider-char" style={{ left: `${cx * 100}%`, top: `${foot * 100}%`, height: `${size * 100}%`, backgroundImage: `url(${herdRiderUrl(character)}), url(${herdRiderUrl("default")})` }} />
+                </i>
+              );
+            })()}
             {party.aux && (
               <i
-                className={`herd-pet-back is-aux${party.aux?.legacy || !runPetArt(party.aux!.id) ? "" : " is-3d"}`}
-                style={{ backgroundImage: `url(${party.aux.legacy || !runPetArt(party.aux.id) ? assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.aux.id)}.webp`)})` }}
+                className={`herd-pet-back is-aux${runPetArt(party.aux.id, party.aux.legacy?.kind) ? " is-3d" : ""}`}
+                style={{ backgroundImage: `url(${runPetArt(party.aux.id, party.aux.legacy?.kind) ? assetUrl(`ui/ranch/${runPetArt(party.aux.id, party.aux.legacy?.kind)}.webp`) : assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`)})` }}
               />
             )}
           </div>
@@ -381,7 +390,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
                 <div className={`herd-slot is-mount${mount ? "" : " is-empty"}`}>
                   <span className="herd-slot-tag">탈것</span>
                   <i className="herd-face" aria-hidden="true" style={mountStrip ? { backgroundImage: `url(${mountStrip})`, backgroundSize: "400% 100%" } : { backgroundImage: `url(${horseSheetUrl})`, backgroundSize: "400% 200%" }} />
-                  <small>{mount ? mount.name : "걸어서 몰기"}</small>
+                  <small>{mount ? mount.name : "기본 말"}</small>
                 </div>
                 {slotCard("dog", "목양견")}
                 {slotCard("aux", "보조")}
@@ -456,7 +465,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
           {result.enc && (
             <div className="herd-encounter">
               <PetFace strip={stripOf(result.enc)} />
-              <p>{result.lassoed ? `밧줄에 걸린 ${encName}의 기운이 ${H.LASSO_WORN} 깎였습니다.` : `${josa(encName, "이/가")} 양 떼를 따라왔습니다.`} {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= PET_MAX_LEVEL ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
+              <p>{result.lassoed ? `밧줄에 걸린 ${encName}의 기운이 ${H.LASSO_WORN} 깎였습니다.` : `${josa(encName, "이/가")} 양 떼를 따라왔습니다.`} {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= petLevelCap(petStageOf(petStages, result?.enc ?? "")) ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
               <button type="button" className="is-main" onClick={() => beginTame(result.enc!, result.lassoed ? H.LASSO_WORN : 0)}>길들이기</button>
             </div>
           )}
@@ -557,7 +566,7 @@ function seeded(seed: number): () => number {
 }
 
 /* ── 그리기 ── */
-function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number, riderArt = "run-rider", heroUrl: string | null = null) {
+function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number, mountId = "horse", riderUrl = "") {
   const look = lookOf(course.id);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -739,12 +748,12 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     const side = idx === 0 ? -1 : 1;
     const x = Math.max(innerL + 18, Math.min(innerL + W * 0.86 - 18, fx + side * (rad + 24 * k)));
     const y = flockY + 12 * k + Math.sin(t * 9 + idx) * 2.2;
-    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind), own = rn.m.legacy ? null : runPetArt(rn.m.id);
+    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind), own = runPetArt(rn.m.id, rn.m.legacy?.kind);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(steer * 0.14);
     if (own && ready(ranchArt(own))) {
-      if (RUN_PET_FLY.has(rn.m.id)) pose("bird-back.png", ranchArt(own), Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 44 * k, t * 9 + idx, true, false, 1);
+      if (RUN_PET_FLY.has(own)) pose("bird-back.png", ranchArt(own), Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 44 * k, t * 9 + idx, true, false, 1);
       else {
         ctx.fillStyle = "rgba(20, 36, 12, .22)";
         ctx.beginPath(); ctx.ellipse(0, -2 * k, 14 * k, 5 * k, 0, 0, Math.PI * 2); ctx.fill();
@@ -773,10 +782,22 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     ctx.beginPath(); ctx.ellipse(riderX, riderY - 3 * k, 22 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(riderX, riderY);
     ctx.rotate(steer * 0.16);
-    const heroIm = heroUrl ? image(heroUrl) : null;
-    if (heroIm && ready(heroIm)) { const f = Math.floor(t * 8) % 4; strip(heroIm, 0, 4 * k + (f % 2 ? 1.5 * k : 0), 128 * k, f, 4); }
-    else if (ready(ranchArt(riderArt))) pose("rider-back.png", ranchArt(riderArt), 0, 0, 82 * k * riderScale(riderArt), t * 10, true, false, 1);
-    else img("rider-back.png", 0, 0, 82 * k, false, t * 10, 4);
+    const mountIm = ranchArt(`run-mount-${mountId}`), seat = SEATS[mountId];
+    if (ready(mountIm)) {
+      // 탈것과 캐릭터가 한 몸으로 통통 뛴다 — 탈것만 눌리고(캐릭터는 찌그러지지 않는다) 캐릭터는 안장에서 반 박자 늦게 들썩이며 오르가를 흔든다
+      const h = 82 * k * riderScale(mountId) * seat[3], w = h * seat[4], a = (t * 10 * Math.PI) / 2;
+      const lift = Math.abs(Math.sin(a)) * h * 0.07, squash = 1 - Math.cos(2 * a) * 0.035;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.translate(0, -lift); ctx.rotate(Math.sin(a) * 0.05);
+      ctx.save(); ctx.scale(2 - squash, squash); ctx.drawImage(mountIm, -w / 2, -h, w, h); ctx.restore();
+      const own = image(riderUrl), riderIm = ready(own) ? own : image(herdRiderUrl("default"));
+      if (ready(riderIm)) {
+        const rh = seat[2] * h, rw = rh * mountSeats.aspect;
+        ctx.translate((seat[0] - 0.5) * w, (seat[1] - 1) * h * squash - Math.abs(Math.sin(a - 0.6)) * h * 0.02);
+        ctx.rotate(Math.sin(a * 0.5) * 0.045 - steer * 0.1);
+        ctx.drawImage(riderIm, -mountSeats.anchor[0] * rw, -mountSeats.anchor[1] * rh, rw, rh);
+      }
+    } else img("rider-back.png", 0, 0, 82 * k, false, t * 10, 4);
     ctx.restore();
   }
   // 마릿수 말풍선 — 양 떼 위쪽 깔끔하게

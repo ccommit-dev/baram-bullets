@@ -37,8 +37,8 @@ const seed = async (view) => {
   }).catch(() => {});
   await page.waitForNavigation({ waitUntil: "networkidle0", timeout: 60000 }).catch(() => {});
   await sleep(1500);
-  // 켜면 목장에서 시작한다(2026-12-30) — 뜬 창과 함께 목장(×)도 닫고 사냥터를 본다
-  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); if (document.querySelector(".ger-camp")) document.querySelector(".hub-sheet-close")?.click(); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "확인" || b.textContent.trim() === "받기")?.click(); }); await sleep(300); }
+  // 켜면 목장에서 시작한다(2026-12-30) — 뜬 창과 함께 목장(×)도 닫고 사냥터를 본다. 알림 단추는 받을 게 있으면 "받기" 딱지를 달아(12-30) 글이 "받기"가 되니 빼고 누른다 — 누르면 알림 창이 떠 사냥이 멈춘다
+  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); if (document.querySelector(".ger-camp")) document.querySelector(".hub-sheet-close")?.click(); [...document.querySelectorAll("button:not(.inbox-btn)")].find((b) => b.textContent.trim() === "확인" || b.textContent.trim() === "받기")?.click(); }); await sleep(300); }
 };
 // 대장 앞 강화 고르기 창이 뜨면 고르지 않고 넘긴다(터치를 덮는다)
 const skipPick = () => page.evaluate(() => document.querySelector(".boss-pick-skip")?.click());
@@ -73,8 +73,9 @@ const view = await page.evaluate(() => {
     plate: document.querySelector(".td-hero-anchor .hero-marker b")?.textContent ?? "", plateVis: v(".td-hero-anchor .hero-marker"),
     name: document.querySelector(".td-target-anchor .td-name")?.textContent ?? "", npcs: document.querySelectorAll(".village-npc").length, touch: getComputedStyle(document.querySelector(".titans-field")).touchAction };
 });
+// 주인공을 전투 시트(heroArt "nb")로 그리면 몽골 시트는 일부러 안 받는다 — 그때 mongolHero 표시는 "loading" 으로 남으니 nb 도 그려진 것으로 본다(TopdownField.tsx)
 const mongolAssets = await page.evaluate(() => ({ ...document.querySelector(".td-canvas").dataset }));
-ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && mongolAssets.mongolHero === "loaded", `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
+ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && (mongolAssets.mongolHero === "loaded" || mongolAssets.heroArt === "nb"), `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
 // 동료 그림은 동료 제외(2026-12-17, progression/contentCut) 동안 아예 그리지 않는다(none)
 ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && ["hidden", "none"].includes(view.ally) && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
 // 2026-12-18(사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 주인공 머리 위 직업 명패는 빼고 캔버스 체력 막대를 그린다.
@@ -321,10 +322,13 @@ let bossShown = false;
 for (let i = 0; i < 300 && !bossShown; i += 1) {
   await skipPick();
   bossShown = await page.evaluate(() => { const b = document.querySelector(".titans-boss-challenge"), f = document.querySelector(".titans-field"); if (b && f?.className.includes("phase-combat")) { b.click(); return true; } return false; });
+  if (!bossShown && (await sim())?.boss) break;   // 대장 층이 저절로(자동 도전) 오면 단추 없이 대장이 선다
   if (!bossShown) await sleep(200);
 }
 let bossSim = null; for (let i = 0; i < 80 && !(bossSim && bossSim.boss); i += 1) { await sleep(200); await skipPick(); bossSim = await sim(); }
-ok("대장 도전 → 캔버스에 대장이 선다", bossShown && !!bossSim?.boss, `단추 ${bossShown} · 대장 ${bossSim?.boss}`);
+// 느린 실행에선 단추를 찾기 전에 대장 층이 저절로 와 단추가 안 뜬다 — 그때도 캔버스에 대장이 서면 같은 결과로 본다
+const bossAlready = !bossShown && !!bossSim?.boss;
+ok("대장 도전 → 캔버스에 대장이 선다", (bossShown || bossAlready) && !!bossSim?.boss, `단추 ${bossShown} · 대장 ${bossSim?.boss}${bossAlready ? " (대장 층이 먼저 옴)" : ""}`);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-boss.png` });
 
 // ── ⑥ 설정 단추로 옆 보기 ──

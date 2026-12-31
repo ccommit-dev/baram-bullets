@@ -10,6 +10,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { assetUrl } from "../../asset";
+import { AWAKEN_LOOKS, awakenLookOf, awakenTint } from "../awakenLooks";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
 import { characterWeapon } from "../weapons";
 // 창 · 활 · 지팡이 — 나노바나나 2 통째 시트(scripts/retro/nb-hunter-sheet.mjs, 2026-12-14). 창은 예전엔 khan-base 옛 도트(철퇴 · 금 갑옷 칸)로 떨어졌고,
@@ -21,7 +22,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -58,6 +59,8 @@ export type TopdownHandle = {
   defeatTarget(): void;
   /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
   comboAttack(): number;
+  /** 공격 스킬을 지금 쓸 수 있나 — 검 · 창은 대상이 가까워야 한다(sim canHeroSkill). say = 못 쓸 때 주인공 위에 까닭을 띄운다(손으로 누른 때만) */
+  canSkill(say?: boolean): boolean;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(maxDur?: number): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -488,6 +491,34 @@ function monsterEntry(idx: TdIndex | null, m: Mon): TdEntry | null {
   return idx ? idx.monsters[m.key] ?? idx.monsters.slime ?? null : null;
 }
 
+/** 변신한 몸 시트(2026-12-31, 사용자: "변신시에 리소스가 조금 변하면 … 캐릭터별로 각각") — 시트의 옷 · 갑옷 · 머리카락을 그 캐릭터 변신 색으로 다시 칠한 사본(시트 · 캐릭터마다 한 번).
+ *  살빛과 외곽선은 그대로(awakenLooks.awakenTint). 1248 × 1248 한 장에 수십 ms 라 게이지가 거의 찼을 때 미리 굽는다. 캔버스 filter 는 쓰지 않는다(각성 12초 내내 걸면 프레임이 무너진다) */
+const awkSheets = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+function awakenSheet(im: HTMLImageElement | HTMLCanvasElement, heroKey: string): HTMLCanvasElement | null {
+  let by = awkSheets.get(im);
+  if (!by) { by = new Map(); awkSheets.set(im, by); }
+  let c = by.get(heroKey);
+  if (c) return c;
+  const w = im instanceof HTMLImageElement ? im.naturalWidth : im.width, h = im instanceof HTMLImageElement ? im.naturalHeight : im.height;
+  if (!w || !h) return null;
+  c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(im, 0, 0);
+  try {
+    const id = g.getImageData(0, 0, w, h), d = id.data, look = awakenLookOf(heroKey), memo = new Map<number, number>();
+    for (let p = 0; p < d.length; p += 4) {
+      if (d[p + 3] < 8) continue;
+      const key = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2];
+      let v = memo.get(key);
+      if (v === undefined) { const [r, gg, b] = awakenTint(d[p], d[p + 1], d[p + 2], look); v = (r << 16) | (gg << 8) | b; memo.set(key, v); }
+      d[p] = v >> 16; d[p + 1] = (v >> 8) & 255; d[p + 2] = v & 255;
+    }
+    g.putImageData(id, 0, 0);
+  } catch { /* 읽기가 막힌 그림이면 원본 그대로 */ }
+  by.set(heroKey, c);
+  return c;
+}
+
 /** 주인공 외곽선용 시트 — 불투명한 칸을 모두 밝은 크림색으로 칠한 사본(시트마다 한 번). 2026-12-28 리소스 피드백: 흙길 위 갈색 주인공이 몬스터 무리에 묻혔다 */
 const rims = new WeakMap<object, HTMLCanvasElement>();
 const RIM_OFF: [number, number][] = [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]];
@@ -726,9 +757,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   if (WI && rushing(S)) drawPx(g, WI, "rush-aura", Hh.x, Hh.y - 10, 66, (t * 1.8) % 1, 0, false, HX?.fxa);
   // 각성 오라(2026-12-18) — 몸 뒤에서 타오르는 기운(나노바나나 3 띠 awk-khan 금빛 불꽃 · awk-baekho 흰 얼음, 가운데가 빈 고리 모양)과 발밑에서 도는 빛 고리. 탈것을 타면 더 크게
   if (awakened(S)) {
-    const F = AWAKEN_FORM[S.awkForm], big = P.activeMount ? 1.35 : 1;
+    const F = awakenShowOf(S.awkForm, P.heroKey), big = P.activeMount ? 1.35 : 1;
     const aw = 100 * big, ah = (aw * 81) / 57;   // 띠 칸 57x81 — 밑동을 발에 맞춘다
     if (WI) drawPx(g, WI, F.aura, Hh.x, Hh.y - ah / 2 + 8, aw, (t * 1.5) % 1, 0, false, HX?.fxa);
+    // 수호 형상(2026-12-31) — 캐릭터마다 다른 빛나는 형상이 몸 뒤 · 머리 위에 선다(titans/awakenLooks, 불꽃 오라보다 앞). 켜질 때 크게 덮쳤다 자리를 잡고, 마무리 일격 때 앞으로 쏠리고, 끝나기 전 깜빡인다. 백호 빙의는 신수가 형상이라 그리지 않는다
+    const sp = S.awkForm === "khan" ? generatedImage(assetUrl(`titans/awaken/${P.heroKey in AWAKEN_LOOKS ? P.heroKey : "default"}.webp`)) : null;
+    if (sp) {
+      const age = t - S.awkT0, left = S.awkUntil - t, inK = Math.min(1, age / 0.45), sz = 156 * big * (1 + (1 - inK) * (1 - inK) * 0.9) * (1 + 0.03 * Math.sin(t * 3.2));
+      const a = Math.min(1, age / 0.25) * (left < 1.5 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 10)) : 0.86 + 0.08 * Math.sin(t * 2.4));
+      const lean = S.awkFin ? Math.min(1, (0.7 - left) / 0.3) * 14 : 0, sx = (Hh.dir === "left" || Hh.dir === "right" ? Hh.dir : Hh.face ?? "right") === "left" ? -1 : 1;
+      g.save(); g.globalAlpha = a; g.translate(Hh.x + sx * lean, Hh.y - 84 * big - Math.sin(t * 2.1) * 4); g.scale(sx, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore();
+    }
     g.save(); g.strokeStyle = `rgba(${F.rgb},${0.55 + 0.25 * Math.sin(t * 9)})`; g.lineWidth = 3; g.setLineDash([10, 7]); g.lineDashOffset = -t * 60;
     g.beginPath(); g.ellipse(Hh.x, Hh.y - 1, 40 * big, 14 * big, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
@@ -1021,7 +1060,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 모으는 중 — 차오를수록 금빛으로 물든다
     if (S.ctl?.kind === "charge") { const ch = chargeAt(S.wall - S.ctl.t0); box(ch.perfect ? "255,226,120" : "255,255,255", ch.perfect ? 0.35 + 0.15 * Math.sin(S.wall * 30) : 0.22 * ch.k); }
     // 각성 — 형태 색(칸 금빛 · 백호 흰빛)으로 몸이 맥박 치며 물든다
-    if (awakened(S)) box(AWAKEN_FORM[S.awkForm].rgb, 0.38 + 0.12 * Math.sin(t * 8));
+    if (awakened(S)) box(awakenShowOf(S.awkForm, P.heroKey).rgb, 0.38 + 0.12 * Math.sin(t * 8));
     // 맞음 — 붉게 깜빡(앞 0.3 은 짙게)
     if (mo.hurt) { const hk = (t - Hh.hurtT) / (Hh.hurtBig ? 0.32 : 0.22); box("255,52,52", (hk < 0.3 ? 0.75 : 0.45) * (Math.floor(t * 28) % 2 === 0 ? 1 : 0.35)); }
   };
@@ -1118,7 +1157,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const mounted = !!horseHero;
       // 검 장착 시 대기(idle) 포함 전 방향에서 동일한 말가이 시트를 유지 — 위/아래를 볼 때 다른 크기 시트로 튀던 문제 방지
       const useNew = mounted || !!combatHero;
-      const im = mounted ? horseHero : combatHero;
+      // 변신한 동안은 그 캐릭터 변신 색으로 다시 칠한 시트(awakenSheet). 게이지가 거의 차면 미리 구워 켜는 순간 멈칫하지 않게 한다
+      const base = mounted ? horseHero : combatHero, awkOn = awakened(S) && S.awkForm === "khan";
+      if (base && !awkOn && S.awk >= 0.9 && S.mount !== "wolf") awakenSheet(base, P.heroKey);
+      const im = base && awkOn ? awakenSheet(base, P.heroKey) ?? base : base;
       if (useNew && im) {
         const mo = heroMotion(), casting = mo.cast >= 0 && !atk;
         // 탄 채로는 옆모습만 — 공격 · 시전은 옆 공격 줄, 나머지는 대기 줄(달리는 다리 칸은 안장 위에서 어색하다)
@@ -1128,13 +1170,14 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         //   (2026-12-18, 사용자: "대시나 공격 스킬 이펙트가 부자연스럽지 않게" — 돌진 내내 칼을 머리 위로 든 채 미끄러졌다)
         const row = mounted ? (atk || casting ? 1 : 0) : riding ? (atk || casting ? 2 : 0) : atk ? (dir === "down" ? 3 : 2) : casting ? 2 : Hh.moving ? 1 : 0;
         const col = atk ? atkCol4(atkK) : casting ? castCol(mo.cast) : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
-        const sw = im.naturalWidth / 4, sh = im.naturalHeight / (mounted ? 2 : 4);
+        const sw = base!.naturalWidth / 4, sh = base!.naturalHeight / (mounted ? 2 : 4);
         // 2026-12-23 준카소 리소스 피드백: 영웅 스프라이트 ~25% 확대(96→118 / 116→136) + 밝은 외곽 빛으로 몬스터 무리 속 1초 식별
         const size = mounted ? 136 : 118;
         heroTall = riding || mounted ? 136 : size * 0.9;
         const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
         const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); const rim = inTint ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
-        const riderIm = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
+        const riderBase = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
+        const riderIm = riderBase && awkOn ? awakenSheet(riderBase, P.heroKey) ?? riderBase : riderBase;
         if (riding && riderIm) {
           // 앉은 시트 — 공격 · 시전은 들기(2) → 치기(3), 나머지는 대기 칸(0). 걸음 들썩임은 탈것 칸의 안장 높이가 준다
           // 달리는 동안은 달리는 칸(1: 몸을 숙이고 망토가 날린다) — 오르내림은 탈것 칸의 안장 자리(mountAt)가 맡는다
@@ -1154,7 +1197,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
           const rr = atk || casting ? row : 1, rc = atk || casting ? col : RIDE_COL;
           const [rfx, rfy, rfs = 1] = cellFit[`${rr}.${rc}`] || [0, 0], rdw = size / rfs, rdx = -size / 2 - (rfx * rdw) / sw, rdy = -size - (rfy * rdw) / sh;
           // 다리 색은 늘 달리기 칸에서(공격 칸은 치맛자락 · 칼빛이 아래로 내려와 색이 튄다), 허리 · 몸 키는 그리는 칸에서
-          const Rc = riderCell(im, RIDE_COL * sw, sh, sw, sh), Rg = rr === 1 ? Rc : riderCell(im, rc * sw, rr * sh, sw, sh);
+          const Rc = riderCell(base as HTMLImageElement, RIDE_COL * sw, sh, sw, sh), Rg = rr === 1 ? Rc : riderCell(base as HTMLImageElement, rc * sw, rr * sh, sw, sh);
           const R = Rg === Rc ? Rc : { ...Rg, pants: Rc.pants, boot: Rc.boot, ink: Rc.ink }, bodyH = ((R.bottom - R.top) * rdw) / sh;
           const hipOf = (x: number, y: number, s: "left" | "right") => ({ x: x + (s === "left" ? -1 : 1) * (rdx + (R.legX * rdw) / sw), y: y + rdy + ((R.bottom - (R.bottom - R.top) * RIDE_HIP) * rdw) / sh });
           // 정강이 흔들림 — 달리면 걸음(Hh.ph 4칸 한 바퀴) 따라 앞뒤로, 서 있으면 숨 쉬듯 조금
@@ -1692,11 +1735,17 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
   const lastStrike = useRef(0);
+  const farSaidAt = useRef(-9);
   const npcEl = useRef<HTMLButtonElement>(null), npcArrow = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
     heroOnScreen: () => { const S = simRef.current, z = sizeRef.current.zoom; return { x: (S.hero.x - S.cam.x) * z, y: (S.hero.y - S.cam.y) * z }; },
+    canSkill: (say) => {
+      const S = simRef.current, ok = canHeroSkill(S);
+      if (!ok && say && S.t - farSaidAt.current > 1.2) { farSaidAt.current = S.t; heroText(S, "더 가까이 붙어야 씁니다"); }
+      return ok;
+    },
     defeatTarget: () => killTarget(simRef.current),
     comboAttack: () => {
       // 두 번째 칼은 첫 칼이 다 돈 뒤에(2026-12-18: 0.13초에 다시 휘둘러 첫 동작이 잘렸다) — 연계 칸은 넘기지 않는다
@@ -1867,7 +1916,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       if (blocked) return;
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
-      S.mount = P.activeMount ?? "";
+      S.mount = P.activeMount ?? ""; S.heroKey = P.heroKey;
       S.heroMove = isMountId(S.mount) ? 1 + MOUNT_DEFS[S.mount].move : 1;   // 탈것 등급 이동 속도(activeMount 는 가진 탈것만 온다)
       S.challenge = !!P.challenge;
       setRoom(S, P.room ?? null);
@@ -1891,7 +1940,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         const dis = rd === "0" && !on ? "true" : "false";
         if (B.getAttribute("aria-disabled") !== dis) B.setAttribute("aria-disabled", dis);
         const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
-        if (B.dataset.form !== form) { B.dataset.form = form; B.setAttribute("aria-label", AWAKEN_FORM[form].name); }
+        const show = awakenShowOf(form, P.heroKey);
+        if (B.dataset.form !== form || B.dataset.look !== show.name) { B.dataset.form = form; B.dataset.look = show.name; B.setAttribute("aria-label", show.name); }
         // 하단 메뉴 "캐릭터" 칸 가운데에 맞춘다(유물 칸이 숨으면 칸 자리가 옮겨 간다)
         if (fno % 20 === 0 && B.parentElement?.classList.contains("titans-bottom-nav")) {
           const ch = B.parentElement.querySelector<HTMLElement>(".nav-character");

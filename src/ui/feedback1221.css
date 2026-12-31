@@ -2,6 +2,8 @@
 
 /* 하단 메뉴 다섯 칸 — 장비 · 스킬 · 캐릭터 · 유물 · 펫 (펫은 오른쪽 아이콘 줄에서 내려왔다) */
 html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+/* 눕힌 폰은 메뉴가 오른쪽 세로 줄(App.css 가로 화면) — 위 다섯 칸 규칙이 이겨서 단추 다섯이 폭 8px 로 찌그러졌다(2026-12-31 기기별 검사, 800 × 360) */
+@media (orientation: landscape) and (max-height: 560px) { html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact { grid-template-columns: minmax(0, 1fr) !important; } }
 html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav.compact > .nav-pet { display: flex !important; position: relative; }
 html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .nav-pet .rail-icon-pet { display: grid !important; place-items: end center; overflow: hidden; }
 

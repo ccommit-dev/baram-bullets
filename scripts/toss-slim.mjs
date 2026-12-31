@@ -1,6 +1,6 @@
 /**
  * 앱인토스 번들 줄이기 (2026-12-31) — 콘솔은 번들(.ait)을 압축을 푼 크기 100MB 까지만 받는다. 그냥 빌드하면 dist/web 이 216MB 라
- * granite.config 의 빌드 명령이 vite build 뒤에 이 스크립트를 부른다. 토스 빌드(VITE_TOSS_BUILD)에서만 돈다. 줄이는 것 넷:
+ * scripts/toss-build.mjs 가 vite build 뒤에 이 스크립트를 부른다. 토스 빌드(VITE_TOSS_BUILD)에서만 돈다. 줄이는 것 넷:
  *   ① 기본 스킨 팩(retro)이 대신 그리는 원래 그림(titans/anim · titans/fx …)을 뺀다 — 토스판은 팩을 끌 수 없다(skin/skinPack TOSS_BUILD)
  *   ② 60KB 넘는 PNG 를 256색 팔레트로(이름 · 형식 그대로)
  *   ③ 8KB 넘는 webp 를 손실 압축으로 다시(작아질 때만)

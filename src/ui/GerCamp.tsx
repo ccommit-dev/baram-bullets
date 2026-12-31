@@ -15,7 +15,7 @@ import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
 import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, startFlock, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
-import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
+import { choreAction, cleanPoopAction, CHORE_COOLDOWN_MS, cutGrassAction, feedRanchAction, loadRanchCare, petAnimalAction, ranchChores, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState, type RanchChoreId } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
 import type { PenMode, PenStation } from "../herd/RanchPen";
@@ -70,6 +70,8 @@ export function GerCamp(props: {
   dots: Partial<Record<SpotId, boolean>>;
   herd: HerdSave;
   pets: Partial<Record<PetId, number>>;
+  /** 펫 진화 단계(titans/pets PET_EVOLVE) — 목장 첫 화면이 단계 그림을 그린다 */
+  petStages?: Partial<Record<PetId, number>>;
   activePet: string;
   activeMount?: string;
   /** 가진 탈것(레벨) — 목장 첫 화면에 가진 펫 · 탈것 · 양이 돌아다닌다(herd/RanchLife, 2026-12-31) */
@@ -102,6 +104,8 @@ export function GerCamp(props: {
   const [care, setCare] = useState<RanchCareState>(() => tickRanchCare(loadRanchCare(props.userHash), Date.now()));
   const [floatMsg, setFloatMsg] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
   const [penMode, setPenMode] = useState<PenMode>("home");
+  const [mowCue, setMowCue] = useState(0);
+  const [choresOpen, setChoresOpen] = useState(false);
 
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
@@ -195,22 +199,37 @@ export function GerCamp(props: {
 
   const activePetName = props.activePet in PET_DEFS ? PET_DEFS[props.activePet as PetId].name : "목양견";
   const activeMountName = props.activeMount && isMountId(props.activeMount) ? MOUNT_DEFS[props.activeMount].name : "초원마";
-  const sheepCount = Math.min(7, Math.max(3, props.herd.ranchSheep));
+  const sheepCount = props.herd.ranchSheep;
+  const tamedCount = props.herd.tamed.length + Object.values(props.pets).filter((lv) => (lv ?? 0) > 0).length;
+  // 풀은 시시각각 자라니 섬 글자와 같게 지금 시각으로 센다
+  const chores = ranchChores(care, { sheep: sheepCount, tamed: tamedCount }, Date.now());
+  const handleGrassCut = (cutAt: number[]) => setCare((prev) => { const next = cutGrassAction(prev, cutAt); saveRanchCare(props.userHash, next); return next; });
 
   /** 목장 일을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다(E. 일하기 = 목장 일감) */
   const choreBonus = (x: number, y: number) => {
     const gold = props.onChoreBonus?.() ?? 0;
     if (gold > 0) window.setTimeout(() => popFloat(`일하기 보너스 +${gold.toLocaleString()}G`, x, y), 1400);
   };
-  /** 섬 위 일감 자리 — 털 깎기 · 풀 베기는 손일 판으로, 양젖 · 장작은 일하기 창으로 */
-  const openStation = (id: PenStation) => {
-    if (id === "shear") {
-      if (Date.now() < care.shearReadyAt) { popFloat(`✂️ 털 자라는 중 (${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분)`, 50, 40); return; }
-      setPenMode("shear"); return;
-    }
-    if (id === "mow") { setPenMode("mow"); return; }
-    props.onWork();
+  /** 목장 일감 — 섬 위 일감 자리와 일감 목록이 같이 부른다. 조건(양 수 · 털 · 길들인 동물)이 안 맞으면 까닭만 띄운다 */
+  const doChore = (id: RanchChoreId) => {
+    const c = chores.find((x) => x.id === id);
+    if (!c) return;
+    if (c.state !== "ready") { popFloat(`${c.icon} ${c.note}`, 50, 40); return; }
+    setChoresOpen(false);
+    if (id === "shear") { setPenMode("shear"); return; }
+    if (id === "mow") { setPenMode("home"); setMowCue((n) => n + 1); return; }
+    if (id === "clean") { handleClean(); return; }
+    const stage = props.lastClearedStage;
+    const reward = id === "milk"
+      ? { gold: Math.max(20, stage * 14), wool: 0, text: `🥛 양젖 ${Math.min(9, Math.ceil(sheepCount / 3))}통! +${Math.max(20, stage * 14)}G` }
+      : id === "wood"
+        ? { gold: Math.max(20, stage * 14), wool: 0, text: `🪵 장작 한 짐! +${Math.max(20, stage * 14)}G` }
+        : { gold: Math.max(15, stage * 10), wool: 4, text: `🐺 길들인 동물 돌보기! 양털 +4 · +${Math.max(15, stage * 10)}G` };
+    commitCare(choreAction(care, id, CHORE_COOLDOWN_MS[id] ?? 0, id === "tamed" ? 8 : 4), reward, 50, 40);
+    choreBonus(50, 30);
   };
+  /** 섬 위 일감 자리 */
+  const openStation = (id: PenStation) => doChore(id);
 
   /* ── 양 우리 전용 신규 화면 (생동감 있는 초원 들판 캔버스 + 목동 채찍/막대기 몰이 + 풀 뜯는 양 떼) ── */
   if (step === "penCare") {
@@ -236,13 +255,16 @@ export function GerCamp(props: {
               onMode={setPenMode}
               sheepCount={sheepCount}
               poops={care.poops}
+              grassCutAt={care.grassCutAt}
+              onGrassCut={handleGrassCut}
+              mowCue={mowCue}
               petId={props.activePet}
               petName={activePetName}
               mountId={props.activeMount ?? "horse"}
               mountName={activeMountName}
               onCleanPoop={(id) => handleClean(id)}
               onShearDone={() => { handleShear(); choreBonus(48, 30); setPenMode("home"); }}
-              onMowDone={() => { handleFeed(); choreBonus(50, 30); setPenMode("home"); }}
+              onMowDone={() => { handleFeed(); choreBonus(50, 30); }}
               onBond={(label, x, y) => handlePetTouch(x, y, label)}
               onStation={openStation}
             />
@@ -256,19 +278,30 @@ export function GerCamp(props: {
 
         {/* 손일 넷 — 털 깎기(문질러 깎기) · 풀 베기(곳간 채우기) · 교감(가까이) · 일감(일하기) */}
         <div className="pen-care-actions">
-          <button type="button" className={`ranch-care-btn ${shearReady ? "is-ready" : ""}`} onClick={() => openStation("shear")}>
-            <span>✂️</span><b>{shearReady ? "털 깎기" : `털 자라는 중 ${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분`}</b>
+          <button type="button" className={`ranch-care-btn ${chores[0].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("shear")}>
+            <span>✂️</span><b>{chores[0].state === "wait" ? chores[0].note : "털 깎기"}</b>
           </button>
-          <button type="button" className={`ranch-care-btn ${care.hunger < 70 ? "is-ready" : ""}`} onClick={() => openStation("mow")}>
+          <button type="button" className={`ranch-care-btn ${care.hunger < 70 && chores[1].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("mow")}>
             <span>🌾</span><b>풀 베기</b>
           </button>
           <button type="button" className="ranch-care-btn" onClick={() => setPenMode(penMode === "bond" ? "home" : "bond")}>
             <span>💛</span><b>교감</b>
           </button>
-          <button type="button" className="ranch-care-btn" onClick={() => props.onWork()}>
-            <span>🪵</span><b>일감</b>
+          <button type="button" className={`ranch-care-btn ${choresOpen ? "is-open" : ""}`} aria-expanded={choresOpen} onClick={() => setChoresOpen((o) => !o)}>
+            <span>📋</span><b>일감 {chores.filter((c) => c.state === "ready").length}</b>
           </button>
         </div>
+        {choresOpen && (
+          <ul className="ranch-chores" aria-label="목장 일감">
+            {chores.map((c) => (
+              <li key={c.id}>
+                <button type="button" className={`ranch-chore is-${c.state}`} onClick={() => doChore(c.id)}>
+                  <span aria-hidden="true">{c.state === "locked" ? "🔒" : c.icon}</span><b>{c.name}</b><small>{c.note}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {/* 양 떼 출정하기 버튼 */}
         <button type="button" className="pen-care-depart" onClick={() => props.onHerdRun("pen")}>
@@ -415,8 +448,7 @@ export function GerCamp(props: {
           {/* 그림 층(scripts/retro/camp-ranch-props.mjs) — 바탕과 같은 크기라 그대로 겹친다. 동물(RanchLife)보다 먼저 그려 동물이 앞에 선다 */}
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
           <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
-          <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
-          {props.huntLive}
+          <RanchLife pets={props.pets} petStages={props.petStages} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
             const handleSpotClick = (e: React.MouseEvent) => {
@@ -458,6 +490,8 @@ export function GerCamp(props: {
             </button>
           )}
         </div>
+        {/* 실시간 사냥 창은 그림 밖(장면 맨 위) — 화면이 길면 그림이 아래에 붙고 위 하늘 자리를 이 창이 채운다(herd/campHuntLive.css) */}
+        {props.huntLive}
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
       </div>
     </section>

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import "./nadam.css";
 import {
-  NADAM_SHOTS, NADAM_STAGES, TARGET_FACE_R, aimSway, arrowX, flightTime, nadamGoal, nadamPayout, nadamStage, nadamStageRewards, nadamStarNeeds,
+  NADAM_SHOTS, NADAM_STAGES, TARGET_FACE_R, aimSway, shotStartAim, arrowX, flightTime, nadamGoal, nadamPayout, nadamStage, nadamStageRewards, nadamStarNeeds,
   obstacleX, resolveShot, scoreShots, shotWind, targetX, windSpeed, type NadamHit, type NadamShot,
 } from "./nadamRules";
 import { HUNTING_AREAS } from "../titans/model";
@@ -69,7 +69,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const petUrl = pet ? `${BASE}skinpacks/retro/topdown/m-pet-${pet}-atk.png` : "";
   // 그리기 상태는 ref(프레임마다 React 를 다시 그리지 않는다)
   const S = useRef({
-    t: 0, offs: [] as number[], aim: { x: 0, y: 0 }, holding: false, flying: null as Flying | null, cool: 0, done: false, reported: false,
+    t: 0, offs: [] as number[], aim: { x: 0, y: 0 }, holding: false, held: 0, flying: null as Flying | null, cool: 0, done: false, reported: false,
     shotAnim: -9, playing: false, popId: 0, claimed, phase: "pick" as string,
   });
   S.current.claimed = claimed;
@@ -79,7 +79,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const resetRound = () => {
     const s = S.current;
     api.current?.clear();
-    s.t = 0; s.offs = []; s.aim = { x: 0, y: 0 }; s.holding = false; s.flying = null; s.cool = 0; s.done = false; s.reported = false; s.shotAnim = -9;
+    s.t = 0; s.offs = []; s.aim = shotStartAim(stage, 0); s.holding = false; s.held = 0; s.flying = null; s.cool = 0; s.done = false; s.reported = false; s.shotAnim = -9;
     setHud({ shots: [], total: 0, wind: shotWind(stage, 0), ready: true });
     setResult(null);
     setPops([]);
@@ -292,7 +292,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     // 카메라 — 평소: 사수 왼쪽 뒤 위에서 활터를 내려다본다. 누르는 동안: 사수 오른쪽 어깨에서 과녁을 당겨 본다
     const P0 = new THREE.Vector3(2.1, 3.2, 6.6), L0 = new THREE.Vector3(-1.05, 1.1, -dist * 0.36);
     const P1 = new THREE.Vector3(0.6, 1.72, 1.6), L1 = new THREE.Vector3(0, TARGET_Y, -dist);
-    const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+    const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), aimAt = new THREE.Vector3();
+    const AIM_D = 2;   // 당겨 볼 때 사수를 세우는 자리 — 카메라 앞 2m
     let zoom = 0, W = 1, H = 1;
     const fovAim = () => (2 * Math.atan(4.6 / (dist + 1.6)) * 180) / Math.PI;   // 과녁 높이에서 화면 세로 9.2m
     const fit = () => {
@@ -318,7 +319,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     const arrows: THREE.Group[] = [];
     const fire = () => {
       if (!s.playing || s.done || s.flying || s.cool > 0 || s.offs.length >= NADAM_SHOTS) { s.holding = false; return; }
-      const sw = aimSway(stage, s.t), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
+      const sw = aimSway(stage, s.t, s.held), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
       const hit = resolveShot(stage, ax, ay, wind, s.t);
       const mesh = makeArrow();
       scene.add(mesh);
@@ -345,9 +346,9 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       (window as unknown as { __nadam?: unknown }).__nadam = {
         aim: (x: number, y: number) => { s.aim = { x, y }; },
         fire: () => { s.holding = true; fire(); },
-        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
+        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t, s.held); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
         state: () => ({ stage: stage.area, offs: [...s.offs], done: s.done, flying: !!s.flying, cool: s.cool, wind, t: s.t, goal: nadamGoal(stage.area), playing: s.playing }),
-        blockedNow: () => { const sw = aimSway(stage, s.t); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
+        blockedNow: () => { const sw = aimSway(stage, s.t, s.held); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
       };
     }
 
@@ -377,6 +378,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       }
       s.flying = null;
       s.cool = 0.75;
+      s.held = 0;
+      if (s.offs.length < NADAM_SHOTS) s.aim = shotStartAim(stage, s.offs.length);   // 다음 화살을 메기면 조준이 흐트러진다 — 발마다 다시 겨눈다
       wind = shotWind(stage, s.offs.length);
       setHud({ shots: sc.shots, total: sc.total, wind, ready: false });
       if (s.offs.length >= NADAM_SHOTS && !s.done) {
@@ -399,6 +402,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       s.t += dt;
       const t = s.t;
       if (!s.flying) wind = shotWind(stage, s.offs.length);
+      if (s.holding) s.held += dt;   // 오래 당기면 손이 떨린다(holdFatigue)
       if (s.cool > 0) { s.cool -= dt; if (s.cool <= 0 && !s.done) setHud((h) => ({ ...h, ready: true })); }
       // 과녁 · 장애물 움직임
       const tx = targetX(stage, t);
@@ -424,7 +428,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         }
         dustGeo.attributes.position.needsUpdate = true;
       }
-      // 사수 그림 칸 — 누르면 반 당김(0.12초)을 거쳐 다 당김에 머물고, 놓으면 놓은 자세(0.42초) 뒤 다시 화살을 메긴다.
+      // 사수 그림 칸 — 누르면 반 당김(0.2초)을 거쳐 다 당김에 머물고, 놓으면 놓은 자세(0.42초) 뒤 다시 화살을 메긴다.
       //   그림 네 장 사이는 몸짓으로 잇는다: 당기는 동안 뒤로 기대며 살짝 떨고, 놓는 순간 앞으로 튕겼다 돌아온다.
       const since = t - s.shotAnim;
       if (s.holding && !wasHolding) holdT0 = t;
@@ -433,13 +437,14 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       // 쏜 뒤 자세(4번째 칸)는 화살이 나는 동안과 떨어진 뒤 0.5초까지 이어 간다 — 당겨 본 화면이 돌아올 때 활을 놓은 모습이 보이고, 그 뒤에 활을 내린다
       if (wasFlying && !s.flying) landT = t;
       wasFlying = !!s.flying;
-      const col = s.holding ? (held < 0.12 ? 1 : 2) : s.flying || t - landT < 0.5 || since < 0.42 ? 3 : 0;
+      const col = s.holding ? (held < 0.2 ? 1 : 2) : s.flying || t - landT < 0.5 || since < 0.42 ? 3 : 0;
       heroTex.offset.set(col / 4, 0);
       const kick = since < 0.42 ? Math.sin(Math.min(1, since / 0.18) * Math.PI) * (1 - since / 0.42) : 0;   // 놓는 순간의 반동
       const draw = s.holding ? Math.min(1, held / 0.3) : 0;
       const breath = Math.sin(t * 2.2) * 0.008;
       hero.scale.set(HERO_S * (1 + kick * 0.035 - draw * 0.012), HERO_S * (1 + breath - kick * 0.03 + draw * 0.012), 1);
-      hero.position.x = -0.45 + kick * 0.05 - draw * 0.03 + (s.holding && held > 0.5 ? Math.sin(t * 38) * 0.004 : 0);
+      const sway = kick * 0.05 - draw * 0.03 + (s.holding && held > 0.5 ? Math.sin(t * 38) * 0.004 : 0);
+      hero.position.set(-0.45 + sway, -0.12, 0.05);
       if (petTex && petSp) {
         const happy = s.offs.length > 0 && since < 1.2 && ringOfLast() >= 8;
         const c = happy ? Math.floor(t * 8) % 4 : Math.floor(t * 2) % 2 === 0 ? 2 : 3;
@@ -466,8 +471,17 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       camera.fov = 50 + (fovAim() - 50) * e;
       camera.updateProjectionMatrix();
       camera.lookAt(camLook);
+      // 당겨 보는 동안에도 사수가 화면 왼쪽 아래에 남는다(2026-12-31, 사용자: "활 쏠 때 특히 자연스럽게") — 당겨 본 화면은 시야가 좁아 제자리 사수가 화면 밖이었고,
+      //   캐릭터마다 그린 당김 · 놓음 칸이 보이지 않았다. 카메라 앞 AIM_D 에 평소와 비슷한 화면 크기(세로의 42% 칸)로 옮겨 세운다. 당겨 보는 정도(e)만큼 제자리에서 그 자리로 옮겨 간다.
+      if (e > 0.001) {
+        camera.updateMatrixWorld();
+        const hV = 2 * AIM_D * Math.tan((camera.fov * Math.PI) / 360), k = (hV * 0.42) / HERO_S;
+        aimAt.set(-0.56 * hV * camera.aspect * 0.5 + sway * k, -1.04 * hV * 0.5, -AIM_D).applyMatrix4(camera.matrixWorld);
+        hero.position.lerp(aimAt, e);
+        hero.scale.multiplyScalar(1 + (k - 1) * e);
+      }
       // 조준점 — 당겨 볼 때만
-      const sw = aimSway(stage, t);
+      const sw = aimSway(stage, t, s.held);
       reticle.position.set(s.aim.x + sw.x, TARGET_Y + s.aim.y + sw.y, -dist + 0.2);
       retMat.opacity = Math.max(0, e * 1.4 - 0.4);
       reticle.visible = s.playing && retMat.opacity > 0.02;
@@ -536,30 +550,40 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       <div className="nadam-field" ref={wrapRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} />
       <header className="nadam-hud" style={{ top: insets.top + 8 }}>
         <CloseX onClose={onBack} />
-        <p className="nadam-title">{stageNo}단계 · {stage.name}</p>
+        <p className="nadam-title"><img src={ART("ui-crest.webp")} alt="" /><span><small>나담 활쏘기</small><b>{stageNo}단계 · {stage.name}</b></span></p>
         {phase !== "pick" && (
           <>
-            <div className="nadam-score"><b>{hud.total}</b><small> / 목표 {goal}점</small></div>
+            <div className={`nadam-board${hud.total >= goal ? " is-clear" : ""}`}>
+              <img className="nadam-board-icon" src={ART("ui-bullseye.webp")} alt="" />
+              <div className="nadam-score"><b>{hud.total}</b><small> / 목표 {goal}점</small></div>
+              <img className="nadam-board-icon" src={ART("ui-goal.webp")} alt="" />
+              {/* 목표 막대 — 끝이 ★3, 눈금 셋이 ★1(목표) · ★2 · ★3 */}
+              <div className="nadam-bar" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, (hud.total / needs[2]) * 100)}%` }} />
+                {needs.map((n, k) => <span key={k} className={hud.total >= n ? "on" : ""} style={{ left: `${(n / needs[2]) * 100}%` }} />)}
+              </div>
+            </div>
             <div className="nadam-arrows" aria-label={`남은 화살 ${left}발`}>
               {Array.from({ length: NADAM_SHOTS }, (_, i) => <i key={i} className={i < hud.shots.length ? "used" : i === NADAM_SHOTS - 1 ? "last" : ""} />)}
             </div>
             <p className={`nadam-wind${hud.wind === 0 ? " is-calm" : ""}`}>
-              <img src={ART("banner.webp")} alt="" style={hud.wind < 0 ? { transform: "scaleX(-1)" } : undefined} />
+              <img src={ART("ui-wind.webp")} alt="" style={hud.wind < 0 ? { transform: "scaleX(-1)" } : undefined} />
               {hud.wind === 0 ? "바람 없음" : <>바람 {windArrow} {windSpeed(hud.wind).toFixed(1)}m/s</>}
             </p>
-            {combo >= 2 && <p className="nadam-combo">콤보 {combo}</p>}
+            {combo >= 2 && <p className="nadam-combo" key={combo}><img src={ART("ui-combo.webp")} alt="" />콤보 <b>{combo}</b></p>}
           </>
         )}
       </header>
       {pops.map((p) => <span key={p.id} className={`nadam-pop is-${p.tone}`} style={{ left: p.x, top: p.y }}>{p.text}</span>)}
       {phase === "play" && hud.shots.length === 0 && (
         <p className="nadam-hint" style={{ bottom: insets.bottom + 18 }}>
-          누르고 있으면 과녁을 당겨 봅니다. 끌어서 조준하고 떼면 쏩니다{stage.windMax > 0 ? ". 바람만큼 반대로 겨누세요" : ""}{stage.obstacles.length ? ". 지나가는 기마병 · 방패에 막히면 0점" : ""}
+          누르고 있으면 과녁을 당겨 봅니다. 끌어서 조준하고 떼면 쏩니다. 쏠 때마다 다시 겨누고, 오래 당기면 손이 떨립니다{stage.windMax > 0 ? ". 바람만큼 반대로 겨누세요" : ""}{stage.obstacles.length ? ". 지나가는 기마병 · 방패에 막히면 0점" : ""}
         </p>
       )}
       {phase === "pick" && (
         <div className="nadam-result is-pick" role="dialog" aria-modal="true">
           <div className="nadam-result-card nadam-pick">
+            <img className="nadam-card-crest" src={ART("ui-crest.webp")} alt="" />
             <p className="nadam-result-head">나담 활쏘기</p>
             {maxStage > 1 && (
               <div className="nadam-stages" role="tablist">
@@ -578,7 +602,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
             <ul className="nadam-rewards">
               {table.map((r, i) => (
                 <li key={i} className={i < have ? "is-got" : ""}>
-                  <span className="nadam-stars">{"★".repeat(i + 1)}</span>
+                  <span className="nadam-stars">{Array.from({ length: i + 1 }, (_, k) => <i key={k} className="on">★</i>)}</span>
                   <small>{needs[i]}점{i === 0 ? (stageNo === maxStage && pioneered <= stageNo ? ` · ${next.name} 열림` : " · 우승") : ""}</small>
                   <span className="nadam-rw">
                     {r.gems > 0 && <><img src={ICON_GEM} alt="보석" />{r.gems}</>}
@@ -595,6 +619,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       {phase === "result" && result && (
         <div className="nadam-result" role="dialog" aria-modal="true">
           <div className={`nadam-result-card ${result.win ? "is-win" : "is-lose"}`}>
+            <img className="nadam-card-crest" src={ART(result.win ? "ui-medal.webp" : "ui-bullseye.webp")} alt="" />
             <p className="nadam-result-head">{result.win ? "나담 우승" : "아쉽게 졌습니다"}</p>
             <p className="nadam-stars is-big">{[1, 2, 3].map((k) => <i key={k} className={k <= result.stars ? "on" : ""}>★</i>)}</p>
             <p className="nadam-result-score">{result.total}점 <small>/ 목표 {goal}점</small></p>

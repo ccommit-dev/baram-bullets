@@ -12,6 +12,7 @@
 // DOM 없이 돌아서 노드에서 그대로 검사할 수 있다.
 
 import { blockedAt, pushOut, type Block } from "./bgObstacles.ts";
+import { awakenLookOf } from "../awakenLooks.ts";
 import { clear, flowFrom, openNear, pathDist, pushOutWater, towardGoal, towardHero, walkable, type Walk } from "./walkGrid.ts";
 
 export type Dir = "down" | "up" | "left" | "right";
@@ -92,7 +93,7 @@ export type BossAtk = { kind: BossAtkKind; t0: number; at: number; id: number;
   pts?: { x: number; y: number }[] };
 /** 들판 사건 — TopdownField 가 프레임마다 꺼내 TitansGame 에 알린다(시뮬은 DOM · React 를 모른다) */
 export type FieldEvent = { kind: "tele"; atk: BossAtkKind; ms: number } | { kind: "hit"; atk: BossAtkKind } | { kind: "dodge"; atk: BossAtkKind } | { kind: "pickup"; item: ItemKind } | { kind: "ger" }
-  | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm } | { kind: "mshot"; hit: boolean };
+  | { kind: "awaken"; phase: "start" | "finish" | "end"; form: AwakenForm; label?: string } | { kind: "mshot"; hit: boolean };
 /** 원거리 몬스터(2026-12-21, 사용자: "원거리 적도 추가") — 무리 셋 중 하나는 뒤(RANGED_BACK)에 서서 쏜다.
  *  붉은 조준선 MSHOT_TELE 초 → 탄이 그 자리로 날아가 떨어진다. 그때 원 안에 있으면 맞고, 걷기 · 구르기로 피한다. 피해는 일반 몬스터와 같은 숫자만(대열 체력은 대장만 깎는다) */
 export const MSHOT_TELE = 0.7, MSHOT_R = 30, MSHOT_SP = 340, MSHOT_RANGE = 470, RANGED_BACK = 250, MSHOT_GAP: [number, number] = [2.8, 4.2];
@@ -145,6 +146,15 @@ export const AWAKEN_FORM: Record<AwakenForm, { name: string; rgb: string; aura: 
   khan: { name: "칸 각성", rgb: "255,214,90", aura: "awk-khan", sweep: "circ-light", finish: "cutx-light", finishName: "칸의 일격" },
   baekho: { name: "백호 빙의", rgb: "214,240,255", aura: "awk-baekho", sweep: "claw-ice", finish: "cutx-blade", finishName: "백호의 일격" },
 };
+/** 겉모습(2026-12-31, 사용자: "캐릭터별로 각각 변신이 달라야") — 칸 각성은 캐릭터마다 이름 · 색 · 마무리 이름이 다르다(titans/awakenLooks). 백호 빙의는 신수 것 그대로. 수치는 형태 · 캐릭터와 무관 */
+type AwakenShow = (typeof AWAKEN_FORM)[AwakenForm];
+const SHOWS = new Map<string, AwakenShow>();
+export function awakenShowOf(form: AwakenForm, heroKey: string): AwakenShow {
+  if (form !== "khan") return AWAKEN_FORM[form];
+  let s = SHOWS.get(heroKey);
+  if (!s) { const L = awakenLookOf(heroKey); s = { ...AWAKEN_FORM.khan, name: L.name, rgb: L.rgb, finishName: L.finishName }; SHOWS.set(heroKey, s); }
+  return s;
+}
 /** 들판 아이템(2026-12-18, 사용자: "던전 스테이지에 너무 단조로워 … 체력, 공속, 거대화하거나 변신 … 어려운 보스 이길수 있게") —
  *  대장전 동안 ITEM_GAP 초마다 주인공 둘레에 떨어진다(일반 몬스터는 ITEM_DROP 확률). 걸어가 밟으면 줍는다 — 자동은 줍지 않으니 손으로 움직인 만큼 이득.
  *  heal 마유주(체력) · haste 바람 깃털(공격 속도) · giant 칸의 투구(거대화 — 크게 그리고 세게 친다) · wolf 푸른 늑대 혼(질풍 — 빨라지고 치명, 각성 게이지도 조금 채운다). 효과 수치는 TitansGame 이 건다 */
@@ -260,6 +270,8 @@ export type Sim = {
   itemMode?: "boss" | "field";
   /** 각성 게이지(0~1) · 각성이 끝나는 시각(S.t, 0 = 아님) · 시작 시각 · 형태 · 마무리를 냈나 · 탄 탈것(그리는 쪽이 넣는다 — 백호를 타면 백호 빙의) */
   awk: number; awkUntil: number; awkT0: number; awkForm: AwakenForm; awkFin: boolean; mount: string;
+  /** 지금 캐릭터(TopdownField 가 매 칸 넣는다) — 변신 겉모습을 고른다 */
+  heroKey: string;
   /** 탈것 등급 이동 속도 배율(1 = 걸어서, 1.4 = 초월 탈것) — 그리는 쪽이 넣는다(MOUNT_DEFS.move, 2026-12-21) */
   heroMove: number;
   /** 아래 서랍(퀘스트처럼 사냥이 이어지는 패널)이 전장 아래 절반을 덮었다 — 주인공을 화면 위쪽 1/4 에 비춘다(그리는 쪽이 넣는다, 2026-12-22) */
@@ -285,7 +297,7 @@ export function makeSim(view: Rect, seed = 1): Sim {
     t: 0, nid: 1, enc: 0, rect, view, cam: { x: 0, y: 0 }, sized: false, hero: actor(cx, cy), allies: [], mons: [], pet: null,
     projs: [], fx: [], nums: [], rings: [], marks: [], parts: [], zaps: [], queue: [],
     stick: null, manual: false, focus: 0, focusT: -9, rushUntil: 0, lockId: null, lockUntil: 0, wall: 0, lastTouch: -99, roam: { x: cx, y: cy },
-    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, mshots: [], events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroMove: 1, rnd,
+    shake: 0, flash: { rgb: "255,255,255", a: 0 }, punch: 0, freeze: 0, slow: 1, slowUntil: 0, ctl: null, weapon: "sword", lowFx: false, blocks: [], stuck: 0, walk: null, bossAtk: null, bossNext: 0, bossSeq: 0, strikeId: null, mshots: [], events: [], items: [], itemNext: ITEM_FIRST, awk: 0, awkUntil: 0, awkT0: -9, awkForm: "khan", awkFin: false, mount: "", heroKey: "default", heroMove: 1, rnd,
   };
   snapCam(S);
   return S;
@@ -499,7 +511,7 @@ export function gainAwaken(S: Sim, amt: number) {
 /** 각성 단추 — 게이지가 다 찼을 때만. 시간 정지 → 폭발 · 오라 점화(탈것도 같이) */
 export function awaken(S: Sim): boolean {
   if (S.awk < 1 || awakened(S)) return false;
-  const H = S.hero, form: AwakenForm = S.mount === "wolf" ? "baekho" : "khan", F = AWAKEN_FORM[form];
+  const H = S.hero, form: AwakenForm = S.mount === "wolf" ? "baekho" : "khan", F = awakenShowOf(form, S.heroKey);
   S.awk = 0; S.awkForm = form; S.awkT0 = S.t; S.awkUntil = S.t + AWAKEN_SEC; S.awkFin = false;
   // 시간 정지 — 세상이 멈추고(step 이 freeze 동안 시각을 넘기지 않는다) 화면이 어두워진 채 주인공 발밑에 빛 고리가 모인다
   S.freeze = Math.max(S.freeze, AWAKEN_STOP);
@@ -523,7 +535,7 @@ export function awaken(S: Sim): boolean {
 }
 /** 마무리 일격 — 뛰어올라 내려찍는다(시전 몸짓 leap). 닿는 순간 TitansGame 이 피해를 넣는다(finish 사건) */
 function awakenFinish(S: Sim) {
-  const H = S.hero, F = AWAKEN_FORM[S.awkForm], form = S.awkForm, m = target(S);
+  const H = S.hero, F = awakenShowOf(S.awkForm, S.heroKey), form = S.awkForm, m = target(S);
   H.castT = S.t; H.castKind = "leap"; H.castDur = 0.6; H.castEl = "light";
   if (m) { const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1; H.castDir = { x: dx / d, y: dy / d }; }
   later(S, 0.33, () => {
@@ -536,13 +548,13 @@ function awakenFinish(S: Sim) {
     burst(S, x, y, F.rgb, 20, 300); burst(S, S.hero.x, S.hero.y - 4, "255,255,255", 12, 220);
     S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true });
     juice(S, { shake: 14, freeze: 0.12, punch: 0.1, flash: [F.rgb, 0.45] });
-    S.events.push({ kind: "awaken", phase: "finish", form });
+    S.events.push({ kind: "awaken", phase: "finish", form, label: F.finishName });
   });
 }
 /** 각성 동안 매 칸 — 마무리 · 꺼짐 · 금빛 알갱이 */
 function stepAwaken(S: Sim) {
   if (!S.awkUntil) return;
-  const t = S.t, H = S.hero, F = AWAKEN_FORM[S.awkForm];
+  const t = S.t, H = S.hero, F = awakenShowOf(S.awkForm, S.heroKey);
   if (!S.awkFin && t >= S.awkUntil - AWAKEN_FINISH_LEAD) { S.awkFin = true; awakenFinish(S); }
   if (t >= S.awkUntil) {
     S.awkUntil = 0;
@@ -576,6 +588,20 @@ export function canHeroAutoAttack(S: Sim): boolean {
   if (S.weapon === "bow" || S.weapon === "staff") return true;
   // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
   return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
+}
+/** 근접(검 · 창) 공격 스킬이 닿는 거리(px, 대상 몸 밖에서 잰다) — 이 안이면 달려들어 쓰고(skillFx meleeClose), 밖이면 쓰지 않고 다가간다.
+ *  2026-12-31 사용자: "근거리인데 원거리처럼 공격 스킬 써지는거 수정" — 전엔 스킬 시전이 거리를 보지 않아 검 · 창이 걸어가는 중에도 멀리서 터뜨렸다 */
+export const MELEE_SKILL_RANGE = 150;
+/** 공격 스킬을 지금 쓸 수 있나 — 활 · 지팡이는 늘, 검 · 창은 대상이 MELEE_SKILL_RANGE 안일 때만(대상이 없으면 막지 않는다) */
+export function canHeroSkill(S: Sim): boolean {
+  if (S.weapon === "bow" || S.weapon === "staff") return true;
+  const m = target(S);
+  if (!m) return true;
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= MELEE_SKILL_RANGE + (m.boss ? bossBody(m) : (m.rad ?? 20));
+}
+/** 근접이 스킬을 쓰려 설 자리까지의 거리 — 자동 이동의 멈춤 거리와 같다 */
+export function meleeStopGap(m: Mon): number {
+  return m.boss ? bossBody(m) + BOSS_STOP_GAP : Math.max(70, 48 + (m.rad ?? 20));
 }
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
@@ -703,7 +729,7 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
     }
     // 각성 평타 = 쓸어 치기 — 대상 둘레 무리도 같이 맞는 그림(피해는 TitansGame 이 논리 대상 하나에만 넣는다)
     if (awakened(S)) {
-      const F = AWAKEN_FORM[S.awkForm], land = ranged ? d / (w === "bow" ? 640 : 420) : 0;
+      const F = awakenShowOf(S.awkForm, S.heroKey), land = ranged ? d / (w === "bow" ? 640 : 420) : 0;
       later(S, land, () => {
         const c = S.mons.find((o) => o.id === id && o.dead === null); if (!c) return;
         addFx(S, { f: F.sweep, x: c.x, y: c.y - 14, w: 170, dur: 0.3, kind: "px", under: true, rot: S.rnd() * Math.PI });

@@ -7,19 +7,21 @@
  *   걸을 때 통통 튀기 + 살짝 눌리기 + 좌우 기울기, 서 있을 땐 숨쉬기, 풀 뜯을 땐 고개 숙인 그림으로 바꾸기, 기쁠 땐 깡총.
  *   그래서 칸마다 모양이 바뀌며 생기던 어색한 움직임이 없다.
  *
- * 장면 넷(mode)
+ * 장면 셋(mode)
  *   home  A. 목장 홈 — 섬 전체. 동물을 짧게 누르면 깡총 + 하트, 길게 누르면 교감. 오물을 누르면 치운다. 일감 자리 단추는 위에 얹는다.
+ *         C. 풀 베기도 여기서 한다(2026-12-31 피드백 "별도 판 대신 섬 안에서"): 목동을 끌거나 풀밭을 누르면 목동이 걸어가고,
+ *            지나간 자리의 자란 풀이 베이고 가까운 양은 비켜선다. 벤 풀은 ranchCare.grassCutAt 에 적혀 다시 들어와도 그대로고 8분에 걸쳐 다시 자란다.
  *   shear B. 털 깎기 — 털 깎는 의자 위 양을 손가락으로 문지르면 지나간 자리의 털 뭉치가 떨어져 바구니로 날아간다.
- *   mow   C. 풀 베기 — 네모 흙 타일 판. 그은 타일만 짧은 잔디가 되고 잡초는 뿌리째 뽑힌다. 양이 벤 길로 와서 풀을 뜯는다.
  *   bond  D. 교감 — 카메라가 그 동물 눈높이로 다가간다. 누르고 있으면 털이 폭 눌리고 하트가 오른다.
+ * 섬의 양 수는 목장 양(herd.ranchSheep)과 같다 — 열둘까지 그리고 넘는 수는 글로 적는다.
  * 보상 · 쿨타임은 모두 ranchCare 의 기존 동작(털갈이 · 먹이 · 오물 · 쓰다듬기)을 그대로 부른다 — 새 숫자 없음.
  */
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "../asset";
-import type { RanchPoop } from "./ranchCare";
+import { GRASS_PATCHES, grassGrowth, type RanchPoop } from "./ranchCare";
 import "./ranchPen.css";
 
-export type PenMode = "home" | "shear" | "mow" | "bond";
+export type PenMode = "home" | "shear" | "bond";
 export type PenStation = "shear" | "mow" | "milk" | "wood";
 
 /* ── 그림 ── */
@@ -65,12 +67,32 @@ function inPoly(x: number, y: number, poly: [number, number][]) {
   }
   return inside;
 }
+/** 풀밭 밖을 누르거나 끌면 풀밭 가장자리 안쪽으로 당긴다 */
+function clampWalk(x: number, y: number): [number, number] {
+  for (let k = 0; k < 24 && !inPoly(x, y, WALK); k++) { x += (0.52 - x) * 0.12; y += (0.56 - y) * 0.12; }
+  return [x, y];
+}
 function randWalk(r = Math.random): [number, number] {
   for (let k = 0; k < 60; k++) { const x = 0.22 + r() * 0.58, y = 0.36 + r() * 0.38; if (inPoly(x, y, WALK)) return [x, y]; }
   return [0.5, 0.55];
 }
 
 /* ── 섬 위 동물 ── */
+/** 섬 풀 포기 자리 — 풀밭 안 엇갈린 격자에서 고르게 서른여섯 */
+const GRASS_POS: [number, number][] = (() => {
+  const all: [number, number][] = [];
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 12; i++) {
+    const x = 0.25 + i * 0.047 + (j % 2) * 0.023, y = 0.435 + j * 0.034;
+    if (inPoly(x, y, WALK) && inPoly(x + 0.02, y + 0.012, WALK) && inPoly(x - 0.02, y - 0.012, WALK)) all.push([x, y]);
+  }
+  const step = all.length / GRASS_PATCHES;
+  return Array.from({ length: GRASS_PATCHES }, (_, k) => all[Math.min(all.length - 1, Math.floor(k * step))]);
+})();
+/** 섬에 그리는 양은 열둘까지 */
+const SHEEP_DRAW_CAP = 12;
+/** 자란 풀을 이만큼 베면 곳간이 한 번 찬다(예전 풀 베기 판 한 판의 보상) */
+const HAY_PER_FEED = 12;
+
 type Kind = "sheep" | "lamb" | "dog" | "herder" | "mount" | "pet";
 type Ent = {
   id: number; kind: Kind; art: string; label: string;
@@ -79,10 +101,7 @@ type Ent = {
   timer: number; ph: number; hop: number; squash: number; wiggle: number;
 };
 type Part = { x: number; y: number; vx: number; vy: number; g: number; life: number; max: number; kind: "heart" | "wool" | "grass" | "spark" | "dust" | "dirt" | "hay" | "smoke"; size: number; rot: number; vr: number; color: string; tx?: number; ty?: number };
-type Tile = { mowed: boolean; weed: boolean; pulledAt: number; ph: number; mowAt: number };
 type Puff = { x: number; y: number; r: number; gone: boolean; shade: number };
-
-const N = 6; // 풀 베기 판 한 변 타일 수
 
 export function RanchPen(props: {
   mode: PenMode;
@@ -93,7 +112,14 @@ export function RanchPen(props: {
   mountId: string; mountName: string;
   onCleanPoop: (id: number) => void;
   onShearDone: () => void;
-  onMowDone: (hay: number, weeds: number) => void;
+  /** 섬 풀 서른여섯 포기의 벤 시각(ranchCare.grassCutAt) */
+  grassCutAt: number[];
+  /** 목동이 풀을 벴다 — 섬이 아는 벤 시각 전부(저장할 쪽이 합친다) */
+  onGrassCut: (cutAt: number[]) => void;
+  /** 자란 풀을 HAY_PER_FEED 포기 벨 때마다 — 곳간 채우기 보상 */
+  onMowDone: (hay: number) => void;
+  /** 풀 베기 단추를 누를 때마다 바뀐다 — 목동 둘레에 고리를 띄우고 안내한다 */
+  mowCue: number;
   onBond: (label: string, x: number, y: number) => void;
   onStation: (id: PenStation) => void;
 }) {
@@ -102,14 +128,17 @@ export function RanchPen(props: {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [size, setSize] = useState({ w: 360, h: 380 });
-  const [hud, setHud] = useState<{ prog: number; combo: number; comboAt: number; hint: string; hay: number; weeds: number; bondName: string }>({ prog: 0, combo: 0, comboAt: 0, hint: "", hay: 0, weeds: 0, bondName: "" });
+  const [hud, setHud] = useState<{ prog: number; combo: number; comboAt: number; hint: string; bondName: string }>({ prog: 0, combo: 0, comboAt: 0, hint: "", bondName: "" });
+  // 자란 풀 수 글자는 시간이 지나면 바뀌니 10초마다 다시 그린다
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => setTick((n) => n + 1), 10_000); return () => window.clearInterval(id); }, []);
 
   const sim = useRef<{
     ents: Ent[]; parts: Part[]; t: number; last: number; mode: PenMode;
     cam: { x: number; y: number; z: number };
     bondId: number; bondProg: number; bondCool: number; press: { x: number; y: number; at: number; ent: Ent | null; down: boolean; moved: boolean } | null;
     puffs: Puff[]; shearDone: number; tickle: number; stroke: number; lastPt: { x: number; y: number; t: number } | null; basket: number;
-    tiles: Tile[]; weedsPulled: number; mowDone: number; mowSheep: { x: number; y: number; tx: number; ty: number; face: 1 | -1; art: string; timer: number; ph: number }[];
+    grassCut: number[]; cutBuf: number[]; cutFlushAt: number; ripeCut: number; drag: { dy: number } | null; cmd: boolean; cueAt: number; hPrev: { x: number; y: number } | null;
     tool: { x: number; y: number; on: boolean; ang: number };
     hudAt: number; butterflies: { x: number; y: number; ph: number; vx: number }[];
     chopPrev: number; camel: { x: number; y: number; to: 0 | 1; wait: number; face: 1 | -1; ph: number };
@@ -122,10 +151,8 @@ export function RanchPen(props: {
       const [x, y] = randWalk();
       ents.push({ id: id++, kind, art, label, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, h, speed, state: "idle", timer: Math.random() * 2, ph: Math.random() * 6, hop: 0, squash: 0, wiggle: 0 });
     };
-    const sheep = Math.min(7, Math.max(3, props.sheepCount));
-    for (let i = 0; i < sheep; i++) add(i === sheep - 1 && sheep >= 5 ? "sheep" : "sheep", i % 5 === 3 ? "sheep-rest" : "sheep", "양", 0.085, 0.045);
-    add("lamb", "lamb", "아기 양", 0.06, 0.06);
-    add("lamb", "lamb", "아기 양", 0.055, 0.06);
+    const sheep = Math.max(0, Math.min(SHEEP_DRAW_CAP, props.sheepCount));
+    for (let i = 0; i < sheep; i++) addSheep(add, i);
     add("dog", "dog", "목양견", 0.075, 0.11);
     add("herder", "herder", "목동", 0.11, 0.05);
     add("mount", mountArt(props.mountId), props.mountName, 0.13, 0.04);
@@ -135,7 +162,7 @@ export function RanchPen(props: {
       cam: { x: 0.5, y: 0.5, z: 1 },
       bondId: 0, bondProg: 0, bondCool: 0, press: null,
       puffs: [], shearDone: 0, tickle: 0, stroke: 0, lastPt: null, basket: 0,
-      tiles: [], weedsPulled: 0, mowDone: 0, mowSheep: [],
+      grassCut: [...props.grassCutAt], cutBuf: [], cutFlushAt: 0, ripeCut: 0, drag: null, cmd: false, cueAt: -9, hPrev: null,
       tool: { x: 0, y: 0, on: false, ang: 0 },
       hudAt: 0,
       chopPrev: 0, camel: { x: CHORE.camelA[0], y: CHORE.camelA[1], to: 1, wait: 2, face: 1, ph: 0 },
@@ -151,6 +178,27 @@ export function RanchPen(props: {
       if (e.kind === "pet") { e.art = petArt(props.petId); e.label = props.petName; }
     }
   }, [props.mountId, props.petId, props.mountName, props.petName]);
+
+  // 목장 양 수가 바뀌면(출정에서 데려옴 등) 섬의 양도 따라 늘고 준다
+  useEffect(() => {
+    const S = sim.current!, want = Math.max(0, Math.min(SHEEP_DRAW_CAP, props.sheepCount));
+    const flock = () => S.ents.filter((e) => e.kind === "sheep" || e.kind === "lamb");
+    let id = Math.max(0, ...S.ents.map((e) => e.id)) + 1;
+    const add = (kind: Kind, art: string, label: string, h: number, speed: number) => {
+      const [x, y] = randWalk();
+      S.ents.push({ id: id++, kind, art, label, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, h, speed, state: "idle", timer: Math.random() * 2, ph: Math.random() * 6, hop: 1, squash: 0, wiggle: 0 });
+    };
+    while (flock().length < want) addSheep(add, flock().length);
+    while (flock().length > want) { const last = flock().pop()!; S.ents.splice(S.ents.indexOf(last), 1); }
+  }, [props.sheepCount]);
+
+  // 저장된 벤 시각을 받는다 — 아직 저장 안 된 방금 벤 포기는 더 늦은 시각이 이긴다
+  useEffect(() => {
+    const S = sim.current!;
+    S.grassCut = props.grassCutAt.map((v, i) => Math.max(v, S.grassCut[i] ?? 0));
+  }, [props.grassCutAt]);
+
+  useEffect(() => { if (props.mowCue > 0) sim.current!.cueAt = sim.current!.t; }, [props.mowCue]);
 
   // 장면이 바뀔 때 판을 새로 깐다
   useEffect(() => {
@@ -168,15 +216,6 @@ export function RanchPen(props: {
       puffs.sort((a, b) => a.y - b.y);
       S.puffs = puffs; S.shearDone = 0; S.tickle = 0; S.stroke = 0; S.basket = 0;
       setHud((h) => ({ ...h, prog: 0, combo: 0, hint: "양을 문지르면 지나간 자리만 털이 벗겨져요" }));
-    }
-    if (props.mode === "mow") {
-      const tiles: Tile[] = [];
-      const weedAt = new Set<number>();
-      while (weedAt.size < 4) weedAt.add(1 + Math.floor(Math.random() * (N * N - 2)));
-      for (let i = 0; i < N * N; i++) tiles.push({ mowed: false, weed: weedAt.has(i), pulledAt: 0, ph: Math.random() * 6, mowAt: 0 });
-      S.tiles = tiles; S.weedsPulled = 0; S.mowDone = 0;
-      S.mowSheep = ["sheep", "sheep-graze", "lamb"].map((art, i) => ({ x: 0.5 + (i % 2), y: 0.5 + (i >> 1) + (i % 2) * 0.4, tx: 0.5 + (i % 2), ty: 0.5 + (i >> 1), face: 1 as const, art, timer: 1 + i, ph: i }));
-      setHud((h) => ({ ...h, prog: 0, hay: 0, weeds: 0, hint: "풀밭을 그으면 그은 칸만 베여요" }));
     }
     if (props.mode === "bond") {
       let target = S.ents.find((e) => e.id === S.bondId);
@@ -204,11 +243,6 @@ export function RanchPen(props: {
     const W = wrapRef.current?.clientWidth ?? size.w, H = wrapRef.current?.clientHeight ?? size.h;
     const S = Math.max(W * 1.06, H * 1.0);
     return { W, H, S };
-  };
-  /** 풀 베기 판 — 타일 한 칸 폭 · 원점 */
-  const mowGeo = (W: number, H: number) => {
-    const tw = Math.min(W / (N + 0.6), (H * 0.78) / (N * 0.5 + 1.4)) , th = tw / 2;
-    return { tw, th, ox: W / 2, oy: H * 0.2 };
   };
   /** 털 깎기 — 양 그림 자리 */
   const shearGeo = (W: number, H: number) => {
@@ -248,6 +282,9 @@ export function RanchPen(props: {
       }
       return best;
     };
+    /** 화면 점 → 섬 좌표(발 자리) */
+    const toIsland = (x: number, y: number) => { const S = sim.current!, g = geo(); return { x: S.cam.x + (x - g.W / 2) / (g.S * S.cam.z), y: S.cam.y + (y - g.H / 2) / (g.S * S.cam.z) }; };
+    const herder = () => sim.current!.ents.find((e) => e.kind === "herder")!;
     const hitPoop = (x: number, y: number) => {
       const g = geo();
       for (const pp of propsRef.current.poops) {
@@ -289,36 +326,6 @@ export function RanchPen(props: {
         }
       }
     };
-    const tileAt = (x: number, y: number) => {
-      const g = geo(), m = mowGeo(g.W, g.H);
-      const a = (x - m.ox) / (m.tw / 2), b = (y - m.oy) / (m.th / 2);
-      const i = Math.floor((a + b) / 2), j = Math.floor((b - a) / 2);
-      return i >= 0 && j >= 0 && i < N && j < N ? i * N + j : -1;
-    };
-    const mowAt = (x: number, y: number) => {
-      const S = sim.current!, g = geo(), m = mowGeo(g.W, g.H);
-      const k = tileAt(x, y);
-      if (k < 0) return;
-      const tl = S.tiles[k];
-      if (tl.weed && !tl.pulledAt) {
-        tl.pulledAt = S.t; S.weedsPulled++;
-        burst("dirt", x, y, 12); burst("spark", x, y - 20, 4);
-        setHud((h) => ({ ...h, weeds: S.weedsPulled }));
-      }
-      if (!tl.mowed) {
-        tl.mowed = true; tl.mowAt = S.t;
-        burst("grass", x, y - m.th * 0.3, 10);
-        const hay = S.tiles.filter((t) => t.mowed).length;
-        setHud((h) => ({ ...h, hay, prog: hay / (N * N) }));
-        if (hay === N * N && !S.mowDone) {
-          S.mowDone = S.t;
-          burst("hay", m.ox + (N - 1) * (m.tw / 2), m.oy + N * (m.th / 2), 16); burst("spark", g.W / 2, g.H * 0.45, 12);
-          setHud((h) => ({ ...h, hint: "곳간이 가득 찼어요!" }));
-          window.setTimeout(() => propsRef.current.onMowDone(N * N, S.weedsPulled), 1000);
-        }
-      }
-    };
-
     const down = (ev: PointerEvent) => {
       const S = sim.current!, p = pt(ev);
       try { cv.setPointerCapture(ev.pointerId); } catch { /* 합성 이벤트 */ }
@@ -329,7 +336,8 @@ export function RanchPen(props: {
       // 교감 중엔 어디를 눌러도 그 동물을 쓰다듬는다
       if (mode === "home" || mode === "bond") S.press = { ...p, at: performance.now(), ent: mode === "bond" ? S.ents.find((e) => e.id === S.bondId) ?? null : hitEnt(p.x, p.y), down: true, moved: false };
       if (mode === "shear") shearAt(p.x, p.y);
-      if (mode === "mow") mowAt(p.x, p.y);
+      // 목동을 집으면 끌어서 옮긴다(풀 베기)
+      if (mode === "home" && S.press?.ent?.kind === "herder") { const h = S.press.ent, q = toIsland(p.x, p.y); S.drag = { dy: h.y - q.y }; S.cmd = false; }
     };
     const move = (ev: PointerEvent) => {
       const S = sim.current!, p = pt(ev), mode = propsRef.current.mode;
@@ -338,6 +346,11 @@ export function RanchPen(props: {
       S.tool.x = p.x; S.tool.y = p.y;
       if (!S.tool.on) return;
       if (S.press && Math.hypot(p.x - S.press.x, p.y - S.press.y) > 10) S.press.moved = true;
+      if (S.drag && S.press?.moved) {
+        const h = herder(), q = toIsland(p.x, p.y), [nx, ny] = clampWalk(q.x, q.y + S.drag.dy);
+        if (Math.abs(nx - h.x) > 0.001) h.face = nx > h.x ? 1 : -1;
+        h.x = nx; h.y = ny; h.tx = nx; h.ty = ny; h.state = "walk"; h.timer = 3;
+      }
       if (lp) {
         const dist = Math.hypot(p.x - lp.x, p.y - lp.y), speed = dist / Math.max(1, now - lp.t) * 1000;
         // 지나간 길을 촘촘히 — 빠르게 그어도 빈칸이 안 생기게
@@ -349,7 +362,6 @@ export function RanchPen(props: {
           }
           for (let s = 1; s <= steps; s++) shearAt(lp.x + ((p.x - lp.x) * s) / steps, lp.y + ((p.y - lp.y) * s) / steps);
         }
-        if (mode === "mow") for (let s = 1; s <= steps; s++) mowAt(lp.x + ((p.x - lp.x) * s) / steps, lp.y + ((p.y - lp.y) * s) / steps);
       }
       S.lastPt = { ...p, t: now };
     };
@@ -357,6 +369,7 @@ export function RanchPen(props: {
       const S = sim.current!, p = pt(ev), mode = propsRef.current.mode;
       S.tool.on = false; S.lastPt = null;
       const pr = S.press; S.press = null;
+      if (S.drag) { S.drag = null; const h = herder(); h.state = "idle"; h.timer = 4; return; }
       if (!pr) return;
       const held = performance.now() - pr.at;
       if (mode === "home" && !pr.moved) {
@@ -369,7 +382,10 @@ export function RanchPen(props: {
         }
         if (!pr.ent) {
           const pp = hitPoop(p.x, p.y);
-          if (pp) { burst("spark", p.x, p.y, 8); burst("dust", p.x, p.y, 6); propsRef.current.onCleanPoop(pp.id); }
+          if (pp) { burst("spark", p.x, p.y, 8); burst("dust", p.x, p.y, 6); propsRef.current.onCleanPoop(pp.id); return; }
+          // 빈 풀밭을 누르면 목동이 그리로 걸어간다(지나가며 풀을 벤다)
+          const q = toIsland(p.x, p.y), [tx, ty] = clampWalk(q.x, q.y), h = herder();
+          h.tx = tx; h.ty = ty; h.state = "walk"; S.cmd = true; burst("spark", p.x, p.y, 3);
         }
       }
     };
@@ -409,8 +425,7 @@ export function RanchPen(props: {
       drawClouds(ctx, W, H, t);
 
       if (mode === "home" || mode === "bond") drawIsland(ctx, S, g, t, dt, reduce);
-      else if (mode === "shear") drawShear(ctx, S, g, t);
-      else drawMow(ctx, S, g, t, dt);
+      else drawShear(ctx, S, g, t);
 
       // 효과 알갱이
       for (let i = S.parts.length - 1; i >= 0; i--) {
@@ -424,16 +439,13 @@ export function RanchPen(props: {
         p.rot += p.vr * dt;
         drawPart(ctx, p);
       }
-      // 도구 — 가위 · 낫이 손가락을 따라간다
-      if ((mode === "shear" || mode === "mow") && S.tool.on) {
-        const tool = img(mode === "shear" ? "shears" : "sickle");
+      // 도구 — 가위가 손가락을 따라간다
+      if (mode === "shear" && S.tool.on) {
+        const tool = img("shears");
         if (ok(tool)) {
-          const th = Math.min(W, H) * (mode === "shear" ? 0.2 : 0.2), tw = th * (tool.naturalWidth / tool.naturalHeight);
-          ctx.save(); ctx.translate(S.tool.x, S.tool.y); ctx.rotate(Math.sin(t * 30) * 0.08 + (mode === "mow" ? -0.4 : 0.3));
+          const th = Math.min(W, H) * 0.2, tw = th * (tool.naturalWidth / tool.naturalHeight);
+          ctx.save(); ctx.translate(S.tool.x, S.tool.y); ctx.rotate(Math.sin(t * 30) * 0.08 + 0.3);
           ctx.drawImage(tool, -tw * 0.3, -th * 0.85, tw, th); ctx.restore();
-        }
-        if (mode === "mow") { // 휙 — 낫 궤적
-          ctx.save(); ctx.strokeStyle = "rgba(255,255,230,.65)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(S.tool.x, S.tool.y, 26, S.tool.ang - 1.2, S.tool.ang + 0.4); ctx.stroke(); ctx.restore();
         }
       }
     };
@@ -459,9 +471,40 @@ export function RanchPen(props: {
     // 연기 알갱이는 화면 좌표라 카메라가 움직이는 교감 중엔 피우지 않는다
     if (!reduce && !tgt && Math.random() < dt * 1.6) S.parts.push({ x: sx(SMOKE.x), y: sy(SMOKE.y), vx: 6, vy: -18, g: -4, life: 0, max: 2.6, kind: "smoke", size: 5 * z, rot: 0, vr: 0, color: "#ffffff" });
 
+    // 목동 — 끌거나(drag) 누른 곳으로 걸어가는(cmd) 동안 지나간 자리의 자란 풀을 베고 가까운 양을 비켜 세운다
+    const hd = S.ents.find((e) => e.kind === "herder");
+    const steering = !!hd && (!!S.drag || S.cmd);
+    if (hd && steering && !tgt) {
+      const now = Date.now();
+      // 지난 프레임 자리에서 지금 자리까지 지나간 선 전체를 벤다(빠르게 끌어도 건너뛰지 않게)
+      const a = S.hPrev ?? { x: hd.x, y: hd.y }, bx = hd.x - a.x, by = (hd.y - a.y) * 1.6, bl = bx * bx + by * by;
+      for (let i = 0; i < GRASS_POS.length; i++) {
+        const [gx, gy] = GRASS_POS[i], px = gx - a.x, py = (gy - a.y) * 1.6;
+        const u = bl > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / bl)) : 0;
+        if (Math.hypot(px - u * bx, py - u * by) > 0.045) continue;
+        const grown = grassGrowth(S.grassCut[i], now);
+        if (grown < 0.5) continue;
+        S.grassCut[i] = now; S.cutBuf.push(i);
+        burst("grass", sx(gx), sy(gy) - 0.012 * sc, 6);
+        if (grown >= 1 && ++S.ripeCut % HAY_PER_FEED === 0) { burst("hay", sx(hd.x), sy(hd.y) - hd.h * sc, 10); propsRef.current.onMowDone(HAY_PER_FEED); }
+      }
+      for (const e of S.ents) {
+        if (e === hd || (e.kind !== "sheep" && e.kind !== "lamb") || e.state === "bond") continue;
+        const dx = e.x - hd.x, dy = (e.y - hd.y) * 1.6, d = Math.hypot(dx, dy);
+        if (d > 0.075 || d < 1e-4) continue;
+        const ux = dx / d, uy = dy / d / 1.6, nx = e.x + ux * 0.1, ny = e.y + uy * 0.1;
+        const [tx, ty] = inPoly(nx, ny, WALK) ? [nx, ny] : randWalk();
+        if (e.state !== "walk" || Math.hypot(e.tx - tx, e.ty - ty) > 0.03) { e.tx = tx; e.ty = ty; e.state = "walk"; e.wiggle = 1; if (Math.random() < 0.3) e.hop = 1; }
+        e.x += ux * dt * 0.05; e.y += uy * dt * 0.05;   // 바로 밀려나기 시작
+      }
+    }
+    S.hPrev = hd && steering ? { x: hd.x, y: hd.y } : null;
+    if (S.cutBuf.length && S.t - S.cutFlushAt > 0.4) { propsRef.current.onGrassCut([...S.grassCut]); S.cutBuf = []; S.cutFlushAt = S.t; }
+
     // 동물 움직이기
     for (const e of S.ents) {
       e.ph += dt * (e.state === "walk" ? 9 : 2);
+      if (e === hd && S.drag) continue;   // 끄는 동안은 손가락을 따른다
       e.hop = Math.max(0, e.hop - dt * 2.4);
       e.wiggle = Math.max(0, e.wiggle - dt * 3);
       if (e.state === "bond") {
@@ -474,8 +517,9 @@ export function RanchPen(props: {
         if (d < 0.006) {
           e.state = e.kind === "sheep" && Math.random() < 0.6 ? "graze" : "idle";
           e.timer = 1.5 + Math.random() * 3.5;
+          if (e === hd && S.cmd) { S.cmd = false; e.timer = 5; }
         } else {
-          const v = e.speed * dt;
+          const v = (e === hd && S.cmd ? 0.14 : e.wiggle > 0 ? e.speed * 2.2 : e.speed) * dt;
           e.x += (dx / d) * Math.min(v, d); e.y += (dy / d) * Math.min(v, d);
           if (Math.abs(dx) > 0.002) e.face = dx > 0 ? 1 : -1;
           if (Math.random() < dt * 2) S.parts.push({ x: sx(e.x) - e.face * 6, y: sy(e.y), vx: -e.face * 10, vy: -6, g: -6, life: 0, max: 0.6, kind: "dust", size: 3 * z, rot: 0, vr: 0, color: "#efe2c2" });
@@ -501,6 +545,26 @@ export function RanchPen(props: {
     const list: { y: number; fn: () => void }[] = [];
     // 교감 중엔 카메라가 움직이니 화면 좌표 알갱이(젖 방울 · 나뭇조각)를 피우지 않는다
     drawChores(ctx, S, list, sx, sy, sc, t, dt, reduce, !!tgt);
+    // 풀 포기 — 자란 만큼 키가 크다. 벤 자리는 밝은 잔디 마름모가 깔리고 다시 자라며 옅어진다
+    {
+      const now = Date.now(), bw = 0.085 * sc, bh = 0.06 * sc, hw = 0.033 * sc, hh = 0.021 * sc;
+      // 벤 자리는 바닥이라 동물 · 풀보다 먼저 깐다
+      for (let i = 0; i < GRASS_POS.length; i++) {
+        const k = grassGrowth(S.grassCut[i], now); if (k >= 1) continue;
+        const x = sx(GRASS_POS[i][0]), y = sy(GRASS_POS[i][1]);
+        ctx.save(); ctx.globalAlpha = (1 - k) * 0.85;
+        ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.lineTo(x, y + hh); ctx.lineTo(x - hw, y); ctx.closePath();
+        ctx.fillStyle = "#cfe68a"; ctx.fill(); ctx.clip();
+        ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 2;
+        for (let d = -1; d <= 1; d++) { ctx.beginPath(); ctx.moveTo(x - hw + d * hw * 0.6, y - hh); ctx.lineTo(x + d * hw * 0.6, y + hh); ctx.stroke(); }
+        ctx.restore();
+      }
+      for (let i = 0; i < GRASS_POS.length; i++) {
+        const [gx, gy] = GRASS_POS[i], k = grassGrowth(S.grassCut[i], now);
+        if (k < 0.12) continue;
+        list.push({ y: gy - 0.004, fn: () => grassBlades(ctx, sx(gx), sy(gy), bw, bh, t, k, i * 7 + 3) });
+      }
+    }
     for (const pp of propsRef.current.poops) {
       const [px, py] = poopPos(pp);
       list.push({ y: py, fn: () => drawDung(ctx, sx(px), sy(py), 0.022 * sc, t) });
@@ -513,6 +577,11 @@ export function RanchPen(props: {
     list.sort((a, b) => a.y - b.y);
     for (const d of list) d.fn();
     if (!reduce) for (const b of S.butterflies) drawButterfly(ctx, sx(b.x), sy(b.y - 0.06), 5 * z, b.ph, b.vx > 0);
+    // 풀 베기 단추 — 목동 발밑에 3초 동안 고리
+    if (hd && !tgt && t - S.cueAt < 3) {
+      const a = 1 - (t - S.cueAt) / 3, r = (0.05 + Math.sin(t * 6) * 0.006) * sc;
+      ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = "#fff6b0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx(hd.x), sy(hd.y), r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
 
     // 교감 — 누르고 있으면 차오르는 고리 · 하트
     if (tgt) {
@@ -535,9 +604,9 @@ export function RanchPen(props: {
         ctx.restore();
       }
     }
-    // 길게 누르면 교감으로
+    // 길게 누르면 교감으로 — 목동은 끌어서 풀을 베는 아이라 빠진다
     const pr = S.press;
-    if (S.mode === "home" && pr?.down && pr.ent && !pr.moved && performance.now() - pr.at > 420) {
+    if (S.mode === "home" && pr?.down && pr.ent && pr.ent.kind !== "herder" && !pr.moved && performance.now() - pr.at > 420) {
       S.bondId = pr.ent.id; S.press = { ...pr, down: true };
       propsRef.current.onMode("bond");
     }
@@ -574,89 +643,6 @@ export function RanchPen(props: {
     if (ok(sh)) ctx.drawImage(sh, -sg.w / 2, -sg.h, sg.w, sg.h);
     for (const p of S.puffs) if (!p.gone) puff(ctx, -sg.w / 2 + p.x * sg.w, -sg.h + p.y * sg.h, p.r * sg.w, p.shade);
     ctx.restore();
-  }
-
-  /* 풀 베기 (C) */
-  function drawMow(ctx: CanvasRenderingContext2D, S: NonNullable<typeof sim.current>, g: { W: number; H: number; S: number }, t: number, dt: number) {
-    const { W, H } = g, m = mowGeo(W, H), { tw, th, ox, oy } = m;
-    const depth = th * 0.9;
-    const cx = (i: number, j: number) => ox + (i - j) * (tw / 2), cy = (i: number, j: number) => oy + (i + j) * (th / 2);
-    // 섬 아래 흙 절벽
-    ctx.save();
-    const lx = cx(0, N), ly = cy(0, N), rx = cx(N, 0), ry = cy(N, 0), bx = cx(N, N), by = cy(N, N);
-    const soil = ctx.createLinearGradient(0, by, 0, by + depth * 3.2);
-    soil.addColorStop(0, "#8a5a32"); soil.addColorStop(1, "#5a3a20");
-    ctx.fillStyle = soil;
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + depth); ctx.lineTo(bx + tw * 0.2, by + depth * 3.2); ctx.lineTo(bx - tw * 0.4, by + depth * 2.6); ctx.lineTo(lx, ly + depth * 1.2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + depth); ctx.lineTo(bx + tw * 0.2, by + depth * 3.2); ctx.closePath(); ctx.fill();
-    // 흙 결 — 어두운 띠 · 돌멩이
-    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(bx, by); ctx.lineTo(rx, ry); ctx.lineTo(rx, ry + depth); ctx.lineTo(bx + tw * 0.2, by + depth * 3.2); ctx.lineTo(bx - tw * 0.4, by + depth * 2.6); ctx.lineTo(lx, ly + depth * 1.2); ctx.closePath(); ctx.clip();
-    ctx.strokeStyle = "rgba(60,36,16,.35)"; ctx.lineWidth = 2;
-    for (let b = 1; b <= 4; b++) {
-      ctx.beginPath(); ctx.moveTo(lx, ly + depth * 0.32 * b); ctx.quadraticCurveTo((lx + bx) / 2, (ly + by) / 2 + depth * 0.32 * b + 6, bx, by + depth * 0.34 * b);
-      ctx.quadraticCurveTo((bx + rx) / 2, (by + ry) / 2 + depth * 0.3 * b - 4, rx, ry + depth * 0.3 * b); ctx.stroke();
-    }
-    for (let k = 0; k < 14; k++) {
-      const u = ((k * 37) % 100) / 100, v = ((k * 61) % 100) / 100;
-      const px = lx + (rx - lx) * u, py = Math.max(ly, ry) + depth * (0.3 + v * 1.6) + Math.abs(u - 0.5) * -th * N * 0.5 + th * N * 0.25;
-      ctx.fillStyle = k % 2 ? "rgba(160,120,80,.55)" : "rgba(70,45,22,.4)"; ctx.beginPath(); ctx.ellipse(px, py, 3 + (k % 3), 2 + (k % 2), 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    // 타일 — 뒤에서 앞으로
-    for (let s = 0; s < 2 * N - 1; s++) for (let i = 0; i < N; i++) {
-      const j = s - i; if (j < 0 || j >= N) continue;
-      const tl = S.tiles[i * N + j]; if (!tl) continue;
-      const x = cx(i, j), y = cy(i, j);
-      // 윗면
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + tw / 2, y + th / 2); ctx.lineTo(x, y + th); ctx.lineTo(x - tw / 2, y + th / 2); ctx.closePath();
-      const checker = (i + j) % 2 === 0;
-      ctx.fillStyle = tl.mowed ? (checker ? "#a9d86a" : "#9bcf5e") : (checker ? "#5e9a36" : "#57902f");
-      ctx.fill();
-      ctx.strokeStyle = "rgba(40,70,20,.18)"; ctx.lineWidth = 1; ctx.stroke();
-      if (tl.mowed) { // 벤 자리 줄무늬
-        ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = 2;
-        for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x - tw / 2 + k * 8, y + th / 2 - th); ctx.lineTo(x + k * 8 + tw / 2, y + th * 1.5); ctx.stroke(); }
-        ctx.restore();
-      }
-      // 앞쪽 가장자리 타일은 흙 옆면
-      if (i === N - 1) { ctx.fillStyle = "#7a4e2a"; ctx.beginPath(); ctx.moveTo(x + tw / 2, y + th / 2); ctx.lineTo(x, y + th); ctx.lineTo(x, y + th + depth); ctx.lineTo(x + tw / 2, y + th / 2 + depth); ctx.closePath(); ctx.fill(); }
-      if (j === N - 1) { ctx.fillStyle = "#94603a"; ctx.beginPath(); ctx.moveTo(x - tw / 2, y + th / 2); ctx.lineTo(x, y + th); ctx.lineTo(x, y + th + depth); ctx.lineTo(x - tw / 2, y + th / 2 + depth); ctx.closePath(); ctx.fill(); }
-      // 키 큰 풀 — 흔들리는 풀잎
-      const cut = tl.mowed ? Math.max(0, 1 - (S.t - tl.mowAt) * 5) : 1;
-      if (cut > 0) grassBlades(ctx, x, y + th / 2, tw, th, t + tl.ph, cut, i * N + j);
-      // 잡초
-      if (tl.weed) {
-        const wd = img("weed"), age = tl.pulledAt ? S.t - tl.pulledAt : 0;
-        if (ok(wd) && age < 0.7) {
-          const wh = th * 1.5, ww = wh * (wd.naturalWidth / wd.naturalHeight);
-          ctx.save(); ctx.globalAlpha = 1 - age / 0.7; ctx.translate(x, y + th * 0.6 - age * th * 3); ctx.rotate(age * 3);
-          ctx.drawImage(wd, -ww / 2, -wh, ww, wh); ctx.restore();
-        }
-      }
-    }
-    // 양 — 벤 타일로 와서 풀을 뜯는다
-    for (const sh of S.mowSheep) {
-      sh.timer -= dt; sh.ph += dt * 8;
-      const d = Math.hypot(sh.tx - sh.x, sh.ty - sh.y);
-      if (d > 0.05) { const v = 1.3 * dt; sh.x += ((sh.tx - sh.x) / d) * Math.min(v, d); sh.y += ((sh.ty - sh.y) / d) * Math.min(v, d); }
-      else if (sh.timer <= 0) {
-        const mowed = S.tiles.map((tl, k) => (tl.mowed ? k : -1)).filter((k) => k >= 0);
-        if (mowed.length) { const k = mowed[Math.floor(Math.random() * mowed.length)]; const ti = Math.floor(k / N), tj = k % N; sh.tx = ti + 0.5; sh.ty = tj + 0.5; }
-        sh.timer = 1.5 + Math.random() * 2;
-      }
-      const walking = d > 0.05;
-      const px = ox + (sh.x - sh.y) * (tw / 2), py = oy + (sh.x + sh.y) * (th / 2);
-      const nx = sh.tx - sh.x - (sh.ty - sh.y); if (Math.abs(nx) > 0.05) sh.face = nx > 0 ? 1 : -1;
-      const art = walking ? (sh.art === "lamb" ? "lamb" : "sheep") : (sh.art === "lamb" ? "lamb" : "sheep-graze");
-      drawSprite(ctx, art, px, py, tw * (sh.art === "lamb" ? 0.62 : 0.85), sh.face, walking ? Math.abs(Math.sin(sh.ph)) * 3 : 0, walking ? Math.sin(sh.ph * 2) * 0.03 : Math.sin(t * 2) * 0.012, walking ? Math.sin(sh.ph) * 0.04 : 0);
-    }
-    // 건초 더미 — 벤 만큼 자란다
-    const hay = img("hay"), filled = S.tiles.filter((tl) => tl.mowed).length / (N * N);
-    if (ok(hay) && filled > 0) {
-      // 오른쪽 모서리 타일 위에 쌓인다
-      const hw = tw * (0.6 + filled * 0.9), hh = hw * (hay.naturalHeight / hay.naturalWidth);
-      ctx.drawImage(hay, ox + (N - 1) * (tw / 2) - hw / 2, oy + N * (th / 2) + th * 0.25 - hh, hw, hh);
-    }
   }
 
   /* 일감 자리 일꾼 (E) */
@@ -722,10 +708,11 @@ export function RanchPen(props: {
   const g0 = { W: size.w, H: size.h, S: Math.max(size.w * 1.06, size.h) };
   const stationPos = (nx: number, ny: number) => ({ left: `${((g0.W / 2 + (nx - 0.5) * g0.S) / g0.W) * 100}%`, top: `${((g0.H / 2 + (ny - 0.5) * g0.S) / g0.H) * 100}%` });
   const comboOn = hud.combo > 0 && Date.now() - hud.comboAt < 1400;
+  const ripe = props.grassCutAt.filter((v) => grassGrowth(v) >= 0.5).length;
 
   return (
     <div ref={wrapRef} className={`ranch-pen is-${props.mode}`}>
-      <canvas ref={canvasRef} className="ranch-pen-canvas" aria-label={props.mode === "shear" ? "털 깎기 판 · 양을 문질러요" : props.mode === "mow" ? "풀 베기 판 · 풀밭을 그어요" : "목장 섬"} />
+      <canvas ref={canvasRef} className="ranch-pen-canvas" aria-label={props.mode === "shear" ? "털 깎기 판 · 양을 문질러요" : "목장 섬"} />
       {props.mode === "home" && (
         <>
           {STATIONS.map((s) => (
@@ -733,7 +720,9 @@ export function RanchPen(props: {
               {s.label}
             </button>
           ))}
-          <span className="ranch-pen-tip">동물을 길게 누르면 교감해요{props.poops.length > 0 ? ` / 오물 ${props.poops.length}개는 눌러서 치워요` : ""}</span>
+          <span className="ranch-pen-tip">{props.mowCue > 0 && sim.current!.t - sim.current!.cueAt < 6 ? "목동을 끌거나 풀밭을 누르면 걸어가며 풀을 베요" : `목동을 끌어 풀을 베요 / 자란 풀 ${ripe}/${GRASS_PATCHES}`}{props.poops.length > 0 ? ` / 오물 ${props.poops.length}개` : ""}</span>
+          {props.sheepCount === 0 && <span className="ranch-pen-empty">아직 양이 없어요. 양 떼 출정에서 데려와요</span>}
+          {props.sheepCount > SHEEP_DRAW_CAP && <span className="ranch-pen-more">양 {props.sheepCount}마리 중 {SHEEP_DRAW_CAP}마리가 섬에 나와 있어요</span>}
         </>
       )}
       {props.mode !== "home" && (
@@ -741,8 +730,8 @@ export function RanchPen(props: {
           <button type="button" className="ranch-pen-back" onClick={() => props.onMode("home")} aria-label="목장으로">‹</button>
           <div className="ranch-pen-bar">
             <span className="ranch-pen-bar-row">
-              <b>{props.mode === "shear" ? "양털 깎기" : props.mode === "mow" ? "풀 베기 · 곳간 채우기" : `${hud.bondName} · 교감`}</b>
-              <span>{props.mode === "shear" ? `깎은 털 ${Math.round(hud.prog * 100)}%` : props.mode === "mow" ? `건초 ${hud.hay}/${N * N}${hud.weeds ? ` · 잡초 ${hud.weeds}` : ""}` : "꾹 누르기"}</span>
+              <b>{props.mode === "shear" ? "양털 깎기" : `${hud.bondName} · 교감`}</b>
+              <span>{props.mode === "shear" ? `깎은 털 ${Math.round(hud.prog * 100)}%` : "꾹 누르기"}</span>
             </span>
             {props.mode !== "bond" && <span className="ranch-pen-meter"><i style={{ width: `${Math.round(hud.prog * 100)}%` }} /></span>}
           </div>
@@ -752,6 +741,12 @@ export function RanchPen(props: {
       {comboOn && props.mode === "shear" && <span key={hud.comboAt} className="ranch-pen-combo">한 줄 깔끔! ×{hud.combo}</span>}
     </div>
   );
+}
+
+/** 양 한 마리 — 다섯째마다 아기 양, 넷째마다 쉬는 양 그림 */
+function addSheep(add: (kind: Kind, art: string, label: string, h: number, speed: number) => void, i: number) {
+  if (i % 5 === 4) add("lamb", "lamb", "아기 양", 0.058, 0.06);
+  else add("sheep", i % 5 === 3 ? "sheep-rest" : "sheep", "양", 0.085, 0.045);
 }
 
 /* ── 그리기 도구 ── */
