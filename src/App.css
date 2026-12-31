@@ -4723,6 +4723,12 @@ button.wallet-gem { cursor: pointer; padding-right: 24px; }
 @media (max-width: 600px) {
   .titans-layer.is-management-page .hub-sheet { top: max(100px, calc(env(safe-area-inset-top) + 88px)) !important; bottom: 62px !important; max-height: none !important; height: auto !important; }
 }
+/* 태블릿(폭 600 초과)도 같다 — 위(40) · 아래(60) 자리는 이미 머리줄 밑부터 메뉴 위까지인데 높이 상한 60vh 가 남아 시트가 화면 위 60%에서 끊겼다.
+   그 아래는 빈 띠였고 목장의 출정 단추가 접힌 곳 밑으로 밀렸다(2026-12-31 기기별 검사: 768 × 1024 에서 시트 40 ~ 654, 메뉴는 956 부터) */
+.titans-layer.is-management-page .hub-sheet { max-height: none !important; }
+/* 세로 태블릿은 아래 메뉴가 68px 로 더 높다(메뉴 높이 변수는 60px) — 시트 아래 끝이 메뉴 밑으로 8px 들어가지 않게. 폭 600 이하는 그대로다.
+   @media 조건은 하나짜리만 되므로(web-frame-css) 폭은 min() 으로 가른다 */
+@media (orientation: portrait) { html body #root .titans-layer.is-management-page:has(> .view-top) .hub-sheet { bottom: calc(max(var(--td-nav-h, 60px), min(70px, (100vw - 600px) * 999)) + env(safe-area-inset-bottom, 0px)) !important; } }
 /* 동료 카드 글 묶음 75px → 50px: 설명 줄 숨김 · 태그 작게 */
 @media (max-width: 600px) {
   .ally-roster-grid .ally-card .ally-feature { display: none; }

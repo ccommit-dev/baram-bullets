@@ -123,3 +123,6 @@ nav.titans-bottom-nav.compact { grid-template-columns: repeat(5, minmax(0, 1fr))
 @keyframes char-draw-pop { from { transform: scale(.4) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .char-draw-hero { animation: none; } }
 
+
+/* 맨 아래 "목장 상인에게서 뽑기"는 시트 아래 끝에 붙는다(2026-12-31 사용자: "맨아래 시작 버튼 안눌리는거 여기말고도 전부 수정") — 목록 끝에 있어 처음엔 반쯤 잘려 보였다(430 × 736 에서 46%) */
+html body #root .character-panel .character-gacha-go { position: sticky; bottom: 0; z-index: 6; }

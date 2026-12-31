@@ -115,3 +115,15 @@
 #root .ger-camp .camp-scene.has-panel { container: ranch-panel / inline-size; }
 #root .ger-camp .camp-scene.has-panel.has-panel::before { --band: max(0px, var(--camp-fill) - 6px - 100cqw * 16 / 9); aspect-ratio: auto; height: calc(var(--band) + 100cqw * 9.6 / 9); background: linear-gradient(180deg, #6fb2dc, #99cbe3 220px); }
 #root .ger-camp .camp-scene.has-panel.has-panel .camp-art { top: max(0px, var(--camp-fill) - 6px - 100cqw * 16 / 9); }
+
+/* 출정 단추는 시트 아래 끝에 붙는다(2026-12-31 사용자: "맨아래 시작 버튼 안눌리는거 여기말고도 전부 수정") — 낮은 화면(375 × 553 인앱)에서 출정 깃발 말 상자 · 출정 준비의 출정 단추가 시트 아래로 잘렸다. 내용이 길면 밀어 올리기 전에도 단추가 보인다 */
+html body #root .ger-camp .camp-depart { position: sticky; bottom: 4px; z-index: 6; }
+/* 말 상자를 열면 그림이 줄어든 자리(폭의 1.07배) 아래에 상자가 놓인다 — 낮은 화면에서는 그 자리를 화면 높이에 맞춰 줄여 상자가 그림 아랫부분 위로 올라온다 */
+html body #root .ger-camp .camp-scene.has-panel::before { max-height: max(120px, calc(100svh - 360px)); max-height: max(120px, calc(100dvh - 360px)); }
+
+/* 맨 아래 "양 떼 출정하기"가 시트 밖으로 밀렸다(2026-12-31 사용자, 카카오톡 인앱 430 × 736 화면: "맨아래 시작 버튼 안눌리는거").
+   섬 높이가 화면의 54%로 고정이라 머리줄 · 상태 줄 · 손일 넷 · 출정 단추(합쳐 약 410px)를 더하면 시트를 넘쳤고, 섬은 손가락을 받아(touch-action: none) 그 위로는 밀어 올릴 수도 없었다.
+   섬이 남는 높이만 쓰게 하고, 그래도 모자란 낮은 화면에서는 출정 단추가 시트 아래 끝에 붙어 늘 보인다.
+   섬 전용 herd/ranchPen.css 는 섬과 함께 늦게 받아져서(lazy) 불러오는 동안에도 맞도록 여기에 둔다 */
+html body #root .ger-camp.step-penCare .pen-care-stage.is-island { height: min(420px, calc(100svh - 412px)); height: min(420px, calc(100dvh - 412px)); min-height: 170px; }
+html body #root .ger-camp.step-penCare .pen-care-depart { position: sticky; bottom: 0; z-index: 6; }

@@ -10,6 +10,7 @@
  *   ③ 겹침: 컷씬 글과 단추, 제목 로고와 시작 단추가 서로 덮지 않는다
  *   ④ 아이콘: 화면에 보이는 그림(img)과 새 배경 그림이 모두 받아졌다(깨진 그림 0)
  *   ⑤ 글자 잘림: 단추 안 글자가 단추 밖으로 나가지 않는다
+ *   ⑦ 눌리는가(목장): 맨 아래 시작 단추(양 떼 출정하기 · 출정 › 정복 지도)가 밀어 올리지 않아도 통째로 보이고, 가운데와 아래 끝을 눌렀을 때 그 단추가 받는다
  *   ⑥ 단추 겹침(사냥터): 보이는 단추 둘이 작은 쪽 넓이의 1/4 넘게 서로 덮지 않는다 · 아래(옆) 메뉴 단추는 폭 30px 이상
  * 실제 기기 · 에뮬레이터가 아니라 화면 크기와 터치만 흉내 낸다 — 노치(safe-area) · 실제 글꼴 · WebView 차이는 여기서 못 본다.
  */
@@ -25,6 +26,9 @@ const DEVICES = [
   { id: "galaxy-fold", os: "Android", name: "갤럭시 폴드(펼침)", w: 673, h: 841 },
   { id: "galaxy-tab", os: "Android", name: "갤럭시 탭", w: 800, h: 1280 },
   { id: "se", os: "iOS", name: "아이폰 SE", w: 375, h: 667 },
+  // 인앱 브라우저 — 위 주소줄과 아래 도구줄이 화면을 먹는다(카카오톡 iOS 에서 잰 값, 2026-12-31 사용자 캡처: 430 × 932 폰의 보이는 높이 736)
+  { id: "inapp-se", os: "iOS", name: "아이폰 SE · 카카오톡 인앱", w: 375, h: 553, portraitOnly: true },
+  { id: "inapp-promax", os: "iOS", name: "아이폰 15 프로 맥스 · 카카오톡 인앱", w: 430, h: 736, portraitOnly: true },
   { id: "iphone15", os: "iOS", name: "아이폰 15", w: 393, h: 852 },
   { id: "promax", os: "iOS", name: "아이폰 15 프로 맥스", w: 430, h: 932 },
   { id: "ipad", os: "iOS", name: "아이패드", w: 768, h: 1024 },
@@ -75,6 +79,11 @@ const measure = (spec) => page.evaluate(async (spec) => {
       if (ox > 3 && oy > 3 && ox * oy > 0.25 * Math.min(A.width * A.height, B.width * B.height)) bad.push(`단추 겹침 ${nm(a)} ↔ ${nm(b)} ${Math.round(ox)}×${Math.round(oy)}px`);
     }
   }
+  for (const sel of spec.hit ?? []) {
+    const b = box(sel); if (!b) { bad.push(`없음 ${sel}`); continue; }
+    const { r, el } = b, on = (x, y) => { const h = x >= 0 && y >= 0 && x < vw && y < vh ? document.elementFromPoint(x, y) : null; return !!h && (h === el || el.contains(h)); };
+    if (!on(r.left + r.width / 2, r.top + r.height / 2) || !on(r.left + r.width / 2, r.bottom - 4) || !on(r.left + r.width / 2, r.top + 4)) bad.push(`안 눌림 ${sel} (${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}) — 시트나 메뉴에 가렸다`);
+  }
   for (const sel of spec.minWidth ?? []) for (const e of document.querySelectorAll(sel)) {
     const r = e.getBoundingClientRect(); if (r.height > 4 && r.width < 30 && getComputedStyle(e).display !== "none") bad.push(`찌그러진 단추 ${String(e.className).split(" ")[0]} 폭 ${Math.round(r.width)}px`);
   }
@@ -111,6 +120,7 @@ const measure = (spec) => page.evaluate(async (spec) => {
 const rows = [], fails = [], T0 = Date.now(), lap = (m) => process.env.TRACE && console.log(`  ${((Date.now() - T0) / 1000).toFixed(1)}s ${m}`);
 for (const d of DEVICES) for (const land of [false, true]) {
   if (process.env.ORIENT && (process.env.ORIENT === "land") !== land) continue;
+  if (land && d.portraitOnly) continue;
   await page.close().catch(() => {});
   page = await browser.newPage();
   page.setDefaultTimeout(60000);
@@ -152,6 +162,20 @@ for (const d of DEVICES) for (const land of [false, true]) {
       await sleep(250);
     }
     await page.waitForFunction(() => !document.querySelector(".area-cut"), { timeout: 5000 }).catch(() => {});
+  }
+  // 6) 목장(활터보다 먼저 — 활터의 three.js 가 떠 있으면 다음 이동이 끝나지 않는다) — 양 우리의 "양 떼 출정하기", 출정 깃발의 "출정 › 정복 지도". 세로에서만(가로 사냥터 배치는 ⑥ 이 따로 잡는다)
+  if (!land) {
+    const ranch = async (spot) => {
+      if (!(await page.$(".ger-camp:not(.camp-step)"))) { await page.evaluate(() => { document.querySelector(".camp-home")?.click(); if (!document.querySelector(".ger-camp")) [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "목장" && b.getClientRects().length)?.click(); }); await sleep(1200); }
+      await page.evaluate((s) => document.querySelector(`.camp-spot.spot-${s}`)?.click(), spot);
+      await sleep(1600);
+    };
+    await ranch("pen");
+    await check("6목장-양우리", { scope: ".ger-camp", must: [".pen-care-depart", ".pen-care-actions"], hit: [".pen-care-depart"], apart: [[".pen-care-actions", ".pen-care-depart"]] });
+    await ranch("banner");
+    await check("6목장-출정깃발", { scope: ".ger-camp", must: [".camp-panel .camp-depart"], hit: [".camp-panel .camp-depart"] });
+    await page.evaluate(() => document.querySelector(".hub-sheet-close")?.click());
+    await sleep(500);
   }
   // 4) 활터 — 고르기 카드, 쏘는 중
   await page.evaluate(() => window.__openNadamDev?.());
