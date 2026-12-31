@@ -109,6 +109,7 @@ import { IdleReturnModal } from "./IdleReturnModal";
 import { huntBlocked, whenScreenFree } from "./titans/huntPause";
 import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
+import nadamBowIconUrl from "./ui/nadam-bow-icon.png";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
 import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
@@ -6341,7 +6342,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </div>
         {/* 손으로 깨는 새 층(2026-12-30) — 깬 층에서 자동 사냥 중이면 다음 새 층 도전 단추, 도전 중엔 원정대 체력, 끝나면 결과 카드(누르지 않아도 사냥은 이어진다) */}
         {/* 지역 끝 대장을 잡았는데 다음 지역이 잠겨 있으면 같은 층을 돈다 — 1/10 으로 돌아간 것처럼 보이지 않게 "지역 끝"과 나담 단추를 둔다(2026-12-31 라이브 재테스트) */}
-        {topView && gateParked && !specialFight && !boss && (<button type="button" className="td-challenge-go td-ignore is-nadam" data-gate-nadam="" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); goNadam(); }}><b>나담 활쏘기</b><span>이기면 {nextAreaName(character.pioneeredArea) ?? "다음 지역"} 열림 ›</span></button>)}
+        {topView && gateParked && !specialFight && !boss && (<button type="button" className="td-challenge-go td-ignore is-nadam" data-gate-nadam="" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); goNadam(); }}><img className="td-nadam-icon" src={nadamBowIconUrl} alt="" aria-hidden="true" /><span className="td-nadam-copy"><b>나담 활쏘기</b><small>이기면 {nextAreaName(character.pioneeredArea) ?? "다음 지역"} 열림 ›</small></span></button>)}
         {topView && challengeOpen && !challengeCard && (<button type="button" className="td-challenge-go td-ignore" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); startChallenge(); }}><b>도전</b><span>STAGE {challengeTarget}</span></button>)}
         {/* 차원 균열 판(2026-12-30, events/riftRoom) — 도전 체력 줄과 같은 자리 · 같은 모양에 남은 시간 · 처치 수 */}
         {topView && riftRun && challenge === null && !boss && (<div className={`titans-party-hp td-challenge-hp td-rift-hp ${partyHp < 0.3 ? "low" : ""}`} data-rift-room="hud" role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>{NAMES.rift}</b> {Math.ceil(riftRun.left / 1000)}초 / 처치 {riftRun.kills}</small></div>)}

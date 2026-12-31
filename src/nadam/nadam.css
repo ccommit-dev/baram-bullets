@@ -1,5 +1,5 @@
 /* 나담 활쏘기(2026-12-28) — 전면 화면. 캔버스가 바탕, 머리 줄 · 결과 카드는 DOM */
-.nadam-screen { position: fixed; inset: 0; z-index: 60; background: #6fb6ec; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.nadam-screen { position: fixed; inset: 0; z-index: 120; background: #6fb6ec; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .nadam-field { position: absolute; inset: 0; }
 .nadam-canvas { width: 100%; height: 100%; display: block; }
 .nadam-hud { position: absolute; left: 10px; right: 10px; display: grid; justify-items: center; gap: 4px; pointer-events: none; }
@@ -51,8 +51,9 @@
 .nadam-rw img, .nadam-result-reward img { width: 18px; height: 18px; object-fit: contain; }
 .nadam-rewards li.is-got { opacity: .55; }
 .nadam-rewards li em { position: absolute; right: 6px; top: -6px; padding: 0 5px; border-radius: 6px; background: #4caf50; color: #fff; font: 900 10px/14px var(--font-cute, system-ui, sans-serif); font-style: normal; }
-/* 단계 고르기 카드는 아래에 — 위로 고른 단계의 활터(거리 · 장애물)가 보인다 */
-.nadam-result.is-pick { place-items: end center; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(10, 8, 4, 0) 30%, rgba(10, 8, 4, .55)); }
+/* 단계 고르기 카드는 아래에 — 위로 고른 단계의 활터(거리 · 장애물)가 보인다. 모든 버튼이 하단 안전 영역 안에 눌리게 보장 */
+.nadam-result.is-pick { place-items: end center; padding: 14px 12px max(24px, calc(env(safe-area-inset-bottom, 0px) + 18px)); background: linear-gradient(rgba(10, 8, 4, 0) 30%, rgba(10, 8, 4, .55)); }
+.nadam-result.is-pick .nadam-result-card { max-height: calc(100svh - 44px); overflow-y: auto; }
 /* 웅장한 활터 화면(2026-12-31, 사용자: "ui 조금더 웅장하게 아이콘 특징") — 금테 점수판 · 목표 막대 · 화살통 · 불꽃 콤보, 아이콘은 나노바나나 3(public/nadam/ui-*.webp · scripts/retro/nb-fb1231.mjs) */
 .nadam-hud { gap: 6px; }
 .nadam-title { display: inline-flex; align-items: center; gap: 8px; padding: 4px 18px 4px 6px; border-radius: 0; background: linear-gradient(180deg, #4a2c10, #2a1a08); border: 2px solid #c99a3b; box-shadow: 0 0 0 2px #1c1004, 0 4px 0 rgba(0, 0, 0, .3);
