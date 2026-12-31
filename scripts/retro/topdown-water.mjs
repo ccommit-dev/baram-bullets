@@ -9,10 +9,20 @@ const DIR = "public/skinpacks/retro/topdown/bg/", OUT = "src/titans/topdown/wate
 // 하늘 지역(abyss)은 짙은 파란 구멍만 허공이다 — 옅은 하늘색은 구름 그늘이라 막으면 안 보이는 벽이 된다
 const isVoid = (r, g, b) => r < 60 && b >= 150 && b - g >= 60;
 const isWater = (r, g, b) => b >= 120 && b - r >= 45 && b >= g && Math.max(r, g, b) - Math.min(r, g, b) >= 45;
+// 6~10지역(2026-12-31, 60일 확장)은 지도마다 막을 땅이 달라 규칙이 따로다
+//   steppe2 어두운 남색 연못 · tundra 깊은 푸른 물(옅은 하늘빛 얼음 호수는 걷는 땅이라 뺀다) · citadel 용암 · sky 별빛 허공(구름은 걷는 땅) · desert2 는 막을 물이 없다
+const RULES = {
+  steppe2: { hit: () => false, min: 1 },   // 연못은 땅 그늘과 같은 색이라 bgObstacles 의 r 칸으로 막는다
+  desert2: { hit: () => false, min: 1 },
+  tundra: { hit: (r, g, b) => r < 105 && b >= 120 && b - r >= 55 && g < b - 25, min: 3000 },
+  citadel: { hit: (r, g, b) => r >= 190 && g <= 175 && b <= 80 && r - g >= 55, min: 800 },
+  sky: { hit: (r, g, b) => r < 58 && g < 52 && b < 110 && b >= r, min: 6000 },
+};
 const out = {};
 for (const f of readdirSync(DIR).filter((x) => x.endsWith(".png")).sort()) {
   const area = f.replace(/\.png$/, "");
-  const hit = area === "abyss" ? isVoid : isWater, min = area === "abyss" ? 1500 : MIN;
+  const rule = RULES[area];
+  const hit = rule ? rule.hit : area === "abyss" ? isVoid : isWater, min = rule ? rule.min : area === "abyss" ? 1500 : MIN;
   const { data, info } = await sharp(DIR + f).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height, m = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i += 1) m[i] = hit(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]) ? 1 : 0;

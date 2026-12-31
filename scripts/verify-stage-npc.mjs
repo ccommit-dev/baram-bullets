@@ -15,10 +15,10 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 const party = ["mia", "leon", "garen", "luna"];
 
 // 서 있는 층은 이미 깬 층으로 둔다(최고 = stage + 1) — 못 깬 층이면 위에서 보기가 한 층 아래 깬 층에서 자동 사냥을 시작한다(2026-12-30 progression/stageChallenge)
-const seed = async (stage) => {
+const seed = async (stage, area = 5) => {
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
 await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
-  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage + 1, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift", "story:karaburan-rescue"], monsterKills: { slime: 500 } }),
+  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 40, redGems: 500, titanBestStage: stage + 1, pioneeredArea: area, idleClaimedAt: now, updatedAt: now, partyIds: party, partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift", "story:karaburan-rescue"], monsterKills: { slime: 500 } }),
   [`dodgebullets:titans:${H}`]: JSON.stringify({ stage, bestStage: stage + 1, gold: 500000, heroes: { mia: 12, leon: 12, garen: 12, luna: 12 }, party, lastActiveAt: now, autoSkill: true,
     skillInventory: { learned: ["strike", "crit", "stoneGuard", "meteor"], levels: { strike: 3, crit: 1, stoneGuard: 1, meteor: 1 }, equipped: { starter: "strike", linkA: "stoneGuard", finisher: "meteor" }, skillCores: 10 } }),
   "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "hunt-view": "top", "hunt-rail-folded": "0",
@@ -87,15 +87,22 @@ const reload = await page.evaluate(() => ({ done: document.querySelector('.quest
 ok("새로고침 뒤에도 말 걸기 퀘스트는 완료로 남는다", reload.done === true && reload.txt === "완료", JSON.stringify(reload));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 
-// ⑤ 다섯 지역 모두 NPC 가 걸어서 닿는 칸에 선다
-for (const [stage, id] of [[1, "batu"], [6, "temur"], [11, "altan"], [16, "orhon"], [24, "sor"]]) {
-  await seed(stage); await settle();
+// ⑤ 열 지역 모두 NPC 가 걸어서 닿는 칸에 서고, 주인공이 닿는 땅이 지도의 대부분이다(6~10지역은 2026-12-31 새 지도 — 허공 · 얼음 틈 · 용암이 땅을 섬으로 가르지 않는다)
+for (const [stage, id] of [[1, "batu"], [6, "temur"], [11, "altan"], [16, "orhon"], [24, "sor"], [36, "batu"], [49, "temur"], [63, "altan"], [79, "orhon"], [99, "sor"]]) {
+  await seed(stage, 10); await settle();
   const r = await page.evaluate(() => { const S = window.__topdown, W = S.walk, N = S.npc; if (!N) return null; if (!W) return { npc: true, walk: false, x: N.x, y: N.y };
     const cx = Math.floor((N.x - W.x0) / 8), cy = Math.floor((N.y - W.y0) / 8), i = cy * W.nx + cx; return { npc: true, walk: true, cell: W.cell[i], reach: N.reach, x: Math.round(N.x), y: Math.round(N.y), id: document.querySelector(".td-world-npc")?.dataset.npc }; });
   ok(`STAGE ${stage} · ${id} 가 걸어서 닿는 칸에 선다`, !!r && r.id === id && (!r.walk || ((r.cell === 0 || r.cell === 3) && r.reach === true)), JSON.stringify(r));
+  const land = await page.evaluate(() => { const S = window.__topdown, W = S.walk; if (!W) return null; const n = W.nx * W.ny, seen = new Uint8Array(n); let open = 0;
+    for (let i = 0; i < n; i += 1) if (W.cell[i] === 0 || W.cell[i] === 3) open += 1;
+    const hx = Math.floor((S.hero.x - W.x0) / 8), hy = Math.floor((S.hero.y - W.y0) / 8); const q = [hy * W.nx + hx]; seen[q[0]] = 1; let got = 0;
+    for (let h = 0; h < q.length; h += 1) { const i = q[h], x = i % W.nx, y = (i / W.nx) | 0; got += 1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W.nx || ny >= W.ny) continue; const j = ny * W.nx + nx; if (seen[j] || !(W.cell[j] === 0 || W.cell[j] === 3)) continue; seen[j] = 1; q.push(j); } }
+    return { open, got, frac: +(got / Math.max(1, open)).toFixed(3), heroCell: W.cell[hy * W.nx + hx] }; });
+  ok(`STAGE ${stage} · 주인공이 닿는 땅이 열린 땅의 95% 이상이다`, !land || (land.frac >= 0.95 && (land.heroCell === 0 || land.heroCell === 3)), JSON.stringify(land));
   if (OUT) await page.screenshot({ path: `${OUT}/area-${stage}.png` });
 }
-ok("페이지 오류 없음(다섯 지역)", errors.length === 0, errors.join(" | "));
+ok("페이지 오류 없음(열 지역)", errors.length === 0, errors.join(" | "));
 await browser.close();
 for (const r of results) console.log(r.join(" "));
 const fails = results.filter((r) => r[0] === "FAIL").length;

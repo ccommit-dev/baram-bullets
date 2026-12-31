@@ -9,7 +9,7 @@ const SP = 12 * D; // 기둥 간격
 type Pal = { post: string; lit: string; rail: string; ol: string; stone: boolean };
 const WOOD: Pal = { post: "#7a5432", lit: "#b08552", rail: "#8f6539", ol: "#33190c", stone: false };
 const STONE: Pal = { post: "#77706a", lit: "#a59e94", rail: "#625b55", ol: "#2a2420", stone: true };
-const STONE_AREAS = new Set(["ruins", "volcano", "abyss"]);
+const STONE_AREAS = new Set(["ruins", "volcano", "abyss", "tundra", "citadel", "sky"]);
 
 /** top = 바닥 그림이 시작하는 y(R.y0 - 220). v = 지금 보이는 범위 — 그 밖의 기둥은 찍지 않는다 */
 export function drawMapEdge(g: CanvasRenderingContext2D, R: Rect, top: number, area: string | undefined, v: Rect) {

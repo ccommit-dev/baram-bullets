@@ -837,6 +837,31 @@
    "file": "topdown/bg/abyss.png",
    "w": 768,
    "h": 1376
+  },
+  "steppe2": {
+   "file": "topdown/bg/steppe2.png",
+   "w": 768,
+   "h": 1365
+  },
+  "desert2": {
+   "file": "topdown/bg/desert2.png",
+   "w": 768,
+   "h": 1365
+  },
+  "tundra": {
+   "file": "topdown/bg/tundra.png",
+   "w": 768,
+   "h": 1365
+  },
+  "citadel": {
+   "file": "topdown/bg/citadel.png",
+   "w": 768,
+   "h": 1073
+  },
+  "sky": {
+   "file": "topdown/bg/sky.png",
+   "w": 768,
+   "h": 1365
   }
  }
 }

@@ -654,7 +654,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
   const areaArt = AREA_ART;
-  const areaKey = ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
+  // 6~10지역은 자기 지도가 있으면 그것을(2026-12-31), 없는 빌드에서만 옛 지역 그림으로 대신한다 — 장애물 · 물 마스크는 늘 P.area 로 읽으니 그림과 어긋나지 않게 같은 키를 쓴다
+  const areaKey = WI?.bg?.[P.area ?? "meadow"] ? (P.area ?? "meadow") : ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
   const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? areaArt[areaKey] ?? "area1-steppe"}/seamless.png`);
   const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";

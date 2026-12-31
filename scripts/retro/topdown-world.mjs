@@ -165,7 +165,7 @@ async function main() {
   const BG_DOTS = 768, NB = join(HERE, "vendor/nanobanana");
   index.bg = {};
   mkdirSync(join(OUT, "bg"), { recursive: true });
-  for (const area of ["meadow", "forest", "ruins", "volcano", "abyss"]) {
+  for (const area of ["meadow", "forest", "ruins", "volcano", "abyss", "steppe2", "desert2", "tundra", "citadel", "sky"]) {
     const src = join(NB, `bg-${area}.webp`);
     if (!existsSync(src)) continue;
     const meta = await sharp(src).metadata(), h = Math.round((BG_DOTS * meta.height) / meta.width);
