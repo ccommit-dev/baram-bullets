@@ -71,10 +71,11 @@ const RIDER_SCALE: Record<string, number> = { boar: 0.92, donkey: 1.03, capy: 0.
  */
 const herdHeroUrl = (character: string) => assetUrl(`ui/herd/hero/${character || "default"}.webp`);
 const riderScale = (art: string) => RIDER_SCALE[art.replace("run-rider-", "")] ?? 1;
-/** 펫마다 그 아이의 뒷모습(마멋 · 마눌 고양이 · 야크 송아지 …) — 도감 펫과 같은 동물. 하늘을 나는 아이(검독수리 · 독수리 새끼)는 날갯짓 */
-const RUN_PET = new Set<string>(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf"]);
-const RUN_PET_FLY = new Set<string>(["boss", "eaglechick"]);
-export const runPetArt = (id: string): string | null => (RUN_PET.has(id) ? `run-pet-${id}` : null);
+/** 펫마다 그 아이의 뒷모습(마멋 · 마눌 고양이 · 야크 송아지 …) — 도감 펫과 같은 동물. 하늘을 나는 아이(검독수리 · 독수리 새끼)는 날갯짓
+ *  아기 양 · 방카르 강아지와 예전에 길들인 늑대 · 독수리(tamed)도 같은 결의 뒷모습이 있다(2026-12-31, 예전엔 도트 뒷모습이 섞여 3D 목동 옆에서 어색했다 · vendor/petback2.png) */
+const RUN_PET = new Set<string>(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf", "lamb", "bankhar"]);
+const RUN_PET_FLY = new Set<string>(["run-pet-boss", "run-pet-eaglechick", "run-pet-tamedeagle"]);
+export const runPetArt = (id: string, legacyKind?: "wolf" | "eagle"): string | null => (legacyKind ? `run-pet-tamed${legacyKind}` : RUN_PET.has(id) ? `run-pet-${id}` : null);
 /** 효과 알갱이 — 판(RunState)마다 따로 */
 type RunFx = { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: "wool" | "spark" | "dust"; size: number };
 const runFx = new WeakMap<H.RunState, { parts: RunFx[]; lastN: number; lastGolden: number; lastT: number }>();
@@ -361,8 +362,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
           <div className={`herd-scene is-backview is-3d-track${lookOf(course.id).track ? " is-own-track" : ""}`} aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(`ui/ranch/${lookOf(course.id).track ?? "run-track"}.webp`)})` }}>
             {party.dog && (
               <i
-                className={`herd-pet-back is-dog${party.dog.legacy || !runPetArt(party.dog.id) ? "" : " is-3d"}`}
-                style={{ backgroundImage: `url(${party.dog.legacy || !runPetArt(party.dog.id) ? assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.dog.id)}.webp`)})` }}
+                className={`herd-pet-back is-dog${runPetArt(party.dog.id, party.dog.legacy?.kind) ? " is-3d" : ""}`}
+                style={{ backgroundImage: `url(${runPetArt(party.dog.id, party.dog.legacy?.kind) ? assetUrl(`ui/ranch/${runPetArt(party.dog.id, party.dog.legacy?.kind)}.webp`) : assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`)})` }}
               />
             )}
             {mount
@@ -370,8 +371,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
               : <i className="herd-rider is-back is-own" style={{ backgroundImage: `url(${herdHeroUrl(character)})` }} />}
             {party.aux && (
               <i
-                className={`herd-pet-back is-aux${party.aux?.legacy || !runPetArt(party.aux!.id) ? "" : " is-3d"}`}
-                style={{ backgroundImage: `url(${party.aux.legacy || !runPetArt(party.aux.id) ? assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.aux.id)}.webp`)})` }}
+                className={`herd-pet-back is-aux${runPetArt(party.aux.id, party.aux.legacy?.kind) ? " is-3d" : ""}`}
+                style={{ backgroundImage: `url(${runPetArt(party.aux.id, party.aux.legacy?.kind) ? assetUrl(`ui/ranch/${runPetArt(party.aux.id, party.aux.legacy?.kind)}.webp`) : assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`)})` }}
               />
             )}
           </div>
@@ -739,12 +740,12 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     const side = idx === 0 ? -1 : 1;
     const x = Math.max(innerL + 18, Math.min(innerL + W * 0.86 - 18, fx + side * (rad + 24 * k)));
     const y = flockY + 12 * k + Math.sin(t * 9 + idx) * 2.2;
-    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind), own = rn.m.legacy ? null : runPetArt(rn.m.id);
+    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind), own = runPetArt(rn.m.id, rn.m.legacy?.kind);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(steer * 0.14);
     if (own && ready(ranchArt(own))) {
-      if (RUN_PET_FLY.has(rn.m.id)) pose("bird-back.png", ranchArt(own), Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 44 * k, t * 9 + idx, true, false, 1);
+      if (RUN_PET_FLY.has(own)) pose("bird-back.png", ranchArt(own), Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 44 * k, t * 9 + idx, true, false, 1);
       else {
         ctx.fillStyle = "rgba(20, 36, 12, .22)";
         ctx.beginPath(); ctx.ellipse(0, -2 * k, 14 * k, 5 * k, 0, 0, Math.PI * 2); ctx.fill();
