@@ -181,3 +181,13 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .herd-tamed .herd-row { justify-self: stretch; }
 .herd-tamed .herd-note { text-align: center; }
 .herd-tamed-count { color: #6b4a2a; font-size: 12px; font-weight: 800; }
+
+/* 목동 런 편성 미리보기 — 3D 뒷모습 한 장(2026-12-31). 칸 띠가 아니라 통째로 담고, 걸음은 위아래 통통으로 */
+.herd-scene.is-backview .herd-rider.is-back.is-3d { background-size: contain; background-position: center bottom; image-rendering: auto; animation: herd-bob3d-c 0.42s ease-in-out infinite; }
+.herd-scene.is-backview .herd-pet-back.is-3d { background-size: contain; background-position: center bottom; image-rendering: auto; animation: herd-bob3d 0.36s ease-in-out infinite; }
+@keyframes herd-bob3d-c { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-3px); } }
+@keyframes herd-bob3d { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .herd-scene.is-backview .is-3d { animation: none; } }
+/* 코스마다 따로 그린 3D 길(run-track-<코스>) — 덧칠하지 않는다 */
+.herd-scene.is-3d-track { background-size: 100% auto; background-position: center 40%; }
+.herd-scene.is-own-track::before { display: none; }
