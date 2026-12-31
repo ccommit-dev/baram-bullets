@@ -56,3 +56,67 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
     margin: 0 !important;
   }
 }
+
+/* ── P2-1 목표 + 돌발 퀘스트를 한 줄로 ──
+   목표 알약(위 44px)과 돌발 퀘스트 단추(위 74px · "돌발 퀘스트" 글자)가 두 줄을 차지했다. 돌발 퀘스트는 NPC 얼굴 + "!" 만 남겨 목표 알약 왼쪽에 붙인다(이름은 aria-label 에 그대로) */
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc {
+  top: 42px !important;
+  left: 6px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  justify-content: center !important;
+}
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc > :not(.td-npc-portrait):not(.td-npc-mark) { display: none !important; }
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc .td-npc-mark { font-size: 11px !important; }
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { left: 40px !important; max-width: calc(100% - 176px) !important; }
+
+/* ── P2-4 글자 11px 아래 금지(화면 글 규칙 · 평가 "최소 폰트 공통 규칙") ──
+   update1231 이 HUD 를 줄이며 7 ~ 10.5px 로 낮췄다: 유료 단추 셋 7px · "내 정보" 9px · 목표 알약 10/10.5px · 자동/끔 8.5px · "!" 10px */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack small,
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack b { font-size: 11px !important; }
+#root .titans-header .titans-back .mypage-label.mypage-label { font-size: 11px !important; }
+#root .hud-paid-stack .hud-paid-btn.hud-paid-btn { width: 38px !important; min-width: 38px !important; height: 38px !important; }
+#root .hud-paid-stack .hud-paid-btn.hud-paid-btn span { font-size: 11px !important; letter-spacing: -0.03em !important; }
+html body #root .titans-layer .titans-field.view-top .td-attack.td-attack small,
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto-all.qol-auto-all small { font-size: 11px !important; line-height: 1.1 !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto-all.qol-auto-all { width: 72px !important; min-width: 72px !important; }
+/* 환생 칸 — "환생" · "N층" 두 줄이 32px 칸에 눌렸다. 두 줄 사이를 띄우고 칸을 2px 키운다 */
+#root .titans-header .header-rebirth-btn.header-rebirth-btn { height: auto !important; min-height: 34px !important; padding: 2px 5px !important; }
+#root .titans-header .header-rebirth-btn.header-rebirth-btn b,
+#root .titans-header .header-rebirth-btn.header-rebirth-btn small { font-size: 11px !important; line-height: 1.15 !important; }
+/* 무기 단추 — "무기 Lv.N" · 골드 두 줄이 빽빽했다(행간 18px 위에 골드 줄이 붙음) */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade.hud-best-upgrade { row-gap: 3px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+
+/* ── P3-1 집중 칩 — 주인공이 오른쪽 끝이면 왼쪽에(TopdownField 가 data-side 를 정한다) ── */
+html body #root .titans-field.view-top .td-hero-anchor[data-side="l"] .td-mode.td-mode { left: auto !important; right: calc(100% + 2px) !important; }
+
+/* ── P2-5 빈 판은 내용 높이로 ──
+   펫이 없을 때 위 무대가 이미 "펫 없음"을 보여 주는데, 아래 동행 펫 판이 빈 그림 칸(76px)과 "없음"을 한 번 더 그려 판 하나가 통째로 비었다. 빈 판은 안내 한 줄만 남긴다 */
+html body #root .pet-mount-unified .pet-panel-main.is-empty.is-empty { grid-template-columns: minmax(0, 1fr) !important; min-height: 0 !important; padding: 8px 12px !important; }
+html body #root .pet-mount-unified .pet-panel-main.is-empty.is-empty .pet-panel-art,
+html body #root .pet-mount-unified .pet-panel-main.is-empty.is-empty .pet-panel-info > b { display: none !important; }
+/* 펫 고르기 칸 — 다섯 칸 격자에 넷만 놓여 칸 폭 56px 에 "아기 마멋" · "더 보기"가 테두리에 깎였다. 네 칸으로 넓힌다(탈것 격자는 그대로) */
+html body #root .pet-mount-unified .pet-panel-grid.pet-panel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+
+/* 펫 · 탈것 카드 이름 — 행간 1.15 · overflow hidden 이라 Sunflower 의 "ㅇ" · "ㅁ" 윗부분이 줄 상자 밖에서 깎여 "아기"가 "ㅏ기"로 읽혔다. 줄 상자를 글자보다 높게 */
+html body #root :is(.pet-panel-grid, .mount-panel-grid) small,
+html body #root :is(.pet-panel-grid, .mount-panel-grid) .roster-more small { line-height: 1.45 !important; }
+
+/* ── P2-4 공통 규칙: 넘침을 숨긴 한 줄 글자는 줄 상자를 글자 크기의 1.35배 이상으로 ──
+   행간 1.1 ~ 1.2 에 overflow hidden 이면 Sunflower 의 ㅇ · ㅁ · ㄷ 윗부분이 깎인다(펫 카드 "아기 마멋"에서 확인). 화면을 훑어 같은 조합이 나온 자리만 넓힌다 */
+html body #root .titans-field.view-top .td-roll.td-roll small,
+html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag.auto-skill-tag,
+html body #root .equip-bag.equip-bag span,
+html body #root .combo-name.combo-name,
+html body #root .skill-effect.skill-effect { line-height: 1.35 !important; }
+
+/* ── P2-2 작은 화면(폭 339px 이하) — "몬스터 체력" 이름이 STAGE 진행 막대 위에 얹혀 막대를 가렸다. 숫자만 남긴다(대장 체력 막대는 따로 이름이 있다) ── */
+@media (max-width: 339px) {
+  html body #root .titans-field.view-top .titans-hp-label.titans-hp-label { display: none !important; }
+  /* 폭 320 에선 얼굴(34px) 옆에 펼친 목표 알약(약 200px)이 다 들어가지 않아 알약이 왼쪽 밖으로 밀렸다 — 얼굴을 알약 아래 줄로 */
+  html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc { top: 74px !important; }
+  html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { left: 6px !important; max-width: calc(100% - 118px) !important; }
+}

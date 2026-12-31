@@ -155,6 +155,9 @@ export function sfxCtl(kind: "full" | "perfect" | "good" | "block"): void {
   for (const [s, g, o] of CTL_SND[kind]) snd(s, g, o);
 }
 
+/** 집중이 가득 차 초원 질주가 시작될 때 — 말발굽 쿵 + 오르는 빛(2026-12-31 라이브 재테스트 P3-1: 가득 찼을 때 소리가 없었다) */
+export function sfxRush(): void { snd(powerupRetro, 0.07, { rate: 1.1 }); snd(stomp, 0.05, { at: 0.04 }); snd(wind, 0.04, { at: 0.06, rate: 1.3, cut: 0.5 }); }
+
 /** 구르기 — 몸을 날리는 휙 (2026-12-28, 12/23 손맛 피드백 2: 누른 순간 소리가 없었다) */
 export function sfxRoll(): void { snd(dash, 0.05); snd(whoosh, 0.06, { at: 0.02, rate: 1.25 }); }
 
