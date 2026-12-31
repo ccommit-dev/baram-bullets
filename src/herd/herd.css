@@ -197,3 +197,20 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .herd-rider-char { position: absolute; aspect-ratio: 256 / 304; transform: translate(-50%, -84.87%); background-size: 100% 100%; background-repeat: no-repeat; animation: herd-rider-sway .84s ease-in-out infinite; transform-origin: 50% 84.87%; }
 @keyframes herd-rider-sway { 0%, 100% { transform: translate(-50%, -84.87%) rotate(-2.5deg); } 50% { transform: translate(-50%, -86.5%) rotate(2.5deg); } }
 @media (prefers-reduced-motion: reduce) { .herd-rider-char { animation: none; } }
+
+/* 길들이기 3차원 초원 평원 전투 씬(TameArena, 2026-12-31) */
+.tame-arena-3d { position: relative; width: 100%; height: clamp(200px, 31svh, 270px); border-radius: 14px; overflow: hidden; border: 3px solid #3b2415; box-shadow: inset 0 0 0 1.5px rgba(255, 240, 190, 0.35), 0 4px 14px rgba(0, 0, 0, 0.28); background: #6fb2dc; }
+.tame-arena-3d.is-marked { border-color: #eab308; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.55), 0 4px 14px rgba(0, 0, 0, 0.28); }
+.tame-arena-canvas { display: block; width: 100%; height: 100%; }
+.tame-arena-hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none; }
+.tame-wild-pill { display: grid; gap: 3px; min-width: 152px; max-width: 66%; padding: 6px 9px; border-radius: 10px; border: 2px solid #3b2415; background: rgba(255, 246, 224, 0.92); color: #2b1a0c; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); }
+.tame-wild-pill strong { font-size: 13px; font-weight: 900; line-height: 1.2; }
+.tame-hp-track { position: relative; height: 15px; border-radius: 999px; background: #3b2415; overflow: hidden; }
+.tame-hp-track > em { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 220ms ease; }
+.tame-hp-track > em.is-ready { background: linear-gradient(90deg, #eab308, #fde047); }
+.tame-hp-track > .tame-hp-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #fef08a; box-shadow: 0 0 4px #000; }
+.tame-hp-track > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; color: #fff8e6; text-shadow: 0 1px 2px #000; }
+.tame-loyal-row { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #6b4322; }
+.tame-capture-badge { padding: 4px 10px; border-radius: 999px; border: 2px solid #5c3600; background: linear-gradient(180deg, #fde047, #f59e0b); color: #2b1606; font-size: 12px; font-weight: 900; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.65); animation: ranch-station-bob 1.2s ease-in-out infinite; }
+.herd-acts button.is-catch.is-locked { opacity: 0.62; filter: grayscale(0.45); cursor: not-allowed; }
+.herd-acts button.is-catch.is-ready { box-shadow: 0 0 0 2px #fde047, 0 3px 10px rgba(245, 158, 11, 0.55); }

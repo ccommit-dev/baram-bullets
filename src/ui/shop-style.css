@@ -62,7 +62,7 @@
 }
 .titans-shop > .style-tile > div { display: grid; gap: 2px; width: 100%; min-width: 0; }
 .titans-shop > .style-tile strong { display: block !important; white-space: normal !important; font-size: 15px !important; line-height: 1.25; }
-.titans-shop > .style-tile p { display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; font-size: 13px !important; line-height: 1.35; }
+.titans-shop > .style-tile p { display: -webkit-box !important; -webkit-line-clamp: 3 !important; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; font-size: 12.5px !important; line-height: 1.38; word-break: keep-all; }
 .titans-shop > .style-tile > button { width: 100%; min-height: 38px !important; margin: 0 !important; }
 :is(.style-tile, .style-show) strong .tier-chip { margin-right: 4px; vertical-align: 1px; font-size: 13px !important; }
 /* 타일 그림 — 등급 판 · 테두리 */

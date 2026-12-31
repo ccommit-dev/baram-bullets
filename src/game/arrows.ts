@@ -332,7 +332,7 @@ function spawnFromPattern(world: GameWorld, pattern: ArrowPattern): void {
   const speed = (pattern.speed ?? 220) * stage.speedMul * world.tempo * TUNING.monsterSpeedMul;
   const arrow = acquire(world);
   if (!arrow) return;
-  const entryY = enemyEntryTop(world) - 20;   // 적이 들어오는 줄 — HUD 띠 아래(enemyEntryTop)
+  const entryY = enemyEntryTop(world) + 6;   // 적이 들어오는 줄 — HUD 띠 바로 아래에서 즉시 보이게(2026-12-31 수비전 적 미등장 수정)
 
   const minX = world.safeLeft + 12;
   const maxX = world.width - world.safeRight - 12;
@@ -849,14 +849,15 @@ export function updateArrows(world: GameWorld, dtSec: number): number {
     spawnBossArrow(world);
   }
 
-  // A short readable opening prevents a random spawn from ending a run before
-  // the player has seen the first telegraph and taken control.
-  if (world.stageElapsedMs < 2_000) {
+  // 초반 빈 화면 방지(2026-12-31): pace(1/3)×gameSpeed(2/3)가 적용된 월드 시간이라 2_000ms는 실제로 9~30초 빈 화면이 됐다.
+  // 220ms(~실제 1초) 뒤 즉시 첫 무리를 소환해 웨이브 1에서 적이 바로 보이도록 한다.
+  if (world.stageElapsedMs < 220) {
     world.spawnAccMs = 0;
   } else if (pattern && pattern.kind !== "rest") {
     // 대장이 살아 있는 동안은 몬스터가 줄어든다 — 보스전에 집중하게 (2026-10-02, 50 스테이지: 대장 + 웨이브가 겹쳐 방어막이 녹던 것)
     const bossLive = world.bossSpawned && !world.bossDefeated;
     const spawnMs = (pattern.spawnMs ?? 700) * TUNING.spawnScale * stage.spawnScale * (bossLive ? TUNING.bossSpawnSlow : 1) / (stage.spawnMul * world.tempo);
+    if (world.spawnAccMs === 0 && world.stageElapsedMs < 500) world.spawnAccMs = spawnMs;
     world.spawnAccMs += dtSec * 1000;
     while (world.spawnAccMs >= spawnMs) {
       world.spawnAccMs -= spawnMs;

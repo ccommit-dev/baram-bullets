@@ -407,7 +407,9 @@ export function runReward(save: HerdSave, sheep: number, golden: number, killGol
   const rewarded = s.runsToday < HERD_RUNS_PER_DAY;
   if (!rewarded) return { sheep, wool: 0, gold: 0, gems: 0, ranchAdd: 0, rewarded, golden };
   const gems = Math.max(0, Math.min(golden * GOLDEN_GEMS, GOLDEN_GEMS_DAY_CAP - s.goldenGemsToday));
-  const ranchAdd = Math.max(0, Math.min(Math.floor(sheep / 2), ranchCapacity(save.ranchLevel) - save.ranchSheep));
+  // 목장 양 증가량 정상화(2026-12-31): 한 판에 40~50마리씩 폭증해 화면 마릿수(최대 12마리)와 괴리가 커지던 문제를 방지 — 판당 +1~8마리
+  const rawAdd = sheep <= 0 ? 0 : Math.min(8, Math.max(1, Math.round(sheep / 12)));
+  const ranchAdd = Math.max(0, Math.min(rawAdd, ranchCapacity(save.ranchLevel) - save.ranchSheep));
   return { sheep, wool: sheep + Math.max(0, Math.floor(bonusWool)), gold: Math.floor(Math.max(1, killGold) * sheep * GOLD_PER_SHEEP_KILLS), gems, ranchAdd, rewarded, golden };
 }
 /** 보상을 목장 저장에 적는다(골드 · 보석은 부르는 쪽이 각자 지갑에) */

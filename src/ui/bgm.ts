@@ -33,7 +33,7 @@ export const HUNT_MOOD_TRACK: Record<Exclude<HuntMood, "field">, string> = {
   shop: "audio/bgm/steppe-tribal-pulse.mp3",
 };
 let huntMood: HuntMood = "field";
-export const BGM_VOLUME = 0.32;
+export const BGM_VOLUME = 0.42;
 /** 설정 슬라이더(2026-11-03)까지 곱한 목표 크기 */
 const bgmTarget = () => BGM_VOLUME * loadVolume("bgm");
 

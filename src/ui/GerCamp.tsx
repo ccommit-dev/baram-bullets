@@ -129,11 +129,17 @@ export function GerCamp(props: {
 
   const spLeft = formatDuration(msUntilNextPeriod(now) / 1000 + 59);   // 15초마다 다시 그려 분 단위로(올림)
   const shearReady = now >= care.shearReadyAt;
-  const dots: Partial<Record<SpotId, boolean>> = {
-    ...props.dots,
-    pen: herdLeft > 0 || shearReady || care.poops.length > 0,
+  // 목장 빨간 점 우선순위 단일화(2026-12-31): 여러 곳에 동시에 떠 우선순위가 흐려지지 않도록 가장 급한 1곳만 표시
+  const rawDots: Partial<Record<SpotId | "rift", boolean>> = {
     ger: !!props.rest.claim,
+    pen: herdLeft > 0 || shearReady || care.poops.length > 0,
+    herald: !!props.dots.herald,
+    banner: !!props.dots.banner,
+    rift: !!cards.find((c) => c.id === "rift")?.dot,
   };
+  const topDotKey = (["ger", "pen", "herald", "banner", "rift"] as const).find((k) => rawDots[k]) ?? null;
+  const dots: Partial<Record<SpotId, boolean>> = topDotKey && topDotKey !== "rift" ? { [topDotKey]: true } : {};
+  const riftTopDot = topDotKey === "rift";
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
   const expedition = card("expedition"), rift = card("rift");
@@ -425,23 +431,32 @@ export function GerCamp(props: {
     }
     if (spot === "herald") return (
       <>
-        {head("부족 전령", "칸의 의뢰 · 패스 · 파견")}
+        {head("부족 전령", "칸의 의뢰 · 패스 · 목장 일감")}
         <div className="camp-herald-wrap">{props.heraldNode}</div>
         <div className={`camp-panel-actions${expedition ? " is-two" : ""}`}>
-          <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
+          <button type="button" className="camp-work-open" onClick={() => { setSpot(null); setStep("penCare"); setChoresOpen(true); }}>목장 일감 ›</button>
           {expedition && <button type="button" className={expedition.locked ? "tab-locked" : "is-sub"} onClick={() => (expedition.locked ? locked(expedition) : props.onGo(expedition))}>{expedition.label} · {expedition.remaining} ›</button>}
         </div>
       </>
     );
     if (spot === "banner") return (
       <>
-        {head("출정 깃발", "장비·스킬 정비 후 지역과 던전 선택")}
-        <div className="camp-banner-row">
-          <button type="button" onClick={props.onSkills}>스킬</button>
-          <button type="button" onClick={() => props.onHerdRun("kennel")}>목양견</button>
-          <button type="button" onClick={() => { setSpot(null); props.onForge(); }}>대장간</button>
+        {head("출정 깃발", "원하는 전장으로 바로 출정")}
+        <div className="camp-banner-quick">
+          <button type="button" className="camp-quick-btn is-main" onClick={() => { setSpot(null); props.onGo(null); }}>
+            <b>⚔️ 사냥터</b><small>{props.hereName}</small>
+          </button>
+          {dungeons.filter((c) => !c.locked).slice(0, 3).map((c) => (
+            <button key={c.id} type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onGo(c); }}>
+              <b>{c.label}</b><small>{c.remaining}</small>
+            </button>
+          ))}
         </div>
-        <button type="button" className="camp-depart" onClick={() => { setSpot(null); setStep("map"); }}>출정 › 정복 지도</button>
+        <div className="camp-banner-row">
+          <button type="button" onClick={() => { setSpot(null); props.onNextArea(); }}>🏹 나담 활쏘기</button>
+          <button type="button" onClick={() => { setSpot(null); setStep("map"); }}>🗺️ 정복 지도</button>
+          <button type="button" onClick={props.onSkills}>스킬</button>
+        </div>
       </>
     );
     return null;
@@ -494,7 +509,7 @@ export function GerCamp(props: {
           {/* 차원 균열 — 그림 속 균열 문(층 ranch-rift)이 누르는 자리다. 예전엔 하늘 오른쪽 위 알약 단추였다(2026-12-31 사용자: "차원균열도 … 다른 이미지로") */}
           {rift && (
             <button type="button" className={`camp-spot spot-rift camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" style={{ left: "1%", top: "12.5%", width: "29%", height: "19.5%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
-              <span className="camp-plate"><b>{NAMES.rift}{rift.dot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
+              <span className="camp-plate"><b>{NAMES.rift}{riftTopDot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
         </div>

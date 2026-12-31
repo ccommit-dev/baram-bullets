@@ -127,3 +127,10 @@ html body #root .ger-camp .camp-scene.has-panel::before { max-height: max(120px,
    섬 전용 herd/ranchPen.css 는 섬과 함께 늦게 받아져서(lazy) 불러오는 동안에도 맞도록 여기에 둔다 */
 html body #root .ger-camp.step-penCare .pen-care-stage.is-island { height: min(420px, calc(100svh - 412px)); height: min(420px, calc(100dvh - 412px)); min-height: 170px; }
 html body #root .ger-camp.step-penCare .pen-care-depart { position: sticky; bottom: 0; z-index: 6; }
+
+/* 출정 깃발 — 1탭 바로가기(2026-12-31: 던전 진입 7단계 → 1~2탭 단축) */
+.ger-camp .camp-banner-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.ger-camp .camp-quick-btn { display: grid; gap: 2px; justify-items: start; padding: 8px 10px; border: 2px solid #2b1d0e; border-radius: 10px; background: linear-gradient(180deg, #fff6de, #eed7a6); color: #2b1d0e; text-align: left; box-shadow: 0 2px 0 rgba(43, 29, 14, 0.3); cursor: pointer; }
+.ger-camp .camp-quick-btn.is-main { grid-column: 1 / -1; background: linear-gradient(180deg, #d95a2b, #a83318); color: #fff8e6; border-color: #2b1d0e; }
+.ger-camp .camp-quick-btn b { font-size: 13.5px; font-weight: 900; line-height: 1.2; }
+.ger-camp .camp-quick-btn small { font-size: 11px; font-weight: 700; opacity: 0.85; line-height: 1.2; }

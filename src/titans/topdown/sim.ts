@@ -518,18 +518,35 @@ export function awaken(S: Sim): boolean {
   S.flash = { rgb: "12,8,2", a: 0.55 };
   S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: F.rgb, big: false });
   S.events.push({ kind: "awaken", phase: "start", form });
-  // 폭발 — 정지가 풀리는 첫 칸에
+  // 폭발 — 정지가 풀리는 첫 칸에(2026-12-31 캐릭터별 화려한 궁극 각성 연출 강화)
   later(S, 0.001, () => {
     const x = S.hero.x, y = S.hero.y;
-    addFx(S, { f: "ring", x, y: y - 30, w: 280, dur: 0.5, kind: "px" });
-    addFx(S, { f: "awk-burst", x, y: y - 44, w: 250, dur: 0.6, kind: "px" });
-    addFx(S, { f: "smoke-poof", x, y: y - 6, w: 150, dur: 0.5, kind: "px", under: true });
-    burst(S, x, y - 36, F.rgb, 26, 340); sparkle(S, x, y - 50, F.rgb, 20, 90);
-    S.rings.push({ x, y, t0: S.t, rgb: F.rgb, big: true }, { x, y, t0: S.t + 0.12, rgb: "255,255,255", big: true });
-    // 둘레 무리가 폭발에 움찔
-    for (const m of alive(S)) if (Math.hypot(m.x - x, m.y - y) < 220) { m.hitT = S.t; m.hitP = 0.6; }
+    addFx(S, { f: "ring", x, y: y - 30, w: 320, dur: 0.55, kind: "px" });
+    addFx(S, { f: "awk-burst", x, y: y - 44, w: 290, dur: 0.65, kind: "px" });
+    addFx(S, { f: "smoke-poof", x, y: y - 6, w: 170, dur: 0.5, kind: "px", under: true });
+    burst(S, x, y - 36, F.rgb, 36, 380); sparkle(S, x, y - 50, F.rgb, 28, 120);
+    S.rings.push(
+      { x, y, t0: S.t, rgb: F.rgb, big: true },
+      { x, y, t0: S.t + 0.1, rgb: "255,255,255", big: true },
+      { x, y, t0: S.t + 0.22, rgb: F.rgb, big: true },
+    );
+    // 방사형 천둥/빛줄기 6갈래
+    for (let k = 0; k < 6; k += 1) {
+      const ang = (k / 6) * Math.PI * 2 + 0.2;
+      lightning(S, [{ x, y: y - 42 }, { x: x + Math.cos(ang) * 165, y: y - 42 + Math.sin(ang) * 115 }], F.rgb, 4);
+    }
+    // 둘레 무리에 강한 넉백 충격파
+    for (const m of alive(S)) {
+      const dx = m.x - x, dy = m.y - y, d = Math.hypot(dx, dy);
+      if (d < 260) {
+        m.hitT = S.t; m.hitP = 0.85;
+        const push = (m.boss ? 10 : 26) * (1 - d / 320);
+        const nx = m.x + (dx / (d || 1)) * push, ny = m.y + (dy / (d || 1)) * push;
+        if (!S.walk || walkable(S.walk, nx, ny)) { m.x = nx; m.y = ny; }
+      }
+    }
     S.nums.push({ x, y: y - 128, text: F.name + "!", kind: "big", t0: S.t, mon: null, total: 0 });
-    juice(S, { shake: 12, flash: [F.rgb, 0.55], punch: 0.12 });
+    juice(S, { shake: 15, flash: [F.rgb, 0.58], punch: 0.14 });
   });
   return true;
 }
@@ -540,14 +557,28 @@ function awakenFinish(S: Sim) {
   if (m) { const dx = m.x - H.x, dy = m.y - H.y, d = Math.hypot(dx, dy) || 1; H.castDir = { x: dx / d, y: dy / d }; }
   later(S, 0.33, () => {
     const tm = target(S), x = tm ? tm.x : S.hero.x, y = tm ? tm.y - (tm.top ?? 56) * 0.45 : S.hero.y - 30;
-    // 빛기둥(나노바나나 3 awk-finish) — 띠 칸이 90x85 라 폭 200 이면 높이 189, 밑동을 맞은 몸 발에 맞춘다. 그 위에 형태별 X 베기
-    if (tm) addFx(S, { f: "awk-finish", x: tm.x, y: tm.y - 84, w: 200, dur: 0.5, kind: "px" });
-    addFx(S, { f: F.finish, x, y, w: 230, dur: 0.45, kind: "px" });
-    addFx(S, { f: "ring", x: S.hero.x, y: S.hero.y - 8, w: 320, dur: 0.5, kind: "px", under: true });
-    for (const o of alive(S)) if (Math.hypot(o.x - S.hero.x, o.y - S.hero.y) < 240) { o.hitT = S.t; o.hitP = 1; }
-    burst(S, x, y, F.rgb, 20, 300); burst(S, S.hero.x, S.hero.y - 4, "255,255,255", 12, 220);
-    S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true });
-    juice(S, { shake: 14, freeze: 0.12, punch: 0.1, flash: [F.rgb, 0.45] });
+    // 캐릭터별 궁극 마무리 연쇄 강타(2026-12-31) — 빛기둥 + 하늘에서 내리꽂히는 5갈래 낙뢰/참격 + 광역 넉백
+    if (tm) addFx(S, { f: "awk-finish", x: tm.x, y: tm.y - 84, w: 240, dur: 0.55, kind: "px" });
+    addFx(S, { f: F.finish, x, y, w: 260, dur: 0.5, kind: "px" });
+    addFx(S, { f: "ring", x: S.hero.x, y: S.hero.y - 8, w: 360, dur: 0.55, kind: "px", under: true });
+    const victims = alive(S).slice(0, 6);
+    victims.forEach((o, vi) => {
+      const dx = o.x - S.hero.x, dy = o.y - S.hero.y, d = Math.hypot(dx, dy);
+      if (d < 300) {
+        o.hitT = S.t; o.hitP = 1;
+        const push = o.boss ? 12 : 34;
+        const nx = o.x + (dx / (d || 1)) * push, ny = o.y + (dy / (d || 1)) * push;
+        if (!S.walk || walkable(S.walk, nx, ny)) { o.x = nx; o.y = ny; }
+      }
+      later(S, vi * 0.045, () => {
+        lightning(S, [{ x: o.x + (vi % 2 ? -24 : 24), y: o.y - 210 }, { x: o.x, y: o.y - 18 }], F.rgb, 4.5);
+        burst(S, o.x, o.y - 22, F.rgb, 10, 240);
+      });
+    });
+    burst(S, x, y, F.rgb, 30, 340); burst(S, S.hero.x, S.hero.y - 4, "255,255,255", 16, 260);
+    sparkle(S, x, y - 24, F.rgb, 24, 130);
+    S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true }, { x, y, t0: S.t + 0.1, rgb: "255,255,255", big: true });
+    juice(S, { shake: 18, freeze: 0.14, punch: 0.14, flash: [F.rgb, 0.55] });
     S.events.push({ kind: "awaken", phase: "finish", form, label: F.finishName });
   });
 }
@@ -674,15 +705,16 @@ export function shoot(S: Sim, from: { x: number; y: number }, to: Mon | { x: num
 /** 평타 한 번의 길이 · 치는 칸(초) — 들기(0 ~ ATK_IMPACT) → 치기(번쩍 · 베기 띠 · 화살이 손을 떠남) → 거두기.
  *  손맛(2026-12-14, 사용자: "공격 타이밍 · 대시 · 스킬 타이밍 손맛"): 예전엔 0.2초 동작이 시작하는 순간에 베기 띠와 숫자가 나와
  *  칼을 들기도 전에 맞았다. 이제 그림 · 숫자 · 히트스톱이 치는 칸에 함께 온다. 피해 · 체력 계산은 그대로 바로 한다 */
-export const ATK_DUR = 0.14, ATK_IMPACT = 0.05;   // 2026-12-21 평타 간격이 0.22초로 줄어(공속 3배) 한 번 휘두름도 0.26 → 0.14초 — 길면 앞 휘두름에 줄 서서 3배가 안 보인다
+export const ATK_DUR = 0.11, ATK_IMPACT = 0.04;   // 2026-12-31 클릭마다 즉각 휘두르도록 더욱 민첩한 공속 · 타격감
 /** 주인공 평타(자동 공격 · 무기 기술) — 무기마다: 검 = 휜 베기 · 창 = 찌르기 · 활 = 화살 · 지팡이 = 마력 구슬.
  *  돌려주는 값 = 맞는 그림이 나올 때까지(ms) — 근접은 치는 칸, 활 · 지팡이는 손을 떠난 탄이 꽂히는 때 */
-/** 기본 공격 3연계 배율 — 1타 · 2타 · 3타(한 바퀴 평균 1, 끊겨도 1타 · 2타까지의 평균이 1 아래로 거의 안 내려간다). 3타는 크게 · 밀치고 · 짧게 멈춘다 */
-export const COMBO_MUL = [1, 0.9, 1.1] as const;
+/** 기본 공격 3연계 배율 — 1타 · 2타 · 3타(한 바퀴 평균 1.000 유지). 3타는 크게 · 강하게 밀치고 · 묵직하게 멈춘다 */
+export const COMBO_MUL = [0.88, 0.96, 1.16] as const;
 /** 이만큼(초) 공격이 없으면 연계가 1타로(가장 느린 자동 공격 1.08초도 이어지게) — 공격 간격이 이보다 길면 그 간격의 1.5배 */
 export const COMBO_RESET = 1.2;
-/** 3타 밀치기(px, 대장은 ⅓) */
-const COMBO_PUSH = 16;
+/** 3타 강한 밀치기(px, 대장은 ⅓) · 일반 타격 미세 넉백 */
+const COMBO_PUSH = 28;
+const LIGHT_PUSH = 7;
 /** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다) */
 export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
   const H = S.hero, m = target(S);
@@ -722,10 +754,16 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
       shoot(S, { x: sx, y: sy }, mm, "orb", heavy ? 54 : step === 2 ? 42 : 36, heavy ? 360 : 420, { f: "ring", w: heavy ? 110 : 58, dur: heavy ? 0.36 : 0.26, kind: "px" });
     } else {
       // 베기 띠는 칼 끝에(2026-12-15 리포트 3번) — 주인공 앞 한 뼘까지만. 1타 = 휘두르기 · 2타 = 거꾸로 올려 베기 · 3타 = 크게 내려 베기(창은 길게 찌르기)
-      const reach = Math.min(Math.hypot(mm.x - sx, mm.y - 22 - sy) * (w === "spear" ? 0.75 : 0.55), (w === "spear" ? 52 : 38) * (heavy ? 1.25 : 1)), ca = Math.cos(ang), sa = Math.sin(ang);
-      const big = heavy ? 1.45 : 1, rev = step === 2;
+      const reach = Math.min(Math.hypot(mm.x - sx, mm.y - 22 - sy) * (w === "spear" ? 0.75 : 0.55), (w === "spear" ? 52 : 38) * (heavy ? 1.32 : 1)), ca = Math.cos(ang), sa = Math.sin(ang);
+      const big = heavy ? 1.55 : step === 2 ? 1.12 : 1, rev = step === 2;
       addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + ca * reach, y: sy + sa * reach, w: (w === "spear" ? 84 : 92) * big, dur: heavy ? 0.28 : 0.22, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : rev ? Math.PI : 0), flip: rev && w !== "spear" });
-      juice(S, { shake: heavy ? 5 : 2 });
+      // 매 타격 미세 넉백 + 반동(2026-12-31 타격감 강화)
+      if (!heavy) {
+        const ux = mm.x - S.hero.x, uy = mm.y - S.hero.y, ud = Math.hypot(ux, uy) || 1, lp = LIGHT_PUSH * (mm.boss ? 0.3 : 1);
+        if (!S.walk || walkable(S.walk, mm.x + (ux / ud) * lp, mm.y + (uy / ud) * lp)) { mm.x += (ux / ud) * lp; mm.y += (uy / ud) * lp; }
+        mm.hitT = S.t; mm.hitP = Math.max(mm.hitP ?? 0, step === 2 ? 0.65 : 0.5);
+      }
+      juice(S, { shake: heavy ? 6.5 : step === 2 ? 3.2 : 2.4, punch: heavy ? 0.055 : 0.016, freeze: heavy ? 0.075 : 0.014 });
     }
     // 각성 평타 = 쓸어 치기 — 대상 둘레 무리도 같이 맞는 그림(피해는 TitansGame 이 논리 대상 하나에만 넣는다)
     if (awakened(S)) {
@@ -749,9 +787,10 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
         const ux = t2.x - S.hero.x, uy = t2.y - S.hero.y, ud = Math.hypot(ux, uy) || 1, push = COMBO_PUSH * (t2.boss ? 0.35 : 1);
         if (!S.walk || walkable(S.walk, t2.x + (ux / ud) * push, t2.y + (uy / ud) * push)) { t2.x += (ux / ud) * push; t2.y += (uy / ud) * push; }
         t2.hitT = S.t; t2.hitP = 1;
-        addFx(S, { f: "impact-crit", x: t2.x, y: t2.y - (t2.top ?? 56) * 0.45, w: 96, dur: 0.36, kind: "glow" });
-        burst(S, t2.x, t2.y - (t2.top ?? 56) * 0.45, "255,220,120", 8, 220);
-        juice(S, { freeze: 0.07, punch: 0.04, shake: 4 });
+        addFx(S, { f: "impact-crit", x: t2.x, y: t2.y - (t2.top ?? 56) * 0.45, w: 112, dur: 0.36, kind: "glow" });
+        burst(S, t2.x, t2.y - (t2.top ?? 56) * 0.45, "255,220,120", 12, 260);
+        S.rings.push({ x: t2.x, y: t2.y, t0: S.t, rgb: "255,214,90", big: false });
+        juice(S, { freeze: 0.08, punch: 0.055, shake: 6.5 });
       });
     }
   });

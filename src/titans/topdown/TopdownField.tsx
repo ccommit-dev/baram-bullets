@@ -1662,6 +1662,72 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   g.fillStyle = top; g.fillRect(0, 0, Wd, S.view.y0 * zoom);
   // 번쩍임(큰 사건마다 — 준카소 엔진: 10초 넘게 번쩍임이 없지 않게)
   if (S.flash.a > 0) { g.fillStyle = `rgba(${S.flash.rgb},${S.flash.a})`; g.fillRect(0, 0, Wd, H0); }
+  // 캐릭터별 화려한 궁극기 컷인 배너(2026-12-31) — 각성 발동(1.15초) 및 궁극 일격(0.95초) 시 수호 형상 + 전용 색 빛줄기 + 타이틀
+  if (awakened(S)) {
+    const startAge = t - S.awkT0;
+    const finAge = S.awkFin ? 0.95 - Math.max(0, S.awkUntil - t) : -1;
+    const showStart = startAge >= 0 && startAge < 1.15;
+    const showFin = !showStart && finAge >= 0 && finAge < 0.95;
+    if (showStart || showFin) {
+      const F = awakenShowOf(S.awkForm, P.heroKey);
+      const dur = showStart ? 1.15 : 0.95;
+      const age = showStart ? startAge : finAge;
+      const k = age / dur;
+      const env = k < 0.14 ? k / 0.14 : k > 0.78 ? Math.max(0, (1 - k) / 0.22) : 1;
+      const cy = H0 * 0.27;
+      const bandH = showFin ? 92 : 82;
+      g.save();
+      g.globalAlpha = env * 0.96;
+      // 비스듬한 궁극기 컷인 띠
+      g.translate(Wd / 2, cy);
+      g.rotate(-0.045);
+      const bgGrad = g.createLinearGradient(-Wd * 0.6, 0, Wd * 0.6, 0);
+      bgGrad.addColorStop(0, "rgba(10, 6, 18, 0.92)");
+      bgGrad.addColorStop(0.5, `rgba(${F.rgb}, 0.34)`);
+      bgGrad.addColorStop(1, "rgba(10, 6, 18, 0.92)");
+      g.fillStyle = bgGrad;
+      g.fillRect(-Wd * 0.65, -bandH / 2, Wd * 1.3, bandH);
+      // 위아래 발광 테두리
+      g.fillStyle = `rgba(${F.rgb}, 0.95)`;
+      g.fillRect(-Wd * 0.65, -bandH / 2, Wd * 1.3, 3);
+      g.fillRect(-Wd * 0.65, bandH / 2 - 3, Wd * 1.3, 3);
+      // 속도선
+      g.strokeStyle = `rgba(255, 255, 255, 0.42)`;
+      g.lineWidth = 2;
+      for (let i = 0; i < 6; i += 1) {
+        const lx = (((t * 720 + i * 117) % (Wd * 1.2)) - Wd * 0.6);
+        const ly = -bandH * 0.38 + (i % 4) * (bandH * 0.24);
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 64, ly); g.stroke();
+      }
+      // 캐릭터 전용 수호 형상 아트워크 슬라이드
+      const sp = S.awkForm === "khan" ? generatedImage(assetUrl(`titans/awaken/${P.heroKey in AWAKEN_LOOKS ? P.heroKey : "default"}.webp`)) : null;
+      const slideX = -Wd * 0.32 + (1 - Math.pow(1 - Math.min(1, k * 3), 3)) * 28;
+      if (sp) {
+        const iconSz = bandH * 1.48;
+        g.save();
+        g.shadowColor = `rgb(${F.rgb})`;
+        g.shadowBlur = 18;
+        g.drawImage(sp, slideX - iconSz * 0.5, -iconSz * 0.52, iconSz, iconSz);
+        g.restore();
+      }
+      // 궁극기 타이틀
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const tx = sp ? 26 : 0;
+      g.font = `900 11px ${font}`;
+      g.fillStyle = `rgb(${F.rgb})`;
+      g.fillText(showFin ? "★ 궁극 일격 ★" : "⚡ 궁극 각성 ⚡", tx, -19);
+      g.font = `900 ${showFin ? 26 : 24}px ${font}`;
+      g.lineJoin = "round";
+      g.lineWidth = 6;
+      g.strokeStyle = "#180d06";
+      const title = showFin ? `${F.finishName}!` : `${F.name}!`;
+      g.strokeText(title, tx, 10);
+      g.fillStyle = "#fff8dc";
+      g.fillText(title, tx, 10);
+      g.restore();
+    }
+  }
   // 스틱 — 닿은 자리 물결 · 따라온 자취 · 받침 · 방향 · 손잡이
   const st = S.stick;
   if (st && st.dragged) {

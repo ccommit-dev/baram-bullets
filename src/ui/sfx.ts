@@ -158,6 +158,26 @@ export function sfxCtl(kind: "full" | "perfect" | "good" | "block"): void {
 /** 집중이 가득 차 초원 질주가 시작될 때 — 말발굽 쿵 + 오르는 빛(2026-12-31 라이브 재테스트 P3-1: 가득 찼을 때 소리가 없었다) */
 export function sfxRush(): void { snd(powerupRetro, 0.07, { rate: 1.1 }); snd(stomp, 0.05, { at: 0.04 }); snd(wind, 0.04, { at: 0.06, rate: 1.3, cut: 0.5 }); }
 
+/** 몽골 전쟁 뿔피리 · 궁극 각성/일격 효과음(2026-12-31) */
+export function sfxUltimate(finisher = false): void {
+  snd(bossIntro, 0.085, { rate: finisher ? 1.18 : 1.0, cut: 1.4 });
+  snd(lightning, 0.16, { at: 0.06 });
+  snd(stomp, 0.11, { at: 0.12, rate: 0.85 });
+  if (finisher) {
+    snd(thunderCrack, 0.18, { at: 0.14 });
+    snd(explosionBig, 0.12, { at: 0.22 });
+  }
+}
+
+/** 길들이기 3D 평원 전투 효과음 — 밧줄 휘두르기 · 먹이 던지기 · 포획 성공 */
+export function sfxTameAct(kind: "attack" | "guard" | "feed" | "catch" | "caught"): void {
+  if (kind === "attack") { snd(swordClash, 0.09, { rate: jitter(0.06) }); snd(hitHeavy, 0.05, { at: 0.05 }); }
+  else if (kind === "guard") { snd(metalClang, 0.07, { rate: 1.1 }); }
+  else if (kind === "feed") { snd(hop, 0.04, { rate: 1.15 }); snd(sparkle, 0.09, { at: 0.12, cut: 0.45 }); }
+  else if (kind === "catch") { snd(whoosh, 0.09, { rate: 1.3 }); snd(chainsRattle, 0.07, { at: 0.08, cut: 0.35 }); }
+  else { snd(victory, 0.22); snd(sparkle, 0.18, { at: 0.15 }); }
+}
+
 /** 구르기 — 몸을 날리는 휙 (2026-12-28, 12/23 손맛 피드백 2: 누른 순간 소리가 없었다) */
 export function sfxRoll(): void { snd(dash, 0.05); snd(whoosh, 0.06, { at: 0.02, rate: 1.25 }); }
 

@@ -340,8 +340,12 @@ export function RanchPen(props: {
       // 교감 중엔 어디를 눌러도 그 동물을 쓰다듬는다
       if (mode === "home" || mode === "bond") S.press = { ...p, at: performance.now(), ent: mode === "bond" ? S.ents.find((e) => e.id === S.bondId) ?? null : hitEnt(p.x, p.y), down: true, moved: false };
       if (mode === "shear") shearAt(p.x, p.y);
-      // 목동을 집으면 끌어서 옮긴다(풀 베기)
-      if (mode === "home" && S.press?.ent?.kind === "herder") { const h = S.press.ent, q = toIsland(p.x, p.y); S.drag = { dy: h.y - q.y }; S.cmd = false; }
+      // 풀밭 아무 곳이나 끌어도 목동이 따라가며 풀을 벤다(2026-12-31 풀 베기 속도/조작감 개편)
+      if (mode === "home" && (!S.press?.ent || S.press.ent.kind === "herder")) {
+        const h = herder(), q = toIsland(p.x, p.y);
+        S.drag = { dy: S.press?.ent?.kind === "herder" ? h.y - q.y : 0 };
+        S.cmd = false;
+      }
     };
     const move = (ev: PointerEvent) => {
       const S = sim.current!, p = pt(ev), mode = propsRef.current.mode;
@@ -373,7 +377,12 @@ export function RanchPen(props: {
       const S = sim.current!, p = pt(ev), mode = propsRef.current.mode;
       S.tool.on = false; S.lastPt = null;
       const pr = S.press; S.press = null;
-      if (S.drag) { S.drag = null; const h = herder(); h.state = "idle"; h.timer = 4; return; }
+      if (S.drag) {
+        S.drag = null;
+        if (pr?.moved) {
+          const h = herder(); h.state = "idle"; h.timer = 4; return;
+        }
+      }
       if (!pr) return;
       const held = performance.now() - pr.at;
       if (mode === "home" && !pr.moved) {
@@ -485,12 +494,12 @@ export function RanchPen(props: {
       for (let i = 0; i < GRASS_POS.length; i++) {
         const [gx, gy] = GRASS_POS[i], px = gx - a.x, py = (gy - a.y) * 1.6;
         const u = bl > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / bl)) : 0;
-        if (Math.hypot(px - u * bx, py - u * by) > 0.045) continue;
+        if (Math.hypot(px - u * bx, py - u * by) > 0.115) continue;
         const grown = grassGrowth(S.grassCut[i], now);
-        if (grown < 0.5) continue;
+        if (grown < 0.32) continue;
         S.grassCut[i] = now; S.cutBuf.push(i);
         burst("grass", sx(gx), sy(gy) - 0.012 * sc, 6);
-        if (grown >= 1 && ++S.ripeCut % HAY_PER_FEED === 0) { burst("hay", sx(hd.x), sy(hd.y) - hd.h * sc, 10); propsRef.current.onMowDone(HAY_PER_FEED); }
+        if (grown >= 0.32 && ++S.ripeCut % HAY_PER_FEED === 0) { burst("hay", sx(hd.x), sy(hd.y) - hd.h * sc, 10); propsRef.current.onMowDone(HAY_PER_FEED); }
       }
       for (const e of S.ents) {
         if (e === hd || (e.kind !== "sheep" && e.kind !== "lamb") || e.state === "bond") continue;
@@ -523,7 +532,7 @@ export function RanchPen(props: {
           e.timer = 1.5 + Math.random() * 3.5;
           if (e === hd && S.cmd) { S.cmd = false; e.timer = 5; }
         } else {
-          const v = (e === hd && S.cmd ? 0.14 : e.wiggle > 0 ? e.speed * 2.2 : e.speed) * dt;
+          const v = (e === hd && S.cmd ? 0.28 : e.wiggle > 0 ? e.speed * 2.2 : e.speed) * dt;
           e.x += (dx / d) * Math.min(v, d); e.y += (dy / d) * Math.min(v, d);
           if (Math.abs(dx) > 0.002) e.face = dx > 0 ? 1 : -1;
           if (Math.random() < dt * 2) S.parts.push({ x: sx(e.x) - e.face * 6, y: sy(e.y), vx: -e.face * 10, vy: -6, g: -6, life: 0, max: 0.6, kind: "dust", size: 3 * z, rot: 0, vr: 0, color: "#efe2c2" });
@@ -644,7 +653,21 @@ export function RanchPen(props: {
     ctx.scale(1, breathe);
     ctx.translate(0, -happy * sg.h);
     const sh = img("sheep-shorn");
-    if (ok(sh)) ctx.drawImage(sh, -sg.w / 2, -sg.h, sg.w, sg.h);
+    if (ok(sh)) {
+      ctx.drawImage(sh, -sg.w / 2, -sg.h, sg.w, sg.h);
+    } else {
+      // 이미지 디코딩 전에도 양 몸통이 보이도록 폴백 실루엣(빈 하늘색 화면 방지)
+      ctx.fillStyle = "#f2dec4";
+      ctx.strokeStyle = "#5c4028";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, -sg.h * 0.45, sg.w * 0.34, sg.h * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#4b3828";
+      ctx.beginPath();
+      ctx.ellipse(-sg.w * 0.3, -sg.h * 0.56, sg.w * 0.12, sg.h * 0.12, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const p of S.puffs) if (!p.gone) puff(ctx, -sg.w / 2 + p.x * sg.w, -sg.h + p.y * sg.h, p.r * sg.w, p.shade);
     ctx.restore();
   }

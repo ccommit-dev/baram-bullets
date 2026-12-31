@@ -20,7 +20,9 @@
   cursor: pointer;
   touch-action: none;
 }
-#root .ranch-pen.is-shear .ranch-pen-canvas,
+#root .ranch-pen.is-shear .ranch-pen-canvas {
+  cursor: crosshair;
+}
 
 /* A. 일감 자리 단추 — 섬 위 소품에 붙는다 */
 #root .ranch-station {

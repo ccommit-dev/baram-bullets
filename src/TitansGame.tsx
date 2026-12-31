@@ -111,7 +111,7 @@ import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
 import nadamBowIconUrl from "./ui/nadam-bow-icon.png";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
-import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxUltimate, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
 import { rollCoinDrop } from "./titans/eventCoins";
 import { URGENT_OPEN_STAGE, activeUrgent, completeUrgent, countUrgentBoss, issueUrgent, urgentFace, urgentReward, urgentTimeSec, type UrgentKind } from "./titans/urgent";
@@ -3354,9 +3354,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }
     // 각성(2026-12-18) — 시작은 시간 정지 소리, 마무리 일격은 각성 전 평타 한 방(빠른 평타로 나누기 전) × AWAKEN_FINISH 를 논리 대상에
     if (e.kind === "awaken") {
-      if (e.phase === "start") sfxSkillTier("LR");
+      if (e.phase === "start") { sfxSkillTier("LR"); sfxUltimate(false); }
       else if (e.phase === "finish") {
-        sfxHuntBurst("light");
+        sfxUltimate(true);
         const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
         applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: e.label ?? AWAKEN_FORM[e.form].finishName });
       }
@@ -4979,7 +4979,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const bossReadyAtRef = useRef(0);
   useEffect(() => { if (bossReady) bossReadyAtRef.current = Date.now(); }, [bossReady]);
   useEffect(() => {
-    if (!bossReady || boss || bossPick || specialFight) return;
+    // 목장(hub) 화면에 머무는 동안은 뒤에서 보스전이 저절로 시작되지 않게 한다(2026-12-31 피드백: 어느 화면이 본게임인지 혼란 해소)
+    if (!bossReady || boss || bossPick || specialFight || tab === "hub") return;
     const iv = window.setInterval(() => {
       if (battlePhaseRef.current !== "combat" || huntBlocked()) return;   // 창 뒤에서 대장전이 저절로 시작되지 않게
       const f = autoBossFailRef.current, now = Date.now(), since = now - bossReadyAtRef.current;
@@ -4990,7 +4991,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }, 200);
     return () => window.clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bossReady, boss, bossPick, specialFight]);
+  }, [bossReady, boss, bossPick, specialFight, tab]);
   // 3택은 10초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게(2026-12-09: 3초 → 10초, 남은 초를 막대 · 숫자로)
   useEffect(() => {
     if (!bossPick) return;
@@ -6707,17 +6708,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 e.stopPropagation();
                 attackHoldRef.current = true;
                 setAttackHolding(true);
-                if (!saveRef.current.autoAttack) {
-                  autoAttackAcc.current = Math.max(autoAttackAcc.current, 0.35);
-                  tapMonster();
-                }
+                // 클릭마다 즉각 1타가 나가도록 AUTO 여부와 무관하게 즉시 반응(2026-12-31)
+                autoAttackAcc.current = Math.max(autoAttackAcc.current, 0.35);
+                tapMonster();
               }}
               onPointerUp={() => { attackHoldRef.current = false; setAttackHolding(false); }}
               onPointerLeave={() => { attackHoldRef.current = false; setAttackHolding(false); }}
               onPointerCancel={() => { attackHoldRef.current = false; setAttackHolding(false); }}
             >
               <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" />
-              <small>{save.autoAttack ? "자동" : "공격"}</small>
+              <small>{save.autoAttack ? "자동 공격" : "직접 공격"}</small>
             </button>
           )}
           {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
@@ -8357,7 +8357,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               return (
                 <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
                   <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} stage={petStageOf(character.petStages, pid)} /></span>
-                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
+                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 공 ×{petAttackMul(Math.max(1, lv)).toFixed(2)}{lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
                   <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
                     {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
                   </button>

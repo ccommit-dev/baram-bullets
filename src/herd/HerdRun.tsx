@@ -12,7 +12,9 @@
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "../asset";
 import { CloseX } from "../ui/CloseX";
-import { sfxCoinIn, sfxCtl, sfxUiDenied } from "../ui/sfx";
+import { sfxCoinIn, sfxCtl, sfxTameAct, sfxUiDenied } from "../ui/sfx";
+import { setHuntBgm } from "../ui/bgm";
+import { TameArena } from "./TameArena";
 import * as H from "./herdRules";
 import { josa } from "../ui/josa";
 import { PET_DEFS, PET_IDS, PET_TIER, isShopPet, petEffectLabel, petLevelCap, petStageOf, type PetId } from "../titans/pets";
@@ -282,6 +284,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
   };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
+    // 포획 조건 일치(2026-12-31): 기운 30% 이하에서만 포획 시도 가능
+    if (a === "catch" && !H.captureMarked(tame)) { sfxUiDenied(); return; }
     if (a === "feed") {
       if (local.wool < H.FEED_WOOL) return;
       setLocal((h) => ({ ...h, wool: h.wool - H.FEED_WOOL }));
@@ -290,6 +294,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     const prevHp = tame.hp, prevMe = tame.me, prevLoyal = tame.loyalty;
     const s = H.tameTurn(tame, a, tameRnd.current);
     setTame(s);
+    if (s.over === "caught") sfxTameAct("caught");
+    else if (a === "attack" || a === "guard" || a === "feed" || a === "catch") sfxTameAct(a);
     const dmgWild = Math.max(0, prevHp - s.hp);
     const dmgMe = Math.max(0, prevMe - s.me);
     const loyalGain = Math.max(0, s.loyalty - prevLoyal);
@@ -313,6 +319,12 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
       commit((h) => H.catchLoyalty(H.countTame(h), s.pet, s.loyalty, isNew), { pet: s.pet });
     }
   };
+
+  useEffect(() => {
+    if (phase === "tame") setHuntBgm("boss");
+    else setHuntBgm("field");
+    return () => setHuntBgm("field");
+  }, [phase]);
 
   const encName = result?.enc ? petName(result.enc) : "";
   const encLv = result?.enc ? myPets[result.enc] ?? 0 : 0;
@@ -478,28 +490,12 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
       {phase === "tame" && tame && (
         <div className={`herd-card herd-tame${H.captureMarked(tame) ? " is-marked" : ""}${tame.over === "caught" && tamedShow ? " is-tamed-show" : ""}`} data-tame-over={tame.over ?? ""}>
           <b>길들이기 <small>{tame.turn + 1}번째 차례</small></b>
-          <div className={`herd-tame-scene${tameFx ? ` fx-${tameFx.kind}` : ""}${tame.over === "fled" ? " is-wild-fled" : ""}${tame.over === "left" ? " is-me-left" : ""}${tame.over === "caught" ? " is-caught" : ""}`} key={tameFx?.key ?? 0}>
-            <div className="herd-tame-wild">
-              <strong>{tame.name}</strong>
-              <label className="herd-hp">기운<i><em style={{ width: `${tame.hp}%` }} /></i><span>{tame.hp}/100</span></label>
-              <span className="herd-hearts" aria-label={`충성도 ${tame.loyalty}`}>충성도 {[0, 1, 2, 3, 4].map((i) => <i key={i} className={tame.loyalty >= (i + 1) * 20 ? "on" : tame.loyalty > i * 20 ? "half" : ""} aria-hidden="true" />)}<b>{tame.loyalty}</b></span>
-              <span className={`herd-tame-target${tameFx?.kind === "attack" ? " anim-hit" : ""}${tameFx?.kind === "feed" ? " anim-happy" : ""}${tameFx?.kind === "catch-ok" || tameFx?.kind === "catch-miss" ? " anim-net" : ""}${tame.over === "fled" ? " anim-flee-left" : ""}`}>
-                <PetFace strip={stripOf(tame.pet)} className="is-wild" />
-                {tameFx?.kind === "attack" && <em className="tame-fx-slash" aria-hidden="true">⚔ -{tameFx.dmgWild}</em>}
-                {tameFx?.kind === "feed" && <em className="tame-fx-heart" aria-hidden="true">♥ +{tameFx.loyalGain}</em>}
-                {(tameFx?.kind === "catch-ok" || tameFx?.kind === "catch-miss") && <em className="tame-fx-net" aria-hidden="true">{tameFx.kind === "catch-ok" ? "★ 포획!" : "💨 탈출!"}</em>}
-                {H.captureMarked(tame) && !tame.over && <em className="herd-tame-mark">포획 기회</em>}
-              </span>
-            </div>
-            {tameFx?.kind === "feed" && <span className="tame-proj is-food" aria-hidden="true">🍖</span>}
-            {(tameFx?.kind === "catch-ok" || tameFx?.kind === "catch-miss") && <span className="tame-proj is-rope" aria-hidden="true">🪢</span>}
-            <div className={`herd-tame-me${tameFx?.kind === "attack" ? " anim-dash-left" : ""}${tameFx?.kind === "guard" ? " anim-guard" : ""}${tame.over === "left" ? " anim-flee-right" : ""}`}>
-              <i className={`herd-rider is-tame${tameFx?.kind === "attack" ? " is-swing" : ""}`} aria-hidden="true" style={{ backgroundImage: `url(${horseSheetUrl})` }} />
-              {party.dog && <PetFace strip={party.dog.legacy ? null : stripOf(party.dog.id)} legacy={party.dog.legacy?.kind} className="is-helper" />}
-              {tameFx?.kind === "guard" && <em className="tame-fx-shield" aria-hidden="true">🛡 수비! +10</em>}
-              {tameFx && (tameFx.dmgMe ?? 0) > 0 && <em className="tame-fx-hurt" aria-hidden="true">-{tameFx.dmgMe}</em>}
-            </div>
-          </div>
+          <TameArena
+            tame={tame}
+            wildStrip={stripOf(tame.pet)}
+            helperStrip={party.dog && !party.dog.legacy ? stripOf(party.dog.id) : null}
+            fx={tameFx}
+          />
           <label className="herd-hp is-me">내 기운<i><em style={{ width: `${tame.me}%` }} /></i><span>{tame.me}/100</span></label>
           <ol className="herd-log">{(tame.log.length ? tame.log.slice(-3) : [tame.helper ? `${josa(tame.name, "이/가")} 경계합니다. ${josa(tame.helper.name, "이/가")} 곁을 지킵니다.` : `${josa(tame.name, "이/가")} 경계합니다.`]).map((l, i) => <li key={`${tame.turn}-${i}`}>{l}</li>)}</ol>
           {tame.over === "caught" && tamedShow && (() => {
@@ -539,7 +535,16 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
               <button type="button" className="is-attack" data-tame="attack" onClick={() => act("attack")}>⚔ 공격</button>
               <button type="button" className="is-guard" data-tame="guard" onClick={() => act("guard")}>🛡 수비<small>피해 -70% · 기운 +10</small></button>
               <button type="button" className="is-feed" data-tame="feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>🍖 먹이<small>양털 {H.FEED_WOOL}/{local.wool.toLocaleString()}</small></button>
-              <button type="button" className="is-main is-catch" data-tame="catch" onClick={() => act("catch")}>🪢 포획<small>성공 {Math.round(H.catchChance(tame) * 100)}%</small></button>
+              <button
+                type="button"
+                className={`is-main is-catch${H.captureMarked(tame) ? " is-ready" : " is-locked"}`}
+                data-tame="catch"
+                disabled={!H.captureMarked(tame)}
+                onClick={() => act("catch")}
+              >
+                🪢 포획
+                <small>{H.captureMarked(tame) ? `성공 ${Math.round(H.catchChance(tame) * 100)}%` : `기운 ${H.CAPTURE_MARK_HP}% 이하 필요`}</small>
+              </button>
               <button type="button" className="is-leave" data-tame="leave" onClick={() => act("leave")}>💨 도망가기</button>
               <p className="herd-note">기운이 {H.CAPTURE_MARK_HP}% 이하면 포획 기회가 뜹니다. 수비로 피해를 막거나 먹이로 충성도를 30 이상 올리세요.</p>
             </div>
