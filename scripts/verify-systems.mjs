@@ -1842,7 +1842,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const all10 = N.scoreShots(Array(10).fill(0)).total, plain = N.scoreShots([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).total;
   ok("나담 점수: 10발 모두 정중앙 218(콤보 +2씩 · 마지막 두 배) · 6점만 66", all10 === 218 && plain === 66, `${all10} / ${plain}`);
   ok("나담 콤보: 빗나가면 끊긴다", N.scoreShots([0, 0, 2, 0, 0, 0, 0, 0, 0, 0]).shots[3].combo === 1);
-  ok("나담 목표: 1지역 80 · 지역마다 +10 · 6점만 맞혀서는(66) 못 넘는다 · 보상도 오른다", N.nadamGoal(1) === 80 && N.nadamGoal(4) === 110 && plain < N.nadamGoal(1) && N.nadamReward(2).gems > N.nadamReward(1).gems);
+  ok("나담 목표: 1지역 60 · 지역마다 +10 · 6점만 맞혀도(66) 통과한다(2027-01-01 완화, 옛 80은 ★2 문턱) · 보상도 오른다", N.nadamGoal(1) === 60 && N.nadamGoal(4) === 90 && plain >= N.nadamGoal(1) && N.nadamReward(2).gems > N.nadamReward(1).gems);
   // 3D 활터(2026-12-30) — 단계마다 바람 · 장애물이 오르고, 어느 단계든 바람을 셈한 조준이면 정중앙이 난다(이길 수 있다).
   // 2026-12-31 "너무 쉽다": 1단계도 과녁이 오가고, 쏠 때마다 조준이 흐트러져 다시 겨눠야 한다
   const s1 = N.nadamStage(1);
@@ -1851,6 +1851,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const lazy = N.NADAM_STAGES.map((st) => N.scoreShots(Array.from({ length: N.NADAM_SHOTS }, (_, i) => { const a = N.shotStartAim(st, i); return N.resolveShot({ ...st, obstacles: [] }, a.x, a.y, 0, 1 + i * 2).off; })).total);
   ok("나담 조준 흐트러짐: 화살마다 조준이 가운데에서 벗어나 시작한다(판마다 같다) — 겨누지 않고 누르기만 하면 목표에 못 닿는다", starts.every(({ st, i, a }) => Math.hypot(a.x, a.y) >= 0.8 && Math.abs(a.x) <= 3 && Math.abs(a.y) <= 2 && N.shotStartAim(st, i).x === a.x) && lazy.every((t, k) => t < N.nadamGoal(k + 1) / 2), lazy.join(" / "));
   ok("나담 손떨림: 단계가 오를수록 크고, 시위를 오래 당기면 더 떨린다(2.5초까지는 그대로 · 2.5배에서 멈춘다)", N.NADAM_STAGES.every((s, i, a) => i === 0 || s.sway > a[i - 1].sway) && N.holdFatigue(2) === 1 && N.holdFatigue(4) > 1.5 && N.holdFatigue(60) === 2.5 && Math.abs(N.aimSway(s1, 1, 5).y) > Math.abs(N.aimSway(s1, 1, 0).y));
+  ok("나담 손떨림 · 레벨 연동(2027-01-01): 레벨 0 은 그대로(1) · 오를수록 줄어 레벨 100 부터 절반(0.5)에서 멈춘다 · growthMul 이 작을수록 흔들림도 작다", N.swayGrowthMul(0) === 1 && N.swayGrowthMul(100) === 0.5 && N.swayGrowthMul(500) === 0.5 && N.swayGrowthMul(50) > 0.5 && N.swayGrowthMul(50) < 1 && Math.abs(N.aimSway(s1, 1, 5, 0.5).y) < Math.abs(N.aimSway(s1, 1, 5, 1).y));
   const s3 = N.nadamStage(3);
   ok("나담 바람: 오른쪽 바람이면 화살이 오른쪽으로 밀린다(가운데 조준이 벗어난다)", N.arrowX(0, 0.5, 1) === 0.5 && N.resolveShot({ ...s3, obstacles: [], move: 0 }, 0, 0, 0.5, 0).dx === 0.5);
   ok("나담 바람: 단계가 오를수록 세고, 판마다 같다(씨앗 고정)", N.NADAM_STAGES.every((s, i, a) => i === 0 || s.windMax > a[i - 1].windMax) && N.shotWind(s3, 4) === N.shotWind(s3, 4) && Math.abs(N.shotWind(s3, 4)) <= s3.windMax);
@@ -1873,7 +1874,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p1 = N.nadamPayout(2, 200, [], false), p2 = N.nadamPayout(2, 200, p1.ids, false), pOld = N.nadamPayout(2, N.nadamGoal(2), [], true);
   ok("나담 단계 보상: ★3 점수면 별 셋 보상을 한 번에, 다시 이겨도 0, 옛 우승 단계는 ★1 다시 안 줌", p1.stars === 3 && p1.ids.length === 3 && p1.gems === N.nadamStageRewards(2).reduce((a, r) => a + r.gems, 0) && p2.gems === 0 && p2.ids.length === 0 && pOld.gems === 0 && pOld.stars === 1, JSON.stringify({ p1, p2, pOld }));
   ok("나담 단계 수: 관문 지역(마지막 지역 앞까지)마다 활터 단계가 하나씩 있다 — 단계가 모자라면 그 뒤 땅을 열 수 없다", N.NADAM_STAGES.length === model.HUNTING_AREAS.length - 1 && N.NADAM_STAGES.every((s, i) => s.area === i + 1), `${N.NADAM_STAGES.length} / ${model.HUNTING_AREAS.length - 1}`);
-  ok("나담 별 문턱: 목표 = ★1, 별마다 더 높고, ★3 은 열 발 정중앙(218)으로 닿는다", N.nadamStars(1, 79) === 0 && N.nadamStars(1, 80) === 1 && N.NADAM_STAGES.every((s) => { const [a, b, c] = N.nadamStarNeeds(s.area); return a < b && b < c && c <= 218; }), N.NADAM_STAGES.map((s) => N.nadamStarNeeds(s.area).join("-")).join(" / "));
+  ok("나담 별 문턱: 통과 = ★1(60) · ★2 는 옛 통과선(+20) · ★3 은 +40, 9지역도 열 발 정중앙(218) 안", N.nadamStars(1, 59) === 0 && N.nadamStars(1, 60) === 1 && N.nadamStars(1, 80) === 2 && N.nadamStars(1, 100) === 3 && N.NADAM_STAGES.every((s) => { const [a, b, c] = N.nadamStarNeeds(s.area); return a < b && b < c && c <= 218; }), N.NADAM_STAGES.map((s) => N.nadamStarNeeds(s.area).join("-")).join(" / "));
   const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
   const base = { ...prog.emptyCharacterProgress() };
   ok("NPC 나담 퀘스트: 마지막 지역 앞까지 지역마다 하나 — 5지역부터도 관문 창만이 아니라 퀘스트 줄로 활터에 간다", Array.from({ length: model.HUNTING_AREAS.length - 1 }, (_, i) => i + 1).every((a) => q(`npc-${a}-nadam`)?.go === "nadam" && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a + 1 }) === 1 && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a }) === 0));

@@ -14,9 +14,11 @@ export const ARROW_SPEED = 42;
 export const TARGET_FACE_R = 117.5 / 110;
 
 /** 이 지역에서 이겨야 하는 점수 — 다음 땅일수록 높다.
- *  2026-12-31 "너무 쉽다"(1단계 네 발에 36점 · 콤보 3): 50 + 8 → 80 + 10. 6점만 맞히면 66점이라, 콤보를 두어 번은 이어야 넘는다 */
+ *  2026-12-31 "너무 쉽다"(1단계 네 발에 36점 · 콤보 3): 50 + 8 → 80 + 10.
+ *  2027-01-01 라이브 점검(8분에 5스테이지서 막힘, 나담 단일 관문이 최대 이탈 지점): 80 + 10 → 60 + 10 으로 다시 낮춘다.
+ *  옛 80점은 그대로 ★2 문턱(nadamStarNeeds)으로 남아 — 콤보를 섞어 쏘면 별 보상이 따라오지만, 통과 자체는 쉬워진다 */
 export function nadamGoal(area: number): number {
-  return 80 + 10 * (Math.max(1, Math.floor(area)) - 1);
+  return 60 + 10 * (Math.max(1, Math.floor(area)) - 1);
 }
 
 /** 과녁 가운데에서 떨어진 정도(0 = 정중앙, 1 = 테두리) → 고리 점수 */
@@ -148,9 +150,13 @@ export function windSpeed(wind: number): number {
 export function holdFatigue(held: number): number {
   return 1 + Math.min(1.5, Math.max(0, held - 2.5) * 0.6);
 }
-/** 손떨림 — 조준점이 이만큼 흔들린다(화면 조준점 = 손가락 조준 + 이것). held = 시위를 당기고 있은 시간 */
-export function aimSway(stage: NadamStage, t: number, held = 0): { x: number; y: number } {
-  const k = stage.sway * holdFatigue(held);
+/** 레벨이 오르면 손떨림이 준다(2027-01-01, 라이브 점검: "조준 흔들림을 성장과 연동") — 레벨 0 이면 그대로(1), 레벨 100에서 절반(0.5)까지 */
+export function swayGrowthMul(level: number): number {
+  return Math.max(0.5, 1 - Math.max(0, level) * 0.005);
+}
+/** 손떨림 — 조준점이 이만큼 흔들린다(화면 조준점 = 손가락 조준 + 이것). held = 시위를 당기고 있은 시간 · growthMul = swayGrowthMul(레벨) */
+export function aimSway(stage: NadamStage, t: number, held = 0, growthMul = 1): { x: number; y: number } {
+  const k = stage.sway * holdFatigue(held) * growthMul;
   return { x: k * Math.sin(1.7 * t) * Math.cos(0.6 * t), y: k * 0.8 * Math.sin(2.3 * t + 0.7) };
 }
 /** shot 번째 화살을 메겼을 때 조준이 가 있는 자리 — 쏠 때마다 활이 흐트러져 다시 겨눠야 한다(판마다 같다 · 씨앗 고정).
@@ -192,10 +198,11 @@ export function resolveShot(stage: NadamStage, aimX: number, aimY: number, wind:
 
 // ── 단계 보상 ─────────────────────────────────────────────
 
-/** 별 문턱 — ★1 = 목표 점수(우승), ★2 · ★3 은 더 높다. ★2 는 190, ★3 은 210점에서 멈춘다(열 발 정중앙이 218) */
+/** 별 문턱 — ★1 = 통과 점수, ★2 는 +20(옛 통과선과 같다) · ★3 은 +40. 9지역도 180점이라 열 발 정중앙(218) 안에 든다
+ *  (2027-01-01: 통과선을 낮추며 *1.3/*1.6 배율 대신 고정 +20/+40 으로 — 콤보 없이 통과, 콤보를 섞으면 옛 통과선만큼의 별 보상) */
 export function nadamStarNeeds(area: number): [number, number, number] {
   const g = nadamGoal(area);
-  return [g, Math.min(190, Math.round(g * 1.3)), Math.min(210, Math.round(g * 1.6))];
+  return [g, g + 20, g + 40];
 }
 export function nadamStars(area: number, score: number): 0 | 1 | 2 | 3 {
   const [n1, n2, n3] = nadamStarNeeds(area);

@@ -2410,6 +2410,7 @@ function App() {
             area={Math.max(1, Math.min(HUNTING_AREAS.length - 1, Math.floor(progress.pioneeredArea)))}
             pioneered={Math.floor(progress.pioneeredArea)}
             character={progress.activeCharacter || "default"}
+            heroLevel={progress.level}
             pet={progress.activePet && (progress.pets as Record<string, number>)[progress.activePet] > 0 ? progress.activePet : ""}
             claimed={progress.claimedRewards}
             insets={insets}

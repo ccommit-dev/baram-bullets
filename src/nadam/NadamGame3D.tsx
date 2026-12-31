@@ -8,7 +8,7 @@ import * as THREE from "three";
 import "./nadam.css";
 import {
   NADAM_SHOTS, NADAM_STAGES, TARGET_FACE_R, aimSway, shotStartAim, arrowX, flightTime, nadamGoal, nadamPayout, nadamStage, nadamStageRewards, nadamStarNeeds,
-  obstacleX, resolveShot, scoreShots, shotWind, targetX, windSpeed, type NadamHit, type NadamShot,
+  obstacleX, resolveShot, scoreShots, shotWind, swayGrowthMul, targetX, windSpeed, type NadamHit, type NadamShot,
 } from "./nadamRules";
 import { HUNTING_AREAS } from "../titans/model";
 import { archerUrl } from "./archerArt";
@@ -23,6 +23,8 @@ export type NadamProps = {
   /** 진행의 개척도 그대로(5 = 다 열림) — 그보다 낮은 단계는 이미 넘은 단계 */
   pioneered: number;
   character: string;
+  /** 캐릭터 레벨 — 오를수록 조준 손떨림이 준다(swayGrowthMul, 2027-01-01) */
+  heroLevel: number;
   /** 데려온 펫 id(없으면 "") */
   pet: string;
   /** 받은 보상 표시(claimedRewards) — 단계 별 보상을 다시 주지 않으려고 */
@@ -48,7 +50,7 @@ function stageStars(stage: number, claimed: readonly string[], pioneered: number
   return claimed.includes(`nadam-${stage}-1`) || pioneered > stage ? 1 : 0;
 }
 
-export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, character, pet, claimed, insets, onWin, onBack }: NadamProps) {
+export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, character, heroLevel, pet, claimed, insets, onWin, onBack }: NadamProps) {
   // 연 순간 값으로 고정 — 이기면 App 이 개척도를 올리는데, 결과 카드 · 단계 목록이 그 판 기준이어야 한다
   const [maxStage] = useState(areaProp);
   const [pioneered] = useState(pioneeredProp);
@@ -61,6 +63,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const wrapRef = useRef<HTMLDivElement>(null);
   const stage = nadamStage(stageNo);
   const goal = nadamGoal(stageNo);
+  const growthMul = swayGrowthMul(heroLevel);
   const here = HUNTING_AREAS[Math.max(0, Math.min(HUNTING_AREAS.length - 1, stageNo - 1))];
   const next = HUNTING_AREAS[Math.min(HUNTING_AREAS.length - 1, stageNo)];
   // 사수 그림(2026-12-31, 사용자: "모든 캐릭터 기준으로 · 3차원 느낌 · 활 쏠 때 자연스럽게") — 캐릭터마다 뒤에서 본 활쏘기 4칸(나노바나나 3, public/nadam/archer).
@@ -353,7 +356,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     const arrows: THREE.Group[] = [];
     const fire = () => {
       if (!s.playing || s.done || s.flying || s.cool > 0 || s.offs.length >= NADAM_SHOTS) { s.holding = false; return; }
-      const sw = aimSway(stage, s.t, s.held), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
+      const sw = aimSway(stage, s.t, s.held, growthMul), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
       const hit = resolveShot(stage, ax, ay, wind, s.t);
       const mesh = makeArrow();
       scene.add(mesh);
@@ -380,9 +383,9 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       (window as unknown as { __nadam?: unknown }).__nadam = {
         aim: (x: number, y: number) => { s.aim = { x, y }; },
         fire: () => { s.holding = true; fire(); },
-        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t, s.held); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
+        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t, s.held, growthMul); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
         state: () => ({ stage: stage.area, offs: [...s.offs], done: s.done, flying: !!s.flying, cool: s.cool, wind, t: s.t, goal: nadamGoal(stage.area), playing: s.playing }),
-        blockedNow: () => { const sw = aimSway(stage, s.t, s.held); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
+        blockedNow: () => { const sw = aimSway(stage, s.t, s.held, growthMul); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
       };
     }
 
@@ -515,7 +518,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         hero.scale.multiplyScalar(1 + (k - 1) * e);
       }
       // 조준점 — 당겨 볼 때만
-      const sw = aimSway(stage, t, s.held);
+      const sw = aimSway(stage, t, s.held, growthMul);
       reticle.position.set(s.aim.x + sw.x, TARGET_Y + s.aim.y + sw.y, -dist + 0.2);
       retMat.opacity = Math.max(0, e * 1.4 - 0.4);
       reticle.visible = s.playing && retMat.opacity > 0.02;
@@ -632,6 +635,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
             <p className="nadam-result-text">
               {stage.name} · 과녁 {stage.dist}m. {stage.windMax > 0 ? `바람은 최대 ${windSpeed(stage.windMax).toFixed(1)}m/s입니다.` : "바람이 없습니다."}
               {stage.move > 0 ? " 과녁이 움직입니다." : ""}{stage.obstacles.length ? ` 장애물이 ${stage.obstacles.length}개 있습니다.` : ""}
+              {growthMul > 0.5 && " 레벨이 오르면 조준이 안정됩니다."}
             </p>
             <ul className="nadam-rewards">
               {table.map((r, i) => (

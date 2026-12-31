@@ -5367,7 +5367,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const open = Math.max(1, Math.min(HUNTING_AREAS.length, Math.floor(character.pioneeredArea))) - 1;
     return HUNTING_AREAS.map((a, i) => {
       const state: CampArea["state"] = i < here ? "done" : i === here ? "here" : i <= open ? "open" : i === open + 1 ? "next" : "locked";
-      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? "나담 활쏘기로 열기" : "잠김" };
+      // 지역 차별성 1줄(2027-01-01) — 그 땅의 대장 · 몬스터 종류. 잠긴 지역을 탭했을 때 "뭐가 다른지"가 안 보였다
+      const kinds = Array.from(new Set(a.normalKinds.map((k) => monsterLabel(k, false, a.stageFrom)))).join("·");
+      const hint = `${a.bossName} · ${kinds}`;
+      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? "나담 활쏘기로 열기" : "잠김", hint };
     });
   }, [save.stage, character.pioneeredArea]);
   const routineReward = routineRewardAvailable(character, routine);

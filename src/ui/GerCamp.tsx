@@ -26,7 +26,8 @@ import "./gerCamp.css";
 /** 양 우리 3D 섬 — 처음 화면 용량을 지키려 양 우리에 들어갈 때 불러온다 */
 const RanchPen = lazy(() => import("../herd/RanchPen"));
 
-export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
+/** hint — 잠긴 지역을 탭했을 때 보여줄 그 땅의 차별성 1줄(적 · 대장, 2027-01-01 라이브 점검: "잠긴 지역 조건 미표시") */
+export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string; hint: string };
 export type CampSkill = { slot: string; label: string; id: TitanSkillId | null };
 type SpotId = "ger" | "pen" | "kennel" | "smithy" | "merchant" | "specialMerchant" | "herald" | "banner";
 export type CampSpotId = SpotId;
@@ -157,7 +158,7 @@ export function GerCamp(props: {
   const tapArea = (a: CampArea) => {
     if (a.state === "here") { setStep("dungeon"); return; }
     if (a.state === "next") { props.onNextArea(); return; }
-    props.onLocked(a.state === "done" ? `${a.name}: 이미 정복한 땅입니다` : a.state === "open" ? `${a.name}: 사냥터에서 대장을 넘으면 닿아요` : `${a.name}: 앞 지역을 먼저 정복하세요`);
+    props.onLocked(a.state === "done" ? `${a.name}: 이미 정복한 땅입니다` : a.state === "open" ? `${a.name}: 사냥터에서 대장을 넘으면 닿아요 · ${a.hint}` : `${a.name}: 앞 지역을 먼저 정복하세요 · ${a.hint}`);
   };
 
   const popFloat = (text: string, x = 50, y = 46) => {
