@@ -105,9 +105,9 @@ function CcommitArcadeLogo() {
         <div className="ccommit-rig">
           <span className="ccommit-spark is-left" />
           <span className="ccommit-spark is-right" />
-          <img className="ccommit-layer is-back" src={assetUrl("brand/ccommit-cube-back.png")} alt="" />
+          <img className="ccommit-layer is-back" src={assetUrl("brand/ccommit-yurt-back.png")} alt="" />
           <img className="ccommit-layer is-stick" src={assetUrl("brand/ccommit-joystick.png")} alt="" />
-          <img className="ccommit-layer is-front" src={assetUrl("brand/ccommit-cube-front.png")} alt="" />
+          <img className="ccommit-layer is-front" src={assetUrl("brand/ccommit-yurt-front.png")} alt="" />
         </div>
       </div>
       <div className="ccommit-wordmark" aria-hidden="true">
@@ -158,9 +158,9 @@ export function StudioSplash({ ready, tasks, onDone }: { ready: boolean; tasks: 
       list.unshift(preloadImage(scene.art));
     } else {
       list.unshift(
-        preloadImage("brand/ccommit-cube-back.png"),
+        preloadImage("brand/ccommit-yurt-back.png"),
         preloadImage("brand/ccommit-joystick.png"),
-        preloadImage("brand/ccommit-cube-front.png"),
+        preloadImage("brand/ccommit-yurt-front.png"),
       );
     }
     setTotal(list.length + 1);

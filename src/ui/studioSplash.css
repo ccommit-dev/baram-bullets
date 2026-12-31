@@ -64,10 +64,10 @@
 .ccommit-layer.is-back { z-index: 1; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); }
 .ccommit-layer.is-front { z-index: 3; }
 
-/* 조이스틱 스틱·볼: 다이아몬드 소켓 바닥 중심(50%, 44.5%) 축으로 좌우 오락기 조작 움직임 */
+/* 조이스틱 스틱·볼: 게르 지붕 천창(토오노) 가운데(50%, 29.8%) 축으로 좌우 오락기 조작 움직임 */
 .ccommit-layer.is-stick {
   z-index: 2;
-  transform-origin: 50% 44.5%;
+  transform-origin: 50% 29.8%;
   animation: ccommit-stick-wiggle 1.55s cubic-bezier(.38, .05, .28, 1) .42s infinite;
   will-change: transform;
 }
