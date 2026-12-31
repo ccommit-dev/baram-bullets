@@ -4992,25 +4992,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (card) flash(`${card.label}: ${card.desc}`, 2200);
     startBossRound();
   };
-  // 대장이 기다리면 저절로 도전한다 — 처음엔 2.5초 뒤(검사 · 손으로 누를 틈), 진 뒤엔 전투력 +10% 또는 60초. 특수 대결 중 · 3택이 떠 있으면 기다린다
-  // 시계는 대장 대기가 켜진 때부터 잰다 (2026-12-10, 사용자: "스킵을 안 하면 다음 스테이지나 보스 안 나온다") — 예전엔 battlePhase · powerNow 가 바뀔 때마다
-  // 타이머를 새로 걸었는데, 대기 중에도 일반 몬스터를 잡으면 monster-death 로 바뀌어 2.5초가 처음부터 다시 셌다. 강해서 2.5초 안에 잡으면 대장이 영영 안 왔다
-  const bossReadyAtRef = useRef(0);
-  useEffect(() => { if (bossReady) bossReadyAtRef.current = Date.now(); }, [bossReady]);
-  useEffect(() => {
-    // 목장(hub) 화면에 머무는 동안은 뒤에서 보스전이 저절로 시작되지 않게 한다(2026-12-31 피드백: 어느 화면이 본게임인지 혼란 해소)
-    if (!bossReady || boss || bossPick || specialFight || tab === "hub") return;
-    const iv = window.setInterval(() => {
-      if (battlePhaseRef.current !== "combat" || huntBlocked()) return;   // 창 뒤에서 대장전이 저절로 시작되지 않게
-      const f = autoBossFailRef.current, now = Date.now(), since = now - bossReadyAtRef.current;
-      const upsDone = !!f && f.ups != null && saveRef.current.equipmentTraining.weaponMastery - (f.weaponAt ?? 0) >= f.ups;   // 안내한 강화를 다 했으면 바로 다시 도전
-      if (!f ? since < 2500 : powerNowRef.current >= f.power * 1.1 || upsDone ? since < 1200 : now < f.at + 60_000) return;
-      window.clearInterval(iv);
-      tryBossChallenge();
-    }, 200);
-    return () => window.clearInterval(iv);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bossReady, boss, bossPick, specialFight, tab]);
+  // 대장은 손으로 누를 때까지 기다린다(2027-01-01, 사용자 피드백: 도전 단추가 저절로 사라져 당황) — 2026-12-10에 넣었던 자동 도전
+  // 타이머(대기 2.5초 · 재도전 전투력 +10% 또는 60초)를 뺐다. 그 타이머는 "스킵을 안 하면 다음 스테이지나 보스 안 나온다"던 문제의 우회였는데,
+  // 일반 몬스터 사냥 자체는 이 타이머와 무관하게 흐른다 — 막히는 자리는 대장 입구 하나뿐이라 손으로 누르게 둔다
   // 3택은 10초 안에 안 고르면 첫 장으로 — 자동 사냥이 멈추지 않게(2026-12-09: 3초 → 10초, 남은 초를 막대 · 숫자로)
   useEffect(() => {
     if (!bossPick) return;
@@ -6583,7 +6567,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               tryBossChallenge();
             }}
           >
-            {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); const ups = f.ups == null ? null : Math.max(0, f.ups - (save.equipmentTraining.weaponMastery - (f.weaponAt ?? 0))); return <>다시 도전 ›<small className="auto-boss-note">{ups != null ? (ups > 0 ? `무기 강화 ${ups}번 더 · ` : "이제 잡을 수 있습니다 · ") : need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
+            {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›</>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const ups = f.ups == null ? null : Math.max(0, f.ups - (save.equipmentTraining.weaponMastery - (f.weaponAt ?? 0))); const hint = ups != null ? (ups > 0 ? `무기 강화 ${ups}번 더` : "이제 잡을 수 있습니다") : need > 0 ? `전투력 +${need}% 더` : ""; return <>다시 도전 ›{hint && <small className="auto-boss-note">{hint}</small>}</>; })()}
             {/* 동료가 꺼진 동안(contentCut) 동료 칸은 탭 피해로 센다(titans/bossLadder, 2026-12-31) — 그래서 이 줄도 다른 칸처럼 보인다. 12-21 에는 효과 없는 칸이라 줄을 뺐었다 */}
             {perkForStage(character.bossLadder, save.stage) && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
           </button>

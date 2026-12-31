@@ -502,6 +502,8 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
   g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1);
   // 폭발은 뒤 몸이 비치게 옅게(56%), 끝 40% 동안 사라진다(2026-12-23 준카소 리소스 피드백 — 폭발 중에도 보스·영웅 윤곽 가시성 확보)
   if (name === "explosion") g.globalAlpha *= 0.56 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
+  // 각성 오라(awk-khan · awk-baekho)는 계속 도는 띠라 12초 내내 너무 밝으면 실루엣을 덮는다 — 일격·폭발(awk-burst · awk-finish)은 그대로 두고 상시 오라만 옅게
+  else if (name.startsWith("awk-") && name !== "awk-burst" && name !== "awk-finish") g.globalAlpha *= 0.65;
   g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
   g.restore();
 }

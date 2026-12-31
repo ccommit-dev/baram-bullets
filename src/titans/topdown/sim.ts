@@ -1572,9 +1572,9 @@ export function step(S: Sim, dtReal: number) {
     if (t - (H.stepT ?? -9) > 0.2) { H.stepT = t; addFx(S, { f: "step-dust", x: H.x - (vx / d) * 8, y: H.y - 2, w: 30, dur: 0.36, kind: "px", under: true, flip: vx > 0 }); }
     if (rushing(S) && t - (H.lineT ?? -9) > 0.12) { H.lineT = t; addFx(S, { f: "speed-lines", x: H.x - (vx / d) * 20, y: H.y - 26 - (vy / d) * 10, w: 60, dur: 0.28, kind: "px", rot: Math.atan2(vy, vx) }); }
   }
-  // 각성 중엔 걷거나 칠 때도 잔상이 남는다
+  // 각성 중엔 걷거나 칠 때도 잔상이 남는다 — 각성 잔상은 1장만(실루엣이 안 겹치게), 돌진 잔상은 그대로 3장
   const awkTrail = awakened(S) && (H.moving || t - H.atkT < ATK_DUR);
-  if ((dashing || awkTrail) && t - (H.trailT ?? -9) > (dashing ? 0.035 : 0.07)) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, 3); H.trailT = t; }
+  if ((dashing || awkTrail) && t - (H.trailT ?? -9) > (dashing ? 0.035 : 0.07)) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, dashing ? 3 : 1); H.trailT = t; }
   else if (!dashing && !awkTrail && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
   // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다
   const casting = H.castT !== undefined && t - H.castT < (H.castDur ?? 0.42);
