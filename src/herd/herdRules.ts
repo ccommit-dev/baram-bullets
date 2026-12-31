@@ -447,6 +447,8 @@ export const PET_HERD_ROLE: Record<PetId, HerdRole> = {
   boss: "guard", eaglechick: "guard", skywolf: "guard",
   ogre: "pack", dragon: "pack", penguin: "pack",
   slime: "forage", goblin: "forage", frog: "forage",
+  // 2026-12-31 목장 펫 — 방카르(몽골 목양견)는 게르 · 양 떼 지킴이(지킴), 아기 양은 친구 양을 데리고 나서고(짐), 아기 염소는 바위틈까지 뒤져 줍는다
+  bankhar: "guard", lamb: "pack", goatkid: "forage",
 };
 const LEGACY_ROLE: Record<AnimalKind, HerdRole> = { wolf: "drive", eagle: "guard" };
 /** 목양견 칸에 들어갈 수 있는 역할 — 양 떼를 지키는 아이들. 보조 칸은 아무 펫 */

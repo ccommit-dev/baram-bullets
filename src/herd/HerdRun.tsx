@@ -34,7 +34,8 @@ type SpriteName = (typeof SPRITES)[number];
 /** 펫 ID → 목동런 전방 뒷모습(rear-view) 시트 선택 — 양 떼와 동일한 위쪽 질주 방향! */
 function petBackSprite(id: string, legacyKind?: "wolf" | "eagle"): SpriteName {
   if (legacyKind === "eagle" || id === "eagle" || id.includes("bird") || id.includes("hawk") || id.includes("owl")) return "bird-back.png";
-  if (legacyKind === "wolf" || id === "wolf" || id === "fox" || id === "hound" || id === "dog" || id.includes("wolf")) return "dog-back.png";
+  if (legacyKind === "wolf" || id === "wolf" || id === "fox" || id === "hound" || id === "dog" || id === "bankhar" || id.includes("wolf")) return "dog-back.png";
+  if (id === "lamb") return "sheep-back.png";
   return "cat-back.png";
 }
 const cache = new Map<string, HTMLImageElement>();

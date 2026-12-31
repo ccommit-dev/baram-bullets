@@ -22,6 +22,15 @@ export const CHALLENGE_SHOT_HIT = 0.07;
  */
 export const ROOM_STAGES: readonly number[] = [1];
 export function isRoomStage(stage: number): boolean { return ROOM_STAGES.includes(Math.floor(stage)); }
+/**
+ * 도전 제한 시간(초, 2026-12-31 사용자: "스테이지 창을 하나둬서 시간제한도 두고 스테이지마다 깨게") — 도전 층의 일반 몬스터(10마리)를 이 안에 다 잡아야 대장이 나온다.
+ * 대장은 원래 대장 시간(BOSS_TIME_SEC, 30초)을 따로 쓴다. 다 쓰면 도전 실패(체력이 다한 것과 같다) → 바로 아래 깬 층에서 자동 사냥.
+ * 창이 떠 있거나 탭이 숨으면 사냥 틱과 같이 멈춘다(배속도 대장 시간처럼 같이 받는다)
+ * 3분: 손을 안 대면 STAGE 11 자동 사냥이 몬스터 한 마리에 사냥 틱 13초쯤(10마리 130초) 걸려 처음 정한 90초는 깰 수 없었다 — 그 위에 여유를 둔다
+ */
+export const CHALLENGE_TIME_SEC = 180;
+/** 남은 초 → "1:05" */
+export function clockText(sec: number): string { const s = Math.max(0, Math.ceil(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 /** 도전을 깬 뒤 결과 카드가 떠 있는 시간(ms) — 아무것도 안 누르면 깬 층에서 자동 사냥을 이어 간다 */
 export const CHALLENGE_CARD_MS = 7000;
 
