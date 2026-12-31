@@ -7205,6 +7205,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
             onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
+            onChoreBonus={() => {
+              // 목장 손일(털 깎기 · 풀 베기)을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다 (2026-12-31 목장 일감 = 일하기)
+              const r = claimQuestBonus(saveRef.current.quests, Date.now(), goldDeflator(saveRef.current.stage));
+              if (!r) return 0;
+              setSave((prev) => { const rr = claimQuestBonus(prev.quests, Date.now(), goldDeflator(prev.stage)); return rr ? { ...prev, gold: prev.gold + rr.gold, quests: { ...rr.state, prog: questProgRef.current.length ? questProgRef.current.slice() : rr.state.prog } } : prev; });
+              return r.gold;
+            }}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
             onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") launchContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
