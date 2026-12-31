@@ -37,8 +37,9 @@ const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${
 const press = (sel) => page.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
 
 // ① 퀘스트 단추 = 보상 · 알림만
-const chip = await page.evaluate(() => { const c = document.querySelector(".td-stage-npc"); const im = c?.querySelector("img"); return { text: c?.innerText.replace(/\s+/g, " ").trim(), w: im?.naturalWidth, h: im?.naturalHeight, mark: c?.querySelector(".td-npc-mark")?.textContent }; });
-ok("NPC 단추는 '돌발 퀘스트' · 초원풍 그림(56x72, 2026-12-28 나노바나나 3)", /돌발 퀘스트/.test(chip.text ?? "") && chip.w === 56 && chip.h === 72, JSON.stringify(chip));
+const chip = await page.evaluate(() => { const c = document.querySelector(".td-stage-npc"); const im = c?.querySelector("img"); return { text: c?.innerText.replace(/\s+/g, " ").trim(), label: c?.getAttribute("aria-label"), w: im?.naturalWidth, h: im?.naturalHeight, mark: c?.querySelector(".td-npc-mark")?.textContent }; });
+// 2026-12-31 라이브 재테스트 P2-1: 목표 알약과 한 줄로 합치며 글자는 숨기고 얼굴 · "!" 만 — 이름은 aria-label 에 남는다
+ok("NPC 단추는 '돌발 퀘스트'(이름표) · 초원풍 그림(56x72, 2026-12-28 나노바나나 3)", /돌발 퀘스트/.test(chip.label ?? "") && chip.w === 56 && chip.h === 72, JSON.stringify(chip));
 const badgeBefore = await page.evaluate(() => document.querySelector(".inbox-btn > b")?.textContent ?? "0");
 await press(".inbox-btn"); await sleep(400);
 const board = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet > header b")?.textContent, mail: document.querySelector(".quest-board-sheet")?.classList.contains("is-mail"), cards: document.querySelectorAll(".quest-board-sheet .npc-quest-card").length }));

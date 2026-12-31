@@ -192,24 +192,25 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
 // 자동으로 나간 돌진 스킬은 스틱과 달리 스킬 쪽을 보고 몸을 날린다(의도) — 스틱만 재게 자동 스킬을 끄고, 나가던 돌진이 끝나길 기다린다
-// AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-30 라이브 점검 1번: AUTO 는 스킬 자동만 켜고 끈다. 평타는 늘 자동(저장 값 autoAttack 은 읽지 않는다 · 공격 단추 없음)
+// AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-31: AUTO("스킬 자동") 를 끄면 평타 · 스킬 자동이 같이 꺼지고 공격 단추로 직접 친다. 공격 단추는 늘 보인다(켜면 "자동" · 끄면 "공격")
 const autoToggle = (_which, on) => page.evaluate((on) => { const b = document.querySelector('.qol-btn[data-auto="all"]'); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, on);
 const autoSkill = (on) => autoToggle("all", on);
 // 저장은 조금 늦게 써진다(부하가 크면 0.6초를 넘는다) — 기대한 값이 될 때까지 3초 안에서 기다린다
-const autoSaved = async (want) => { let v; for (let k = 0; k < 30; k += 1) { v = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("dodgebullets:titans:mock-local-dev") || "{}"); return { attack: t.autoAttack, skill: t.autoSkill }; }); if (v.skill === want) break; await sleep(100); } return v; };
+const autoSaved = async (want) => { let v; for (let k = 0; k < 30; k += 1) { v = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("dodgebullets:titans:mock-local-dev") || "{}"); return { attack: t.autoAttack, skill: t.autoSkill }; }); if (v.skill === want && v.attack === want) break; await sleep(100); } return v; };
 ok("AUTO 단추가 하나 있다(예전 평타 · 스킬 둘 대신)", (await page.$$(".qol-btn[data-auto]")).length === 1 && await autoSkill(false));
-{ const sv = await autoSaved(false); const hint = await page.evaluate(() => document.querySelector("[data-hunt-hint]")?.textContent ?? ""); ok("AUTO 를 끄면 스킬 자동만 꺼지고(평타 저장 값은 그대로) · 안내 줄이 평타는 늘 자동 · 손 조작 보상을 말한다", sv.skill === false && sv.attack !== false && /평타는 늘 자동/.test(hint) && /\+\d+%/.test(hint), `${JSON.stringify(sv)} · ${hint}`); }
+{ const sv = await autoSaved(false); const hint = await page.evaluate(() => document.querySelector("[data-hunt-hint]")?.textContent ?? ""); ok("AUTO 를 끄면 평타 · 스킬 자동이 같이 꺼지고 · 안내 줄이 직접 누르기와 손 조작 보상을 말한다", sv.skill === false && sv.attack === false && /직접 누릅니다/.test(hint) && /\+\d+%/.test(hint), `${JSON.stringify(sv)} · ${hint}`); }
 await sleep(900);
 // 평타 횟수 = DEV 피해 장부의 #auto(주인공 자동 공격만). 휘두름 그림(atkT)은 캐릭터 고유 스킬도 쓰므로 세지 않는다. 맞는 숫자가 0.3초쯤 늦게 오니 창 끝에 기다린다
 const autoHits = () => page.evaluate(() => { const d = window.__huntState?.().dmg ?? {}; return (d["#auto"] ?? 0) + (d["#auto@boss"] ?? 0); });
 const swings = async (ms) => { await sleep(400); const a = await autoHits(); await sleep(ms); return (await autoHits()) - a; };
 await autoToggle("all", true);
-{ const sv = await autoSaved(true); ok("AUTO 를 켜면 스킬 자동이 켜진다", sv.skill === true && await page.evaluate(() => document.querySelector('.qol-btn[data-auto="all"]')?.getAttribute("aria-pressed") === "true"), JSON.stringify(sv)); }
+{ const sv = await autoSaved(true); ok("AUTO 를 켜면 평타 · 스킬 자동이 켜진다", sv.skill === true && sv.attack === true && await page.evaluate(() => document.querySelector('.qol-btn[data-auto="all"]')?.getAttribute("aria-pressed") === "true"), JSON.stringify(sv)); }
 await autoToggle("all", false); await sleep(400);
 const offSw = await swings(3000);
-const noBtn = await page.evaluate(() => !document.querySelector(".td-attack"));
+const manualBtn = await page.evaluate(() => { const b = document.querySelector(".td-attack"); return !!b && b.classList.contains("is-manual") && /공격/.test(b.textContent ?? ""); });
 await autoToggle("all", true); await sleep(300);
-ok("AUTO 를 꺼도 평타는 저절로 친다 · 공격 단추는 없다", offSw >= 2 && noBtn, `끔 동안 평타 ${offSw}회 · 단추 없음 ${noBtn}`);
+const onSw = await swings(3000);
+ok("AUTO 를 끄면 평타가 멈추고 공격 단추가 \"공격\" 으로 · 켜면 다시 저절로 친다", offSw <= 1 && manualBtn && onSw >= 2, `끔 동안 평타 ${offSw}회 · 켬 동안 ${onSw}회 · 공격 단추 ${manualBtn}`);
 // 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다 — 지도 가운데에 가장 가까운 곳(가장자리면 카메라가 더 못 간다). 방향마다 여기서 다시 시작한다(걷다가 바위에 닿으면 멈춰 서서 몬스터를 본다)
 const toOpen = () => page.evaluate(() => {
   const S = window.__topdown, W = S.walk; if (!W) return;

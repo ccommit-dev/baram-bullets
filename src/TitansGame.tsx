@@ -6088,8 +6088,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {tab === "event-shop"
             ? character.eventCoins > 0 && <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
             : character.enhancementMaterials > 0 && <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
-          {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
-          {redGems > 0 && <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 목장 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
+          {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다). 누르면 상점으로 가던 입구는 뺐다(2026-12-31 라이브 재테스트 P2-6: 상점 입구 셋 → 목장 상인 하나) — 지갑 전체와 같이 재화 설명만 연다 */}
+          {redGems > 0 && <span className="titans-gem" title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석"}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
           {/* 테스트 빌드 재화 무제한(2026-12-03 사용자 결정) — 숫자가 가짜처럼 보인다는 평가(12-09), 테스트 값이라고 밝힌다. 출시 빌드엔 없다 */}
           {QA_BUILD && qaMoneyEnabled() && <em className="wallet-qa-tag" data-wallet-qa>테스트 재화</em>}
         </div>
@@ -7509,7 +7509,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
               {petSub === "pet" ? (
                 <>
-                  <section className="pet-panel-main" aria-label="동행 펫">
+                  <section className={`pet-panel-main${pid ? "" : " is-empty"}`} aria-label="동행 펫">
                     <span className="pet-panel-art">{part ? <PetFieldPortrait art={part} /> : null}</span>
                     <div className="pet-panel-info">
                       {/* 충성도(2026-12-30 라이브 점검 17번) — 목동 런 길들이기 · 편성에서 오른다(herd.loyalty) */}
