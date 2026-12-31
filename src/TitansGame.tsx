@@ -1879,7 +1879,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setGoldenRush((r) => r ?? { hits: 0 });
     const t = window.setTimeout(() => {
       setGoldenRush(null);
-      flash("황금 몬스터가 도망쳤다!");
+      // 목장(hub)에서는 사냥이 밑에서 돌 뿐 전장이 안 보인다 — 전장 안내는 목장 위에 띄우지 않는다(2026-12-31)
+      if (tabRef.current !== "hub") flash("황금 몬스터가 도망쳤다!");
       spawn(saveRef.current.stage, waveRef.current, false);
     }, (GOLDEN_ESCAPE_SEC * 1000) / save.battleSpeed);
     return () => window.clearTimeout(t);
@@ -6239,8 +6240,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </div>
           );
         })()}
-        {goldenRush && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
-        {huntStamp && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
+        {/* 목장(hub)이 떠 있으면 전장 순간 연출은 숨긴다 — 목장 위로 "잡아요!"가 떴는데 누를 몬스터가 없었다(2026-12-31) */}
+        {goldenRush && tab !== "hub" && <GoldenRush seq={encounterMotion.seq} hits={goldenRush.hits} sec={GOLDEN_ESCAPE_SEC / save.battleSpeed} />}
+        {huntStamp && tab !== "hub" && <HuntStamp key={huntStamp.seq} text={huntStamp.text} sub={huntStamp.sub} tone={huntStamp.tone} />}
         {/* 무기 기술 칸(연사)은 뺐다(2026-12-28 UI 리팩토링 1) — 기술 피해는 숫자로 보인다. 세는 값(weaponTechRef)은 그대로 */}
         {/* 땅 띠 (2026-10-12, 사용자: "땅을 걷는 듯한 맵"): 배경은 위 지평선 띠, 아래는 평평한 흙 — 캐릭터가 이 위에 선다 */}
         <div className="titans-ground" aria-hidden="true" />
