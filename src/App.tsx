@@ -80,6 +80,7 @@ import "./ui/panelFit1230.css";   // 2026-12-30 라이브 테스트 11번 — �
 import "./ui/toggle1230.css";   // 2026-12-30 라이브 테스트 15번 — 켬/끔 단추 = 켜짐 노란 판 + 눌림 · 꺼짐 회색 판 + OFF (맨 뒤)
 import "./ui/live1230Fit.css";   // 2026-12-30 라이브 점검 7 · 8 · 10 — 글자 맞춤 공통 규칙 · 머리 안 · 하단 메뉴 높이 · 변신 고리 (맨 뒤)
 import "./ui/update1231.css";   // 2026-12-31 통합 업데이트 — 인터랙티브 목장 · 일반/어려움 · VIP/한정/광고제거 · HUD/지갑 정리 (최종)
+import "./ui/liveEval1231.css";   // 2026-12-31 라이브 재테스트 P2 — AUTO 를 "자동 켬/끔"으로 · 변신 구슬 "변신 N%"
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
