@@ -33,4 +33,9 @@ export const STEPPE8 = [
   { sheet: "pet-shop", cols: 3, rows: 3, fixH: 74, pet: true, cells: [["pet-cat"], ["pet-frog"], ["pet-fox"], ["pet-penguin"], ["pet-eaglechick"], ["pet-skywolf"], null, null, null] },
   // 진화 — 윗줄 2단(청년, 키 82), 아랫줄 3단(어른, 키 92). id = pet-<종>-2 · pet-<종>-3
   { sheet: "evo-1", cols: 3, rows: 2, fixH: [82, 82, 82, 92, 92, 92], pet: true, cells: [["pet-slime-2"], ["pet-goblin-2"], ["pet-wolf-2"], ["pet-slime-3"], ["pet-goblin-3"], ["pet-wolf-3"]] },
+  { sheet: "evo-2", cols: 3, rows: 2, fixH: [82, 82, 82, 92, 92, 92], pet: true, cells: [["pet-ogre-2"], ["pet-dragon-2"], ["pet-boss-2"], ["pet-ogre-3"], ["pet-dragon-3"], ["pet-boss-3"]] },
+  // 날쥐는 다 커도 작은 짐승이라 2단 70 · 3단 76
+  { sheet: "evo-3", cols: 3, rows: 2, fixH: [82, 82, 82, 92, 92, 92], pet: true, cells: [["pet-cat-2"], ["pet-frog-2", null, 70], ["pet-fox-2"], ["pet-cat-3"], ["pet-frog-3", null, 76], ["pet-fox-3"]] },
+  { sheet: "evo-4", cols: 3, rows: 2, fixH: [82, 82, 82, 92, 92, 92], pet: true, cells: [["pet-penguin-2"], ["pet-eaglechick-2"], ["pet-skywolf-2"], ["pet-penguin-3"], ["pet-eaglechick-3"], ["pet-skywolf-3"]] },
+  { sheet: "evo-5", cols: 3, rows: 2, fixH: [82, 82, 82, 92, 92, 92], pet: true, cells: [["pet-lamb-2"], ["pet-goatkid-2"], ["pet-bankhar-2"], ["pet-lamb-3"], ["pet-goatkid-3"], ["pet-bankhar-3"]] },
 ];

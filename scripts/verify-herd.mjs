@@ -108,6 +108,24 @@ const t2 = H.tamePet({ goblin: 3 }, "goblin", P.PET_MAX_LEVEL);
 ok("가진 펫은 레벨이 오른다", t2.result === "level" && t2.pets.goblin === 4);
 const t3 = H.tamePet({ goblin: P.PET_MAX_LEVEL }, "goblin", P.PET_MAX_LEVEL);
 ok("다 키운 펫은 그대로(양털로 대신)", t3.result === "max" && t3.pets.goblin === P.PET_MAX_LEVEL && H.TAME_MAX_WOOL > 0);
+ok("아기 펫은 붙잡아도 Lv10 에서 멈춘다(진화 전 상한)", H.tamePet({ goblin: 10 }, "goblin", P.petLevelCap(0)).result === "max");
+
+// ⑦-2 펫 진화(2026-12-31) — 아기 10 · 청년 15 · 어른 20, 옛 Lv10 값은 그대로, 어른 Lv20 은 아기 Lv10 의 1.5 ~ 1.7배
+ok("아기 Lv10 효과는 예전 식 그대로", Math.abs(P.petEffect("slime", 10) - (P.PET_DEFS.slime.base + P.PET_DEFS.slime.perLevel * 9)) < 1e-9);
+const grow = P.petEffect("slime", 20, 2) / P.petEffect("slime", 10, 0);
+ok("어른 Lv20 효과 = 아기 Lv10 의 1.5 ~ 1.7배", grow >= 1.5 && grow <= 1.7, grow.toFixed(3));
+ok("단계 상한을 넘는 레벨은 상한값으로 친다", P.petEffect("slime", 20, 0) === P.petEffect("slime", 10, 0));
+ok("상한에 닿으면 간식이 멈춘다", P.petFeedCost(10, 0) === null && P.petFeedCost(10, 1) === 200 && P.petFeedCost(15, 1) === null);
+const kid = { pets: { slime: 10 }, enhancementMaterials: 1000, petStages: {} };
+ok("23층에서는 진화 못 한다", !P.petEvolveCheck(kid, "slime", 23).ok && /24층/.test(P.petEvolveCheck(kid, "slime", 23).reason));
+ok("Lv9 는 진화 못 한다", !P.petEvolveCheck({ ...kid, pets: { slime: 9 } }, "slime", 99).ok);
+ok("강화석이 모자라면 진화 못 한다", !P.petEvolveCheck({ ...kid, enhancementMaterials: 299 }, "slime", 99).ok);
+const ev1 = P.evolvePet(kid, "slime", 24);
+ok("진화하면 청년 · 강화석 300 차감 · 레벨 유지", ev1.petStages.slime === 1 && ev1.enhancementMaterials === 700 && ev1.pets.slime === 10);
+ok("청년 → 어른은 79층 · 강화석 900", !P.petEvolveCheck({ ...ev1, pets: { slime: 15 } }, "slime", 78).ok && P.evolvePet({ ...ev1, pets: { slime: 15 }, enhancementMaterials: 900 }, "slime", 79).petStages.slime === 2);
+ok("어른은 더 진화하지 않는다", P.evolvePet({ ...kid, pets: { slime: 20 }, petStages: { slime: 2 } }, "slime", 999).petStages.slime === 2);
+ok("진화한 그림 이름(없으면 아기 그림)", P.petArt("slime", 1) === "pet-slime-2" && P.petArt("slime", 2) === "pet-slime-3" && P.petArt("slime", 0) === "pet-slime" && P.petArt("nope", 2) === "pet-nope");
+ok("펫 15종 모두 진화 그림이 있다", P.PET_IDS.every((id) => P.petArt(id, 1) === `pet-${id}-2` && P.petArt(id, 2) === `pet-${id}-3`));
 
 // ⑧ 귀환 별
 ok("별: 0 → 0 · 1 → 1 · 50 → 2 · 90 → 3", [0, 1, 49, 50, 89, 90].map(H.runStars).join("") === "011223");

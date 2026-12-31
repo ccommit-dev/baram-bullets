@@ -187,7 +187,7 @@ import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_MAX_LEVEL, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -464,7 +464,7 @@ function shoulderTrainingMaterials(level: number): { expedition: number; beat: n
 
 /** 긴급 의뢰 골드에 곱하는 영구 배수 — 펫 · 탈것 · 갑옷 · 대장 사다리 · 결정/유물. 도감 · 워밍업 · 첫 클리어 2배는 처치 골드에만 붙는다 */
 function urgentGoldMul(character: CharacterProgress, save: TitansSave, permGoldMul: number): number {
-  return (1 + activePetEffect(character.pets, character.activePet, "gold")) * (1 + activeMountGold(character.mounts, character.activeMount))
+  return (1 + activePetEffect(character.pets, character.activePet, "gold", character.petStages)) * (1 + activeMountGold(character.mounts, character.activeMount))
     * gearEffects(gearMasteryOf(save.equipmentTraining), character.gearEnhance).goldMul * ladderEffects(character.bossLadder).goldMul * permGoldMul
     * gearRuneEffects(character.gearRunes, character.equippedGear, character.gearSetLevels).goldMul;   // 황금 룬 (equipment/gearRunes, 2026-11-17)
 }
@@ -1272,7 +1272,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       partySynergies(fieldedParty(character.partyIds, stageCeilingFor(character.pioneeredArea), character.claimedRewards)).effects.bossTimeBonus +
       partyRoleEffects(character.partyIds).bossTimeBonus +
       passiveTotals(save.skillInventory.learned, save.skillInventory.equipped, save.skillInventory.levels, character.ownedCharacters).bossTime +   // + 캐릭터 패시브(titans/characterKit)
-      activePetEffect(character.pets, character.activePet, "bossTime") +
+      activePetEffect(character.pets, character.activePet, "bossTime", character.petStages) +
       save.huntMods.bossTimeBonus +
       gearEffects(gearMasteryOf(save.equipmentTraining), character.gearEnhance).bossTimeSec +   // 투구 (equipment/parts)
       permanentEffects(character).bossTimeSec +   // 서리 유물 (titans/relics.ts)
@@ -2521,7 +2521,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const firstClearToday = wasBoss && characterRef.current.firstClearDates.hunt !== today;
 
       // 아기 슬라임 펫(§1) — 사냥 골드 가산
-      const petGold = (1 + activePetEffect(characterRef.current.pets, characterRef.current.activePet, "gold")) * (1 + activeMountGold(characterRef.current.mounts, characterRef.current.activeMount));   // 탈것도 같이 곱한다 (2026-11-03)
+      const petGold = (1 + activePetEffect(characterRef.current.pets, characterRef.current.activePet, "gold", characterRef.current.petStages)) * (1 + activeMountGold(characterRef.current.mounts, characterRef.current.activeMount));   // 탈것도 같이 곱한다 (2026-11-03)
       const warmupMult = characterRef.current.warmupUntil > Date.now() ? 2 : 1;
       const hardRewardMul = difficultyRef.current === "hard" ? 2.4 : 1;
       const vipGoldMul = 1 + vipStatus(vipRef.current).goldBonusPct / 100;
@@ -4027,7 +4027,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const feedPetHere = async (pid: PetId) => {
     const next = await updateCharacterProgress(userHash, (current) => feedPet(current, pid));
     setCharacter(next);
-    if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid])}`);
+    if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid], petStageOf(next.petStages, pid))}`);
+  };
+  /** 펫 진화(2026-12-31, titans/pets evolvePet) — 상한 레벨 · 넘은 층 · 강화석을 보고 한 단계 */
+  const evolvePetHere = async (pid: PetId) => {
+    const best = ladderBest();
+    const next = await updateCharacterProgress(userHash, (current) => evolvePet(current, pid, best));
+    setCharacter(next);
+    const st = petStageOf(next.petStages, pid);
+    if (st > petStageOf(character.petStages, pid)) flash(`${PET_DEFS[pid].name}이(가) ${PET_STAGE_LABEL[st]} ${petName(pid, st)}(으)로 자랐어요! 이제 Lv.${petLevelCap(st)} 까지 · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid] ?? 0, st)}`, 2600);
   };
   // 무기 세트 파츠 (2026-11-04, equipment/gearSets) — 빈 칸이면 산 것을 바로 낀다
   // 장비 합성 (equipment/gearSets mergeGear) — 가진 파츠 + 그 등급 몫의 여분(2 ~ 5개) = 한 등급 위. id 없으면 모두 합성. 대장간 허브 합성 탭(ui/Smithy)이 부른다
@@ -5389,7 +5397,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (c) => {
       let next = { ...c, herd: fn(c.herd), redGems: c.redGems + gems };
       if (pet) {
-        const got = tamePet(next.pets, pet, PET_MAX_LEVEL);
+        const got = tamePet(next.pets, pet, petLevelCap(petStageOf(next.petStages, pet)));   // 진화 단계의 상한까지만
         next = got.result === "max" ? { ...next, herd: { ...next.herd, wool: next.herd.wool + TAME_MAX_WOOL } } : { ...next, pets: got.pets, activePet: next.activePet || pet };
       }
       return next;
@@ -6235,7 +6243,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             combat={battlePhase === "combat"}
             hpFrac={hp / Math.max(1, maxHp)}
             allyPulse={allyPulse}
-            pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0)}
+            pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0, petStageOf(character.petStages, character.activePet))}
             petPulse={petAtk}
             petSay={petSay}
             partyHit={partyDmg}
@@ -6344,7 +6352,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {/* 펫 (2026-10-28) — 주인공 뒤 발치에서 같이 걷고(주인공 상자 안이라 들어오고 나갈 때 같이 움직인다) 덤빌 땐 몬스터 쪽으로 뛴다. 예전엔 전장 왼쪽 위에 떠 있기만 했다 */}
             {character.activePet && (character.pets[character.activePet as PetId] ?? 0) > 0 && (
               <div key={`pet-${petAtk}`} style={petMove} data-pet-dx={String(petMove["--pet-dx" as keyof CSSProperties] ?? "")} data-tier={cosmeticTier(PET_GEM_PRICE[character.activePet as PetId] ?? 0)} className={`hero-pet titans-pet-${character.activePet} ${petAtk > 0 ? "pet-attack" : ""}`} title={PET_DEFS[character.activePet as PetId].name} aria-hidden="true">
-                <PetArt id={character.activePet as PetId} area={area} state={petAtk > 0 ? "attack" : "idle"} />
+                <PetArt id={character.activePet as PetId} area={area} state={petAtk > 0 ? "attack" : "idle"} stage={petStageOf(character.petStages, character.activePet)} />
               </div>
             )}
             {powerUp > 0 && <i key={`pu-${powerUp}`} className="hero-powerup-burst" aria-hidden="true" />}
@@ -7539,8 +7547,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const ownedPets = PET_IDS.filter((p) => (character.pets[p] ?? 0) > 0);
           const pid = ownedPets.includes(character.activePet as PetId) ? (character.activePet as PetId) : null;
           const plv = pid ? character.pets[pid] ?? 0 : 0;
-          const pcost = pid ? petFeedCost(plv) : null;
-          const part = pid ? petFieldArt(pid, plv) : null;
+          const pst = pid ? petStageOf(character.petStages, pid) : 0;
+          const pcost = pid ? petFeedCost(plv, pst) : null;
+          const part = pid ? petFieldArt(pid, plv, pst) : null;
+          const pevo = pid ? petEvolveCheck(character, pid, ladderBest()) : null;
 
           const ownedMounts = MOUNT_IDS.filter((m) => mountLevel(character.mounts, m) > 0);
           const activeMid: MountId | null = isMountId(character.activeMount) && mountLevel(character.mounts, character.activeMount) > 0 ? character.activeMount : null;
@@ -7579,7 +7589,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <span className="pet-stable-figure is-pet" aria-hidden="true">
                       {part ? <PetFieldPortrait art={part} /> : <b className="pet-stable-empty">미동행</b>}
                     </span>
-                    <small>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "펫 없음"}</small>
+                    <small>{pid ? `${petName(pid, pst)}${pst > 0 ? ` (${PET_STAGE_LABEL[pst]})` : ""} Lv.${plv}` : "펫 없음"}</small>
                   </div>
                 </div>
                 <div className="pet-stable-summary">
@@ -7596,12 +7606,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <div className="pet-panel-info">
                       {/* 충성도(2026-12-30 라이브 점검 17번) — 목동 런 길들이기 · 편성에서 오른다(herd.loyalty) */}
                       <small>{pid ? `동행 펫 / 충성도 ${loyaltyOf(character.herd, pid)}` : "동행 펫"}</small>
-                      <b>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "없음"}</b>
-                      <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
+                      <b>{pid ? `${petName(pid, pst)} Lv.${plv}/${petLevelCap(pst)}` : "없음"}{pid ? <em className="pet-stage-chip" data-stage={pst}>{PET_STAGE_LABEL[pst]}</em> : null}</b>
+                      <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv, pst)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
                     </div>
                     {pid && (pcost !== null
                       ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < pcost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {pcost}</small></button>
-                      : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
+                      : pevo?.next
+                        ? <button type="button" className={`pet-panel-feed pet-panel-evolve${pevo.ok ? "" : " is-locked"}`} aria-disabled={!pevo.ok} title={pevo.ok ? `${PET_STAGE_LABEL[pst + 1]}(으)로 진화` : pevo.reason} onClick={() => pevo.ok ? void evolvePetHere(pid) : flash(pevo.reason, 2200)}>진화<small className="btn-cost">{pevo.ok || character.enhancementMaterials < pevo.next.stones ? `강화석 ${pevo.next.stones}` : `${pevo.next.stage}층부터`}</small></button>
+                        : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
                   </section>
                   <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
                     {(() => { const fold = foldRoster(PET_IDS, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
@@ -7613,8 +7625,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { openCampMerchant("pet"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
                           <em className="tier-chip pet-tier-chip" data-tier={PET_TIER[p]}>{PET_TIER[p]}</em>
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
-                          <PetFieldPortrait art={"pet-" + p} />
-                          <small>{PET_DEFS[p].name}</small>
+                          <PetFieldPortrait art={petArt(p, petStageOf(character.petStages, p))} />
+                          <small>{petName(p, petStageOf(character.petStages, p))}</small>
                           <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );
@@ -8323,7 +8335,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const on = character.activePet === pid;
               return (
                 <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
-                  <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} /></span>
+                  <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} stage={petStageOf(character.petStages, pid)} /></span>
                   <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
                   <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
                     {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
@@ -9088,7 +9100,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }} />
       )}
       {herdOpen && (
-        <HerdRun mode={herdMode} character={character.activeCharacter || "default"} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
+        <HerdRun mode={herdMode} character={character.activeCharacter || "default"} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} petStages={character.petStages} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
       )}
       {vipModalOpen && (() => {
         const vs = vipStatus(vip);
