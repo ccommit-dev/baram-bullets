@@ -21,7 +21,6 @@
   touch-action: none;
 }
 #root .ranch-pen.is-shear .ranch-pen-canvas,
-#root .ranch-pen.is-mow .ranch-pen-canvas { cursor: crosshair; }
 
 /* A. 일감 자리 단추 — 섬 위 소품에 붙는다 */
 #root .ranch-station {
@@ -149,4 +148,21 @@
 @media (prefers-reduced-motion: reduce) {
   #root .ranch-station { animation: none; }
   #root .ranch-pen-combo { animation-duration: 0.01s; }
+}
+
+/* 양이 없을 때 · 섬에 다 못 나올 때 (2026-12-31) */
+#root .ranch-pen-empty,
+#root .ranch-pen-more {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(255, 248, 225, 0.88);
+  color: #5a3a12;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
 }
