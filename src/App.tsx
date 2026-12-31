@@ -2971,7 +2971,7 @@ function App() {
                   ["수비전 인장", worldRef.current.expeditionSeals],
                   ["보급", worldRef.current.supplies],
                 ].filter(([, n]) => (n as number) > 0).map(([name, n]) => `${name} ×${n}`).join(" · ")}
-                {worldRef.current.player.hp === worldRef.current.player.maxHp ? " · 노히트 설계도 판정" : ""}
+                {worldRef.current.barrierHits === 0 ? " · 노히트 설계도 판정" : ""}
               </p>
             )}
             {/* 쓴 스킬의 조각이 돌아온다 — 무엇을 얼마나 받았는지 보여야 고리가 읽힌다 (2026-09-29) */}

@@ -2378,7 +2378,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const critQuiet = heroAutoCrit && performance.now() - heroCritFloatAtRef.current < 1000;
       if (heroAutoCrit && !critQuiet) heroCritFloatAtRef.current = performance.now();
       const merge = (!big || critQuiet) && !label && !opts?.delayMs && (opts?.source === "ally" || opts?.source === "hero");   // 탭은 손가락 자리에 따로 (verify-checklist #2)
-      pushFloat(dealt, crit, merge ? undefined : opts?.clientX, merge ? undefined : opts?.clientY, opts?.source ?? "hero", opts?.hue, label, opts?.skill, opts?.delayMs, merge);
+      // 화면 숫자는 실제 깎인 체력까지만 — 체력보다 큰 타격(처형기 등)이 그대로 뜨면 "9999" 같은 수가 보여 체력바와 안 맞았다
+      const shownDmg = Math.min(dealt, Math.max(1, hpRef.current));
+      pushFloat(shownDmg, crit, merge ? undefined : opts?.clientX, merge ? undefined : opts?.clientY, opts?.source ?? "hero", opts?.hue, label, opts?.skill, opts?.delayMs, merge);
       // [연쇄 번개]·녹스 치명 연계 — 치명 스킬 명중 뒤 한 번 더 (한 단계만, chain 표시로 재귀 차단)
       if (crit && opts?.source === "skill" && !opts?.chain) {
         const chain = (saveRef.current.huntMods.chainLightning ? 0.3 : 0) + allyFeatureEffects(characterRef.current.partyIds).critChain;
@@ -2413,7 +2415,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       };
       const fxDelay = opts?.delayMs || opts?.fxDelayMs;
-      topdownRef.current?.hit({ text: formatGold(dealt), amount: dealt, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill, hero: opts?.source === "hero" || opts?.source === "tap" }, fxDelay);
+      topdownRef.current?.hit({ text: formatGold(shownDmg), amount: shownDmg, crit, big, skill: !!opts?.skill, el: hitEl, label, ally: opts?.source === "ally", skillId: opts?.skill, hero: opts?.source === "hero" || opts?.source === "tap" }, fxDelay);
       // 늦춘 맞는 그림은 쏠 때의 몬스터가 아직 있을 때만 — 날아가는 사이 다음 몬스터로 바뀌면 빈 자리에 번쩍였다(2026-10-28 verify-walk-y 이펙트 자리)
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
