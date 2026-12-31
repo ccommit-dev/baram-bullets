@@ -349,9 +349,7 @@ async function main() {
   ]);
   await writeToTargets(cur.redGem, [
     ["public/ui/attendance/gem.png", 128],
-    ["public/ui/rewards/gem.png", 128],
     ["public/skinpacks/retro/icons/attendance-gem.png", 144],
-    ["public/skinpacks/retro/icons/rewards-gem.png", 128],
     ["public/skinpacks/retro/icons/relics-cur-gem.png", 128],
   ]);
   await writeToTargets(cur.enhanceStone, [
