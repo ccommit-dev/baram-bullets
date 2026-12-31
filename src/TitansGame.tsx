@@ -3347,7 +3347,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       else if (e.phase === "finish") {
         sfxHuntBurst("light");
         const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
-        applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: AWAKEN_FORM[e.form].finishName });
+        applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: e.label ?? AWAKEN_FORM[e.form].finishName });
       }
       return;
     }
