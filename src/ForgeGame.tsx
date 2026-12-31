@@ -670,7 +670,7 @@ export function ForgeGame({ insets, userHash, onBack }: ForgeGameProps) {
           })()}
           <section className="forge-title-row">
             <div>
-              <p className="forge-kicker">BLACKSMITH</p>
+              <p className="forge-kicker">초원 대장간 · STEPPE FORGE</p>
               <h1>{view === "armor" ? "보호구 강화하기" : effView === "weapons" ? `${WEAPON_LABEL[equippedKind]} 강화하기` : view === "gear" ? "장비 강화" : "검 강화하기"}</h1>
             </div>
             <div className="forge-best">

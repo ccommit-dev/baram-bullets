@@ -96,119 +96,45 @@ export function TameArena({ tame, wildStrip, helperStrip, fx }: Props) {
       ctx.save();
       ctx.translate(shakeX, shakeY);
 
-      // 1. 입체 초원 하늘 (지평선 46%)
+      // 1. 나노바나나 3 초원 평원 3D 배경(tame-plains-bg.webp, 목장 island.webp와 통일된 화풍) + 폴백 그라데이션
+      const bgImg = loadImg(assetUrl("ui/ranch/tame-plains-bg.webp"));
       const horizon = Hh * 0.44;
-      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-      sky.addColorStop(0, "#4ea3dc");
-      sky.addColorStop(0.6, "#9ad4f5");
-      sky.addColorStop(1, "#e7f5dc");
-      ctx.fillStyle = sky;
-      ctx.fillRect(-10, -10, W + 20, horizon + 18);
-
-      // 따스한 초원 태양
-      const sunGrad = ctx.createRadialGradient(W * 0.82, Hh * 0.16, 4, W * 0.82, Hh * 0.16, 48);
-      sunGrad.addColorStop(0, "rgba(255, 250, 210, 0.95)");
-      sunGrad.addColorStop(0.45, "rgba(255, 224, 130, 0.35)");
-      sunGrad.addColorStop(1, "rgba(255, 224, 130, 0)");
-      ctx.fillStyle = sunGrad;
-      ctx.fillRect(W * 0.5, 0, W * 0.5, horizon);
-
-      // 흐르는 구름
-      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
-      for (let i = 0; i < 4; i += 1) {
-        const cx = ((i * 115 + t * (6 + i * 2)) % (W + 100)) - 50;
-        const cy = 18 + (i % 2) * 20;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 28, 9, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx + 16, cy - 3, 18, 8, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx - 14, cy + 1, 16, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
+      if (bgImg) {
+        const sc = Math.max((W + 20) / bgImg.naturalWidth, (Hh + 20) / bgImg.naturalHeight);
+        const bw = bgImg.naturalWidth * sc, bh = bgImg.naturalHeight * sc;
+        const bx = (W - bw) * 0.5;
+        const by = (Hh - bh) * 0.55;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bgImg, bx, by, bw, bh);
+        // 살아있는 초원 햇살 및 미세 대기감
+        const sunGrad = ctx.createRadialGradient(W * 0.78, Hh * 0.14, 8, W * 0.78, Hh * 0.14, W * 0.45);
+        sunGrad.addColorStop(0, `rgba(255, 248, 200, ${0.14 + 0.05 * Math.sin(t * 1.4)})`);
+        sunGrad.addColorStop(1, "rgba(255, 248, 200, 0)");
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(-10, -10, W + 20, Hh + 20);
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+        sky.addColorStop(0, "#4ea3dc");
+        sky.addColorStop(0.6, "#9ad4f5");
+        sky.addColorStop(1, "#e7f5dc");
+        ctx.fillStyle = sky;
+        ctx.fillRect(-10, -10, W + 20, horizon + 18);
+        const ground = ctx.createLinearGradient(0, horizon, 0, Hh);
+        ground.addColorStop(0, "#83bf54");
+        ground.addColorStop(1, "#4e8332");
+        ctx.fillStyle = ground;
+        ctx.fillRect(-10, horizon, W + 20, Hh - horizon + 12);
       }
 
-      // 2. 원경 설산 (알타이 산맥 실루엣)
-      ctx.fillStyle = "#7da2c2";
-      ctx.beginPath();
-      ctx.moveTo(-10, horizon + 2);
-      ctx.lineTo(W * 0.12, horizon - 32);
-      ctx.lineTo(W * 0.28, horizon - 14);
-      ctx.lineTo(W * 0.46, horizon - 42);
-      ctx.lineTo(W * 0.64, horizon - 16);
-      ctx.lineTo(W * 0.82, horizon - 34);
-      ctx.lineTo(W + 10, horizon - 10);
-      ctx.lineTo(W + 10, horizon + 4);
-      ctx.closePath();
-      ctx.fill();
-      // 설산 만년설
-      ctx.fillStyle = "rgba(244, 250, 255, 0.72)";
-      ctx.beginPath();
-      ctx.moveTo(W * 0.46, horizon - 42);
-      ctx.lineTo(W * 0.41, horizon - 28);
-      ctx.lineTo(W * 0.46, horizon - 31);
-      ctx.lineTo(W * 0.51, horizon - 27);
-      ctx.closePath();
-      ctx.fill();
-
-      // 3. 중경 구릉 & 멀리 보이는 몽골 게르
-      ctx.fillStyle = "#6ca853";
-      ctx.beginPath();
-      ctx.moveTo(-10, horizon + 8);
-      ctx.quadraticCurveTo(W * 0.25, horizon - 14, W * 0.52, horizon + 2);
-      ctx.quadraticCurveTo(W * 0.78, horizon - 12, W + 10, horizon + 4);
-      ctx.lineTo(W + 10, Hh);
-      ctx.lineTo(-10, Hh);
-      ctx.closePath();
-      ctx.fill();
-
-      // 작은 몽골 게르 (원근감)
-      const gx = W * 0.52, gy = horizon - 1;
-      ctx.fillStyle = "#f4ebd6";
-      ctx.strokeStyle = "#5c4129";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(gx - 14, gy - 10, 28, 11, 2);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#e6d3ac";
-      ctx.beginPath();
-      ctx.moveTo(gx - 16, gy - 9);
-      ctx.lineTo(gx, gy - 19);
-      ctx.lineTo(gx + 16, gy - 9);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#993d20";
-      ctx.fillRect(gx - 3, gy - 6, 6, 7);
-
-      // 4. 3D 원근 초원 평원 바닥
-      const ground = ctx.createLinearGradient(0, horizon, 0, Hh);
-      ground.addColorStop(0, "#83bf54");
-      ground.addColorStop(0.45, "#6aa844");
-      ground.addColorStop(1, "#4e8332");
-      ctx.fillStyle = ground;
-      ctx.fillRect(-10, horizon, W + 20, Hh - horizon + 12);
-
-      // 원근감 있는 초원 흙길 타원 (전투 무대)
-      const stageGrad = ctx.createRadialGradient(W * 0.5, Hh * 0.74, 16, W * 0.5, Hh * 0.74, W * 0.48);
-      stageGrad.addColorStop(0, "rgba(218, 188, 126, 0.78)");
-      stageGrad.addColorStop(0.68, "rgba(182, 152, 92, 0.42)");
-      stageGrad.addColorStop(1, "rgba(106, 168, 68, 0)");
-      ctx.fillStyle = stageGrad;
-      ctx.beginPath();
-      ctx.ellipse(W * 0.5, Hh * 0.74, W * 0.46, Hh * 0.22, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 바람에 흔들리는 초원 풀잎 (전경/중경)
-      ctx.strokeStyle = "#3f7025";
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = "round";
-      for (let i = 0; i < 18; i += 1) {
-        const bx = ((i * 53 + 17) % (W - 20)) + 10;
-        const by = horizon + 14 + ((i * 37) % Math.max(20, Math.round(Hh - horizon - 22)));
-        const sway = Math.sin(t * 2.8 + i * 0.9) * 3.5;
+      // 바람에 흔들리는 전경 초원 풀잎 & 부유하는 햇살 티끌
+      ctx.fillStyle = "rgba(255, 248, 210, 0.55)";
+      for (let i = 0; i < 8; i += 1) {
+        const mx = ((i * 79 + t * (14 + (i % 3) * 5)) % (W + 24)) - 12;
+        const my = Hh * 0.35 + ((i * 41) % Math.round(Hh * 0.52)) + Math.sin(t * 2 + i) * 5;
         ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.quadraticCurveTo(bx + sway * 0.5, by - 5, bx + sway, by - 9);
-        ctx.moveTo(bx + 3, by);
-        ctx.quadraticCurveTo(bx + 3 + sway * 0.4, by - 4, bx + 5 + sway, by - 7);
-        ctx.stroke();
+        ctx.arc(mx, my, 1.5 + (i % 2) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // 5. 좌측 야생 아기 동물 (원근상 약간 뒤쪽 왼쪽)
@@ -391,9 +317,18 @@ export function TameArena({ tame, wildStrip, helperStrip, fx }: Props) {
           if (fk < 1) {
             const px = heroX + (wildX - heroX) * fk;
             const py = heroY - 30 + (wildY - heroY) * fk - Math.sin(fk * Math.PI) * 58;
-            ctx.font = "22px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText("🍖", px, py);
+            const meatImg = loadImg(assetUrl("ui/steppe-icons/feed.png"));
+            if (meatImg) {
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.rotate(fk * Math.PI * 2);
+              ctx.drawImage(meatImg, -17, -17, 34, 34);
+              ctx.restore();
+            } else {
+              ctx.font = "22px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText("🍖", px, py);
+            }
           } else {
             ctx.save();
             ctx.font = "900 15px Jua, sans-serif";
@@ -479,7 +414,12 @@ export function TameArena({ tame, wildStrip, helperStrip, fx }: Props) {
             </span>
           </div>
         </div>
-        {marked && <span className="tame-capture-badge">🪢 포획 가능!</span>}
+        {marked && (
+          <span className="tame-capture-badge">
+            <img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/catch.png")} alt="" aria-hidden="true" />
+            포획 가능!
+          </span>
+        )}
       </div>
       {/* 포획 성공 시 배너용 이미지 미리 로드 힌트 */}
       <img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" style={{ display: "none" }} />

@@ -410,7 +410,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
               <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
               {/* 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만났다) — 하루 한 번 양털 30 */}
               <div className="herd-kennel-tame">
-                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}>🪢 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
+                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/catch.png")} alt="" aria-hidden="true" /> 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
                 <small>{!H.kennelTameLeft(local, day) ? "오늘은 이미 다녀왔습니다. 내일 다시 나갑니다." : local.wool < H.KENNEL_TAME_WOOL ? `양털이 ${(H.KENNEL_TAME_WOOL - local.wool).toLocaleString()} 모자랍니다. 목동 런에서 모읍니다.` : "하루 한 번 아기 동물을 만나 길들입니다."}</small>
               </div>
               <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
@@ -532,9 +532,17 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
           })()}
           {tame.over === "caught" ? null : !tame.over ? (
             <div className="herd-acts is-stoneage">
-              <button type="button" className="is-attack" data-tame="attack" onClick={() => act("attack")}>⚔ 공격</button>
-              <button type="button" className="is-guard" data-tame="guard" onClick={() => act("guard")}>🛡 수비<small>피해 -70% · 기운 +10</small></button>
-              <button type="button" className="is-feed" data-tame="feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>🍖 먹이<small>양털 {H.FEED_WOOL}/{local.wool.toLocaleString()}</small></button>
+              <button type="button" className="is-attack" data-tame="attack" onClick={() => act("attack")}>
+                <span className="tame-btn-row"><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/attack.png")} alt="" aria-hidden="true" /><b>공격</b></span>
+              </button>
+              <button type="button" className="is-guard" data-tame="guard" onClick={() => act("guard")}>
+                <span className="tame-btn-row"><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/guard.png")} alt="" aria-hidden="true" /><b>수비</b></span>
+                <small>피해 -70% · 기운 +10</small>
+              </button>
+              <button type="button" className="is-feed" data-tame="feed" disabled={local.wool < H.FEED_WOOL} onClick={() => act("feed")}>
+                <span className="tame-btn-row"><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/feed.png")} alt="" aria-hidden="true" /><b>먹이</b></span>
+                <small>양털 {H.FEED_WOOL}/{local.wool.toLocaleString()}</small>
+              </button>
               <button
                 type="button"
                 className={`is-main is-catch${H.captureMarked(tame) ? " is-ready" : " is-locked"}`}
@@ -542,10 +550,12 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
                 disabled={!H.captureMarked(tame)}
                 onClick={() => act("catch")}
               >
-                🪢 포획
+                <span className="tame-btn-row"><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/catch.png")} alt="" aria-hidden="true" /><b>포획</b></span>
                 <small>{H.captureMarked(tame) ? `성공 ${Math.round(H.catchChance(tame) * 100)}%` : `기운 ${H.CAPTURE_MARK_HP}% 이하 필요`}</small>
               </button>
-              <button type="button" className="is-leave" data-tame="leave" onClick={() => act("leave")}>💨 도망가기</button>
+              <button type="button" className="is-leave" data-tame="leave" onClick={() => act("leave")}>
+                <span className="tame-btn-row"><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/flee.png")} alt="" aria-hidden="true" /><b>도망가기</b></span>
+              </button>
               <p className="herd-note">기운이 {H.CAPTURE_MARK_HP}% 이하면 포획 기회가 뜹니다. 수비로 피해를 막거나 먹이로 충성도를 30 이상 올리세요.</p>
             </div>
           ) : (

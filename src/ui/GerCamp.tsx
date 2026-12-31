@@ -40,8 +40,8 @@ const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number
   smithy: { name: "대장간", box: [70, 21, 27, 17] },
   pen: { name: "양 우리", box: [2, 31, 40, 14] },
   kennel: { name: "개집", box: [2, 46, 25, 10] },
-  merchant: { name: "상인", box: [65, 39, 32, 15] },
-  specialMerchant: { name: "특별 상인", box: [64, 65, 35, 17.5] },   // 그림 층 ranch-special(낙타 · 보라 천막) 자리
+  merchant: { name: "상점", box: [65, 39, 32, 15] },
+  specialMerchant: { name: "대상단 특가", box: [64, 65, 35, 17.5] },   // 그림 층 ranch-special(낙타 · 보라 천막) 자리
   herald: { name: "전령", box: [5, 58, 28, 15] },
   banner: { name: "출정 깃발", box: [35, 58, 28, 17] },
 };
@@ -284,19 +284,23 @@ export function GerCamp(props: {
           )}
         </div>
 
-        {/* 손일 넷 — 털 깎기(문질러 깎기) · 풀 베기(곳간 채우기) · 교감(가까이) · 일감(일하기) */}
+        {/* 손일 넷 — 털 깎기 · 풀 베기 · 교감 · 일감 (나노바나나 초원 아이콘) */}
         <div className="pen-care-actions">
           <button type="button" className={`ranch-care-btn ${chores[0].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("shear")}>
-            <span>✂️</span><b>{chores[0].state === "wait" ? chores[0].note : "털 깎기"}</b>
+            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/shear.png")} alt="" aria-hidden="true" />
+            <b>{chores[0].state === "wait" ? chores[0].note : "털 깎기"}</b>
           </button>
           <button type="button" className={`ranch-care-btn ${care.hunger < 70 && chores[1].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("mow")}>
-            <span>🌾</span><b>풀 베기</b>
+            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/mow.png")} alt="" aria-hidden="true" />
+            <b>풀 베기</b>
           </button>
           <button type="button" className="ranch-care-btn" onClick={() => setPenMode(penMode === "bond" ? "home" : "bond")}>
-            <span>💛</span><b>교감</b>
+            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/bond.png")} alt="" aria-hidden="true" />
+            <b>교감</b>
           </button>
           <button type="button" className={`ranch-care-btn ${choresOpen ? "is-open" : ""}`} aria-expanded={choresOpen} onClick={() => setChoresOpen((o) => !o)}>
-            <span>📋</span><b>일감 {chores.filter((c) => c.state === "ready").length}</b>
+            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/chores.png")} alt="" aria-hidden="true" />
+            <b>일감 {chores.filter((c) => c.state === "ready").length}</b>
           </button>
         </div>
         {choresOpen && (
@@ -444,7 +448,7 @@ export function GerCamp(props: {
         {head("출정 깃발", "원하는 전장으로 바로 출정")}
         <div className="camp-banner-quick">
           <button type="button" className="camp-quick-btn is-main" onClick={() => { setSpot(null); props.onGo(null); }}>
-            <b>⚔️ 사냥터</b><small>{props.hereName}</small>
+            <b><img className="camp-quick-ico" src={assetUrl("ui/steppe-icons/attack.png")} alt="" aria-hidden="true" /> 사냥터 바로가기</b><small>{props.hereName}</small>
           </button>
           {dungeons.filter((c) => !c.locked).slice(0, 3).map((c) => (
             <button key={c.id} type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onGo(c); }}>
@@ -453,8 +457,8 @@ export function GerCamp(props: {
           ))}
         </div>
         <div className="camp-banner-row">
-          <button type="button" onClick={() => { setSpot(null); props.onNextArea(); }}>🏹 나담 활쏘기</button>
-          <button type="button" onClick={() => { setSpot(null); setStep("map"); }}>🗺️ 정복 지도</button>
+          <button type="button" onClick={() => { setSpot(null); props.onNextArea(); }}>나담 활쏘기</button>
+          <button type="button" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
           <button type="button" onClick={props.onSkills}>스킬</button>
         </div>
       </>

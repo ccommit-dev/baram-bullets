@@ -132,5 +132,7 @@ html body #root .ger-camp.step-penCare .pen-care-depart { position: sticky; bott
 .ger-camp .camp-banner-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
 .ger-camp .camp-quick-btn { display: grid; gap: 2px; justify-items: start; padding: 8px 10px; border: 2px solid #2b1d0e; border-radius: 10px; background: linear-gradient(180deg, #fff6de, #eed7a6); color: #2b1d0e; text-align: left; box-shadow: 0 2px 0 rgba(43, 29, 14, 0.3); cursor: pointer; }
 .ger-camp .camp-quick-btn.is-main { grid-column: 1 / -1; background: linear-gradient(180deg, #d95a2b, #a83318); color: #fff8e6; border-color: #2b1d0e; }
-.ger-camp .camp-quick-btn b { font-size: 13.5px; font-weight: 900; line-height: 1.2; }
+.ger-camp .camp-quick-btn b { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 900; line-height: 1.2; }
 .ger-camp .camp-quick-btn small { font-size: 11px; font-weight: 700; opacity: 0.85; line-height: 1.2; }
+.ger-camp .camp-quick-ico { width: 18px; height: 18px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.ger-camp .ranch-care-ico { width: 26px; height: 26px; object-fit: contain; display: block; margin: 0 auto 2px; filter: drop-shadow(0 1px 2px rgba(43, 29, 14, 0.35)); }

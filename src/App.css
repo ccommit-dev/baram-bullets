@@ -1447,10 +1447,10 @@
   touch-action: pan-y;
   --shell-backdrop: url("/ui/bg/forge-backdrop.webp");
 }
-.forge-layer::before { content:""; position:fixed; inset:0; z-index:-2; background: var(--shell-backdrop) center top / cover no-repeat; opacity:.7; pointer-events:none; }
+.forge-layer::before { content:""; position:fixed; inset:0; z-index:-2; background: var(--shell-backdrop) center top / cover no-repeat; opacity:.92; pointer-events:none; }
 .forge-layer::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:
-    radial-gradient(ellipse 125% 85% at 50% 36%, transparent 44%, rgba(8, 4, 2, .6) 100%),
-    linear-gradient(180deg, rgba(8, 4, 2, .62) 0%, rgba(8, 4, 2, .3) 16%, transparent 34%, transparent 58%, rgba(8, 4, 2, .82) 100%); }
+    radial-gradient(ellipse 125% 85% at 50% 34%, transparent 48%, rgba(16, 9, 4, .48) 100%),
+    linear-gradient(180deg, rgba(16, 9, 4, .42) 0%, rgba(16, 9, 4, .12) 22%, transparent 42%, rgba(16, 9, 4, .35) 68%, rgba(16, 9, 4, .72) 100%); }
 
 .forge-loading {
   display: grid;

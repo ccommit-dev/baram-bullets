@@ -211,6 +211,8 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .tame-hp-track > .tame-hp-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #fef08a; box-shadow: 0 0 4px #000; }
 .tame-hp-track > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; color: #fff8e6; text-shadow: 0 1px 2px #000; }
 .tame-loyal-row { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #6b4322; }
-.tame-capture-badge { padding: 4px 10px; border-radius: 999px; border: 2px solid #5c3600; background: linear-gradient(180deg, #fde047, #f59e0b); color: #2b1606; font-size: 12px; font-weight: 900; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.65); animation: ranch-station-bob 1.2s ease-in-out infinite; }
+.tame-capture-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; border: 2px solid #5c3600; background: linear-gradient(180deg, #fde047, #f59e0b); color: #2b1606; font-size: 12px; font-weight: 900; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.65); animation: ranch-station-bob 1.2s ease-in-out infinite; }
+.tame-btn-row { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.steppe-act-ico { width: 20px; height: 20px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
 .herd-acts button.is-catch.is-locked { opacity: 0.62; filter: grayscale(0.45); cursor: not-allowed; }
 .herd-acts button.is-catch.is-ready { box-shadow: 0 0 0 2px #fde047, 0 3px 10px rgba(245, 158, 11, 0.55); }

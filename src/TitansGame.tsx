@@ -6322,11 +6322,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {/* 2026-10-07 사용자: "스테이지 줄·자동 사냥 문구를 작게 해 맵 HP바 아래로, 맵은 더 크게" — 위에 있던 스테이지 줄·방치 카드를 전장 안 한 줄로 */}
         <div className="titans-stagebar in-field">
           <div>
-            <p className="titans-kicker">BEAVER DAM · IDLE DEFENSE</p>
+            <p className="titans-kicker">초원 기사 키우기 · STEPPE RPG</p>
             <h1>
               {difficulty === "hard" && <em className="stage-diff-badge">어려움</em>}
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
-              {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : gateParked ? " · 지역 끝" : ` · ${wave}/${MOBS_PER_STAGE}`}
+              {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : gateParked ? " · 관문 대기" : ` · ${wave}/${MOBS_PER_STAGE}`}
               {/* 스테이지 진행 막대(2026-12-31 봇 피드백 1번 — 한 방에 잡히는 판엔 체력 막대가 늘 꽉 차 보여 진행이 안 읽혔다) */}
               {!specialFight && !boss && !bossReady && <i className="stage-wave-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, (Math.min(wave, MOBS_PER_STAGE) / MOBS_PER_STAGE) * 100)}%` }} /></i>}
             </h1>
