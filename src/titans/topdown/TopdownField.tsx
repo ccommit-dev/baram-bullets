@@ -1452,9 +1452,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const say = P.petSay, sayK = say ? (performance.now() - say.at) / sayMs : 1;
   if (say && (S.pet || S.hero) && sayK >= 0 && sayK < 1) {
     const atTop = P.boss;
-    g.save(); g.font = `900 12px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.save(); g.font = `900 16px ${font}`;   /* 12 → 16(+30%, 2026-12-31 봇 피드백 3번) */ g.textAlign = "center"; g.textBaseline = "middle";
     const full = `💬 ${say.text}`;
-    const tw = g.measureText(full).width, bw = tw + 18, bh = 25;
+    const tw = g.measureText(full).width, bw = tw + 22, bh = 31;
     //   화면(캔버스) 좌표 = (맵 좌표 - 카메라) × zoom. v.y0 는 위 HUD 를 뺀 놀이 칸이라 쓰지 않는다 — 캔버스 위 70px(보스 바 아래)에 윗변,
     //   가로는 왼쪽 목표 칸(~155px) 오른쪽 · 오른쪽 아이콘 줄(~345px) 왼쪽 사이
     const topX = Math.max(S.cam.x + 160 / zoom + bw / 2, Math.min(S.cam.x + 340 / zoom - bw / 2, (v.x0 + v.x1) / 2));
@@ -1963,6 +1963,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
           const dx = N.x - H.x, dy = N.y - H.y, d = Math.hypot(dx, dy) || 1, show = !!P.npcTalkPending && d > NPC_TALK_R * 1.6;
           if (show) { na.style.transform = `translate3d(${hx + (dx / d) * 78 - 14}px, ${hy + heroTall * zoom * 0.5 + (dy / d) * 78 - 14}px, 0) rotate(${Math.atan2(dy, dx)}rad)`; }
           const so = show ? "1" : "0"; if (na.dataset.on !== so) na.dataset.on = so;
+          // 펫 말풍선이 떠 있는 동안엔 화살표를 흐리게 — 화살표(HTML)가 캔버스 말풍선 글자를 가렸다(2026-12-31 봇 피드백 3번)
+          const sayOn = !!P.petSay && performance.now() - P.petSay.at < (P.boss ? 1500 : PET_SAY_MS) ? "1" : "0";
+          if (na.dataset.dim !== sayOn) na.dataset.dim = sayOn;
         }
       }
       // 집중 칩(2026-12-28 UI 리팩토링 1) — 이름은 "집중" 하나("자동 집중"은 설명의 "수동 집중"과 어긋났다). 평소엔 숨기고 차면 주인공 옆에 작게.

@@ -10,6 +10,7 @@
  *   탭 풀 = 탭·시동기·마무리 (computeTapHit 경유) · 동료 풀 = 동료 자동 공격 · 영웅 풀 = 영웅 자동 공격
  */
 import { SKILLS, type TitanSkillDef, type TitanSkillId, type TitanSkillSlot } from "./model";
+import { ALLIES_ON } from "../progression/contentCut";
 import type { Tier } from "./allyRoster";
 import { CHARACTER_HUNT_STATS, characterPassiveTotals, type CharacterHuntStat } from "./characterKit";
 
@@ -50,7 +51,7 @@ export const SKILL_EFFECTS: Record<TitanSkillId, SkillEffect> = {
   steel: { kind: "passive", stat: "tapDmg", value: 0.2, perLevel: 0.02 },
   focus: { kind: "passive", stat: "critChance", value: 0.08, perLevel: 0.005 },
   guardianSoul: { kind: "passive", stat: "bossTime", value: 4, perLevel: 0.3 },
-  elementalMastery: { kind: "passive", stat: "allyDmg", value: 0.12, perLevel: 0.01 },
+  elementalMastery: { kind: "passive", stat: ALLIES_ON ? "allyDmg" : "tapDmg", value: 0.12, perLevel: 0.01 },   // 동료를 뺀 동안(progression/contentCut)은 탭 피해 — 효과 없는 칸이었다 (2026-12-31)
 };
 
 export const SLOT_LABEL: Record<TitanSkillSlot, string> = { starter: "시동기", linkA: "연계 A", linkB: "연계 B", finisher: "마무리", passive: "패시브" };

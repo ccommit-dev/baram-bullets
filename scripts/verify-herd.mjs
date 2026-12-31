@@ -1,4 +1,4 @@
-// 목동 런 · 내 펫 편성 (2026-12-30, herd/herdRules.ts) 순수 로직 검사 — 펫 역할 · 편성 고르기 · 한 판 능력치 · 아기 동물 길들이기 · 예전 저장 · 지역 코스 · 길들이기 횟수.  node scripts/verify-herd.mjs
+// 목동 런 · 내 펫 편성 (2026-12-30, herd/herdRules.ts) 순수 로직 검사 — 펫 역할 · 편성 고르기 · 한 판 능력치 · 아기 동물 길들이기 · 예전 저장 · 지역 코스 · 길들이기 횟수 · 늑대 포획.  node scripts/verify-herd.mjs
 import { build } from "esbuild";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -218,6 +218,36 @@ for (const c of H.COURSES) {
   const av = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length), f = (a) => `${av(a)} (${Math.min(...a)}~${Math.max(...a)})`;
   console.log(`  ${c.name.padEnd(12)} | ${f(good).padEnd(28)} | ${f(sloppy).padEnd(26)} | ${(golden.reduce((x, y) => x + y, 0) / golden.length).toFixed(1)}`);
   ok(`${c.name} — 무난한 플레이어는 늘 양을 데려온다`, Math.min(...good) > 0, `최소 ${Math.min(...good)}`);
+}
+
+// ⑪ 늑대 포획(시안 10, 2026-12-31) — 보상 런에만 처음 달려드는 늑대 한 마리가 표시되고, 가까울 때만 밧줄이 닿는다
+{
+  const run = (lassoOk, pressAt) => {
+    const R = H.newRun(20, H.NO_MODS, seeded(3)); R.lassoOk = lassoOk; R.targetX = H.TRACK_W / 2;
+    const log = { markAt: -1, far: 0, caught: false, reachSeen: false };
+    while (!R.done) {
+      H.stepRun(R, 1 / 60, H.COURSE_1, H.COURSE_LEN);
+      if (R.mark >= 0 && log.markAt < 0) log.markAt = R.y;
+      if (H.lassoReach(R)) log.reachSeen = true;
+      if (pressAt && H.markedWolf(R)) { const g = pressAt(R); if (g === "far") log.far += 1; if (g === "caught") log.caught = true; }
+    }
+    return { R, log };
+  };
+  const off = run(false, null);
+  ok("연습 런(보상 없음)에는 표시 늑대가 없다", off.R.mark === -1 && !H.markedWolf(off.R));
+  const miss = run(true, null);
+  ok("보상 런: 처음 달려드는 늑대가 표시된다(COURSE_1 첫 늑대 y 3400)", miss.log.markAt > 0 && miss.log.markAt >= 3400 - H.WOLF_LEAD - 5 && miss.log.markAt < 3400, `표시 y ${miss.log.markAt.toFixed(0)}`);
+  ok("밧줄이 닿는 때가 있다", miss.log.reachSeen);
+  ok("누르지 않으면 한 판에 한 번 — 지나간 뒤 기회 끝(-2) · 포획 없음", miss.R.mark === -2 && !miss.R.lassoed);
+  // 멀 때 누르면 아무 일도 없고, 가까울 때 누르면 붙잡는다(그 늑대는 양을 물지 않는다)
+  let farTries = 0;
+  const hit = run(true, (R) => { if (!H.lassoReach(R)) { if (farTries < 3) { farTries += 1; return H.lassoWolf(R); } return "skip"; } return H.lassoWolf(R); });
+  ok("멀 때 누르면 far · 늑대는 그대로", hit.log.far === 3, `far ${hit.log.far}`);
+  ok("가까울 때 누르면 붙잡는다 · 다시 누를 늑대는 없다", hit.R.lassoed && hit.log.caught && H.lassoWolf(hit.R) === "none");
+  ok("포획한 판은 첫 늑대에게 잃지 않는다(못 잡은 판보다 덜 잃는다)", hit.R.lostToWolves < miss.R.lostToWolves, `${miss.R.lostToWolves} → ${hit.R.lostToWolves}`);
+  const worn = H.newTame("wolf", "하닥 늑대", null, H.LASSO_WORN);
+  ok("밧줄에 걸린 늑대는 기운이 깎인 채 시작한다 · 붙잡기 쉽다", worn.hp === 100 - H.LASSO_WORN && H.catchChance(worn) > H.catchChance(H.newTame("wolf", "하닥 늑대")), `hp ${worn.hp}`);
+  ok("기운은 40 아래로 깎이지 않는다(worn 상한 60)", H.newTame("wolf", "x", null, 999).hp === 40);
 }
 
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");

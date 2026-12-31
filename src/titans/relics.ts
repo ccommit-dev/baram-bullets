@@ -1,6 +1,7 @@
 import { skinTable } from "../skin/skinPack";
 import { killGold } from "./model";
 import type { Tier } from "./allyRoster";
+import { ALLIES_ON } from "../progression/contentCut";
 /**
  * 유물 (2026-10-26, 사용자: "오늘도 환생 2" 차용 3번 — 대장 사다리를 반복형으로 넓힌다).
  *
@@ -49,8 +50,12 @@ export const RELIC_TIER_POWER: Record<Tier, number> = { N: 0.5, R: 0.75, SR: 1, 
 const STAT_BASE: Record<RelicStat, number> = { tapMul: 0.04, allyMul: 0.04, bossMul: 0.045, goldMul: 0.045, idleMul: 0.04, crystalMul: 0.04, bossTimeSec: 1.5 };
 const BLURB: Record<RelicStat, string> = { tapMul: "탭 피해", allyMul: "동료 피해", bossMul: "대장 피해", goldMul: "처치 골드", idleMul: "방치 배율", crystalMul: "환생 결정", bossTimeSec: "대장 제한 시간" };
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-const def = (id: RelicId, family: RelicFamily, tier: Tier, name: string, stat: RelicStat, perStar?: number): RelicDef =>
-  ({ id, family, tier, name, stat, perStar: perStar ?? r3(STAT_BASE[stat] * RELIC_TIER_POWER[tier]), blurb: BLURB[stat] });
+/** 동료 콘텐츠를 뺀 동안(progression/contentCut) 동료 피해 유물은 탭 피해로 — 같은 상한 풀이라 끝 세기는 그대로, ALLIES_ON 을 켜면 되돌아간다 (2026-12-31) */
+const liveStat = (stat: RelicStat): RelicStat => (!ALLIES_ON && stat === "allyMul" ? "tapMul" : stat);
+const def = (id: RelicId, family: RelicFamily, tier: Tier, name: string, stat0: RelicStat, perStar?: number): RelicDef => {
+  const stat = liveStat(stat0);
+  return { id, family, tier, name, stat, perStar: perStar ?? r3(STAT_BASE[stat] * RELIC_TIER_POWER[tier]), blurb: BLURB[stat] };
+};
 
 // 이름 6판 (2026-12-30, 사용자: "유물이 특색이 없다 · 몽골 초원 리소스 풍에 어색하지 않게") — id · 계열 · 등급 · 효과는 그대로, 물건만 초원 유목 살림 · 무구로(그림 nb-soft-icons relics-steppe-a/b)
 export const RELICS: readonly RelicDef[] = skinTable<readonly RelicDef[]>([
@@ -101,10 +106,10 @@ export const RELIC_SET: Record<RelicFamily, { name: string; blurb: string }> = {
   fire: { name: "화상", blurb: "피해 10% 화상 추가" },
   frost: { name: "얼어붙은 대장", blurb: "대장 시간 +2초 · 피해 +10%" },
   gold: { name: "황금 손길", blurb: "골드 +25% · 조각 확률 +4%p" },
-  wind: { name: "순풍", blurb: "동료 피해 +15%" },
+  wind: { name: "순풍", blurb: ALLIES_ON ? "동료 피해 +15%" : "조각 확률 +4%p" },
   earth: { name: "대지의 품", blurb: "대장 시간 +1초 · 방치 +0.1" },
   star: { name: "별자리", blurb: "탭 피해 +15% · 환생 결정 +10%" },
-  water: { name: "물살", blurb: "동료 피해 +10% · 골드 +10%" },
+  water: { name: "물살", blurb: ALLIES_ON ? "동료 피해 +10% · 골드 +10%" : "골드 +10% · 방치 +0.1" },
 };
 export const RELIC_SET_NEED = 3;
 export const RELIC_SET_FULL_MUL = 1.5;
@@ -293,17 +298,20 @@ export function relicEffects(state: RelicState): RelicEffects {
   const fullSets = RELIC_FAMILIES.filter((f) => setFull(state, f));
   // 세트 세기: 켜지면 1 · 6개 모두면 ×1.5
   const k = (f: RelicFamily) => (fullSets.includes(f) ? RELIC_SET_FULL_MUL : sets.includes(f) ? 1 : 0);
+  // 바람 · 물결 세트의 동료 몫 — 동료를 뺀 동안은 피해가 아닌 효과로: 바람(룽타, 행운) 조각 확률 · 물결 방치.
+  // 탭 피해로 돌리면 세트는 상한 밖이라 끝까지 모은 탭 배율이 1.96 → 2.76 으로 뛴다 (2026-12-31 실측)
+  const allyOff = ALLIES_ON ? 0 : 1;
   return {
     tapMul: (1 + add.tapMul) * (1 + 0.15 * k("star")),
-    allyMul: (1 + add.allyMul) * (1 + 0.15 * k("wind")) * (1 + 0.1 * k("water")),
+    allyMul: (1 + add.allyMul) * (1 + 0.15 * k("wind") * (1 - allyOff)) * (1 + 0.1 * k("water") * (1 - allyOff)),
     bossMul: (1 + add.bossMul) * (1 + 0.1 * k("frost")),
     goldMul: (1 + add.goldMul) * (1 + 0.25 * k("gold")) * (1 + 0.1 * k("water")),
-    idleMul: add.idleMul + 0.1 * k("earth"),
+    idleMul: add.idleMul + 0.1 * k("earth") + 0.1 * k("water") * allyOff,
     crystalMul: (1 + add.crystalMul) * (1 + 0.1 * k("star")),
     // 서리 4 → 2 · 대지 2 → 1 — 넷씩 모으면 합 9초로 유물 대장 시간 상한(10초)과 맞먹었다. 이제 넷씩 4.5초 (2026-12-18 점검 3/7)
     bossTimeSec: add.bossTimeSec + 2 * k("frost") + 1 * k("earth"),
     burnShare: FIRE_SET_BURN_SHARE * k("fire"),
-    dropBonus: 0.04 * k("gold"),
+    dropBonus: 0.04 * k("gold") + 0.04 * k("wind") * allyOff,
     sets,
     fullSets,
   };

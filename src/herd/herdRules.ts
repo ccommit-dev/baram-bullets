@@ -283,9 +283,11 @@ export type RunState = {
   t: number; y: number; x: number; targetX: number; n: number; golden: number; lostToWolves: number; windLoss: number;
   ev: number; wolves: Wolf[]; picked: Set<number>; gates: { y: number; side: -1 | 1; before: number; after: number }[];
   windAcc: number; done: boolean; mods: RunMods; rnd: () => number; log: string[];
+  /** 늑대 포획(시안 10) — lassoOk = 이 판에 길들이기 가능 늑대를 띄울까(보상 런만) · mark = 표시한 늑대 id(-1 아직, -2 놓침) · lassoed = 붙잡았다 */
+  lassoOk: boolean; mark: number; lassoed: boolean;
 };
 export function newRun(start: number, mods: RunMods = NO_MODS, rnd: () => number = Math.random): RunState {
-  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start + mods.start, golden: 0, lostToWolves: 0, windLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, done: false, mods, rnd, log: [] };
+  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start + mods.start, golden: 0, lostToWolves: 0, windLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, done: false, mods, rnd, log: [], lassoOk: false, mark: -1, lassoed: false };
 }
 /** 한 틱 — dt 초. 손가락 x(길 좌표)는 targetX 로 넣는다 */
 export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] = COURSE_1, len = COURSE_LEN): void {
@@ -328,7 +330,9 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
       R.n = Math.max(0, R.n - Math.round(MUD_TAKE * (1 - R.mods.keep)));
     }
     if (e.t === "wolf" && !R.wolves.some((w) => w.id === i) && R.y >= e.y - WOLF_LEAD) {
-      R.wolves.push({ id: i, y: e.y, from: e.from, x: e.from < 0 ? -30 : TRACK_W + 30, t0: R.t, done: false, scared: R.mods.scare > 0 && R.rnd() < R.mods.scare, hit: false });
+      const w: Wolf = { id: i, y: e.y, from: e.from, x: e.from < 0 ? -30 : TRACK_W + 30, t0: R.t, done: false, scared: R.mods.scare > 0 && R.rnd() < R.mods.scare, hit: false };
+      R.wolves.push(w);
+      if (R.lassoOk && R.mark === -1 && !w.scared) R.mark = i;   // 처음 달려드는 늑대 한 마리가 길들이기 가능
     }
   });
   // 늑대 — 길을 가로질러 달린다. 양 떼가 그 줄을 지날 때 몸이 겹치면 문다
@@ -343,7 +347,39 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
       if (R.golden > 0 && !R.mods.golden) R.golden -= 1;   // 몰이 펫이 없으면 황금 양부터 물어 간다
     }
   }
+  // 표시한 늑대가 물고 지나갔거나 양 떼 뒤로 빠지면 이 판의 포획 기회는 끝(한 판에 한 번)
+  if (R.mark >= 0 && !R.lassoed) {
+    const m = R.wolves.find((w) => w.id === R.mark);
+    if (m && (m.hit || m.done || R.y - m.y > LASSO_BEHIND)) R.mark = -2;
+  }
   if (R.y >= len || R.n <= 0) R.done = true;
+}
+
+/* ── 늑대 포획(시안 10, 2026-12-31) ──
+ * 보상 런마다 처음 달려드는 늑대 한 마리에 "길들이기 가능" 표시가 뜬다. 양 떼 앞 LASSO_DY 안으로 들어왔을 때 포획 단추를 누르면
+ * 그 늑대는 양을 물지 않고 밧줄에 걸려, 귀환 뒤 길들이기가 기운이 깎인 채(LASSO_WORN) 시작된다. 멀 때 누르면 아무 일도 없다(다시 누를 수 있다).
+ */
+export const LASSO_DY = 240, LASSO_DX = 140, LASSO_BEHIND = 30, LASSO_WORN = 30;
+/** 아직 붙잡을 수 있는 표시 늑대 */
+export function markedWolf(R: RunState): Wolf | null {
+  if (R.mark < 0 || R.lassoed) return null;
+  const w = R.wolves.find((x) => x.id === R.mark);
+  return w && !w.done && !w.hit ? w : null;
+}
+/** 표시 늑대가 밧줄 닿는 거리 안인가 */
+export function lassoReach(R: RunState): boolean {
+  const w = markedWolf(R);
+  if (!w) return false;
+  const dy = w.y - R.y;
+  return dy > -LASSO_BEHIND && dy < LASSO_DY && Math.abs(w.x - R.x) < LASSO_DX + flockRadius(R.n);
+}
+/** 포획 단추 — caught = 붙잡음 · far = 아직 멀다 · none = 붙잡을 늑대가 없다 */
+export function lassoWolf(R: RunState): "caught" | "far" | "none" {
+  const w = markedWolf(R);
+  if (!w) return "none";
+  if (!lassoReach(R)) return "far";
+  w.done = true; R.lassoed = true; R.log.push("늑대를 포획했습니다");
+  return "caught";
 }
 
 /* ── 보상 ── */
@@ -479,8 +515,9 @@ export function rollEncounter(bitten: boolean, rnd: () => number = Math.random, 
 export const CAPTURE_MARK_HP = 30, CAPTURE_MARK_BONUS = 0.1;
 export type TameState = { pet: PetId; name: string; catchMul: number; helper: { name: string; level: number } | null; hp: number; loyalty: number; me: number; turn: number; over: "caught" | "fled" | "lost" | "left" | null; log: string[] };
 /** helper = 편성 목양견(있으면 지치게 하기를 거든다) */
-export function newTame(pet: PetId, name: string, helper: TameState["helper"] = null): TameState {
-  return { pet, name, catchMul: ENCOUNTER_PETS.find((e) => e.id === pet)?.catchMul ?? 0.8, helper, hp: 100, loyalty: 0, me: 100, turn: 0, over: null, log: [] };
+/** worn = 달리기 중 밧줄로 붙잡아 깎인 기운(늑대 포획 LASSO_WORN) */
+export function newTame(pet: PetId, name: string, helper: TameState["helper"] = null, worn = 0): TameState {
+  return { pet, name, catchMul: ENCOUNTER_PETS.find((e) => e.id === pet)?.catchMul ?? 0.8, helper, hp: 100 - Math.max(0, Math.min(60, worn)), loyalty: 0, me: 100, turn: 0, over: null, log: [] };
 }
 /** 포획 기회 표시 — 체력 30% 이하 */
 export const captureMarked = (s: TameState) => s.hp <= CAPTURE_MARK_HP;

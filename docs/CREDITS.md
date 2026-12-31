@@ -45,6 +45,7 @@
 | 펫 2종 추가 (2026-12-28, 나노바나나 3 (Google Gemini Enterprise)) — 등급표 시안의 UR 금빛 독수리 새끼 · UUR 천상 늑대. 옆 보기 대기 · 걷기 · 공격 칸과 사냥터 공격 4칸 (`monsters/pet-{eaglechick,skywolf}.webp` · `topdown/m-pet-*-atk.png`) | `pets-tier.webp`(자홍 바탕 2×1) · `pets-attack/tier-pets-atk.webp`(초록 바탕 4×4) | `scripts/retro/pets-tier.mjs` → own-derive · nb-monster-walk apply --name nbatk · topdown-sprites |
 | 무기 칸 아이콘 등급별 그림 (2026-12-21, 나노바나나 3 (Google Gemini Enterprise)) — 등급 여섯 단이 모두 같은 그림이던 검 · 창 · 활 · 지팡이 칸 아이콘 24장. 나무 · 쇠, 강철 · 파란 천, 은 · 청록, 보라 룬, 금 · 붉은 보석, 흰 금 · 날개 · 후광 (`gear/icon-*-g*.png`) | `weapons-tier.webp` — 6 × 4 한 장 | `scripts/retro/nb-weapon-badges.mjs` — 초록 알파 · 칸 자르기 · 45° 돌림 · 64 칸 맞춤 |
 | 장비 등급 R ~ UUR 초원풍 다시 그림 (2026-12-22 · 2026-12-28 다시 받음, 나노바나나 3 (Google Gemini Enterprise)) — 유럽 기사 면갑 · 날개 · 후광이던 세트 파츠 120칸(4세트 × 5부위 × 6등급)과 무기 칸 아이콘 24장을 몽골 초원 장비로. 모양은 등급마다 같고 재료만 가죽 · 무쇠 → 청동 → 은 → 금 → 금 · 터키석 → 백금 · 하늘색 칠보 (`titans/gear/set-*.png` · `flat/titans/gear/set-*.png` · `gear/icon-*-g*.png`) | `parts-steppe/sheet-<세트>.png` — 5 × 6 · `weapons-steppe.png` — 6 × 4 | `scripts/retro/nb-gear-plus.mjs` · `nb-weapon-badges.mjs` — 자홍 알파 · 번짐 빼기 · 칸 경계 찾기 · 32점 k-centroid + 1점 외곽선(파츠) · 45° 돌림(무기) |
+| 나담 활쏘기 3D 활터 (2026-12-30, 나노바나나 3 (Google Gemini Enterprise)) — 낮 초원 활터 파노라마 한 장(하늘 판 · 바닥 결)과 소품 3 × 3 한 장(과녁 앞면 · 건초 · 울타리 · 바람 깃발 · 기마병 · 바위 · 방패판 · 화살 · 양) (`public/nadam/*.webp`) | `nadam/sky.webp` · `nadam/props.webp` | `scripts/retro/nb-nadam.mjs` — 초록 바탕 빼기 · 칸마다 자르기, 과녁 고리 경계를 점수 반지름에 맞춤 |
 | 게르 캠프 로비 그림 2장 (2026-12-18, 나노바나나 3 (Google Gemini Enterprise)) — 캠프 한 장(게르 · 대장간 · 상인 수레 · 게시판과 전령 · 출정 깃대)과 정복 지도 한 장(초원 · 사막 · 설산 · 성 · 하늘) (`public/ui/camp/{lobby,map}.webp`) | `camp/lobby.jpg` · `camp/map.jpg` — 756 × 1344 원본 그대로 | `scripts/retro/camp-lobby.mjs` — 긴 변 448점 · 96색 · ×3 |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
@@ -103,6 +104,7 @@
 | Phantasy Dungeon Entrance (폐허) | ansimuz | CC0 | https://opengameart.org/content/phantasy-dungeon-entrance |
 | Gothicvania Town (심연 — 하늘 · 마을 층) | ansimuz | CC0 | https://opengameart.org/content/gothicvania-town |
 | plinkfx (효과음) | Maxi (maximilianfeix) | 소리 CC0 · 코드 MIT | https://github.com/maximilianfeix/plinkfx |
+| three.js (나담 활쏘기 3D 활터 그리기, 2026-12-30) | three.js authors | MIT | https://github.com/mrdoob/three.js |
 
 유물 아이콘 결 맞춤(2026-12-10, 사용자 "모두진행"): 모든 유물을 40칸(그림 긴 변 32점 = 80%)에 놓고 같은 후처리 — Resurrect 64 + 잉크 1색으로 색 줄이기, 진갈색(25,14,14) 1px 바깥 외곽선, 오른쪽 아래 1px 그림자(`scripts/retro/icon-style.mjs`). 받은 7Soul1 칸은 제 크기 그대로(정수 배가 아니면 점이 깨진다), 우리 그림만 32점으로 줄인다. 구리 동전 · 은 단추는 팔레트에서 회색으로 바래 우리 그림으로, 받은 칸은 37종. 동료 목록 · 도감 칸은 대기 첫 칸에서 머리 · 윗몸을 자른 초상(`scripts/retro/ally-portrait.mjs`, 16점 정사각).
 

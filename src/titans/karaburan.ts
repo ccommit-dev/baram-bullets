@@ -23,7 +23,13 @@ export function isKaraburanStage(stage: number): boolean {
   return Math.floor(stage) === KARABURAN_STAGE && reached > 0 && reached <= KARABURAN_STAGE;
 }
 
-/** 구출 이야기를 띄울 때인가 — 24층을 깼고 아직 안 봤다 */
+/** 구출 이야기를 띄울 때인가 — 24층을 깼고 아직 안 봤다.
+ * 자동 브라우저(navigator.webdriver — 검사 스크립트)는 건너뛴다: 25층 넘게 심은 옛 시드가 사냥터를 덮어 검사 20여 개가 통째로 깨졌다(2026-12-31).
+ * 로고 스플래시(StudioSplash)와 같은 규칙 · ?story=1 로 강제 확인 */
 export function karaburanRescueDue(titanBestStage: number, claimed: readonly string[]): boolean {
-  return titanBestStage > KARABURAN_STAGE && !claimed.includes(KARABURAN_SEEN);
+  return titanBestStage > KARABURAN_STAGE && !claimed.includes(KARABURAN_SEEN) && storyAllowed();
+}
+function storyAllowed(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined" || !navigator.webdriver) return true;
+  return new URLSearchParams(window.location.search).get("story") === "1";
 }

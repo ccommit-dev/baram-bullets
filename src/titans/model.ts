@@ -1,4 +1,5 @@
 import { emptyHuntMods, normalizeHuntMods, type HuntMods } from "./huntPerks";
+import { ALLIES_ON } from "../progression/contentCut";
 import { NEW_ALLIES, newAllyBaseCost, newAllyBaseDps, preRebalanceBaseCost, preRebalanceBaseDps, type NewAllyId } from "./allyRoster";
 import { emptyAcorns, normalizeAcorns, type AcornState } from "./acorns";
 import { emptyQuests, normalizeQuests, type QuestState } from "./quests";
@@ -339,7 +340,7 @@ export const ALL_SKILLS: TitanSkillDef[] = skinTable<TitanSkillDef[]>([
   { id: "steel", name: "단단한 앞니", desc: "탭 피해 상시 증가", slot: "passive", element: "earth", learnSpCost: 5, learnCoreCost: 1, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
   { id: "focus", name: "무기 집중", desc: "치명 확률 상시 증가", slot: "passive", element: "blade", learnSpCost: 7, learnCoreCost: 2, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
   { id: "guardianSoul", name: "댐지기의 혼", desc: "보스 제한시간 상시 연장", slot: "passive", element: "earth", learnSpCost: 8, learnCoreCost: 2, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
-  { id: "elementalMastery", name: "숲의 공명", desc: "동료 피해 상시 증가", slot: "passive", element: "light", learnSpCost: 10, learnCoreCost: 3, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
+  { id: "elementalMastery", name: "숲의 공명", desc: ALLIES_ON ? "동료 피해 상시 증가" : "탭 피해 상시 증가", slot: "passive", element: "light", learnSpCost: 10, learnCoreCost: 3, maxLevel: 20, cooldownSec: 0, durationSec: 0 },
 ]);
 
 /** 스킬 목록 — 은퇴 스킬을 뺀 것 */
