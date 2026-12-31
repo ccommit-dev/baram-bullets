@@ -105,6 +105,7 @@ export const OWN = {
   "death-worm": own("올고이 호르호이"), "snow-lynx": own("설원 스라소니"), "woolly-rhino": own("털코뿔소"), "snow-owl": own("흰올빼미"), "iron-guard": own("흑철 근위병"),
   "fire-archer": own("불화살 궁수"), "sky-luu": own("구름 용"), "sky-guard": own("천공 수호병"), "star-deer": own("별빛 사슴"),
   "dusk-captain": own("황혼 기병대장"), "redsand-tyrant": own("적사 폭군"), "frost-giant-king": own("서리 거인왕"), "iron-khan": own("흑철 대칸"), "storm-luu": own("태초의 폭풍룡"),
+  "desert-scorpion-king": own("사막 전갈왕"), "steel-helm-king": own("강철 투구왕"), "snow-wolf-king": own("설산 늑대왕"),   // 13번 장: 지역 2~4 대장
   "dusk-eagle-king": own("황혼 수리 왕"), "death-worm-king": own("올고이 호르호이 왕"), "mammoth-chief": own("매머드 족장"), "siege-yak": own("공성 야크"), "khan-garid": own("칸 가리드"),
 };
 Object.assign(VENDOR, OWN);
