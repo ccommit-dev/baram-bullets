@@ -48,6 +48,7 @@
 | 장비 등급 R ~ UUR 초원풍 다시 그림 (2026-12-22 · 2026-12-28 다시 받음, 나노바나나 3 (Google Gemini Enterprise)) — 유럽 기사 면갑 · 날개 · 후광이던 세트 파츠 120칸(4세트 × 5부위 × 6등급)과 무기 칸 아이콘 24장을 몽골 초원 장비로. 모양은 등급마다 같고 재료만 가죽 · 무쇠 → 청동 → 은 → 금 → 금 · 터키석 → 백금 · 하늘색 칠보 (`titans/gear/set-*.png` · `flat/titans/gear/set-*.png` · `gear/icon-*-g*.png`) | `parts-steppe/sheet-<세트>.png` — 5 × 6 · `weapons-steppe.png` — 6 × 4 | `scripts/retro/nb-gear-plus.mjs` · `nb-weapon-badges.mjs` — 자홍 알파 · 번짐 빼기 · 칸 경계 찾기 · 32점 k-centroid + 1점 외곽선(파츠) · 45° 돌림(무기) |
 | 나담 활쏘기 3D 활터 (2026-12-30, 나노바나나 3 (Google Gemini Enterprise)) — 낮 초원 활터 파노라마 한 장(하늘 판 · 바닥 결)과 소품 3 × 3 한 장(과녁 앞면 · 건초 · 울타리 · 바람 깃발 · 기마병 · 바위 · 방패판 · 화살 · 양) (`public/nadam/*.webp`) | `nadam/sky.webp` · `nadam/props.webp` | `scripts/retro/nb-nadam.mjs` — 초록 바탕 빼기 · 칸마다 자르기, 과녁 고리 경계를 점수 반지름에 맞춤 |
 | 게르 캠프 로비 그림 2장 (2026-12-18, 나노바나나 3 (Google Gemini Enterprise)) — 캠프 한 장(게르 · 대장간 · 상인 수레 · 게시판과 전령 · 출정 깃대)과 정복 지도 한 장(초원 · 사막 · 설산 · 성 · 하늘) (`public/ui/camp/{lobby,map}.webp`) | `camp/lobby.jpg` · `camp/map.jpg` — 756 × 1344 원본 그대로 | `scripts/retro/camp-lobby.mjs` — 긴 변 448점 · 96색 · ×3 |
+| 목장 그림 층 2장 (2026-12-31, 나노바나나 3 (Google Gemini)) — 목장 그림에 더한 차원 균열 문(왼쪽 위 룬 돌 둘 사이 보라 균열)과 비단길 특별 상인 야영지(낙타 · 보라 천막 · 상인) (`public/ui/camp/{ranch-rift,ranch-special}.webp`) | `camp/ranch-props.jpg` — 목장 원본에 두 곳만 더해 그린 756 × 1344 한 장 | `scripts/retro/camp-ranch-props.mjs` — 원본과 견줘 달라진 점만 떼어 낸 투명 층 · 긴 변 448점 · ×3 |
 
 효과음은 새로 받은 파일 없이 이미 쓰던 plinkfx(소리 CC0 · 코드 MIT) 정의를 겹쳐 만든다(`src/ui/sfx.ts` sfxSkillCast · sfxGearStrike).
 

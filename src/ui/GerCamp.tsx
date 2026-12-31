@@ -1,6 +1,7 @@
 /**
  * 목장 메인 로비 + 양 우리 전용 돌보기 화면 (2026-12-31 개편)
- * - 메인 목장: 게르 · 대장간 · 양 우리 · 개집 · 특별 상인 · 상인(전체 상점 직행) · 전령 · 출정 깃발 + 일반/어려움 출동 바
+ * - 메인 목장: 게르 · 대장간 · 양 우리 · 개집 · 특별 상인 · 상인(전체 상점 직행) · 전령 · 출정 깃발 · 차원 균열 문
+ *   (일반/어려움 · 스테이지 출동 · 도전 줄은 2026-12-31 에 걷었다 — 사용자: "삭제하고 그냥 자동 사냥으로 진행하게". 사냥터는 출정 깃발로 간다)
  * - 양 우리 클릭 → 전용 신규 화면(`step === "penCare"`): 목동·양·펫·탈것이 초원 울타리 안을 살아 움직이며
  *   먹이주기 · 털갈이 · 오물 치우기 · 쓰다듬기 + 하단 '양 떼 출정하기' 버튼 제공
  */
@@ -19,7 +20,6 @@ import { PET_DEFS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
 import type { PenMode, PenStation } from "../herd/RanchPen";
 import { RanchLife } from "../herd/RanchLife";
-import { StageWindow } from "./StageWindow";
 import "./gerCamp.css";
 
 /** 양 우리 3D 섬 — 처음 화면 용량을 지키려 양 우리에 들어갈 때 불러온다 */
@@ -40,7 +40,7 @@ const SPOTS: Record<SpotId, { name: string; box: [number, number, number, number
   pen: { name: "양 우리", box: [2, 31, 40, 14] },
   kennel: { name: "개집", box: [2, 46, 25, 10] },
   merchant: { name: "상인", box: [65, 39, 32, 15] },
-  specialMerchant: { name: "특별 상인", box: [66, 56, 32, 16] },
+  specialMerchant: { name: "특별 상인", box: [64, 65, 35, 17.5] },   // 그림 층 ranch-special(낙타 · 보라 천막) 자리
   herald: { name: "전령", box: [5, 58, 28, 15] },
   banner: { name: "출정 깃발", box: [35, 58, 28, 17] },
 };
@@ -92,13 +92,7 @@ export function GerCamp(props: {
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
-  difficulty: "normal" | "hard";
-  onDifficulty: (next: "normal" | "hard") => void;
   lastClearedStage: number;
-  depart: { stage: number; challenge: number | null; ongoing: boolean };
-  /** 스테이지 창(ui/StageWindow, 2026-12-31) — 가장 높이 깬 층(0 = 없음) · 다음 층이 다음 지역이라 막혔나 */
-  stages: { cleared: number; gated: boolean };
-  onDepart: (withChallenge: boolean) => void;
 }) {
   const { areas, cards } = props;
   const herdLeft = runsLeft(props.herd, props.day);
@@ -111,7 +105,6 @@ export function GerCamp(props: {
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(() => (props.initialPick ? cards.find((c) => c.id === props.initialPick) ?? null : null));
   useEffect(() => { if (step !== "penCare") setPenMode("home"); }, [step]);
-  const [stageWin, setStageWin] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -142,6 +135,10 @@ export function GerCamp(props: {
   const riftLine = !rift ? "" : rift.locked
     ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")}에 열립니다` : "아직 잠겨 있습니다")
     : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤 초기화` : rift.remaining;
+  // 그림 속 균열 자리의 이름표 둘째 줄 — 자리가 좁아(그림 폭의 29%) 창 안 단추(riftLine)보다 짧게 적는다. 길면 360 폭에서 게르 이름표를 덮었다
+  const riftPlate = !rift ? "" : rift.locked
+    ? (rift.unlock && /^사냥터 STAGE \d+$/.test(rift.unlock.label) ? `${rift.unlock.label.replace("사냥터 ", "")} 해금` : "잠김")
+    : rift.remaining.endsWith("완료") ? `${formatDuration(msUntilDailyReset() / 1000)} 뒤` : rift.remaining;
   const choose = (c: Pick) => { if (c?.locked) { locked(c); return; } setPick(c); setStep("ready"); };
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
@@ -332,7 +329,6 @@ export function GerCamp(props: {
                   <button type="button" onClick={props.onSkills}>바꾸기</button>
                 </dd>
               </div>
-              <div><dt>난이도</dt><dd><b>{props.difficulty === "hard" ? "어려움 (난이도 2.4× · 보상 2.4×)" : "일반"}</b></dd></div>
             </dl>
             <button type="button" className="camp-depart" onClick={() => { setStep("camp"); props.onGo(pick); }}>출정 ›</button>
           </div>
@@ -414,6 +410,9 @@ export function GerCamp(props: {
     <section className="hub-page ger-camp" aria-label="목장">
       <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/ranch.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
         <div className="camp-art">
+          {/* 그림 층(scripts/retro/camp-ranch-props.mjs) — 바탕과 같은 크기라 그대로 겹친다. 동물(RanchLife)보다 먼저 그려 동물이 앞에 선다 */}
+          {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
+          <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
           <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
@@ -440,9 +439,6 @@ export function GerCamp(props: {
                 {id === "smithy" && (
                   <img className="camp-prop-img prop-smithy" src={assetUrl("ui/camp/ranch-smithy.png")} alt="" aria-hidden="true" />
                 )}
-                {id === "specialMerchant" && (
-                  <img className={`camp-prop-img prop-special ${spMerchant.present ? "" : "is-away"}`} src={assetUrl("ui/camp/special-merchant.png")} alt="" aria-hidden="true" />
-                )}
                 <span className="camp-plate">
                   {SPOTS[id].name}
                   {id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}
@@ -452,59 +448,14 @@ export function GerCamp(props: {
               </button>
             );
           })}
+          {/* 차원 균열 — 그림 속 균열 문(층 ranch-rift)이 누르는 자리다. 예전엔 하늘 오른쪽 위 알약 단추였다(2026-12-31 사용자: "차원균열도 … 다른 이미지로") */}
           {rift && (
-            <button type="button" className={`camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
-              <img src={assetUrl("ui/idle/rift.png")} alt="" aria-hidden="true" />
-              <span><b>{NAMES.rift}</b><small>{riftLine}</small></span>
+            <button type="button" className={`camp-spot spot-rift camp-rift ${rift.locked ? "is-locked" : ""}`} data-camp="rift" style={{ left: "1%", top: "12.5%", width: "29%", height: "19.5%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); openRift(); }}>
+              <span className="camp-plate"><b>{NAMES.rift}{rift.dot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
         </div>
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
-      </div>
-
-      {/* 스테이지 등급(일반/어려움) + 출동 바 */}
-      <div className="camp-depart-wrap">
-        <div className="camp-diff-row" role="radiogroup" aria-label="스테이지 난이도">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={props.difficulty === "normal"}
-            className={`camp-diff-btn ${props.difficulty === "normal" ? "on" : ""}`}
-            onClick={() => props.onDifficulty("normal")}
-          >
-            일반
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={props.difficulty === "hard"}
-            className={`camp-diff-btn is-hard ${props.difficulty === "hard" ? "on" : ""}`}
-            onClick={() => props.onDifficulty("hard")}
-          >
-            어려움 <em>난이도 2.4× · 보상 2.4×</em>
-          </button>
-        </div>
-        <div className="camp-depart-bar">
-          <button type="button" className="camp-stage-open" onClick={() => setStageWin(true)}><b>📜 스테이지</b><small>{props.stages.cleared > 0 ? `STAGE ${props.stages.cleared} 돌파` : "층 고르기"}</small></button>
-          {props.depart.ongoing ? (
-            <button type="button" className={`camp-go-challenge ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(false)}>
-              <b>⚔ 스테이지 출동</b><small>{props.difficulty === "hard" ? "어려움 " : ""}도전 STAGE {props.depart.challenge}</small>
-            </button>
-          ) : (
-            <>
-              <button type="button" className={`camp-go-hunt ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(false)}>
-                <b>⚔ 스테이지 출동</b><small>{props.difficulty === "hard" ? "어려움 · " : ""}STAGE {props.depart.stage} 전투 시작</small>
-              </button>
-              {props.depart.challenge !== null && (
-                <button type="button" className={`camp-go-challenge ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(true)}>
-                  <b>도전</b><small>STAGE {props.depart.challenge}</small>
-                </button>
-              )}
-            </>
-          )}
-        </div>
-        {stageWin && <StageWindow cleared={props.stages.cleared} gated={props.stages.gated} ongoing={props.depart.ongoing} hard={props.difficulty === "hard"} onChallenge={() => props.onDepart(true)} onHunt={() => props.onDepart(false)} onClose={() => setStageWin(false)} />}
-        <small className="camp-idle-note">자동사냥·방치 보상 효율은 마지막 클리어 STAGE {props.lastClearedStage} 기준으로 적용됩니다</small>
       </div>
     </section>
   );

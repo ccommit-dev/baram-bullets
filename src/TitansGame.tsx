@@ -177,7 +177,7 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
-import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
+import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { StageSelect } from "./titans/StageSelect";   // 2026-12-31 스테이지 선택 창
 
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
@@ -665,18 +665,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리(pen) · 개집(kennel) 분리(2026-12-31)
   const [herdOpen, setHerdOpen] = useState(false);
   const [herdMode, setHerdMode] = useState<"pen" | "kennel">("pen");
-  // 스테이지 일반 / 어려움 등급 (2026-12-31, save/keys.ts 등록)
-  const DIFF_KEY_PREFIX = "dodgebullets:stage-diff:v1:";
-  const [difficulty, setDifficultyState] = useState<"normal" | "hard">(() => {
-    try { return localStorage.getItem(DIFF_KEY_PREFIX + userHash) === "hard" ? "hard" : "normal"; } catch { return "normal"; }
-  });
+  // 스테이지 일반 / 어려움 등급 (2026-12-31) — 같은 날 목장의 고르는 단추를 걷었다(사용자: "어려움 일반 … 삭제하고 그냥 자동 사냥으로 진행하게"). 고를 곳이 없으니 늘 일반이다.
+  //   어려움으로 저장해 둔 기기도 일반으로 돈다 — 저장 키(dodgebullets:stage-diff:v1:, save/keys.ts)는 지우지 않고 읽지만 않는다
+  const [difficulty] = useState<"normal" | "hard">("normal");
   const difficultyRef = useRef<"normal" | "hard">(difficulty);
   difficultyRef.current = difficulty;
-  const setDifficulty = useCallback((next: "normal" | "hard") => {
-    difficultyRef.current = next;
-    setDifficultyState(next);
-    try { localStorage.setItem(DIFF_KEY_PREFIX + userHash, next); } catch { /* ignore */ }
-  }, [userHash]);
   // VIP 누적 결제 등급 & 모달 (2026-12-31)
   const [vip, setVip] = useState<VipSave>(() => loadVip(userHash));
   const vipRef = useRef<VipSave>(vip);
@@ -5173,7 +5166,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const karaburanRescue = ready && ladderOpen("karaburan", huntBest) && karaburanRescueDue(character.titanBestStage, character.claimedRewards);
   // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
   const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
-  const challengeOpen = challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
+  const challengeOpen = STAGE_CHALLENGE_ON && challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
   const skillCap = qaOpen ? 3 : activeSkillCap(huntBest);
   const nextCapStage = qaOpen ? null : nextActiveCapStage(huntBest);
   skillCapRef.current = skillCap;
@@ -7271,15 +7264,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             initialStep={campSpot?.step}
             initialPick={campSpot?.pick}
             onNextArea={goNadam}
-            difficulty={difficulty}
-            onDifficulty={(next) => {
-              setDifficulty(next);
-              flash(next === "hard" ? "어려움 난이도 선택: 적 체력·공격 2배+, 보상 2.4배!" : "일반 난이도로 변경했습니다", 2400);
-            }}
             lastClearedStage={Math.max(1, farmStage(reachedStage(character.titanBestStage, save.bestStage)))}
-            depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
-            stages={{ cleared: challengeTarget - 1, gated: !qaUnlockOpen() && challengeTarget > stageCeilingFor(character.pioneeredArea) }}
-            onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
             onChoreBonus={() => {
               // 목장 손일(털 깎기 · 풀 베기)을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다 (2026-12-31 목장 일감 = 일하기)

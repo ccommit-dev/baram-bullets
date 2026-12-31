@@ -17,8 +17,9 @@ import "./ranchLife.css";
 /** 발 자리 범위 [x0, y0, x1, y1] 그림 퍼센트 — 울타리 · 게르 · 수레 · 모닥불을 피했다 */
 type Zone = readonly [number, number, number, number];
 const PEN: Zone[] = [[5, 43.5, 29, 48.5], [29, 45.5, 41, 48.5]];
-const PET_ZONES: Zone[] = [[4, 27, 27, 34], [4, 76, 25, 85], [40, 50, 56, 60]];
-const MOUNT_ZONES: Zone[] = [[66, 33, 93, 39.5], [62, 69, 93, 77], [77, 77, 93, 88]];
+// 2026-12-31 균열 문(왼쪽 위 y 13~31%) · 특별 상인 야영지(오른쪽 x 65~100% · y 66~82%)가 그림에 들어와 그 자리 구역을 옮겼다(ui/GerCamp camp-layer)
+const PET_ZONES: Zone[] = [[4, 32, 27, 35], [4, 76, 25, 85], [40, 50, 56, 60]];
+const MOUNT_ZONES: Zone[] = [[66, 33, 93, 39.5], [58, 85.5, 80, 92], [34, 89, 52, 95]];
 const MAX_PETS = 8, MAX_MOUNTS = 5;
 /** 크기 — 캔버스 폭에 대한 몫. 펫 칸 높이 · 탈것 칸 폭 · 양 폭(펫은 탈것의 0.6배쯤) */
 const PET_H = 0.085, MOUNT_CELL = 0.17, SHEEP_W = 0.066;
