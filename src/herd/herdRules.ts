@@ -41,9 +41,11 @@ export type HerdSave = {
   tameCount: number;
   /** 충성도 0~100 (2026-12-30 라이브 점검 17번) — 펫 id 또는 예전 tamed id 마다. 길들일 때의 싸움 충성도에서 시작해 편성으로 데려간 런마다 오른다. 없으면 LOYALTY_DEFAULT. 아직 능력치에는 안 묶였다 */
   loyalty: Record<string, number>;
+  /** 개집 길들이기를 쓴 날(YYYY-MM-DD, 2026-12-31) — 하루 한 번 */
+  kennelTameDay: string;
 };
 
-export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0, loyalty: {} };
+export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0, loyalty: {}, kennelTameDay: "" };
 
 /** 하루에 보상을 주는 런 수 — 그 뒤로도 달릴 수는 있지만 보상은 없다(이중 노가다 막기) */
 export const HERD_RUNS_PER_DAY = 5;
@@ -80,6 +82,7 @@ export function normalizeHerd(raw: unknown): HerdSave {
     partyDog: typeof r.partyDog === "string" ? r.partyDog.slice(0, 40) : "",
     partyAux: typeof r.partyAux === "string" ? r.partyAux.slice(0, 40) : "",
     tameCount: int(r.tameCount, 0),
+    kennelTameDay: typeof r.kennelTameDay === "string" ? r.kennelTameDay.slice(0, 10) : "",
     loyalty: r.loyalty && typeof r.loyalty === "object" ? Object.fromEntries(Object.entries(r.loyalty).filter(([k, v]) => k.length <= 40 && typeof v === "number" && Number.isFinite(v)).slice(0, 64).map(([k, v]) => [k, int(v, LOYALTY_DEFAULT, 100)])) : {},
   };
 }
@@ -105,7 +108,8 @@ export function startFlock(level: number): number { return 5 + 2 * (Math.max(1, 
 export function ranchBlessing(ranchSheep: number): number { return Math.min(0.1, Math.max(0, Math.floor(ranchSheep / 50)) * 0.01); }
 
 /* ── 코스 ── */
-export type GateOp = { kind: "add" | "mul" | "sub" | "div"; n: number };
+/** wool · golden = 손해 관문에 붙은 보상(2026-12-31 평가: 관문 다섯 중 셋이 정답이 뻔했다) — 양털은 길들이기 먹이, 황금 양은 보석(하루 상한 그대로) */
+export type GateOp = { kind: "add" | "mul" | "sub" | "div"; n: number; wool?: number; golden?: number };
 export type CourseEvent =
   | { t: "gate"; y: number; left: GateOp; right: GateOp }
   | { t: "wind"; y: number; y1: number; dir: -1 | 1 }
@@ -119,119 +123,122 @@ export type CourseEvent =
 export const TRACK_W = 360;
 export const RUN_SPEED = 210;          // 길 좌표/초
 export const COURSE_LEN = 9600;        // 약 46초
-const A = (n: number): GateOp => ({ kind: "add", n }), M = (n: number): GateOp => ({ kind: "mul", n }), S = (n: number): GateOp => ({ kind: "sub", n }), D = (n: number): GateOp => ({ kind: "div", n });
-/** 1코스 — 초원 목초지. 숫자는 "좋은 쪽을 고르면 100마리 남짓, 함정을 밟으면 절반"이 되게 짰다 */
+const A = (n: number): GateOp => ({ kind: "add", n }), M = (n: number): GateOp => ({ kind: "mul", n });
+/** 손해 + 보상 — 양 a 마리를 내주고 양털 w(먹이), 또는 양 떼 절반을 내주고 황금 양 한 마리 */
+const SW = (n: number, wool: number): GateOp => ({ kind: "sub", n, wool }), DG = (): GateOp => ({ kind: "div", n: 2, golden: 1 });
+/** 1코스 — 초원 목초지. 숫자는 "좋은 쪽을 고르면 100마리 남짓, 함정을 밟으면 절반"이 되게 짰다.
+ * 2026-12-31 관문은 두 종류다: +N 대 ×2(N 은 그 자리 예상 마릿수 근처 — 앞에서 잃었으면 +N, 지켰으면 ×2가 낫다) · 양쪽 다 손해인 대신 보상이 붙은 관문(−a 양털 대 ÷2 황금 양) */
 export const COURSE_1: CourseEvent[] = [
   { t: "stray", y: 600, x: 180, n: 3 },
-  { t: "gate", y: 1250, left: A(5), right: M(2) },
+  { t: "gate", y: 1250, left: A(8), right: M(2) },
   { t: "wind", y: 1850, y1: 2550, dir: 1 },
-  { t: "gate", y: 2800, left: M(2), right: S(4) },
+  { t: "gate", y: 2800, left: M(2), right: A(16) },
   { t: "wolf", y: 3400, from: -1 },
   { t: "golden", y: 3800, x: 290 },
-  { t: "gate", y: 4300, left: S(6), right: A(10) },
+  { t: "gate", y: 4300, left: A(32), right: M(2) },
   { t: "mud", y: 4900, x: 110 },
   { t: "mud", y: 5050, x: 250 },
-  { t: "gate", y: 5600, left: M(2), right: A(12) },
+  { t: "gate", y: 5600, left: DG(), right: SW(7, 20) },
   { t: "wind", y: 6100, y1: 6800, dir: -1 },
   { t: "wolf", y: 7000, from: 1 },
   { t: "wolf", y: 7350, from: -1 },
-  { t: "gate", y: 7800, left: A(15), right: M(2) },
+  { t: "gate", y: 7800, left: A(54), right: M(2) },
   { t: "stray", y: 8250, x: 90, n: 5 },
   { t: "golden", y: 8400, x: 260 },
-  { t: "gate", y: 8950, left: D(2), right: A(20) },
+  { t: "gate", y: 8950, left: DG(), right: SW(14, 30) },
 ];
 /** 2코스 — 고비 모래길. 모래폭풍(돌풍)이 길고 잦고, 폭풍 한가운데 관문이 있다. 진흙은 하나뿐 */
 export const COURSE_2: CourseEvent[] = [
   { t: "stray", y: 600, x: 260, n: 3 },
-  { t: "gate", y: 1200, left: M(2), right: A(6) },
+  { t: "gate", y: 1200, left: A(8), right: M(2) },
   { t: "wind", y: 1700, y1: 2750, dir: 1 },
-  { t: "gate", y: 2300, left: A(8), right: S(5) },
+  { t: "gate", y: 2300, left: M(2), right: A(16) },
   { t: "golden", y: 3100, x: 80 },
-  { t: "gate", y: 3600, left: S(4), right: M(2) },
+  { t: "gate", y: 3600, left: A(32), right: M(2) },
   { t: "wind", y: 4100, y1: 5200, dir: -1 },
-  { t: "gate", y: 4700, left: D(2), right: A(12) },
+  { t: "gate", y: 4700, left: M(2), right: A(64) },
   { t: "wolf", y: 5600, from: 1 },
   { t: "mud", y: 6000, x: 180 },
-  { t: "gate", y: 6500, left: A(12), right: S(6) },
+  { t: "gate", y: 6500, left: SW(14, 30), right: DG() },
   { t: "wind", y: 7000, y1: 7950, dir: 1 },
   { t: "stray", y: 7500, x: 70, n: 4 },
-  { t: "gate", y: 8200, left: A(15), right: M(2) },
+  { t: "gate", y: 8200, left: M(2), right: A(101) },
   { t: "golden", y: 8600, x: 290 },
-  { t: "gate", y: 9000, left: A(10), right: D(2) },
+  { t: "gate", y: 9000, left: SW(24, 30), right: DG() },
 ];
 /** 3코스 — 알타이 눈길. 빙판 위에선 양 떼가 굼떠서 관문 쪽을 미리 바꾸고 진흙을 일찍 피해야 한다. 짧은 눈보라 하나 */
 export const COURSE_3: CourseEvent[] = [
   { t: "stray", y: 600, x: 100, n: 3 },
-  { t: "gate", y: 1200, left: A(5), right: M(2) },
+  { t: "gate", y: 1200, left: A(8), right: M(2) },
   { t: "ice", y: 1500, y1: 2600 },
   { t: "mud", y: 1900, x: 270 },
-  { t: "gate", y: 2400, left: M(2), right: S(5) },
+  { t: "gate", y: 2400, left: DG(), right: SW(3, 10) },
   { t: "wolf", y: 3000, from: 1 },
   { t: "golden", y: 3400, x: 70 },
-  { t: "gate", y: 3900, left: S(6), right: A(10) },
+  { t: "gate", y: 3900, left: A(13), right: M(2) },
   { t: "ice", y: 4300, y1: 5300 },
   { t: "mud", y: 4600, x: 100 },
   { t: "mud", y: 4900, x: 260 },
-  { t: "gate", y: 5200, left: A(12), right: S(5) },
+  { t: "gate", y: 5200, left: M(2), right: A(23) },
   { t: "wind", y: 5800, y1: 6400, dir: -1 },
-  { t: "gate", y: 6700, left: D(2), right: A(10) },
+  { t: "gate", y: 6700, left: A(46), right: M(2) },
   { t: "ice", y: 7000, y1: 8100 },
   { t: "wolf", y: 7300, from: -1 },
-  { t: "gate", y: 7700, left: M(2), right: S(6) },
+  { t: "gate", y: 7700, left: DG(), right: SW(11, 25) },
   { t: "stray", y: 8200, x: 280, n: 5 },
   { t: "golden", y: 8500, x: 90 },
-  { t: "gate", y: 9000, left: A(20), right: D(2) },
+  { t: "gate", y: 9000, left: A(80), right: M(2) },
 ];
 /** 4코스 — 카라코룸 성벽길. 늑대가 잦고 관문이 촘촘하다. 둘 다 나쁜 관문(−N · ÷N)에선 덜 나쁜 쪽을 골라야 한다 */
 export const COURSE_4: CourseEvent[] = [
   { t: "stray", y: 600, x: 180, n: 4 },
-  { t: "gate", y: 1100, left: A(6), right: M(2) },
+  { t: "gate", y: 1100, left: A(9), right: M(2) },
   { t: "wolf", y: 1700, from: -1 },
-  { t: "gate", y: 2100, left: S(3), right: D(2) },
+  { t: "gate", y: 2100, left: M(2), right: A(18) },
   { t: "wolf", y: 2600, from: 1 },
-  { t: "gate", y: 3000, left: M(2), right: A(12) },
+  { t: "gate", y: 3000, left: SW(4, 10), right: DG() },
   { t: "wolf", y: 3500, from: -1 },
   { t: "wolf", y: 3800, from: 1 },
   { t: "golden", y: 4100, x: 180 },
-  { t: "gate", y: 4500, left: A(10), right: M(2) },
+  { t: "gate", y: 4500, left: M(2), right: A(21) },
   { t: "mud", y: 4950, x: 120 },
-  { t: "gate", y: 5400, left: D(2), right: S(8) },
+  { t: "gate", y: 5400, left: SW(5, 15), right: DG() },
   { t: "wolf", y: 5900, from: 1 },
-  { t: "gate", y: 6300, left: M(2), right: A(15) },
+  { t: "gate", y: 6300, left: M(2), right: A(33) },
   { t: "wolf", y: 6800, from: -1 },
   { t: "wolf", y: 7100, from: 1 },
-  { t: "gate", y: 7500, left: A(15), right: S(5) },
+  { t: "gate", y: 7500, left: SW(7, 20), right: DG() },
   { t: "stray", y: 7900, x: 300, n: 5 },
-  { t: "gate", y: 8400, left: S(10), right: D(2) },
+  { t: "gate", y: 8400, left: M(2), right: A(60) },
   { t: "golden", y: 8700, x: 60 },
-  { t: "gate", y: 9100, left: S(10), right: A(20) },
+  { t: "gate", y: 9100, left: SW(15, 30), right: DG() },
 ];
 /** 5코스 — 텡그리 구름길. 돌풍 · 빙판 · 늑대 · 진흙이 모두 겹치는 가장 어려운 길 */
 export const COURSE_5: CourseEvent[] = [
   { t: "stray", y: 500, x: 180, n: 3 },
-  { t: "gate", y: 1000, left: A(5), right: S(3) },
+  { t: "gate", y: 1000, left: A(8), right: M(2) },
   { t: "wind", y: 1400, y1: 2300, dir: 1 },
-  { t: "gate", y: 1900, left: A(6), right: S(4) },
+  { t: "gate", y: 1900, left: DG(), right: SW(3, 10) },
   { t: "ice", y: 2600, y1: 3500 },
   { t: "wolf", y: 3000, from: -1 },
-  { t: "gate", y: 3300, left: D(2), right: M(2) },
+  { t: "gate", y: 3300, left: A(13), right: M(2) },
   { t: "mud", y: 3700, x: 260 },
   { t: "golden", y: 3900, x: 80 },
-  { t: "gate", y: 4300, left: S(6), right: A(10) },
+  { t: "gate", y: 4300, left: DG(), right: SW(3, 10) },
   { t: "wind", y: 4700, y1: 5600, dir: -1 },
   { t: "wolf", y: 5000, from: 1 },
-  { t: "gate", y: 5300, left: D(2), right: A(12) },
+  { t: "gate", y: 5300, left: A(23), right: M(2) },
   { t: "ice", y: 5900, y1: 6900 },
   { t: "mud", y: 6200, x: 120 },
   { t: "mud", y: 6400, x: 260 },
-  { t: "gate", y: 6700, left: M(2), right: S(8) },
+  { t: "gate", y: 6700, left: DG(), right: SW(4, 10) },
   { t: "wolf", y: 7100, from: -1 },
   { t: "wolf", y: 7300, from: 1 },
   { t: "wind", y: 7600, y1: 8300, dir: 1 },
-  { t: "gate", y: 7900, left: A(15), right: S(5) },
+  { t: "gate", y: 7900, left: A(29), right: M(2) },
   { t: "golden", y: 8400, x: 300 },
   { t: "wolf", y: 8600, from: 1 },
-  { t: "gate", y: 9000, left: A(10), right: D(2) },
+  { t: "gate", y: 9000, left: M(2), right: A(53) },
 ];
 /**
  * 코스 — 지역(사냥터 1~5)마다 하나. 그 지역을 열면(진행도 pioneeredArea) 고를 수 있다.
@@ -256,6 +263,12 @@ export function applyGate(n: number, op: GateOp): number {
   return Math.max(0, Math.min(999, Math.floor(v)));
 }
 export function gateLabel(op: GateOp): string { return op.kind === "add" ? `+${op.n}` : op.kind === "mul" ? `×${op.n}` : op.kind === "sub" ? `−${op.n}` : `÷${op.n}`; }
+/** 관문 아래 줄 — 붙은 보상("양털 +15" · "황금 양 +1"), 없으면 "" */
+export function gateBonusLabel(op: GateOp): string { return op.wool ? `양털 +${op.wool}` : op.golden ? `황금 양 +${op.golden}` : ""; }
+/** 지나온 관문의 보상 양털 합 — 판 끝 보상(runReward bonusWool)에 더한다 */
+export function gateBonusWool(R: Pick<RunState, "gates">, events: readonly CourseEvent[]): number {
+  return R.gates.reduce((sum, g) => { const e = events.find((x) => x.t === "gate" && x.y === g.y); return e && e.t === "gate" ? sum + ((g.side < 0 ? e.left : e.right).wool ?? 0) : sum; }, 0);
+}
 export const gateGood = (op: GateOp) => op.kind === "add" || op.kind === "mul";
 
 /** 양 떼 반지름(길 좌표) — 마릿수가 늘면 넓어진다 */
@@ -317,7 +330,9 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
   events.forEach((e, i) => {
     if (e.t === "gate" && y0 < e.y && R.y >= e.y) {
       const side: -1 | 1 = R.x < TRACK_W / 2 ? -1 : 1, before = R.n;
-      R.n = applyGate(R.n, side < 0 ? e.left : e.right);
+      const op = side < 0 ? e.left : e.right;
+      R.n = applyGate(R.n, op);
+      if (op.golden) R.golden += op.golden;   // 보상 관문의 황금 양 — 판 끝 보석(GOLDEN_GEMS · 하루 상한)으로 바뀐다
       R.gates.push({ y: e.y, side, before, after: R.n });
     }
     const pr = PICK_R * (1 + R.mods.pick);
@@ -387,13 +402,13 @@ export type RunReward = { sheep: number; wool: number; gold: number; gems: numbe
 /**
  * 끝난 판의 보상. killGold = 지금 사냥 층의 일반 몬스터 처치 골드. 하루 보상 횟수를 넘으면 0(rewarded=false)
  */
-export function runReward(save: HerdSave, sheep: number, golden: number, killGold: number, day: string): RunReward {
+export function runReward(save: HerdSave, sheep: number, golden: number, killGold: number, day: string, bonusWool = 0): RunReward {
   const s = save.runDay === day ? save : { ...save, runsToday: 0, goldenGemsToday: 0 };
   const rewarded = s.runsToday < HERD_RUNS_PER_DAY;
   if (!rewarded) return { sheep, wool: 0, gold: 0, gems: 0, ranchAdd: 0, rewarded, golden };
   const gems = Math.max(0, Math.min(golden * GOLDEN_GEMS, GOLDEN_GEMS_DAY_CAP - s.goldenGemsToday));
   const ranchAdd = Math.max(0, Math.min(Math.floor(sheep / 2), ranchCapacity(save.ranchLevel) - save.ranchSheep));
-  return { sheep, wool: sheep, gold: Math.floor(Math.max(1, killGold) * sheep * GOLD_PER_SHEEP_KILLS), gems, ranchAdd, rewarded, golden };
+  return { sheep, wool: sheep + Math.max(0, Math.floor(bonusWool)), gold: Math.floor(Math.max(1, killGold) * sheep * GOLD_PER_SHEEP_KILLS), gems, ranchAdd, rewarded, golden };
 }
 /** 보상을 목장 저장에 적는다(골드 · 보석은 부르는 쪽이 각자 지갑에) */
 export function applyRunReward(save: HerdSave, r: RunReward, day: string): HerdSave {
@@ -513,6 +528,8 @@ export function rollEncounter(bitten: boolean, rnd: () => number = Math.random, 
 }
 /** 포획 기회(2026-12-30 라이브 점검 17번) — 체력이 이만큼 이하면 표시가 뜨고 포획 확률이 한 단(등급 배율 앞에서 +0.1) 오른다. 지쳐 달아나는 판정도 같은 줄 */
 export const CAPTURE_MARK_HP = 30, CAPTURE_MARK_BONUS = 0.1;
+/** 포획 실패 보정 — 고삐를 피해도 충성도가 이만큼 오른다 */
+export const CATCH_MISS_LOYALTY = 8;
 export type TameState = { pet: PetId; name: string; catchMul: number; helper: { name: string; level: number } | null; hp: number; loyalty: number; me: number; turn: number; over: "caught" | "fled" | "lost" | "left" | null; log: string[] };
 /** helper = 편성 목양견(있으면 지치게 하기를 거든다) */
 /** worn = 달리기 중 밧줄로 붙잡아 깎인 기운(늑대 포획 LASSO_WORN) */
@@ -543,7 +560,9 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
   if (act === "feed") { const g = 22 + Math.floor(rnd() * 9); s.loyalty = Math.min(100, s.loyalty + g); s.log.push(`먹이를 받아먹었습니다(충성도 +${g})`); }
   if (act === "catch") {
     if (rnd() < catchChance(s)) { s.over = "caught"; s.log.push(`${josa(nm, "을/를")} 길들였습니다!`); return s; }
-    s.log.push("고삐를 피했습니다");
+    // 실패해도 경계가 풀린다(2026-12-31 평가: 8% 같은 낮은 확률에서 시도가 허무했다) — 충성도가 올라 다음 포획 확률이 오른다
+    s.loyalty = Math.min(100, s.loyalty + CATCH_MISS_LOYALTY);
+    s.log.push(`고삐를 피했지만 경계가 풀렸습니다(충성도 +${CATCH_MISS_LOYALTY})`);
   }
   // 동물 차례 — 포획 기회가 뜰 만큼 지쳤는데 충성도가 낮으면 달아나기도, 아니면 덤빈다(충성도가 높으면 덜 세게)
   if (captureMarked(s) && s.loyalty < 30 && rnd() < 0.25) { s.over = "fled"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); return s; }
@@ -553,6 +572,16 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
   s.log.push(`${josa(nm, "이/가")} 덤볐습니다(-${bite})`);
   if (s.me <= 0) { s.over = "lost"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); }
   return s;
+}
+/**
+ * 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만나 개집은 빈 상태였다) — 하루 한 번 양털을 내고 아기 동물을 불러낸다.
+ * 따라오는 표(ENCOUNTER_PETS)와 같은 도감 펫이 꼭 하나 나온다. 펫 레벨이 사냥 힘을 올리므로 하루 한 번으로 묶었다(목동 런 보상 5번과 따로)
+ */
+export const KENNEL_TAME_WOOL = 30;
+export function kennelTameLeft(save: HerdSave, day: string): boolean { return save.kennelTameDay !== day; }
+export function spendKennelTame(save: HerdSave, day: string): HerdSave | null {
+  if (!kennelTameLeft(save, day) || save.wool < KENNEL_TAME_WOOL) return null;
+  return { ...save, wool: save.wool - KENNEL_TAME_WOOL, kennelTameDay: day };
 }
 /** 다 키운 펫을 또 붙잡으면 대신 주는 양털 */
 export const TAME_MAX_WOOL = 50;

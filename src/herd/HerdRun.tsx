@@ -43,7 +43,18 @@ function image(src: string): HTMLImageElement {
   if (!im) { im = new Image(); im.src = src; cache.set(src, im); }
   return im;
 }
-const sprite = (name: SpriteName) => image(assetUrl(`ui/herd/${name}`));
+/**
+ * 3D 한 자세 그림 (2026-12-31, 사용자 "나노바나나3로 어색한 애니메이션 없게 모두 생성 이팩트 추가") — 목장 섬과 같은 화풍.
+ * 옛 4칸 걷기 띠(칸마다 모양이 흔들려 어색했다) 대신 뒷모습 한 장을 쓰고, 달리는 움직임은 코드로 준다(통통 · 눌림 · 좌우 기울기 · 날갯짓).
+ */
+const POSE: Partial<Record<SpriteName, string>> = {
+  "sheep-back.png": "run-sheep", "sheep-gold-back.png": "run-sheep-gold", "rider-back.png": "run-rider",
+  "dog-back.png": "run-dog", "cat-back.png": "run-cat", "bird-back.png": "run-bird", "wolf-run.png": "run-wolf", "mud.png": "run-mud", "track.webp": "run-track",
+};
+const sprite = (name: SpriteName) => image(assetUrl(POSE[name] ? `ui/ranch/${POSE[name]}.webp` : `ui/herd/${name}`));
+/** 효과 알갱이 — 판(RunState)마다 따로 */
+type RunFx = { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: "wool" | "spark" | "dust"; size: number };
+const runFx = new WeakMap<H.RunState, { parts: RunFx[]; lastN: number; lastGolden: number; lastT: number }>();
 const ready = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
 const MOUNT_STRIPS = import.meta.glob("../ui/mounts/mount-*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
@@ -150,7 +161,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     const cv = canvasRef.current; if (!cv) return;
     const ctx = cv.getContext("2d"); if (!ctx) return;
     let raf = 0, last = performance.now(), acc = 0, hudAt = 0;
-    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9 };
+    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9, wind: 0, windAt: 0 };
     const frame = (now: number) => {
       const R = runRef.current; if (!R) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -163,7 +174,9 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       while (acc >= 1 / 60) { H.stepRun(R, 1 / 60, course.events, course.len); acc -= 1 / 60; }
       const fx = innerL + R.x * k;
       // 바뀐 것 → 떠오르는 글자
-      if (R.gates.length > seen.gates) { const g = R.gates[R.gates.length - 1]; const d = g.after - g.before; floats.current.push({ text: d >= 0 ? `+${d}` : `${d}`, x: fx, y: flockY - 60, t0: now, tone: d >= 0 ? "good" : "bad" }); seen.gates = R.gates.length; if (d >= 0) sfxCoinIn(0); else sfxUiDenied(); }
+      if (R.gates.length > seen.gates) { const g = R.gates[R.gates.length - 1]; const d = g.after - g.before; floats.current.push({ text: d >= 0 ? `+${d}` : `관문 ${d}`, x: fx, y: flockY - 60, t0: now, tone: d >= 0 ? "good" : "bad" }); seen.gates = R.gates.length; if (d >= 0) sfxCoinIn(0); else sfxUiDenied(); }
+      // 돌풍에 잃은 양도 원인과 함께(2026-12-31 평가: 양이 줄 때 까닭이 안 보였다) — 0.6초마다 모아서 한 번
+      if (R.windLoss > seen.wind && now - seen.windAt > 600) { floats.current.push({ text: `돌풍 −${R.windLoss - seen.wind}`, x: fx, y: flockY - 50, t0: now, tone: "bad" }); seen.wind = R.windLoss; seen.windAt = now; }
       if (R.lostToWolves > seen.wolves) { floats.current.push({ text: `늑대 −${R.lostToWolves - seen.wolves}`, x: fx, y: flockY - 40, t0: now, tone: "bad" }); seen.wolves = R.lostToWolves; sfxUiDenied(); }
       if (R.golden > seen.golden) { floats.current.push({ text: "황금 양!", x: fx, y: flockY - 70, t0: now, tone: "gold" }); sfxCtl("perfect"); }
       seen.golden = R.golden;
@@ -185,7 +198,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   }, [phase]);
 
   const finish = (R: H.RunState) => {
-    const r = H.runReward(local, R.n, R.golden, killGold, day);
+    const r = H.runReward(local, R.n, R.golden, killGold, day, H.gateBonusWool(R, course.events));   // 보상 관문 양털(먹이)도 판 끝에 더한다
     // 편성으로 데려간 아이는 보상 받은 런마다 충성도가 오른다(2026-12-30 라이브 점검 17번)
     const went = r.rewarded ? [party.dog?.id, party.aux?.id].filter((id): id is string => !!id) : [];
     const next = H.gainLoyalty(H.applyRunReward(local, r, day), went);
@@ -230,6 +243,14 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     if ((which === "dog" ? party.aux : party.dog)?.id === id) setParty(which === "dog" ? "aux" : "dog", "none");
     setParty(which, id);
     setPhase("party");
+  };
+  const kennelTame = () => {
+    const next = H.spendKennelTame(local, day);
+    const pet = next ? H.rollEncounter(false, Math.random, true) : null;
+    if (!next || !pet) return;
+    setLocal(next);
+    commit((h) => H.spendKennelTame(h, day) ?? h);
+    beginTame(pet);
   };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
@@ -340,6 +361,11 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
                 {slotCard("aux", "보조")}
               </div>
               <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+              {/* 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만났다) — 하루 한 번 양털 30 */}
+              <div className="herd-kennel-tame">
+                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}>🪢 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
+                <small>{!H.kennelTameLeft(local, day) ? "오늘은 이미 다녀왔습니다. 내일 다시 나갑니다." : local.wool < H.KENNEL_TAME_WOOL ? `양털이 ${(H.KENNEL_TAME_WOOL - local.wool).toLocaleString()} 모자랍니다. 목동 런에서 모읍니다.` : "하루 한 번 아기 동물을 만나 길들입니다."}</small>
+              </div>
               <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
               <div className="herd-pets">
                 {cards.map((c) => {
@@ -514,6 +540,7 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
   // 길 배경(세로로 이어 붙는다)
   const bg = sprite("track.webp");
   if (ready(bg)) {
+    ctx.imageSmoothingEnabled = true;   // 3D 길 그림 — 도트가 아니라 부드럽게
     const bh = W * (bg.naturalHeight / bg.naturalWidth), off = (R.y * k) % bh;
     for (let y = off - bh; y < Hh; y += bh) ctx.drawImage(bg, 0, y, W, bh + 1);
     // 코스 색 덧칠 — 아직 아무것도 안 그린 바탕 위라 길 그림에만 먹는다
@@ -521,16 +548,32 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(0, 0, W, Hh); ctx.restore();
     }
   } else { ctx.fillStyle = look.ground; ctx.fillRect(0, 0, W, Hh); }
+  ctx.imageSmoothingEnabled = false;   // 깃발 · 돌풍은 도트 그대로
   /** 띠 그림 한 칸 — 발(아래 가운데)을 (x, y) 에. rows · row = 여러 줄 시트의 줄 */
   const strip = (im: HTMLImageElement, x: number, y: number, h: number, frame: number, frames: number, flip = false, alpha = 1, rows = 1, row = 0) => {
     if (!ready(im)) return;
-    const fw = im.naturalWidth / frames, fh = im.naturalHeight / rows, w = h * (fw / fh), f = ((frame % frames) + frames) % frames;
+    const fw = im.naturalWidth / frames, fh = im.naturalHeight / rows, w = h * (fw / fh), f = ((Math.floor(frame) % frames) + frames) % frames;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
     if (flip) ctx.scale(-1, 1);
     ctx.drawImage(im, f * fw, row * fh, fw, fh, -w / 2, -h, w, h);
     ctx.restore();
   };
-  const img = (name: SpriteName, x: number, y: number, h: number, flip = false, frame = -1, frames = 1, alpha = 1) => strip(sprite(name), x, y, h, Math.max(0, frame), frames, flip, alpha);
+  /** 3D 한 자세 — frame 은 걸음 위상(4 = 한 걸음 두 번). 통통 뜨고 · 내려앉을 때 눌리고 · 좌우로 살짝 기운다. 새는 날갯짓 */
+  const pose = (name: SpriteName, im: HTMLImageElement, x: number, y: number, h: number, phase: number, moving: boolean, flip: boolean, alpha: number) => {
+    if (!ready(im)) return;
+    const a = (phase * Math.PI) / 2, w = h * (im.naturalWidth / im.naturalHeight);
+    const lift = moving ? Math.abs(Math.sin(a)) * h * 0.07 : 0, squash = moving ? 1 - Math.cos(2 * a) * 0.035 : 1, tilt = moving ? Math.sin(a) * 0.05 : 0;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.translate(x, y - lift); ctx.rotate(tilt);
+    if (name === "bird-back.png") ctx.scale((flip ? -1 : 1) * (0.78 + 0.22 * Math.abs(Math.cos(a))), 1);
+    else ctx.scale((flip ? -1 : 1) * (2 - squash), squash);
+    ctx.drawImage(im, -w / 2, -h, w, h);
+    ctx.restore();
+  };
+  const img = (name: SpriteName, x: number, y: number, h: number, flip = false, frame = -1, frames = 1, alpha = 1) => {
+    if (POSE[name]) { pose(name, sprite(name), x, y, h, Math.max(0, frame), frames > 1, flip, alpha); return; }
+    strip(sprite(name), x, y, h, Math.max(0, frame), frames, flip, alpha);
+  };
   const text = (s: string, x: number, y: number, size: number, fill: string, stroke = "#2a1a10") => {
     ctx.font = `900 ${size}px "Galmuri11", "Pretendard", system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.lineWidth = Math.max(3, size / 5); ctx.strokeStyle = stroke; ctx.strokeText(s, x, y); ctx.fillStyle = fill; ctx.fillText(s, x, y);
@@ -581,7 +624,9 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       const half = (W * 0.86) / 2, post = Math.max(4, 6 * k), top = y - 34 * k, foot = y + 26 * k;
       ([[e.left, innerL], [e.right, innerL + half]] as [H.GateOp, number][]).forEach(([op, x0], side) => {
         const chosen = passed && (passed.side < 0 ? 0 : 1) === side;
-        const cloth = op.kind === "add" ? "#2f6fd0" : op.kind === "mul" ? "#3f9a3a" : "#c8402f", edge = op.kind === "add" ? "#173a73" : op.kind === "mul" ? "#1d4d1b" : "#5a120b";
+        // 보상이 붙은 손해 관문은 호박색(2026-12-31) — 빨강 "함정"과 갈라 보인다
+        const bonus = H.gateBonusLabel(op);
+        const cloth = op.kind === "add" ? "#2f6fd0" : op.kind === "mul" ? "#3f9a3a" : bonus ? "#b9781c" : "#c8402f", edge = op.kind === "add" ? "#173a73" : op.kind === "mul" ? "#1d4d1b" : bonus ? "#5a3508" : "#5a120b";
         if (chosen) { ctx.fillStyle = "rgba(255, 240, 180, .28)"; ctx.fillRect(x0 + 4, top, half - 8, foot - top); }
         // 기둥 둘 · 가로대
         ctx.fillStyle = "#6b4423"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 2;
@@ -591,19 +636,35 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
         const bx0 = x0 + 20 * k, bx1 = x0 + half - 20 * k, by0 = top + post * 0.9 - 2, by1 = y + 10 * k;
         ctx.fillStyle = cloth; ctx.strokeStyle = edge; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by0); ctx.lineTo(bx1, by1); ctx.lineTo((bx0 + bx1) / 2 + 10 * k, by1 - 8 * k); ctx.lineTo((bx0 + bx1) / 2 - 10 * k, by1 - 8 * k); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.fill(); ctx.stroke();
-        text(H.gateLabel(op), x0 + half / 2, (by0 + by1) / 2 - 3 * k, Math.round(28 * Math.min(1.3, k)), "#ffffff", edge);
+        text(H.gateLabel(op), x0 + half / 2, (by0 + by1) / 2 - (bonus ? 9 : 3) * k, Math.round((bonus ? 24 : 28) * Math.min(1.3, k)), "#ffffff", edge);
+        if (bonus) text(bonus, x0 + half / 2, (by0 + by1) / 2 + 12 * k, Math.max(12, Math.round(13 * Math.min(1.3, k))), "#ffe7a6", edge);
       });
       ctx.restore();
     } else if (e.t === "mud" && !R.picked.has(i)) {
       img("mud.png", sx(e.x), y + 22 * k, 52 * k);
     } else if (e.t === "stray" && !R.picked.has(i)) {
-      for (let j = 0; j < e.n; j++) img("sheep-back.png", sx(e.x) + (j - (e.n - 1) / 2) * 16 * k, y + 14 * k + (j % 2) * 8 * k, 30 * k, false, Math.floor(t * 6 + j), 4);
+      for (let j = 0; j < e.n; j++) img("sheep-back.png", sx(e.x) + (j - (e.n - 1) / 2) * 16 * k, y + 14 * k + (j % 2) * 8 * k, 36 * k, false, t * 6 + j, 4);
       text(`+${e.n + R.mods.stray}`, sx(e.x), y - 30 * k, 16, "#eaffd8");
     } else if (e.t === "golden" && !R.picked.has(i)) {
       const bob = Math.sin(t * 6) * 3;
       ctx.save(); ctx.fillStyle = "rgba(255, 214, 80, .35)"; ctx.beginPath(); ctx.arc(sx(e.x), y - 10 * k, 26 * k, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       img("sheep-gold-back.png", sx(e.x), y + 12 * k + bob, 40 * k);
     }
+  });
+  // 늑대 예고(2026-12-31 평가: 돌풍과 달리 늑대는 예고 없이 나와 양이 급감했다) — 뛰어나오기 약 3초 전부터 나올 쪽 길가에 붉은 "!"와 안쪽 화살표
+  course.events.forEach((e, i) => {
+    if (e.t !== "wolf" || R.wolves.some((w) => w.id === i)) return;
+    const ahead = e.y - R.y;
+    if (ahead <= 0 || ahead > H.WOLF_LEAD + 640) return;
+    const ex = e.from < 0 ? innerL + 18 * k : innerL + W * 0.86 - 18 * k, ey = Math.max(150, Math.min(flockY - 140, sy(e.y)));   // 위 칸(양 수 · 코스 · 시간)에 가리지 않게 150 아래
+    ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 12);
+    ctx.fillStyle = "#c8402f"; ctx.strokeStyle = "#2a0d08"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ex, ey, 15 * k + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const dir = -e.from, ax = ex + dir * (22 * k + 6);
+    ctx.fillStyle = "#ffd9cf"; ctx.beginPath(); ctx.moveTo(ax + dir * 10, ey); ctx.lineTo(ax, ey - 8); ctx.lineTo(ax, ey + 8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    text("!", ex, ey + 1, Math.round(20 * Math.min(1.3, k)) + 2, "#ffffff", "#2a0d08");
+    text("늑대", ex, ey + 15 * k + 16, 12, "#ffd9cf", "#2a0d08");
   });
   // 늑대 — 길들이기 가능 늑대(시안 10)는 발밑 금빛 고리 · 머리 위 말표. 밧줄이 닿으면 고리가 밝게 뛴다
   const marked = H.markedWolf(R), reach = marked ? H.lassoReach(R) : false;
@@ -617,7 +678,7 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       ctx.beginPath(); ctx.ellipse(sx(w.x), y + 14 * k, 30 * k, 11 * k, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = "rgba(255, 215, 90, .22)"; ctx.fill(); ctx.restore();
     }
-    img("wolf-run.png", sx(w.x), y + 16 * k, 40 * k, !goingRight, Math.floor(t * 12), 4, w.hit ? 0.75 : 1);
+    img("wolf-run.png", sx(w.x), y + 16 * k, 40 * k, !goingRight, t * 12, 4, w.hit ? 0.75 : 1);
     if (w === marked) {
       const lx = Math.max(innerL + 50, Math.min(innerL + W * 0.86 - 50, sx(w.x))), ly = y - 34 * k;
       ctx.fillStyle = "#fff2c2"; ctx.strokeStyle = "#7a4a12"; ctx.lineWidth = 2;
@@ -625,7 +686,7 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       text("길들이기 가능", lx, ly, 12, "#5a3208", "#fff2c2");
     }
   }
-  const rad = H.flockRadius(R.n) * k, fx = sx(R.x), show = Math.min(R.n, 90), sh = 38 * k;
+  const rad = H.flockRadius(R.n) * k, fx = sx(R.x), show = Math.min(R.n, 90), sh = 46 * k;   // 3D 뒷모습은 여백 없이 잘라 조금 키운다
   // 2026-12-31 목동런 방향 개선: 양 떼가 위쪽(전방) 관문으로 달리고, 목동은 양 떼 바로 뒤에서 좌우 조향 방향으로 몸을 기울여 몰아 올린다 + 하단 속도 먼지
   const steer = Math.max(-1, Math.min(1, (R.targetX - R.x) / 55));
   // 전방 질주 속도선 & 먼지(위→아래로 흘러 전진감을 또렷하게)
@@ -643,8 +704,8 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
   for (let i = 0; i < show; i++) { const r = rad * Math.sqrt((i + 0.5) / Math.max(1, show)), a = i * 2.39996; pts.push([fx + Math.cos(a) * r, flockY - 12 * k + Math.sin(a) * r * 0.68, i]); }
   pts.sort((p, q) => p[1] - q[1]);
   ctx.fillStyle = "rgba(20, 40, 10, .18)"; ctx.beginPath(); ctx.ellipse(fx, flockY - 4 * k, rad + 10 * k, (rad + 10 * k) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
-  for (const [x, y, i] of pts) img("sheep-back.png", x, y + sh * 0.5 + Math.sin(t * 9 + i) * 1.2, sh, false, Math.floor(t * 8 + i), 4);
-  for (let g = 0; g < R.golden; g++) img("sheep-gold-back.png", fx + (g - (R.golden - 1) / 2) * 18 * k, flockY - 12 * k + rad * 0.5 + sh * 0.55, sh * 1.1, false);
+  for (const [x, y, i] of pts) img("sheep-back.png", x, y + sh * 0.5, sh, false, t * 8 + i * 0.37, 4);
+  for (let g = 0; g < R.golden; g++) img("sheep-gold-back.png", fx + (g - (R.golden - 1) / 2) * 18 * k, flockY - 12 * k + rad * 0.5 + sh * 0.55, sh * 1.1, false, t * 8 + g, 4);
   // 편성 펫 — 양 떼와 똑같이 도로 위쪽(전방)으로 달리는 4프레임 뒷모습(rear-view)! (2026-12-31)
   runners.forEach((rn, idx) => {
     const side = idx === 0 ? -1 : 1;
@@ -655,11 +716,11 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     ctx.translate(x, y);
     ctx.rotate(steer * 0.14);
     if (sp === "bird-back.png") {
-      img("bird-back.png", Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 42 * k, false, Math.floor(t * 9 + idx), 4);
+      img("bird-back.png", Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 42 * k, false, t * 9 + idx, 4);
     } else {
       ctx.fillStyle = "rgba(20, 36, 12, .22)";
       ctx.beginPath(); ctx.ellipse(0, -2 * k, 14 * k, 5 * k, 0, 0, Math.PI * 2); ctx.fill();
-      img(sp, 0, 0, 42 * k, false, Math.floor(t * 11 + idx), 4);
+      img(sp, 0, 0, 42 * k, false, t * 11 + idx, 4);
     }
     ctx.restore();
   });
@@ -677,7 +738,7 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     ctx.beginPath(); ctx.ellipse(riderX, riderY - 3 * k, 22 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(riderX, riderY);
     ctx.rotate(steer * 0.16);
-    img("rider-back.png", 0, 0, 82 * k, false, Math.floor(t * 10), 4);
+    img("rider-back.png", 0, 0, 82 * k, false, t * 10, 4);
     ctx.restore();
   }
   // 마릿수 말풍선 — 양 떼 위쪽 깔끔하게
@@ -686,6 +747,25 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
   const bw = 20 + String(R.n).length * 14;
   ctx.beginPath(); ctx.roundRect?.(fx - bw / 2, by - 15, bw, 30, 9); ctx.fill(); ctx.stroke();
   text(String(R.n), fx, by + 1, 20, "#2a1a10", "#fff7e0");
+  // 효과 — 양을 잃으면 털 뭉치가 흩날리고, 늘거나 황금 양을 얻으면 반짝인다 · 양 떼 발밑 흙먼지
+  let fxs = runFx.get(R);
+  if (!fxs) { fxs = { parts: [], lastN: R.n, lastGolden: R.golden, lastT: t }; runFx.set(R, fxs); }
+  const fdt = Math.min(0.05, Math.max(0, t - fxs.lastT)); fxs.lastT = t;
+  if (R.n < fxs.lastN) for (let i = 0; i < Math.min(14, (fxs.lastN - R.n) * 2); i++) { const a = Math.random() * Math.PI * 2; fxs.parts.push({ x: fx + Math.cos(a) * rad, y: flockY + Math.sin(a) * rad * 0.6, vx: Math.cos(a) * 90, vy: -60 - Math.random() * 80, life: 0, max: 0.9, kind: "wool", size: (5 + Math.random() * 4) * k }); }
+  if (R.n > fxs.lastN || R.golden > fxs.lastGolden) for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2; fxs.parts.push({ x: fx + Math.cos(a) * rad * 0.8, y: flockY - 10 * k + Math.sin(a) * rad * 0.5, vx: Math.cos(a) * 60, vy: -80 - Math.random() * 60, life: 0, max: 0.8, kind: "spark", size: (4 + Math.random() * 3) * k }); }
+  fxs.lastN = R.n; fxs.lastGolden = R.golden;
+  if (R.n > 0 && Math.random() < fdt * 14) fxs.parts.push({ x: fx + (Math.random() - 0.5) * rad * 1.6, y: flockY + rad * 0.5, vx: (Math.random() - 0.5) * 20, vy: 50 + Math.random() * 30, life: 0, max: 0.7, kind: "dust", size: (3 + Math.random() * 3) * k });
+  for (let i = fxs.parts.length - 1; i >= 0; i--) {
+    const p = fxs.parts[i]; p.life += fdt;
+    if (p.life >= p.max) { fxs.parts.splice(i, 1); continue; }
+    p.x += p.vx * fdt; p.y += p.vy * fdt; p.vy += (p.kind === "wool" ? 120 : p.kind === "spark" ? -30 : 0) * fdt;
+    const a = 1 - p.life / p.max;
+    ctx.save(); ctx.globalAlpha = p.kind === "dust" ? a * 0.5 : a; ctx.translate(p.x, p.y);
+    if (p.kind === "wool") { const gr = ctx.createRadialGradient(-p.size * 0.3, -p.size * 0.3, 1, 0, 0, p.size); gr.addColorStop(0, "#fffdf6"); gr.addColorStop(1, "#ddcfb2"); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill(); }
+    else if (p.kind === "spark") { ctx.fillStyle = "#fff2a8"; ctx.beginPath(); for (let q = 0; q < 8; q++) { const r = q % 2 ? p.size * 0.35 : p.size * 1.5, an = (q * Math.PI) / 4 + p.life * 4; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle = "#e8dcbc"; ctx.beginPath(); ctx.arc(0, 0, p.size * (1 + p.life), 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
   // 떠오르는 글자
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], age = (now - f.t0) / 1000;

@@ -37,6 +37,10 @@
 .herd-card button:disabled { opacity: .45; cursor: default; }
 .herd-card button small { display: block; font-size: 11px; font-weight: 800; opacity: .85; }
 .herd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 개집 길들이기(2026-12-31) — 단추 하나와 오늘 남았는지 한 줄 */
+.herd-kennel-tame { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #f1dcae; border: 2px dashed #8a6a44; }
+.herd-kennel-tame > small { font-size: 12px; font-weight: 800; color: #5a3e1f; line-height: 1.35; word-break: keep-all; }
+.herd-card .herd-kennel-tame button { background: #b9781c; color: #fff; box-shadow: 0 3px 0 #5a3508; }
 .herd-encounter { display: grid; grid-template-columns: 64px 1fr; gap: 6px 10px; align-items: center; padding: 10px; border-radius: 10px; background: #f1dcae; border: 2px dashed #8a6a44; }
 .herd-encounter img { width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; grid-row: span 2; }
 .herd-encounter button { grid-column: 2; }

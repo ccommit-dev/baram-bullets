@@ -1,0 +1,45 @@
+/*
+ * 12-31 라이브 재테스트 P2 — 전투 화면 라벨(AUTO · 변신 구슬) (App.tsx 맨 뒤, update1231.css 다음)
+ * 자리 규칙은 actionCluster.css · battleSlim1228.css 에 그대로 두고, 여기는 글자만 덧댄다. 스킬 이름표 겹침은 e46e19fb(actionCluster.css)가 고쳤다.
+ */
+
+/* AUTO 단추 — 공격 단추의 "자동"과 같은 말로: "자동" + 켬/끔(켜짐 노랑 · 꺼짐 회색은 battleSlim1228 그대로) */
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto-all.qol-auto-all {
+  width: auto !important;
+  min-width: 48px !important;
+  padding: 0 6px !important;
+  flex-direction: row !important;
+  gap: 3px !important;
+  white-space: nowrap !important;
+  word-break: keep-all;
+}
+html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto-all.qol-auto-all small { margin: 0 !important; letter-spacing: 0 !important; }
+
+/* 가운데 변신 구슬 — 덜 찬 동안 글자가 없어 무엇인지 몰랐다(평가 "중앙 문장 라벨 또는 제거"). 유리 아래쪽에 작게 "변신 N%" */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="0"][data-on="0"] > small {
+  display: block !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 70% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  corner-shape: round !important;
+  border: 0 !important;
+  border-image: none !important;
+  background: rgba(20, 12, 36, .82) !important;
+  color: #e9dcff !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 14px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-ready="0"][data-on="0"] > small::before {
+  content: "변신 " !important;
+  display: inline !important;
+  position: static !important;
+  background: none !important;
+}

@@ -143,16 +143,21 @@ export const STAGE_QUESTS: readonly StageQuestDef[] = [
   talkQuest(5, "sor", "수호자 소르의 가르침", { kind: "gems", amount: 8 }),
   // 메인 — 24층 카라부란 결전(titans/karaburan.ts). 깨면 부모님 구출 이야기가 뜨고 천탑으로 잇는다
   { id: "npc-5-karaburan", areaId: 5, kind: "main", title: "카라부란 결전", desc: "도전 STAGE 24 대장 카라부란 쓰러뜨리기", goal: 1, progressOf: (p) => (p.titanBestStage > KARABURAN_STAGE ? 1 : 0), reward: { kind: "gems", amount: 30 }, go: "challenge" },
+  nadamQuest(5, { kind: "gems", amount: 35 }),   // 5 ~ 9지역도 다음 땅은 나담 우승으로 연다(2026-12-31 지역 10개) — 보석은 1 ~ 4지역처럼 10 + 5 × 지역
   { id: "npc-5-stage", areaId: 5, title: "천탑의 정복자", desc: "사냥터 STAGE 30 도달", goal: 30, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 25 }, go: "hunt" },
   urgentQuest(5, 5, "전설의 현상금 사냥꾼", { kind: "gems", amount: 20 }),
   challengeQuest(5, 25, { kind: "gems", amount: 15 }),
   // 6~10지역 장기 원정(60일 플레이타임) 퀘스트
   { id: "npc-6-stage", areaId: 6, kind: "main", title: "황혼 초원 평정", desc: "사냥터 STAGE 45 도달", goal: 45, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 30 }, go: "hunt" },
+  nadamQuest(6, { kind: "gems", amount: 40 }),
   { id: "npc-6-herd", areaId: 6, title: "황혼의 대목장", desc: "목동 런 한 판에 양 45마리 데려오기", goal: 45, progressOf: (p) => p.herd.bestFlock, reward: { kind: "silver", amount: 350 }, go: "herd" },
   { id: "npc-7-stage", areaId: 7, kind: "main", title: "붉은 협곡 돌파", desc: "사냥터 STAGE 60 도달", goal: 60, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 35 }, go: "hunt" },
+  nadamQuest(7, { kind: "gems", amount: 45 }),
   { id: "npc-7-forge", areaId: 7, title: "적사의 대장장이", desc: "대장간 강화 +12 달성", goal: 12, progressOf: (p) => p.bestForgeLevel, reward: { kind: "materials", amount: 40 }, go: "smithy" },
   { id: "npc-8-stage", areaId: 8, kind: "main", title: "빙하령 수복", desc: "사냥터 STAGE 75 도달", goal: 75, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 40 }, go: "hunt" },
+  nadamQuest(8, { kind: "gems", amount: 50 }),
   { id: "npc-9-stage", areaId: 9, kind: "main", title: "검은 성채 함락", desc: "사냥터 STAGE 95 도달", goal: 95, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 50 }, go: "hunt" },
+  nadamQuest(9, { kind: "gems", amount: 55 }),
   { id: "npc-10-stage", areaId: 10, kind: "main", title: "천공왕좌 등극", desc: "사냥터 STAGE 120 도달", goal: 120, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 80 }, go: "hunt" },
 ];
 

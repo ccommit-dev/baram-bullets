@@ -67,21 +67,23 @@ const lines = H.herdStatLines(one("drive", 1)).map((l) => l.label);
 ok("편성 창 능력치 줄(떼 유지력 · 이동 속도 · 바람 저항)", ["떼 유지력", "이동 속도", "바람 저항"].every((l) => lines.includes(l)), lines.join(","));
 
 // ⑤ 같은 손놀림 · 같은 바람과 늑대로 달려 보면 펫이 있을 때 더 많이 데려온다
-const gates = H.COURSE_1.filter((e) => e.t === "gate");
-const run = (mods, seed) => {
+// 2026-12-31 관문을 바꾼 뒤 1코스 단순 시뮬은 늑대를 비켜 간다 — 늑대 쫓기 비교는 늑대가 잦은 카라코룸 코스(COURSE_4)로 잰다
+const run = (mods, seed, events = H.COURSE_1) => {
+  const gates = events.filter((e) => e.t === "gate");
   const R = H.newRun(H.startFlock(1), mods, seeded(seed));
   for (let i = 0; i < 60 * 80 && !R.done; i += 1) {
     const g = gates.find((e) => e.y > R.y);
     if (g) R.targetX = H.applyGate(R.n, g.left) >= H.applyGate(R.n, g.right) ? H.TRACK_W * 0.25 : H.TRACK_W * 0.75;
-    H.stepRun(R, 1 / 60);
+    H.stepRun(R, 1 / 60, events);
   }
   return { n: R.n, wolves: R.lostToWolves, wind: R.windLoss, golden: R.golden, done: R.done };
 };
-const avg = (mods) => { const rs = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => run(mods, s)); return { n: rs.reduce((a, r) => a + r.n, 0) / rs.length, wolves: rs.reduce((a, r) => a + r.wolves, 0) / rs.length, done: rs.every((r) => r.done) }; };
+const avg = (mods, events) => { const rs = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => run(mods, s, events)); return { n: rs.reduce((a, r) => a + r.n, 0) / rs.length, wolves: rs.reduce((a, r) => a + r.wolves, 0) / rs.length, done: rs.every((r) => r.done) }; };
 const base = avg(H.NO_MODS), drive = avg(one("drive", 5)), guard = avg(one("guard", 5)), pack = avg(one("pack", 5)), full = avg(H.herdMods({ dog: { id: "a", role: "drive", level: 10 }, aux: { id: "b", role: "pack", level: 10 } }, fastest));
 ok("시뮬: 판이 끝난다", base.done && full.done);
 ok("시뮬: 몰이 펫이 있으면 더 데려온다", drive.n > base.n, `${base.n.toFixed(1)} → ${drive.n.toFixed(1)}`);
-ok("시뮬: 늑대 쫓기 펫이 있으면 늑대에게 덜 잃는다", guard.wolves < base.wolves, `${base.wolves.toFixed(1)} → ${guard.wolves.toFixed(1)}`);
+const base4 = avg(H.NO_MODS, H.COURSE_4), guard4 = avg(one("guard", 5), H.COURSE_4);
+ok("시뮬: 늑대 쫓기 펫이 있으면 늑대에게 덜 잃는다(카라코룸)", guard4.wolves < base4.wolves, `${base4.wolves.toFixed(1)} → ${guard4.wolves.toFixed(1)}`);
 ok("시뮬: 짐꾼이 있으면 더 데려온다", pack.n > base.n, `${base.n.toFixed(1)} → ${pack.n.toFixed(1)}`);
 ok("시뮬: 다 키운 편성도 코스가 무너지지 않는다(펫 없이의 2배 안)", full.n > drive.n && full.n < base.n * 2, `${full.n.toFixed(1)}`);
 console.log(`  시뮬 평균 양: 펫 없음 ${base.n.toFixed(1)} · 몰이 Lv5 ${drive.n.toFixed(1)} · 쫓기 Lv5 ${guard.n.toFixed(1)} · 짐꾼 Lv5 ${pack.n.toFixed(1)} · 몰이+짐꾼 Lv10+가장 빠른 탈것 ${full.n.toFixed(1)}`);
@@ -250,5 +252,22 @@ for (const c of H.COURSES) {
   ok("기운은 40 아래로 깎이지 않는다(worn 상한 60)", H.newTame("wolf", "x", null, 999).hp === 40);
 }
 
+// ⑫ 관문 판단(2026-12-31 평가: 다섯 중 셋이 정답이 뻔했다) — 좋은 쪽 대 나쁜 쪽 맞대기 금지 · 손해 관문엔 보상 · 코스마다 보상 관문 둘 이상
+for (const c of H.COURSES) {
+  const gs = c.events.filter((e) => e.t === "gate");
+  const lopsided = gs.filter((g) => H.gateGood(g.left) !== H.gateGood(g.right) && !(g.left.wool || g.left.golden || g.right.wool || g.right.golden));
+  const bareLoss = gs.filter((g) => [g.left, g.right].some((o) => !H.gateGood(o) && !o.wool && !o.golden));
+  const trade = gs.filter((g) => !H.gateGood(g.left) && !H.gateGood(g.right));
+  ok(`${c.name} — 뻔한 관문 없음 · 손해엔 보상 · 보상 관문 ${trade.length}개`, lopsided.length === 0 && bareLoss.length === 0 && trade.length >= 2, `${lopsided.length} · ${bareLoss.length}`);
+}
+{
+  const R = { gates: [{ y: 5600, side: 1 }, { y: 8950, side: 1 }, { y: 1250, side: -1 }] };
+  const bw = H.gateBonusWool(R, H.COURSE_1);
+  ok("보상 관문 양털이 판 끝 양털에 더해진다", bw === 50 && H.runReward({ ...H.HERD_DEFAULT }, 40, 0, 100, "2026-12-31", bw).wool === 90, `${bw}`);
+  const rg = H.newRun(10); rg.x = rg.targetX = 60; H.stepRun(rg, 0.1, [{ t: "gate", y: 5, left: { kind: "div", n: 2, golden: 1 }, right: { kind: "add", n: 1 } }], 9999);
+  ok("÷2 황금 양 관문 — 양 절반 · 황금 양 +1", rg.n === 5 && rg.golden === 1, `${rg.n} · ${rg.golden}`);
+  const miss = H.tameTurn({ ...H.newTame("wolf", "하닥 늑대"), hp: 90 }, "catch", () => 0.999);
+  ok("포획에 실패해도 충성도가 오른다(다음 확률이 오른다)", miss.over === null && miss.loyalty === H.CATCH_MISS_LOYALTY && H.catchChance(miss) > H.catchChance({ ...H.newTame("wolf", "하닥 늑대"), hp: 90 }), `${miss.loyalty}`);
+}
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);

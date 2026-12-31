@@ -75,7 +75,9 @@ jobs:
         run: node scripts/asc-iap.mjs
 
   build:
-    runs-on: macos-26
+    # TestFlight 업로드만 Xcode 27 전용 이미지(macOS 27)에서 한다. 2027년 4월부터 App Store 는 iOS 27 SDK 로 만든 빌드만 받는다(ITMS-90725, 2026-12-31 빌드 24 경고).
+    # 푸시 컴파일 검사는 macos-26(Xcode 26)에 둔다. xcode-27 러너는 배정이 밀려 2026-12-31 #25 가 두 번 모두 15분 대기 끝에 "not acquired" 로 실패했다
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.testflight) && 'xcode-27' || 'macos-26' }}
     env:
       HAS_ASC: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_BASE64 != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
@@ -103,6 +105,9 @@ jobs:
           echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
           echo "APP_BUILD=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $SDK"
+          if [ "${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}" = "true" ] && [ "${SDK%%.*}" -lt 27 ]; then echo "::error::iOS SDK $SDK — App Store 는 iOS 27 SDK 이상이 필요하다(ITMS-90725)"; exit 1; fi
 
       - name: Compile check (simulator, no signing)
         working-directory: ios/App

@@ -15,7 +15,7 @@
   - 수출 규정 항목 `ITSAppUsesNonExemptEncryption = false`와 개인정보 매니페스트 `ios/App/App/PrivacyInfo.xcprivacy`를 넣었다.
 - 플러그인 목록: `ios/App/CapApp-SPM/Package.swift`에 결제와 화면 방향 플러그인이 빠져 있어서 다시 만들었다. Windows에서 `cap update ios`를 돌리면 경로가 망가질 수 있으니 커밋 전에 `../../../node_modules` 경로인지 본다.
 - 아이콘과 스플래시: 말 탄 초원전사(`assets/icon.png`)로 바꿨다. 스플래시는 진남색 바탕(`#0b1220`) 가운데에 아이콘을 둔다.
-- CI: `.github/workflows/ios.yml`. 푸시마다 macOS 러너(`macos-26`, Xcode 26)에서 서명 없이 컴파일을 검사한다. 수동 실행에서 `testflight`를 켜면 서명해서 TestFlight에 올린다.
+- CI: `.github/workflows/ios.yml`. 푸시마다 macOS 러너(`xcode-27` 이미지, Xcode 27 + iOS 27 SDK)에서 서명 없이 컴파일을 검사한다. 수동 실행에서 `testflight`를 켜면 서명해서 TestFlight에 올린다.
 - 개인정보처리방침(`docs/privacy.html`)에 Apple App Store와 iOS 앱을 넣었다.
 - 스토어 등록 글: `store/app-store-listing.md`(이름, 부제, 설명, 키워드, 연령 등급 답, 개인정보 라벨, 심사 메모). 스크린샷은 `store/screenshots-ios/`(6.9인치 1320×2868).
 - 앱 내 구입 등록: `scripts/asc-iap.mjs`가 `store/app-store-in-app-products.json`대로 16개를 만든다(현지화 ko와 en-US, 가격, 판매 국가, 심사 스크린샷). Actions에서 `register_iap`를 켜고 돌린다. 가짜 서버로 두 번 돌려 15개 생성, 두 번째는 0건 추가를 확인했다.

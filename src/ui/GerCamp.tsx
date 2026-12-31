@@ -4,7 +4,7 @@
  * - 양 우리 클릭 → 전용 신규 화면(`step === "penCare"`): 목동·양·펫·탈것이 초원 울타리 안을 살아 움직이며
  *   먹이주기 · 털갈이 · 오물 치우기 · 쓰다듬기 + 하단 '양 떼 출정하기' 버튼 제공
  */
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { assetUrl } from "../asset";
 import type { HubCard } from "../titans/hubCards";
 import type { TitanSkillId } from "../titans/model";
@@ -17,8 +17,11 @@ import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, r
 import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
-import { PenPastureCanvas } from "../herd/PenPastureCanvas";
+import type { PenMode, PenStation } from "../herd/RanchPen";
 import "./gerCamp.css";
+
+/** 양 우리 3D 섬 — 처음 화면 용량을 지키려 양 우리에 들어갈 때 불러온다 */
+const RanchPen = lazy(() => import("../herd/RanchPen"));
 
 export type CampArea = { id: string; name: string; state: "done" | "here" | "open" | "next" | "locked"; note: string };
 export type CampSkill = { slot: string; label: string; id: TitanSkillId | null };
@@ -73,9 +76,15 @@ export function GerCamp(props: {
   onRanchReward?: (reward: { gold: number; wool: number; text: string }) => void;
   onForge: () => void;
   onWork: () => void;
+  /** 목장 일을 끝냈을 때 일하기 10분 보너스가 차 있으면 받아 준다 — 받은 골드(없으면 0) */
+  onChoreBonus?: () => number;
   onShop: () => void;
   initialSpot?: SpotId;
   initialStep?: Step;
+  /** initialStep "ready" 와 같이 — 퀘스트 "바로 진행"이 고른 던전(2026-12-31 수비전 퀘스트가 지도만 열고 수비전을 못 찾게 했다) */
+  initialPick?: HubCard["id"];
+  /** 지도 "다음 땅" 칸 — 나담 활쏘기로 연다(예전엔 수비전을 켜서 칸 글자와 어긋났다) */
+  onNextArea: () => void;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
@@ -90,11 +99,12 @@ export function GerCamp(props: {
   const [now, setNow] = useState(() => Date.now());
   const [care, setCare] = useState<RanchCareState>(() => tickRanchCare(loadRanchCare(props.userHash), Date.now()));
   const [floatMsg, setFloatMsg] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
-  const [pastureAct, setPastureAct] = useState<{ kind: "feed" | "shear" | "clean" | "pet"; seq: number } | null>(null);
+  const [penMode, setPenMode] = useState<PenMode>("home");
 
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
-  const [pick, setPick] = useState<Pick>(null);
+  const [pick, setPick] = useState<Pick>(() => (props.initialPick ? cards.find((c) => c.id === props.initialPick) ?? null : null));
+  useEffect(() => { if (step !== "penCare") setPenMode("home"); }, [step]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -119,7 +129,7 @@ export function GerCamp(props: {
   };
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
-  const expedition = card("expedition"), dodge = card("dodge"), rift = card("rift");
+  const expedition = card("expedition"), rift = card("rift");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
   const openRift = () => { if (!rift) return; if (rift.locked) locked(rift); else props.onGo(rift); };
   const riftLine = !rift ? "" : rift.locked
@@ -129,7 +139,7 @@ export function GerCamp(props: {
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
     if (a.state === "here") { setStep("dungeon"); return; }
-    if (a.state === "next" && dodge) { choose(dodge); return; }
+    if (a.state === "next") { props.onNextArea(); return; }
     props.onLocked(a.state === "done" ? `${a.name}: 이미 정복한 땅입니다` : a.state === "open" ? `${a.name}: 사냥터에서 대장을 넘으면 닿아요` : `${a.name}: 앞 지역을 먼저 정복하세요`);
   };
 
@@ -150,18 +160,16 @@ export function GerCamp(props: {
   const handleFeed = () => {
     const res = feedRanchAction(care, Date.now());
     const gold = Math.max(15, props.lastClearedStage * 12);
-    setPastureAct({ kind: "feed", seq: Date.now() });
     commitCare(res.next, { gold, wool: res.wool, text: `🌾 건초 급여! +${gold}G${res.wool > 0 ? ` · 양털 +${res.wool}` : ""}` }, 50, 44);
   };
   const handleShear = () => {
-    const res = shearRanchAction(care, Date.now(), Math.max(1, props.herd.ranchSheep));
+    const res = shearRanchAction(care, Math.max(1, props.herd.ranchSheep), Date.now());
     if (!res.ok) {
       const m = Math.max(1, Math.ceil(res.waitSec / 60));
       popFloat(`✂️ 털 자라는 중 (${m}분)`, 48, 46);
       return;
     }
     const gold = Math.max(25, props.lastClearedStage * 18);
-    setPastureAct({ kind: "shear", seq: Date.now() });
     commitCare(res.next, { gold, wool: res.wool, text: `✂️ 털갈이! 양털 +${res.wool} · +${gold}G` }, 48, 42);
   };
   const handleClean = (poopId?: number) => {
@@ -171,11 +179,9 @@ export function GerCamp(props: {
       return;
     }
     const gold = res.cleaned * Math.max(20, props.lastClearedStage * 14);
-    setPastureAct({ kind: "clean", seq: Date.now() });
     commitCare(res.next, { gold, wool: 0, text: `🧹 오물 정리! +${gold}G` }, 52, 50);
   };
   const handlePetTouch = (x: number, y: number, label: string) => {
-    setPastureAct({ kind: "pet", seq: Date.now() });
     const next = petAnimalAction(care, Date.now());
     const gold = Math.max(10, props.lastClearedStage * 8);
     commitCare(next, { gold, wool: 0, text: `♥ ${label} 기분 UP! +${gold}G` }, x, y);
@@ -184,6 +190,21 @@ export function GerCamp(props: {
   const activePetName = props.activePet in PET_DEFS ? PET_DEFS[props.activePet as PetId].name : "목양견";
   const activeMountName = props.activeMount && isMountId(props.activeMount) ? MOUNT_DEFS[props.activeMount].name : "초원마";
   const sheepCount = Math.min(7, Math.max(3, props.herd.ranchSheep));
+
+  /** 목장 일을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다(E. 일하기 = 목장 일감) */
+  const choreBonus = (x: number, y: number) => {
+    const gold = props.onChoreBonus?.() ?? 0;
+    if (gold > 0) window.setTimeout(() => popFloat(`일하기 보너스 +${gold.toLocaleString()}G`, x, y), 1400);
+  };
+  /** 섬 위 일감 자리 — 털 깎기 · 풀 베기는 손일 판으로, 양젖 · 장작은 일하기 창으로 */
+  const openStation = (id: PenStation) => {
+    if (id === "shear") {
+      if (Date.now() < care.shearReadyAt) { popFloat(`털 자라는 중 · ${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분 뒤에 깎아요`, 50, 40); return; }
+      setPenMode("shear"); return;
+    }
+    if (id === "mow") { setPenMode("mow"); return; }
+    props.onWork();
+  };
 
   /* ── 양 우리 전용 신규 화면 (생동감 있는 초원 들판 캔버스 + 목동 채찍/막대기 몰이 + 풀 뜯는 양 떼) ── */
   if (step === "penCare") {
@@ -202,38 +223,44 @@ export function GerCamp(props: {
           <span>🧶 양털 <b>{props.herd.wool.toLocaleString()}</b></span>
         </div>
 
-        <div className="pen-care-stage is-canvas-pasture" role="region" aria-label="양 우리 초원 들판">
-          <PenPastureCanvas
-            sheepCount={sheepCount}
-            shearReady={shearReady}
-            poops={care.poops}
-            petName={activePetName}
-            mountName={activeMountName}
-            action={pastureAct}
-            onCleanPoop={(id) => handleClean(id)}
-            onPetTap={(label, x, y) => handlePetTouch(x, y, label)}
-          />
+        <div className="pen-care-stage is-canvas-pasture is-island" role="region" aria-label="양 우리 · 하늘에 뜬 목장 섬">
+          <Suspense fallback={<span className="pen-pasture-tip">목장 섬을 불러오는 중…</span>}>
+            <RanchPen
+              mode={penMode}
+              onMode={setPenMode}
+              sheepCount={sheepCount}
+              poops={care.poops}
+              petId={props.activePet}
+              petName={activePetName}
+              mountId={props.activeMount ?? "horse"}
+              mountName={activeMountName}
+              onCleanPoop={(id) => handleClean(id)}
+              onShearDone={() => { handleShear(); choreBonus(48, 30); setPenMode("home"); }}
+              onMowDone={() => { handleFeed(); choreBonus(50, 30); setPenMode("home"); }}
+              onBond={(label, x, y) => handlePetTouch(x, y, label)}
+              onStation={openStation}
+            />
+          </Suspense>
           {floatMsg && (
             <span key={floatMsg.id} className="ranch-float-msg" style={{ left: `${floatMsg.x}%`, top: `${floatMsg.y}%` }}>
               {floatMsg.text}
             </span>
           )}
-          <span className="pen-pasture-tip">들판을 누르면 목동이 채찍으로 양 떼를 몰아요</span>
         </div>
 
-        {/* 4종 돌보기 버튼 (고대비 초원풍) */}
+        {/* 손일 넷 — 털 깎기(문질러 깎기) · 풀 베기(곳간 채우기) · 교감(가까이) · 일감(일하기) */}
         <div className="pen-care-actions">
-          <button type="button" className="ranch-care-btn" onClick={handleFeed}>
-            <span>🌾</span><b>먹이주기</b>
+          <button type="button" className={`ranch-care-btn ${shearReady ? "is-ready" : ""}`} onClick={() => openStation("shear")}>
+            <span>✂️</span><b>{shearReady ? "털 깎기" : `털 자라는 중 ${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분`}</b>
           </button>
-          <button type="button" className={`ranch-care-btn ${shearReady ? "is-ready" : ""}`} onClick={handleShear}>
-            <span>✂️</span><b>털갈이</b>
+          <button type="button" className={`ranch-care-btn ${care.hunger < 70 ? "is-ready" : ""}`} onClick={() => openStation("mow")}>
+            <span>🌾</span><b>풀 베기</b>
           </button>
-          <button type="button" className={`ranch-care-btn ${care.poops.length > 0 ? "is-ready" : ""}`} onClick={() => handleClean()}>
-            <span>🧹</span><b>오물{care.poops.length > 0 ? `(${care.poops.length})` : ""}</b>
+          <button type="button" className="ranch-care-btn" onClick={() => setPenMode(penMode === "bond" ? "home" : "bond")}>
+            <span>💛</span><b>교감</b>
           </button>
-          <button type="button" className="ranch-care-btn" onClick={() => handlePetTouch(50, 48, activeMountName)}>
-            <span>💛</span><b>쓰다듬기</b>
+          <button type="button" className="ranch-care-btn" onClick={() => props.onWork()}>
+            <span>🪵</span><b>일감</b>
           </button>
         </div>
 
