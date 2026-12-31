@@ -198,7 +198,7 @@ import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
 import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
-import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
+import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, questPreviewKind, questPreviewPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -5351,6 +5351,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return { q, prog, done, claimed, claimable: done && !claimed };
   });
   const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
+  // 돌발 퀘스트 창은 한 번에 하나만 보여 준다(2026-12-31, 사용자: "해당 스테이지 퀘스트 1개만 받기 버튼이 있고 … 미리 보는 애니메이션으로").
+  //   고르는 차례: ① 받을 보상이 있는 줄(지난 지역 것도) ② 지역 대장을 넘어 나담이 열렸으면 나담 ③ 이 지역의 아직 못 끝낸 첫 줄
+  const areaQuestRows = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId);
+  const nadamOpenNow = save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length;
+  const featuredQuest = stageQuestRows.find((r) => r.claimable)
+    ?? (nadamOpenNow ? areaQuestRows.find((r) => !r.done && r.q.go === "nadam") : undefined)
+    ?? areaQuestRows.find((r) => !r.done)
+    ?? null;
   const npcTalkRow = stageQuestRows.find((r) => r.q.talk === activeStageNpc.id);
   const npcTalkPending = !!npcTalkRow && !npcTalkRow.done;
   const talkToNpc = () => {
@@ -5381,6 +5389,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setRedGems(next.redGems);
     }
     flash(`퀘스트 완료 · ${q.title} (${stageRewardText(q.reward)})`, 2400);
+  };
+  /** 쌓인 퀘스트 보상을 한 번에 — 받음 표를 한 번에 적는다(하나씩 부르면 앞에 적은 표를 덮어써 같은 보상을 또 받게 된다) */
+  const claimAllStageQuests = async () => {
+    const rows = stageQuestRows.filter((r) => r.claimable);
+    if (rows.length === 0) return;
+    const nextClaimed = [...stageQuestClaimed, ...rows.map((r) => r.q.id)];
+    setStageQuestClaimed(nextClaimed);
+    saveStageQuestClaimed(userHash, nextClaimed);
+    sfxIdleClaim();
+    const sum = (kind: StageQuestDef["reward"]["kind"]) => rows.reduce((a, r) => a + (r.q.reward.kind === kind ? r.q.reward.amount : 0), 0);
+    const gold = sum("gold"), gems = sum("gems"), materials = sum("materials"), silver = sum("silver");
+    if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
+    if (gems + materials + silver > 0) {
+      const next = await updateCharacterProgress(userHash, (c) => ({ ...c, redGems: c.redGems + gems, enhancementMaterials: c.enhancementMaterials + materials, sharedCoins: c.sharedCoins + silver }));
+      setCharacter(next);
+      setRedGems(next.redGems);
+    }
+    flash(`퀘스트 보상 ${rows.length}개를 받았습니다`, 2400);
   };
   const curMerchantHour = merchantHourKey(new Date(nowTick));
   const merchantOffers = hourlyMerchantOffers(curMerchantHour, Math.max(1, save.stage));
@@ -6779,11 +6805,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "돌발 퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
             <header>
               <b>{inboxOpen === "quest" ? "돌발 퀘스트" : "알림"}</b>
-              {(inboxOpen === "quest" ? stageClaimableCount : inboxItems.filter((it) => it.claim).length) > 1 && (
-                <button type="button" className="inbox-claim-all" onClick={() => {
-                  if (inboxOpen === "quest") stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
-                  else inboxItems.filter((it) => it.claim).forEach((it) => it.run());
-                }}>모두 받기</button>
+              {inboxOpen === "mail" && inboxItems.filter((it) => it.claim).length > 1 && (
+                <button type="button" className="inbox-claim-all" onClick={() => inboxItems.filter((it) => it.claim).forEach((it) => it.run())}>모두 받기</button>
               )}
             </header>
             <CloseX onClose={() => setInboxOpen(false)} />
@@ -6796,14 +6819,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
-            {/* 현재 지역 돌발 퀘스트만 표시 + 바로 진행 버튼 (2026-12-31) */}
-            <div className="npc-quest-section-label">{activeStageNpc.areaId}지역 · {area.name} 퀘스트</div>
-            <div className="npc-quest-list">
-              {[...stageQuestRows]
-                .filter((r) => r.q.areaId === activeStageNpc.areaId)
-                .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed))
-                .map(({ q, prog, done, claimed, claimable }) => (
-                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
+            {/* 돌발 퀘스트는 한 번에 하나 — 미리보기 애니메이션 + 받기(끝냈으면) 또는 바로 진행 (2026-12-31) */}
+            <div className="npc-quest-section-label">{activeStageNpc.areaId}지역 · {area.name} 퀘스트 <em className="npc-quest-count">{areaQuestRows.filter((r) => r.claimed).length} / {areaQuestRows.length}</em></div>
+            <div className="npc-quest-list is-one">
+              {featuredQuest ? (() => {
+                const { q, prog, done, claimable } = featuredQuest;
+                const kind = questPreviewKind(q);
+                return (
+                <div key={q.id} className={`npc-quest-card npc-quest-one ${claimable ? "is-ready" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
+                  <div className={`npc-quest-preview is-${kind}`} data-preview={kind} aria-hidden="true"><i style={{ backgroundImage: `url(${assetUrl(questPreviewPath(kind))})` }} /></div>
                   <div className="npc-quest-info">
                     <div className="npc-quest-top">
                       <em className="npc-area-tag">{q.areaId}지역</em>
@@ -6814,10 +6838,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <small>{q.desc} ({prog.toLocaleString()}/{q.goal.toLocaleString()})</small>
                     <i className="npc-quest-bar"><em style={{ width: `${Math.min(100, Math.round((prog / Math.max(1, q.goal)) * 100))}%` }} /></i>
                   </div>
-                  {claimed ? (
-                    <span className="npc-quest-done">완료</span>
-                  ) : done ? (
-                    <button type="button" className="npc-quest-claim" onClick={() => void claimStageQuest(q)}>받기</button>
+                  {done ? (
+                    /* 보상이 여럿 쌓였으면 한 번에 받는다 — 한 장씩 여러 번 누르게 하지 않는다 */
+                    <button type="button" className="npc-quest-claim" onClick={() => void (stageClaimableCount > 1 ? claimAllStageQuests() : claimStageQuest(q))}>{stageClaimableCount > 1 ? `보상 ${stageClaimableCount}개 모두 받기` : "보상 받기"}</button>
                   ) : (
                     <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
@@ -6829,10 +6852,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       else if (q.go === "herd") { setHerdMode("pen"); setHerdOpen(true); }
                       else if (q.go === "challenge") { setTab("sword"); startChallenge(); }
                       else { setTab("sword"); }
-                    }}>바로 진행 ›</button>
+                    }}>퀘스트 받기 ›</button>
                   )}
                 </div>
-              ))}
+                );
+              })() : <p className="npc-quest-empty">이 지역 퀘스트를 모두 마쳤습니다.</p>}
             </div>
             </>}
             {/* 일일 보상 · 출석 · 알림 — 알림 단추로만 연다 */}

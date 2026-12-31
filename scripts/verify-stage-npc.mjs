@@ -49,12 +49,23 @@ await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); a
 
 // ② NPC 창
 await page.click(".td-stage-npc"); await sleep(500);
-const npcSheet = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet.is-quest > header b")?.textContent, cards: [...document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card.is-ready").length, avatar: !!document.querySelector(".quest-board-sheet.is-quest .npc-quest-avatar img"), talkGo: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go')?.textContent }));
-ok("NPC 단추 → 돌발 퀘스트 창(현상범 · 강화 · 말 걸기 카드 — 2지역 처치 퀘스트는 2026-12-30 긴급 의뢰로 바꿨다)", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.includes("npc-2-talk") && npcSheet.cards.includes("npc-2-urgent") && npcSheet.avatar, JSON.stringify(npcSheet));
-ok("말 걸기 카드는 '찾아가기'", /찾아가기/.test(npcSheet.talkGo ?? ""), String(npcSheet.talkGo));
+// 돌발 퀘스트 창은 한 번에 한 장(2026-12-31) — 받을 보상이 있는 줄부터 보이고, 다 받으면 이 지역의 못 끝낸 첫 줄(말 걸기)이 온다
+const readSheet = () => page.evaluate(() => { const S = ".quest-board-sheet.is-quest", pv = document.querySelector(S + " .npc-quest-preview > i"); return { title: document.querySelector(S + " > header b")?.textContent, cards: [...document.querySelectorAll(S + " .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(S + " .npc-quest-card.is-ready").length, avatar: !!document.querySelector(S + " .npc-quest-avatar img"), claimAll: !!document.querySelector(S + " .inbox-claim-all"), preview: document.querySelector(S + " .npc-quest-preview")?.dataset.preview, previewAnim: pv ? getComputedStyle(pv).animationName : null, previewImg: pv ? getComputedStyle(pv).backgroundImage : null, go: document.querySelector(S + " .npc-quest-go")?.textContent, claim: document.querySelector(S + " .npc-quest-claim")?.textContent }; });
+const npcSheet = await readSheet();
+const gems0 = await page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}").redGems ?? 0, H);
+const seen = [npcSheet.cards[0]];
+for (let i = 0; i < 12 && (await press(".quest-board-sheet.is-quest .npc-quest-claim")); i += 1) { await sleep(450); seen.push((await readSheet()).cards[0]); }
+const talkCard = await readSheet();
+const previewOk = await page.evaluate(async (u) => { const m = /url\("?([^")]+)"?\)/.exec(u ?? ""); if (!m) return false; const im = new Image(); im.src = m[1]; await im.decode().catch(() => {}); return im.naturalWidth === 960 && im.naturalHeight === 190; }, talkCard.previewImg);
+ok("NPC 단추 → 돌발 퀘스트 창에 카드는 한 장 · 모두 받기 없음 · 받을 보상이 있는 줄부터", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.length === 1 && npcSheet.avatar && !npcSheet.claimAll && /^보상 (\d+개 모두 )?받기$/.test(npcSheet.claim ?? ""), JSON.stringify(npcSheet));
+const paid = await page.evaluate((h) => ({ gems: JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}").redGems ?? 0, claimed: JSON.parse(localStorage.getItem("dodgebullets:stage-npc-quests:v1:" + h) ?? "[]") }), H);
+ok("쌓인 보상은 한 번에 받는다(누른 횟수 2번 이하 · 받음 표에 모두 적힘 · 보석이 늘었다)", seen.length <= 3 && paid.claimed.length >= 2 && new Set(paid.claimed).size === paid.claimed.length && paid.gems > gems0, JSON.stringify({ seen, gems0, ...paid }));
+ok("보상을 다 받으면 이 지역 말 걸기 퀘스트 한 장 · 단추는 '퀘스트 받기'", talkCard.cards.length === 1 && talkCard.cards[0] === "npc-2-talk" && /퀘스트 받기/.test(talkCard.go ?? "") && !talkCard.claim, JSON.stringify({ seen, go: talkCard.go }));
+ok("카드 위에 4칸 미리보기 애니메이션(말 걸기 그림 960x190 · 재생 중)", talkCard.preview === "talk" && talkCard.previewAnim === "npc-quest-preview" && previewOk, JSON.stringify({ kind: talkCard.preview, anim: talkCard.previewAnim, img: talkCard.previewImg }));
 ok("퀘스트 단추 숫자는 NPC 의 받을 퀘스트를 세지 않는다(알림 창의 받기 줄만 센다)", npcSheet.claimable > 0 && (Number(badgeBefore) || 0) === claimRows, `단추 ${badgeBefore} · 알림 받기 줄 ${claimRows} · NPC 받을 것 ${npcSheet.claimable}`);
 await shot("2-npc-sheet");
-await press('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go'); await sleep(500);
+// 카드의 "퀘스트 받기"는 대화창을 바로 연다(2026-12-31 바로 진행) — 맵에서 걸어가 말 거는 길은 창을 닫고 본다
+await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); await sleep(400);
 
 // ③ 맵 NPC
 const info = await page.evaluate(() => { const S = window.__topdown, N = S?.npc, W = S?.walk; return S && N ? { x: N.x, y: N.y, hx: S.hero.x, hy: S.hero.y, rect: S.rect, walkable: W ? (() => { const nx = W.nx, c = Math.floor((N.x - W.x0) / W.cs) ; return true; })() : null } : null; });
@@ -83,8 +94,8 @@ ok("보상 받기 → 은화 +60 · 받음 표 저장", /npc-2-talk/.test(after.
 // 새로고침해도 남는다
 await page.reload({ waitUntil: "load" }); await settle();
 await page.click(".td-stage-npc"); await sleep(500);
-const reload = await page.evaluate(() => ({ done: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"]')?.classList.contains("is-claimed"), txt: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-done')?.textContent }));
-ok("새로고침 뒤에도 말 걸기 퀘스트는 완료로 남는다", reload.done === true && reload.txt === "완료", JSON.stringify(reload));
+const reload = await page.evaluate((h) => ({ card: document.querySelector(".quest-board-sheet.is-quest .npc-quest-card")?.dataset.quest ?? null, count: document.querySelector(".quest-board-sheet.is-quest .npc-quest-count")?.textContent, saved: localStorage.getItem("dodgebullets:stage-npc-quests:v1:" + h) }), H);
+ok("새로고침 뒤에도 말 걸기 퀘스트는 받은 것으로 남고 다음 퀘스트가 온다", /npc-2-talk/.test(reload.saved ?? "") && reload.card !== "npc-2-talk", JSON.stringify(reload));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 
 // ⑤ 다섯 지역 모두 NPC 가 걸어서 닿는 칸에 선다
