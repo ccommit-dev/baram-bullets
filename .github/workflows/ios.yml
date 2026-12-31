@@ -130,7 +130,13 @@ jobs:
         run: |
           set -euo pipefail
           KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s' "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          # 비밀값이 줄바꿈 · 공백이 섞인 base64 이거나 .p8 원문(BEGIN PRIVATE KEY)이어도 받는다. macOS base64 는 공백에서 멈춘다
+          if printf '%s' "$ASC_KEY_P8_BASE64" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$ASC_KEY_P8_BASE64" | tr -d '\r' > "$KEY_PATH"
+          else
+            printf '%s' "$ASC_KEY_P8_BASE64" | tr -d ' \r\n\t' | base64 --decode > "$KEY_PATH" || true
+          fi
+          grep -q 'BEGIN PRIVATE KEY' "$KEY_PATH" || { echo "::error::ASC_KEY_P8_BASE64 가 .p8 키로 풀리지 않는다. AuthKey_${ASC_KEY_ID}.p8 의 base64 또는 원문을 다시 넣는다"; exit 1; }
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \

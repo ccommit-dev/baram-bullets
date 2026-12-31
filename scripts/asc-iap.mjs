@@ -23,7 +23,9 @@ const REVIEW_SHOT = process.env.ASC_REVIEW_SHOT || "store/screenshots-ios/iap-re
 const DRY = process.argv.includes("--dry-run");
 
 const { ASC_KEY_ID, ASC_ISSUER_ID } = process.env;
-const pem = process.env.ASC_KEY_P8 || (process.env.ASC_KEY_P8_BASE64 ? Buffer.from(process.env.ASC_KEY_P8_BASE64, "base64").toString("utf8") : "");
+// ASC_KEY_P8_BASE64 에 .p8 원문을 그대로 넣었어도 받는다(ios.yml 과 같은 규칙)
+const p8b64 = process.env.ASC_KEY_P8_BASE64 || "";
+const pem = process.env.ASC_KEY_P8 || (p8b64.includes("BEGIN PRIVATE KEY") ? p8b64.replace(/\r/g, "") : p8b64 ? Buffer.from(p8b64, "base64").toString("utf8") : "");
 if (!ASC_KEY_ID || !ASC_ISSUER_ID || !pem) {
   console.error("ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8(또는 ASC_KEY_P8_BASE64) 가 필요하다");
   process.exit(2);
