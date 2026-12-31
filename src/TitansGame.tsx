@@ -3227,14 +3227,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
           const role = partyRoleEffects(characterRef.current.partyIds);
           const hardDmgMul = difficultyRef.current === "hard" ? 2.0 : 1;
-          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * hardDmgMul;
+          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard) * hardDmgMul;   // × 근접 무기 단단함(2026-12-31)
           partyHpRef.current = Math.max(0, partyHpRef.current - frac);
           setPartyHp(partyHpRef.current);
           if (target) setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(frac * label)).toLocaleString()}`, key: performance.now(), boss: true });
           if (partyHpRef.current <= 0) { partyDownRef.current = true; bossLeftRef.current = 0; }
         } else if ((challengeRef.current !== null || riftRunRef.current) && !partyDownRef.current) {
           // 도전 중(2026-12-30) — 일반 몬스터 덤빔도 원정대 체력을 깎는다. 어려움 등급은 피해 2배
-          const mobHit = CHALLENGE_MOB_HIT * (difficultyRef.current === "hard" ? 2.0 : 1) * (1 - ranchBlessing(characterRef.current.herd.ranchSheep));
+          const mobHit = CHALLENGE_MOB_HIT * (difficultyRef.current === "hard" ? 2.0 : 1) * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
           partyHpRef.current = Math.max(0, partyHpRef.current - mobHit);
           setPartyHp(partyHpRef.current);
           setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(mobHit * label)).toLocaleString()}`, key: performance.now(), boss: false });
@@ -3326,9 +3326,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const label = partyMaxHpLabel(saveRef.current.stage);
       if ((challengeRef.current !== null || riftRunRef.current) && !partyDownRef.current) {
         // 도전 중(2026-12-30) — 원거리 탄도 원정대 체력을 깎는다(차원 균열 판의 탄막도)
-        partyHpRef.current = Math.max(0, partyHpRef.current - CHALLENGE_SHOT_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)));
+        const shotHit = CHALLENGE_SHOT_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
+        partyHpRef.current = Math.max(0, partyHpRef.current - shotHit);
         setPartyHp(partyHpRef.current);
-        setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(CHALLENGE_SHOT_HIT * label)).toLocaleString()}`, key: performance.now(), boss: false });
+        setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(shotHit * label)).toLocaleString()}`, key: performance.now(), boss: false });
         if (partyHpRef.current <= 0) failChallengeRef.current(true);
         return;
       }
@@ -3349,7 +3350,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     lastBossHitLeftRef.current = left;
     const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
     const role = partyRoleEffects(characterRef.current.partyIds);
-    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL)) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard);
+    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL)) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
     partyHpRef.current = Math.max(0, partyHpRef.current - frac);
     setPartyHp(partyHpRef.current);
     const ids = characterRef.current.partyIds.filter((pid) => (saveRef.current.heroes[pid as TitanHeroId] ?? 0) > 0);

@@ -34,8 +34,10 @@ export const characterWeapon = (id: string | undefined): WeaponKind | undefined 
 
 export type WeaponEffects = {
   tapMul: number; critAdd: number; bossMul: number; autoSpeedMul: number; skillCdMul: number; skillDmgMul: number;
+  /** 받는 피해 감소(대장 · 도전 층 · 균열에서 원정대 체력이 깎일 때) — 근접만. 2026-12-31 사용자: "근접과 원거리 장단점을 확실하게" */
+  guard: number;
 };
-const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1, skillCdMul: 1, skillDmgMul: 1 };
+const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1, skillCdMul: 1, skillDmgMul: 1, guard: 0 };
 
 // 2026-10-27 난이도 감사: 같은 단계에서 검이 사실상 최강 · 활은 모든 상황 꼴찌(×0.70~0.76) · 창은 대장 특화인데 대장에서도 검 이하(×0.94~0.99)였다.
 // 창 대장 1.2 → 1.35 · 활 탭 0.9 → 1.0(자동 공격 속도는 동료에게도 — TitansGame). 검 · 지팡이는 그대로(옛 계정이 모두 검이라 검을 깎으면 벽이 당겨진다)
@@ -43,8 +45,9 @@ const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1
 // 검의 탭 ×1.2 · 치명이 탭 · 스킬 · 자동 공격 모두에 붙어서다. 활 탭 1.0 → 1.15 로 ×0.91~0.98 · 지팡이 ×0.87~1.06.
 // 창은 일반 몬스터 ×0.75~0.83 이라 탭 1.0 → 1.12 · 대장 1.35 → 1.25 — 일반 ×0.84~0.90 · 대장 ×1.09~1.13 (대장 특화는 남긴다)
 export const WEAPON_EFFECTS: Record<WeaponKind, WeaponEffects> = {
-  sword: { ...BASE, tapMul: 1.2, critAdd: 0.05 },
-  spear: { ...BASE, tapMul: 1.12, bossMul: 1.25 },
+// 2026-12-31: 피해 배율은 그대로 두고 근접 · 원거리를 몸으로 가른다. 근접은 붙어서 치는 대신 단단하고(받는 피해 −), 원거리는 떨어져서 먼저 쏘는 대신 맞으면 그대로 아프다
+  sword: { ...BASE, tapMul: 1.2, critAdd: 0.05, guard: 0.2 },
+  spear: { ...BASE, tapMul: 1.12, bossMul: 1.25, guard: 0.25 },
   bow: { ...BASE, tapMul: 1.15, autoSpeedMul: 1.25 },
   staff: { ...BASE, tapMul: 0.9, skillCdMul: 0.85, skillDmgMul: 1.2 },
 };
@@ -58,10 +61,14 @@ export const WEAPON_TECH: Record<WeaponKind, WeaponTech> = {
   staff: { name: "마력 폭발", every: 8, mul: 3, fx: "bolt", desc: "공격 8번마다 마력 폭발 ×3" },
 };
 
+export const isMeleeWeapon = (kind: WeaponKind): boolean => kind === "sword" || kind === "spear";
+/** 근접 · 원거리 한 줄 — 장비 창 · 무기 고를 때 맨 앞 칩 */
+export const weaponRangeText = (kind: WeaponKind): string => (isMeleeWeapon(kind) ? "근접 공격" : "원거리 공격");
 /** 한 줄 능력치 문구 */
 export function weaponStatText(kind: WeaponKind): string {
   const e = WEAPON_EFFECTS[kind];
-  const parts: string[] = [];
+  const parts: string[] = [weaponRangeText(kind)];
+  if (e.guard) parts.push(`받는 피해 −${Math.round(e.guard * 100)}%`);
   if (e.tapMul !== 1) parts.push(`탭 ${e.tapMul > 1 ? "+" : ""}${Math.round((e.tapMul - 1) * 100)}%`);
   if (e.critAdd) parts.push(`치명 +${Math.round(e.critAdd * 100)}%p`);
   if (e.bossMul !== 1) parts.push(`대장 +${Math.round((e.bossMul - 1) * 100)}%`);
