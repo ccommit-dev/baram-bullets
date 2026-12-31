@@ -13,7 +13,7 @@ import { formatDuration } from "../progression/idle";
 import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
-import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
+import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, startFlock, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
 import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
@@ -320,6 +320,8 @@ export function GerCamp(props: {
     if (spot === "kennel") {
       const h = props.herd, cap = ranchCapacity(h.ranchLevel), cost = ranchUpgradeCost(h.ranchLevel), maxed = h.ranchLevel >= RANCH_MAX_LEVEL;
       const party = resolveParty(h, props.pets, props.activePet);
+      // 목장 넓히기 미리보기(시안 13, 2026-12-31) — 넓히면 무엇이 오르는지 단추 위에. 가호 상한 = 양 최대에서 받는 가호(목장 양 50마리마다 1%, 10% 까지)
+      const next = h.ranchLevel + 1, blessCap = (l: number) => Math.round(ranchBlessing(ranchCapacity(l)) * 100);
       const who = (m: PartyMember | null, slot: string) => (
         <li key={slot}><small>{slot}</small><b>{m ? `${m.legacy?.name ?? (m.id in PET_DEFS ? PET_DEFS[m.id as PetId].name : ANIMAL.wolf.name)} Lv.${m.level}` : "비어 있음"}</b>{m && <em>{HERD_ROLE[m.role].name}</em>}</li>
       );
@@ -329,7 +331,14 @@ export function GerCamp(props: {
           <p>목장 양 {h.ranchSheep}/{cap}마리 · 가호 피해 -{Math.round(ranchBlessing(h.ranchSheep) * 100)}%</p>
           <ul className="camp-party">{who(party.dog, "목양견")}{who(party.aux, "보조")}</ul>
           <button type="button" className="camp-herd-go" onClick={() => props.onHerdRun("kennel")}>목양견 편성하기 ›</button>
-          <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 · 양털 ${cost.toLocaleString()}`}</button>
+          {!maxed && (
+            <ul className="camp-ranch-next" aria-label="목장을 넓히면 오르는 것">
+              <li>양 최대 <b>{cap} → {ranchCapacity(next)}</b></li>
+              <li>출발 양 <b>{startFlock(h.ranchLevel)} → {startFlock(next)}</b></li>
+              {blessCap(next) > blessCap(h.ranchLevel) && <li>가호 상한 <b>-{blessCap(h.ranchLevel)}% → -{blessCap(next)}%</b></li>}
+            </ul>
+          )}
+          <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 Lv.${next} · 양털 ${h.wool.toLocaleString()}/${cost.toLocaleString()}`}</button>
         </>
       );
     }

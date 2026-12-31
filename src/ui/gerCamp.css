@@ -91,3 +91,8 @@
 .ger-camp .camp-tamed b { font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ger-camp .camp-tamed small { font-size: 11px; font-weight: 800; color: #6b4a2a; }
 .ger-camp .camp-ranch-up:disabled { background: #9b8f7a !important; }
+
+/* 목장 넓히기 미리보기(시안 13, 2026-12-31) */
+.ger-camp .camp-ranch-next { margin: 0; padding: 6px 8px; list-style: none; display: grid; gap: 3px; border-radius: 8px; background: #f2e2bb; color: #3b2415; }
+.ger-camp .camp-panel .camp-ranch-next li { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 12px; font-weight: 800; line-height: 1.4; }
+.ger-camp .camp-panel .camp-ranch-next b { display: inline; margin: 0; padding: 0; color: #2e6b1c; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
