@@ -49,7 +49,10 @@ for (const J of JOBS) {
     comps.push({ input: piece, left: Math.max(lo, hi >= lo ? Math.min(hi, left) : left), top: Math.max(r * J.cell, top) });
     if (hi >= lo && left > hi) { shift[`${r}.${c}`] = [hi - left, 0]; console.log(`  ${r}.${c} 오른쪽 ${left - hi}px 넘쳐 안으로`); }
   }
-  const out = await sharp({ create: { width: J.cols * J.cell, height: J.rows * J.cell, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps).png({ compressionLevel: 9 }).toBuffer();
+  const out = await sharp({ create: { width: J.cols * J.cell, height: J.rows * J.cell, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(comps)
+    // 창 · 활 · 지팡이 시트(nb-hunter-sheet.mjs)와 같은 256색 팔레트로 — 색을 안 줄인 채 구워 검 시트만 1,553KB(다른 셋은 310~324KB)였고,
+    //   2026-12-31 기본 주인공이 칼을 들면서 새 계정이 켜자마자 받는 그림이 됐다
+    .png({ palette: true, colours: 256, dither: 0.5, compressionLevel: 9 }).toBuffer();
   await sharp(out).toFile(J.file);
   const sj = J.file.replace(/\.png$/, ".shift.json");   // 당긴 칸이 없으면 파일도 없다
   if (Object.keys(shift).length) fs.writeFileSync(sj, JSON.stringify(shift) + "\n"); else fs.rmSync(sj, { force: true });
