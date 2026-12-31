@@ -172,8 +172,8 @@ type MountAnchor = { x: number; y: number; foot: number };
 const MOUNT_ANCHORS = mountAnchors as Record<string, MountAnchor[]>;
 /** 동료 시트 배율 — 몸 71~94점 → 57~75px(주인공 86px 보다 작게) */
 const ALLY_K = 0.8;
-const MOUNT_SIZE = 116, MOUNT_LIFT = 6, RIDE_F = 0.82;
-/** 동료 없이 주인공 평타에 붙는 장비 파츠 타격 간격(초) — 평타가 0.22초라 매번 치면 효과가 몸을 덮는다. 동료가 있던 때(0.45초 · 동료 넷이 나눠 침)와 비슷한 빈도 */
+const MOUNT_SIZE = 116, RIDE_F = 0.82;
+/** 동료 없이 주인공 평타에 붙는 장비 파츠 타격 간격(초) */
 const HERO_GEAR_GAP = 0.9;
 /** 탄 채로 쓰는 달리기 줄(1) 칸 — 몸을 앞으로 숙이고 무기를 앞으로 든 칸(창은 겨눈 자세). 줄을 돌리면 팔이 뛰듯 흔들려 한 칸에 둔다 */
 const RIDE_COL = 0;
@@ -461,6 +461,16 @@ function pixShadow(g: CanvasRenderingContext2D, x: number, y: number, s: number)
     return;
   }
   for (const [dy, w] of [[-4, 8], [-1, 14], [2, 8]] as const) g.fillRect(Math.round(x - w * 1.5 * s), Math.round(y + dy * s), Math.round(w * 3 * s), Math.max(2, Math.round(3 * s)));
+}
+
+/** 탈것의 발이 닿는 지점에 고정된 그림자. 몸의 흔들림과 분리한다. */
+function mountShadow(g: CanvasRenderingContext2D, x: number, y: number, scale: number) {
+  g.save();
+  g.fillStyle = "rgba(70,43,24,.38)";
+  g.beginPath();
+  g.ellipse(Math.round(x), Math.round(y), 36 * scale, 9 * scale, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
 }
 
 /** 빛 띠(옛 fx/*.webp, 칸 = 높이) — 더해 그린다 */
@@ -1068,6 +1078,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   주인공은 평소 그림 그대로 엉덩이 점(hip)을 안장 자리로 옮겨 RIDE_F 배로 그린다. 안장 자리는 칸마다 잰 값이라 걸음 따라 오르내린다.
   //   허리 아래는 잘라 내고(뒤쪽 망토는 비스듬히 조금 더) 앞다리만 안장 옆에 남긴다. 검 + 밤색 말은 따로 그린 말 탄 시트(malgai-horse-v2)를 쓴다
   const mountSrc = P.activeMount && MOUNT_ANCHORS[P.activeMount] ? mountStripUrl(P.activeMount) : undefined;
+  // 말가이의 기마 실루엣을 지형물에 맞춰 함께 줄인다. 안장과 탑승자도 같은 비율로 움직인다.
+  const rideScale = P.heroKey === "default" ? 0.86 : 1;
   const mountIm = mountSrc ? generatedImage(mountSrc) : null;
   const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : Hh.face ?? rideSide);
   /** 옆모습 시트를 왼쪽으로 뒤집나 — 위 · 아래로 갈 때도 마지막으로 본 옆쪽(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
@@ -1079,7 +1091,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const kind = mo.cast >= 0 ? Hh.castKind ?? "raise" : null, sgn = (Hh.castDir?.x ?? 0) < -0.2 ? -1 : (Hh.castDir?.x ?? 0) > 0.2 ? 1 : 0;
     let dy = mo.dy, lean = mo.lean * 0.7;
     if (kind !== "leap" && dy < 0) { if (kind === "channel" || kind === "raise") lean -= sgn * 0.12 * Math.min(1, -dy / 7); dy = Math.max(dy, -3); }
-    g.save(); g.translate(x + mo.dx, y + dy); if (lean) g.rotate(lean); g.scale(1 + (mo.sx - 1) * 0.6, 1 + (mo.sy - 1) * 0.6); g.translate(-x, -y); f(); g.restore();
+    g.save(); g.translate(x + mo.dx, y + dy); if (lean) g.rotate(lean); g.scale(rideScale * (1 + (mo.sx - 1) * 0.6), rideScale * (1 + (mo.sy - 1) * 0.6)); g.translate(-x, -y); f(); g.restore();
   };
   /** 탈것이 덮치는 칸을 쓸 때 — 베기 · 돌진 · 도약 시전의 앞쪽 절반, 평타 치는 칸 */
   const rideLunge = () => {
@@ -1095,16 +1107,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const pose = mountIm ? mountPoseFrames(mountIm) : null;
     const A = MOUNT_ANCHORS[P.activeMount!], fr = pose && rideLunge() ? pose.lunge : Hh.moving ? Math.floor(Hh.ph) % 4 : pose ? pose.stand : 0, a = A[fr] ?? A[0], m = MOUNT_SIZE / 312, sg = side === "left" ? -1 : 1;
     const foot = Math.max(...A.map((q) => q.foot));
-    if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y - MOUNT_LIFT)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
+    if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
     // 탈것 변신(각성 연동) — 탈것마다 다른 빛으로 물들고, 낙타는 보호막을 두른다(잔상 · 실루엣 판에서는 건너뛴다)
     if (paint && mountIm && awakened(S) && !mountTinting && g === g0 && g.globalCompositeOperation === "source-over") {
       const M = MOUNT_AWAKEN[P.activeMount!] ?? MOUNT_AWAKEN_GOLD;
       mountTinting = true;
-      tint(x - MOUNT_SIZE / 2 - 8, y - MOUNT_LIFT - MOUNT_SIZE - 8, MOUNT_SIZE + 16, MOUNT_SIZE + 24, M.rgb, 0.42 + 0.12 * Math.sin(t * 8), () => mountAt(x, y, side, true));
+      tint(x - MOUNT_SIZE / 2 - 8, y - MOUNT_SIZE - 8, MOUNT_SIZE + 16, MOUNT_SIZE + 24, M.rgb, 0.42 + 0.12 * Math.sin(t * 8), () => mountAt(x, y, side, true));
       mountTinting = false;
-      if (M.shield) { g.save(); g.strokeStyle = `rgba(${M.rgb},${0.5 + 0.2 * Math.sin(t * 6)})`; g.fillStyle = `rgba(${M.rgb},.1)`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - MOUNT_LIFT - MOUNT_SIZE * 0.42, MOUNT_SIZE * 0.6, MOUNT_SIZE * 0.55, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore(); }
+      if (M.shield) { g.save(); g.strokeStyle = `rgba(${M.rgb},${0.5 + 0.2 * Math.sin(t * 6)})`; g.fillStyle = `rgba(${M.rgb},.1)`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - MOUNT_SIZE * 0.42, MOUNT_SIZE * 0.6, MOUNT_SIZE * 0.55, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore(); }
     }
-    return { x: x + sg * (a.x - 156) * m, y: y - MOUNT_LIFT + (a.y + 6 - foot) * m };
+    return { x: x + sg * (a.x - 156) * m, y: y + (a.y + 6 - foot) * m };
   };
   /** 탄 사람 — hip(평소 그림에서 엉덩이 점)을 seat 로 옮긴다. body 는 허리 위 + 앞다리만, behind · front(손에 든 무기)는 자르지 않는다. u = 몸 키 / 말가이 몸 키 */
   //   2026-12-18(사용자: "하반신 다리부분 너무어색해" · 첨부 = 안장에 걸터앉은 그림): 허리 아래를 지우고 앉은 다리를 그린다 — 넓적다리는 앞으로 뉘고,
@@ -1150,7 +1162,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   if (mongolHero || combatHero) ents.push({
     // 말가이 시트는 칸 아래 29/312(96px 에서 9px)가 비어 발이 Hh.y 보다 9px 위에 선다 — 그 발끝으로 줄 세운다. 예전엔 Hh.y 라 바로 옆 · 조금 아래 선 몬스터가 주인공 뒤로 숨었다
     y: (combatHero && !horseHero && !ridingMalgai ? Hh.y - 9 : Hh.y) + 0.5, hero: true,
-    shadow: () => (ridingMalgai ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
+    shadow: () => (horseHero || ridingMalgai ? mountShadow(g, Hh.x, Hh.y, rideScale) : pixShadow(g, Hh.x, Hh.y - (combatHero ? 9 : 0), 1)),
     draw: () => {
       const atkK = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), atk = atkK >= 0 && atkK < 1;
       const dir = atk ? Hh.atkDir : heroSpin() ?? Hh.dir;
@@ -1172,10 +1184,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const col = atk ? atkCol4(atkK) : casting ? castCol(mo.cast) : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = base!.naturalWidth / 4, sh = base!.naturalHeight / (mounted ? 2 : 4);
         // 2026-12-23 준카소 리소스 피드백: 영웅 스프라이트 ~25% 확대(96→118 / 116→136) + 밝은 외곽 빛으로 몬스터 무리 속 1초 식별
-        const size = mounted ? 136 : 118;
-        heroTall = riding || mounted ? 136 : size * 0.9;
-        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh;
-        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); const rim = inTint ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        const size = mounted ? 136 * rideScale : 118;
+        heroTall = riding || mounted ? 136 * rideScale : size * 0.9;
+        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh + (mounted ? size * 62 / 440 : 0);
+        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); const rim = inTint || mounted ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = mounted ? 0 : 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         const riderBase = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
         const riderIm = riderBase && awkOn ? awakenSheet(riderBase, P.heroKey) ?? riderBase : riderBase;
         if (riding && riderIm) {
@@ -1191,6 +1203,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
           heroGlow(mo, () => rideAt(Hh.x, Hh.y, side, false));
           return;
         }
+
         if (riding) {
           // 탄 채로는 옆을 보는 칸 — 공격 · 시전은 옆 공격 줄(2), 나머지는 달리기 줄(1)의 한 칸(몸을 앞으로 숙이고 무기를 든 칸). 예전엔 정면 대기 줄(0)이라
           //   탈것은 옆을 보는데 탄 사람만 화면을 봤다. 허리 줄 · 다리 줄기는 칸마다 잰다(riderCell) — 캐릭터마다 키 · 칸 안 자리가 달라 말가이 값 하나로는 떠 보였다
@@ -1233,7 +1246,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const c3e = mongolHero || combatHero || heroWaiting ? undefined : c3?.[P.heroKey], c3Im = c3e ? tdImage(c3e.file) : null;
   if (c3e && c3Im) ents.push({
     y: Hh.y + 0.5, hero: true,
-    shadow: () => (mountIm ? pixShadow(g, Hh.x, Hh.y - MOUNT_LIFT, 1.9) : pixShadow(g, Hh.x, Hh.y, 1.15)),
+    shadow: () => (mountIm ? mountShadow(g, Hh.x, Hh.y, rideScale) : pixShadow(g, Hh.x, Hh.y, 1.15)),
     draw: () => {
       const R3 = c3e.rows, D3 = c3e.d, atkK = (t - Hh.atkT) / (Hh.atkDur ?? ATK_DUR), atk = atkK >= 0 && atkK < 1;
       // 탄 채로는 옆모습만(위 · 아래로 가도 마지막으로 본 옆쪽)
@@ -1253,7 +1266,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       const bx = Hh.x + mo.dx, by = Hh.y + mo.dy;
       const hx = bx - (c3e.cw * D3) / 2 + hp[0] * D3, hy = by - foot * D3 + hp[1] * D3;
       const wk = P.weaponKind ?? "sword", own = c3e.weapons?.[wk], wd = own ? D3 : DOT;
-      heroTall = riding ? 120 : (foot - c3e.zones.head[0]) * D3 + 4;
+      heroTall = riding ? 120 * rideScale : (foot - c3e.zones.head[0]) * D3 + 4;
       if (riding) {
         // 엉덩이 = 허리띠 바로 아래(발 줄 위 15칸) · 손에 든 무기는 자르지 않는다
         const side = dir === "left" ? "left" : "right", u = ((foot - c3e.zones.head[0]) * D3) / 62;
