@@ -5,10 +5,12 @@
  *    · 탄막(겨눈 줄 세 자리)에 서 있으면 맞고, 옆으로 비켜서면 안 맞는다 · 한 묶음은 한 번만 맞힌다 · 균열은 열십자 다섯 자리
  * ② 화면(새 계정 = 1층 도전): 방 규칙이 켜진다 · 서 있으면 평타 · 스틱을 쥔 동안 평타 0 · 층을 깨면 방 규칙이 꺼지고 그 층을 자동 사냥(움직여도 쏜다)
  * ③ 차원 균열 = 방 전투의 던전 변형(events/riftRoom): 균열 판을 열면 깬 층에서 rift 규칙 · 처치를 센다 · 움직이는 동안 평타 0 · 끝나면 처치 등급으로 은화를 주고 도달 층은 그대로
+ * 2026-12-31 도전 규칙이 꺼져 있으면(stageChallenge STAGE_CHALLENGE_ON = false — 목장의 출동 · 도전 단추를 걷고 자동 사냥이 층을 올린다) ② 는 DEV 훅으로 도전을 걸어 방 규칙만 보고,
+ *   깬 뒤에는 "자동 사냥이 이어지고 도전 단추가 없다"를 본다. 균열(③ ④)은 규칙과 상관없이 같다
  * ④ 실제 길(STAGE 14 계정): 목장 균열 단추 → 이벤트 센터 균열 진입 → 두 창이 닫히고 사냥터에서 시간이 줄어든다 · 서서만 30초 버틴 등급을 적는다
  */
 import { build } from "esbuild";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -17,6 +19,8 @@ import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = []; const ok = (n, c, d = "") => results.push([c ? "PASS" : "FAIL", n, d]);
+/** 도전 규칙 스위치(progression/stageChallenge) — 꺼져 있으면 새 계정이 도전으로 시작하지 않고, 깬 뒤 다음 층으로 저절로 올라간다 */
+const RULE_ON = /export const STAGE_CHALLENGE_ON = true;/.test(readFileSync("src/progression/stageChallenge.ts", "utf8"));
 
 // ── ① 시뮬 ──
 {
@@ -107,8 +111,9 @@ for (let k = 0; k < 6; k += 1) { await page.evaluate(() => { document.querySelec
 await sleep(1500);
 const state = () => page.evaluate(() => ({ ch: window.__stageChallenge?.state(), room: window.__topdown?.room ?? null, auto: window.__huntState?.().dmg?.["#auto"] ?? 0, kills: window.__huntState?.().kills ?? 0 }));
 const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${name}.png` }); };
+if (!RULE_ON) { await page.evaluate(() => window.__stageChallenge?.start()); await sleep(1200); }
 let st = await state();
-ok("새 계정은 1층 도전으로 시작하고 방 규칙이 켜진다", st.ch?.challenge === 1 && st.room === "room", JSON.stringify(st));
+ok(RULE_ON ? "새 계정은 1층 도전으로 시작하고 방 규칙이 켜진다" : "규칙 끔: 도전을 걸면(DEV 훅) 1층 방 규칙이 켜진다", st.ch?.challenge === 1 && st.room === "room", JSON.stringify(st));
 await shot("room-1-start");
 
 // 서 있기 — 평타가 나간다
@@ -141,7 +146,8 @@ ok("방을 깬다: 도전이 끝나고 도달 층이 2 가 된다", st.ch?.chall
 await sleep(2500);
 st = await state();
 const go = await page.evaluate(() => ({ card: document.querySelector(".td-challenge-card")?.innerText.replace(/\s+/g, " ").trim() ?? "", btn: document.querySelector(".td-challenge-go")?.innerText.replace(/\s+/g, " ").trim() ?? "" }));
-ok("깬 층은 방 규칙 없이 그 층(1층)을 자동 사냥한다 · 다음 도전은 STAGE 2", st.room === null && st.ch?.stage === 1 && /STAGE 2/.test(go.card + go.btn), JSON.stringify({ st, go }));
+if (RULE_ON) ok("깬 층은 방 규칙 없이 그 층(1층)을 자동 사냥한다 · 다음 도전은 STAGE 2", st.room === null && st.ch?.stage === 1 && /STAGE 2/.test(go.card + go.btn), JSON.stringify({ st, go }));
+else ok("규칙 끔: 깬 뒤에는 방 규칙 없이 자동 사냥이 이어지고 도전 단추가 없다", st.room === null && st.ch?.stage >= 1 && go.btn === "", JSON.stringify({ st, go }));
 await shot("room-3-farm");
 const k0 = st.kills;
 await page.touchscreen.touchStart(sx, sy);
@@ -152,7 +158,7 @@ const farm = await state();
 await page.touchscreen.touchEnd();
 for (let i = 0; i < 20 && (await state()).kills <= k0; i += 1) await sleep(500);
 const farm2 = await state();
-ok("자동 사냥 층에서는 움직이는 동안에도 쏘고, 처치가 이어진다", farm.auto > 0 && farm2.kills > k0 && farm2.ch?.stage === 1, JSON.stringify({ auto: farm.auto, kills: [k0, farm2.kills], stage: farm2.ch?.stage }));
+ok("자동 사냥 층에서는 움직이는 동안에도 쏘고, 처치가 이어진다", farm.auto > 0 && farm2.kills > k0 && (RULE_ON ? farm2.ch?.stage === 1 : farm2.ch?.stage >= 1), JSON.stringify({ auto: farm.auto, kills: [k0, farm2.kills], stage: farm2.ch?.stage }));
 
 // ── ③ 차원 균열 판 — 이벤트 센터 '균열 진입'이 쏘는 신호를 그대로 보낸다(단추 쪽은 verify-retention 이 누른다) ──
 const progOf = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}"), H);
@@ -162,7 +168,7 @@ await page.evaluate((b, h) => { localStorage.setItem(`dodgebullets:rift-room-pen
 await sleep(1800);
 st = await state();
 const riftSt = await page.evaluate(() => ({ rift: window.__stageChallenge?.state().rift ?? null, hud: document.querySelector('[data-rift-room="hud"]')?.textContent ?? "" }));
-ok("균열 판을 열면 깬 층(1층)에서 균열 규칙이 켜지고 남은 시간 · 처치가 보인다", st.room === "rift" && st.ch?.challenge === null && st.ch?.stage === 1 && !!riftSt.rift && /차원 균열/.test(riftSt.hud) && /초/.test(riftSt.hud), JSON.stringify({ st, riftSt }));
+ok("균열 판을 열면 깬 층(1층)에서 균열 규칙이 켜지고 남은 시간 · 처치가 보인다", st.room === "rift" && st.ch?.challenge === null && (RULE_ON ? st.ch?.stage === 1 : st.ch?.stage >= 1) && !!riftSt.rift && /차원 균열/.test(riftSt.hud) && /초/.test(riftSt.hud), JSON.stringify({ st, riftSt }));
 await shot("room-4-rift");
 for (let i = 0; i < 40 && ((await page.evaluate(() => window.__stageChallenge?.state().rift?.kills ?? 0)) < 1); i += 1) await sleep(250);
 const rk = await page.evaluate(() => window.__stageChallenge?.state().rift);

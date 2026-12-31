@@ -1,9 +1,14 @@
 /**
  * 스테이지 선택 창 (2026-12-31) — 스테이지 줄을 누르면 10지역 카드 · 깬 층 고르기 · 새 층 도전
  *   BASE=http://localhost:5173 node scripts/verify-stage-select.mjs [캡처 폴더]
+ * 2026-12-31 도전 규칙이 꺼져 있으면(progression/stageChallenge STAGE_CHALLENGE_ON = false) 새 층 단추는 '이어 오르기'다 — ③ 은 도달 층으로 돌아가 자동 사냥을 잇는지, ④ 는 도전 없이 가장 높은 층에 서는지를 본다
  * ① 카드 열 장 · 도달하지 못한 지역은 잠김 + 이유 ② 깬 층만 고르고 이동(저장 포함) ③ 도전 단추가 도달 층을 연다 ④ 도전 중엔 이동 불가 ⑤ 지역 문이 닫힌 새 층은 나담 활쏘기
  */
+import { readFileSync } from "node:fs";
 import { launchBrowser } from "./launch-browser.mjs";
+/** 도전 규칙 스위치 — 꺼져 있으면 새 층 단추가 도전 대신 이어 오르기(data-act="climb")다 */
+const RULE_ON = /export const STAGE_CHALLENGE_ON = true;/.test(readFileSync("src/progression/stageChallenge.ts", "utf8"));
+const NEW_BTN = RULE_ON ? '.ss-go[data-act="challenge"]' : '.ss-go[data-act="climb"]';
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = []; const ok = (n, c, d = "") => results.push([c ? "PASS" : "FAIL", n, d]);
@@ -57,8 +62,8 @@ ok("글자 11px 미만 없음", tiny === 0, String(tiny));
 await page.click('.ss-area[data-area="desert2"]'); await sleep(200);
 const chips = await page.evaluate(() => [...document.querySelectorAll(".ss-chip")].map((c) => c.dataset.stage));
 ok("7지역은 깬 층 49 · 50 만 고른다(51 은 도전)", JSON.stringify(chips) === '["49","50"]', JSON.stringify(chips));
-const goTxt = await page.evaluate(() => document.querySelector('.ss-go[data-act="challenge"]')?.textContent?.replace(/\s+/g, " ").trim());
-ok("도전 단추는 도달 층(51)을 가리킨다", /도전 STAGE 51/.test(goTxt ?? ""), String(goTxt));
+const goTxt = await page.evaluate((q) => document.querySelector(q)?.textContent?.replace(/\s+/g, " ").trim(), NEW_BTN);
+ok(RULE_ON ? "도전 단추는 도달 층(51)을 가리킨다" : "규칙 끔: 이어 오르기 단추는 도달 층(51)을 가리킨다", (RULE_ON ? /도전 STAGE 51/ : /이어 오르기 STAGE 51/).test(goTxt ?? ""), String(goTxt));
 await page.click('.ss-chip[data-stage="49"]'); await sleep(150);
 await shot("2-pick");
 await page.click('.ss-go[data-act="pick"]'); await sleep(2600);
@@ -72,20 +77,27 @@ await openSheet();
 const cs2 = await cards();
 ok("지금 지역 표시가 붉은 모래 협곡으로 옮겨졌다", cs2[6].state === "now" && cs2[5].state === "open", JSON.stringify(cs2.map((c) => c.state)));
 // ④ 새 층 도전 — 7지역(개척됨)이라 도전이 열린다
-await page.click('.ss-go[data-act="challenge"]'); await sleep(2800);
+await page.click(NEW_BTN); await sleep(2800);
 const t2 = await stageText();
-ok("도전 단추가 STAGE 51 도전을 연다", /STAGE 51/.test(t2) && await sheetGone(), t2);
+ok(RULE_ON ? "도전 단추가 STAGE 51 도전을 연다" : "규칙 끔: 이어 오르기가 STAGE 51 로 돌아간다", /STAGE 51/.test(t2) && await sheetGone(), t2);
 await shot("4-challenge");
 await openSheet();
-const busy = await page.evaluate(() => ({ txt: document.querySelector(".ss-busy")?.textContent, go: document.querySelector('.ss-go[data-act="pick"]')?.disabled }));
-ok("도전 중에는 이동이 막히고 이유가 뜬다", /도전 중에는/.test(busy.txt ?? "") && busy.go === true, JSON.stringify(busy));
+if (RULE_ON) {
+  const busy = await page.evaluate(() => ({ txt: document.querySelector(".ss-busy")?.textContent, go: document.querySelector('.ss-go[data-act="pick"]')?.disabled }));
+  ok("도전 중에는 이동이 막히고 이유가 뜬다", /도전 중에는/.test(busy.txt ?? "") && busy.go === true, JSON.stringify(busy));
+} else {
+  // 도전 판이 아니라 자동 사냥이다 — 도전 상태가 없고, 이미 가장 높은 층이라 단추는 눌리지 않는다
+  await page.click('.ss-area[data-area="desert2"]').catch(() => {}); await sleep(200);
+  const climb = await page.evaluate(() => ({ ch: window.__stageChallenge?.state().challenge ?? null, busy: document.querySelector(".ss-busy")?.textContent ?? null, off: document.querySelector('.ss-go[data-act="climb"]')?.disabled, txt: document.querySelector('.ss-go[data-act="climb"]')?.textContent, old: !!document.querySelector('.ss-go[data-act="challenge"]') }));
+  ok("규칙 끔: 도전 판 없이 자동 사냥으로 서고, 가장 높은 층에서는 단추가 잠긴다", climb.ch === null && !climb.busy && climb.off === true && /가장 높은/.test(climb.txt ?? "") && !climb.old, JSON.stringify(climb));
+}
 await page.evaluate(() => document.querySelector(".stage-select-sheet .win-x")?.click()); await sleep(300);
 
 // ⑤ 지역 문이 닫혀 있으면(도달 36 · 개척 5지역) 새 층 카드는 나담 활쏘기로 안내한다
 await seed(35, 36, 5); await settle();
 await openSheet();
 await page.click('.ss-area[data-area="steppe2"]'); await sleep(200);
-const gate = await page.evaluate(() => ({ nadam: !!document.querySelector('.ss-go[data-act="nadam"]'), challenge: !!document.querySelector('.ss-go[data-act="challenge"]'), note: document.querySelector(".ss-note")?.textContent }));
+const gate = await page.evaluate(() => ({ nadam: !!document.querySelector('.ss-go[data-act="nadam"]'), challenge: !!document.querySelector('.ss-go[data-act="challenge"], .ss-go[data-act="climb"]'), note: document.querySelector(".ss-note")?.textContent }));
 ok("지역 문이 닫혔으면 나담 활쏘기 단추만(도전 단추 없음)", gate.nadam && !gate.challenge && /깬 스테이지가 없습니다/.test(gate.note ?? ""), JSON.stringify(gate));
 await shot("5-gate");
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));

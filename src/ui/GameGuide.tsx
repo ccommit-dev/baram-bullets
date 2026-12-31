@@ -31,7 +31,8 @@ const STEPS: { icon: string; title: string; text: string }[] = [
   // 2026-12-30 손으로 깨는 새 층(progression/stageChallenge) — 깬 층만 자동, 새 층은 도전 단추로 직접
   // 2026-12-30 목장에서 시작(사용자: "시작부터 던전이 아니라 목동") — 집은 목장, 사냥터는 출정해서 간다
   { icon: "ui/herd/wool.png", title: "목장에서 시작", text: "양 우리에서 양 떼를 몰아 양털과 골드를 모아요. 출정하면 사냥터로 가요" },
-  { icon: "ui/content-icons/ui-pointer.png", title: "깬 층은 자동 사냥", text: "깬 층은 알아서 싸우고 골드를 모아요. 새 층은 도전을 눌러 직접 움직여 깨요" },
+  // 2026-12-31 도전 규칙 끔(stageChallenge STAGE_CHALLENGE_ON) — 자동 사냥이 층을 올린다
+  { icon: "ui/content-icons/ui-pointer.png", title: "자동 사냥", text: "알아서 싸우며 골드를 모으고 층을 올라가요. 직접 움직여 피할 수도 있어요" },
   { icon: CURRENCY_ICON_PATH.gold, title: "골드로 성장", text: "모은 골드로 장비를 올려요" },
   { icon: "ui/idle/tower.png", title: "대장 잡고 다음 땅으로", text: "대장을 넘을수록 부모님께 가까워져요. 꺼 둬도 보상이 쌓여요" },
 ];

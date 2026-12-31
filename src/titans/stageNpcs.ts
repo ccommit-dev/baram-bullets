@@ -6,6 +6,7 @@
 import type { CharacterProgress } from "../progression/model";
 import { HUNTING_AREAS, huntingArea } from "./model";
 import { KARABURAN_STAGE } from "./karaburan";
+import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
 
 export type StageQuestReward =
   | { kind: "gems"; amount: number }
@@ -122,7 +123,7 @@ export const questPreviewPath = (kind: QuestPreviewKind) => `ui/quest-preview/${
 /** 맵 위 NPC 그림(28x36 도트) */
 export const npcArtPath = (id: string) => `ui/npc/${id}.png`;
 
-export const STAGE_QUESTS: readonly StageQuestDef[] = [
+const ALL_STAGE_QUESTS: readonly StageQuestDef[] = [
   // 1지역 초원 (장로 바투)
   talkQuest(1, "batu", "장로 바투에게 인사", { kind: "materials", amount: 3 }),
   { id: "npc-1-kill", areaId: 1, title: "초원 토벌 시작", desc: "몬스터 20마리 처치", goal: 20, progressOf: (p) => totalKills(p), reward: { kind: "gold", amount: 500 }, go: "hunt" },   // 180 → 500(2026-12-30) — 1층 처치 골드 5 · 첫 강화 16~47 이라 처치 100마리 치. 더 올리면 첫 몇 분 강화가 한꺼번에 풀린다
@@ -158,7 +159,7 @@ export const STAGE_QUESTS: readonly StageQuestDef[] = [
   // 5지역 천탑 (수호자 소르)
   talkQuest(5, "sor", "수호자 소르의 가르침", { kind: "gems", amount: 8 }),
   // 메인 — 24층 카라부란 결전(titans/karaburan.ts). 깨면 부모님 구출 이야기가 뜨고 천탑으로 잇는다
-  { id: "npc-5-karaburan", areaId: 5, kind: "main", title: "카라부란 결전", desc: "도전 STAGE 24 대장 카라부란 쓰러뜨리기", goal: 1, progressOf: (p) => (p.titanBestStage > KARABURAN_STAGE ? 1 : 0), reward: { kind: "gems", amount: 30 }, go: "challenge" },
+  { id: "npc-5-karaburan", areaId: 5, kind: "main", title: "카라부란 결전", desc: `${STAGE_CHALLENGE_ON ? "도전 " : ""}STAGE 24 대장 카라부란 쓰러뜨리기`, goal: 1, progressOf: (p) => (p.titanBestStage > KARABURAN_STAGE ? 1 : 0), reward: { kind: "gems", amount: 30 }, go: "challenge" },
   nadamQuest(5, { kind: "gems", amount: 35 }),   // 5 ~ 9지역도 다음 땅은 나담 우승으로 연다(2026-12-31 지역 10개) — 보석은 1 ~ 4지역처럼 10 + 5 × 지역
   { id: "npc-5-stage", areaId: 5, title: "천탑의 정복자", desc: "사냥터 STAGE 30 도달", goal: 30, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 25 }, go: "hunt" },
   urgentQuest(5, 5, "전설의 현상금 사냥꾼", { kind: "gems", amount: 20 }),
@@ -176,6 +177,8 @@ export const STAGE_QUESTS: readonly StageQuestDef[] = [
   nadamQuest(9, { kind: "gems", amount: 55 }),
   { id: "npc-10-stage", areaId: 10, kind: "main", title: "천공왕좌 등극", desc: "사냥터 STAGE 120 도달", goal: 120, progressOf: (p, s) => Math.max(p.titanBestStage, s), reward: { kind: "gems", amount: 80 }, go: "hunt" },
 ];
+/** 도전 규칙이 꺼져 있으면(progression/stageChallenge) 손으로 깨는 도전 퀘스트는 깰 길이 없으니 내놓지 않는다 */
+export const STAGE_QUESTS: readonly StageQuestDef[] = STAGE_CHALLENGE_ON ? ALL_STAGE_QUESTS : ALL_STAGE_QUESTS.filter((q) => q.go !== "challenge");
 
 export function stageNpcFor(stage: number): StageNpcDef {
   const idx = stageAreaIndex(stage) - 1;

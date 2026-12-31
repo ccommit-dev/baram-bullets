@@ -58,7 +58,9 @@ await scene("02-herd", 26, async () => {
 });
 // 나담 활쏘기 — 4지역 대장(23층)까지 넘긴 계정으로 돌발 퀘스트 창의 "나담 활쏘기 우승 › 이동"을 눌러 연다. 과녁에 몇 발 쏜 뒤 찍는다
 await scene("03-nadam", 23, async () => {
-  await click(".td-challenge-go", "STAGE 23"); await sleep(10000);   // 지역 대장을 넘어야 나담이 열린다(시드는 22층에 선다)
+  // 지역 대장(23층)을 넘어야 나담이 열린다 — 도전 단추는 2026-12-31 에 걷었다(stageChallenge STAGE_CHALLENGE_ON). 자동 사냥이 대장을 잡을 때까지 기다린다(시드는 23층에 선다)
+  for (let i = 0; i < 180; i += 1) { if (await page.evaluate((h) => (JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}").titanBestStage ?? 0) > 23, H)) break; await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click()); await sleep(500); }
+  await sleep(1500);
   await click(".td-stage-npc", ""); await sleep(1200);
   // 돌발 퀘스트 창은 한 번에 한 장(2026-12-31) — 쌓인 보상을 받으면(여럿이면 한 번에) 나담 카드가 온다
   for (let i = 0; i < 16; i += 1) { const r = await page.evaluate(() => { const c = document.querySelector(".npc-quest-claim"); if (c) { c.click(); return "claim"; } const g = document.querySelector(".npc-quest-card .npc-quest-go"); if (g && /나담/.test(g.closest(".npc-quest-card")?.textContent ?? "")) { g.click(); return "go"; } return "none"; }); if (r !== "claim") break; await sleep(450); }

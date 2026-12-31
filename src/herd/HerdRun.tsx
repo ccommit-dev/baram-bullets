@@ -21,6 +21,10 @@ import { loadTopdownIndex, type TdEntry } from "../titans/topdown/sprites";
 import { skinPackDir } from "../skin/skinPack";
 import horseSheetUrl from "../ui/malgai-horse-v2.png";
 import "./herd.css";
+import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
+
+/** 목장 가호가 듣는 곳 — 도전 규칙이 꺼진 동안은 차원 균열 판만 남는다(TitansGame 의 ranchBlessing 두 곳) */
+const BLESS_WHERE = STAGE_CHALLENGE_ON ? "새 층 도전" : "차원 균열";
 
 export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number; pet?: PetId }) => void;
 
@@ -446,7 +450,8 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
               {result.r.ranchAdd > 0 && <li>목장 양 +{result.r.ranchAdd}</li>}
             </ul>
           ) : <p className="herd-note">오늘 보상은 다 받아 연습으로 끝났습니다.</p>}
-          <p className="herd-bless">{bless > 0 ? `목장 가호: 새 층 도전에서 받는 피해 −${bless}%` : "목장 양 50마리마다 새 층 도전에서 받는 피해가 1% 줄어듭니다"}</p>
+          {/* 가호는 새 층 도전과 차원 균열 판에서 받는 피해를 줄인다 — 도전 규칙이 꺼진 동안(stageChallenge)은 균열만 남아 글을 균열로 적는다 */}
+          <p className="herd-bless">{bless > 0 ? `목장 가호: ${BLESS_WHERE}에서 받는 피해 −${bless}%` : `목장 양 50마리마다 ${BLESS_WHERE}에서 받는 피해가 1% 줄어듭니다`}</p>
           {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리를 잃었습니다.</p>}
           {result.enc && (
             <div className="herd-encounter">
