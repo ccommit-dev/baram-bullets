@@ -4,12 +4,15 @@
  * 캐릭터 진행(CharacterProgress.bossLadder)에 남아 환생해도 유지 — 환생 뒤에는 예전 최고 대장을 넘어서야 다시 오른다.
  * 대장 처치가 골드만 주던 것 → "다음 대장을 잡으면 무엇이 영구히 오르는지"가 보여 매번 잡을 이유가 생긴다.
  */
+import { ALLIES_ON } from "../progression/contentCut";
+
 export type LadderPerk = "ally" | "tap" | "gold" | "speed";
 export const LADDER_ORDER: LadderPerk[] = ["ally", "tap", "gold", "speed"];
 /** 한 칸당 오름 · 특성별 최대 칸 */
 export const LADDER_STEP: Record<LadderPerk, number> = { ally: 0.03, tap: 0.05, gold: 0.03, speed: 0.02 };
 export const LADDER_CAP = 40;
-export const LADDER_LABEL: Record<LadderPerk, string> = { ally: "동료 피해", tap: "탭 피해", gold: "처치 골드", speed: "자동 공격 속도" };
+// 동료를 뺀 동안(progression/contentCut) 동료 칸은 탭 피해로 센다(2026-12-31) — 대장 넷에 하나는 잡아도 오르는 것이 없었다. 저장의 칸(ranks.ally)은 그대로라 동료를 켜면 예전 효과로 돌아간다
+export const LADDER_LABEL: Record<LadderPerk, string> = { ally: ALLIES_ON ? "동료 피해" : "탭 피해", tap: "탭 피해", gold: "처치 골드", speed: "자동 공격 속도" };
 
 export type BossLadder = { top: number; ranks: Record<LadderPerk, number> };
 
@@ -47,7 +50,7 @@ export function climbLadder(ladder: BossLadder, stage: number): { ladder: BossLa
 export function ladderEffects(l: BossLadder): { allyMul: number; tapMul: number; goldMul: number; speedMul: number } {
   return {
     allyMul: 1 + LADDER_STEP.ally * l.ranks.ally,
-    tapMul: 1 + LADDER_STEP.tap * l.ranks.tap,
+    tapMul: 1 + LADDER_STEP.tap * l.ranks.tap + (ALLIES_ON ? 0 : LADDER_STEP.ally * l.ranks.ally),
     goldMul: 1 + LADDER_STEP.gold * l.ranks.gold,
     speedMul: 1 + LADDER_STEP.speed * l.ranks.speed,
   };

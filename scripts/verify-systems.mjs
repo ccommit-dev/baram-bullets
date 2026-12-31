@@ -249,7 +249,7 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
   const shape = (s) => ["mult", "lowMult", "war", "heal", "hits", "critHit", "bossMult", "cdCut"].filter((k) => s[k]).join("+");
   ok("캐릭터 34종: 패시브 능력치 갈래 34가지 · 고유 스킬 효과 갈래 34가지(겹침 없음)", new Set(ids.map((id) => ("stat" in K[id].passive ? K[id].passive.stat : `idle-${K[id].passive.idle}`))).size === 34 && new Set(ids.map((id) => shape(K[id].skill))).size === 34, ids.map((id) => `${id}:${shape(K[id].skill)}`).join(" "));
   const none = kit.characterPassiveTotals([]), all = kit.characterPassiveTotals(ids);
-  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([, v]) => v > 0), JSON.stringify(all));
+  ok("캐릭터 패시브: 기본 모험가는 누구나(탭 +2%) · 가진 것만 더한다", Math.abs(none.tapDmg - 0.02) < 1e-9 && Object.entries(none).every(([k, v]) => k === "tapDmg" || v === 0) && Object.entries(all).every(([k, v]) => v > 0 || (!cut.ALLIES_ON && k === "allyDmg")), JSON.stringify(all));   // 동료를 뺀 동안 동료 피해 패시브는 탭 피해로 센다(2026-12-31)
   const withChar = skills.passiveTotals(["steel"], { passive: "steel" }, { steel: 5 }, ["crimson"]);
   ok("passiveTotals: 가진 캐릭터를 주면 캐릭터 패시브까지(기본 탭 +2% · 진홍 대장 피해 +8%)", Math.abs(withChar.tapDmg - pt.tapDmg - 0.02) < 1e-9 && Math.abs(withChar.bossDmg - 0.08) < 1e-9);
   const pBase = prog.emptyCharacterProgress(), pa = power.powerParts(pBase, {}, 10), pb = power.powerParts({ ...pBase, ownedCharacters: ["jade", "fox", "crimson"] }, {}, 10);

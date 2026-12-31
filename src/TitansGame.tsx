@@ -2046,7 +2046,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const m = saveRef.current.equipmentTraining.weaponMastery;
     const msgs: string[] = [];
     if (seen.kind === now.kind && now.bonus > seen.bonus) msgs.push(`${WEAPON_LABEL[now.kind]} 강화 반영 · 탭 피해 ${formatGold(tapDamage(m + seen.bonus))} → ${formatGold(tapDamage(m + now.bonus))}`);
-    if (now.armor > (seen.armor ?? 0)) msgs.push(`견갑 +${now.armor} 반영 · 동료 피해 +${(seen.armor ?? 0) * 2}% → +${now.armor * 2}%`);
+    if (ALLIES_ON && now.armor > (seen.armor ?? 0)) msgs.push(`견갑 +${now.armor} 반영 · 동료 피해 +${(seen.armor ?? 0) * 2}% → +${now.armor * 2}%`);
     if (!msgs.length) return;
     flash(msgs.join(" · "), 2800, true);
     setPowerUp((n) => n + 1);
@@ -2844,7 +2844,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     const base = tapBaseNow();
     const b = buffsRef.current;
-    const clone = now < b.cloneUntil ? b.cloneMult : 1;
+    // 동료를 뺀 동안(progression/contentCut) 고무는 주인공에게 건다(2026-12-31) — 동료 타격에만 곱하던 칸이라 바위 수호 · 번개 연계 · 전투 함성의 고무,
+    //   고유 · 탈것 스킬의 고무, 고무 세기 · 지속 패시브가 아무 일도 하지 않았다. 분신과 곱하지 않고 더한다(분신 ×2 + 고무 ×1.8 = ×2.8) — 곱하면 두 칸을 같이 켠 구간이 ×3.6 으로 뛴다
+    const clone = (now < b.cloneUntil ? b.cloneMult : 1) + (ALLIES_ON ? 0 : warMultAt(b, now) - 1);
     // 북채 집중(패시브) + 치명 버프
     const critChance = Math.min(0.95, 0.08 + WEAPON_EFFECTS[weaponKindRef.current].critAdd + passive.critChance + (now < b.critUntil ? b.critBonus : 0) + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).critChance + runeFxRef.current.tapCritAdd + khanFxRef.current.critChanceAdd);   // + 불꽃 룬 + 장갑 + 칸 스탯/특성
     // 사냥 강화 — 탭·스킬 배수와 치명 피해 배수 (지역 런 효과)
@@ -6549,8 +6551,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             }}
           >
             {(() => { const f = autoBossFailRef.current; if (!f) return <>보스 도전 ›<small className="auto-boss-note">자동 도전</small></>; const need = Math.max(0, Math.round((f.power * 1.1 / Math.max(1, powerNow) - 1) * 100)); const left = Math.max(0, Math.ceil((f.at + 60_000 - nowTick) / 1000)); const ups = f.ups == null ? null : Math.max(0, f.ups - (save.equipmentTraining.weaponMastery - (f.weaponAt ?? 0))); return <>다시 도전 ›<small className="auto-boss-note">{ups != null ? (ups > 0 ? `무기 강화 ${ups}번 더 · ` : "이제 잡을 수 있습니다 · ") : need > 0 ? `전투력 +${need}% 더 · ` : ""}{left > 0 ? `${left}초 뒤 자동` : "곧 자동"}</small></>; })()}
-            {/* 동료가 꺼진 동안(contentCut) 동료 피해 보상 줄은 뺀다 — 다시 도전 단추가 세 줄로 커져 화면을 덮었다(2026-12-21) */}
-            {perkForStage(character.bossLadder, save.stage) && (ALLIES_ON || perkForStage(character.bossLadder, save.stage) !== "ally") && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
+            {/* 동료가 꺼진 동안(contentCut) 동료 칸은 탭 피해로 센다(titans/bossLadder, 2026-12-31) — 그래서 이 줄도 다른 칸처럼 보인다. 12-21 에는 효과 없는 칸이라 줄을 뺐었다 */}
+            {perkForStage(character.bossLadder, save.stage) && <small className="boss-ladder-hint">{LADDER_LABEL[perkForStage(character.bossLadder, save.stage)!]} 영구 +</small>}
           </button>
         )}
         {/* L 보상형 광고: 보스 실패 후 +10초 — 미연동이면 자리 없음 */}
