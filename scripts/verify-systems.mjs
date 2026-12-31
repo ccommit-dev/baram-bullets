@@ -72,13 +72,15 @@ writeFileSync(entry, [
   `export * as cut from "${root}/src/progression/contentCut";`,
   `export * as nadam from "${root}/src/nadam/nadamRules";`,
   `export * as body from "${root}/src/titans/combatBody";`,
+  `export * as awkLooks from "${root}/src/titans/awakenLooks";`,
+  `export * as tdSim from "${root}/src/titans/topdown/sim";`,
   `export * as weaponsMod from "${root}/src/titans/weapons";`,
   `export * as animMod from "${root}/src/titans/anim";`,
   `export * as stageNpcs from "${root}/src/titans/stageNpcs";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { body, weaponsMod, animMod, nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, riftClimb, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { awkLooks, tdSim, body, weaponsMod, animMod, nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, riftClimb, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -267,6 +269,20 @@ ok("passiveTotals: 장착 패시브만 합산", pt.tapDmg > 0.2 && pt.critChance
       ok("캐릭터 몸: 다 키워도 받는 피해가 바닥(45%) 아래로 안 내려간다 · 방어 상한 50%", ids.every((c) => at(c, 30, 5).taken >= body.TAKEN_FLOOR && at(c, 30, 5).def <= body.DEF_CAP), `가장 단단한 몸 ${Math.min(...ids.map((c) => at(c, 30, 5).taken)).toFixed(2)}`);
       const E = W.WEAPON_EFFECTS, crit = (k) => 1 + (0.08 + E[k].critAdd) * 2.2, dps = (k, boss) => E[k].tapMul * E[k].closeMul * E[k].autoSpeedMul * crit(k) * (boss ? E[k].bossMul : 1);
       ok("근접 피해: 검 · 창 평타가 활 · 지팡이보다 세다(붙어야 치는 값) — 원거리는 배율 없음", Math.min(dps("sword"), dps("spear")) > Math.max(dps("bow"), dps("staff")) && E.bow.closeMul === 1 && E.staff.closeMul === 1 && dps("spear", true) > dps("sword", true), ["sword", "spear", "bow", "staff"].map((k) => `${k} ${dps(k).toFixed(2)}`).join(" · "));
+      // 캐릭터마다 다른 변신(titans/awakenLooks, 2026-12-31 "변신시에 리소스가 조금 변하면 … 캐릭터별로 각각 변신이 달라야")
+      const LK = awkLooks.AWAKEN_LOOKS, hueGap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+      ok("변신: 34명 모두 표에 있고 이름 · 마무리 이름이 서로 다르다", ids.every((c) => LK[c]) && new Set(ids.map((c) => LK[c].name)).size === ids.length && new Set(ids.map((c) => LK[c].finishName)).size === ids.length, ids.filter((c) => !LK[c]).join(","));
+      ok("변신: 수호 형상 그림이 캐릭터마다 한 장씩 있다(public/titans/awaken)", ids.every((c) => existsSync(`public/titans/awaken/${c}.webp`)), ids.filter((c) => !existsSync(`public/titans/awaken/${c}.webp`)).join(","));
+      ok("변신: 색 · 몸 색 짝(빛 색 · 옷 색 · 머리 색)이 겹치는 캐릭터가 없다", new Set(ids.map((c) => `${LK[c].rgb}|${LK[c].hue}|${LK[c].hair}`)).size === ids.length);
+      const tint = (rgb, c) => awkLooks.awakenTint(...rgb, LK[c]);
+      ok("변신 몸 색: 살빛 · 외곽선 · 흰 곳은 그대로, 옷은 그 캐릭터 색으로 바뀐다", ids.every((c) => tint([236, 178, 132], c).join() === "236,178,132" && tint([20, 14, 10], c).join() === "20,14,10" && tint([250, 250, 250], c).join() === "250,250,250" && tint([96, 120, 150], c).join() !== "96,120,150"));
+      ok("변신 몸 색: 캐릭터가 다르면 같은 옷도 다른 색이 된다(푸른 옷 한 점을 34명이 칠한 색이 20가지 넘게)", new Set(ids.map((c) => tint([70, 110, 170], c).map((v) => v >> 3).join())).size > 20 && hueGap(LK.frost.hue, LK.ember.hue) > 90, String(new Set(ids.map((c) => tint([70, 110, 170], c).map((v) => v >> 3).join())).size));
+      ok("변신: 사냥 화면이 캐릭터 이름을 쓴다 — 칸 각성은 캐릭터 것, 백호 빙의는 신수 것", tdSim.awakenShowOf("khan", "fox").name === LK.fox.name && tdSim.awakenShowOf("khan", "fox").rgb === LK.fox.rgb && tdSim.awakenShowOf("khan", "fox").aura === "awk-khan" && tdSim.awakenShowOf("baekho", "fox").name === "백호 빙의" && tdSim.awakenShowOf("khan", "없는캐릭터").name === LK.default.name);
+      // 지역 개척 컷씬 · 활터 아이콘 · 제목 로고 그림(2026-12-31) — 지역마다 문장 · 도착 전경, 6 ~ 10지역도 제 그림
+      const areaIds = ["meadow", "forest", "ruins", "volcano", "abyss", "steppe2", "desert2", "tundra", "citadel", "sky"], cutSrc = readFileSync("src/AreaUnlockBanner.tsx", "utf8");
+      ok("지역 컷씬: 10지역 모두 문장 · 도착 전경이 있고 행군 · 로고 그림이 있다", areaIds.every((a) => existsSync(`public/ui/area/emblem-${a}.webp`) && existsSync(`public/ui/area/arrive-${a}.webp`)) && existsSync("public/ui/area/journey.webp") && existsSync("public/ui/title/logo.webp"));
+      ok("지역 컷씬: 2 ~ 10지역 이야기가 지역 id 로 다 있다(떠남 · 도착)", areaIds.slice(1).every((a) => new RegExp(`\\n  ${a}: \\{ leaveTitle:`).test(cutSrc)) && !/"푸른 초원":|"텡그리 하늘":/.test(cutSrc));
+      ok("활터 아이콘: 화살 · 콤보 · 바람 · 별 · 과녁 · 문장 · 메달 · 목표 깃발", ["arrow", "combo", "wind", "star", "star-off", "bullseye", "crest", "medal", "goal"].every((n) => existsSync(`public/nadam/ui-${n}.webp`)));
       ok("무기 한 줄: 근접은 근접 피해 · 받는 피해 감소가 적힌다", /근접 공격/.test(W.weaponStatText("sword")) && /근접 피해 \+25%/.test(W.weaponStatText("sword")) && /탭 \+20%/.test(W.weaponStatText("sword")) && !/근접 피해/.test(W.weaponStatText("bow")), W.weaponStatText("spear"));
     }
     const p0 = { ...prog.emptyCharacterProgress(), ownedCharacters: ["fox"], characterExp: { fox: need(1, 11) } };

@@ -182,6 +182,10 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   pointer-events: none !important;
   corner-shape: round !important;
 }
+/* 눕힌 폰(높이 560 아래)은 메뉴가 오른쪽 세로 줄이라 "메뉴 위 50px"이 화면 위로 나갔다(2026-12-31 기기별 검사: 640 × 360 에서 구슬이 y −44) — 세로 줄 왼쪽, 스킬 단추 아래 빈 들판으로 옮긴다 */
+@media (orientation: landscape) and (max-height: 560px) {
+  html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken { left: -36px !important; top: auto !important; bottom: 96px !important; translate: -50% 0; }
+}
 /* 백호 모습(늑대 탈것)은 유리 속 기운만 하늘색으로 — 테는 금색 그대로 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken[data-form="baekho"] { --orb: 150, 214, 255; --liquid: hue-rotate(-75deg) saturate(1.1); }
 /* 차오르는 기운 — 가득 찬 그림을 유리 원 안에서만, 아래부터 게이지만큼 */

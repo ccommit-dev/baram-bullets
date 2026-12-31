@@ -36,7 +36,7 @@ function PadMark() {
  * 첫 화면 — 초원기사키우기.
  * 2026-12-22 사용자 "이화면도 시안 나노바나나3로 이쁘게" → 시안 A(낮 초원 · 말 탄 기사 · 날개 금 제목판).
  * 그림 둘은 나노바나나 3 (Google Gemini): ui/title/bg.webp(배경, 글자 없음) · ui/title/plate.webp(빈 제목판).
- * 글자는 모두 코드로 얹는다(.title-logo b 는 store-feature-graphic 이 글꼴을 읽는 자리 · .title-start 는 검사가 누르는 단추).
+ * 제목은 로고 그림 ui/title/logo.webp(2026-12-31 · scripts/retro/nb-fb1231.mjs). 글자(.title-logo b)는 화면 낭독과 store-feature-graphic 이 글꼴을 읽는 자리라 남기고 그림이 있는 동안만 가린다 · .title-start 는 검사가 누르는 단추.
  * 2026-12-31 사용자: 오른쪽 아래 판 번호 + 스토어에 새 판이 있으면 받으러 가는 단추(game/appUpdate),
  *   시작 단추 아래 계정 연동 — 안드로이드는 Google(Play 게임즈), iOS 는 Game Center(save/playCloud). 앱은 켤 때마다 이 화면을 지난다.
  */
@@ -54,6 +54,8 @@ export function TitleScreen({ onStart, userHash }: { onStart: () => void; userHa
     return () => { alive = false; };
   }, []);
 
+  // 제목 로고 그림(2026-12-31, 사용자: "로고 조금 초원기사키우기랑 어울리게 수정안") — 활 · 군기 · 말 · 양을 엮은 도트 글자. 못 받으면 예전 금 제목판 + 글자로 돌아간다
+  const [logoArt, setLogoArt] = useState(true);
   const linked = cloud.kind === "synced" || cloud.kind === "conflict" ? cloud.playerName : "";
   const ios = platform === "ios";
   const login = (e: React.MouseEvent) => {
@@ -66,7 +68,8 @@ export function TitleScreen({ onStart, userHash }: { onStart: () => void; userHa
   return (
     <div className="title-screen title-a" role="dialog" aria-modal="true" aria-label="초원기사키우기 시작 화면" onClick={onStart}
       style={{ ["--title-bg" as string]: `url(${assetUrl("ui/title/bg.webp")})`, ["--title-plate" as string]: `url(${assetUrl("ui/title/plate.webp")})` }}>
-      <div className="title-logo">
+      <div className={`title-logo${logoArt ? " has-art" : ""}`}>
+        {logoArt && <img className="title-logo-art" src={assetUrl("ui/title/logo.webp")} alt="" aria-hidden="true" onError={() => setLogoArt(false)} />}
         <b>초원기사키우기</b>
         <small>Meadow Knight Idle</small>
       </div>

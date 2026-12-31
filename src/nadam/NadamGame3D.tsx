@@ -539,18 +539,27 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       <div className="nadam-field" ref={wrapRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} />
       <header className="nadam-hud" style={{ top: insets.top + 8 }}>
         <CloseX onClose={onBack} />
-        <p className="nadam-title">{stageNo}단계 · {stage.name}</p>
+        <p className="nadam-title"><img src={ART("ui-crest.webp")} alt="" /><span><small>나담 활쏘기</small><b>{stageNo}단계 · {stage.name}</b></span></p>
         {phase !== "pick" && (
           <>
-            <div className="nadam-score"><b>{hud.total}</b><small> / 목표 {goal}점</small></div>
+            <div className={`nadam-board${hud.total >= goal ? " is-clear" : ""}`}>
+              <img className="nadam-board-icon" src={ART("ui-bullseye.webp")} alt="" />
+              <div className="nadam-score"><b>{hud.total}</b><small> / 목표 {goal}점</small></div>
+              <img className="nadam-board-icon" src={ART("ui-goal.webp")} alt="" />
+              {/* 목표 막대 — 끝이 ★3, 눈금 셋이 ★1(목표) · ★2 · ★3 */}
+              <div className="nadam-bar" aria-hidden="true">
+                <i style={{ width: `${Math.min(100, (hud.total / needs[2]) * 100)}%` }} />
+                {needs.map((n, k) => <span key={k} className={hud.total >= n ? "on" : ""} style={{ left: `${(n / needs[2]) * 100}%` }} />)}
+              </div>
+            </div>
             <div className="nadam-arrows" aria-label={`남은 화살 ${left}발`}>
               {Array.from({ length: NADAM_SHOTS }, (_, i) => <i key={i} className={i < hud.shots.length ? "used" : i === NADAM_SHOTS - 1 ? "last" : ""} />)}
             </div>
             <p className={`nadam-wind${hud.wind === 0 ? " is-calm" : ""}`}>
-              <img src={ART("banner.webp")} alt="" style={hud.wind < 0 ? { transform: "scaleX(-1)" } : undefined} />
+              <img src={ART("ui-wind.webp")} alt="" style={hud.wind < 0 ? { transform: "scaleX(-1)" } : undefined} />
               {hud.wind === 0 ? "바람 없음" : <>바람 {windArrow} {windSpeed(hud.wind).toFixed(1)}m/s</>}
             </p>
-            {combo >= 2 && <p className="nadam-combo">콤보 {combo}</p>}
+            {combo >= 2 && <p className="nadam-combo" key={combo}><img src={ART("ui-combo.webp")} alt="" />콤보 <b>{combo}</b></p>}
           </>
         )}
       </header>
@@ -563,6 +572,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       {phase === "pick" && (
         <div className="nadam-result is-pick" role="dialog" aria-modal="true">
           <div className="nadam-result-card nadam-pick">
+            <img className="nadam-card-crest" src={ART("ui-crest.webp")} alt="" />
             <p className="nadam-result-head">나담 활쏘기</p>
             {maxStage > 1 && (
               <div className="nadam-stages" role="tablist">
@@ -581,7 +591,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
             <ul className="nadam-rewards">
               {table.map((r, i) => (
                 <li key={i} className={i < have ? "is-got" : ""}>
-                  <span className="nadam-stars">{"★".repeat(i + 1)}</span>
+                  <span className="nadam-stars">{Array.from({ length: i + 1 }, (_, k) => <i key={k} className="on">★</i>)}</span>
                   <small>{needs[i]}점{i === 0 ? (stageNo === maxStage && pioneered <= stageNo ? ` · ${next.name} 열림` : " · 우승") : ""}</small>
                   <span className="nadam-rw">
                     {r.gems > 0 && <><img src={ICON_GEM} alt="보석" />{r.gems}</>}
@@ -598,6 +608,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       {phase === "result" && result && (
         <div className="nadam-result" role="dialog" aria-modal="true">
           <div className={`nadam-result-card ${result.win ? "is-win" : "is-lose"}`}>
+            <img className="nadam-card-crest" src={ART(result.win ? "ui-medal.webp" : "ui-bullseye.webp")} alt="" />
             <p className="nadam-result-head">{result.win ? "나담 우승" : "아쉽게 졌습니다"}</p>
             <p className="nadam-stars is-big">{[1, 2, 3].map((k) => <i key={k} className={k <= result.stars ? "on" : ""}>★</i>)}</p>
             <p className="nadam-result-score">{result.total}점 <small>/ 목표 {goal}점</small></p>
