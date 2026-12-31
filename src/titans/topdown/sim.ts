@@ -577,6 +577,20 @@ export function canHeroAutoAttack(S: Sim): boolean {
   // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
   return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
 }
+/** 근접(검 · 창) 공격 스킬이 닿는 거리(px, 대상 몸 밖에서 잰다) — 이 안이면 달려들어 쓰고(skillFx meleeClose), 밖이면 쓰지 않고 다가간다.
+ *  2026-12-31 사용자: "근거리인데 원거리처럼 공격 스킬 써지는거 수정" — 전엔 스킬 시전이 거리를 보지 않아 검 · 창이 걸어가는 중에도 멀리서 터뜨렸다 */
+export const MELEE_SKILL_RANGE = 150;
+/** 공격 스킬을 지금 쓸 수 있나 — 활 · 지팡이는 늘, 검 · 창은 대상이 MELEE_SKILL_RANGE 안일 때만(대상이 없으면 막지 않는다) */
+export function canHeroSkill(S: Sim): boolean {
+  if (S.weapon === "bow" || S.weapon === "staff") return true;
+  const m = target(S);
+  if (!m) return true;
+  return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= MELEE_SKILL_RANGE + (m.boss ? bossBody(m) : (m.rad ?? 20));
+}
+/** 근접이 스킬을 쓰려 설 자리까지의 거리 — 자동 이동의 멈춤 거리와 같다 */
+export function meleeStopGap(m: Mon): number {
+  return m.boss ? bossBody(m) + BOSS_STOP_GAP : Math.max(70, 48 + (m.rad ?? 20));
+}
 /** 주인공에 가까운 산 것 n 마리 */
 export function nearest(S: Sim, n: number): Mon[] {
   return alive(S).sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y)).slice(0, n);

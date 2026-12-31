@@ -36,8 +36,11 @@ export type WeaponEffects = {
   tapMul: number; critAdd: number; bossMul: number; autoSpeedMul: number; skillCdMul: number; skillDmgMul: number;
   /** 받는 피해 감소(대장 · 도전 층 · 균열에서 원정대 체력이 깎일 때) — 근접만. 2026-12-31 사용자: "근접과 원거리 장단점을 확실하게" */
   guard: number;
+  /** 근접 피해 배율(주인공 평타 · 무기 기술 · 스킬 모두) — 붙어야 치는 대신 한 방이 세다. 2026-12-31 사용자: "근거리 … 대신 원거리보단 데미지 쎄지게".
+   *  활은 탭 ×1.15 · 공속 ×1.25(≈ ×1.44)라 검(탭 ×1.2 · 치명 +5%p ≈ ×1.31) · 창(×1.12)이 오히려 약했다 — 검 ×1.25 → ≈ ×1.64, 창 ×1.3 → ≈ ×1.46(대장 ×1.82) */
+  closeMul: number;
 };
-const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1, skillCdMul: 1, skillDmgMul: 1, guard: 0 };
+const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1, skillCdMul: 1, skillDmgMul: 1, guard: 0, closeMul: 1 };
 
 // 2026-10-27 난이도 감사: 같은 단계에서 검이 사실상 최강 · 활은 모든 상황 꼴찌(×0.70~0.76) · 창은 대장 특화인데 대장에서도 검 이하(×0.94~0.99)였다.
 // 창 대장 1.2 → 1.35 · 활 탭 0.9 → 1.0(자동 공격 속도는 동료에게도 — TitansGame). 검 · 지팡이는 그대로(옛 계정이 모두 검이라 검을 깎으면 벽이 당겨진다)
@@ -46,8 +49,8 @@ const BASE: WeaponEffects = { tapMul: 1, critAdd: 0, bossMul: 1, autoSpeedMul: 1
 // 창은 일반 몬스터 ×0.75~0.83 이라 탭 1.0 → 1.12 · 대장 1.35 → 1.25 — 일반 ×0.84~0.90 · 대장 ×1.09~1.13 (대장 특화는 남긴다)
 export const WEAPON_EFFECTS: Record<WeaponKind, WeaponEffects> = {
 // 2026-12-31: 피해 배율은 그대로 두고 근접 · 원거리를 몸으로 가른다. 근접은 붙어서 치는 대신 단단하고(받는 피해 −), 원거리는 떨어져서 먼저 쏘는 대신 맞으면 그대로 아프다
-  sword: { ...BASE, tapMul: 1.2, critAdd: 0.05, guard: 0.2 },
-  spear: { ...BASE, tapMul: 1.12, bossMul: 1.25, guard: 0.25 },
+  sword: { ...BASE, tapMul: 1.2, critAdd: 0.05, guard: 0.2, closeMul: 1.25 },
+  spear: { ...BASE, tapMul: 1.12, bossMul: 1.25, guard: 0.25, closeMul: 1.3 },
   bow: { ...BASE, tapMul: 1.15, autoSpeedMul: 1.25 },
   staff: { ...BASE, tapMul: 0.9, skillCdMul: 0.85, skillDmgMul: 1.2 },
 };
@@ -68,6 +71,7 @@ export const weaponRangeText = (kind: WeaponKind): string => (isMeleeWeapon(kind
 export function weaponStatText(kind: WeaponKind): string {
   const e = WEAPON_EFFECTS[kind];
   const parts: string[] = [weaponRangeText(kind)];
+  if (e.closeMul !== 1) parts.push(`근접 피해 +${Math.round((e.closeMul - 1) * 100)}%`);
   if (e.guard) parts.push(`받는 피해 −${Math.round(e.guard * 100)}%`);
   if (e.tapMul !== 1) parts.push(`탭 ${e.tapMul > 1 ? "+" : ""}${Math.round((e.tapMul - 1) * 100)}%`);
   if (e.critAdd) parts.push(`치명 +${Math.round(e.critAdd * 100)}%p`);

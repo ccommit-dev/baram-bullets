@@ -21,7 +21,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_FORM, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -58,6 +58,8 @@ export type TopdownHandle = {
   defeatTarget(): void;
   /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
   comboAttack(): number;
+  /** 공격 스킬을 지금 쓸 수 있나 — 검 · 창은 대상이 가까워야 한다(sim canHeroSkill). say = 못 쓸 때 주인공 위에 까닭을 띄운다(손으로 누른 때만) */
+  canSkill(say?: boolean): boolean;
   /** 주인공 한 방(자동 공격 · 무기 기술) */
   heroAttack(maxDur?: number): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -1692,11 +1694,17 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   const lastEnc = useRef("");
   const lastPulse = useRef<Record<string, number>>({});
   const lastStrike = useRef(0);
+  const farSaidAt = useRef(-9);
   const npcEl = useRef<HTMLButtonElement>(null), npcArrow = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
     heroOnScreen: () => { const S = simRef.current, z = sizeRef.current.zoom; return { x: (S.hero.x - S.cam.x) * z, y: (S.hero.y - S.cam.y) * z }; },
+    canSkill: (say) => {
+      const S = simRef.current, ok = canHeroSkill(S);
+      if (!ok && say && S.t - farSaidAt.current > 1.2) { farSaidAt.current = S.t; heroText(S, "더 가까이 붙어야 씁니다"); }
+      return ok;
+    },
     defeatTarget: () => killTarget(simRef.current),
     comboAttack: () => {
       // 두 번째 칼은 첫 칼이 다 돈 뒤에(2026-12-18: 0.13초에 다시 휘둘러 첫 동작이 잘렸다) — 연계 칸은 넘기지 않는다

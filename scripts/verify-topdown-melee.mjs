@@ -40,11 +40,11 @@ for (let i = 0; i < 10 && !canHeroAutoAttack(boss); i++) step(boss, .1);
 assert.equal(canHeroAutoAttack(boss), true, "boss can be reached");
 // 활 · 지팡이는 베기 스킬도 제자리에서 쏜다(2026-12-21, 사용자: "원거리 무기인데 근거리 기준 스킬로 동작") — skillFx 는 확장자 없는 import 라 esbuild 로 묶는다
 const root = process.cwd().replace(/\\/g, "/"), tmp = mkdtempSync(join(tmpdir(), "td-melee-"));
-writeFileSync(join(tmp, "entry.ts"), `export * from "${root}/src/titans/topdown/sim"; export { castSkill, castFollowUp } from "${root}/src/titans/topdown/skillFx";`);
+writeFileSync(join(tmp, "entry.ts"), `export * from "${root}/src/titans/topdown/sim"; export { castSkill } from "${root}/src/titans/topdown/skillFx";`);
 await build({ entryPoints: [join(tmp, "entry.ts")], bundle: true, format: "esm", platform: "node", outfile: join(tmp, "b.mjs"), logLevel: "error" });
 const T = await import(pathToFileURL(join(tmp, "b.mjs")).href);
 rmSync(tmp, { recursive: true, force: true });
-const { castSkill, castFollowUp } = T;
+const { castSkill } = T;
 function castRun(weapon, fn) {
   const s = T.makeSim({ x0: 0, x1: 400, y0: 0, y1: 600 });
   s.weapon = weapon;
@@ -62,7 +62,30 @@ for (const weapon of ["bow", "staff"]) {
     assert.ok(r.far < 30, `${weapon} ${id}: 몸을 옮기지 않는다(${r.far.toFixed(0)}px)`);
     assert.ok(r.shots > 0, `${weapon} ${id}: 탄을 쏜다`);
   }
-  const f = castRun(weapon, (s) => castFollowUp(s, "strike", "good"));
-  assert.ok(f.far < 30 && f.shots > 0, `${weapon} 이어 치기: 쏜다`);
 }
-console.log("PASS 근거리 대시 · 사거리 · 방향 · 수동 조작 · 원거리 무기 · 보스 · 활/지팡이 스킬은 제자리에서 쏜다");
+// 검 · 창은 때리는 스킬을 대상 곁에서만 쓴다(2026-12-31, 사용자: "근거리인데 원거리처럼 공격 스킬 써지는거 수정")
+function meleeRun(weapon, dx, id, el, opt) {
+  const s = T.makeSim({ x0: 0, x1: 700, y0: 0, y1: 600 });
+  s.weapon = weapon;
+  s.mons.push({ id: 1, key: "slime", x: s.hero.x + dx, y: s.hero.y - 10, sp: 0, ph: 0, dir: "left", boss: false, dead: null, hitT: -9, enc: 1 });
+  const can = T.canHeroSkill(s);
+  let shots = 0, near = 1e9;
+  if (id) castSkill(s, id, el, opt);
+  const lunged = !!s.hero.warp;
+  for (let i = 0; i < 24; i++) { T.step(s, .025); shots = Math.max(shots, s.projs.length); near = Math.min(near, Math.hypot(s.mons[0].x - s.hero.x, s.mons[0].y - s.hero.y)); }
+  return { can, shots, near, lunged };
+}
+for (const weapon of ["sword", "spear"]) {
+  assert.equal(meleeRun(weapon, 320).can, false, `${weapon}: 멀리서는 공격 스킬을 쓰지 못한다`);
+  assert.equal(meleeRun(weapon, 150).can, true, `${weapon}: 달려들 거리 안이면 쓴다`);
+  for (const [id, el] of [["strike", "blade"], ["pierce", "blade"], ["meteor", "fire"], ["u:default", "light"], ["u:yisunsin", "light"], ["u:tokugawa", "earth"], ["u:skygeneral", "light"]]) {
+    const r = meleeRun(weapon, 150, id, el, { close: true });
+    assert.ok(r.lunged && r.near <= 90, `${weapon} ${id}: 대상 곁으로 달려든 뒤 쓴다(가장 가까울 때 ${r.near.toFixed(0)}px)`);
+    assert.equal(r.shots, 0, `${weapon} ${id}: 던지거나 쏘지 않는다`);
+  }
+  const buff = meleeRun(weapon, 150, "stoneGuard", "earth", {});
+  assert.equal(buff.lunged, false, `${weapon} 강화 스킬: 달려들지 않는다`);
+}
+assert.equal(meleeRun("bow", 320).can, true, "활은 멀리서도 쓴다");
+assert.equal(T.MELEE_SKILL_RANGE > 88 && T.MELEE_SKILL_RANGE < T.HERO_DASH_RANGE, true, "근접 스킬 거리는 평타 거리보다 길고 돌진 거리보다 짧다");
+console.log("PASS 근거리 대시 · 사거리 · 방향 · 수동 조작 · 원거리 무기 · 보스 · 활/지팡이 스킬은 제자리에서 쏜다 · 검/창 스킬은 곁으로 달려든 뒤 쓴다");
