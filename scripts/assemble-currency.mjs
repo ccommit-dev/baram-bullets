@@ -13,7 +13,7 @@ const SRC = process.env.CUR_SRC ?? "art-gen/out/b3d-relics";
 const outArg = process.argv.find((a) => a.startsWith("--out="))?.slice(6);
 const W = 128, PAD = 0.06;
 const MAP = {
-  "cur2-gold": ["attendance/gold"], "cur2-silver": ["attendance/silver"], "cur2-gem": ["attendance/gem", "rewards/gem"],
+  "cur2-gold": ["attendance/gold"], "cur2-silver": ["attendance/silver"], "cur2-gem": ["attendance/gem"],
   "cur2-stone": ["attendance/enhance-stone"], "cur2-seal": ["attendance/expedition-seal"], "cur2-orb": ["attendance/skill-orb"],
   "cur2-chest": ["attendance/event-chest"], "cur2-shoulder-shards": ["attendance/shoulder-shards"],
   "cur2-ally-shard": ["rewards/ally-shard"], "cur2-hood": ["rewards/ally-skin"], "cur2-hourglass": ["rewards/boost"],

@@ -96,6 +96,7 @@ export const OWN = {
   "pet-slime": own("아기 마멋"), "pet-goblin": own("마눌 고양이"), "pet-wolf": own("하닥 늑대"), "pet-ogre": own("아기 야크"), "pet-dragon": own("아기 쌍봉낙타"),
   "pet-boss": own("검독수리"), "pet-cat": own("아기 눈표범"), "pet-frog": own("긴귀 날쥐"), "pet-fox": own("코사크 여우"), "pet-penguin": own("아기 망아지"),
   "pet-eaglechick": own("금빛 독수리 새끼"), "pet-skywolf": own("천상 늑대"),   // 2026-12-28 등급표 시안 UR · UUR (pets-tier.mjs)
+  "pet-lamb": own("아기 양"), "pet-goatkid": own("아기 염소"), "pet-bankhar": own("방카르 강아지"),   // 2026-12-31 목장 펫 R · SR · SSR (pets-ranch.mjs)
   // 7판(2026-12-31, creatures-steppe6.mjs): 남은 흔한 판타지 여덟(슬라임 · 등불 고블린 · 고글 두더지 · 외눈 박쥐구슬 · 촛불 유령 · 돌 골렘 · 먹구름 거인 · 용암 골렘)을 초원 동물 · 몽골 옛이야기로 — 이름은 위 줄에서 바꿨다. 카라부란은 주인공과 같은 2.5등신으로 다시(나노바나나 3, creatures-steppe-7.webp)
   // 적장 카라부란(2026-12-30, 24층 결전 · titans/karaburan.ts) — 나노바나나 3 한 장(vendor/nanobanana/karaburan.webp, 자홍 바탕 · 왼쪽을 봄)을 키 104 로 줄여 own-derive
   karaburan: own("적장 카라부란"),

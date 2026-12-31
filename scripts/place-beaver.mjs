@@ -292,7 +292,7 @@ if (want("backdrops")) {
 // ── 아이콘 ──
 if (want("icons")) {
   const I = [
-    ["bv-gold", "public/ui/attendance/gold.png"], ["bv-gem", "public/ui/attendance/gem.png"], ["bv-gem", "public/ui/rewards/gem.png"], ["bv-enhance-stone", "public/ui/attendance/enhance-stone.png"],
+    ["bv-gold", "public/ui/attendance/gold.png"], ["bv-gem", "public/ui/attendance/gem.png"], ["bv-enhance-stone", "public/ui/attendance/enhance-stone.png"],
     ["bv-expedition-seal", "public/ui/attendance/expedition-seal.png"], ["bv-skill-orb", "public/ui/attendance/skill-orb.png"], ["bv-shoulder-shards", "public/ui/attendance/shoulder-shards.png"],
     ["bv-scout-pauldron", "public/ui/attendance/scout-pauldron.png"], ["bv-dragon-pauldron", "public/ui/attendance/dragon-pauldron.png"], ["bv-event-chest", "public/ui/attendance/event-chest.png"],
     ["bv-ally-shard", "public/ui/rewards/ally-shard.png"], ["bv-boost", "public/ui/rewards/boost.png"], ["bv-ally-skin", "public/ui/rewards/ally-skin.png"], ["bv-weapon-fx", "public/ui/rewards/weapon-fx.png"],

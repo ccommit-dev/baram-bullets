@@ -16,8 +16,10 @@ import { NAMES } from "./names";
 import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, startFlock, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
 import { cleanPoopAction, feedRanchAction, loadRanchCare, petAnimalAction, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState } from "../herd/ranchCare";
 import { PET_DEFS, type PetId } from "../titans/pets";
-import { MOUNT_DEFS, isMountId } from "../titans/mounts";
+import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
 import type { PenMode, PenStation } from "../herd/RanchPen";
+import { RanchLife } from "../herd/RanchLife";
+import { StageWindow } from "./StageWindow";
 import "./gerCamp.css";
 
 /** 양 우리 3D 섬 — 처음 화면 용량을 지키려 양 우리에 들어갈 때 불러온다 */
@@ -70,6 +72,8 @@ export function GerCamp(props: {
   pets: Partial<Record<PetId, number>>;
   activePet: string;
   activeMount?: string;
+  /** 가진 탈것(레벨) — 목장 첫 화면에 가진 펫 · 탈것 · 양이 돌아다닌다(herd/RanchLife, 2026-12-31) */
+  mounts?: Partial<Record<MountId, number>>;
   day: string;
   onHerdRun: (mode: "pen" | "kennel") => void;
   onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
@@ -92,6 +96,8 @@ export function GerCamp(props: {
   onDifficulty: (next: "normal" | "hard") => void;
   lastClearedStage: number;
   depart: { stage: number; challenge: number | null; ongoing: boolean };
+  /** 스테이지 창(ui/StageWindow, 2026-12-31) — 가장 높이 깬 층(0 = 없음) · 다음 층이 다음 지역이라 막혔나 */
+  stages: { cleared: number; gated: boolean };
   onDepart: (withChallenge: boolean) => void;
 }) {
   const { areas, cards } = props;
@@ -105,6 +111,7 @@ export function GerCamp(props: {
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
   const [pick, setPick] = useState<Pick>(() => (props.initialPick ? cards.find((c) => c.id === props.initialPick) ?? null : null));
   useEffect(() => { if (step !== "penCare") setPenMode("home"); }, [step]);
+  const [stageWin, setStageWin] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -407,6 +414,7 @@ export function GerCamp(props: {
     <section className="hub-page ger-camp" aria-label="목장">
       <div className={`camp-scene${spot ? " has-panel" : ""}`} style={{ "--camp-art": `url(${assetUrl("ui/camp/ranch.webp")})` } as CSSProperties} onClick={() => setSpot(null)}>
         <div className="camp-art">
+          <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
             const handleSpotClick = (e: React.MouseEvent) => {
@@ -477,6 +485,7 @@ export function GerCamp(props: {
           </button>
         </div>
         <div className="camp-depart-bar">
+          <button type="button" className="camp-stage-open" onClick={() => setStageWin(true)}><b>📜 스테이지</b><small>{props.stages.cleared > 0 ? `STAGE ${props.stages.cleared} 돌파` : "층 고르기"}</small></button>
           {props.depart.ongoing ? (
             <button type="button" className={`camp-go-challenge ${props.difficulty === "hard" ? "is-hard" : ""}`} onClick={() => props.onDepart(false)}>
               <b>⚔ 스테이지 출동</b><small>{props.difficulty === "hard" ? "어려움 " : ""}도전 STAGE {props.depart.challenge}</small>
@@ -494,6 +503,7 @@ export function GerCamp(props: {
             </>
           )}
         </div>
+        {stageWin && <StageWindow cleared={props.stages.cleared} gated={props.stages.gated} ongoing={props.depart.ongoing} hard={props.difficulty === "hard"} onChallenge={() => props.onDepart(true)} onHunt={() => props.onDepart(false)} onClose={() => setStageWin(false)} />}
         <small className="camp-idle-note">자동사냥·방치 보상 효율은 마지막 클리어 STAGE {props.lastClearedStage} 기준으로 적용됩니다</small>
       </div>
     </section>

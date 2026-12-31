@@ -15,7 +15,7 @@ import { ALLIES_ON } from "../progression/contentCut";
 /** 상점 펫 (2026-11-24, 사용자: "sketchfab … 동료 · 캐릭터" → "펫 4종 추가") — 몬스터의 아기가 아니라 도감 처치로는 안 나오고 상점(보석)에서만 데려온다.
  * Sketchfab CC BY 모델을 셀 그림체로 다시 렌더(art-gen/blender/sketchfab_monsters.py · 크레딧 src/ui/credits.ts).
  * 효과 · 값 · 가격은 같은 축의 기존 펫과 똑같다(장착은 1마리라 밸런스 불변) — 모습만 고르는 셈. 도감 전투력(+30)은 몬스터 펫만 센다 */
-export type ShopPetId = "cat" | "fox" | "penguin" | "frog" | "eaglechick" | "skywolf";
+export type ShopPetId = "cat" | "fox" | "penguin" | "frog" | "eaglechick" | "skywolf" | "lamb" | "goatkid" | "bankhar";
 export type PetId = TitanMonsterKind | ShopPetId;
 
 export const PET_HATCH_KILLS = 1000;
@@ -37,7 +37,7 @@ export type PetDef = {
 
 /** 조각 축(고블린 · 개구리)은 동료 조각을 빨리 모으는 효과다. 동료 콘텐츠 제외 중엔 조각이 보이지 않게 쌓이기만 해 장착해도 달라지는 게 없었고,
  *  개구리는 보석 30에 빈 효과를 팔았다(2026-12-21 점검 2/7-3) — 꺼져 있는 동안은 슬라임과 같은 골드 축으로 돌린다. 동료가 돌아오면 원래 값 */
-const SHARD_PET = (id: "goblin" | "frog", name: string): PetDef => ALLIES_ON
+const SHARD_PET = (id: "goblin" | "frog" | "goatkid", name: string): PetDef => ALLIES_ON
   ? { id, name, passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" }
   : { id, name, passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" };
 export const PET_DEFS: Record<PetId, PetDef> = skinTable<Record<PetId, PetDef>>({
@@ -56,11 +56,15 @@ export const PET_DEFS: Record<PetId, PetDef> = skinTable<Record<PetId, PetDef>>(
   eaglechick: { id: "eaglechick", name: "금빛 독수리 새끼", passive: "capHours", desc: "방치 시간 캡 연장", base: 1, perLevel: 0.1, unit: "시간" },
   // 2026-12-28 사용자 "날개같은 너무 비현실적인건 수정해주고" — 천상 늑대(날개 · 후광) → 아기 고비곰, 독수리 새끼도 후광을 뺐다(id 그대로, 나노바나나 3)
   skywolf: { id: "skywolf", name: "아기 고비곰", passive: "multiplier", desc: "방치 배율 증가", base: 0.05, perLevel: 0.01, unit: "" },
+  // 2026-12-31 사용자 "우리 목장에 맞게 알맞게 더추가" — 목장 펫 셋(나노바나나 3, scripts/retro/pets-ranch.mjs). 값은 같은 등급 펫 그대로(아기 양 = 마멋 · 아기 염소 = 마눌 고양이 · 방카르 강아지 = 하닥 늑대)
+  lamb: { id: "lamb", name: "아기 양", passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" },
+  goatkid: SHARD_PET("goatkid", "아기 염소"),
+  bankhar: { id: "bankhar", name: "방카르 강아지", passive: "bossTime", desc: "보스 제한시간 연장", base: 3, perLevel: 0.5, unit: "초" },
 });
 
 /** 몬스터 펫 — 도감 1,000 처치로 부화 · 도감 전투력 */
 export const HATCH_PET_IDS: TitanMonsterKind[] = ["slime", "goblin", "wolf", "ogre", "dragon", "boss"];
-export const SHOP_PET_IDS: ShopPetId[] = ["cat", "frog", "fox", "penguin", "eaglechick", "skywolf"];
+export const SHOP_PET_IDS: ShopPetId[] = ["cat", "frog", "fox", "penguin", "eaglechick", "skywolf", "lamb", "goatkid", "bankhar"];
 export const PET_IDS: PetId[] = [...HATCH_PET_IDS, ...SHOP_PET_IDS];
 export function isShopPet(id: string): id is ShopPetId { return (SHOP_PET_IDS as string[]).includes(id); }
 
@@ -78,14 +82,15 @@ export const PET_TRAITS: Record<PetId, readonly string[]> = skinTable<Record<Pet
   slime: ["말랑 점프", "골드 냄새"], goblin: ["풀잎 몸", ALLIES_ON ? "조각 줍기" : "골드 냄새"], wolf: ["그림자 발톱", "대장 붙잡기"], ogre: ["큰 주먹", "강화석 캐기"], dragon: ["작은 날개", "긴 낮잠"], boss: ["폭풍 꼬리", "방치 배율"],
   cat: ["살금 걸음", "골드 냄새"], frog: ["혀 낚시", ALLIES_ON ? "조각 줍기" : "골드 냄새"], fox: ["삐약 경보", "대장 붙잡기"], penguin: ["통통 배", "강화석 캐기"],
   eaglechick: ["솜털 깃", "긴 낮잠"], skywolf: ["푸른 하닥", "방치 배율"],
+  lamb: ["방울 소리", "골드 냄새"], goatkid: ["바위 타기", ALLIES_ON ? "조각 줍기" : "골드 냄새"], bankhar: ["게르 파수", "대장 붙잡기"],
 });
-export const PET_GEM_PRICE: Record<PetId, number> = { slime: 30, goblin: 30, wolf: 42, ogre: 42, dragon: 60, boss: 80, cat: 30, frog: 30, fox: 42, penguin: 42, eaglechick: 60, skywolf: 80 };   // 보석 ÷10 (2026-11-18)
+export const PET_GEM_PRICE: Record<PetId, number> = { slime: 30, goblin: 30, wolf: 42, ogre: 42, dragon: 60, boss: 80, cat: 30, frog: 30, fox: 42, penguin: 42, eaglechick: 60, skywolf: 80, lamb: 30, goatkid: 30, bankhar: 42 };   // 보석 ÷10 (2026-11-18)
 /** 펫 등급 체계(R ~ UUR) — 장비 · 캐릭터 · 탈것과 통일 (2026-12-23) */
 export type PetTierLabel = "R" | "SR" | "SSR" | "SSSR" | "UR" | "UUR";
 export const PET_TIER: Record<PetId, PetTierLabel> = {
-  slime: "R", cat: "R",
-  goblin: "SR", frog: "SR",
-  wolf: "SSR", fox: "SSR",
+  slime: "R", cat: "R", lamb: "R",
+  goblin: "SR", frog: "SR", goatkid: "SR",
+  wolf: "SSR", fox: "SSR", bankhar: "SSR",
   ogre: "SSSR", penguin: "SSSR",
   dragon: "UR", eaglechick: "UR",
   boss: "UUR", skywolf: "UUR",

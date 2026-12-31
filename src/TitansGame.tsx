@@ -177,7 +177,7 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
-import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
+import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
 import { grantRiftReward } from "./events/riftGrant";
 import type { RiftBase } from "./events/RiftSeal";
@@ -653,7 +653,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge, 사용자: "궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중") — 도전 중인 층(null = 자동 사냥) · 결과 카드
   const [challenge, setChallengeState] = useState<number | null>(null);
   const challengeRef = useRef<number | null>(null);
-  const setChallenge = useCallback((v: number | null) => { challengeRef.current = v; setChallengeState(v); }, []);
+  // 도전 제한 시간(2026-12-31, progression/stageChallenge CHALLENGE_TIME_SEC) — 도전을 새로 열 때마다(층 도전 · 1층 다시 도전 · 켤 때 이어 가기) 처음부터
+  const challengeLeftRef = useRef(CHALLENGE_TIME_SEC);
+  const [challengeLeft, setChallengeLeft] = useState(CHALLENGE_TIME_SEC);
+  const setChallenge = useCallback((v: number | null) => { if (v !== null) { challengeLeftRef.current = CHALLENGE_TIME_SEC; setChallengeLeft(CHALLENGE_TIME_SEC); } challengeRef.current = v; setChallengeState(v); }, []);
   // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리(pen) · 개집(kennel) 분리(2026-12-31)
   const [herdOpen, setHerdOpen] = useState(false);
   const [herdMode, setHerdMode] = useState<"pen" | "kennel">("pen");
@@ -677,8 +680,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 기본공격 버튼 수동 홀드 (AUTO OFF 일 때 직접 공격)
   const attackHoldRef = useRef(false);
   const [attackHolding, setAttackHolding] = useState(false);
-  const [challengeCard, setChallengeCard] = useState<{ kind: "clear" | "fail"; stage: number; retry: boolean; key: number } | null>(null);
-  const failChallengeRef = useRef<(down: boolean) => void>(() => {});
+  const [challengeCard, setChallengeCard] = useState<{ kind: "clear" | "fail"; stage: number; retry: boolean; key: number; timeout?: boolean } | null>(null);
+  const failChallengeRef = useRef<(down: boolean, timeout?: boolean) => void>(() => {});
   // 차원 균열 = 방 전투의 던전 변형(2026-12-30, events/riftRoom) — 깬 층에서 RIFT_ROOM_SEC 초, 처치 수로 등급. null = 균열 판 아님. 도전(challenge)과 따로 둬 도달 층 기록을 건드리지 않는다
   const [riftRun, setRiftRunState] = useState<{ base: RiftBase; kills: number; left: number } | null>(null);
   const riftRunRef = useRef<{ base: RiftBase; kills: number; left: number } | null>(null);
@@ -3167,6 +3170,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
       }
 
+      // 도전 제한 시간 — 일반 몬스터 구간만 센다(대장이 나오면 대장 시간이 맡는다). 다 쓰면 도전 실패
+      if (challengeRef.current !== null && battlePhaseRef.current === "combat" && !bossRef.current && !specialRef.current && !partyDownRef.current) {
+        const before = Math.ceil(challengeLeftRef.current);
+        challengeLeftRef.current = Math.max(0, challengeLeftRef.current - dt);
+        const sec = Math.ceil(challengeLeftRef.current);
+        if (sec !== before) setChallengeLeft(sec);
+        if (challengeLeftRef.current <= 0) failChallengeRef.current(false, true);
+      }
+
       setCds((prev) => {
         let changed = false;
         const next = { ...prev };
@@ -4823,7 +4835,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
   };
   // 도전 실패 — 체력이 다했거나(down) 대장 시간이 끝났다. 바로 아래 깬 층으로 내려가 자동 사냥, 1층은 그 자리에서 다시 도전
-  failChallengeRef.current = (down: boolean) => {
+  failChallengeRef.current = (down: boolean, timeout = false) => {
     if (riftRunRef.current && challengeRef.current === null) { if (down) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); sfxBossFail(); } partyDownRef.current = false; finishRiftRef.current(); return; }
     const st = challengeRef.current ?? saveRef.current.stage;
     const back = Math.max(1, st - 1), retry = st <= 1;
@@ -4835,7 +4847,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     spawn(back, 1, false);
     battlePhaseRef.current = "combat";
     setBattlePhase("combat");
-    setChallengeCard({ kind: "fail", stage: st, retry, key: Date.now() });
+    setChallengeCard({ kind: "fail", stage: st, retry, key: Date.now(), timeout });
   };
   useEffect(() => {
     if (!challengeCard) return;
@@ -4901,7 +4913,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   if (import.meta.env.DEV) (window as unknown as { __stageChallenge?: unknown }).__stageChallenge = {
     start: () => startChallenge(),
     fail: () => failChallengeRef.current(true),
-    state: () => ({ challenge: challengeRef.current, stage: saveRef.current.stage, best: saveRef.current.bestStage, titanBest: characterRef.current.titanBestStage, partyHp: partyHpRef.current, rift: riftRunRef.current ? { kills: riftRunRef.current.kills, left: riftRunRef.current.left } : null }),
+    setTimeLeft: (sec: number) => { challengeLeftRef.current = sec; },
+    state: () => ({ challenge: challengeRef.current, stage: saveRef.current.stage, best: saveRef.current.bestStage, titanBest: characterRef.current.titanBestStage, partyHp: partyHpRef.current, timeLeft: challengeLeftRef.current, rift: riftRunRef.current ? { kills: riftRunRef.current.kills, left: riftRunRef.current.left } : null }),
     riftEnd: () => finishRiftRef.current(),
   };
   const tryBossChallenge = () => {
@@ -6173,10 +6186,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         {topView && challengeOpen && !challengeCard && (<button type="button" className="td-challenge-go td-ignore" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); startChallenge(); }}><b>도전</b><span>STAGE {challengeTarget}</span></button>)}
         {/* 차원 균열 판(2026-12-30, events/riftRoom) — 도전 체력 줄과 같은 자리 · 같은 모양에 남은 시간 · 처치 수 */}
         {topView && riftRun && challenge === null && !boss && (<div className={`titans-party-hp td-challenge-hp td-rift-hp ${partyHp < 0.3 ? "low" : ""}`} data-rift-room="hud" role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>{NAMES.rift}</b> {Math.ceil(riftRun.left / 1000)}초 / 처치 {riftRun.kills}</small></div>)}
-        {topView && challenge !== null && !boss && (<div className={`titans-party-hp td-challenge-hp ${partyHp < 0.3 ? "low" : ""}`} role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>도전</b> 원정대 {Math.round(partyHp * partyMaxHpLabel(save.stage)).toLocaleString()}</small></div>)}
+        {topView && challenge !== null && !boss && (<div className={`titans-party-hp td-challenge-hp ${partyHp < 0.3 ? "low" : ""}`} role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>도전</b> 원정대 {Math.round(partyHp * partyMaxHpLabel(save.stage)).toLocaleString()}</small><span className={`td-challenge-clock ${challengeLeft <= 15 ? "low" : ""}`} role="timer" aria-label="도전 남은 시간">⏱ {clockText(challengeLeft)}</span></div>)}
         {topView && challenge !== null && <div className="td-challenge-frame" aria-hidden="true" />}
         {topView && challengeCard && (<div key={challengeCard.key} className={`td-challenge-card td-ignore is-${challengeCard.kind}`} role="status" onPointerDown={(e) => e.stopPropagation()}>
-          <b>{challengeCard.kind === "clear" ? `STAGE ${challengeCard.stage} 돌파` : challengeCard.retry ? "쓰러졌습니다. 다시 도전합니다" : `STAGE ${challengeCard.stage} 도전 실패`}</b>
+          <b>{challengeCard.kind === "clear" ? `STAGE ${challengeCard.stage} 돌파` : challengeCard.timeout ? (challengeCard.retry ? "시간이 다 됐습니다. 다시 도전합니다" : `STAGE ${challengeCard.stage} 시간 초과`) : challengeCard.retry ? "쓰러졌습니다. 다시 도전합니다" : `STAGE ${challengeCard.stage} 도전 실패`}</b>
           <small>{challengeCard.kind === "clear" ? "깬 층은 자동 사냥이 돕니다" : challengeCard.retry ? "스틱으로 움직여 공격을 피하세요" : `STAGE ${Math.max(1, challengeCard.stage - 1)}에서 자동 사냥으로 힘을 기릅니다`}</small>
           {!challengeCard.retry && <div><button type="button" className="is-main" onClick={(e) => { e.stopPropagation(); startChallenge(); }}>{challengeCard.kind === "clear" ? `다음 도전 STAGE ${challengeCard.stage + 1}` : "다시 도전"}</button><button type="button" onClick={(e) => { e.stopPropagation(); setChallengeCard(null); }}>자동 사냥</button></div>}
         </div>)}
@@ -7185,6 +7198,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             pets={character.pets}
             activePet={character.activePet}
             activeMount={character.activeMount}
+            mounts={character.mounts}
             day={dateKey()}
             onHerdRun={(mode) => { setHerdMode(mode); setHerdOpen(true); }}
             onHerdSave={(fn) => herdCommit(fn)}
@@ -7203,6 +7217,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             }}
             lastClearedStage={Math.max(1, farmStage(reachedStage(character.titanBestStage, save.bestStage)))}
             depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
+            stages={{ cleared: challengeTarget - 1, gated: !qaUnlockOpen() && challengeTarget > stageCeilingFor(character.pioneeredArea) }}
             onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
             onChoreBonus={() => {

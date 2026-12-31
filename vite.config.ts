@@ -14,7 +14,11 @@ export default defineConfig({
   // Pages 는 둘(2026-12-22): 공개판 docs/game(/game/) · 테스트판 docs/qa(PAGES_DIR=qa → /qa/). scripts/build-pages-head.mjs 가 둘 다 만든다
   base: process.env.GITHUB_PAGES === "true" ? `/baram-bullets/${process.env.PAGES_DIR ?? "game"}/` : "/",
   plugins: [react()],
-  define: { "import.meta.env.VITE_BUILD_LABEL": JSON.stringify(`${PKG_VERSION} · ${BUILD_DATE.replace(/-/g, ".")}`) },
+  define: {
+    "import.meta.env.VITE_BUILD_LABEL": JSON.stringify(`${PKG_VERSION} · ${BUILD_DATE.replace(/-/g, ".")}`),
+    // 첫 화면 오른쪽 아래 판 번호 · 스토어 새 판 비교(game/appUpdate) — 앱 바이너리 판(versionName · CFBundleShortVersionString)과 같은 값
+    "import.meta.env.VITE_APP_VERSION": JSON.stringify(PKG_VERSION),
+  },
   // PC 웹 세로 기둥 (2026-10-20) — 폭 @media · vw 를 기둥 폭 기준으로 (web-frame-css.ts · src/ui/webFrame.ts)
   css: { postcss: { plugins: [webFrameCss()] } },
   resolve: {
