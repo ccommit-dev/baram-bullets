@@ -245,7 +245,7 @@ export function RanchPen(props: {
   /* ── 좌표 ── */
   const geo = () => {
     const W = wrapRef.current?.clientWidth ?? size.w, H = wrapRef.current?.clientHeight ?? size.h;
-    const S = Math.max(W * 1.06, H * 1.0);
+    const S = Math.min(W * 1.06, H * 1.04);
     return { W, H, S };
   };
   /** 털 깎기 — 양 그림 자리 */
@@ -413,7 +413,7 @@ export function RanchPen(props: {
       const dt = Math.min(0.05, S.last ? (ms - S.last) / 1000 : 0.016);
       S.last = ms; S.t += dt;
       const t = S.t;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
       const g = geo();
       const W = g.W, H = g.H;
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -709,8 +709,12 @@ export function RanchPen(props: {
   }
 
   /* 화면에 얹는 글 · 단추 */
-  const g0 = { W: size.w, H: size.h, S: Math.max(size.w * 1.06, size.h) };
-  const stationPos = (nx: number, ny: number) => ({ left: `${((g0.W / 2 + (nx - 0.5) * g0.S) / g0.W) * 100}%`, top: `${((g0.H / 2 + (ny - 0.5) * g0.S) / g0.H) * 100}%` });
+  const g0 = { W: size.w, H: size.h, S: Math.min(size.w * 1.06, size.h * 1.04) };
+  const stationPos = (nx: number, ny: number) => {
+    const px = ((g0.W / 2 + (nx - 0.5) * g0.S) / Math.max(1, g0.W)) * 100;
+    const py = ((g0.H / 2 + (ny - 0.5) * g0.S) / Math.max(1, g0.H)) * 100;
+    return { left: `${Math.max(13, Math.min(87, px))}%`, top: `${Math.max(10, Math.min(90, py))}%` };
+  };
   const comboOn = hud.combo > 0 && Date.now() - hud.comboAt < 1400;
   const ripe = props.grassCutAt.filter((v) => grassGrowth(v) >= 0.5).length;
 

@@ -375,53 +375,67 @@ export function GerCamp(props: {
   }
 
   const panel = (() => {
+    const head = (title: string, sub?: string) => (
+      <div className="camp-panel-head">
+        <div className="camp-panel-title">
+          <b>{title}</b>
+          {sub && <span className="camp-panel-sub">{sub}</span>}
+        </div>
+        <button type="button" className="camp-panel-x" onClick={() => setSpot(null)} aria-label="패널 닫기">×</button>
+      </div>
+    );
     if (spot === "ger") return (
       <>
-        <b>게르 · 휴식</b>
-        <p>떠나 있는 동안에도 사냥이 이어집니다(최대 {props.rest.capHours}시간 · 마지막 클리어 STAGE {props.lastClearedStage} 기준). 쌓인 몫은 {NAMES.idleClaim}으로 받습니다.</p>
-        {props.rest.claim && <button type="button" className="camp-rest-claim" onClick={props.onRestClaim}>{NAMES.idleClaim} 받기 · 은화 {props.rest.claim}</button>}
-        <p>{NAMES.rift}에서는 방치 2시간치를 바로 받습니다.</p>
-        {rift && <button type="button" className={rift.locked ? "is-locked" : undefined} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
+        {head("게르 · 휴식", `최대 ${props.rest.capHours}시간 · STAGE ${props.lastClearedStage} 기준`)}
+        <p className="camp-summary">부재 중 자동 사냥 몫은 {NAMES.idleClaim}으로, {NAMES.rift}에서는 방치 2시간치를 즉시 받습니다.</p>
+        <div className="camp-panel-actions">
+          {props.rest.claim && <button type="button" className="camp-rest-claim" onClick={props.onRestClaim}>{NAMES.idleClaim} · {props.rest.claim}</button>}
+          {rift && <button type="button" className={rift.locked ? "is-locked" : "is-primary"} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
+        </div>
       </>
     );
     if (spot === "kennel") {
       const h = props.herd, cap = ranchCapacity(h.ranchLevel), cost = ranchUpgradeCost(h.ranchLevel), maxed = h.ranchLevel >= RANCH_MAX_LEVEL;
       const party = resolveParty(h, props.pets, props.activePet);
-      // 목장 넓히기 미리보기(시안 13, 2026-12-31) — 넓히면 무엇이 오르는지 단추 위에. 가호 상한 = 양 최대에서 받는 가호(목장 양 50마리마다 1%, 10% 까지)
       const next = h.ranchLevel + 1, blessCap = (l: number) => Math.round(ranchBlessing(ranchCapacity(l)) * 100);
       const who = (m: PartyMember | null, slot: string) => (
-        <li key={slot}><small>{slot}</small><b>{m ? `${m.legacy?.name ?? (m.id in PET_DEFS ? PET_DEFS[m.id as PetId].name : ANIMAL.wolf.name)} Lv.${m.level}` : "비어 있음"}</b>{m && <em>{HERD_ROLE[m.role].name}</em>}</li>
+        <li key={slot}>
+          <small>{slot}</small>
+          <b>{m ? `${m.legacy?.name ?? (m.id in PET_DEFS ? PET_DEFS[m.id as PetId].name : ANIMAL.wolf.name)} Lv.${m.level}` : "비어 있음"}</b>
+          {m && <em>{HERD_ROLE[m.role].name}</em>}
+        </li>
       );
       return (
         <>
-          <b>개집 · 목양견 편성 & 목장</b>
-          <p>목장 양 {h.ranchSheep}/{cap}마리 · 가호 피해 -{Math.round(ranchBlessing(h.ranchSheep) * 100)}%</p>
+          {head("개집 · 목양견 & 목장", `양 ${h.ranchSheep}/${cap} · 가호 -${Math.round(ranchBlessing(h.ranchSheep) * 100)}%`)}
           <ul className="camp-party">{who(party.dog, "목양견")}{who(party.aux, "보조")}</ul>
-          <button type="button" className="camp-herd-go" onClick={() => props.onHerdRun("kennel")}>목양견 편성하기 ›</button>
           {!maxed && (
-            <ul className="camp-ranch-next" aria-label="목장을 넓히면 오르는 것">
-              <li>양 최대 <b>{cap} → {ranchCapacity(next)}</b></li>
-              <li>출발 양 <b>{startFlock(h.ranchLevel)} → {startFlock(next)}</b></li>
-              {blessCap(next) > blessCap(h.ranchLevel) && <li>가호 상한 <b>-{blessCap(h.ranchLevel)}% → -{blessCap(next)}%</b></li>}
+            <ul className="camp-ranch-next is-inline" aria-label="목장을 넓히면 오르는 것">
+              <li>양 최대 <b>{cap}→{ranchCapacity(next)}</b></li>
+              <li>출발 양 <b>{startFlock(h.ranchLevel)}→{startFlock(next)}</b></li>
+              {blessCap(next) > blessCap(h.ranchLevel) && <li>가호 <b>-{blessCap(h.ranchLevel)}→-{blessCap(next)}%</b></li>}
             </ul>
           )}
-          <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "목장을 다 넓혔습니다" : `목장 넓히기 Lv.${next} · 양털 ${h.wool.toLocaleString()}/${cost.toLocaleString()}`}</button>
+          <div className="camp-panel-actions is-two">
+            <button type="button" className="camp-herd-go" onClick={() => props.onHerdRun("kennel")}>목양견 편성 ›</button>
+            <button type="button" className="camp-ranch-up" disabled={maxed || h.wool < cost} onClick={() => props.onHerdSave((cur) => upgradeRanch(cur) ?? cur)}>{maxed ? "최대 확장" : `넓히기 Lv.${next} (${h.wool.toLocaleString()}/${cost.toLocaleString()})`}</button>
+          </div>
         </>
       );
     }
     if (spot === "herald") return (
       <>
-        <b>부족 전령</b>
-        <p>칸께서 맡기신 일이 있습니다!</p>
-        {props.heraldNode}
-        <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
-        {expedition && <button type="button" className={expedition.locked ? "tab-locked" : ""} onClick={() => (expedition.locked ? locked(expedition) : props.onGo(expedition))}>{expedition.label} · {expedition.remaining} ›</button>}
+        {head("부족 전령", "칸의 의뢰 · 패스 · 파견")}
+        <div className="camp-herald-wrap">{props.heraldNode}</div>
+        <div className={`camp-panel-actions${expedition ? " is-two" : ""}`}>
+          <button type="button" className="camp-work-open" onClick={props.onWork}>일하기 ›</button>
+          {expedition && <button type="button" className={expedition.locked ? "tab-locked" : "is-sub"} onClick={() => (expedition.locked ? locked(expedition) : props.onGo(expedition))}>{expedition.label} · {expedition.remaining} ›</button>}
+        </div>
       </>
     );
     if (spot === "banner") return (
       <>
-        <b>출정 깃발</b>
-        <p>스킬을 정비하고 정복 지도에서 원하는 지역과 던전을 고르세요.</p>
+        {head("출정 깃발", "장비·스킬 정비 후 지역과 던전 선택")}
         <div className="camp-banner-row">
           <button type="button" onClick={props.onSkills}>스킬</button>
           <button type="button" onClick={() => props.onHerdRun("kennel")}>목양견</button>
