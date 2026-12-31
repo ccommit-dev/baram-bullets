@@ -1,0 +1,27 @@
+/* 목장 안 실시간 사냥 창 (2026-12-31, herd/CampHuntLive) — 목장 그림 하늘 쪽 오른편, 나무 액자 */
+.camp-hunt-live {
+  position: absolute; z-index: 3; right: 3%; top: 2.5%; width: 34%; aspect-ratio: 4 / 3;
+  padding: 0; border: 3px solid #6b4a2b; border-radius: 8px; overflow: hidden; cursor: pointer;
+  background: #1d2a1a; box-shadow: 0 3px 0 #3b2716, 0 6px 14px rgba(0, 0, 0, .35);
+}
+.camp-hunt-live canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.camp-hunt-live.is-boss { border-color: #b91c1c; box-shadow: 0 3px 0 #5f1212, 0 0 14px rgba(239, 68, 68, .55); }
+.camp-hunt-live .chl-badge {
+  position: absolute; left: 4px; top: 4px; display: flex; align-items: center; gap: 4px;
+  padding: 1px 6px; border-radius: 999px; background: rgba(15, 23, 42, .78); color: #fef3c7; font-size: 9px; font-weight: 800;
+}
+.camp-hunt-live .chl-badge i { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; animation: chl-blink 1.2s ease-in-out infinite; }
+.camp-hunt-live .chl-info {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 6px 3px; text-align: left;
+  background: linear-gradient(transparent, rgba(15, 23, 42, .85)); color: #fff;
+}
+.camp-hunt-live .chl-info b { display: block; font-size: 10px; line-height: 1.2; }
+.camp-hunt-live .chl-info small { display: block; font-size: 8px; color: #cbd5e1; line-height: 1.2; }
+.camp-hunt-live .chl-gold {
+  position: absolute; right: 4px; top: 4px; padding: 1px 5px; border-radius: 6px;
+  background: rgba(120, 53, 15, .85); color: #fde68a; font-size: 9px; font-weight: 800;
+}
+@keyframes chl-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .camp-hunt-live .chl-badge i { animation: none; } }
+/* 차원 균열이 아직 오른쪽 위 알약 단추(.camp-rift, 그림 속 자리 .camp-spot 이 아님)면 그 아래로 내린다 — 균열이 그림 속 자리로 옮겨 가면 저절로 맨 위 */
+.ger-camp:has(.camp-rift:not(.camp-spot)) .camp-hunt-live { top: calc(2% + 52px); }
