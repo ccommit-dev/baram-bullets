@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import "./nadam.css";
 import { ARROW_FLIGHT, NADAM_SHOTS, nadamGoal, nadamReward, scoreShots, targetOffset, type NadamShot } from "./nadamRules";
 import { HUNTING_AREAS } from "../titans/model";
-import { bowSheetUrl, generatedImage, heroSheetUrl } from "../titans/topdown/heroArt";
+import { generatedImage } from "../titans/topdown/heroArt";
+import { archerUrl } from "./archerArt";
 import { CloseX } from "../ui/CloseX";
 import { sfxAreaUnlock, sfxBossFail, sfxCtl, sfxWeapon } from "../ui/sfx";
 import type { SafeInsets } from "../game/toss";
@@ -35,7 +36,7 @@ export function NadamGame2D({ area: areaProp, character, insets, onWin, onBack }
   const G = useRef({ t0: performance.now() / 1000, offs: [] as number[], flying: null as null | { t0: number }, stuck: [] as Stuck[], pops: [] as Pop[], shotAt: -9, done: false, reported: false });
   const [hud, setHud] = useState<{ shots: NadamShot[]; total: number }>({ shots: [], total: 0 });
   const [result, setResult] = useState<null | { win: boolean; total: number }>(null);
-  const sheetUrl = heroSheetUrl(character, "bow") ?? bowSheetUrl;
+  const sheetUrl = archerUrl(character);
 
   const restart = () => {
     G.current = { t0: performance.now() / 1000, offs: [], flying: null, stuck: [], pops: [], shotAt: -9, done: false, reported: false };
@@ -239,14 +240,13 @@ export function NadamGame2D({ area: areaProp, character, insets, onWin, onBack }
           }
         }
       }
-      // 활 쏘는 사람(사냥터와 같은 캐릭터 시트, 옆모습). 쏜 뒤 0.3초는 공격 줄
+      // 활 쏘는 사람(뒤에서 본 4칸 띠 — archerArt). 쏜 뒤 0.4초는 놓은 자세
       const im = generatedImage(sheetUrl);
       if (im) {
-        const sw = im.naturalWidth / 4, sh = im.naturalHeight / 4, size = 150, ay = archerY();
-        const shooting = now - s.shotAt < 0.32;
-        const row = shooting ? 2 : 0, col = shooting ? Math.min(3, Math.floor(((now - s.shotAt) / 0.32) * 4)) : Math.floor(now * 4) % 4;
+        const sw = im.naturalWidth / 4, sh = im.naturalHeight, size = 160, ay = archerY();
+        const col = now - s.shotAt < 0.4 ? 3 : 0;
         g.fillStyle = "rgba(0,0,0,.2)"; g.beginPath(); g.ellipse(W / 2, ay + 4, 34, 9, 0, 0, Math.PI * 2); g.fill();
-        g.drawImage(im, col * sw, row * sh, sw, sh, W / 2 - size / 2, ay - size * 0.93, size, size);
+        g.drawImage(im, col * sw, 0, sw, sh, W / 2 - size / 2, ay - size * 0.98, size, size);
       }
       // 점수 꽃
       s.pops = s.pops.filter((p) => now - p.t0 < 0.9);

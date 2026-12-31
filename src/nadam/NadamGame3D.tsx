@@ -11,7 +11,7 @@ import {
   obstacleX, resolveShot, scoreShots, shotWind, targetX, windSpeed, type NadamHit, type NadamShot,
 } from "./nadamRules";
 import { HUNTING_AREAS } from "../titans/model";
-import { bowSheetUrl, heroSheetUrl } from "../titans/topdown/heroArt";
+import { archerUrl } from "./archerArt";
 import { CloseX } from "../ui/CloseX";
 import { sfxAreaUnlock, sfxBossFail, sfxCtl, sfxUiTap, sfxWeapon } from "../ui/sfx";
 import type { SafeInsets } from "../game/toss";
@@ -63,7 +63,9 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const goal = nadamGoal(stageNo);
   const here = HUNTING_AREAS[Math.max(0, Math.min(HUNTING_AREAS.length - 1, stageNo - 1))];
   const next = HUNTING_AREAS[Math.min(HUNTING_AREAS.length - 1, stageNo)];
-  const sheetUrl = heroSheetUrl(character, "bow") ?? bowSheetUrl;
+  // 사수 그림(2026-12-31, 사용자: "모든 캐릭터 기준으로 · 3차원 느낌 · 활 쏠 때 자연스럽게") — 캐릭터마다 뒤에서 본 활쏘기 4칸(나노바나나 3, public/nadam/archer).
+  //   예전엔 사냥터 활 시트(옆모습)를 썼고 활 시트가 없는 17명은 기본 주인공으로 나왔다.
+  const sheetUrl = archerUrl(character);
   const petUrl = pet ? `${BASE}skinpacks/retro/topdown/m-pet-${pet}-atk.png` : "";
   // 그리기 상태는 ref(프레임마다 React 를 다시 그리지 않는다)
   const S = useRef({
@@ -204,10 +206,11 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       return g;
     };
 
-    // 사수(사냥터 활 시트 4 × 4: 1줄 대기 · 3줄 쏘기) · 펫(공격 4칸 띠, 왼쪽을 봐서 뒤집는다)
-    const heroTex = tex(sheetUrl);
-    heroTex.repeat.set(1 / 4, 1 / 4);
-    const hero = billboard(heroTex, 2.3, 2.3);
+    // 사수(뒤에서 본 활쏘기 4칸 띠 — 과녁 쪽을 보고 선다) · 펫(공격 4칸 띠, 왼쪽을 봐서 뒤집는다)
+    const HERO_S = 2.5;
+    const heroTex = tex(sheetUrl, false);
+    heroTex.repeat.set(1 / 4, 1);
+    const hero = billboard(heroTex, HERO_S, HERO_S);
     hero.position.set(-0.45, -0.12, 0.05);
     scene.add(hero, shadow(1.2, 0.5));
     let petSp: THREE.Sprite | null = null, petTex: THREE.Texture | null = null;
@@ -352,7 +355,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     let raf = 0, visible = !document.hidden, alive = true;
     const onVis = () => { visible = !document.hidden; cancelAnimationFrame(raf); if (visible && alive) { clock.getDelta(); raf = requestAnimationFrame(loop); } };   // 숨기기 전에 걸린 프레임과 겹쳐 두 고리가 되지 않게
     document.addEventListener("visibilitychange", onVis);
-    const frame = (tx: THREE.Texture, col: number, row: number) => { tx.offset.set(col / 4, 1 - (row + 1) / 4); };
+    let holdT0 = -9, wasHolding = false, landT = -9, wasFlying = false;
 
     function land(f: Flying) {
       const hit = f.hit;
@@ -421,11 +424,22 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         }
         dustGeo.attributes.position.needsUpdate = true;
       }
-      // 사수 그림 칸 — 당기는 동안 3줄 1칸에 멈춤, 쏜 뒤 3줄 2 ~ 4칸, 평소 1줄 대기
+      // 사수 그림 칸 — 누르면 반 당김(0.12초)을 거쳐 다 당김에 머물고, 놓으면 놓은 자세(0.42초) 뒤 다시 화살을 메긴다.
+      //   그림 네 장 사이는 몸짓으로 잇는다: 당기는 동안 뒤로 기대며 살짝 떨고, 놓는 순간 앞으로 튕겼다 돌아온다.
       const since = t - s.shotAnim;
-      if (since < 0.36) frame(heroTex, Math.min(3, 1 + Math.floor((since / 0.36) * 3)), 2);
-      else if (s.holding) frame(heroTex, 1, 2);
-      else frame(heroTex, Math.floor(t * 4) % 4, 0);
+      if (s.holding && !wasHolding) holdT0 = t;
+      wasHolding = s.holding;
+      const held = t - holdT0;
+      // 쏜 뒤 자세(4번째 칸)는 화살이 나는 동안과 떨어진 뒤 0.5초까지 이어 간다 — 당겨 본 화면이 돌아올 때 활을 놓은 모습이 보이고, 그 뒤에 활을 내린다
+      if (wasFlying && !s.flying) landT = t;
+      wasFlying = !!s.flying;
+      const col = s.holding ? (held < 0.12 ? 1 : 2) : s.flying || t - landT < 0.5 || since < 0.42 ? 3 : 0;
+      heroTex.offset.set(col / 4, 0);
+      const kick = since < 0.42 ? Math.sin(Math.min(1, since / 0.18) * Math.PI) * (1 - since / 0.42) : 0;   // 놓는 순간의 반동
+      const draw = s.holding ? Math.min(1, held / 0.3) : 0;
+      const breath = Math.sin(t * 2.2) * 0.008;
+      hero.scale.set(HERO_S * (1 + kick * 0.035 - draw * 0.012), HERO_S * (1 + breath - kick * 0.03 + draw * 0.012), 1);
+      hero.position.x = -0.45 + kick * 0.05 - draw * 0.03 + (s.holding && held > 0.5 ? Math.sin(t * 38) * 0.004 : 0);
       if (petTex && petSp) {
         const happy = s.offs.length > 0 && since < 1.2 && ringOfLast() >= 8;
         const c = happy ? Math.floor(t * 8) % 4 : Math.floor(t * 2) % 2 === 0 ? 2 : 3;
@@ -444,7 +458,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       }
       // 카메라 — 누르거나 화살이 나는 동안 당겨 보기
       const want = s.holding || !!s.flying ? 1 : 0;
-      zoom += (want - zoom) * Math.min(1, dt * (want ? 7 : 3.5));
+      // 누른 첫 0.2초는 천천히 당겨 본다 — 활을 당기는 모습이 화면에 남는다
+      zoom += (want - zoom) * Math.min(1, dt * (want ? (s.holding && t - holdT0 < 0.2 ? 2.2 : 7) : 3.5));
       const e = zoom * zoom * (3 - 2 * zoom);
       camPos.lerpVectors(P0, P1, e); camLook.lerpVectors(L0, L1, e);
       camera.position.copy(camPos);
