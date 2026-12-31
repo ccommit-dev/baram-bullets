@@ -106,5 +106,12 @@
 /* 목장 채우기 (2026-12-31 사용자: "채워서") — 출동 줄이 빠진 뒤 그림(9:16) 아래 시트가 비었다. 장면을 시트 높이(100svh - 머리 줄 · 아래 메뉴 180px)까지 늘이고
  *   그림은 아래에 붙여 위 빈자리는 그림 꼭대기 하늘색(#99cbe3)으로 잇는다. 띠가 넉넉하면 실시간 사냥 창이 그 자리를 크게 쓴다(herd/campHuntLive.css). 말 상자가 열리면 예전 그대로 */
 /* 노치 폰은 머리 줄이 안전 영역만큼(12px 넘는 몫) · 아래 메뉴가 아래 안전 영역만큼 길다 — 그만큼 더 뺀다 */
-#root .ger-camp .camp-scene:not(.has-panel) { --camp-fill: calc(100svh - 180px - max(0px, env(safe-area-inset-top, 0px) - 12px) - env(safe-area-inset-bottom, 0px)); width: min(100%, calc(var(--camp-fill) * 9 / 16)); min-height: var(--camp-fill); container: ranch / size; background-image: linear-gradient(180deg, #6fb2dc, #99cbe3 220px) !important; }
+#root .ger-camp .camp-scene.camp-scene { --camp-fill: calc(100svh - 180px - max(0px, env(safe-area-inset-top, 0px) - 12px) - env(safe-area-inset-bottom, 0px)); width: min(100%, calc(var(--camp-fill) * 9 / 16)); }
+#root .ger-camp .camp-scene:not(.has-panel) { min-height: var(--camp-fill); container: ranch / size; background-image: linear-gradient(180deg, #6fb2dc, #99cbe3 220px) !important; }
 #root .ger-camp .camp-scene:not(.has-panel) .camp-art { inset: auto 0 0 0; width: 100%; height: auto; aspect-ratio: 9 / 16; }
+/* 말 상자가 열려도 그림 윗변은 제자리 — 첫 화면은 그림이 아래에 붙고(위 하늘 띠) 상자 판은 위에 붙어 긴 화면일수록 그림이 위로 튀었다(466×1277 에서 284px, Dodge bullets 세션이 잰 값).
+ *   상자 판에서도 하늘 띠(채운 높이 - 그림 높이)만큼 그림을 내려 둔다. 띠는 장면 폭(cqw)으로 잰다(6px = 장면 테두리 위아래 3px) — 상자 판은 높이가 내용을 따라가니 inline-size 만 가둔다.
+ *   띠 자리는 ::before(그림 자리 9:9.6 앞에 띠를 더한 높이)가 하늘색으로 칠한다 */
+#root .ger-camp .camp-scene.has-panel { container: ranch-panel / inline-size; }
+#root .ger-camp .camp-scene.has-panel.has-panel::before { --band: max(0px, var(--camp-fill) - 6px - 100cqw * 16 / 9); aspect-ratio: auto; height: calc(var(--band) + 100cqw * 9.6 / 9); background: linear-gradient(180deg, #6fb2dc, #99cbe3 220px); }
+#root .ger-camp .camp-scene.has-panel.has-panel .camp-art { top: max(0px, var(--camp-fill) - 6px - 100cqw * 16 / 9); }
