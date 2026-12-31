@@ -1,97 +1,138 @@
-# 마케팅 실행판 (2026-12-30)
+# 마케팅 실행판 (2026-12-31 개정)
 
-사용자 마케팅 메모(노출 → 스토어 전환 → 리뷰 타이밍 → 첫 상품)를 이 게임에 맞춰 옮긴 실행판이다.
-이번 주 할 일은 기준 숫자를 적고 스토어 페이지를 바꾸는 것이다.
-다음 주에는 커뮤니티 세 곳에 웹 플레이 링크를 걸고, 들어온 길별 숫자를 보고 다음 수를 정한다.
+12-31 사용자 메모로 순서를 바꿨다.
+유료 광고는 맨 뒤다. 이번 주는 무료 채널 세 곳 실험과 기준 숫자 기록, 다음 주는 스토어 페이지 교체와 전환율 비교다.
+그다음 리텐션을 보고 소액 광고를 시험한다.
+게임의 얼굴은 "목동 방치형"이다. 목장과 목동 런 그림을 앞에 둔다.
 
-코드로 할 수 있는 것은 이 커밋에서 끝냈다.
-Play Console 업로드, 커뮤니티 글 게시, 숫자 읽기는 사용자 몫이다.
+목장과 목동 런은 12-30 에 들어와 Play 앱(0.1.6, versionCode 106)에는 없다.
+웹 판에는 이미 있다. 그래서 0.1.7(107)이 프로덕션에 나가기 전에는 스토어 스크린샷을 목장으로 바꾸지 않는다.
+커뮤니티 글과 쇼츠도 107 출시 뒤에 올린다. 웹 판의 "Google Play 에서 받기" 를 누른 사람이 목장 없는 106 을 받으면 실망하기 때문이다.
 
-## 이번에 바뀐 것
+12-30 판의 웹 판 → Play 길(첫 화면 링크, 설정 "앱으로 받기", 기분 좋은 순간의 카드)과 utm 표는 그대로 쓴다(아래 "들어온 길 표").
 
-웹 판(GitHub Pages `game/`)에서 Google Play 로 가는 길을 셋 만들었다.
-첫 화면의 "Google Play 에서 받기" 링크, 설정 메뉴의 "앱으로 받기", 기분 좋은 순간에 한 번만 뜨는 카드다.
-카드는 앱의 리뷰 요청과 같은 자리(첫 나담 우승, 첫 +15 강화)에서 뜨고, 설치 한 번에 한 번만 뜬다.
-앱, 토스 미니앱, 아이폰 브라우저에서는 셋 다 보이지 않는다.
-자동 브라우저(봇 평가, 검사 스크립트)에서도 숨는다. 검사할 때는 주소에 `?storelink=1` 을 붙인다.
+## 기준 숫자 (바꾸기 전)
 
-홍보 페이지(`docs/index.html`)의 "출시 알림", "COMING SOON" 은 실제 Play 링크로 바꿨다.
-번호를 모으는 척만 하던 출시 알림 폼(서버로 보내지 않는 화면 시험용)은 뺐다.
-초원 수비전 카드 문구도 지금 진행에 맞췄다. 다음 땅은 나담 활쏘기 우승으로 열린다.
+2026-12-31 Play Console 에서 읽었다. 콘솔 데이터는 이틀쯤 늦어 12-27 까지만 잡힌다.
+스토어 등록정보는 아직 12-18 판이다. 12-30 에 새로 쓴 설명은 콘솔에 넣지 않았다.
 
-스토어 설명(`store/listing.md`)은 짧은 설명과 전체 설명을 새로 썼다.
-스크린샷은 다시 찍어 첫 장을 게르 캠프, 둘째 장을 황금 양 잡기, 셋째 장을 나담 활쏘기로 바꿨다.
-메모의 "목장 로비" 자리에는 양과 말이 있는 게르 캠프 화면을 뒀다. "테이밍" 은 이 게임에 없어 가장 가까운 황금 양 잡기를 둘째 장에 뒀다.
-
-웹 진행은 설정의 세이브 백업 코드로 앱에 옮겨진다.
-공개 웹 판에서 23층 세이브를 내보내 저장 접두가 없는 빌드(앱과 같은 저장)로 가져와 보니 최고 층 23과 골드가 그대로 이어졌다. 보석은 개발 서버의 재화 무제한 설정 때문에 견주지 못했다.
-
-## 이번 주 할 일
-
-1. 스토어 페이지를 바꾸기 전에 Play Console 숫자를 아래 표에 적는다. 지난 7일과 지난 28일 두 줄.
-2. Play Console 기본 스토어 등록정보에 `store/listing.md` 의 짧은 설명과 전체 설명을 붙여 넣는다.
-3. 휴대전화 스크린샷을 `store/screenshots/` 01~08 순서로 다시 올린다.
-4. 바꾼 날짜를 표에 적는다. 7일 뒤 같은 숫자를 다시 적어 견준다.
-
-| 날짜 | 기간 | 스토어 방문자 | 설치(획득) | 전환율 | 1일 유지 | 메모 |
+| 읽은 날 | 기간 | 스토어 방문자 | 설치 클릭 | 전환율(클릭률) | 7일 유지율 | 화면 |
 |---|---|---|---|---|---|---|
-| | 지난 7일 | | | | | 바꾸기 전 |
-| | 지난 28일 | | | | | 바꾸기 전 |
+| 12-31 | 12-21 ~ 12-27 (7일) | 7 | 2 | 29% | 데이터 없음 | 스토어 등록정보 › 내 Play 실적 |
+| 12-31 | 11-30 ~ 12-27 (28일) | 11 | 5 | 45% | 데이터 없음 | 스토어 등록정보 › 내 Play 실적 |
+| 12-31 | 지난 28일 | 노출 24 | 획득 5 · 첫 실행 3 | 월간 활성 4 | 데이터 없음 | 사용자 늘리기(grow-overview) |
 | | 바꾼 뒤 7일 | | | | | |
 
-숫자는 Play Console 의 스토어 실적(스토어 분석) 화면과 사용자 획득 보고서에 있다.
-메뉴 이름은 콘솔 개편 때마다 바뀌니 위치는 콘솔에서 확인한다.
-설치가 아직 한 자릿수라 전환율 차이는 크게 흔들린다. 일주일씩 묶어서 본다.
+평균 평점은 5.00 이다(평가 수가 매우 적다).
 
-## 다음 주: 커뮤니티 세 곳
+표본이 너무 작아 메모의 문턱(전환율 20%, D1 25%)으로 아직 판단할 수 없다.
+방문자 7명에서 1명이 바뀌면 전환율이 14%p 움직인다. 일주일 방문자가 100명을 넘을 때까지는 숫자를 적기만 하고 결정에 쓰지 않는다.
 
-글마다 웹 판 링크에 `utm_source` 를 다르게 단다.
-게임은 처음 들어온 길을 기억했다가 Play 링크의 `utm_campaign` 에 실어 보낸다.
-그래서 Play Console 의 캠페인 보고서에서 어느 커뮤니티가 설치로 이어졌는지 나눠 볼 수 있다.
+D1 은 Play Console 에 없다. 콘솔이 주는 유지 지표는 "7일 기기 유지율" 하나이고 지금은 데이터 없음이다.
+D1 을 직접 재려면 게임이 분석 이벤트를 보내야 한다. 그러면 Play 데이터 보안 답과 개인정보처리방침을 같이 바꿔야 해서 이번에는 하지 않았다. 당분간 7일 유지율을 대신 본다.
 
-| 커뮤니티 | 걸 링크 |
+## 이번 주: 무료 채널 세 곳 (107 출시 뒤)
+
+글마다 웹 판 링크의 `utm_source` 를 다르게 단다. 게임은 처음 들어온 길을 기억했다가 Play 링크의 `utm_campaign` 에 실어 보낸다.
+
+| 채널 | 걸 링크 |
 |---|---|
 | Reddit r/incremental_games | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=reddit_incremental` |
-| Reddit r/WebGames | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=reddit_webgames` |
 | 국내 인디게임 커뮤니티 한 곳 | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=kr_indie` |
-| 홍보 페이지로 보낼 때 | `https://ccommit-dev.github.io/baram-bullets/?utm_source=<이름>` |
+| 디시 인디게임 갤러리 | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=dc_indie` |
+| 예비: Reddit r/WebGames | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=reddit_webgames` |
+| 쇼츠 설명란 | `https://ccommit-dev.github.io/baram-bullets/game/?utm_source=shorts` |
 
-Reddit 은 커뮤니티마다 자기 게임 홍보 규칙(요일, 말머리, 빈도)이 다르다. 올리기 전에 각 사이드바 규칙을 읽는다. 규칙은 이 문서에 옮겨 적지 않았다(확인 필요).
-영어권 두 곳에는 화면이 한국어라는 점을 글에 밝혀 둔다. 초안에도 적어 두었다.
+커뮤니티마다 자기 게임 홍보 규칙(요일, 말머리, 빈도)이 다르다. 올리기 전에 각 규칙을 읽는다. 규칙은 이 문서에 옮겨 적지 않았다(확인 필요).
+영어권 글에는 화면이 한국어라는 점을 밝힌다.
 
 ### 초안: r/incremental_games
 
-> **Meadow Knight Idle: a pixel steppe idle RPG you can play in the browser**
+> **Meadow Knight Idle: a shepherd idle RPG. Herd your flock through number gates, tame the animals that follow you home**
 >
-> Hi! I'm a small dev and this is my idle RPG. A mounted steppe knight hunts on his own while you upgrade the weapon, fill five skill slots and seven gear slots.
+> Hi! Solo dev here. Your mounted knight hunts on his own, and between hunts you run a 45-second shepherd run: steer the whole flock left or right through tribe banner gates (+N, ×N, −N, ÷N), dodge gusts, wolves and mud, and bring the sheep back to the yurt.
 >
-> To open the next region you win an archery contest (Nadam): ten shots at a moving target. There's also a 30-second golden sheep chase once a day per region, and NPCs give side quests when you walk up and talk to them.
+> Sheep you bring home fill your ranch and give wool. Baby animals sometimes follow the flock back, and you can tame them in a short turn-based fight (attack, throw food, capture, run). Tamed animals join your next run as sheepdogs and helpers.
 >
-> Free, no ads, offline progress. There are in-app purchases and gacha (rates are shown in game). It's in Korean only for now.
+> New regions open when you win the Naadam archery contest. Free, no ads, offline progress. There are in-app purchases and gacha (rates shown in game). Korean UI only for now.
 >
 > Play in browser: https://ccommit-dev.github.io/baram-bullets/game/?utm_source=reddit_incremental
 >
-> I'd love feedback on the early pacing (first 10 floors) and the archery contest.
-
-### 초안: r/WebGames
-
-> **[Idle RPG] Meadow Knight Idle: mounted knight, steppe archery contest, golden sheep chase**
->
-> Browser idle RPG, no install, no login. Your knight fights automatically; you win archery contests to unlock new regions. Korean UI.
->
-> https://ccommit-dev.github.io/baram-bullets/game/?utm_source=reddit_webgames
+> I'd love feedback on the shepherd run gates and the first 10 floors.
 
 ### 초안: 국내 인디게임 커뮤니티
 
-> **초원기사키우기, 브라우저에서 바로 하는 픽셀 방치형 RPG를 만들었습니다**
+> **양 떼를 몰아 관문을 고르는 목동 방치형 RPG, 초원기사키우기를 만들었습니다**
 >
-> 말 탄 초원기사가 알아서 사냥하는 방치형 RPG입니다. 지역 대장을 넘으면 나담 활쏘기에서 열 발을 쏘아 우승해야 다음 땅이 열립니다. 지역마다 하루 한 번 황금 양 잡기도 열립니다.
+> 말 탄 초원기사가 알아서 사냥하는 사이에, 45초짜리 목동 런으로 양 떼를 몰아 게르로 데려오는 게임입니다. 양 떼를 좌우로 몰아 부족 깃발 관문(+N, ×N, −N, ÷N) 중 하나를 고르고, 돌풍과 늑대와 진흙을 피합니다.
 >
-> 설치 없이 브라우저에서 바로 할 수 있고, 마음에 들면 Google Play 앱으로 옮겨 이어 할 수 있습니다(설정의 세이브 백업 코드).
+> 데려온 양은 목장에 쌓이고 양털이 됩니다. 가끔 양 떼를 따라온 아기 동물은 차례 싸움으로 길들일 수 있고, 길들인 아이는 다음 런에 목양견으로 같이 달립니다.
 >
-> 광고는 없고 인앱 구매와 뽑기가 있습니다. 초반 10층까지의 속도와 나담 활쏘기 손맛에 대한 의견을 듣고 싶습니다.
+> 설치 없이 브라우저에서 바로 할 수 있고, 마음에 들면 Google Play 앱으로 진행을 옮길 수 있습니다(설정의 세이브 백업 코드). 광고는 없고 인앱 구매와 뽑기가 있습니다.
+>
+> 관문 고르는 손맛과 초반 10층 속도에 대한 의견을 듣고 싶습니다.
 >
 > 웹으로 하기: https://ccommit-dev.github.io/baram-bullets/game/?utm_source=kr_indie
+
+### 초안: 디시 인디게임 갤러리
+
+> **[자작] 양 떼 몰아서 ×2 관문 고르는 목동 방치형 만들어 봄**
+>
+> 혼자 만드는 방치형인데 사냥은 기사가 알아서 하고, 사이사이 목동 런으로 양 떼를 몰아서 관문(+N, ×N, −N, ÷N) 골라 게르까지 데려가는 구조임. 늑대 나오면 피하고, 따라온 아기 동물은 길들여서 목양견으로 씀.
+>
+> 설치 없이 브라우저로 바로 됨. 광고 없음, 인앱 결제랑 뽑기는 있음.
+>
+> https://ccommit-dev.github.io/baram-bullets/game/?utm_source=dc_indie
+>
+> 관문 판단이 너무 쉽거나 어려운지, 초반이 늘어지는지 말해 주면 고침.
+
+## 이번 주: 쇼츠 주 2~3개
+
+15초 안에 판단이 보이는 장면만 쓴다. 원본 클립은 웹 공개판(`/game/`)에서 찍는다. 테스트판(`/qa/`)은 재화 무제한 표시가 보여 쓰지 않는다.
+
+| 순서 | 장면 | 첫 2초 자막 후보 |
+|---|---|---|
+| 1 | 목동 런 관문 고르기, ×2 를 지나 양 떼가 불어나는 순간 | "+20 이냐 ×2 냐" |
+| 2 | 늑대가 양 떼를 끊고 들어오는 장면, 피하거나 잃거나 | "늑대 오면 몇 마리 남을까" |
+| 3 | 목장에서 양과 펫이 풀 뜯는 장면 | "데려온 양은 여기 쌓인다" |
+
+설명란에 위 쇼츠용 링크를 단다. 캡컷으로 자막을 붙인다.
+
+## 이번 주: 개발 과정 콘텐츠
+
+"AI 에이전트로 혼자 만든 게임" 이야기는 지금 게임 자체보다 클릭을 끈다. 글감은 저장소에 실제로 남은 일에서 고른다.
+
+- 기획 대화를 나노바나나 3 시안 15장으로 바꾼 과정(12-30, 목장 로비 · 목동 런 관문 · 길들이기 · 던전 변신)
+- 사업자 등록부터 Play 출시까지 혼자 밟은 순서(조직 계정, 게임제작업 등록, 인앱 상품, 결제 프로필)
+- 같은 게임을 웹 판과 앱으로 같이 내고, 웹 진행을 백업 코드로 앱에 옮기게 한 구조
+
+## 다음 주: 스토어 페이지 교체
+
+107 이 프로덕션에 나간 뒤에 한다.
+짧은 설명 첫머리에 "목동 방치형" 을 넣고, 첫 스크린샷을 목장으로 바꾼다.
+
+짧은 설명 후보(80자 이내):
+
+> 양 떼를 몰아 관문을 고르는 목동 방치형 RPG. 말 탄 초원기사가 알아서 사냥합니다.
+
+바꾼 날짜를 위 기준 숫자 표에 적고, 7일 뒤 같은 칸을 다시 적는다.
+
+## 그다음: 소액 광고 (조건이 맞을 때만)
+
+스토어 전환율이 20% 미만이면 광고 전에 스토어 페이지부터 고친다.
+D1(지금은 7일 유지율로 대신)이 25% 미만이면 광고로 데려와도 빠져나간다.
+둘 다 넘고 일주일 방문자가 100명을 넘으면 구글 앱 캠페인을 하루 1~2만 원으로 3일 돌려 설치당 비용을 본다.
+
+쓸 만한 유료 서비스는 ASO 도구(무료 티어부터), 인디게임 전문 소형 채널 협찬(키 제공과 소액 협찬), 영어판이 생긴 뒤의 프레스킷 배포 대행이다.
+다운로드 수 보장 업체와 리뷰 구매는 쓰지 않는다. 스토어 정책 위반이고 지표만 오염된다.
+
+## 실험 기록장
+
+실험 하나에 한 줄을 적는다. 강의 소재로도 그대로 쓴다.
+
+| 날짜 | 채널 | 무엇을 올렸나 | utm_source | 7일 방문(채널 숫자) | 7일 캠페인 설치(Play) | 다음 수 |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
 ## 들어온 길 표 (utm)
 

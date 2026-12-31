@@ -47,8 +47,15 @@ const nav = async (re) => { const r = await click(".titans-bottom-nav button, na
 const only = process.argv[3]?.split(",");
 const scene = async (name, stage, fn) => { if (only && !only.some((o) => name.startsWith(o))) return; await boot(stage); await fn(); await shot(name); };
 
-// 게르 캠프 — 양 · 말 · 게르가 보이는 로비(첫 장)
-await scene("01-camp", 26, async () => { await click(".rail-hub", ""); await sleep(1600); });
+// 2026-12-31 (사용자 메모 "목동 방치형 정체성과 목장 스크린샷을 앞에") — 첫 장 목장(양 우리 방목), 둘째 장 목동 런. 목장 · 목동 런은 0.1.7(107)부터 앱에 있다.
+// 그 전 판(01-camp · 02-sheep · 04-hunt)은 이 순서에서 뺐다. 황금 양 잡기는 04 로 내렸다.
+await scene("01-ranch", 26, async () => { await click(".rail-hub", ""); await sleep(1400); await click('.camp-spot[data-spot="pen"]', ""); await sleep(2600); });
+await scene("02-herd", 26, async () => {
+  await click(".rail-hub", ""); await sleep(1400); await click('.camp-spot[data-spot="pen"]', ""); await sleep(1200);
+  await click(".pen-care-depart", ""); await sleep(1500); await click(".herd-go", "목동 출발"); await sleep(1200);
+  // 양 떼를 좌우로 몰며 달린다 — 관문과 양 떼가 같이 보이는 때에 찍는다
+  for (let i = 0; i < 8; i += 1) { await page.keyboard.down(i % 2 ? "ArrowLeft" : "ArrowRight"); await sleep(450); await page.keyboard.up(i % 2 ? "ArrowLeft" : "ArrowRight"); }
+});
 // 나담 활쏘기 — 4지역 대장(23층)까지 넘긴 계정으로 돌발 퀘스트 창의 "나담 활쏘기 우승 › 이동"을 눌러 연다. 과녁에 몇 발 쏜 뒤 찍는다
 await scene("03-nadam", 23, async () => {
   await click(".td-challenge-go", "STAGE 23"); await sleep(10000);   // 지역 대장을 넘어야 나담이 열린다(시드는 22층에 선다)
@@ -59,9 +66,8 @@ await scene("03-nadam", 23, async () => {
   for (let i = 0; i < 4; i += 1) { await page.mouse.click(216, 520); await sleep(1400); }
   await page.mouse.down({ button: "left" }); await sleep(900);   // 누르고 있으면 과녁을 당겨 본다 — 조준점이 보이는 장면을 담는다
 });
-await scene("04-hunt", 6, async () => { await sleep(5000); });
 // 황금 양 잡기 — 지역 첫 판 + 3 판(4지역 16층 → 19층)에 들어서면 하루 한 번 저절로 열린다(titans/sheepRun)
-await scene("02-sheep", 19, async () => { await sleep(4500); await page.mouse.click(216, 420); await sleep(700); });
+await scene("04-sheep", 19, async () => { await sleep(4500); await page.mouse.click(216, 420); await sleep(700); });
 await scene("05-hunt-fortress", 26, async () => { await sleep(5000); });
 await scene("06-defense", 26, async () => {
   // 목장 왼쪽 위 수비전 칩은 뺐다(2026-12-30) — 깃발 › 정복 지도 › 지금 땅 › 초원 수비전 › 출정
