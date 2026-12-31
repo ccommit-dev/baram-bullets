@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CloseX } from "./CloseX";
 import {
-  cloudStatus, connectPlayCloud, onCloudStatus, restorePlayCloud, uploadPlayCloud, type CloudStatus,
+  cloudServiceName, cloudStatus, connectPlayCloud, onCloudStatus, restorePlayCloud, uploadPlayCloud, type CloudStatus,
 } from "../save/playCloud";
 
 function useCloudStatus(): CloudStatus {
@@ -16,7 +16,7 @@ function when(at: number | null): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** Play 게임즈 저장 칸 — 세이브 백업 창과 고르기 창이 같이 쓴다. 안드로이드 앱이 아니면 아무것도 안 그린다 */
+/** Play 게임즈(iOS 는 Game Center) 저장 칸 — 세이브 백업 창과 고르기 창이 같이 쓴다. 앱이 아니면 아무것도 안 그린다 */
 export function PlayCloudPanel({ userHash }: { userHash: string }) {
   const s = useCloudStatus();
   const [busy, setBusy] = useState(false);
@@ -44,12 +44,12 @@ export function PlayCloudPanel({ userHash }: { userHash: string }) {
 
   return (
     <div className="play-cloud" data-play-cloud={s.kind}>
-      <p className="play-cloud-title">Google Play 게임즈 저장</p>
+      <p className="play-cloud-title">{cloudServiceName()} 저장</p>
       {s.kind === "signed-out" && (
         <>
           <p className="backup-note">로그인하면 기기를 바꿔도 이어 할 수 있습니다.</p>
           <button type="button" className="cta" disabled={busy} onClick={() => void run(() => connectPlayCloud(userHash, true))}>
-            Play 게임즈 로그인
+            {cloudServiceName()} 로그인
           </button>
         </>
       )}

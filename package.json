@@ -32,6 +32,7 @@
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/preferences": "^8.0.1",
     "@capacitor/screen-orientation": "^8.0.2",
+    "@capawesome/capacitor-app-update": "^8.1.1",
     "@capgo/native-purchases": "^8.8.1",
     "@idleflowgames/capacitor-play-games": "^0.4.0",
     "plinkfx": "0.3.0",

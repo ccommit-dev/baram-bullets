@@ -19,6 +19,8 @@ interface ImportMetaEnv {
   readonly VITE_TOSS_AD_GROUP_ID?: string;
   /** 빌드 표기 "판 번호 · 커밋 날짜" — vite.config 가 define 으로 채운다(설정 메뉴 App BUILD_LABEL) */
   readonly VITE_BUILD_LABEL?: string;
+  /** package.json 판 번호 — vite.config 가 define 으로 채운다(첫 화면 판 표기 · game/appUpdate) */
+  readonly VITE_APP_VERSION?: string;
 }
 
 interface ImportMeta {

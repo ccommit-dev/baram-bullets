@@ -3064,7 +3064,7 @@ function App() {
         preloadImage("brand/ccommit-games-icon.png"),
         ...(typeof document !== "undefined" && document.fonts ? [document.fonts.ready] : []),
       ]} />}
-      {bootReady && titleOpen && <TitleScreen onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
+      {bootReady && titleOpen && <TitleScreen userHash={userHashRef.current} onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}
       {/* 출석 창은 2층(초원 수비전 계단)부터 — 우편함 출석 줄과 같은 계단(2026-12-22 통합 피드백 P1) */}

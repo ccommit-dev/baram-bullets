@@ -9,7 +9,7 @@
  * 처음 연결한 기기 · 다른 기기가 그사이 쓴 경우 · 다른 계정으로 바뀐 경우는 올리지 않고 플레이어에게 고르게 한다.
  * 모든 읽기 · 쓰기에 expectedPlayerId 를 넘겨, 계정이 중간에 바뀌면 플러그인이 거절한다.
  *
- * 켜는 조건 — 안드로이드 앱 + PLAY_GAMES_PROJECT_ID. 이 값은 android/app/src/main/res/values/games-ids.xml 과 같아야 한다
+ * 켜는 조건 — 안드로이드 앱 + PLAY_GAMES_PROJECT_ID, 또는 iOS 앱(같은 플러그인이 Game Center 저장 게임으로 돈다, 2026-12-31). 이 값은 android/app/src/main/res/values/games-ids.xml 과 같아야 한다
  * (scripts/verify-play-cloud.mjs 가 본다). 비어 있으면 플러그인을 부르지 않는다.
  */
 import { exportSave, importSave } from "../game/backup";
@@ -71,14 +71,25 @@ function serial<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export function playCloudAvailable(): boolean {
-  if (!PLAY_GAMES_PROJECT_ID) return false;
+function platform(): string {
   try {
     const cap = (window as unknown as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
-    return cap?.getPlatform?.() === "android";
+    return cap?.getPlatform?.() ?? "web";
   } catch {
-    return false;
+    return "web";
   }
+}
+
+/** 안드로이드는 Play 게임즈(프로젝트 ID 가 있을 때), iOS 는 같은 플러그인의 Game Center 저장(2026-12-31 사용자 "ios 배포 버전에는 ios 로그인 연동도").
+ *  iOS 저장 칸은 GameKit 저장 게임이라 Game Center · iCloud 권한이 필요하다(ios/App/App/App.entitlements) */
+export function playCloudAvailable(): boolean {
+  const p = platform();
+  return p === "ios" || (p === "android" && !!PLAY_GAMES_PROJECT_ID);
+}
+
+/** 화면에 쓸 서비스 이름 */
+export function cloudServiceName(): string {
+  return platform() === "ios" ? "Game Center" : "Google Play 게임즈";
 }
 
 // 플러그인 프록시를 async 함수에서 그대로 돌려주면 Promise 가 .then 을 찾아 부르고, 프록시는 그것을
