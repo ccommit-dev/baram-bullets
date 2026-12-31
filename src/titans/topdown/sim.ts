@@ -715,29 +715,63 @@ export const COMBO_RESET = 1.2;
 /** 3타 강한 밀치기(px, 대장은 ⅓) · 일반 타격 미세 넉백 */
 const COMBO_PUSH = 28;
 const LIGHT_PUSH = 7;
-/** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다) */
-export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR): number {
+/** 주인공 한 방. chain = 검 기술의 두 번째 칼(연계 칸을 넘기지 않는다), immediate = 직접 공격 버튼 즉각 연계 실행 */
+export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR, immediate = false): number {
   const H = S.hero, m = target(S);
   // 휘두름 길이는 공격 간격 안으로(2026-12-21 기본 공속 3배: 간격 0.16초 < ATK_DUR — 줄이지 않으면 기다림이 0.2초까지 밀려 숫자가 칼보다 늦었다)
-  const dur = Math.max(0.1, Math.min(ATK_DUR, maxDur));
-  // 앞 휘두름이 아직 돌고 있으면 그 끝에 이어 붙인다(최대 0.2초) — 예전엔 atkT 를 새로 찍어 앞 동작이 중간에 잘렸다(공속이 빠를 때 · 검 기술 두 번째 칼)
-  const prevEnd = H.atkT + (H.atkDur ?? ATK_DUR), wait = Math.max(0, Math.min(0.2, prevEnd - S.t));
+  const dur = Math.max(0.085, Math.min(ATK_DUR, maxDur));
+  // 직접 공격(immediate)은 앞 휘두름을 기다리지 않고 누른 즉시 다음 연계 타격으로 전환한다(2026-12-31)
+  const prevEnd = H.atkT + (H.atkDur ?? ATK_DUR);
+  const wait = immediate ? 0 : Math.max(0, Math.min(0.2, prevEnd - S.t));
   H.atkT = S.t + wait; H.atkDur = wait > 0 ? dur * 0.8 : dur;
   if (!chain) {
-    const gap = S.t - (H.comboT ?? -99), win = Math.max(COMBO_RESET, (H.comboGap ?? 0) * 1.5);
+    const gap = S.t - (H.comboT ?? -99), win = Math.max(immediate ? 1.6 : COMBO_RESET, (H.comboGap ?? 0) * 1.5);
     H.comboN = gap > win ? 1 : ((H.comboN ?? 0) % 3) + 1;
     if (gap < 5) H.comboGap = gap;
     H.comboT = S.t;
   }
   const step = H.comboN ?? 1, heavy = step === 3 && !chain;
-  if (!m) { H.atkDir = H.dir; return 0; }
+  const w = S.weapon, ranged = w === "bow" || w === "staff";
+  // 대상이 잠시 없더라도(처치 직후 리스폰 틈) 직접 공격 버튼을 누르면 보는 방향으로 연계 베기 동작이 즉시 나간다
+  if (!m) {
+    H.atkDir = H.dir;
+    if (immediate) {
+      const ang = H.dir === "left" ? Math.PI : H.dir === "up" ? -Math.PI / 2 : H.dir === "down" ? Math.PI / 2 : 0;
+      const sx = H.x, sy = H.y - (w === "staff" ? 40 : 30);
+      const big = heavy ? 1.5 : step === 2 ? 1.12 : 1, rev = step === 2;
+      if (w === "bow") {
+        shoot(S, { x: sx, y: sy }, { x: sx + Math.cos(ang) * 190, y: sy + Math.sin(ang) * 190 + 22 }, "arrow", heavy ? 48 : 39, 640);
+        for (let k = 0; k < step - 1; k += 1) {
+          const sp = (k ? -1 : 1) * 0.22;
+          shoot(S, { x: sx, y: sy }, { x: sx + Math.cos(ang + sp) * 190, y: sy + Math.sin(ang + sp) * 190 + 22 }, "arrow", 34, 640);
+        }
+      } else if (w === "staff") {
+        shoot(S, { x: sx, y: sy }, { x: sx + Math.cos(ang) * 175, y: sy + Math.sin(ang) * 175 + 22 }, "orb", heavy ? 54 : step === 2 ? 42 : 36, heavy ? 360 : 420);
+      } else {
+        addFx(S, { f: w === "spear" ? "cut-blade" : "curve-blade", x: sx + Math.cos(ang) * 34, y: sy + Math.sin(ang) * 34, w: (w === "spear" ? 84 : 92) * big, dur: heavy ? 0.26 : 0.2, kind: "px", rot: ang + (w === "spear" ? Math.PI / 4 : rev ? Math.PI : 0), flip: rev && w !== "spear" });
+      }
+      if (!chain) comboText(S, step);
+      juice(S, { shake: heavy ? 4.5 : 1.6, punch: heavy ? 0.035 : 0.01 });
+    }
+    return 0;
+  }
   H.atkDir = dirOf(m.x - H.x, m.y - H.y);
-  const enc = S.enc, id = m.id, w = S.weapon, ranged = w === "bow" || w === "staff";
+  // 직접 공격 버튼 연타 시 살짝 앞으로 치고 나가며 타격감 강화(근접일 때)
+  if (immediate && !ranged) {
+    const dx = m.x - H.x, dy = m.y - H.y, dist = Math.hypot(dx, dy);
+    const minGap = m.boss ? bossBody(m) + BOSS_STOP_GAP : 46;
+    if (dist > minGap && dist < 165) {
+      const stepDist = Math.min(20, dist - minGap);
+      const nx = H.x + (dx / dist) * stepDist, ny = H.y + (dy / dist) * stepDist;
+      if (!S.walk || walkable(S.walk, nx, ny)) { H.x = nx; H.y = ny; }
+    }
+  }
+  const enc = S.enc, id = m.id;
   const hy = H.y - (w === "staff" ? 40 : 30), d = Math.hypot(m.x - H.x, m.y - 22 - hy);
-  const impact = wait + ATK_IMPACT * (H.atkDur / ATK_DUR);
+  const impact = immediate ? 0.02 : wait + ATK_IMPACT * (H.atkDur / ATK_DUR);
   const ms = Math.round((impact + (ranged ? d / (w === "bow" ? 640 : 420) : 0)) * 1000);
   H.impactAt = S.t + ms / 1000;
-  if (!chain && step >= 2) comboText(S, step);
+  if (!chain && (step >= 2 || immediate)) comboText(S, step);
   later(S, impact, () => {
     if (S.enc !== enc) return;
     const mm = S.mons.find((o) => o.id === id && o.dead === null) ?? target(S); if (!mm) return;

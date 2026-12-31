@@ -2304,13 +2304,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (delayMs > 0) window.setTimeout(show, delayMs); else show();
   };
 
-  const playAttackAnim = () => {
+  const playAttackAnim = (immediate = false) => {
     attackUntil.current = performance.now() + ATTACK_CLIP_MS;
     animModeRef.current = "attack";
     animResetRef.current = true;
     setAnimMode("attack");
     setFrameIdx(0);
-    return topdownRef.current?.heroAttack();
+    return topdownRef.current?.heroAttack(immediate ? 0.095 : undefined, immediate);
   };
 
   const applyDamageRef = useRef<((raw: number, crit: boolean, opts?: { source?: FloatSource; label?: string; skill?: TitanSkillId; chain?: boolean }) => void) | null>(null);
@@ -2877,7 +2877,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 위에서 보기 몬스터 탭 = 그 몬스터를 노리고 한 방(2026-12-15, 사용자: 탭 피해 되살리기 — 12-11 "탭 누르면 공격하는 기능 삭제"를 뒤집음).
   // 빈 땅 탭 · 옆 보기는 여전히 공격하지 않는다. 손으로 싸운 이득이 자동보다 30~50% 넘지 않게 상한 셋(집중 · 질주가 이미 평균 ×1.2~1.28 이라 남은 몫만):
   // 한 방은 0.15초에 한 번(초당 ~6.7) · 크기는 주인공 한 방의 20%, 스킬 쿨 0.2초 단축은 1초에 한 번
-  const tapGateRef = useRef({ hit: 0, cd: 0 });
+  const tapGateRef = useRef({ hit: 0, cd: 0, direct: 0 });
   const tapMonster = () => {
     if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
     const gate = tapGateRef.current, tnow = performance.now();
@@ -2885,6 +2885,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     gate.hit = tnow;
     const { dmg, crit } = computeTapHit();
     const impactMs = playAttackAnim();
+    setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
+    applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
+    if (tnow - gate.cd >= TAP_CD_GAP_MS) {
+      gate.cd = tnow;
+      setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - TAP_CD_CUT_SEC); return next; });
+    }
+  };
+  /** 직접 공격 버튼 즉각 연계 공격(2026-12-31) — AUTO ON/OFF 무관하게 누를 때마다 대기 없이 바로 1→2→3연격 발동 */
+  const directComboAttack = () => {
+    const gate = tapGateRef.current, tnow = performance.now();
+    if (tnow - gate.direct < 45) return;
+    gate.direct = tnow;
+    const impactMs = playAttackAnim(true);
+    sfxWeapon(weaponKindRef.current);
+    if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
+    const { dmg, crit } = computeTapHit();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
     applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
     if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
@@ -6708,9 +6725,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 e.stopPropagation();
                 attackHoldRef.current = true;
                 setAttackHolding(true);
-                // 클릭마다 즉각 1타가 나가도록 AUTO 여부와 무관하게 즉시 반응(2026-12-31)
-                autoAttackAcc.current = Math.max(autoAttackAcc.current, 0.35);
-                tapMonster();
+                // 자동 ON/OFF 무관하게 누를 때마다 대기 없이 바로 1→2→3 연계 공격 발동(2026-12-31)
+                directComboAttack();
               }}
               onPointerUp={() => { attackHoldRef.current = false; setAttackHolding(false); }}
               onPointerLeave={() => { attackHoldRef.current = false; setAttackHolding(false); }}

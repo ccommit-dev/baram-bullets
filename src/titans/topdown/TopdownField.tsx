@@ -61,8 +61,8 @@ export type TopdownHandle = {
   comboAttack(): number;
   /** 공격 스킬을 지금 쓸 수 있나 — 검 · 창은 대상이 가까워야 한다(sim canHeroSkill). say = 못 쓸 때 주인공 위에 까닭을 띄운다(손으로 누른 때만) */
   canSkill(say?: boolean): boolean;
-  /** 주인공 한 방(자동 공격 · 무기 기술) */
-  heroAttack(maxDur?: number): number;
+  /** 주인공 한 방(자동 공격 · 무기 기술 · 직접 공격 즉각 연계) */
+  heroAttack(maxDur?: number, immediate?: boolean): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
   hit(h: HitIn, delayMs?: number): void;
   /** 스킬 시전 연출 — 스킬 id(캐릭터 고유 스킬은 u:<캐릭터>) · 원소 · 손맛 조작 결과(sfx = 소리 갈래를 고를 스킬 id, text = 판정 글자) */
@@ -1844,8 +1844,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       s.queue.push({ at: s.t + go, run: () => { if (s.enc === encounter && target(s)) heroAttack(s, true); } });
       return Math.round(at * 1000);
     },
-    heroAttack: (maxDur?: number) => {
-      const S = simRef.current, at = heroAttack(S, false, maxDur), dress = propsRef.current.gear ?? {};
+    heroAttack: (maxDur?: number, immediate?: boolean) => {
+      const S = simRef.current, at = heroAttack(S, false, maxDur, !!immediate), dress = propsRef.current.gear ?? {};
       // 동료 제외(2026-12-17, contentCut) 동안은 동료 공격 신호가 없어 장비 파츠 타격이 한 번도 안 나왔다 — 낀 부위가 있으면 주인공 평타 사이사이에 친다(그림 · 소리만, 피해는 그대로)
       if (!ALLIES_ON && S.t - lastStrike.current > HERO_GEAR_GAP && Object.values(dress).some(Boolean)) { lastStrike.current = S.t; const slot = gearStrike(S, dress); if (slot) sfxGearStrike(slot); }
       return at;
