@@ -34,6 +34,7 @@ import {
   killGold,
   goldDeflator,
   monsterHp,
+  capNormalHit,
   monsterKind,
   monsterLabel,
   playerIdleDps,
@@ -2346,7 +2347,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 각성(위에서 보기, 2026-12-18) — 주인공 공격 · 스킬만(동료 · 펫 · 화상은 아님). 집중과 같은 규칙: 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
       if (topdownRef.current && (opts?.source === "hero" || opts?.source === "tap" || (opts?.source === "skill" && opts?.skill))) mul *= topdownRef.current.awakenMul();
       // 맞힌 한 방은 적어도 1 — 1 보다 작은 피해(낮은 레벨 동료 · 배율 1 미만 대장)를 내림해 "-0 약점!" 이 떴다(2026-12-17 리뷰)
-      const dealt = Math.max(1, Math.floor(raw * mul));
+      let dealt = Math.max(1, Math.floor(raw * mul));
+      // 일반 몬스터 한 방 상한(2027-01-01) — 환생이 쌓일수록 영구 배율(결정 트리 · 유물 · 세트)이 커져 한 방에 녹는다는 피드백.
+      //   최소 3타를 보장하도록 묶는다. 보스 · 특수 대결은 별도 설계(2단계)라 그대로 둔다
+      if (!bossRef.current && !specialRef.current) dealt = capNormalHit(dealt, monsterHp(saveRef.current.stage, false));
       if (bossRef.current && !specialRef.current) {
         const b = bossFightDmgRef.current;
         b.all += dealt;

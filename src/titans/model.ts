@@ -571,6 +571,15 @@ export function bossHpMul(stage: number): number {
   return stage <= 5 ? 8 : stage < 10 ? 8 + (stage - 5) * 0.6 : 11;
 }
 /**
+ * 일반 몬스터 한 방 상한(2027-01-01, 사용자 피드백 "체력 35에 데미지 af 단위 — 모든 조작이 무의미") — monsterHp 곡선 자체는 그대로다
+ * (평타만으로 실측하면 오히려 층이 오를수록 타수가 기하급수로 늘어 적절히 세다 · scripts/first-session-probe.mjs 식 측정으로 확인).
+ * 진짜 원인은 결정 트리 · 유물 · 세트 등 환생으로 쌓이는 영구 배율이 스테이지 체력과 무관하게 계속 불어나는 것 — 그 배율을 전부 예측해 체력을
+ * 올리는 대신, 한 방이 그 몬스터 최대 체력의 1/3을 못 넘게 묶어 몇 번을 투자하든 일반 몬스터는 최소 3타를 보장한다. 보스 · 특수 대결은 그대로(별도 설계)
+ */
+export function capNormalHit(dealt: number, hpMax: number): number {
+  return Math.min(dealt, Math.max(1, Math.ceil(hpMax / 3)));
+}
+/**
  * 초반 처치 타수 줄이기(2026-12-30 라이브 점검 19번: "체력 35 몬스터에 데미지 2, 6 이 쌓인다").
  * 평타는 공속 3배(AUTO_SWING_SCALE) 몫으로 한 방이 1/5 이라 초반 한 방이 1~2 에 묶여 5층 몬스터를 20번 넘게 쳤다.
  * 주인공 평타 · 무기 기술 한 방을 일반 몬스터에게만 1층 ×EARLY_HIT_MUL 에서 6층 ×1 까지 곧게 줄여 곱한다.

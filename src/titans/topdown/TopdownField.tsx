@@ -785,7 +785,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const sp = S.awkForm === "khan" ? generatedImage(assetUrl(`titans/awaken/${P.heroKey in AWAKEN_LOOKS ? P.heroKey : "default"}.webp`)) : null;
     if (sp) {
       const age = t - S.awkT0, left = S.awkUntil - t, inK = Math.min(1, age / 0.45), sz = 156 * big * (1 + (1 - inK) * (1 - inK) * 0.9) * (1 + 0.03 * Math.sin(t * 3.2));
-      const a = Math.min(1, age / 0.25) * (left < 1.5 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 10)) : 0.86 + 0.08 * Math.sin(t * 2.4));
+      // 변신 중 내내 0.78~0.94 로 떠 있어 너무 반짝인다는 피드백(2027-01-01) — 실루엣은 그대로 두고 밝기만 0.56~0.66 으로 낮춘다
+      const a = Math.min(1, age / 0.25) * (left < 1.5 ? 0.45 + 0.4 * Math.abs(Math.sin(t * 10)) : 0.61 + 0.05 * Math.sin(t * 2.4));
       const lean = S.awkFin ? Math.min(1, (0.7 - left) / 0.3) * 14 : 0, sx = (Hh.dir === "left" || Hh.dir === "right" ? Hh.dir : Hh.face ?? "right") === "left" ? -1 : 1;
       g.save(); g.globalAlpha = a; g.translate(Hh.x + sx * lean, Hh.y - 84 * big - Math.sin(t * 2.1) * 4); g.scale(sx, 1); g.drawImage(sp, -sz / 2, -sz / 2, sz, sz); g.restore();
     }

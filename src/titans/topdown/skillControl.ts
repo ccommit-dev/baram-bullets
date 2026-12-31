@@ -17,7 +17,8 @@ export type Grade = "perfect" | "good" | "none";
 export const SKILL_CTL: Record<string, CtlKind> = {
   // 지금 쓰는 9종(RETIRED_SKILL_IDS 밖) — 칸마다 둘 이상의 조작이 섞이게: 시동 = 돌진(도토리 일격은 탭만, 박자 이어 치기는 2026-12-28 뺐다), 연계 A = 받아치기 · 모으기, 연계 B = 조준 · 모으기, 마무리 = 조준 · 모으기
   emberCut: "dash", strike: "charge",   // 도토리 일격 — 2026-12-28 탭만이던 것에 모으기(스킬 수를 1/2/3개로 줄인 대신 스킬마다 손으로 다루게)
-  frostEdge: "parry", stoneGuard: "parry", crit: "charge",
+  // 댐 방벽 함성(stoneGuard)은 동료 전원 공격력 버프라 막을 게 없다 — "막기" 딱지가 잘못 붙어 있었다(2027-01-01). 다른 버프(crit · clone)처럼 모으기로
+  frostEdge: "parry", stoneGuard: "charge", crit: "charge",
   thunderLink: "aim", clone: "charge",
   meteor: "aim", voidFinish: "charge",
   // 은퇴한 스킬(옛 저장에 남아 있을 때만)
