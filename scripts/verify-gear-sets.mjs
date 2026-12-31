@@ -18,14 +18,15 @@ const errors = []; page.on("pageerror", (e) => errors.push(String(e.message).sli
 const missing = []; page.on("response", (r) => { if (r.status() === 404 && /gear/.test(r.url())) missing.push(r.url().slice(-40)); });
 const seed = async (extra = {}, w = 390, h = 844) => {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await page.goto(BASE, { waitUntil: "networkidle0" });
-  const progress = { version: 5, activeCharacter: "crimson", ownedCharacters: ["crimson"], onboardingStep: 4, level: 40, redGems: 2000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift"], equippedWeaponKind: "sword", ownedShoulders: ["scout"], equippedShoulder: "scout", ...extra };
+  // 사냥이 바로 도는 저장(이야기 본 표시)에서는 몬스터 그림을 계속 불러 networkidle0 이 끝나지 않았다(2026-12-31) — load 까지만 기다리고 아래 sleep 으로 그린다
+  await page.goto(BASE, { waitUntil: "load" });
+  const progress = { version: 5, activeCharacter: "crimson", ownedCharacters: ["crimson"], onboardingStep: 4, level: 40, redGems: 2000, sharedCoins: 500000, enhancementMaterials: 2000, titanBestStage: 40, pioneeredArea: 5, idleClaimedAt: now, updatedAt: now, partyIds: ["mia"], partyCap: 4, sessionCount: 9, claimedRewards: ["dodge-tutorial", "welcome-gift", "story:karaburan-rescue"], equippedWeaponKind: "sword", ownedShoulders: ["scout"], equippedShoulder: "scout", ...extra };
   const titans = { stage: 12, bestStage: 40, gold: 2000000, heroes: { mia: 26 }, lastActiveAt: now };
   await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" }); await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
     [`dodgebullets:progression:v1:${H}`]: JSON.stringify(progress), [`dodgebullets:titans:${H}`]: JSON.stringify(titans), "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0",
     [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
   }).catch(() => {});
-  await page.waitForNavigation({ waitUntil: "networkidle0" }).catch(() => {});
+  await page.waitForNavigation({ waitUntil: "load" }).catch(() => {});
   await sleep(1800);
   for (let k = 0; k < 3; k += 1) { await page.evaluate(() => { document.querySelector(".idle-claim")?.click(); }); await sleep(200); }
 };
@@ -99,7 +100,7 @@ const it = await center('.equip-item[data-item="spear-helmet"]');
 await page.touchscreen.tap(it.x, it.y); await sleep(350); await settle((g) => !g.helmet);
 ok("낀 것을 다시 누르면 벗는다", !(await saved()).equippedGear.helmet, JSON.stringify((await saved()).equippedGear));
 await page.touchscreen.tap(it.x, it.y); await sleep(350); await settle((g) => g.helmet === "spear-helmet");
-await page.reload({ waitUntil: "networkidle0" }); await sleep(1800);
+await page.reload({ waitUntil: "load" }); await sleep(1800);
 ok("다시 들어와도 남는다", (await saved()).equippedGear.helmet === "spear-helmet");
 
 // ── 효과가 사냥에 실제로 들어간다 (창 투구 + 창) ──
@@ -107,12 +108,10 @@ const shopLink = await page.evaluate(() => { document.querySelector(".idle-claim
 await sleep(300);
 await openEquip();
 await page.evaluate(() => document.querySelector('.equip-slot[data-equip-slot="boots"]').click()); await sleep(200);
-// 가방의 상점 칸은 캠프 상인으로 간다(2026-12-28 UI 리팩토링 4) — 상인 말 상자의 "전체 상점 가기"가 장비 칸을 연다
+// 가방의 상점 칸(목장 상인)은 미리보기 없이 전체 상점 장비 칸으로 바로 간다(2026-12-31 openCampMerchant). 예전 캠프 상인 말 상자는 목장 개편(046bd06)에서 빠졌다
 await page.evaluate(() => document.querySelector(".equip-shop-link")?.click()); await sleep(700);
-const atMerchant = await page.evaluate(() => !!document.querySelector(".camp-panel.at-merchant"));
-await page.evaluate(() => document.querySelector(".camp-merchant-all")?.click()); await sleep(700);
 const toShop = await page.evaluate(() => ({ cards: document.querySelectorAll(".gear-set-card").length }));
-ok("가방의 상점 칸 → 캠프 상인 → 전체 상점 = 상점 장비(지금 무기 먼저)", atMerchant && toShop.cards >= 1, JSON.stringify({ atMerchant, ...toShop }));
+ok("가방의 상점 칸 → 전체 상점 = 상점 장비(지금 무기 먼저)", toShop.cards >= 1, JSON.stringify(toShop));
 
 // ── 합성 (2026-11-20) ──
 const mfx = await page.evaluate(async () => {
@@ -143,7 +142,7 @@ await page.evaluate(() => document.querySelector('.equip-merge-row[data-merge="s
 for (let i = 0; i < 30 && ((await saved()).gearTiers ?? {})["sword-helmet"] !== "R"; i += 1) await sleep(60);
 p = await saved();
 ok("합성 누르면: 검 투구 희귀 · 여분 0 · 창 투구 여분 1 그대로", (p.gearTiers ?? {})["sword-helmet"] === "R" && !(p.gearCopies ?? {})["sword-helmet"] && (p.gearCopies ?? {})["spear-helmet"] === 1, JSON.stringify({ t: p.gearTiers, c: p.gearCopies }));
-await page.reload({ waitUntil: "networkidle0" }); await sleep(1800);
+await page.reload({ waitUntil: "load" }); await sleep(1800);
 p = await saved();
 ok("다시 들어와도 희귀로 남는다", (p.gearTiers ?? {})["sword-helmet"] === "R", JSON.stringify(p.gearTiers));
 
