@@ -6490,15 +6490,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   type="button"
                   className={`qol-btn qol-auto qol-auto-all ${autoOn ? "on" : ""}`}
                   data-auto="all"
-                  title={autoOn ? "자동 공격 · 스킬 자동 사용 중" : `수동 전투 모드 · 공격/스킬 직접 조작 (+${handPct}%)`}
+                  title={autoOn ? "평타와 스킬을 저절로 씁니다" : `공격과 스킬을 직접 누릅니다(+${handPct}%)`}
                   aria-pressed={autoOn}
                   onClick={() => {
                     const next = !autoOn;
                     setSave((prev) => ({ ...prev, autoAttack: next, autoSkill: next }));
-                    showHint(next ? "AUTO 켜짐: 평타와 스킬을 자동으로 사용합니다" : `AUTO 꺼짐: 공격 버튼과 스킬을 직접 눌러 싸웁니다 (+${handPct}%)`, 2800);
+                    showHint(next ? "자동 켬: 평타와 스킬을 저절로 씁니다" : `자동 끔: 공격 단추와 스킬을 직접 눌러 싸웁니다(피해 최대 +${handPct}%)`, 2800);
                   }}
                 >
-                  AUTO{!autoOn && <small>OFF</small>}
+                  {/* 2026-12-31 라이브 재테스트 P2-3: AUTO · 자동 · OFF 가 섞여 있었다 — 공격 단추("자동")와 같은 말 + 켬/끔. 색은 그대로(켬 노랑 · 끔 회색) */}
+                  자동<small>{autoOn ? "켬" : "끔"}</small>
                 </button>
               );
             })()}
