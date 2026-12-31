@@ -13,7 +13,7 @@
     "native:sync": "npm run build:web && npx cap sync",
     "native:android": "npx cap open android",
     "native:ios": "npx cap open ios",
-    "dev": "granite dev",
+    "dev": "vite dev",
     "build": "node scripts/toss-build.mjs",
     "deploy": "ait deploy",
     "lint": "eslint .",
@@ -23,7 +23,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@apps-in-toss/web-framework": "^2.10.8",
+    "@apps-in-toss/web-framework": "^3.13.0",
     "@capacitor-community/in-app-review": "^8.0.0",
     "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^8.1.1",
