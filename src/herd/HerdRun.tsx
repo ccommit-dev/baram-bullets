@@ -53,6 +53,18 @@ const POSE: Partial<Record<SpriteName, string>> = {
   "dog-back.png": "run-dog", "cat-back.png": "run-cat", "bird-back.png": "run-bird", "wolf-run.png": "run-wolf", "mud.png": "run-mud", "track.webp": "run-track",
 };
 const sprite = (name: SpriteName) => image(assetUrl(POSE[name] ? `ui/ranch/${POSE[name]}.webp` : `ui/herd/${name}`));
+/** 목장 3D 그림 한 장(public/ui/ranch/<art>.webp) */
+const ranchArt = (art: string) => image(assetUrl(`ui/ranch/${art}.webp`));
+/** 탈것마다 목동이 그 탈것을 탄 뒷모습(나노바나나 3, 2026-12-31 사용자 "목동 런의 목동은 … 늘 갈색 말" 남은 것) — 없으면 갈색 말 */
+const RIDER_ART = new Set(["boar", "donkey", "horse", "capy", "bactrian", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "argali", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"]);
+export const runRiderArt = (mountId?: string | null) => (mountId && RIDER_ART.has(mountId) ? `run-rider-${mountId}` : "run-rider");
+/** 그림마다 높이 220 으로 맞춰 잘랐으니, 시트 안 원래 키(같은 시트의 말 = 1)로 되돌려 목동 크기를 같게 한다 — scripts/ranch/vendor/riders1~3 실측 */
+const RIDER_SCALE: Record<string, number> = { boar: 0.92, donkey: 1.03, capy: 0.97, bactrian: 1.06, ram: 1.02, bear: 0.98, panda: 0.98, ostrich: 1.06, argali: 0.95, raptor: 1.12, yak: 1.02, camel: 1.02, wolf: 0.95, lion: 0.95 };
+const riderScale = (art: string) => RIDER_SCALE[art.replace("run-rider-", "")] ?? 1;
+/** 펫마다 그 아이의 뒷모습(마멋 · 마눌 고양이 · 야크 송아지 …) — 도감 펫과 같은 동물. 하늘을 나는 아이(검독수리 · 독수리 새끼)는 날갯짓 */
+const RUN_PET = new Set<string>(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf"]);
+const RUN_PET_FLY = new Set<string>(["boss", "eaglechick"]);
+export const runPetArt = (id: string): string | null => (RUN_PET.has(id) ? `run-pet-${id}` : null);
 /** 효과 알갱이 — 판(RunState)마다 따로 */
 type RunFx = { x: number; y: number; vx: number; vy: number; life: number; max: number; kind: "wool" | "spark" | "dust"; size: number };
 const runFx = new WeakMap<H.RunState, { parts: RunFx[]; lastN: number; lastGolden: number; lastT: number }>();
@@ -64,13 +76,14 @@ type Float = { text: string; x: number; y: number; t0: number; tone: "good" | "b
  * 코스 색 — 초원 길 그림(track.webp) 위에 덧칠한다. ctx.filter 는 WebKit 에서 고르지 않아 합성 모드(color · screen · multiply)만 쓴다.
  *   tint = [색, 합성 모드, 진하기][] · ground = 그림을 못 읽었을 때 바탕 · wind = 돌풍 이름과 띠 · 줄 색
  */
-type CourseLook = { tint: [string, GlobalCompositeOperation, number][]; ground: string; windName: string; windFill: string; windLine: string; windStroke: string };
+/** track = 코스마다 나노바나나 3 로 따로 그린 길(public/ui/ranch/run-track-<코스>.webp, 2026-12-31) — 받기 전 · 없으면 풀밭 길에 tint 를 덧칠한다 */
+type CourseLook = { tint: [string, GlobalCompositeOperation, number][]; track?: string; ground: string; windName: string; windFill: string; windLine: string; windStroke: string };
 const COURSE_LOOK: Record<string, CourseLook> = {
   meadow: { tint: [], ground: "#6f9a3f", windName: "돌풍", windFill: "rgba(230, 245, 255, .18)", windLine: "rgba(255,255,255,.7)", windStroke: "#24506e" },
-  gobi: { tint: [["#d8a659", "color", 0.85], ["#f3d9a4", "soft-light", 0.5]], ground: "#c9a062", windName: "모래폭풍", windFill: "rgba(214, 160, 90, .30)", windLine: "rgba(255, 232, 190, .85)", windStroke: "#6e4a1c" },
-  altai: { tint: [["#cfe0f0", "color", 0.9], ["#ffffff", "screen", 0.45]], ground: "#e3ecf4", windName: "눈보라", windFill: "rgba(120, 160, 200, .22)", windLine: "rgba(70, 110, 160, .7)", windStroke: "#24506e" },
-  karakorum: { tint: [["#9c8a74", "color", 0.8], ["#d8cbb8", "multiply", 0.45]], ground: "#8b7a64", windName: "돌풍", windFill: "rgba(230, 230, 230, .18)", windLine: "rgba(255,255,255,.7)", windStroke: "#3a3026" },
-  tengri: { tint: [["#b9a2ee", "color", 0.8], ["#ffe9c8", "screen", 0.3]], ground: "#b3a6dc", windName: "하늘 바람", windFill: "rgba(255, 255, 255, .22)", windLine: "rgba(255,255,255,.8)", windStroke: "#3b3f7a" },
+  gobi: { track: "run-track-gobi", tint: [["#d8a659", "color", 0.6], ["#f3d9a4", "soft-light", 0.3]], ground: "#c9a062", windName: "모래폭풍", windFill: "rgba(214, 160, 90, .30)", windLine: "rgba(255, 232, 190, .85)", windStroke: "#6e4a1c" },
+  altai: { track: "run-track-altai", tint: [["#dbe7f3", "color", 0.6], ["#ffffff", "screen", 0.2], ["#9fb4cc", "multiply", 0.18]], ground: "#e3ecf4", windName: "눈보라", windFill: "rgba(120, 160, 200, .22)", windLine: "rgba(70, 110, 160, .7)", windStroke: "#24506e" },
+  karakorum: { track: "run-track-karakorum", tint: [["#9c8a74", "color", 0.55], ["#d8cbb8", "multiply", 0.3]], ground: "#8b7a64", windName: "돌풍", windFill: "rgba(230, 230, 230, .18)", windLine: "rgba(255,255,255,.7)", windStroke: "#3a3026" },
+  tengri: { track: "run-track-tengri", tint: [["#b9a2ee", "color", 0.5], ["#ffe9c8", "screen", 0.15]], ground: "#b3a6dc", windName: "하늘 바람", windFill: "rgba(255, 255, 255, .22)", windLine: "rgba(255,255,255,.8)", windStroke: "#3b3f7a" },
 };
 const lookOf = (id: string) => COURSE_LOOK[id] ?? COURSE_LOOK.meadow;
 type Phase = "party" | "run" | "result" | "tame";
@@ -185,7 +198,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       seen.n = R.n;
       // 늑대가 달려든다 — 띠는 1.6초에 한 번만(늑대 둘이 연달아 나와도 한 번)
       if (R.wolves.length > seen.spawned) { seen.spawned = R.wolves.length; if (now - seen.ambushAt > 1600) { seen.ambushAt = now; setAmbush((a) => a + 1); } }
-      draw(ctx, R, course, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now);
+      draw(ctx, R, course, runnersRef.current, W, Hh, dpr, k, innerL, flockY, now / 1000, floats.current, now, runRiderArt(mount?.id));
       if (now - hudAt > 100) { hudAt = now; setHud({ n: R.n, golden: R.golden, p: R.y / course.len, left: Math.max(0, Math.ceil((course.len - R.y) / H.RUN_SPEED)), lasso: H.markedWolf(R) ? (H.lassoReach(R) ? 2 : 1) : 0 }); }
       if (R.done) { finish(R); return; }
       raf = requestAnimationFrame(frame);
@@ -335,18 +348,18 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       {phase === "party" && (
         <div className={`herd-card herd-party is-mode-${mode}`}>
           <b>{mode === "kennel" ? "개집 · 목양견 편성" : "양 우리 · 목동 출정"}</b>
-          <div className="herd-scene is-backview" aria-hidden="true">
+          <div className={`herd-scene is-backview is-3d-track${lookOf(course.id).track ? " is-own-track" : ""}`} aria-hidden="true" style={{ backgroundImage: `url(${assetUrl(`ui/ranch/${lookOf(course.id).track ?? "run-track"}.webp`)})` }}>
             {party.dog && (
               <i
-                className="herd-pet-back is-dog"
-                style={{ backgroundImage: `url(${assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`)})` }}
+                className={`herd-pet-back is-dog${party.dog.legacy || !runPetArt(party.dog.id) ? "" : " is-3d"}`}
+                style={{ backgroundImage: `url(${party.dog.legacy || !runPetArt(party.dog.id) ? assetUrl(`ui/herd/${petBackSprite(party.dog.id, party.dog.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.dog.id)}.webp`)})` }}
               />
             )}
-            <i className="herd-rider is-back" style={{ backgroundImage: `url(${assetUrl("ui/herd/rider-back.png")})` }} />
+            <i className="herd-rider is-back is-3d" style={{ backgroundImage: `url(${assetUrl(`ui/ranch/${runRiderArt(mount?.id)}.webp`)})` }} />
             {party.aux && (
               <i
-                className="herd-pet-back is-aux"
-                style={{ backgroundImage: `url(${assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`)})` }}
+                className={`herd-pet-back is-aux${party.aux?.legacy || !runPetArt(party.aux!.id) ? "" : " is-3d"}`}
+                style={{ backgroundImage: `url(${party.aux.legacy || !runPetArt(party.aux.id) ? assetUrl(`ui/herd/${petBackSprite(party.aux.id, party.aux.legacy?.kind)}`) : assetUrl(`ui/ranch/${runPetArt(party.aux.id)}.webp`)})` }}
               />
             )}
           </div>
@@ -531,7 +544,7 @@ function seeded(seed: number): () => number {
 }
 
 /* ── 그리기 ── */
-function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number) {
+function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef, runners: Runner[], W: number, Hh: number, dpr: number, k: number, innerL: number, flockY: number, t: number, floats: Float[], now: number, riderArt = "run-rider") {
   const look = lookOf(course.id);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
@@ -539,13 +552,14 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
   const sy = (ty: number) => flockY - (ty - R.y) * k;
   const sx = (tx: number) => innerL + tx * k;
   // 길 배경(세로로 이어 붙는다)
-  const bg = sprite("track.webp");
+  const own = look.track ? ranchArt(look.track) : null, ownReady = !!own && ready(own);
+  const bg = ownReady ? own! : sprite("track.webp");
   if (ready(bg)) {
     ctx.imageSmoothingEnabled = true;   // 3D 길 그림 — 도트가 아니라 부드럽게
     const bh = W * (bg.naturalHeight / bg.naturalWidth), off = (R.y * k) % bh;
     for (let y = off - bh; y < Hh; y += bh) ctx.drawImage(bg, 0, y, W, bh + 1);
     // 코스 색 덧칠 — 아직 아무것도 안 그린 바탕 위라 길 그림에만 먹는다
-    for (const [color, mode, alpha] of look.tint) {
+    if (!ownReady) for (const [color, mode, alpha] of look.tint) {
       ctx.save(); ctx.globalCompositeOperation = mode; ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(0, 0, W, Hh); ctx.restore();
     }
   } else { ctx.fillStyle = look.ground; ctx.fillRect(0, 0, W, Hh); }
@@ -712,11 +726,18 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     const side = idx === 0 ? -1 : 1;
     const x = Math.max(innerL + 18, Math.min(innerL + W * 0.86 - 18, fx + side * (rad + 24 * k)));
     const y = flockY + 12 * k + Math.sin(t * 9 + idx) * 2.2;
-    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind);
+    const sp = petBackSprite(rn.m.id, rn.m.legacy?.kind), own = rn.m.legacy ? null : runPetArt(rn.m.id);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(steer * 0.14);
-    if (sp === "bird-back.png") {
+    if (own && ready(ranchArt(own))) {
+      if (RUN_PET_FLY.has(rn.m.id)) pose("bird-back.png", ranchArt(own), Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 44 * k, t * 9 + idx, true, false, 1);
+      else {
+        ctx.fillStyle = "rgba(20, 36, 12, .22)";
+        ctx.beginPath(); ctx.ellipse(0, -2 * k, 14 * k, 5 * k, 0, 0, Math.PI * 2); ctx.fill();
+        pose("dog-back.png", ranchArt(own), 0, 0, 40 * k, t * 11 + idx, true, false, 1);
+      }
+    } else if (sp === "bird-back.png") {
       img("bird-back.png", Math.sin(t * 1.8) * 18 * k, -rad * 0.8 - 22 * k, 42 * k, false, t * 9 + idx, 4);
     } else {
       ctx.fillStyle = "rgba(20, 36, 12, .22)";
@@ -739,7 +760,8 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     ctx.beginPath(); ctx.ellipse(riderX, riderY - 3 * k, 22 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(riderX, riderY);
     ctx.rotate(steer * 0.16);
-    img("rider-back.png", 0, 0, 82 * k, false, t * 10, 4);
+    if (ready(ranchArt(riderArt))) pose("rider-back.png", ranchArt(riderArt), 0, 0, 82 * k * riderScale(riderArt), t * 10, true, false, 1);
+    else img("rider-back.png", 0, 0, 82 * k, false, t * 10, 4);
     ctx.restore();
   }
   // 마릿수 말풍선 — 양 떼 위쪽 깔끔하게
