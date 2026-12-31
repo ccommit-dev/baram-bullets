@@ -16,7 +16,7 @@ export function markPrologueSeen(): void { try { localStorage.setItem(PROLOGUE_K
 
 const SCENES: { img: string; title: string; text: string }[] = [
   { img: "ui/prologue/p2.webp", title: "검은 폭풍의 밤", text: "적장 카라부란이 게르를 불태우고 목동의 부모님을 끌고 갔습니다." },
-  { img: "ui/prologue/p4.webp", title: "초원의 기사가 되어", text: "다섯 땅을 지나 카라부란의 진영에서 부모님을 구하세요." },
+  { img: "ui/prologue/p4.webp", title: "초원의 기사가 되어", text: "네 땅을 지나 하늘 진영에서 부모님을 구하세요." },
 ];
 
 /** onDone(skipped) — 건너뛰기면 true: 진행법도 넘기고 바로 사냥터(2026-12-21 자체평가 "건너뛰기 한 번으로 사냥터") */

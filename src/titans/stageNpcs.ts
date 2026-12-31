@@ -56,13 +56,14 @@ export const STAGE_NPCS: readonly StageNpcDef[] = [
   { areaId: 5, id: "sor", name: "수호자 소르", role: "천탑 현자", greeting: "카라부란이 바로 위 구름 절벽에 있네. 그를 꺾고 부모님을 구한 뒤, 달아나면 천탑까지 쫓게!", robe: "#5b21b6", hat: "#fde68a", accent: "#c4b5fd", pos: [0.22, 0.36], chapter: "5장 카라부란 결전", story: ["카라부란은 먹구름 거인 뒤 하늘 진영에 숨었네. 부모님도 거기 계시네.","칸이여, 원정을 떠나게. 하늘을 넘으면 부모님을 만날 걸세."] },
 ];
 
+// 6~10지역은 1~5지역의 다섯 사람이 원정을 따라온 것이다(2026-12-31) — 이름만 바뀐 같은 얼굴이라 다른 사람처럼 읽혔다. 인사말 첫 마디에 어디서 왔는지를 넣는다
 const EXPANDED_STAGE_NPCS: readonly StageNpcDef[] = [
   ...STAGE_NPCS,
-  { areaId: 6, id: "batu", name: "원로 바투", role: "황혼 기병대", greeting: "황혼의 대초원에 잔존 기병들이 집결했네. 더욱 단련해 돌파하게!", robe: "#581c87", hat: "#fbbf24", accent: "#f59e0b", pos: [0.20, 0.40], chapter: "6장 황혼의 대초원", story: ["카라부란 너머의 원정길은 두 달의 시련이라네.", "황혼 초원을 평정하고 붉은 협곡으로 나아가게."] },
-  { areaId: 7, id: "temur", name: "대상주 테무르", role: "적사 상단", greeting: "붉은 모래 협곡의 폭군을 꺾으면 전설의 교역로가 열리오!", robe: "#9a3412", hat: "#fed7aa", accent: "#fb923c", pos: [0.78, 0.38], chapter: "7장 붉은 협곡", story: ["협곡의 괴수들은 이전보다 훨씬 강인하오.", "어려움 난이도에도 도전해 보상을 키워 보시오."] },
-  { areaId: 8, id: "altan", name: "빙하 척후 알탄", role: "빙하 감시자", greeting: "혹한의 빙하령에 서리 거인이 깨어났습니다. 전선을 지켜 주십시오!", robe: "#0e7490", hat: "#e0f2fe", accent: "#38bdf8", pos: [0.22, 0.42], chapter: "8장 혹한의 빙하", story: ["서리 거인왕을 꺾어야 검은 성채로 진군할 수 있습니다.", "빙하령의 추위를 견디려면 장비와 유물을 더욱 단련해야 합니다."] },
-  { areaId: 9, id: "orhon", name: "대장인 오르혼", role: "흑철 대장간", greeting: "검은 칸의 성채를 뚫으려면 최고의 무기가 필요할 걸세!", robe: "#7f1d1d", hat: "#fca5a5", accent: "#f43f5e", pos: [0.78, 0.40], chapter: "9장 검은 성채", story: ["흑철 대칸의 군단을 무너뜨리고 천공왕좌로 향하게.", "어려움 난이도의 보상으로 무기를 한계까지 단련할 수 있네."] },
-  { areaId: 10, id: "sor", name: "대현자 소르", role: "천공 수호자", greeting: "영원한 천공왕좌의 태초 폭풍룡이 기다리네. 초원의 전설을 완성하게!", robe: "#4c1d95", hat: "#f5d0fe", accent: "#e879f9", pos: [0.24, 0.36], chapter: "10장 천공왕좌", story: ["모든 초원과 하늘을 정복한 대칸의 여정이 여기서 완성되네.", "태초의 폭풍룡을 넘어 영원한 초원의 수호자가 되게."] },
+  { areaId: 6, id: "batu", name: "원로 바투", role: "황혼 기병대", greeting: "새벽 초원에서 여기까지 따라왔네. 카라부란의 잔존 기병들이 집결했으니 더욱 단련해 돌파하게!", robe: "#581c87", hat: "#fbbf24", accent: "#f59e0b", pos: [0.20, 0.40], chapter: "6장 황혼의 대초원", story: ["부모님을 구했으니 이제 달아난 카라부란의 잔당을 쫓을 차례네.", "황혼 초원을 평정하고 붉은 협곡으로 나아가게."] },
+  { areaId: 7, id: "temur", name: "대상주 테무르", role: "적사 상단", greeting: "고비에서 여기까지 상단을 끌고 왔소. 협곡의 폭군을 꺾으면 전설의 교역로가 열리오!", robe: "#9a3412", hat: "#fed7aa", accent: "#fb923c", pos: [0.78, 0.38], chapter: "7장 붉은 협곡", story: ["협곡의 괴수들은 이전보다 훨씬 강인하오.", "어려움 난이도에도 도전해 보상을 키워 보시오."] },
+  { areaId: 8, id: "altan", name: "빙하 척후 알탄", role: "빙하 감시자", greeting: "알타이에 이어 빙하령도 제가 살핍니다. 서리 거인이 깨어났습니다. 전선을 지켜 주십시오!", robe: "#0e7490", hat: "#e0f2fe", accent: "#38bdf8", pos: [0.22, 0.42], chapter: "8장 혹한의 빙하", story: ["서리 거인왕을 꺾어야 검은 성채로 진군할 수 있습니다.", "빙하령의 추위를 견디려면 장비와 유물을 더욱 단련해야 합니다."] },
+  { areaId: 9, id: "orhon", name: "대장인 오르혼", role: "흑철 대장간", greeting: "카라코룸의 화로를 여기로 옮겼네. 검은 칸의 성채를 뚫으려면 최고의 무기가 필요할 걸세!", robe: "#7f1d1d", hat: "#fca5a5", accent: "#f43f5e", pos: [0.78, 0.40], chapter: "9장 검은 성채", story: ["흑철 대칸의 군단을 무너뜨리고 천공왕좌로 향하게.", "어려움 난이도의 보상으로 무기를 한계까지 단련할 수 있네."] },
+  { areaId: 10, id: "sor", name: "대현자 소르", role: "천공 수호자", greeting: "하늘 진영에서 여기까지 함께 올랐네. 태초 폭풍룡이 왕좌를 지키네. 초원의 전설을 완성하게!", robe: "#4c1d95", hat: "#f5d0fe", accent: "#e879f9", pos: [0.24, 0.36], chapter: "10장 천공왕좌", story: ["모든 초원과 하늘을 정복한 대칸의 여정이 여기서 완성되네.", "태초의 폭풍룡을 넘어 영원한 초원의 수호자가 되게."] },
 ];
 
 const totalKills = (p: CharacterProgress) => Object.values(p.monsterKills).reduce((a, b) => a + b, 0);
