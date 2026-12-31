@@ -16,7 +16,7 @@ const SCREENS = [["iPhone 카톡", 390, 664], ["iPhone SE", 375, 553], ["안드�
 // 하나씩 있는 칸 · 여럿 있는 칸(번호를 붙인다)
 const ONE = { 목표: ".titans-field > .battle-alert-stack > :is(.goal-dot, .battle-alert)", 돌발: ".titans-field > .td-stage-npc", 알림: ".titans-field > .inbox-btn", 목장: ".titans-growth-tabs > .rail-hub", 무기강화: ".titans-field > .hud-best-upgrade", 자동: ".battle-qol > .qol-btn[data-auto]", 배속: ".battle-qol > .qol-speed", 평타: ".titans-skill-dock > .td-attack", 구르기: ".titans-field > .td-roll", 변신: ".titans-bottom-nav > .td-awaken" };
 const MANY = { 유료: ".hud-paid-stack > .hud-paid-btn", 스킬: ".titans-skill-dock > .titans-skill", 자동스킬: ".auto-skill-row > .auto-skill" };
-const LEFT = ["돌발", "유료1", "무기강화", "자동"], RIGHT = ["알림", "목장", "구르기", "스킬1"];
+const LEFT = ["돌발", "유료1", "무기강화", "자동"], RIGHT = ["알림", "목장", "평타", "스킬1"];
 const probe = ({ one, many, left, right }) => {
   const field = document.querySelector(".titans-field.view-top"); if (!field) return null;
   const vis = (e) => { if (!e || !e.getClientRects().length) return null; const cs = getComputedStyle(e); if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.1) return null; const r = e.getBoundingClientRect(); return r.width < 2 || r.height < 2 ? null : { l: r.left, r: r.right, t: r.top, b: r.bottom }; };

@@ -6697,8 +6697,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     showHint(next ? "스킬 자동 켬: 평타와 스킬을 저절로 씁니다" : `스킬 자동 끔: 공격 단추와 스킬을 직접 누릅니다(피해 최대 +${handPct}%)`, 2800);
                   }}
                 >
-                  {/* 2026-12-31 라이브 재테스트 P2-3: "AUTO OFF 인데 평타가 나간다" — 새 저장은 평타 켬 · 스킬 끔이라 AUTO 끔 옆에서 평타가 돌았다. 단추는 "스킬 자동 켬/끔"(autoSkill), 평타는 공격 단추 "자동/공격". 누르면 예전처럼 둘을 같이 바꾼다 */}
-                  스킬 자동<small>{skillAutoOn ? "켬" : "끔"}</small>
+                  {/* 원형 자동 토글 (2027-01-01 원형 발광 HUD) */}
+                  자동<small>{skillAutoOn ? "켬" : "끔"}</small>
                 </button>
               );
             })()}
@@ -6712,37 +6712,46 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               aria-pressed={save.battleSpeed === 2}
               onClick={() => setSave((prev) => ({ ...prev, battleSpeed: prev.battleSpeed === 2 ? 1 : 2 }))}
             >
-              x{save.battleSpeed}
+              ×{save.battleSpeed}
             </button>
           </div>
-          {/* 기본공격 아이콘 — AUTO ON 이어도 사라지지 않고 '자동' 표시로 상시 노출, OFF 시 누르거나 홀드해 직접 공격 (2026-12-31) */}
-          {topView && (
-            <button
-              type="button"
-              className={`td-attack ${save.autoAttack ? "is-auto" : "is-manual"} ${attackHolding ? "is-holding" : ""}`}
-              aria-label={save.autoAttack ? "기본 공격 (자동)" : "기본 공격 (수동)"}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                attackHoldRef.current = true;
-                setAttackHolding(true);
-                // 자동 ON/OFF 무관하게 누를 때마다 대기 없이 바로 1→2→3 연계 공격 발동(2026-12-31)
-                directComboAttack();
-              }}
-              onPointerUp={() => { attackHoldRef.current = false; setAttackHolding(false); }}
-              onPointerLeave={() => { attackHoldRef.current = false; setAttackHolding(false); }}
-              onPointerCancel={() => { attackHoldRef.current = false; setAttackHolding(false); }}
-            >
-              <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" />
-              <small>{save.autoAttack ? "자동 공격" : "직접 공격"}</small>
-            </button>
-          )}
-          {/* 장착 스킬만 — 로스터가 20종이라 전부 그리면 독이 화면 밖으로 넘친다 (inspect-mobile.mjs) */}
+          {/* 기본공격 대형 원형 앵커 — 무기 4종(검/활/창/지팡이) + 곡선 2색 게이지 (2027-01-01) */}
+          {topView && (() => {
+            const wLabel = weaponKind === "bow" ? "활" : weaponKind === "spear" ? "창" : weaponKind === "staff" ? "지팡이" : "검";
+            return (
+              <button
+                type="button"
+                className={`td-attack ${save.autoAttack ? "is-auto" : "is-manual"} ${attackHolding ? "is-holding" : ""}`}
+                data-weapon={weaponKind}
+                aria-label={`${wLabel} 기본 공격 (${save.autoAttack ? "자동" : "수동"})`}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  attackHoldRef.current = true;
+                  setAttackHolding(true);
+                  // 자동 ON/OFF 무관하게 누를 때마다 대기 없이 바로 1→2→3 연계 공격 발동(2026-12-31)
+                  directComboAttack();
+                }}
+                onPointerUp={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+                onPointerLeave={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+                onPointerCancel={() => { attackHoldRef.current = false; setAttackHolding(false); }}
+              >
+                <svg className="atk-arc" viewBox="0 0 80 80" aria-hidden="true">
+                  <path d="M 10 42 A 30 30 0 0 1 70 42" fill="none" stroke="rgba(15,23,42,0.58)" strokeWidth="5.5" strokeLinecap="round" />
+                  <path d="M 10 42 A 30 30 0 0 1 38 12.2" fill="none" stroke="#38bdf8" strokeWidth="4.2" strokeLinecap="round" />
+                  <path d="M 43 12.4 A 30 30 0 0 1 63 22.5" fill="none" stroke="#f59e0b" strokeWidth="4.2" strokeLinecap="round" />
+                </svg>
+                <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" />
+                <small>{save.autoAttack ? `${wLabel}·자동` : `${wLabel}·공격`}</small>
+              </button>
+            );
+          })()}
+          {/* 장착 스킬 + 필살기(finisher) 구분 — 실제 스킬 투명 원형 메달 + 부채꼴 쿨타임 */}
           {SKILLS.filter((sk) => save.skillInventory.equipped[sk.slot] === sk.id && sk.slot !== "passive" && usableSlots.includes(sk.slot)).map((sk) => {
             const learned = save.skillInventory.learned.includes(sk.id);
             const equipped = save.skillInventory.equipped[sk.slot] === sk.id;
             const cd = cds[sk.id];
             const ready = learned && equipped && cd <= 0 && sk.slot !== "passive";
-            // 손맛 조작(위에서 보기만) — 모으기 · 조준 · 돌진 · 받아치기. 탭은 예전처럼 바로 나간다
+            const isFinisher = sk.slot === "finisher";
             const ctlKind = topView ? ctlFor(sk.id, weaponKind) : undefined;
             const parryNow = ready && ctlKind === "parry" && monsterAction === "prepare";
             return (
@@ -6750,10 +6759,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 key={sk.id}
                 type="button"
                 className={`titans-skill tier-${SKILL_TIER[sk.id]} ${ready ? "ready" : ""} ${skillVisual === sk.id ? "casting" : ""}${parryNow ? " parry-now" : ""}${ready && !save.autoSkill ? " tap-me" : ""}`}
+                data-slot={sk.slot}
+                data-element={sk.element}
                 disabled={!learned || !equipped || cd > 0 || sk.slot === "passive"}
                 onPointerDown={(e) => {
                   if (!ctlKind || (e.pointerType === "mouse" && e.button !== 0)) return;
-                  // 누른 시간은 이벤트가 생긴 시각(timeStamp)으로 잰다 — 처리 시각은 메인 스레드가 바쁘면 100ms 넘게 밀려 완벽 창(0.3초)을 벗어났다
                   pressRef.current = { id: sk.id, pid: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, aim: null };
                   try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
                   topdownRef.current?.ctl(ctlKind, null);
@@ -6777,18 +6787,20 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 onPointerCancel={() => { pressRef.current = null; topdownRef.current?.ctl(null); }}
                 onContextMenu={(e) => { if (ctlKind) e.preventDefault(); }}
                 onClick={() => {
-                  // 손가락 · 마우스는 pointerup 이 이미 처리했다 — 그 뒤 따라오는 click 은 버린다(키보드 · 검사 스크립트의 el.click() 만 여기로)
                   if (performance.now() - pressDoneAtRef.current < 450) return;
                   coachSkillTap(petCoachRef.current, performance.now()); if (ready) showCastBanner(sk.name); castSkill(sk.id);
                 }}
-                title={ctlKind ? CTL_LABEL[ctlKind].hint : sk.name}   // 툴팁 30자 이하(화면 글 규칙) · 설명은 스킬 창에 있다
-                aria-label={sk.name}
+                title={ctlKind ? CTL_LABEL[ctlKind].hint : sk.name}
+                aria-label={isFinisher ? `필살기 ${sk.name}` : sk.name}
               >
-                <SkillIcon id={sk.id} />
-                {ctlKind && <i className={`skill-ctl ctl-${ctlKind}`} aria-hidden="true">{CTL_LABEL[ctlKind].badge}</i>}
-                {/* 2026-12-28 UI 리팩토링 2 — "준비" 글자는 뺐다(다 차면 단추가 밝아진다). 남은 초는 둥근 게이지 위에, 이름은 단추 아래 작게 */}
+                <SkillIcon id={sk.id} field />
+                {(isFinisher || ctlKind) && (
+                  <i className={`skill-ctl ${ctlKind ? `ctl-${ctlKind}` : "ctl-finisher"}`} aria-hidden="true">
+                    {isFinisher ? "필살" : CTL_LABEL[ctlKind!].badge}
+                  </i>
+                )}
                 {(!learned || !equipped || cd > 0 || parryNow) && (
-                  <small>{!learned ? "미학습" : !equipped ? "미장착" : cd > 0 ? `${cd.toFixed(1)}s` : "지금!"}</small>
+                  <small>{!learned ? "미학습" : !equipped ? "미장착" : cd > 0 ? (cd >= 1 ? `${Math.ceil(cd)}` : cd.toFixed(1)) : "지금!"}</small>
                 )}
                 <em className="skill-name" aria-hidden="true">{sk.name}</em>
                 {learned && equipped && cd > 0 && sk.slot !== "passive" && (
@@ -6798,13 +6810,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             );
           })}
         </div>
-          {/* 고유 · 탈것 스킬 — 구르기 위쪽 오른편의 별도 줄에 분리 배치 (2026-12-31) */}
+          {/* 상단 아크 캐릭터 고유 스킬(황금) · 탈것 고유 스킬(에메랄드-금 + 장착 탈것 초상) */}
           {topView && (() => {
             const charId = character.activeCharacter || "default";
             const u = characterKit(charId).skill, ucd = uniqueCdRef.current;
             const mid = isMountId(character.activeMount) ? character.activeMount : null, ms = mid ? MOUNT_SKILLS[mid] : null, mcd = mountCdRef.current;
             const uk = specialCtl("unique", characterWeapon(charId) ?? weaponKind), mk = specialCtl("mount");
-            // 준비 여부는 누른 순간의 쿨(ref)로 본다 — 그려 둔 칸은 다음 렌더까지 늦을 수 있다
             const press = (key: "unique" | "mount", kind: CtlKind, live: () => boolean, fire: (ctl?: CtlInput) => void, wait: () => string) => ({
               onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
                 if (!live() || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -6837,15 +6848,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             });
             return (
               <div className="auto-skill-row" aria-label="고유 스킬과 탈것 스킬" onPointerDown={(e) => e.stopPropagation()}>
-                <button type="button" className={`auto-skill special-skill ${ucd <= 0 ? "ready" : ""}`} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={CTL_LABEL[uk].hint}
+                <button type="button" className={`auto-skill special-skill unique-skill ${ucd <= 0 ? "ready" : ""}`} data-char={charId} data-ctl={uk} aria-label={`고유 스킬 ${u.name}`} title={`${CHARACTER_LABEL[charId as CharacterSkinId] ?? "모험가"} 고유 · ${u.name}`}
                   {...press("unique", uk, () => uniqueCdRef.current <= 0, (c) => castUnique(c), () => `${u.name}: ${Math.ceil(uniqueCdRef.current)}초 뒤에 씁니다`)}>
-                  <SkillIcon id={u.look} /><i className="auto-skill-tag">{u.name}</i><i className={`skill-ctl ctl-${uk}`} aria-hidden="true">{CTL_LABEL[uk].badge}</i>
+                  <SkillIcon id={u.look} field />
+                  <i className="auto-skill-kind" aria-hidden="true">고유</i>
+                  <i className="auto-skill-tag">{u.name}</i>
                   {ucd > 0 && <i className="auto-skill-cd" style={{ "--cd": ucd / u.cooldownSec } as CSSProperties} aria-hidden="true" />}
                 </button>
-                {ms && (
-                  <button type="button" className={`auto-skill special-skill mount ${mcd <= 0 ? "ready" : ""}`} data-ctl={mk} aria-label={`탈것 스킬 ${ms.name}`} title={CTL_LABEL[mk].hint}
+                {ms && mid && (
+                  <button type="button" className={`auto-skill special-skill mount ${mcd <= 0 ? "ready" : ""}`} data-mount={mid} data-ctl={mk} aria-label={`탈것 스킬 ${ms.name}`} title={`${MOUNT_DEFS[mid].name} · ${ms.name}`}
                     {...press("mount", mk, () => mountCdRef.current <= 0, (c) => castMount(c), () => `${ms.name}: ${Math.ceil(mountCdRef.current)}초 뒤에 씁니다`)}>
-                    <SkillIcon id={ms.look} /><i className="auto-skill-tag">탈것</i><i className={`skill-ctl ctl-${mk}`} aria-hidden="true">{CTL_LABEL[mk].badge}</i>
+                    <img className="mount-medallion-img" src={assetUrl(`titans/mounts/${mid}.webp`)} alt="" aria-hidden="true" />
+                    <i className="auto-skill-kind" aria-hidden="true">탈것</i>
+                    <i className="auto-skill-tag">{ms.name}</i>
                     {mcd > 0 && <i className="auto-skill-cd" style={{ "--cd": mcd / ms.cooldownSec } as CSSProperties} aria-hidden="true" />}
                   </button>
                 )}
