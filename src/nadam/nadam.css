@@ -19,7 +19,9 @@
 .nadam-result-head { margin: 0; font: 900 22px/1.2 var(--font-cute, system-ui, sans-serif); }
 .nadam-result-score { margin: 0; font: 900 28px/1 var(--font-cute, system-ui, sans-serif); }
 .nadam-result-score small { font-size: 14px; }
-.nadam-result-text { margin: 0; font: 700 14px/20px var(--font-cute, system-ui, sans-serif); }
+.nadam-result-text { margin: 0; font: 700 14px/20px var(--font-cute, system-ui, sans-serif);; word-break: keep-all; }
+/* 안내 글은 낱말 가운데서 꺾지 않는다("입니/다"처럼 끊겨 읽기 어색했다) */
+.nadam-hint { word-break: keep-all; }
 .nadam-result-reward { margin: 0; font: 900 15px/20px var(--font-cute, system-ui, sans-serif); color: #8a4b00; }
 .nadam-btn { min-height: 44px; border-radius: 10px; border: 2px solid #2a1a08; background: #f4ecd8; color: #2a1a08; font: 900 15px/1 var(--font-cute, system-ui, sans-serif); }
 .nadam-btn.is-main { background: #4caf50; color: #fff; text-shadow: 0 1px 0 #1b5e20; }

@@ -572,8 +572,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
               </div>
             )}
             <p className="nadam-result-text">
-              {stage.name} · 과녁 {stage.dist}m{stage.windMax > 0 ? ` · 바람 최대 ${windSpeed(stage.windMax).toFixed(1)}m/s` : " · 바람 없음"}
-              {stage.move > 0 ? " · 과녁이 움직입니다" : ""}{stage.obstacles.length ? ` · 장애물 ${stage.obstacles.length}` : ""}
+              {stage.name} · 과녁 {stage.dist}m. {stage.windMax > 0 ? `바람은 최대 ${windSpeed(stage.windMax).toFixed(1)}m/s입니다.` : "바람이 없습니다."}
+              {stage.move > 0 ? " 과녁이 움직입니다." : ""}{stage.obstacles.length ? ` 장애물이 ${stage.obstacles.length}개 있습니다.` : ""}
             </p>
             <ul className="nadam-rewards">
               {table.map((r, i) => (
