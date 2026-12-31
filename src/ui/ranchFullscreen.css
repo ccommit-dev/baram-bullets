@@ -301,16 +301,26 @@ html body #root .ger-camp .camp-panel .camp-herald-wrap .hub-routine > * {
   max-height: 68px !important;
 }
 
-/* ── 3. 우측 상단 실시간 사냥 창 — X · 대장간 · 상인과 겹치지 않게 키우고 클릭 우선순위 보장 ── */
+/* ── 3. 우측 상단 실시간 사냥 창 — 드래그로 자유 이동(PIP), 기본 자리는 X · 대장간 · 상인 비겹침 ── */
 html body #root .titans-layer.page-hub .hub-sheet[data-home] .camp-scene:not(.has-panel) > .camp-hunt-live {
   position: absolute !important;
   z-index: 25 !important;
-  top: 6px !important;
-  right: 42px !important;
   width: min(48%, 224px, calc(25cqh * 4 / 3)) !important;
   aspect-ratio: 4 / 3 !important;
   pointer-events: auto !important;
-  touch-action: manipulation !important;
+  touch-action: none !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .camp-scene:not(.has-panel) > .camp-hunt-live:not(.is-moved) {
+  top: 6px !important;
+  right: 42px !important;
+  left: auto !important;
+  bottom: auto !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .camp-scene:not(.has-panel) > .camp-hunt-live.is-moved {
+  left: var(--pip-x) !important;
+  top: var(--pip-y) !important;
+  right: auto !important;
+  bottom: auto !important;
 }
 html body #root .titans-layer.page-hub .hub-sheet[data-home] .camp-hunt-live canvas {
   image-rendering: auto !important;

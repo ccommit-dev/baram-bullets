@@ -49,6 +49,7 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
   "dodgebullets:ranch-care:v1:", // 목장 인터랙티브 돌보기 상태(먹이·털갈이·오물·기분, 2026-12-31)
   "dodgebullets:stage-diff:v1:", // 스테이지 난이도(일반/어려움, 2026-12-31)
   "dodgebullets:vip:v1:",        // VIP 누적 결제·보상 수령 상태(2026-12-31)
+  "dodgebullets:camp-hunt-pos:v1", // 목장 실시간 사냥 창(PIP) 드래그 위치 기억(2026-12-31)
 ];
 
 /** 마이그레이션이 쓰는 키 — 저장 판 번호와 이전 직전 사본 */
