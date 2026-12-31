@@ -18,17 +18,20 @@ writeFileSync(entry, [
   `export * as gacha from "${root}/src/titans/gacha";`,
   `export * as summon from "${root}/src/titans/summonLevel";`,
   `export * as weapons from "${root}/src/titans/weapons";`,
+  `export * as cut from "${root}/src/progression/contentCut";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": '"false"' } });
-const { prog: P, allies: AL, trial: TR, model: M, roster: RO, gacha: G, summon: S, weapons: W } = await import(pathToFileURL(out).href);
+const { prog: P, allies: AL, trial: TR, model: M, roster: RO, gacha: G, summon: S, weapons: W, cut: CUT } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 let fails = 0;
 const ok = (n, c, d = "") => { console.log(`${c ? "PASS" : "FAIL"} ${n}${d ? " — " + d : ""}`); if (!c) fails += 1; };
 
 // ② 무기 이전
 const base = P.emptyCharacterProgress();
-const norm = (o) => P.normalizeCharacterProgress({ ...base, claimedRewards: [], ...o });
+// 옛 저장에는 activeCharacter 가 없다. 캐릭터마다 고정 무기(2f21d662, titans/weapons CHARACTER_WEAPON)가 생긴 뒤로는 캐릭터가 있으면 그 무기가 이기고, 이전 규칙은 캐릭터 없는 옛 저장에만 산다
+const norm = (o) => P.normalizeCharacterProgress({ ...base, activeCharacter: undefined, claimedRewards: [], ...o });
+ok("② 캐릭터가 있는 저장은 캐릭터 고정 무기(기본 = 검) — 옛 활 단계가 높아도", P.normalizeCharacterProgress({ ...base, claimedRewards: [], expeditionWeapon: "bow", expeditionWeaponForge: { bow: 16, staff: 0, spear: 0 }, equippedWeaponLevel: 3 }).equippedWeaponKind === W.characterWeapon(base.activeCharacter) && W.characterWeapon(base.activeCharacter) === "sword");
 ok("② 옛 활 주력(활 +16 · 북 +3) → 활", norm({ expeditionWeapon: "bow", expeditionWeaponForge: { bow: 16, staff: 0, spear: 0 }, equippedWeaponLevel: 3, equippedWeaponKind: "sword" }).equippedWeaponKind === "bow");
 ok("② 옛 지팡이 주력(지팡이 +12 · 북 +2) → 지팡이", norm({ expeditionWeapon: "staff", expeditionWeaponForge: { bow: 0, staff: 12, spear: 0 }, equippedWeaponLevel: 2 }).equippedWeaponKind === "staff");
 ok("② 북이 더 높으면(북 +12 ≈ 16 · 활 +10) 검 그대로", norm({ expeditionWeapon: "bow", expeditionWeaponForge: { bow: 10, staff: 0, spear: 0 }, equippedWeaponLevel: 12 }).equippedWeaponKind === "sword");
@@ -44,7 +47,8 @@ ok("② 새 계정은 검", P.normalizeCharacterProgress(null).equippedWeaponKin
 const ids = Object.keys(AL.ALLY_RARITY);
 const byTier = (t) => ids.filter((id) => AL.ALLY_RARITY[id] === t);
 const highs = [...byTier("UR"), ...byTier("LR")].slice(0, 2);
-ok("③ 전설의 공명: 신화 · 초월 2명도 켜진다", highs.length === 2 && AL.partySynergies(highs).list.find((x) => x.id === "legend")?.active === true, highs.join(","));
+// 동료 콘텐츠를 뺀 동안(contentCut ALLIES_ON = false)은 편성이 비어 공명도 꺼진다. 다시 켜면 신화 · 초월 2명으로 켜져야 한다
+ok(`③ 전설의 공명: 신화 · 초월 2명도 켜진다(동료 콘텐츠 ${CUT.ALLIES_ON ? "켬" : "끔 — 꺼져 있어야 한다"})`, highs.length === 2 && AL.partySynergies(highs).list.find((x) => x.id === "legend")?.active === CUT.ALLIES_ON, highs.join(","));
 ok("③ 체험 기준 층 = min(지역 상한, max(5, 최고 층))", TR.trialCeiling(15, 11) === 11 && TR.trialCeiling(15, 3) === 5 && TR.trialCeiling(15, 40) === 15);
 ok("③ 체험 배수 1.5", TR.TRIAL_BEST_MUL === 1.5);
 // 지역 상한 15 · 최고 층 11 에서 15층 동료(아직 못 닿은 층)는 체험 세기 — 11층까지 열린 최강의 1.5배를 넘지 않는다

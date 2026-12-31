@@ -77,8 +77,8 @@ const weakest = STAGES.map((s) => {
 ok("아래 층 대장을 겨우 잡은 화력으로도 이긴다(버티는 시간의 85% 안)", weakest.every((w) => w.kill <= w.survive * 0.85), weakest.map((w) => `${w.s}층 ${w.kill.toFixed(1)}/${w.survive.toFixed(1)}초`).join(" · "));
 ok("그렇다고 한 대에 끝나지는 않는다(같은 화력으로 8초 이상)", weakest.every((w) => w.kill >= 8), weakest.map((w) => w.kill.toFixed(1)).join(" "));
 const needRate = STAGES.map((s) => (U.urgentHp(s) / U.urgentTimeSec(M.BOSS_TIME_SEC)) / (M.monsterHp(s, true) / M.BOSS_TIME_SEC));
-// 5층은 아래 층(4층)이 첫 세션 감쇠 구간이라 더 쉽다
-ok("지금 층 대장에 드는 화력의 55~65% (5층은 그보다 쉽다)", needRate.every((r, i) => r < 0.65 && (STAGES[i] < 6 || r > 0.55)), needRate.map((r) => r.toFixed(3)).join(" "));
+// 9층까지는 아래 층이 초반 감쇠 구간(model.monsterHp earlyRelief — 2026-12-21 에 4층에서 8층까지로 늘렸다)이고 대장 배율도 8 → 11 로 오르는 중이라 더 쉽다
+ok("지금 층 대장에 드는 화력의 55~65% (9층까지는 그보다 쉽다)", needRate.every((r, i) => r < 0.65 && (STAGES[i] <= 9 || r > 0.55)), needRate.map((r) => r.toFixed(3)).join(" "));
 
 // ── 6. 얼굴 — 같은 지역의 다른 대장 ──
 const faces = STAGES.concat([1, 2, 3, 7, 12, 17, 25, 26]).map((s) => ({ s, area: M.huntingArea(s), now: B.huntBossVariant(M.huntingArea(s), s), urgent: U.urgentFace(s), faceStage: U.urgentFaceStage(s) }));

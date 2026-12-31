@@ -55,13 +55,16 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
     dragon: [{ art: "m8-snowyowl", name: "흰올빼미" }, { art: "m8-snowballer", name: "뼈 가면 눈뭉치꾼" }],
   },
   citadel: {
-    ogre: [{ art: "m8-ironknight", name: "뿔 투구 철퇴 기사" }, { art: "m8-executioner", name: "두건 처형인" }, { art: "m8-gatekeeper", name: "졸린 문지기" }],
-    dragon: [{ art: "m8-firelance", name: "화창 사수" }, { art: "m8-arrowcart", name: "겁먹은 화전 수레병" }, { art: "m8-falconer", name: "매사냥꾼" }],
+    // 얼굴 밀도(2026-12-31): 두 달치 계획은 층마다 반나절(60일 ÷ 120층)이다. 지역마다 얼굴이 아홉(일반 6 + 대장 3)이면 13~16층인 지역 6~8 은 얼굴 하나에 1.2~1.5층인데
+    //   성채는 20층이라 2.2층, 천공왕좌는 22층이라 2.0층씩 이어졌다. 층이 많은 두 지역에 일반 몬스터를 더해 지역 6~10 모두 얼굴 하나에 1.6층(0.8일) 이하로 맞췄다
+    //   새 그림 여섯(15번 장) + 앞 성채에서 돌아온 전령 까마귀. verify-systems 가 이 밀도를 지킨다
+    ogre: [{ art: "m8-ironknight", name: "뿔 투구 철퇴 기사" }, { art: "m8-executioner", name: "두건 처형인" }, { art: "m8-gatekeeper", name: "졸린 문지기" }, { art: "siege-hammerer", name: "공성 망치병" }, { art: "war-mastiff", name: "흑철 군견" }],
+    dragon: [{ art: "m8-firelance", name: "화창 사수" }, { art: "m8-arrowcart", name: "겁먹은 화전 수레병" }, { art: "m8-falconer", name: "매사냥꾼" }, { art: "fort-crossbow", name: "흑철 쇠뇌병" }, { art: "m8-warcrow", name: "투구 쓴 전령 까마귀" }],
   },
   sky: {
     dragon: [{ art: "m8-skyeagle", name: "흰 하늘독수리" }, { art: "m8-shamanghost", name: "하늘 무당 넋" }, { art: "sky-luu", name: "구름 용" }],
-    ogre: [{ art: "m8-skyguard", name: "천공 근위병" }, { art: "m8-cloudyak", name: "구름 털 야크" }],
-    wolf: [{ art: "m8-borte", name: "푸른 늑대 뵈르테 치노" }, { art: "m8-maral", name: "흰 사슴 고아 마랄" }, { art: "star-deer", name: "별빛 사슴" }],
+    ogre: [{ art: "m8-skyguard", name: "천공 근위병" }, { art: "m8-cloudyak", name: "구름 털 야크" }, { art: "storm-golem", name: "뇌운 거인" }],
+    wolf: [{ art: "m8-borte", name: "푸른 늑대 뵈르테 치노" }, { art: "m8-maral", name: "흰 사슴 고아 마랄" }, { art: "star-deer", name: "별빛 사슴" }, { art: "wind-fox", name: "바람 여우" }, { art: "wind-foal", name: "바람말 히모리" }],
   },
 });
 

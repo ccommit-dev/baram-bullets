@@ -1489,7 +1489,7 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
   // 2026-11-23 Sketchfab 몬스터 다섯(CC BY · 우리 셀 그림체로 다시 렌더) 을 지역 변종 끝에 더해 30 → 35
   // 2026-11-24 Sketchfab 2차 — 일반 일곱 · 대장 일곱 더해 35 → 49
   // 2026-12-31 8판 — 지역 열 곳 모두 새 그림(일반 60 · 대장 29 + 망가스) + 지역 6~10 의 다른 세션 새 원화 중 겹치지 않는 아홉 = 도감 99
-  ok("몬스터 8판: 지역 열 곳 일반 60 · 대장 30(망가스 포함) + 지역 6~10 셋째 변종 9 = 도감 99", bestiary.bestiaryEntries().length === 99, String(bestiary.bestiaryEntries().length));
+  ok("몬스터 8판: 지역 열 곳 일반 60 · 대장 30(망가스 포함) + 지역 6~10 셋째 변종 9 = 99 + 성채 · 천공왕좌 일반 6(15번 장) = 도감 105", bestiary.bestiaryEntries().length === 105, String(bestiary.bestiaryEntries().length));
   // 두 달치 지역 6~10(2026-12-31) — 지역마다 종류별 그림이 있고 대장은 셋씩(균열 계단 climbFace 가 지역마다 셋을 센다). 첫 대장 이름 = 지역 bossName. 새 id 는 낱장 셋 · 도감 · 위에서 보는 시트가 있어야 한다
   { const late = model.HUNTING_AREAS.slice(5), tdIndex = JSON.parse(readFileSync(root + "/public/skinpacks/retro/topdown/index.json", "utf8")).monsters;
     const noKind = late.flatMap((a) => a.normalKinds.filter((k) => !(bestiary.HUNT_VARIANTS[a.id]?.[k]?.length)).map((k) => a.id + "/" + k));
@@ -1497,6 +1497,9 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
     const arts = [...new Set(late.flatMap((a) => [...Object.values(bestiary.HUNT_VARIANTS[a.id] ?? {}).flat(), ...(bestiary.HUNT_BOSSES[a.id] ?? [])].map((m) => m.art)))];
     const noFile = arts.filter((a) => !tdIndex[a] || ["", "-hit", "-defeat"].some((suf) => !existsSync(root + "/public/titans/generated/monsters/" + a + suf + ".png")));
     ok("지역 6~10: 종류마다 그림 · 대장 셋 · 첫 대장 = 지역 대장 이름 · 그림 파일(낱장 · 위에서 보는 시트)이 모두 있다", late.length === 5 && noKind.length === 0 && bossBad.length === 0 && noFile.length === 0, [...noKind, ...bossBad, ...noFile].join(",") || arts.length + "종");
+    // 두 달치 얼굴 밀도(2026-12-31): 계획은 60일에 120층 = 층마다 반나절. 지역 6~10 은 얼굴 하나(일반 변종 + 대장)가 1.6층(= 0.8일) 넘게 이어지지 않는다 — 층이 많은 지역일수록 얼굴도 많아야 한다
+    const PLAN_LAST = 120, PLAN_DAYS = 60, density = late.map((a) => { const n = new Set([...Object.values(bestiary.HUNT_VARIANTS[a.id] ?? {}).flat(), ...(bestiary.HUNT_BOSSES[a.id] ?? [])].map((m) => m.art)).size, st = Math.min(a.stageTo, PLAN_LAST) - a.stageFrom + 1; return { id: a.id, st, n, per: st / n }; });
+    ok("두 달치 얼굴 밀도: 지역 6~10 은 얼굴 하나에 1.6층(0.8일) 이하 · 마지막 지역이 계획 끝 층(120)을 덮는다", density.every((d) => d.per <= 1.6) && model.huntingArea(PLAN_LAST).id === "sky", density.map((d) => `${d.id} ${d.st}층/${d.n}종=${d.per.toFixed(2)}층(${(d.per * PLAN_DAYS / PLAN_LAST).toFixed(2)}일)`).join(" · "));
     const climbBlank = Array.from({ length: 30 }, (_, i) => i + 1).filter((fl) => !riftClimb.climbFace(fl).art);
     ok("균열 계단: 1~30단 얼굴이 모두 있다(지역 열 × 대장 셋)", climbBlank.length === 0, climbBlank.join(","));
     // 지역 2~4(고비 사막 · 알타이 설산 · 카라코룸 성채)도 첫 대장이 지역 대장 이름과 같다. 하늘 진영은 24층 결전이 카라부란 얼굴을 따로 쓴다(karaburan.ts)

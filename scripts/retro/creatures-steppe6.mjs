@@ -29,10 +29,12 @@ const SHEETS = {
   "creatures-steppe-14.webp": [["fire-demon", 0, 400, 100], ["goblin-shaman", 400, 560, 40], ["bone-dragon", 560, 1040, 84], ["sf-magicgolem", 1040, 1344, 62]],
   "creatures-steppe-12.webp": [["dusk-eagle-king", 0, 270, 96], ["death-worm-king", 270, 515, 104], ["mammoth-chief", 515, 800, 96], ["siege-yak", 800, 1075, 96], ["khan-garid", 1075, 1344, 104]],
   // 13번 장(2026-12-31): 지역 2~4 이름이 고비 사막 · 알타이 설산 · 카라코룸 성채로 바뀌며 생긴 지역 대장 이름(model.ts bossName) 셋의 얼굴
+  // 15번 장(2026-12-31): 층이 많은 검은 칸의 성채(20층) · 영원한 천공왕좌(22층)에 얼굴이 모자라 더한 일반 몬스터 여섯(두 달치 얼굴 밀도 — bestiary.ts)
+  "creatures-steppe-15.webp": [["siege-hammerer", 0, 246, 66], ["war-mastiff", 246, 479, 56], ["fort-crossbow", 479, 677, 62], ["storm-golem", 677, 890, 66], ["wind-fox", 890, 1131, 54], ["wind-foal", 1131, 1344, 58]],
   "creatures-steppe-13.webp": [["desert-scorpion-king", 0, 460, 92], ["steel-helm-king", 460, 884, 104], ["snow-wolf-king", 884, 1344, 96]],
 };
 /** 팩 시트(monsters · bosses)가 없는 id — 낱장(titans/generated/monsters) · 도감 · 위에서 보는 시트만 쓴다. 카라부란과 8판 스물넷 */
-const FRESH = new Set(["karaburan", ...["8", "9", "10", "11", "12", "13"].flatMap((n) => SHEETS[`creatures-steppe-${n}.webp`].map((c) => c[0]))]);
+const FRESH = new Set(["karaburan", ...["8", "9", "10", "11", "12", "13", "15"].flatMap((n) => SHEETS[`creatures-steppe-${n}.webp`].map((c) => c[0]))]);
 /** 인자로 장 번호를 주면 그 장만(예: 8 9 10 11 12). 없으면 모두 */
 const ONLY = process.argv.slice(2);
 

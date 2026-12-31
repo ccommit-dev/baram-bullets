@@ -2004,6 +2004,48 @@
    "atk": "topdown/m-pet-wolf-3-atk.png",
    "acw": 119,
    "ach": 101
+  },
+  "siege-hammerer": {
+   "file": "topdown/m-siege-hammerer.png",
+   "cw": 66,
+   "ch": 75,
+   "mode": "side",
+   "n": 4
+  },
+  "war-mastiff": {
+   "file": "topdown/m-war-mastiff.png",
+   "cw": 74,
+   "ch": 65,
+   "mode": "side",
+   "n": 4
+  },
+  "fort-crossbow": {
+   "file": "topdown/m-fort-crossbow.png",
+   "cw": 62,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "storm-golem": {
+   "file": "topdown/m-storm-golem.png",
+   "cw": 71,
+   "ch": 75,
+   "mode": "side",
+   "n": 4
+  },
+  "wind-fox": {
+   "file": "topdown/m-wind-fox.png",
+   "cw": 77,
+   "ch": 62,
+   "mode": "side",
+   "n": 4
+  },
+  "wind-foal": {
+   "file": "topdown/m-wind-foal.png",
+   "cw": 71,
+   "ch": 67,
+   "mode": "side",
+   "n": 4
   }
  }
 }
