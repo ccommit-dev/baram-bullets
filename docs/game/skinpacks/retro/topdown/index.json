@@ -1108,6 +1108,36 @@
    "ch": 109,
    "mode": "side",
    "n": 4
+  },
+  "pet-lamb": {
+   "file": "topdown/m-pet-lamb.png",
+   "cw": 86,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-lamb-atk.png",
+   "acw": 136,
+   "ach": 132
+  },
+  "pet-goatkid": {
+   "file": "topdown/m-pet-goatkid.png",
+   "cw": 86,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goatkid-atk.png",
+   "acw": 136,
+   "ach": 132
+  },
+  "pet-bankhar": {
+   "file": "topdown/m-pet-bankhar.png",
+   "cw": 92,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-bankhar-atk.png",
+   "acw": 146,
+   "ach": 132
   }
  }
 }
