@@ -2,7 +2,7 @@
  * 사냥터 위 UI 끼리 안 겹친다 — 폰 화면 기준 (2026-11-04, 사용자: "자동사냥이나 다음스테이지 · 오른쪽 하단 퀘스트 ui 팝업 위치 모바일 기준 겹치는 거 없게 · 퀘스트 탭 맨 왼쪽")
  *   node scripts/verify-hud-layout.mjs [캡처 폴더]   (vite dev 서버 5173 필요 · BASE 로 바꿀 수 있다)
  * 2판 (2026-12-31, 사용자: "UI 모두 네모나게 간격 맞춰서") — 옆 보기는 개발 서버에만 남아, 실제 게임인 위에서 보기를 재도록 바꿨다.
- *   위에서 보기 HUD 네모 칸(src/ui/hudSquare1231.css): 왼쪽 줄(목표 · 돌발 퀘스트 · 유료 칸 · 무기 강화 · 자동 · 배속)과 오른쪽 줄(알림 · 목장 · 구르기 · 스킬)이 화면 끝 8px,
+ *   위에서 보기 HUD 네모 칸(src/ui/hudSquare1231.css): 왼쪽 줄(돌발 퀘스트 얼굴 칸 + 목표 알약 한 줄 · 유료 칸 · 무기 강화 · 자동 · 배속)과 오른쪽 줄(알림 · 목장 · 구르기 · 스킬)이 화면 끝 8px,
  *   칸끼리 안 겹치고, 화면 밖이나 하단 메뉴 밑으로 안 나간다. 변신 아치는 캐릭터 칸에 일부러 내려앉으니 하단 메뉴와의 겹침은 뺀다.
  *   옛 판의 "스킬 네 칸 · 몸 겹침 · 성장 탭 맨 왼쪽 퀘스트"는 옆 보기 대열 기준이라 뺐다(위에서 보기는 스킬 상한만큼 · 동료 DOM 없음 · 성장 탭은 목장 하나).
  */
@@ -16,7 +16,7 @@ const SCREENS = [["iPhone 카톡", 390, 664], ["iPhone SE", 375, 553], ["안드�
 // 하나씩 있는 칸 · 여럿 있는 칸(번호를 붙인다)
 const ONE = { 목표: ".titans-field > .battle-alert-stack > :is(.goal-dot, .battle-alert)", 돌발: ".titans-field > .td-stage-npc", 알림: ".titans-field > .inbox-btn", 목장: ".titans-growth-tabs > .rail-hub", 무기강화: ".titans-field > .hud-best-upgrade", 자동: ".battle-qol > .qol-btn[data-auto]", 배속: ".battle-qol > .qol-speed", 평타: ".titans-skill-dock > .td-attack", 구르기: ".titans-field > .td-roll", 변신: ".titans-bottom-nav > .td-awaken" };
 const MANY = { 유료: ".hud-paid-stack > .hud-paid-btn", 스킬: ".titans-skill-dock > .titans-skill", 자동스킬: ".auto-skill-row > .auto-skill" };
-const LEFT = ["목표", "돌발", "유료1", "무기강화", "자동"], RIGHT = ["알림", "목장", "구르기", "스킬1"];
+const LEFT = ["돌발", "유료1", "무기강화", "자동"], RIGHT = ["알림", "목장", "구르기", "스킬1"];
 const probe = ({ one, many, left, right }) => {
   const field = document.querySelector(".titans-field.view-top"); if (!field) return null;
   const vis = (e) => { if (!e || !e.getClientRects().length) return null; const cs = getComputedStyle(e); if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) < 0.1) return null; const r = e.getBoundingClientRect(); return r.width < 2 || r.height < 2 ? null : { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
@@ -29,7 +29,9 @@ const probe = ({ one, many, left, right }) => {
   const nav = document.querySelector(".titans-bottom-nav")?.getBoundingClientRect();
   const out = names.filter((k) => k !== "변신").filter((k) => { const b = boxes[k]; return b.l < -1 || b.r > innerWidth + 1 || b.t < 0 || (nav && b.b > nav.top + 1); });
   const edge = (k, side) => (boxes[k] ? Math.round(side === "l" ? boxes[k].l : innerWidth - boxes[k].r) : null);
-  return { hits, out, names, left: Object.fromEntries(left.map((k) => [k, edge(k, "l")])), right: Object.fromEntries(right.map((k) => [k, edge(k, "r")])) };
+  const goal = boxes.목표, npc = boxes.돌발;
+  const goalRow = goal && npc ? (Math.abs(goal.t - npc.t) < 2 ? { row: 1, gap: Math.round(goal.l - npc.r) } : { row: 2, left: Math.round(goal.l) }) : null;
+  return { hits, out, names, goalRow, left: Object.fromEntries(left.map((k) => [k, edge(k, "l")])), right: Object.fromEntries(right.map((k) => [k, edge(k, "r")])) };
 };
 for (const [name, w, h] of SCREENS) {
   const page = await browser.newPage();
@@ -65,6 +67,9 @@ for (const [name, w, h] of SCREENS) {
   ok(`${label} HUD 칸이 화면 밖 · 하단 메뉴 밑으로 안 나간다(변신 아치 빼고)`, !!sample && outAll.size === 0, [...outAll].join(" · "));
   const edges = sample ? [...Object.entries(sample.left), ...Object.entries(sample.right)].filter(([, v]) => v !== null && Math.abs(v - 8) > 1) : [["표본 없음", null]];
   ok(`${label} 왼쪽 줄 · 오른쪽 줄이 화면 끝 8px`, edges.length === 0, edges.map(([k, v]) => `${k} ${v}px`).join(" · ") || JSON.stringify({ ...sample?.left, ...sample?.right }));
+  // 목표 알약은 돌발 퀘스트 얼굴 칸 오른쪽 6px(한 줄 · 12-31 라이브 재테스트 P2-1). 폭 339px 이하는 얼굴이 아래 줄이고 알약이 끝 8px
+  const gr = sample?.goalRow;
+  ok(`${label} 목표 알약 · 돌발 퀘스트 얼굴이 한 줄(사이 6px · 좁으면 두 줄 끝 8px)`, !!gr && (gr.row === 1 ? Math.abs(gr.gap - 6) <= 1 && w > 339 : Math.abs(gr.left - 8) <= 1 && w <= 339), JSON.stringify(gr));
   const tn = await page.evaluate(() => { const r = (q) => document.querySelector(q)?.getBoundingClientRect(); const t = r(".titans-growth-tabs"), n = r(".titans-bottom-nav"); return t && n ? Math.round(t.bottom - n.top) : null; });
   ok(`${label} 성장 탭(목장)이 하단 메뉴에 안 가린다`, tn !== null && tn <= 2, `${tn}px`);
   ok(`${label} 페이지 오류 없음`, errors.length === 0, errors.join(" | "));

@@ -244,3 +244,11 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
 html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) .titans-skill-dock.titans-skill-dock > .auto-skill-row { bottom: 112px !important; }
 html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .td-roll.td-roll { bottom: calc(var(--hud1231-dock-b) + 112px) !important; }
 }
+/* 목표 + 돌발 퀘스트 한 줄(12-31 라이브 재테스트 P2-1, liveEval1231.css) — 돌발 퀘스트는 얼굴 + "!" 만 남은 32px 네모 칸으로 목표 알약 왼쪽에 붙인다.
+   이 층이 둘을 두 줄(돌발 퀘스트 82px)로 놓고 있어 얼굴만 아래 줄에 따로 떴다. 끝 8 · 사이 6 */
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc { top: 44px !important; left: 8px !important; width: 32px !important; min-width: 32px !important; max-width: 32px !important; height: 32px !important; padding: 0 !important; gap: 0 !important; justify-content: center !important; }
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { left: 46px !important; top: 44px !important; max-width: calc(100% - 118px) !important; }
+@media (max-width: 339px) {
+  html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc.td-stage-npc.td-stage-npc { top: 82px !important; }
+  html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { left: 8px !important; max-width: calc(100% - 80px) !important; }
+}
