@@ -76,6 +76,10 @@ export function GerCamp(props: {
   onShop: () => void;
   initialSpot?: SpotId;
   initialStep?: Step;
+  /** initialStep "ready" 와 같이 — 퀘스트 "바로 진행"이 고른 던전(2026-12-31 수비전 퀘스트가 지도만 열고 수비전을 못 찾게 했다) */
+  initialPick?: HubCard["id"];
+  /** 지도 "다음 땅" 칸 — 나담 활쏘기로 연다(예전엔 수비전을 켜서 칸 글자와 어긋났다) */
+  onNextArea: () => void;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
@@ -94,7 +98,7 @@ export function GerCamp(props: {
 
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
-  const [pick, setPick] = useState<Pick>(null);
+  const [pick, setPick] = useState<Pick>(() => (props.initialPick ? cards.find((c) => c.id === props.initialPick) ?? null : null));
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -119,7 +123,7 @@ export function GerCamp(props: {
   };
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
-  const expedition = card("expedition"), dodge = card("dodge"), rift = card("rift");
+  const expedition = card("expedition"), rift = card("rift");
   const locked = (c: HubCard) => { props.onLocked(c.lockHint ?? "아직 잠겨 있습니다"); };
   const openRift = () => { if (!rift) return; if (rift.locked) locked(rift); else props.onGo(rift); };
   const riftLine = !rift ? "" : rift.locked
@@ -129,7 +133,7 @@ export function GerCamp(props: {
   const back = () => setStep(step === "ready" ? "dungeon" : step === "dungeon" ? "map" : "camp");
   const tapArea = (a: CampArea) => {
     if (a.state === "here") { setStep("dungeon"); return; }
-    if (a.state === "next" && dodge) { choose(dodge); return; }
+    if (a.state === "next") { props.onNextArea(); return; }
     props.onLocked(a.state === "done" ? `${a.name}: 이미 정복한 땅입니다` : a.state === "open" ? `${a.name}: 사냥터에서 대장을 넘으면 닿아요` : `${a.name}: 앞 지역을 먼저 정복하세요`);
   };
 

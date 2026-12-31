@@ -205,8 +205,6 @@ import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/per
 import { CHEST_POINTS_FOR_CHEST, CHEST_POINTS_PER_OPEN, CHEST_TABLE, grantChest, openChest } from "./economy/chests";
 import { recommendNext, type RecommendAction, type WallInfo } from "./progression/recommend";
 import {
-  LOCK_HINT,
-  contentUnlocked,
   onboardingTargetStep,
 } from "./progression/onboarding";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
@@ -757,9 +755,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const railRef = useRef<HTMLDivElement>(null);
   // 캠프를 특정 곳(상인)으로 바로 연다 — 상점 안내가 캠프 상인 한 곳으로 모였다(UI 리팩토링 4). seq 가 바뀌면 캠프를 새로 그린다
   //   step 은 정복 지도처럼 목장 안 단계를 바로 여는 길(2026-12-30 수비전 진입 하나로)
-  const [campSpot, setCampSpot] = useState<{ spot?: CampSpotId; step?: CampStep; seq: number } | null>(() => (initialCampStep ? { step: initialCampStep, seq: 1 } : null));
+  const [campSpot, setCampSpot] = useState<{ spot?: CampSpotId; step?: CampStep; pick?: "dodge"; seq: number } | null>(() => (initialCampStep ? { step: initialCampStep, seq: 1 } : null));
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
+  // 잠긴 지역 창은 지역마다 한 번만(2026-12-31 평가: 자동 사냥이 상한 층 대장을 되풀이해 잡을 때마다 창이 다시 떠 보스전 위에 겹쳤다) — 그 뒤로는 한 줄 안내만
+  const gateShownRef = useRef(0);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
   const [battlePhase, setBattlePhase] = useState<BattlePhase>("combat");
   /** QoL — 일괄 레벨업 수량 (0 = MAX) */
@@ -893,7 +893,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const openContent: typeof onOpenContent = (c) => {
     if (c !== "dodge") { launchContent(c); return; }
     if (!ladderOpen("dodge", ladderBest())) { flash(ladderLockLine("dodge"), 3000); return; }
-    setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "map", seq: Date.now() }); setTabRaw("hub");
+    setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "ready", pick: "dodge", seq: Date.now() }); setTabRaw("hub");
+  };
+  /** 다음 땅은 나담 활쏘기 우승으로 열린다 — 지역 대장을 넘었으면 바로 출전, 아니면 사냥터로 돌려보내며 안내(퀘스트 · 정복 지도 같은 길) */
+  const goNadam = () => {
+    if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) { onOpenContent("nadam"); return; }
+    setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600);
   };
   /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
   const npcGo = (go: NpcGo) => {
@@ -2698,8 +2703,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (gateBlocked) {
           if (inChallenge) setChallenge(null);
           sfxGateBlocked();
-          setGateNotice(true);
-          flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`);
+          if (gateShownRef.current !== characterRef.current.pioneeredArea) { gateShownRef.current = characterRef.current.pioneeredArea; setGateNotice(true); }
+          flash(`나담 활쏘기에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
           later(() => {
             spawn(s.stage, 1, false);
             battlePhaseRef.current = "combat";
@@ -5216,11 +5221,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       goals.push({
         id: "area",
         label: "다음 지역",
-        value: save.stage >= ceiling ? `${areaName} · 초원 수비전 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
+        // 다음 땅은 나담 활쏘기 우승으로 연다(2026-12-28) — 12-31 평가: 목표 줄이 아직 "초원 수비전 필요"라 수비전으로 보냈다
+        value: save.stage >= ceiling ? `${areaName} · 나담 활쏘기 우승 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
         ratio: Math.min(1, save.stage / ceiling),
         done: save.stage >= ceiling,
-        onClick: () => (contentUnlocked(character.onboardingStep, "dodge") ? openContent("dodge") : flash(LOCK_HINT.dodge)),
-        lock: "dodge",
+        onClick: goNadam,
       });
     }
     return goals;
@@ -6799,7 +6804,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
                       if (q.talk) { talkToNpc(); return; }
-                      if (q.go === "nadam") { if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) onOpenContent("nadam"); else { setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600); } return; }
+                      if (q.go === "nadam") { goNadam(); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
@@ -7184,6 +7189,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onForge={() => openSmithy("enhance")}
             initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
+            initialPick={campSpot?.pick}
+            onNextArea={goNadam}
             difficulty={difficulty}
             onDifficulty={(next) => {
               setDifficulty(next);
