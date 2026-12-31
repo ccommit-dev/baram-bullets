@@ -100,6 +100,12 @@ export const OWN = {
   // 7판(2026-12-31, creatures-steppe6.mjs): 남은 흔한 판타지 여덟(슬라임 · 등불 고블린 · 고글 두더지 · 외눈 박쥐구슬 · 촛불 유령 · 돌 골렘 · 먹구름 거인 · 용암 골렘)을 초원 동물 · 몽골 옛이야기로 — 이름은 위 줄에서 바꿨다. 카라부란은 주인공과 같은 2.5등신으로 다시(나노바나나 3, creatures-steppe-7.webp)
   // 적장 카라부란(2026-12-30, 24층 결전 · titans/karaburan.ts) — 나노바나나 3 한 장(vendor/nanobanana/karaburan.webp, 자홍 바탕 · 왼쪽을 봄)을 키 104 로 줄여 own-derive
   karaburan: own("적장 카라부란"),
+  // 8판(2026-12-31, creatures-steppe6.mjs 8~12번 장): 두 달치 지역 6~10 의 몬스터 열넷 · 대장 열 — 새 id(팩 시트 없음). 지역 표는 src/titans/bestiary.ts
+  "dusk-wolf": own("황혼 늑대"), "dusk-raider": own("황혼 창병"), "steppe-bison": own("초원 들소"), "sand-hyena": own("모래 하이에나"), "canyon-brute": own("협곡 거한"),
+  "death-worm": own("올고이 호르호이"), "snow-lynx": own("설원 스라소니"), "woolly-rhino": own("털코뿔소"), "snow-owl": own("흰올빼미"), "iron-guard": own("흑철 근위병"),
+  "fire-archer": own("불화살 궁수"), "sky-luu": own("구름 용"), "sky-guard": own("천공 수호병"), "star-deer": own("별빛 사슴"),
+  "dusk-captain": own("황혼 기병대장"), "redsand-tyrant": own("적사 폭군"), "frost-giant-king": own("서리 거인왕"), "iron-khan": own("흑철 대칸"), "storm-luu": own("태초의 폭풍룡"),
+  "dusk-eagle-king": own("황혼 수리 왕"), "death-worm-king": own("올고이 호르호이 왕"), "mammoth-chief": own("매머드 족장"), "siege-yak": own("공성 야크"), "khan-garid": own("칸 가리드"),
 };
 Object.assign(VENDOR, OWN);
 
