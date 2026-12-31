@@ -161,6 +161,8 @@ export type TitansSave = {
   acorns: AcornState;
   /** 번개 강화를 없애며 돌려준 골드 — TitansGame 부팅이 한 번 알리고 비운다 (2026-10-28, 사용자: "번개장비는 뭔지모르겠어 삭제") */
   lightningRefund?: number;
+  /** 지역 문에 막힌 채 지역 대장을 잡아 둔 층(2026-12-31 라이브 재테스트) — 나담으로 다음 지역이 열리면 TitansGame 부팅이 그다음 층에서 이어 가고 0 으로 비운다 */
+  gateCleared?: number;
   /** 퀘스트 — 시간마다 골드 (titans/quests.ts, 2026-10-26) · 환생하면 첫 줄 Lv.1 로 */
   quests: QuestState;
   /** 마감형 긴급 의뢰 (titans/urgent.ts) — 하루 최대 3회(접속 · 방치 정산 · 대장 3회), 15분 마감 */
@@ -378,6 +380,7 @@ export function defaultTitansSave(): TitansSave {
     huntPicks: 0,
     acorns: emptyAcorns(),
     lightningRefund: 0,
+    gateCleared: 0,
     quests: emptyQuests(),
     urgent: emptyUrgent(),
   };
@@ -510,6 +513,7 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
     acorns: normalizeAcorns((value as { acorns?: unknown }).acorns),
     // 번개 강화 삭제 (2026-10-28) — 옛 저장의 단계는 이번 판에 쓴 골드로 돌려준다(환생하면 어차피 0 이던 런 강화)
     lightningRefund: Math.floor(n((value as { lightningRefund?: unknown }).lightningRefund, 0) * (unitIn === 1 ? v1To2 : 1)) + lightningGold,
+    gateCleared: Math.floor(n((value as { gateCleared?: unknown }).gateCleared, 0)),
     quests: normalizeQuests((value as { quests?: unknown }).quests),
     urgent: normalizeUrgent((value as { urgent?: unknown }).urgent),
   };

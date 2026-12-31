@@ -1584,7 +1584,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       // 개척하지 않은 지역으로는 진입할 수 없다 — 저장값이 앞서 있으면 경계로 되돌린다.
       const ceiling = qaUnlockOpen() ? Number.MAX_SAFE_INTEGER : stageCeilingFor(progress.pioneeredArea);   // 테스트 모드는 지역 문 없음(대장 처치 판정과 같이)
-      const stage = Math.min(loaded.stage, ceiling);
+      // 지역 문에 막힌 채 지역 대장을 잡아 둔 층에 서 있고, 그 사이 나담으로 길이 열렸으면 다음 층(새 지역 첫 층)에서 이어 간다
+      const gateOpened = (loaded.gateCleared ?? 0) > 0 && loaded.gateCleared === loaded.stage && loaded.stage < ceiling;
+      const stage = gateOpened ? loaded.stage + 1 : Math.min(loaded.stage, ceiling);
       // idleClaimedAt은 마지막 보상 수령 시각이라 플레이 중에도 오래될 수 있다.
       // 실제 사냥터 저장 시각을 써야 콘텐츠 탭 이동을 오프라인 복귀로 오인하지 않는다.
       const lastActiveAt = loaded.lastActiveAt || progress.idleClaimedAt || Date.now();
@@ -1599,7 +1601,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const resumeStage = rs.stage;
       if (rs.challenge) setChallenge(resumeStage);
       // 방치가 올린 층도 이번 판 도달(bestStage)로 친다 — 환생 미리 보기가 복귀 직후 옛 층을 보였다
-      setSave({ ...loaded, stage: resumeStage, bestStage: Math.max(loaded.bestStage, climbed), lastActiveAt: Date.now() });
+      setSave({ ...loaded, stage: resumeStage, bestStage: Math.max(loaded.bestStage, climbed), lastActiveAt: Date.now(), gateCleared: gateOpened ? 0 : loaded.gateCleared });
       setCharacter(progress);
       setEquippedShoulder(progress.equippedShoulder);
       setSkillPoints(progress.skillPoints);
@@ -1880,7 +1882,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const t = window.setTimeout(() => {
       setGoldenRush(null);
       // 목장(hub)에서는 사냥이 밑에서 돌 뿐 전장이 안 보인다 — 전장 안내는 목장 위에 띄우지 않는다(2026-12-31)
-      if (tabRef.current !== "hub") flash("황금 몬스터가 도망쳤다!");
+      huntFlash("황금 몬스터가 도망쳤다!");
       spawn(saveRef.current.stage, waveRef.current, false);
     }, (GOLDEN_ESCAPE_SEC * 1000) / save.battleSpeed);
     return () => window.clearTimeout(t);
@@ -2014,6 +2016,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }
     showToast(msg, ms, hold);
   };
+  /** 사냥이 혼자 내는 알림(황금 몬스터 도망 · 대장 실패 · 지역 문 · 벽 도달) — 목장을 보는 동안에도 사냥은 돌지만 이 글은 목장 위에 띄우지 않는다(2026-12-31 목장 메인) */
+  const huntFlash = (msg: string, ms?: number, hold?: boolean) => { if (tabRef.current !== "hub") flash(msg, ms, hold); };
   useEffect(() => () => window.clearTimeout(toastDrain.current), []);
   // 사냥터 알림은 동시에 둘까지(ui/attentionBudget) — 위에서 보기 사냥터에서만
   useAttentionBudget(topView && ready);
@@ -2658,6 +2662,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         totalKills: prev.totalKills + 1,
         bestStage: advancing ? Math.max(prev.bestStage, prev.stage + 1) : prev.bestStage,
         stage: moving ? prev.stage + 1 : prev.stage,
+        // 지역 문에 막힌 대장도 잡은 것으로 기억한다 — 나담으로 길이 열리면 같은 대장을 또 잡지 않고 다음 층에서 이어 간다(2026-12-31 라이브 재테스트: "STAGE 5 보스 → 1/10")
+        gateCleared: gateBlocked ? prev.stage : prev.gateCleared,
       }));
 
       if (wasBoss) {
@@ -2718,8 +2724,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (gateBlocked) {
           if (inChallenge) setChallenge(null);
           sfxGateBlocked();
-          if (gateShownRef.current !== characterRef.current.pioneeredArea) { gateShownRef.current = characterRef.current.pioneeredArea; setGateNotice(true); }
-          flash(`나담 활쏘기에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
+          // 잠긴 지역 창은 지역마다 이 기기에서 한 번만(2026-12-31 라이브 재테스트) — 예전엔 사냥터를 다시 열 때마다 대장을 잡으면 또 떴다. 그 뒤로는 위 가운데 나담 단추가 길을 알린다
+          if (gateShownRef.current !== characterRef.current.pioneeredArea) {
+            gateShownRef.current = characterRef.current.pioneeredArea;
+            if (!hintSeen(`gate-area-${characterRef.current.pioneeredArea}`)) setGateNotice(true);
+          }
+          huntFlash(`나담 활쏘기에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
           later(() => {
             spawn(s.stage, 1, false);
             battlePhaseRef.current = "combat";
@@ -3114,9 +3124,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         // 긴급 의뢰 실패 — 잃는 것은 없다. 싸우던 자리로 돌아가고 마감 전이면 다시 도전할 수 있다(실패 연속 · 벽 · 제안 · 알림은 세지 않는다)
         const specialLost = left <= 0 ? specialRef.current : null;
         if (specialLost) {
-          if (specialLost.kind === "urgent") flash(partyDownRef.current ? "원정대가 쓰러졌다 · 현상범이 달아났다" : "현상범이 달아났다 · 마감 전이면 다시 도전!");
-          else if (specialLost.kind === "promotion") flash(partyDownRef.current ? "원정대가 쓰러졌다 · 수호자를 넘지 못했다" : "수호자를 넘지 못했다 · 언제든 다시 도전!");
-          else flash(partyDownRef.current ? "원정대가 쓰러졌다 · 계단 대장을 넘지 못했다" : "계단 대장을 넘지 못했다 · 오늘 횟수는 그대로");
+          if (specialLost.kind === "urgent") huntFlash(partyDownRef.current ? "원정대가 쓰러졌다 · 현상범이 달아났다" : "현상범이 달아났다 · 마감 전이면 다시 도전!");
+          else if (specialLost.kind === "promotion") huntFlash(partyDownRef.current ? "원정대가 쓰러졌다 · 수호자를 넘지 못했다" : "수호자를 넘지 못했다 · 언제든 다시 도전!");
+          else huntFlash(partyDownRef.current ? "원정대가 쓰러졌다 · 계단 대장을 넘지 못했다" : "계단 대장을 넘지 못했다 · 오늘 횟수는 그대로");
           if (partyDownRef.current) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); }
           partyDownRef.current = false;
           sfxBossFail();
@@ -3127,7 +3137,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (left <= 0 && !specialLost) {
           // 대장전 피해 기록은 아래 spawn 이 비우므로 여기서 한 번 센다
           const failUps = upgradesToBeatBoss(bossFightDmgRef.current, monsterHp(saveRef.current.stage, true), saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current);
-          { const ups = failUps; const head = partyDownRef.current ? "쓰러졌습니다" : "보스 실패"; flash(ups === 0 ? `${head} · 조금 모자랐습니다. 다시 도전하세요` : ups ? `${head} · 무기 강화 ${ups}번이면 잡을 수 있습니다` : `${head} · 스킬을 강화해 다시 도전하세요`, 2600); }   // 동료는 꺼져 있다(contentCut) — 예전 "동료를 키워" 대신 할 일 하나
+          { const ups = failUps; const head = partyDownRef.current ? "쓰러졌습니다" : "보스 실패"; huntFlash(ups === 0 ? `${head} · 조금 모자랐습니다. 다시 도전하세요` : ups ? `${head} · 무기 강화 ${ups}번이면 잡을 수 있습니다` : `${head} · 스킬을 강화해 다시 도전하세요`, 2600); }   // 동료는 꺼져 있다(contentCut) — 예전 "동료를 키워" 대신 할 일 하나
           if (partyDownRef.current) { const k = performance.now(); setPartyKo(k); window.setTimeout(() => setPartyKo((cur) => (cur === k ? 0 : cur)), 1300); }
           partyDownRef.current = false;
           // 벽 미터 (RETENTION D): 제한시간 동안 깎은 비율 — 추천 배너가 정량 게이지로 보여준다
@@ -3174,7 +3184,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               ).then((next) => {
                 setCharacter(next);
                 setRedGems(next.redGems);
-                flash(`${huntingArea(saveRef.current.stage).name}의 벽 도달 · 보석 +3`);
+                huntFlash(`${huntingArea(saveRef.current.stage).name}의 벽 도달 · 보석 +3`);
                 // 자동 환생 (2026-10-22 아처 키우기 7번) — 조건을 채우면 잠깐 알린 뒤 바로 환생
                 if (next.autoRebirth && canRebirthNow(next)) window.setTimeout(() => void autoRebirthRef.current(), 1600);
               });
@@ -5467,6 +5477,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   //   고르는 차례: ① 받을 보상이 있는 줄(지난 지역 것도) ② 지역 대장을 넘어 나담이 열렸으면 나담 ③ 이 지역의 아직 못 끝낸 첫 줄
   const areaQuestRows = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId);
   const nadamOpenNow = save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length;
+  /** 지역 끝 대장을 잡고 다음 지역(나담)을 기다리는 중 */
+  const gateParked = nadamOpenNow && !qaUnlockOpen() && (save.gateCleared ?? 0) === save.stage;
   const featuredQuest = stageQuestRows.find((r) => r.claimable)
     ?? (nadamOpenNow ? areaQuestRows.find((r) => !r.done && r.q.go === "nadam") : undefined)
     ?? areaQuestRows.find((r) => !r.done)
@@ -6336,7 +6348,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <h1 className={specialFight ? undefined : "is-pickable"} {...(specialFight ? {} : { role: "button", tabIndex: 0, "aria-label": "스테이지 선택", "data-stage-select": "" })} onClick={specialFight ? undefined : () => setStageSelectOpen(true)} onKeyDown={specialFight ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setStageSelectOpen(true); } }}>
               {difficulty === "hard" && <em className="stage-diff-badge">어려움</em>}
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
-              {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${wave}/${MOBS_PER_STAGE}`}
+              {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : gateParked ? " · 지역 끝" : ` · ${wave}/${MOBS_PER_STAGE}`}
               {/* 스테이지 진행 막대(2026-12-31 봇 피드백 1번 — 한 방에 잡히는 판엔 체력 막대가 늘 꽉 차 보여 진행이 안 읽혔다) */}
               {!specialFight && !boss && !bossReady && <i className="stage-wave-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, (Math.min(wave, MOBS_PER_STAGE) / MOBS_PER_STAGE) * 100)}%` }} /></i>}
               {!specialFight && <i className="ss-caret" aria-hidden="true">▾</i>}
@@ -6353,6 +6365,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         </div>
         {/* 손으로 깨는 새 층(2026-12-30) — 깬 층에서 자동 사냥 중이면 다음 새 층 도전 단추, 도전 중엔 원정대 체력, 끝나면 결과 카드(누르지 않아도 사냥은 이어진다) */}
+        {/* 지역 끝 대장을 잡았는데 다음 지역이 잠겨 있으면 같은 층을 돈다 — 1/10 으로 돌아간 것처럼 보이지 않게 "지역 끝"과 나담 단추를 둔다(2026-12-31 라이브 재테스트) */}
+        {topView && gateParked && !specialFight && !boss && (<button type="button" className="td-challenge-go td-ignore is-nadam" data-gate-nadam="" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); goNadam(); }}><b>나담 활쏘기</b><span>이기면 {nextAreaName(character.pioneeredArea) ?? "다음 지역"} 열림 ›</span></button>)}
         {topView && challengeOpen && !challengeCard && (<button type="button" className="td-challenge-go td-ignore" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); startChallenge(); }}><b>도전</b><span>STAGE {challengeTarget}</span></button>)}
         {/* 차원 균열 판(2026-12-30, events/riftRoom) — 도전 체력 줄과 같은 자리 · 같은 모양에 남은 시간 · 처치 수 */}
         {topView && riftRun && challenge === null && !boss && (<div className={`titans-party-hp td-challenge-hp td-rift-hp ${partyHp < 0.3 ? "low" : ""}`} data-rift-room="hud" role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>{NAMES.rift}</b> {Math.ceil(riftRun.left / 1000)}초 / 처치 {riftRun.kills}</small></div>)}
