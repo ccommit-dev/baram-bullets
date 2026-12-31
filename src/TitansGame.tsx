@@ -179,7 +179,6 @@ import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tame
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
-import { StageSelect } from "./titans/StageSelect";   // 2026-12-31 스테이지 선택 창
 
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
 import { grantRiftReward } from "./events/riftGrant";
@@ -661,9 +660,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [partyKo, setPartyKo] = useState(0);
   // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge, 사용자: "궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중") — 도전 중인 층(null = 자동 사냥) · 결과 카드
   const [challenge, setChallengeState] = useState<number | null>(null);
-  /** 스테이지 선택 창(2026-12-31) · 고른 깬 층 — 이번 접속 동안 대장을 잡아도 위로 넘어가지 않고 그 층을 되풀이한다(저장하지 않는다) */
-  const [stageSelectOpen, setStageSelectOpen] = useState(false);
-  const farmPinRef = useRef<number | null>(null);
   const challengeRef = useRef<number | null>(null);
   // 도전 제한 시간(2026-12-31, progression/stageChallenge CHALLENGE_TIME_SEC) — 도전을 새로 열 때마다(층 도전 · 1층 다시 도전 · 켤 때 이어 가기) 처음부터
   const challengeLeftRef = useRef(CHALLENGE_TIME_SEC);
@@ -2621,7 +2617,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         wasBoss && !qaUnlockOpen() && s.stage >= stageCeilingFor(characterRef.current.pioneeredArea);
       // 손으로 깨는 새 층(2026-12-30) — 자동 사냥은 깬 층 끝에서 같은 층을 되풀이한다(파밍). 도전을 깨면 기록만 올리고 그 층에서 자동 사냥을 이어 간다
       const inChallenge = challengeRef.current !== null;
-      const farmHold = wasBoss && !gateBlocked && !inChallenge && ((topViewRef.current && !autoMayAdvance(s.stage, reachedStage(s.bestStage, characterRef.current.titanBestStage))) || farmPinRef.current === s.stage);
+      const farmHold = wasBoss && !gateBlocked && !inChallenge && topViewRef.current && !autoMayAdvance(s.stage, reachedStage(s.bestStage, characterRef.current.titanBestStage));
       const advancing = wasBoss && !gateBlocked && !farmHold;
       const challengeClear = advancing && inChallenge;
       const moving = advancing && !challengeClear;
@@ -4859,7 +4855,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current) return;
     const st = challengeStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage));
     if (!qaUnlockOpen() && st > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
-    farmPinRef.current = null;
     setChallenge(st);
     setChallengeCard(null);
     setBossReady(false);
@@ -4873,26 +4868,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     later(() => { pendingSpawnRef.current = null; spawn(st, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
     later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
     flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
-  };
-  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다.
-  //   climb = 이어 오르기(도전 규칙이 꺼진 동안의 새 층 단추) — 되풀이를 풀고 도달 층으로 돌아가 자동 사냥으로 오른다
-  const pickStage = (st: number, climb = false) => {
-    if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current || battlePhaseRef.current !== "combat") return;
-    const reached = reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage);
-    const to = climb ? challengeStage(reached) : Math.max(1, Math.min(Math.floor(st), farmStage(reached)));
-    if (climb && !qaUnlockOpen() && to > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
-    if (to === saveRef.current.stage) { if (climb) farmPinRef.current = null; return; }
-    farmPinRef.current = climb ? null : to;
-    setBossReady(false);
-    autoBossFailRef.current = null;
-    setSave((prev) => ({ ...prev, stage: to }));
-    pendingStageRef.current = to;
-    pendingSpawnRef.current = [to, 1];
-    battlePhaseRef.current = "stage-exit";
-    setBattlePhase("stage-exit");
-    later(() => { pendingSpawnRef.current = null; spawn(to, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
-    later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
-    flash(`STAGE ${to}로 옮겼습니다`, 1800);
   };
   // 도전 실패 — 체력이 다했거나(down) 대장 시간이 끝났다. 바로 아래 깬 층으로 내려가 자동 사냥, 1층은 그 자리에서 다시 도전
   failChallengeRef.current = (down: boolean, timeout = false) => {
@@ -6345,13 +6320,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className="titans-stagebar in-field">
           <div>
             <p className="titans-kicker">BEAVER DAM · IDLE DEFENSE</p>
-            <h1 className={specialFight ? undefined : "is-pickable"} {...(specialFight ? {} : { role: "button", tabIndex: 0, "aria-label": "스테이지 선택", "data-stage-select": "" })} onClick={specialFight ? undefined : () => setStageSelectOpen(true)} onKeyDown={specialFight ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setStageSelectOpen(true); } }}>
+            <h1>
               {difficulty === "hard" && <em className="stage-diff-badge">어려움</em>}
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
               {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : gateParked ? " · 지역 끝" : ` · ${wave}/${MOBS_PER_STAGE}`}
               {/* 스테이지 진행 막대(2026-12-31 봇 피드백 1번 — 한 방에 잡히는 판엔 체력 막대가 늘 꽉 차 보여 진행이 안 읽혔다) */}
               {!specialFight && !boss && !bossReady && <i className="stage-wave-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, (Math.min(wave, MOBS_PER_STAGE) / MOBS_PER_STAGE) * 100)}%` }} /></i>}
-              {!specialFight && <i className="ss-caret" aria-hidden="true">▾</i>}
             </h1>
             <small className="titans-area-name">{area.name} · 최고 STAGE {save.bestStage}</small>
             {warmupLeft > 0 && !bossReady && battlePhase === "combat" && (
@@ -6965,19 +6939,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </div>
           </section>
         </div>
-      )}
-      {stageSelectOpen && (
-        <StageSelect
-          stage={save.stage}
-          reached={reachedStage(save.bestStage, character.titanBestStage)}
-          ceiling={stageCeilingFor(character.pioneeredArea)}
-          qaOpen={qaUnlockOpen()}
-          busy={challenge !== null ? "도전 중에는 옮길 수 없습니다" : boss ? "대장전 중에는 옮길 수 없습니다" : specialFight ? "특별 전투 중에는 옮길 수 없습니다" : riftRun ? "균열 안에서는 옮길 수 없습니다" : battlePhase !== "combat" ? "스테이지를 옮기는 중입니다" : null}
-          onPick={(st) => { setStageSelectOpen(false); pickStage(st); }}
-          onChallenge={() => { setStageSelectOpen(false); if (STAGE_CHALLENGE_ON) startChallenge(); else pickStage(0, true); }}
-          onNadam={() => { setStageSelectOpen(false); goNadam(); }}
-          onClose={() => setStageSelectOpen(false)}
-        />
       )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
