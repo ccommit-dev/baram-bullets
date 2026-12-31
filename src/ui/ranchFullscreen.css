@@ -1,0 +1,26 @@
+/* 목장에서는 상단 지갑을 유지하고 하단 메뉴 공간을 목장에 돌려준다. */
+html body #root .titans-layer.page-hub > .titans-bottom-nav { display: none !important; }
+html body #root .titans-layer.is-management-page.page-hub .hub-sheet[data-home] {
+  bottom: env(safe-area-inset-bottom, 0px) !important;
+  max-height: none !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] > .hub-sheet-handle,
+html body #root .titans-layer.page-hub .hub-sheet[data-home] > .hub-sheet-head > .hub-sheet-title { display: none !important; }
+html body #root .titans-layer.page-hub .hub-sheet[data-home] > .hub-sheet-head {
+  position: absolute !important;
+  z-index: 30 !important;
+  top: 4px !important;
+  right: 4px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] > .hub-sheet-head > .hub-sheet-close {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .ger-camp:not(.camp-step) .camp-scene {
+  width: min(100%, calc((100svh - 100px) * 9 / 16)) !important;
+}
