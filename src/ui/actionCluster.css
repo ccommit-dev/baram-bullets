@@ -7,8 +7,8 @@
  */
 @media (orientation: portrait) {
   html body #root .titans-field.view-top:not(.pixel-arena-on) {
-    --ac-skill-bottom: 8px;    /* 스킬 줄 아래 — 하단 메뉴 바로 위(×2 와 같은 기준선, 2026-12-23 한 칸 아래로 정렬) */
-    --ac-row-bottom: 72px;     /* 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
+    --ac-skill-bottom: 32px;   /* 2026-12-31 봇 피드백 2번: 8 → 32 — 이름표("초원 일격")가 탭 바 경계에 붙었다. 스킬 줄 아래 — 하단 메뉴 바로 위(×2 와 같은 기준선, 2026-12-23 한 칸 아래로 정렬) */
+    --ac-row-bottom: 96px;     /* 2026-12-31: 72 → 96(스킬 줄과 함께 24px 위로). 구르기 줄 아래 = 스킬 줄(46px) 위 18px — 스킬 이름표(박자 · 막기)가 위로 7px 나온다 */
     --ac-roll-w: 52px;         /* 구르기 지름(ui/botFeedback1222.css 가 46 → 52) */
     --ac-roll-r: 8px;          /* 구르기 오른쪽 간격 */
     --ac-awk-r: 5px;           /* 각성(58px)을 맨 오른쪽 단추 기둥 가운데에 */
@@ -18,7 +18,7 @@
   /* 스킬 줄 — 독을 전장 폭으로 펴 오른쪽 끝에 붙인다. AUTO · ×2 는 독 안의 절대 위치라 값을 되돌려 왼쪽 아래에 그대로 둔다 */
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock {
     left: 8px !important; right: 8px !important; width: auto !important; bottom: var(--ac-skill-bottom) !important;
-    padding-left: 0 !important; justify-content: flex-end !important; gap: 5px !important;
+    padding-left: 0 !important; justify-content: flex-end !important; gap: 8px !important;   /* 2026-12-31: 5 → 8 */
   }
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .battle-qol { bottom: calc(8px - var(--ac-skill-bottom)) !important; }
 
@@ -39,3 +39,8 @@
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) { gap: 4px !important; }
   html body #root .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock:has(.titans-skill:nth-of-type(4)) .titans-skill { width: 40px !important; height: 40px !important; min-height: 40px !important; }
 }
+
+/* 스킬 이름표 글자 11 → 13px(+20%, 2026-12-31 봇 피드백 2번 — 탭 바 경계에서 잘 안 읽혔다) */
+html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .titans-skill.titans-skill > .skill-name.skill-name { font-size: 13px !important; white-space: nowrap !important; }
+/* 자동(평타) 단추와 스킬 단추 사이 8px — 스킬 단추가 왼쪽으로 1px 겹쳐 붙어 있었다(2026-12-31 봇 피드백 2번) */
+html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock > .td-attack.td-attack { margin-right: 9px !important; }

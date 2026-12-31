@@ -136,7 +136,7 @@ html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top 
   height: 24px !important;
   min-height: 24px !important;
   max-height: 24px !important;
-  padding: 0 9px 0 5px !important;
+  padding: 0 32px 0 20px !important;   /* 2026-12-31 봇 피드백 3번: 9/5 → 32/20 — 보이는 테두리가 상자보다 좌우 12px 안쪽이라 글자 · › 가 테두리에 걸쳤다. 테두리 안 좌우 8px + › 자리 */
   gap: 4px !important;
   border-radius: 999px !important;
   border: 1.5px solid #d4a448 !important;
@@ -1348,3 +1348,6 @@ html body #root .ger-camp.step-penCare .pen-care-depart small {
   color: #fde68a !important;
   font-weight: 800 !important;
 }
+
+/* › 는 오른쪽 여백(20px) 안 8px 자리에(2026-12-31 봇 피드백 3번) */
+html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > .battle-alert > i { right: 20px !important; }
