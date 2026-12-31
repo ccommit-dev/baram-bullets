@@ -15,11 +15,12 @@ import { ContentIcon } from "./ContentIcon";
 import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
 import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, startFlock, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
-import { choreAction, cleanPoopAction, CHORE_COOLDOWN_MS, cutGrassAction, feedRanchAction, loadRanchCare, petAnimalAction, ranchChores, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState, type RanchChoreId } from "../herd/ranchCare";
+import { choreAction, cleanPoopAction, CHORE_COOLDOWN_MS, cutGrassAction, feedRanchAction, loadRanchCare, petAnimalAction, ranchChores, saveRanchCare, shearRanchAction, tickRanchCare, type RanchCareState, type RanchChoreId } from "../herd/ranchCare";
 import { PET_DEFS, petName, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
 import type { PenMode, PenStation } from "../herd/RanchPen";
 import { RanchLife } from "../herd/RanchLife";
+import { msUntilNextPeriod } from "../titans/campMerchant";
 import "./gerCamp.css";
 
 /** 양 우리 3D 섬 — 처음 화면 용량을 지키려 양 우리에 들어갈 때 불러온다 */
@@ -66,7 +67,8 @@ export function GerCamp(props: {
   rest: { done: boolean; capHours: number; claim: string | null };
   onRestClaim: () => void;
   heraldNode: ReactNode;
-  merchantNode?: ReactNode;
+  /** 특별 상인 — 상점 특가 칸으로 바로 간다(2026-12-31). 이름판에는 다음 진열까지 남은 시간 */
+  onSpecialMerchant: () => void;
   dots: Partial<Record<SpotId, boolean>>;
   herd: HerdSave;
   pets: Partial<Record<PetId, number>>;
@@ -125,13 +127,12 @@ export function GerCamp(props: {
     return () => window.clearInterval(id);
   }, [props.userHash]);
 
-  const spMerchant = specialMerchantStatus(now);
+  const spLeft = formatDuration(msUntilNextPeriod(now) / 1000 + 59);   // 15초마다 다시 그려 분 단위로(올림)
   const shearReady = now >= care.shearReadyAt;
   const dots: Partial<Record<SpotId, boolean>> = {
     ...props.dots,
     pen: herdLeft > 0 || shearReady || care.poops.length > 0,
     ger: !!props.rest.claim,
-    specialMerchant: spMerchant.present,
   };
   const card = (id: HubCard["id"]) => cards.find((c) => c.id === id);
   const dungeons = cards.filter((c) => c.id !== "forge" && c.id !== "expedition");
@@ -408,16 +409,6 @@ export function GerCamp(props: {
         </>
       );
     }
-    if (spot === "specialMerchant") return (
-      <>
-        <b>비단길 특별 상인 {spMerchant.present ? <em className="sp-status-on">방문 중</em> : <em className="sp-status-off">부재중</em>}</b>
-        {spMerchant.present ? (
-          props.merchantNode ?? <p>희귀 보물을 싣고 잠시 들렀소! 특가 상품을 확인하시오.</p>
-        ) : (
-          <p>지금은 초원을 이동 중이오. 약 <b>{spMerchant.leftMin}분 뒤</b> 무작위 시간대에 다시 찾아올 예정이오.</p>
-        )}
-      </>
-    );
     if (spot === "herald") return (
       <>
         <b>부족 전령</b>
@@ -448,7 +439,7 @@ export function GerCamp(props: {
         <div className="camp-art">
           {/* 그림 층(scripts/retro/camp-ranch-props.mjs) — 바탕과 같은 크기라 그대로 겹친다. 동물(RanchLife)보다 먼저 그려 동물이 앞에 선다 */}
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
-          <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
+          <img className="camp-layer" src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
           <RanchLife pets={props.pets} petStages={props.petStages} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
@@ -458,6 +449,8 @@ export function GerCamp(props: {
               if (id === "pen") { setSpot(null); setStep("penCare"); return; }
               // 상인 클릭 → 미리보기 없이 전체 상점으로 바로 이동!
               if (id === "merchant") { setSpot(null); props.onShop(); return; }
+              // 특별 상인도 같은 길 — 상점 특가 칸(2026-12-31 사용자: "특별상인도 일반상점처럼 전체이동으로")
+              if (id === "specialMerchant") { setSpot(null); props.onSpecialMerchant(); return; }
               // 대장간 클릭 → 바로 대장간 이동!
               if (id === "smithy") { setSpot(null); props.onForge(); return; }
               setSpot((s) => (s === id ? null : id));
@@ -466,7 +459,7 @@ export function GerCamp(props: {
               <button
                 key={id}
                 type="button"
-                className={`camp-spot spot-${id} ${spot === id ? "on" : ""} ${id === "specialMerchant" && !spMerchant.present ? "is-away" : ""}`}
+                className={`camp-spot spot-${id} ${spot === id ? "on" : ""}`}
                 data-spot={id}
                 aria-expanded={spot === id}
                 style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }}
@@ -478,7 +471,7 @@ export function GerCamp(props: {
                 <span className="camp-plate">
                   {SPOTS[id].name}
                   {id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}
-                  {id === "specialMerchant" && <small className={`camp-plate-sp ${spMerchant.present ? "on" : "off"}`}>{spMerchant.present ? "방문!" : "부재"}</small>}
+                  {id === "specialMerchant" && <small className="camp-plate-sp on">{spLeft}</small>}
                   {dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}
                 </span>
               </button>

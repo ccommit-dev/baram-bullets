@@ -82,6 +82,7 @@ import "./ui/live1230Fit.css";   // 2026-12-30 라이브 점검 7 · 8 · 10 —
 import "./ui/update1231.css";   // 2026-12-31 통합 업데이트 — 인터랙티브 목장 · 일반/어려움 · VIP/한정/광고제거 · HUD/지갑 정리 (최종)
 import "./ui/liveEval1231.css";   // 2026-12-31 라이브 재테스트 P2 — AUTO 를 "자동 켬/끔"으로 · 변신 구슬 "변신 N%"
 import "./ui/tossNotices.css";   // 2026-12-31 앱인토스 전용 안내 — 생성형 AI 고지 · 이용 시간 안내
+import "./ui/merchantShop.css";   // 2026-12-31 특별 상인 특가 칸 — 목장 특별 상인이 바로 여는 상점 칸(3시간 진열 · 새로고침)
 import "./ui/hudSquare1231.css";   // 2026-12-31 사냥터 HUD 네모 칸 · 2 × 2 스킬 · 변신 반원 게이지 (최종)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";

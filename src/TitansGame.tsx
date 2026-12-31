@@ -201,7 +201,7 @@ import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
 import { CampHuntLive } from "./herd/CampHuntLive";
 import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
-import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
+import { loadMerchantState, merchantClock, merchantOffers as merchantLineup, merchantPeriodKey, merchantRefreshCost, msUntilNextPeriod, saveMerchantState, type MerchantOffer, type MerchantReward, type MerchantState } from "./titans/campMerchant";
 import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, questPreviewKind, questPreviewPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
@@ -341,21 +341,21 @@ const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: str
   "event-shop": { kicker: "LIMITED EVENT", title: "이벤트 상점", desc: "수비전 시즌 한정 보급품과 성장 재료를 교환하세요." },
   "event-shop2": { kicker: "SPECIAL SUPPLY", title: "특별 상점", desc: "주간 도전과 출석을 위한 기간 한정 패키지입니다." },
 };
-type PremiumCategory = "currency" | "package" | "relic" | "skill" | "ally" | "chest" | "chardraw" | "title" | "weapon" | "pet" | "mount" | "gear" | "character";
+type PremiumCategory = "currency" | "merchant" | "package" | "relic" | "skill" | "ally" | "chest" | "chardraw" | "title" | "weapon" | "pet" | "mount" | "gear" | "character";
 /**
  * 상점 탭 합치기 (2026-11-03, 사용자: "유저 입장에서 난잡하지 않게 탭을 머지해서 가독성이 딱 좋게") — 예전엔 위 3칸(상점 · 이벤트 · 특별) 아래에 8칸(재화 ~ 외형)이
  * 두 줄로 있어 한 화면에 탭이 11개였다. 이제 시트 머리 5칸 하나로 고르고, 작은 아래 줄은 종류가 나뉘는 뽑기 · 꾸미기에만 둔다. 특별 상품은 패키지 칸 아래로
  */
-type ShopGroup = "currency" | "package" | "draw" | "style" | "event";
+type ShopGroup = "currency" | "merchant" | "package" | "draw" | "style" | "event";
 const CASH_TAB_IDS: readonly string[] = ["gems-80", "gems-450", "gems-1200", "remove-ads", "adventurer-starter", "adventurer-mid", "adventurer-advanced"];
-const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
+const SHOP_GROUPS: readonly { id: ShopGroup; label: string }[] = [{ id: "currency", label: "재화" }, { id: "merchant", label: "특가" }, { id: "package", label: "패키지" }, { id: "draw", label: "뽑기" }, { id: "style", label: "꾸미기" }, { id: "event", label: "이벤트" }];
 const SHOP_SUBTABS: Partial<Record<ShopGroup, readonly (readonly [PremiumCategory, string])[]>> = {
   // 2026-12-23 사용자: "상점 꾸미기에 펫을 뽑기로 이동 · 꾸미기에 캐릭터는 삭제"
   // 2026-12-28 사용자: "탈것 ui 뽑기로 이동하고 펫처럼" — 탈것은 꾸미기 묶음(아래 탭 없이 장비창 ＋상점으로만 열림)에서 뽑기 › 펫 옆 칸으로
   draw: ([["relic", "유물"], ["skill", "스킬"], ["ally", "동료"], ["chardraw", "캐릭터"], ["pet", "펫"], ["mount", "탈것"]] as const).filter(([c]) => ALLIES_ON || c !== "ally"),
   style: [["gear", "장비"], ["title", "칭호"], ["weapon", "외형"]],
 };
-const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" || c === "mount" ? "draw" : "style");
+const shopGroupOf = (c: PremiumCategory): ShopGroup => (c === "currency" || c === "merchant" || c === "package" ? c : c === "relic" || c === "skill" || c === "ally" || c === "chest" || c === "chardraw" || c === "pet" || c === "mount" ? "draw" : "style");
 /**
  * 상점 카드 화면 문구 (2026-10-26 사용자: "글이 너무 길다") — 상품 데이터(productCatalog)의 설명은 스토어 등록 CSV 에도 쓰여 그대로 두고,
  * 카드에선 한 줄 설명(blurb) + 짧은 효과 칩(lines)만 보인다. 없는 상품은 원래 설명 · 내용 그대로
@@ -1348,7 +1348,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const awakenReadyRef = useRef(false);
   const [stageQuestClaimed, setStageQuestClaimed] = useState<string[]>(() => loadStageQuestClaimed(userHash));
   const [stageNpcTalked, setStageNpcTalked] = useState<string[]>(() => loadStageNpcTalked(userHash));   // 맵에서 말을 건 NPC(말 걸기 퀘스트)
-  const [merchantBought, setMerchantBought] = useState<string[]>(() => loadMerchantBought(userHash));
+  const [merchantState, setMerchantState] = useState<MerchantState>(() => loadMerchantState(userHash, merchantPeriodKey()));
   const petCoachStateRef = useRef({ canUpgrade: false });
   petCoachStateRef.current.canUpgrade = !!bestUpgrade && save.gold >= bestUpgrade.cost;
   useEffect(() => {
@@ -5520,34 +5520,46 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }
     flash(`퀘스트 보상 ${rows.length}개를 받았습니다`, 2400);
   };
-  const curMerchantHour = merchantHourKey(new Date(nowTick));
-  const merchantOffers = hourlyMerchantOffers(curMerchantHour, Math.max(1, save.stage));
-  const merchantBoughtNow = loadMerchantBought(userHash, curMerchantHour);
-  const effectiveMerchantBought = merchantBoughtNow.length === merchantBought.length && merchantBoughtNow.every((x, i) => x === merchantBought[i]) ? merchantBought : merchantBoughtNow;
+  // 특별 상인 2판(2026-12-31, titans/campMerchant) — 3시간마다 새 진열 8종 · 진열마다 새로고침(1번 공짜, 그 뒤 보석). 진열이 바뀌면 산 기록도 비운다
+  const curMerchantPeriod = merchantPeriodKey(nowTick);
+  const merchant: MerchantState = merchantState.period === curMerchantPeriod ? merchantState : { period: curMerchantPeriod, reroll: 0, bought: [] };
+  const merchantOffers = merchantLineup(curMerchantPeriod, merchant.reroll, userHash, killGold(Math.max(1, save.stage), false, false));
+  const merchantNextCost = merchantRefreshCost(merchant.reroll);
+  const commitMerchant = (next: MerchantState) => { setMerchantState(next); saveMerchantState(userHash, next); };
   const buyMerchantOffer = async (offer: MerchantOffer) => {
-    if (effectiveMerchantBought.includes(offer.id)) return;
+    if (merchant.bought.includes(offer.id)) return;
     if (offer.currency === "gold" && saveRef.current.gold < offer.price) { flash("골드가 부족합니다"); return; }
     if (offer.currency === "silver" && character.sharedCoins < offer.price) { flash("은화가 부족합니다"); return; }
     if (offer.currency === "gems" && redGems < offer.price) { flash("보석이 부족합니다"); return; }
-    if (offer.currency === "gold") setSave((prev) => ({ ...prev, gold: Math.max(0, prev.gold - offer.price) }));
-    const r = offer.reward;
-    if (r.kind === "gold") setSave((prev) => ({ ...prev, gold: prev.gold + r.amount }));
-    if (r.kind === "skillCores") setSave((prev) => ({ ...prev, skillInventory: { ...prev.skillInventory, skillCores: prev.skillInventory.skillCores + r.amount } }));
+    const got = (k: MerchantReward["kind"]) => offer.rewards.reduce((n, r) => n + (r.kind === k ? r.amount : 0), 0);
+    const gold = got("gold") - (offer.currency === "gold" ? offer.price : 0), cores = got("skillCores");
+    if (gold || cores) setSave((prev) => ({ ...prev, gold: Math.max(0, prev.gold + gold), skillInventory: cores ? { ...prev.skillInventory, skillCores: prev.skillInventory.skillCores + cores } : prev.skillInventory }));
     const nextChar = await updateCharacterProgress(userHash, (c) => ({
       ...c,
-      sharedCoins: Math.max(0, c.sharedCoins - (offer.currency === "silver" ? offer.price : 0) + (r.kind === "silver" ? r.amount : 0)),
-      redGems: Math.max(0, c.redGems - (offer.currency === "gems" ? offer.price : 0) + (r.kind === "gems" ? r.amount : 0)),
-      enhancementMaterials: c.enhancementMaterials + (r.kind === "materials" ? r.amount : 0),
-      shoulderShards: c.shoulderShards + (r.kind === "shoulderShards" ? r.amount : 0),
-      idleBoostUntil: r.kind === "boostHours" ? Math.max(Date.now(), c.idleBoostUntil) + r.amount * 3_600_000 : c.idleBoostUntil,
+      sharedCoins: Math.max(0, c.sharedCoins - (offer.currency === "silver" ? offer.price : 0)),
+      redGems: Math.max(0, c.redGems - (offer.currency === "gems" ? offer.price : 0) + got("gems")),
+      enhancementMaterials: c.enhancementMaterials + got("materials"),
+      shoulderShards: c.shoulderShards + got("shoulderShards"),
+      idleBoostUntil: got("boostHours") ? Math.max(Date.now(), c.idleBoostUntil) + got("boostHours") * 3_600_000 : c.idleBoostUntil,
     }));
     setCharacter(nextChar);
     setRedGems(nextChar.redGems);
-    const nextBought = [...effectiveMerchantBought, offer.id];
-    setMerchantBought(nextBought);
-    saveMerchantBought(userHash, curMerchantHour, nextBought);
+    commitMerchant({ ...merchant, bought: [...merchant.bought, offer.id] });
     sfxPurchase();
-    flash(`특가 구매 · ${offer.name} (${offer.desc})`, 2400);
+    flash(`특가 구매 · ${offer.name}`, 2400);
+  };
+  const refreshMerchant = async () => {
+    const cost = merchantRefreshCost(merchant.reroll);
+    if (cost === null) { flash(`새로고침을 다 썼어요 · ${merchantClock(msUntilNextPeriod(nowTick))} 뒤 새 진열`, 2600); return; }
+    if (cost > 0) {
+      if (redGems < cost) { flash("보석이 부족합니다"); return; }
+      const nextChar = await updateCharacterProgress(userHash, (c) => ({ ...c, redGems: Math.max(0, c.redGems - cost) }));
+      setCharacter(nextChar);
+      setRedGems(nextChar.redGems);
+    }
+    commitMerchant({ period: curMerchantPeriod, reroll: merchant.reroll + 1, bought: [] });
+    sfxUiTap();
+    flash("상인이 짐을 새로 풀었어요", 1800);
   };
   // 다음 목표 — ① 지금 바로 되는 목표(소환 · 학습) ② 다음 해금 계단(사냥터 층) ③ 남은 목표(다음 지역 등)
   const nextLine = (() => {
@@ -6612,7 +6624,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {/* AUTO 아이콘 위쪽 유료/혜택 아이콘 3종: 시간한정 패키지 · VIP · 광고제거 (2026-12-31) */}
           {(() => {
             const vs = vipStatus(vip);
-            const leftMs = msUntilNextHour(nowTick);
+            const leftMs = 3_600_000 - (nowTick % 3_600_000);   // 시간 한정 패키지는 정시마다
             const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
             const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
             return (
@@ -7412,46 +7424,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onSkills={() => toggleGrowth("skills")}
             onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") launchContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}
             onLocked={(hint) => flash(hint, 2600)}
-            merchantNode={(() => {
-              const leftMs = msUntilNextHour(nowTick);
-              const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
-              const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
-              return (
-                <div className="camp-merchant-wrap">
-                  <div className="camp-merchant-head">
-                    <span>매 정시마다 랜덤 특가 4종 갱신</span>
-                    <em className="camp-merchant-timer">다음 갱신 {mm}:{ss}</em>
-                  </div>
-                  <div className="camp-merchant-list">
-                    {merchantOffers.map((offer) => {
-                      const bought = effectiveMerchantBought.includes(offer.id);
-                      const canAfford = offer.currency === "gold" ? save.gold >= offer.price : offer.currency === "silver" ? character.sharedCoins >= offer.price : redGems >= offer.price;
-                      const curLabel = offer.currency === "gold" ? "골드" : offer.currency === "silver" ? "은화" : "보석";
-                      return (
-                        <article key={offer.id} className={`camp-merchant-card ${bought ? "is-sold" : ""}`}>
-                          <div className="camp-merchant-info">
-                            <div className="camp-merchant-badges">
-                              <em className="cm-discount">-{offer.discountPct}%</em>
-                              {offer.tag && <em className="cm-tag">{offer.tag}</em>}
-                            </div>
-                            <b>{offer.name}</b>
-                            <small>{offer.desc}</small>
-                          </div>
-                          <button type="button" className="camp-merchant-buy" disabled={bought || !canAfford} onClick={() => void buyMerchantOffer(offer)}>
-                            {bought ? "매진" : (
-                              <>
-                                <s className="cm-orig">{offer.origPrice.toLocaleString()}</s>
-                                <strong>{curLabel} {offer.price.toLocaleString()}</strong>
-                              </>
-                            )}
-                          </button>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
+            onSpecialMerchant={() => openCampMerchant("merchant")}
             heraldNode={(
               <>
                 {/* 일일 퀘스트 · 시즌 패스도 모험 카드처럼 그림 위에 이름 띠(2026-12-18, 사용자: "부족한 부분 나노바나나3로 icon이나 페이지 어색한거 수정") — 작은 아이콘 하나가 빈 칸에 떠 있었다. 팩에 그림이 없으면 예전 아이콘 */}
@@ -8078,6 +8051,46 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {tab === "premium" && (
           <>
+            {/* 특별 상인 특가(2026-12-31 사용자: "특별상인도 일반상점처럼 전체이동으로 · 파격적이게 싸게 여러개 · 특정 시간마다 새로고침") — 목장의 특별 상인이 이 칸으로 바로 온다 */}
+            {premiumCategory === "merchant" && (
+              <section className="merchant-page" aria-label="특별 상인 특가">
+                <header className="merchant-hero">
+                  <img className="merchant-hero-npc" src={assetUrl("ui/camp/special-merchant.png")} alt="" aria-hidden="true" />
+                  <div className="merchant-hero-text">
+                    <b>비단길 특별 상인</b>
+                    <small>3시간마다 새 짐 · 최대 80% 할인</small>
+                    <em className="merchant-timer">새 진열까지 {merchantClock(msUntilNextPeriod(nowTick))}</em>
+                  </div>
+                  <button type="button" className="merchant-refresh" data-merchant-refresh disabled={merchantNextCost === null} onClick={() => void refreshMerchant()}>
+                    <b>새로고침</b>
+                    <small>{merchantNextCost === null ? "다음 진열에" : merchantNextCost === 0 ? "무료" : <><CurrencyIcon kind="gem" />{merchantNextCost}</>}</small>
+                  </button>
+                </header>
+                <div className="merchant-grid">
+                  {merchantOffers.map((offer) => {
+                    const bought = merchant.bought.includes(offer.id);
+                    const canAfford = offer.currency === "gold" ? save.gold >= offer.price : offer.currency === "silver" ? character.sharedCoins >= offer.price : redGems >= offer.price;
+                    const money = (v: number) => (offer.currency === "gold" ? formatGold(v) : v.toLocaleString());
+                    return (
+                      <article key={offer.id} className={`merchant-card${bought ? " is-sold" : ""}`} data-merchant-offer={offer.id}>
+                        <em className="merchant-off">-{offer.discountPct}%</em>
+                        {offer.tag && <em className="merchant-tag">{offer.tag}</em>}
+                        <img className="merchant-art" src={assetUrl(offer.icon)} alt="" aria-hidden="true" />
+                        <b className="merchant-name">{offer.name}</b>
+                        <ul className="merchant-gets">
+                          {offer.rewards.map((r) => (
+                            <li key={r.kind}>{r.kind === "gold" ? `골드 ${formatGold(r.amount)}` : r.kind === "boostHours" ? `방치 2배 ${r.amount}시간` : `${({ materials: "강화석", gems: "보석", shoulderShards: "견갑 조각", skillCores: "스킬 코어" } as const)[r.kind]} ×${r.amount}`}</li>
+                          ))}
+                        </ul>
+                        <button type="button" className="merchant-buy" disabled={bought || !canAfford} onClick={() => void buyMerchantOffer(offer)}>
+                          {bought ? "구매 완료" : <><s>{money(offer.origPrice)}</s><span><CurrencyIcon kind={offer.currency === "gems" ? "gem" : offer.currency} />{money(offer.price)}</span></>}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
             {/* 인앱 결제 상단 VIP · 한정 패키지 · 광고 제거 바로가기 띠 (2026-12-31) */}
             {(premiumCategory === "package" || premiumCategory === "currency") && (() => {
               const vs = vipStatus(vip);

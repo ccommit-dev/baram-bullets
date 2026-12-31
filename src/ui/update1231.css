@@ -440,25 +440,6 @@ html body #root .titans-field.view-top .titans-skill-dock .td-attack.td-attack.i
   border-radius: 4px;
 }
 #root .ger-camp .camp-plate-sp.on { background: #facc15; color: #2b1808; }
-#root .ger-camp .camp-plate-sp.off { background: #64748b; color: #f8fafc; }
-#root .ger-camp .sp-status-on {
-  font-style: normal;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #16a34a;
-  color: #fff;
-  margin-left: 4px;
-}
-#root .ger-camp .sp-status-off {
-  font-style: normal;
-  font-size: 11px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: #64748b;
-  color: #fff;
-  margin-left: 4px;
-}
 
 /* 살아 움직이는 목장 동물 & 오물 */
 #root .ger-camp .ranch-live-layer {

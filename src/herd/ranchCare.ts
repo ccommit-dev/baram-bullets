@@ -3,7 +3,6 @@
  * 양·펫·탈것을 터치로 관리(먹이 주기 · 털갈이/털 깎기 · 오물 치우기 · 쓰다듬기)하고
  * 특정 시간에 랜덤으로만 등장하는 특별 상인의 유무(있다/없다)를 계산한다.
  */
-import { merchantHourKey, msUntilNextHour } from "../titans/campMerchant";
 
 export type RanchPoop = { id: number; x: number; y: number };
 export type RanchCareState = {
@@ -193,26 +192,3 @@ export function petAnimalAction(state: RanchCareState, now = Date.now()): RanchC
   return { ...state, mood: Math.min(100, state.mood + 6), updatedAt: now };
 }
 
-/**
- * 특별 상인 출현 판정 — 매 정시(YYYY-MM-DD-HH)마다 결정론적 시드로 랜덤 등장/부재를 정한다.
- * 약 60% 시간대에 출현하며, 없을 때는 다음 정시까지 남은 시간을 안내한다.
- */
-export function specialMerchantStatus(now = Date.now()): { present: boolean; leftMin: number; leftSec: number; hourKey: string } {
-  const hourKey = merchantHourKey(new Date(now));
-  let h = 2166136261;
-  const key = `special-merchant-spawn:${hourKey}`;
-  for (let i = 0; i < key.length; i += 1) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  const roll = (h >>> 0) % 10;
-  // 0~5 (60% 확률) 출현, 6~9 (40% 확률) 부재중
-  const present = roll < 6;
-  const leftMs = msUntilNextHour(now);
-  return {
-    present,
-    leftMin: Math.floor(leftMs / 60_000),
-    leftSec: Math.floor((leftMs % 60_000) / 1000),
-    hourKey,
-  };
-}

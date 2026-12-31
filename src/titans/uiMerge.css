@@ -2,7 +2,7 @@
    상점 머리 5칸 + 아래 줄은 뽑기 · 꾸미기에만 · 동료 줄 합치기 · 접힌 스킬 카드 버튼 하나 · 성장 탭 한 줄 */
 
 /* ── 시트 머리: 탭 줄이 제목 역할 · 닫기와 한 줄 ── */
-.hub-sheet-switch.shop-merged-tabs { flex: 1 1 auto; min-width: 0; display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px !important; }
+.hub-sheet-switch.shop-merged-tabs { flex: 1 1 auto; min-width: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px !important; }
 .hub-sheet-switch.shop-merged-tabs button { min-width: 0; min-height: 40px; padding-left: 2px !important; padding-right: 2px !important; font-size: 14px !important; white-space: nowrap; }
 
 /* 지갑 — 글자 이름을 빼고 그림 + 숫자 한 줄 */
