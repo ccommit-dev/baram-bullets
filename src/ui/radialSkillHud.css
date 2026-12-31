@@ -321,25 +321,36 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
 }
 
 /* ── 5. 상단 아크 캐릭터 고유 스킬(황금) + 탈것 고유 스킬(에메랄드-금 + 실제 탈것 초상) ── */
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row {
+/* hudSquare1231.css의 3스킬 규칙(:has(.titans-skill ~ .titans-skill ~ .titans-skill) → +180px)보다 우선하도록 명시도를 높여,
+   고유·탈것 2개가 스킬 아크 바로 위(+16px)에 같은 곡선으로 자연스럽게 이어지도록 배치 */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top > .auto-skill-row {
   position: absolute !important;
   z-index: 9 !important;
   right: 8px !important;
   left: auto !important;
   top: auto !important;
-  bottom: calc(var(--hud1231-dock-b) + 74px) !important;
+  bottom: calc(var(--hud1231-dock-b) + 76px) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-end !important;
-  gap: 10px !important;
+  gap: 12px !important;
   width: max-content !important;
   height: auto !important;
 }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill) > .auto-skill-row {
-  bottom: calc(var(--hud1231-dock-b) + 128px) !important;
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill) > .auto-skill-row,
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .auto-skill-row,
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row,
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row {
+  bottom: calc(var(--hud1231-dock-b) + 142px) !important;
 }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row {
-  bottom: calc(var(--hud1231-dock-b) + 164px) !important;
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill.unique-skill:not(:only-child) {
+  transform: translateY(10px) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill:active {
+  transform: scale(0.94) !important;
+}
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill.unique-skill:not(:only-child):active {
+  transform: translateY(10px) scale(0.94) !important;
 }
 html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill {
   position: relative !important;
@@ -487,12 +498,21 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
     right: 96px !important;
     bottom: 94px !important;
   }
-  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row {
-    gap: 7px !important;
-    bottom: calc(var(--hud1231-dock-b) + 64px) !important;
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top > .auto-skill-row {
+    gap: 8px !important;
+    bottom: calc(var(--hud1231-dock-b) + 66px) !important;
   }
-  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill) > .auto-skill-row {
-    bottom: calc(var(--hud1231-dock-b) + 112px) !important;
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill) > .auto-skill-row,
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .auto-skill-row,
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row,
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill ~ .titans-skill) > .auto-skill-row {
+    bottom: calc(var(--hud1231-dock-b) + 124px) !important;
+  }
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill.unique-skill:not(:only-child) {
+    transform: translateY(8px) !important;
+  }
+  html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill.unique-skill:not(:only-child):active {
+    transform: translateY(8px) scale(0.94) !important;
   }
   html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .auto-skill-row > .auto-skill {
     flex: 0 0 40px !important;
