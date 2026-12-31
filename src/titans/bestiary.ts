@@ -20,15 +20,16 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
     goblin: [{ art: "goblin", name: "고블린" }, { art: "goblin-shaman", name: "고블린 주술사" }, { art: "sf-eyeplant", name: "더듬이 외계인" }],
   },
   forest: {
-    goblin: [{ art: "goblin-shaman", name: "고블린 주술사" }, { art: "goblin", name: "고블린" }, { art: "sf-plant", name: "꼬마 선인장" }],
-    wolf: [{ art: "frost-wolf", name: "서리 설인" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-bat", name: "보라 박쥐" }],
+    // 지역 이름에 맞춘다(2026-12-31, 두 달치 개편으로 숲 → 고비 사막 · 폐허 → 알타이 설산 · 화산 → 카라코룸 성채): 사막에 서리 늑대, 설산에 모래 전갈이 나왔다. 그림만 고르는 표라 수치는 그대로
+    goblin: [{ art: "sf-sandgolem", name: "모래 도마뱀" }, { art: "goblin", name: "고블린" }, { art: "sf-plant", name: "꼬마 선인장" }],
+    wolf: [{ art: "skeleton-goblin", name: "해골 고블린" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-bat", name: "보라 박쥐" }],
   },
   ruins: {
-    wolf: [{ art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "skeleton-goblin", name: "해골 고블린" }, { art: "sf-tentacle", name: "꼬마 오징어" }],
-    ogre: [{ art: "stone-troll", name: "돌 꼬마" }, { art: "ogre", name: "오우거" }],
+    wolf: [{ art: "frost-wolf", name: "서리 설인" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-tentacle", name: "꼬마 오징어" }],
+    ogre: [{ art: "stone-troll", name: "돌 꼬마" }, { art: "sf-icegolem", name: "아기 매머드" }, { art: "ogre", name: "오우거" }],
   },
   volcano: {
-    ogre: [{ art: "ogre", name: "오우거" }, { art: "magma-imp", name: "용암 임프" }],
+    ogre: [{ art: "armored-ogre", name: "선인장 무사" }, { art: "ogre", name: "오우거" }, { art: "magma-imp", name: "용암 임프" }],
     dragon: [{ art: "lava-drake", name: "보라 회오리" }, { art: "hellhound", name: "불꽃 공룡" }, { art: "sf-dragon-red", name: "불꽃 꼬마 악마" }],
   },
   abyss: {
@@ -68,9 +69,11 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
 export const HUNT_BOSSES: Record<string, MonsterArtDef[]> = skinTable<Record<string, MonsterArtDef[]>>({
   // Sketchfab 대장(2026-11-24, 사용자: "대장(보스) … 새로 받아서") — 지역마다 돌림 끝에 붙였다. 대장 체력 · 보상은 층이 정해 그림만 늘어난다 → 2026-11-25 "셀 그림으로 통일"로 일곱 모두 뺐다(사진 같은 질감이 셀 대장과 따로 놀았다)
   meadow: [{ art: "moss-golem-clean", name: "이끼 골렘" }, { art: "thorn-boar-king", name: "가시 덩이 왕" }, { art: "goblin-warlord", name: "고블린 대족장" }],
-  forest: [{ art: "moon-wolf-king-clean", name: "월광 원숭이왕" }, { art: "ancient-treant", name: "버섯 대왕" }, { art: "spider-queen", name: "여왕벌" }],
-  ruins: [{ art: "wolf-king-clean", name: "고대 오우거" }, { art: "ruin-sentinel", name: "폐허의 가면 정령" }, { art: "minotaur", name: "광폭 토끼" }],
-  volcano: [{ art: "flame-wyvern-clean", name: "화염 비룡" }, { art: "magma-golem", name: "용암 해파리" }, { art: "fire-demon", name: "화염 마신" }],
+  // 지역 2~4(2026-12-31): 첫째 = 바뀐 지역 대장 이름(model.ts bossName — 사막 전갈왕 · 설산 늑대왕 · 강철 투구왕)의 새 얼굴(13번 장). 예전엔 고비 사막 첫 대장이 서리 예티였다.
+  //   뒤 셋은 예전 아홉을 땅에 맞게 다시 나눴다(낙타 왕 → 사막 · 예티 → 설산 · 그리폰 → 성채). 넷이라 다섯 층 지역은 마지막 층에 첫 대장이 돌아온다. 균열 계단 · 긴급 의뢰는 앞의 셋만 쓴다
+  forest: [{ art: "desert-scorpion-king", name: "사막 전갈왕" }, { art: "spider-queen", name: "여왕벌" }, { art: "magma-golem", name: "용암 해파리" }, { art: "ancient-treant", name: "버섯 대왕" }],
+  ruins: [{ art: "snow-wolf-king", name: "설산 늑대왕" }, { art: "moon-wolf-king-clean", name: "월광 원숭이왕" }, { art: "minotaur", name: "광폭 토끼" }, { art: "wolf-king-clean", name: "고대 오우거" }],
+  volcano: [{ art: "steel-helm-king", name: "강철 투구왕" }, { art: "ruin-sentinel", name: "폐허의 가면 정령" }, { art: "flame-wyvern-clean", name: "화염 비룡" }, { art: "fire-demon", name: "화염 마신" }],
   abyss: [{ art: "abyss-titan", name: "심연의 타이탄" }, { art: "void-lich", name: "공허의 물고기" }, { art: "bone-dragon", name: "심해 어인" }],
   // 두 달치 지역 6~10(2026-12-31) — 표가 없어 다섯 지역 모두 심연 대장 셋을 돌려 썼고, 균열 계단(climbFace)은 16단부터 빈 그림이었다.
   //   첫째 = 그 지역 대장(model.ts bossName 과 같은 이름) · 둘째 = 새 중간 대장(11 · 12번 장) · 셋째 = 앞 지역에서 돌아온 대장. 셋씩이어야 한다(climbFace 가 지역마다 셋을 센다)

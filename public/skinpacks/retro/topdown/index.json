@@ -1306,6 +1306,27 @@
    "ch": 112,
    "mode": "side",
    "n": 4
+  },
+  "desert-scorpion-king": {
+   "file": "topdown/m-desert-scorpion-king.png",
+   "cw": 113,
+   "ch": 101,
+   "mode": "side",
+   "n": 4
+  },
+  "steel-helm-king": {
+   "file": "topdown/m-steel-helm-king.png",
+   "cw": 99,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "snow-wolf-king": {
+   "file": "topdown/m-snow-wolf-king.png",
+   "cw": 132,
+   "ch": 105,
+   "mode": "side",
+   "n": 4
   }
  }
 }

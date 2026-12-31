@@ -25,9 +25,11 @@ const SHEETS = {
   "creatures-steppe-10.webp": [["fire-archer", 0, 340, 64], ["sky-luu", 340, 690, 72], ["sky-guard", 690, 1000, 68], ["star-deer", 1000, 1344, 72]],
   "creatures-steppe-11.webp": [["dusk-captain", 0, 270, 108], ["redsand-tyrant", 270, 530, 104], ["frost-giant-king", 530, 805, 106], ["iron-khan", 805, 1075, 108], ["storm-luu", 1075, 1344, 108]],
   "creatures-steppe-12.webp": [["dusk-eagle-king", 0, 270, 96], ["death-worm-king", 270, 515, 104], ["mammoth-chief", 515, 800, 96], ["siege-yak", 800, 1075, 96], ["khan-garid", 1075, 1344, 104]],
+  // 13번 장(2026-12-31): 지역 2~4 이름이 고비 사막 · 알타이 설산 · 카라코룸 성채로 바뀌며 생긴 지역 대장 이름(model.ts bossName) 셋의 얼굴
+  "creatures-steppe-13.webp": [["desert-scorpion-king", 0, 460, 92], ["steel-helm-king", 460, 884, 104], ["snow-wolf-king", 884, 1344, 96]],
 };
 /** 팩 시트(monsters · bosses)가 없는 id — 낱장(titans/generated/monsters) · 도감 · 위에서 보는 시트만 쓴다. 카라부란과 8판 스물넷 */
-const FRESH = new Set(["karaburan", ...["8", "9", "10", "11", "12"].flatMap((n) => SHEETS[`creatures-steppe-${n}.webp`].map((c) => c[0]))]);
+const FRESH = new Set(["karaburan", ...["8", "9", "10", "11", "12", "13"].flatMap((n) => SHEETS[`creatures-steppe-${n}.webp`].map((c) => c[0]))]);
 /** 인자로 장 번호를 주면 그 장만(예: 8 9 10 11 12). 없으면 모두 */
 const ONLY = process.argv.slice(2);
 
