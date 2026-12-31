@@ -15,6 +15,7 @@ interface ImportMetaEnv {
   readonly VITE_ANALYTICS_URL?: string;
   /** "true" 면 QA 빌드 — CI 디버그 APK · GitHub Pages 데모. 출시 빌드는 비워 둔다 (progression/storage.ts QA_BUILD) */
   readonly VITE_QA_BUILD?: string;
+  readonly VITE_TOSS_BUILD?: string;
   /** 토스 미니앱 보상형 광고 그룹 ID (앱인토스 콘솔 발급). 비어 있으면 토스에서도 광고 자리를 숨긴다 */
   readonly VITE_TOSS_AD_GROUP_ID?: string;
   /** 빌드 표기 "판 번호 · 커밋 날짜" — vite.config 가 define 으로 채운다(설정 메뉴 App BUILD_LABEL) */

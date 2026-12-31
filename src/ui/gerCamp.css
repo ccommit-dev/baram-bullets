@@ -13,14 +13,20 @@
 .ger-camp .camp-plate .hub-dot { width: 8px; height: 8px; }
 @keyframes camp-plate { 50% { transform: translate(-50%, -2px); } }
 
-/* 균열 바로 가기 (2026-12-21 라이브 점검 5번) — 하늘 오른쪽 위 · 한 번 누르면 균열 탭. 잠기면 열리는 층을 적고 흐리게(.camp-panel .is-locked 와 같은 모양) */
-.ger-camp .camp-rift { position: absolute; right: 2.5%; top: 2%; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 4px 10px 4px 6px; text-align: left; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #4b2a7a; border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); cursor: pointer; }
-.ger-camp .camp-rift img { width: 32px; height: 32px; object-fit: contain; }
-.ger-camp .camp-rift span { display: grid; gap: 1px; }
-#root .ger-camp .camp-rift b { font-size: 14px; font-weight: 900; color: #fffdf0; white-space: nowrap; }
-#root .ger-camp .camp-rift small { font-size: 11.5px; font-weight: 800; color: #f3e6c4; white-space: nowrap; }
-.ger-camp .camp-rift.is-locked { filter: grayscale(.85); opacity: .82; }
-.ger-camp .camp-rift:focus-visible { outline: 3px solid #ffd24a; outline-offset: 2px; }
+/* 그림 위에 얹는 층 (2026-12-31, scripts/retro/camp-ranch-props.mjs) — 차원 균열 문 · 비단길 특별 상인. 바탕과 같은 크기라 자리 계산 없이 그대로 겹친다.
+   균열이 잠겨 있을 때 · 특별 상인이 자리를 비웠을 때는 그 그림만 흐리게 한다(예전 특별 상인 소품은 자리를 비우면 30% 로 흐려져 거의 안 보였다) */
+.ger-camp .camp-layer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+/* 도트 스킨은 창 안 그림의 filter 를 모두 끈다(dotUi.css: #root :is(.hub-sheet, …) img { filter: none !important }) — 그 규칙보다 세게 적어야 흐려진다 */
+#root .ger-camp .camp-art img.camp-layer.is-dim { filter: grayscale(.9) brightness(.78) !important; opacity: .72; }
+/* 균열 자리 (2026-12-21 라이브 점검 5번 → 12-31 그림 속으로) — 한 번 누르면 균열 탭. 이름표 둘째 줄에 남은 횟수, 잠기면 열리는 층 */
+.ger-camp .spot-rift .camp-plate { display: grid; justify-items: center; gap: 0; padding: 3px 6px; background: #3a2060; }
+#root .ger-camp .spot-rift .camp-plate b { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 900; color: #fffdf0; white-space: nowrap; }
+#root .ger-camp .spot-rift .camp-plate small { font-size: 11px; font-weight: 800; color: #eadcff; white-space: nowrap; }
+.ger-camp .spot-rift.is-locked .camp-plate { background: #4a4350; }
+/* 그림 가장자리 두 곳은 이름표를 자리 안쪽 끝에 붙인다 — 가운데 맞추면 360 폭에서 이름표가 그림 밖으로 잘렸다(균열 왼쪽 · 특별 상인 오른쪽) */
+.ger-camp .spot-rift .camp-plate { left: 2px; transform: none; animation-name: camp-plate-edge; }
+.ger-camp .spot-specialMerchant .camp-plate { left: auto; right: 2px; transform: none; animation-name: camp-plate-edge; }
+@keyframes camp-plate-edge { 50% { transform: translateY(-2px); } }
 
 /* 곳을 누르면 그림 아래쪽에 뜨는 말 상자 */
 .ger-camp .camp-panel { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 6px; padding: 10px 12px 12px; color: #3b2415; text-align: left; background: #fff6d6; border: 3px solid #1d1426; border-radius: 8px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); animation: camp-pop .16s steps(3); z-index: 3; }
@@ -96,3 +102,8 @@
 .ger-camp .camp-ranch-next { margin: 0; padding: 6px 8px; list-style: none; display: grid; gap: 3px; border-radius: 8px; background: #f2e2bb; color: #3b2415; }
 .ger-camp .camp-panel .camp-ranch-next li { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 12px; font-weight: 800; line-height: 1.4; }
 .ger-camp .camp-panel .camp-ranch-next b { display: inline; margin: 0; padding: 0; color: #2e6b1c; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+
+/* 목장 채우기 (2026-12-31 사용자: "채워서") — 출동 줄이 빠진 뒤 그림(9:16) 아래 시트가 비었다. 장면을 시트 높이(100svh - 머리 줄 · 아래 메뉴 180px)까지 늘이고
+ *   그림은 아래에 붙여 위 빈자리는 그림 꼭대기 하늘색(#99cbe3)으로 잇는다. 띠가 넉넉하면 실시간 사냥 창이 그 자리를 크게 쓴다(herd/campHuntLive.css). 말 상자가 열리면 예전 그대로 */
+#root .ger-camp .camp-scene:not(.has-panel) { width: min(100%, calc((100svh - 180px) * 9 / 16)); min-height: calc(100svh - 180px); container: ranch / size; background-image: linear-gradient(180deg, #6fb2dc, #99cbe3 220px) !important; }
+#root .ger-camp .camp-scene:not(.has-panel) .camp-art { inset: auto 0 0 0; width: 100%; height: auto; aspect-ratio: 9 / 16; }

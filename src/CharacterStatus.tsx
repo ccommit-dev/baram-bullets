@@ -44,6 +44,9 @@ import {
   feedPet as feedPetOnce,
   petEffectLabel,
   petFeedCost,
+  petName,
+  petStageOf,
+  PET_STAGE_LABEL,
   type PetId,
 } from "./titans/pets";
 import { starMilestoneMultiplier, starMilestoneNext, totalStars } from "./progression/collection";
@@ -253,7 +256,7 @@ export function CharacterStatus({
   /** 간식 주기 — 강화석을 소비해 펫 레벨을 올린다 */
   const feedPet = async (id: PetId) => {
     const level = progress.pets[id] ?? 0;
-    const cost = petFeedCost(level);
+    const cost = petFeedCost(level, petStageOf(progress.petStages, id));
     if (level <= 0 || cost === null || progress.enhancementMaterials < cost) return;
     const next = await updateCharacterProgress(userHash, (current) => feedPetOnce(current, id));
     onProgressChange(next);
@@ -492,8 +495,9 @@ export function CharacterStatus({
             const hatched = level > 0;
             const shopOnly = isShopPet(id);   // 상점 펫(2026-11-24) — 처치로는 안 나온다
             const kills = shopOnly ? 0 : progress.monsterKills[id] ?? 0;
-            const cost = petFeedCost(level);
-            const effectLabel = petEffectLabel(id, level);
+            const stage = petStageOf(progress.petStages, id);
+            const cost = petFeedCost(level, stage);
+            const effectLabel = petEffectLabel(id, level, stage);
             const active = progress.activePet === id;
             return (
               <div key={id} className={`pet-chip ${hatched ? "hatched" : "egg"} ${active ? "active" : ""}`}>
@@ -504,12 +508,12 @@ export function CharacterStatus({
                   onClick={() => (hatched ? void equipPet(id) : setGrowthMessage(shopOnly ? "상점 › 펫에서 보석으로 데려올 수 있습니다" : `이 몬스터를 ${kills.toLocaleString()}/${PET_HATCH_KILLS.toLocaleString()} 처치하면 알이 부화합니다`))}
                   title={hatched ? (active ? "장착 해제" : "장착") : shopOnly ? "상점에서 데려오기" : `${kills.toLocaleString()}/${PET_HATCH_KILLS.toLocaleString()} 처치`}
                 >
-                  <PetArt id={id} area={HUNTING_AREAS[0]} />
+                  <PetArt id={id} area={HUNTING_AREAS[0]} stage={stage} />
                 </button>
-                <b>{def.name}</b>
+                <b>{petName(id, stage)}</b>
                 {hatched ? (
                   <>
-                    <span>Lv.{level} · {def.desc} {effectLabel}</span>
+                    <span>{stage > 0 ? `${PET_STAGE_LABEL[stage]} · ` : ""}Lv.{level} · {def.desc} {effectLabel}</span>
                     <small>{active ? "장착 중" : "탭하여 장착"}</small>
                     <button
                       type="button"
@@ -517,7 +521,7 @@ export function CharacterStatus({
                       disabled={cost === null || progress.enhancementMaterials < cost}
                       onClick={() => void feedPet(id)}
                     >
-                      {cost === null ? "MAX" : `간식 (강화석 ${cost})`}
+                      {cost === null ? (stage < 2 ? "진화는 펫 창에서" : "MAX") : `간식 (강화석 ${cost})`}
                     </button>
                   </>
                 ) : shopOnly ? (

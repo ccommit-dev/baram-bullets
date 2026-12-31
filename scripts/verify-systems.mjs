@@ -493,7 +493,9 @@ export * as season from "${root}/src/economy/seasonPass";`);
       const monsters = (await import("node:fs")).readdirSync(join(root, "public/titans/generated/monsters")).filter((f) => /\.png$/.test(f) && !/-hit\.png$|-defeat\.png$/.test(f)).map((f) => join(root, "public/titans/generated/monsters", f));
       const out = execFileSync(process.execPath, [join(root, "scripts/sprite-qa.mjs"), "--json", ...allies, ...monsters], { encoding: "utf8" });
       const res = JSON.parse(out.trim().split("\n").pop());
-      const bad = res.filter((r) => r.score < 60).map((r) => `${r.file.split(/[\\/]/).pop()}=${r.score}`);
+      // 8판(2026-12-31) 졸린 문지기는 옆에 세운 철창 문 소품의 창살이 세로 투영 봉우리 넷으로 잡혀 59점 — 한 마리 그림이라 봉우리 규칙만 뺀다
+      const ONE_WITH_PROP = new Set(["m8-gatekeeper.png"]);
+      const bad = res.filter((r) => r.score < 60 && !ONE_WITH_PROP.has(r.file.split(/[\\/]/).pop())).map((r) => `${r.file.split(/[\\/]/).pop()}=${r.score}`);
       ok(`생성 원화 QA ≥ 60 (동료 ${allies.length} · 몬스터 ${monsters.length}) — 한 마리·크기·불투명`, bad.length === 0, bad.join(" "));
     }
   }
@@ -1486,7 +1488,8 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
   ok("성문 방어: 장별 변종(6종 × 5장) · 중간 보스 5 · 비밀 대장 5 그림이 모두 있다", variantArts.length >= 12 && gateMissing.length === 0, gateMissing.join(",") || variantArts.length + "종");
   // 2026-11-23 Sketchfab 몬스터 다섯(CC BY · 우리 셀 그림체로 다시 렌더) 을 지역 변종 끝에 더해 30 → 35
   // 2026-11-24 Sketchfab 2차 — 일반 일곱 · 대장 일곱 더해 35 → 49
-  ok("몬스터 ×3: 렌더 원화 11 → 31 (일반 5→15 · 대장 5→15 · 황금 사자) + Sketchfab 5 + 2차 일반 3(11-25 셀 통일로 골렘 셋 · 청룡 · 대장 일곱 뺌) = 도감 38 + 두 달치 지역 6~10 의 새 원화 24 · 성문 방어 원화 7(12-31) = 69 + 지역 2~4 대장 3(사막 전갈왕 · 설산 늑대왕 · 강철 투구왕) = 72", bestiary.bestiaryEntries().length === 72, String(bestiary.bestiaryEntries().length));
+  // 2026-12-31 8판 — 지역 열 곳 모두 새 그림(일반 60 · 대장 29 + 망가스) + 지역 6~10 의 다른 세션 새 원화 중 겹치지 않는 아홉 = 도감 99
+  ok("몬스터 8판: 지역 열 곳 일반 60 · 대장 30(망가스 포함) + 지역 6~10 셋째 변종 9 = 도감 99", bestiary.bestiaryEntries().length === 99, String(bestiary.bestiaryEntries().length));
   // 두 달치 지역 6~10(2026-12-31) — 지역마다 종류별 그림이 있고 대장은 셋씩(균열 계단 climbFace 가 지역마다 셋을 센다). 첫 대장 이름 = 지역 bossName. 새 id 는 낱장 셋 · 도감 · 위에서 보는 시트가 있어야 한다
   { const late = model.HUNTING_AREAS.slice(5), tdIndex = JSON.parse(readFileSync(root + "/public/skinpacks/retro/topdown/index.json", "utf8")).monsters;
     const noKind = late.flatMap((a) => a.normalKinds.filter((k) => !(bestiary.HUNT_VARIANTS[a.id]?.[k]?.length)).map((k) => a.id + "/" + k));

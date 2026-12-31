@@ -14,7 +14,7 @@
     "native:android": "npx cap open android",
     "native:ios": "npx cap open ios",
     "dev": "granite dev",
-    "build": "ait build",
+    "build": "node scripts/toss-build.mjs",
     "deploy": "ait deploy",
     "lint": "eslint .",
     "prepare": "node scripts/ci-local.mjs --install --quiet",

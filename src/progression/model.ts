@@ -21,7 +21,7 @@ import { KEY_CRYSTALS, emptyCrystalTree, normalizeCrystalTree, type CrystalTree 
 import { normalizeRelicPair, RELIC_DRAW, type RelicState } from "../titans/relics";
 import { normalizeDiscovered } from "../titans/discovery";
 import { ALLY_IDS, EXPEDITION_MAX, emptyAllyRecord, type Expedition } from "../titans/allies";
-import { PET_IDS, PET_MAX_LEVEL, type PetId } from "../titans/pets";
+import { PET_IDS, PET_MAX_LEVEL, petLevelCap, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_STONES_MAX, isMountId, mountLevelFromStones, mountStonesFromLevels, type MountId } from "../titans/mounts";
 import { normalizeEquippedGear, normalizeGearCopies, normalizeGearSetLevels, normalizeGearTiers, normalizeOwnedGear, type EquippedGear, type GearCopies, type GearItemId, type GearSetLevels, type GearTiers } from "../equipment/gearSets";
 import { normalizeGearRunes, normalizeRuneOffer, type GearRunes, type RuneOffer } from "../equipment/gearRunes";
@@ -148,6 +148,8 @@ export type CharacterProgress = {
   pets: Record<PetId, number>;
   /** 장착 펫 ("" = 없음) — 1마리만 액티브 패시브 */
   activePet: string;
+  /** 펫 진화 단계(2026-12-31, titans/pets PET_EVOLVE) — 1 청년 · 2 어른. 없으면 아기. 레벨 상한이 단계마다 10 · 15 · 20 */
+  petStages: Partial<Record<PetId, number>>;
   /** 무기 세트 파츠 (2026-11-04, equipment/gearSets) — 산 것 · 부위별로 낀 것 */
   ownedGear: GearItemId[];
   equippedGear: EquippedGear;
@@ -375,6 +377,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     firstClearDates: { hunt: "", dodge: "", forge: "", beat: "" },
     pets: { slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0, cat: 0, frog: 0, fox: 0, penguin: 0, eaglechick: 0, skywolf: 0, lamb: 0, goatkid: 0, bankhar: 0 },
     activePet: "",
+    petStages: {},
     ownedGear: [],
     equippedGear: {},
     gearSetLevels: {},
@@ -574,6 +577,9 @@ function migratedWeaponKind(raw: Partial<CharacterProgress>): WeaponKind {
   return oldLv20 > swordLv20 ? old : kind;
 }
 
+/** 펫 레벨 — 진화 단계의 상한까지(옛 저장은 모두 아기라 상한 10 그대로) */
+const petLevelOf = (raw: Partial<CharacterProgress>, id: PetId) => integer(raw.pets?.[id], 0, petLevelCap(petStageOf(raw.petStages, id)));
+
 export function normalizeCharacterProgress(
   raw: Partial<CharacterProgress> | null,
 ): CharacterProgress {
@@ -726,7 +732,7 @@ export function normalizeCharacterProgress(
       boss: integer(raw.monsterKills?.boss, 0),
     },
     seenMonsters: Array.isArray(raw.seenMonsters)
-      ? [...new Set(raw.seenMonsters.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{2,40}$/.test(id)))].slice(0, 160)   // 80 → 160(2026-12-31): 지역 6~10 을 더해 도감만 69종 · 성문 방어 그림까지 87종이라 80 에서 잘리면 본 몬스터가 다시 ??? 가 된다
+      ? [...new Set(raw.seenMonsters.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{2,40}$/.test(id)))].slice(0, 240)   // 8판(2026-12-31) 도감 38 → 90 — 80 에서 자르면 옛 그림 기록에 밀려 새 얼굴이 안 쌓였다
       : legacySeenMonsters(raw.monsterKills ?? {}, integer(raw.pioneeredArea, 1)),
     wallAreas: Array.isArray(raw.wallAreas)
       ? [...new Set(raw.wallAreas.filter((id): id is string => typeof id === "string"))].slice(0, 10)
@@ -748,26 +754,27 @@ export function normalizeCharacterProgress(
       beat: typeof raw.firstClearDates?.beat === "string" ? raw.firstClearDates.beat : "",
     },
     pets: {
-      slime: integer(raw.pets?.slime, 0, PET_MAX_LEVEL),
-      goblin: integer(raw.pets?.goblin, 0, PET_MAX_LEVEL),
-      wolf: integer(raw.pets?.wolf, 0, PET_MAX_LEVEL),
-      ogre: integer(raw.pets?.ogre, 0, PET_MAX_LEVEL),
-      dragon: integer(raw.pets?.dragon, 0, PET_MAX_LEVEL),
-      boss: integer(raw.pets?.boss, 0, PET_MAX_LEVEL),
-      cat: integer(raw.pets?.cat, 0, PET_MAX_LEVEL),
-      frog: integer(raw.pets?.frog, 0, PET_MAX_LEVEL),
-      fox: integer(raw.pets?.fox, 0, PET_MAX_LEVEL),
-      penguin: integer(raw.pets?.penguin, 0, PET_MAX_LEVEL),
-      eaglechick: integer(raw.pets?.eaglechick, 0, PET_MAX_LEVEL),
-      skywolf: integer(raw.pets?.skywolf, 0, PET_MAX_LEVEL),
-      lamb: integer(raw.pets?.lamb, 0, PET_MAX_LEVEL),
-      goatkid: integer(raw.pets?.goatkid, 0, PET_MAX_LEVEL),
-      bankhar: integer(raw.pets?.bankhar, 0, PET_MAX_LEVEL),
+      slime: petLevelOf(raw, "slime"),
+      goblin: petLevelOf(raw, "goblin"),
+      wolf: petLevelOf(raw, "wolf"),
+      ogre: petLevelOf(raw, "ogre"),
+      dragon: petLevelOf(raw, "dragon"),
+      boss: petLevelOf(raw, "boss"),
+      cat: petLevelOf(raw, "cat"),
+      frog: petLevelOf(raw, "frog"),
+      fox: petLevelOf(raw, "fox"),
+      penguin: petLevelOf(raw, "penguin"),
+      eaglechick: petLevelOf(raw, "eaglechick"),
+      skywolf: petLevelOf(raw, "skywolf"),
+      lamb: petLevelOf(raw, "lamb"),
+      goatkid: petLevelOf(raw, "goatkid"),
+      bankhar: petLevelOf(raw, "bankhar"),
     },
     activePet:
       typeof raw.activePet === "string" && PET_IDS.includes(raw.activePet as PetId)
         ? raw.activePet
         : "",
+    petStages: Object.fromEntries(PET_IDS.map((id) => [id, petStageOf(raw.petStages, id)]).filter(([id, st]) => (st as number) > 0 && integer(raw.pets?.[id as PetId], 0, PET_MAX_LEVEL) > 0)) as Partial<Record<PetId, number>>,
     ownedGear: normalizeOwnedGear(raw.ownedGear),
     equippedGear: normalizeEquippedGear(raw.equippedGear, normalizeOwnedGear(raw.ownedGear)),
     gearSetLevels: normalizeGearSetLevels(raw.gearSetLevels, normalizeOwnedGear(raw.ownedGear)),

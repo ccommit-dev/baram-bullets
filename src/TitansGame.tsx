@@ -52,7 +52,7 @@ import {
   type HuntResume,
   type TitansSave,
 } from "./titans/model";
-import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
+import { emptyHuntMods, pickHuntPerks, type HuntMods, type HuntPerkDef } from "./titans/huntPerks";
 import { HUNTING_AREAS } from "./titans/model";
 import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";   // 칸 성장 탭 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭")
 import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_TRAITS, loadKhanGrowth, planStatPurchase, saveKhanGrowth, spentTraitPoints, totalTraitPoints, type KhanBuyMode, type KhanGrowthSave, type KhanStatId, type KhanTraitId } from "./progression/khanGrowth";
@@ -177,7 +177,7 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
-import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
+import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 import { StageSelect } from "./titans/StageSelect";   // 2026-12-31 스테이지 선택 창
 
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
@@ -187,7 +187,7 @@ import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_MAX_LEVEL, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, feedPet, isShopPet, pendingHatches, petAttackMul, petEffectLabel, petFeedCost, petFieldArt, type PetId } from "./titans/pets";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -198,6 +198,7 @@ import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
+import { CampHuntLive } from "./herd/CampHuntLive";
 import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
 import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, questPreviewKind, questPreviewPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
@@ -463,7 +464,7 @@ function shoulderTrainingMaterials(level: number): { expedition: number; beat: n
 
 /** 긴급 의뢰 골드에 곱하는 영구 배수 — 펫 · 탈것 · 갑옷 · 대장 사다리 · 결정/유물. 도감 · 워밍업 · 첫 클리어 2배는 처치 골드에만 붙는다 */
 function urgentGoldMul(character: CharacterProgress, save: TitansSave, permGoldMul: number): number {
-  return (1 + activePetEffect(character.pets, character.activePet, "gold")) * (1 + activeMountGold(character.mounts, character.activeMount))
+  return (1 + activePetEffect(character.pets, character.activePet, "gold", character.petStages)) * (1 + activeMountGold(character.mounts, character.activeMount))
     * gearEffects(gearMasteryOf(save.equipmentTraining), character.gearEnhance).goldMul * ladderEffects(character.bossLadder).goldMul * permGoldMul
     * gearRuneEffects(character.gearRunes, character.equippedGear, character.gearSetLevels).goldMul;   // 황금 룬 (equipment/gearRunes, 2026-11-17)
 }
@@ -519,6 +520,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [bossWeak, setBossWeak] = useState<BossWeak | null>(null);
   const bossWeakRef = useRef<BossWeak | null>(null);
   const [bossReady, setBossReady] = useState(false);
+  // 목장에 들어올 때의 골드 — 목장 실시간 사냥 창이 "그 뒤로 사냥으로 번 골드"를 보인다(2026-12-31)
+  //   탭이 바뀐 그 그림에서 한 번 적는다(렌더 중 상태 맞추기 — 효과로 하면 한 그림 늦는다)
+  //   저장을 다 불러오기(ready) 전 골드(0)는 기준으로 쓰지 않는다 — 켜자마자 "+수백 골드"가 떴다
+  const [ranchEntry, setRanchEntry] = useState<{ tab: string; ready: boolean; gold: number }>({ tab: "", ready: false, gold: 0 });
+  if (ranchEntry.tab !== tab || ranchEntry.ready !== ready) setRanchEntry({ tab, ready, gold: save.gold });
   const [monsterHit, setMonsterHit] = useState(0);
   /** 보스 처치 3단계 (계획안 B): 1 경직 → 2 균열 → 3 붕괴+골드 분출. 0이면 없음 */
   const [bossBreak, setBossBreak] = useState<0 | 1 | 2 | 3>(0);
@@ -665,18 +671,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 목동 런(2026-12-30, herd/HerdRun) — 목장 양 우리(pen) · 개집(kennel) 분리(2026-12-31)
   const [herdOpen, setHerdOpen] = useState(false);
   const [herdMode, setHerdMode] = useState<"pen" | "kennel">("pen");
-  // 스테이지 일반 / 어려움 등급 (2026-12-31, save/keys.ts 등록)
-  const DIFF_KEY_PREFIX = "dodgebullets:stage-diff:v1:";
-  const [difficulty, setDifficultyState] = useState<"normal" | "hard">(() => {
-    try { return localStorage.getItem(DIFF_KEY_PREFIX + userHash) === "hard" ? "hard" : "normal"; } catch { return "normal"; }
-  });
+  // 스테이지 일반 / 어려움 등급 (2026-12-31) — 같은 날 목장의 고르는 단추를 걷었다(사용자: "어려움 일반 … 삭제하고 그냥 자동 사냥으로 진행하게"). 고를 곳이 없으니 늘 일반이다.
+  //   어려움으로 저장해 둔 기기도 일반으로 돈다 — 저장 키(dodgebullets:stage-diff:v1:, save/keys.ts)는 지우지 않고 읽지만 않는다
+  const [difficulty] = useState<"normal" | "hard">("normal");
   const difficultyRef = useRef<"normal" | "hard">(difficulty);
   difficultyRef.current = difficulty;
-  const setDifficulty = useCallback((next: "normal" | "hard") => {
-    difficultyRef.current = next;
-    setDifficultyState(next);
-    try { localStorage.setItem(DIFF_KEY_PREFIX + userHash, next); } catch { /* ignore */ }
-  }, [userHash]);
   // VIP 누적 결제 등급 & 모달 (2026-12-31)
   const [vip, setVip] = useState<VipSave>(() => loadVip(userHash));
   const vipRef = useRef<VipSave>(vip);
@@ -1273,7 +1272,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       partySynergies(fieldedParty(character.partyIds, stageCeilingFor(character.pioneeredArea), character.claimedRewards)).effects.bossTimeBonus +
       partyRoleEffects(character.partyIds).bossTimeBonus +
       passiveTotals(save.skillInventory.learned, save.skillInventory.equipped, save.skillInventory.levels, character.ownedCharacters).bossTime +   // + 캐릭터 패시브(titans/characterKit)
-      activePetEffect(character.pets, character.activePet, "bossTime") +
+      activePetEffect(character.pets, character.activePet, "bossTime", character.petStages) +
       save.huntMods.bossTimeBonus +
       gearEffects(gearMasteryOf(save.equipmentTraining), character.gearEnhance).bossTimeSec +   // 투구 (equipment/parts)
       permanentEffects(character).bossTimeSec +   // 서리 유물 (titans/relics.ts)
@@ -2522,7 +2521,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const firstClearToday = wasBoss && characterRef.current.firstClearDates.hunt !== today;
 
       // 아기 슬라임 펫(§1) — 사냥 골드 가산
-      const petGold = (1 + activePetEffect(characterRef.current.pets, characterRef.current.activePet, "gold")) * (1 + activeMountGold(characterRef.current.mounts, characterRef.current.activeMount));   // 탈것도 같이 곱한다 (2026-11-03)
+      const petGold = (1 + activePetEffect(characterRef.current.pets, characterRef.current.activePet, "gold", characterRef.current.petStages)) * (1 + activeMountGold(characterRef.current.mounts, characterRef.current.activeMount));   // 탈것도 같이 곱한다 (2026-11-03)
       const warmupMult = characterRef.current.warmupUntil > Date.now() ? 2 : 1;
       const hardRewardMul = difficultyRef.current === "hard" ? 2.4 : 1;
       const vipGoldMul = 1 + vipStatus(vipRef.current).goldBonusPct / 100;
@@ -4028,7 +4027,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const feedPetHere = async (pid: PetId) => {
     const next = await updateCharacterProgress(userHash, (current) => feedPet(current, pid));
     setCharacter(next);
-    if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid])}`);
+    if ((next.pets[pid] ?? 0) > (character.pets[pid] ?? 0)) flash(`${PET_DEFS[pid].name} Lv.${next.pets[pid]} — ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid], petStageOf(next.petStages, pid))}`);
+  };
+  /** 펫 진화(2026-12-31, titans/pets evolvePet) — 상한 레벨 · 넘은 층 · 강화석을 보고 한 단계 */
+  const evolvePetHere = async (pid: PetId) => {
+    const best = ladderBest();
+    const next = await updateCharacterProgress(userHash, (current) => evolvePet(current, pid, best));
+    setCharacter(next);
+    const st = petStageOf(next.petStages, pid);
+    if (st > petStageOf(character.petStages, pid)) flash(`${PET_DEFS[pid].name}이(가) ${PET_STAGE_LABEL[st]} ${petName(pid, st)}(으)로 자랐어요! 이제 Lv.${petLevelCap(st)} 까지 · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, next.pets[pid] ?? 0, st)}`, 2600);
   };
   // 무기 세트 파츠 (2026-11-04, equipment/gearSets) — 빈 칸이면 산 것을 바로 낀다
   // 장비 합성 (equipment/gearSets mergeGear) — 가진 파츠 + 그 등급 몫의 여분(2 ~ 5개) = 한 등급 위. id 없으면 모두 합성. 대장간 허브 합성 탭(ui/Smithy)이 부른다
@@ -4840,12 +4847,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
     flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
   };
-  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다
-  const pickStage = (st: number) => {
+  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다.
+  //   climb = 이어 오르기(도전 규칙이 꺼진 동안의 새 층 단추) — 되풀이를 풀고 도달 층으로 돌아가 자동 사냥으로 오른다
+  const pickStage = (st: number, climb = false) => {
     if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current || battlePhaseRef.current !== "combat") return;
-    const to = Math.max(1, Math.min(Math.floor(st), farmStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage))));
-    if (to === saveRef.current.stage) return;
-    farmPinRef.current = to;
+    const reached = reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage);
+    const to = climb ? challengeStage(reached) : Math.max(1, Math.min(Math.floor(st), farmStage(reached)));
+    if (climb && !qaUnlockOpen() && to > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
+    if (to === saveRef.current.stage) { if (climb) farmPinRef.current = null; return; }
+    farmPinRef.current = climb ? null : to;
     setBossReady(false);
     autoBossFailRef.current = null;
     setSave((prev) => ({ ...prev, stage: to }));
@@ -4987,6 +4997,57 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return () => { window.clearTimeout(t); window.clearInterval(iv); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossPick]);
+  // 방 전투 3 · 6 · 9번째 방 카드(2026-12-31 라이브 재테스트 P3-6, 궁수 전설식 방 돌파) — 방 전투 도전 층(stageChallenge ROOM_STAGES)에서 처치 3 · 6 · 9번째마다 사냥 강화 3장 중 하나.
+  //   대장 앞 3택(BOSS_PICK_ON)은 12-11 사용자가 지운 그대로 둔다. 고른 강화는 이 도전 동안만 — 도전이 끝나면(깸 · 실패 · 다른 층) 고르기 전 huntMods 로 되돌린다.
+  //   huntMods 를 쓰는 곳(피해 · 쿨 · 화상 …)이 이미 saveRef 를 읽어 그대로 붙는다. 중간에 앱을 닫아 남은 강화는 lastPickStage = ROOM_PICK_MARK 로 알아보고 다음 방 도전에서 비운다
+  const [roomPick, setRoomPick] = useState<{ at: number; cards: HuntPerkDef[] } | null>(null);
+  const [roomPickLeft, setRoomPickLeft] = useState(0);
+  // 혜택 단추 접기(2026-12-31 라이브 재테스트 P2-1: 전투 화면 요소 약 20 → 14) — 한정 패키지 · VIP · 광고 제거 셋을 평소엔 "혜택" 한 칸으로, 누르면 6초 펼친다
+  const [paidOpen, setPaidOpen] = useState(false);
+  useEffect(() => { if (!paidOpen) return; const tm = window.setTimeout(() => setPaidOpen(false), 6000); return () => window.clearTimeout(tm); }, [paidOpen]);
+  const roomRunRef = useRef<{ stage: number; done: number[]; backup: HuntMods; armed: boolean } | null>(null);
+  useEffect(() => {
+    if (challenge === null || !isRoomStage(challenge) || riftRun || roomPick || boss) return;
+    if (roomRunRef.current?.stage !== challenge) {
+      const cur = saveRef.current.huntMods;
+      roomRunRef.current = { stage: challenge, done: [], backup: cur.lastPickStage === ROOM_PICK_MARK ? emptyHuntMods() : cur, armed: false };
+    }
+    const run = roomRunRef.current;
+    // 도전을 막 열면 wave 는 직전 사냥 층 값이 남아 있다가 첫 몬스터가 나올 때 1 로 돌아간다 — 1 을 본 뒤부터 센다(다시 도전 때 곧바로 카드가 뜨지 않게)
+    if (!run.armed) { if (wave > 1) return; run.armed = true; }
+    const at = ROOM_PICK_AT.find((n) => wave > n && !run.done.includes(n));   // wave = 지금 싸우는 몬스터 번호(처치 수 + 1)
+    if (at == null) return;
+    run.done.push(at);
+    const s = saveRef.current;
+    const cards = pickHuntPerks(s.huntMods, { learned: s.skillInventory.learned, equipped: Object.values(s.skillInventory.equipped).filter(Boolean) as TitanSkillId[] }, Math.random, 0);
+    if (cards.length) setRoomPick({ at, cards });
+  }, [wave, challenge, riftRun, roomPick, boss]);
+  useEffect(() => {
+    const run = roomRunRef.current;
+    if (!run || challenge === run.stage) return;
+    roomRunRef.current = null;
+    setRoomPick(null);
+    setSave((prev) => ({ ...prev, huntMods: run.backup }));
+  }, [challenge]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chooseRoomPerk = (card: HuntPerkDef | null) => {
+    setRoomPick(null);
+    if (!card) return;
+    setSave((prev) => {
+      const mods = { ...prev.huntMods, picked: [...prev.huntMods.picked, card.id], lastPickStage: ROOM_PICK_MARK };
+      card.apply(mods);
+      return { ...prev, huntMods: mods };
+    });
+    flash(`${card.label}: ${card.desc}`, 2200);
+  };
+  useEffect(() => {
+    if (!roomPick) return;
+    const end = Date.now() + BOSS_PICK_SEC * 1000;
+    setRoomPickLeft(BOSS_PICK_SEC);
+    const iv = window.setInterval(() => setRoomPickLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 250);
+    const tm = window.setTimeout(() => chooseRoomPerk(roomPick.cards[0]), BOSS_PICK_SEC * 1000);
+    return () => { window.clearTimeout(tm); window.clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomPick]);
   const startBossRound = () => {
     battleTimers.current.forEach(window.clearTimeout);
     battleTimers.current = [];
@@ -5173,7 +5234,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const karaburanRescue = ready && ladderOpen("karaburan", huntBest) && karaburanRescueDue(character.titanBestStage, character.claimedRewards);
   // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
   const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
-  const challengeOpen = challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
+  const challengeOpen = STAGE_CHALLENGE_ON && challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
   const skillCap = qaOpen ? 3 : activeSkillCap(huntBest);
   const nextCapStage = qaOpen ? null : nextActiveCapStage(huntBest);
   skillCapRef.current = skillCap;
@@ -5336,7 +5397,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (c) => {
       let next = { ...c, herd: fn(c.herd), redGems: c.redGems + gems };
       if (pet) {
-        const got = tamePet(next.pets, pet, PET_MAX_LEVEL);
+        const got = tamePet(next.pets, pet, petLevelCap(petStageOf(next.petStages, pet)));   // 진화 단계의 상한까지만
         next = got.result === "max" ? { ...next, herd: { ...next.herd, wool: next.herd.wool + TAME_MAX_WOOL } } : { ...next, pets: got.pets, activePet: next.activePet || pet };
       }
       return next;
@@ -6027,6 +6088,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         );
       })()}
+      {roomPick && (
+        <div className="boss-pick room-pick" role="dialog" aria-modal="true" aria-label="방 돌파 강화 고르기" data-room-pick={roomPick.at}>
+          <div className="boss-pick-sheet">
+            <b className="boss-pick-title">방 {roomPick.at} 돌파: 강화 하나를 고르세요</b>
+            <small className="boss-pick-sub">이번 도전 동안만 유지됩니다. <b>{roomPickLeft}초</b>가 지나면 첫 장을 고릅니다.</small>
+            <i className="boss-pick-timer" aria-hidden="true" style={{ animationDuration: `${BOSS_PICK_SEC}s` }} />
+            <div className="boss-pick-cards">
+              {roomPick.cards.map((c) => (
+                <button key={c.id} type="button" className={`boss-pick-card rar-${c.rarity} ${c.combo ? "is-combo" : ""}`} data-perk={c.id} onClick={() => chooseRoomPerk(c)}>
+                  <em>{c.rarity === "epic" ? "에픽" : c.rarity === "rare" ? "레어" : "일반"}{c.combo ? " · 조합" : ""}</em>
+                  <strong>{c.label}</strong>
+                  <small>{c.desc}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {bossPick && (
         <div className="boss-pick" role="dialog" aria-label="대장 도전 강화 고르기">
           <div className="boss-pick-sheet">
@@ -6164,7 +6243,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             combat={battlePhase === "combat"}
             hpFrac={hp / Math.max(1, maxHp)}
             allyPulse={allyPulse}
-            pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0)}
+            pet={petFieldArt(character.activePet, character.pets[character.activePet as PetId] ?? 0, petStageOf(character.petStages, character.activePet))}
             petPulse={petAtk}
             petSay={petSay}
             partyHit={partyDmg}
@@ -6273,7 +6352,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {/* 펫 (2026-10-28) — 주인공 뒤 발치에서 같이 걷고(주인공 상자 안이라 들어오고 나갈 때 같이 움직인다) 덤빌 땐 몬스터 쪽으로 뛴다. 예전엔 전장 왼쪽 위에 떠 있기만 했다 */}
             {character.activePet && (character.pets[character.activePet as PetId] ?? 0) > 0 && (
               <div key={`pet-${petAtk}`} style={petMove} data-pet-dx={String(petMove["--pet-dx" as keyof CSSProperties] ?? "")} data-tier={cosmeticTier(PET_GEM_PRICE[character.activePet as PetId] ?? 0)} className={`hero-pet titans-pet-${character.activePet} ${petAtk > 0 ? "pet-attack" : ""}`} title={PET_DEFS[character.activePet as PetId].name} aria-hidden="true">
-                <PetArt id={character.activePet as PetId} area={area} state={petAtk > 0 ? "attack" : "idle"} />
+                <PetArt id={character.activePet as PetId} area={area} state={petAtk > 0 ? "attack" : "idle"} stage={petStageOf(character.petStages, character.activePet)} />
               </div>
             )}
             {powerUp > 0 && <i key={`pu-${powerUp}`} className="hero-powerup-burst" aria-hidden="true" />}
@@ -6508,7 +6587,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
             const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
             return (
-              <div className="hud-paid-stack" role="group" aria-label="한정 패키지 · VIP · 광고 제거">
+              <div className={`hud-paid-stack${paidOpen ? " is-open" : ""}`} role="group" aria-label="한정 패키지 · VIP · 광고 제거">
+                {!paidOpen ? (
+                <button type="button" className={`hud-paid-btn is-limited is-fold ${vs.claimable.length > 0 ? "has-claim" : ""}`} title="한정 패키지 · VIP · 광고 제거" aria-expanded="false" onClick={() => setPaidOpen(true)}>
+                  <img src={assetUrl("ui/shop/limited-pack-icon.png")} alt="" aria-hidden="true" />
+                  <span>혜택</span>
+                  {vs.claimable.length > 0 && <i className="hud-paid-dot" aria-label="VIP 보상 수령 가능" />}
+                </button>
+                ) : (<>
                 <button
                   type="button"
                   className="hud-paid-btn is-limited"
@@ -6541,6 +6627,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
                   <span>{character.adFree ? "적용중" : "NO AD"}</span>
                 </button>
+                </>)}
               </div>
             );
           })()}
@@ -6832,7 +6919,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           qaOpen={qaUnlockOpen()}
           busy={challenge !== null ? "도전 중에는 옮길 수 없습니다" : boss ? "대장전 중에는 옮길 수 없습니다" : specialFight ? "특별 전투 중에는 옮길 수 없습니다" : riftRun ? "균열 안에서는 옮길 수 없습니다" : battlePhase !== "combat" ? "스테이지를 옮기는 중입니다" : null}
           onPick={(st) => { setStageSelectOpen(false); pickStage(st); }}
-          onChallenge={() => { setStageSelectOpen(false); startChallenge(); }}
+          onChallenge={() => { setStageSelectOpen(false); if (STAGE_CHALLENGE_ON) startChallenge(); else pickStage(0, true); }}
           onNadam={() => { setStageSelectOpen(false); goNadam(); }}
           onClose={() => setStageSelectOpen(false)}
         />
@@ -6960,7 +7047,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 관리 페이지(동료·뽑기·상점)는 전장을 가리는 전체 페이지가 아니라 하단 바 위로 올라오는 시트다 (사용자 지시: 하단 UI) */}
       {MANAGEMENT_PAGE_COPY[tab] && <div className={`hub-sheet-backdrop ${sheetClosing ? "closing" : ""}`} onClick={closeSheet} aria-hidden="true" />}
       {/* 장비 성장·스킬은 전장 아래 인라인, 관리 페이지(동료·뽑기·상점)는 같은 섹션을 시트로 띄운다 */}
-      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} data-home={tab === "hub" ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
+      {/* 목장(hub)은 사냥을 멈추지 않는다(data-hunt-live, 2026-12-31 사용자: "게르에서 자동사냥도 보고") — 목장 그림 속 실시간 사냥 창(herd/CampHuntLive)이 밑에서 도는 사냥터를 비춘다 */}
+      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} data-home={tab === "hub" ? "" : undefined} data-hunt-live={tab === "hub" ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
         {MANAGEMENT_PAGE_COPY[tab] && <button type="button" className="hub-sheet-handle" onClick={closeSheet} aria-label="닫기 · 아래로 밀어도 닫힌다" onPointerDown={(e) => { sheetDragY.current = e.clientY; }} onPointerMove={(e) => { if (sheetDragY.current !== null && e.clientY - sheetDragY.current > 36) { sheetDragY.current = null; closeSheet(); } }} onPointerUp={() => { sheetDragY.current = null; }}><i /></button>}
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
@@ -7246,6 +7334,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           //   루틴 줄은 전령 말 상자로, 카드는 깃발 → 정복 지도 → 던전 고르기 → 준비 확인 · 대장간은 대장장이 · 파견은 전령으로 갈라 들어간다
           <GerCamp
             key={campSpot?.seq ?? 0}
+            huntLive={topView ? (
+              <CampHuntLive
+                heroAt={() => topdownRef.current?.heroOnScreen() ?? null}
+                title={specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}${boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}`}`}
+                area={area.name}
+                goldGain={Math.max(0, Math.floor(save.gold - ranchEntry.gold))}
+                boss={boss}
+                onOpen={() => setTab("sword")}
+              />
+            ) : undefined}
             userHash={userHash}
             areas={campAreas}
             hereName={huntingArea(save.stage).name}
@@ -7271,15 +7369,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             initialStep={campSpot?.step}
             initialPick={campSpot?.pick}
             onNextArea={goNadam}
-            difficulty={difficulty}
-            onDifficulty={(next) => {
-              setDifficulty(next);
-              flash(next === "hard" ? "어려움 난이도 선택: 적 체력·공격 2배+, 보상 2.4배!" : "일반 난이도로 변경했습니다", 2400);
-            }}
             lastClearedStage={Math.max(1, farmStage(reachedStage(character.titanBestStage, save.bestStage)))}
-            depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
-            stages={{ cleared: challengeTarget - 1, gated: !qaUnlockOpen() && challengeTarget > stageCeilingFor(character.pioneeredArea) }}
-            onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
             onChoreBonus={() => {
               // 목장 손일(털 깎기 · 풀 베기)을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다 (2026-12-31 목장 일감 = 일하기)
@@ -7457,8 +7547,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const ownedPets = PET_IDS.filter((p) => (character.pets[p] ?? 0) > 0);
           const pid = ownedPets.includes(character.activePet as PetId) ? (character.activePet as PetId) : null;
           const plv = pid ? character.pets[pid] ?? 0 : 0;
-          const pcost = pid ? petFeedCost(plv) : null;
-          const part = pid ? petFieldArt(pid, plv) : null;
+          const pst = pid ? petStageOf(character.petStages, pid) : 0;
+          const pcost = pid ? petFeedCost(plv, pst) : null;
+          const part = pid ? petFieldArt(pid, plv, pst) : null;
+          const pevo = pid ? petEvolveCheck(character, pid, ladderBest()) : null;
 
           const ownedMounts = MOUNT_IDS.filter((m) => mountLevel(character.mounts, m) > 0);
           const activeMid: MountId | null = isMountId(character.activeMount) && mountLevel(character.mounts, character.activeMount) > 0 ? character.activeMount : null;
@@ -7497,7 +7589,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <span className="pet-stable-figure is-pet" aria-hidden="true">
                       {part ? <PetFieldPortrait art={part} /> : <b className="pet-stable-empty">미동행</b>}
                     </span>
-                    <small>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "펫 없음"}</small>
+                    <small>{pid ? `${petName(pid, pst)}${pst > 0 ? ` (${PET_STAGE_LABEL[pst]})` : ""} Lv.${plv}` : "펫 없음"}</small>
                   </div>
                 </div>
                 <div className="pet-stable-summary">
@@ -7514,12 +7606,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <div className="pet-panel-info">
                       {/* 충성도(2026-12-30 라이브 점검 17번) — 목동 런 길들이기 · 편성에서 오른다(herd.loyalty) */}
                       <small>{pid ? `동행 펫 / 충성도 ${loyaltyOf(character.herd, pid)}` : "동행 펫"}</small>
-                      <b>{pid ? `${PET_DEFS[pid].name} Lv.${plv}` : "없음"}</b>
-                      <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
+                      <b>{pid ? `${petName(pid, pst)} Lv.${plv}/${petLevelCap(pst)}` : "없음"}{pid ? <em className="pet-stage-chip" data-stage={pst}>{PET_STAGE_LABEL[pst]}</em> : null}</b>
+                      <span>{pid ? `같이 사냥: ${PET_ATTACK_SEC}초마다 주인공 한 방 ×${petAttackMul(plv).toFixed(2)} · ${PET_DEFS[pid].desc} ${petEffectLabel(pid, plv, pst)}` : ownedPets.length ? "아래에서 같이 사냥할 펫을 고르세요" : "몬스터 1,000마리 처치로 부화 · 상점에서도 데려와요"}</span>
                     </div>
                     {pid && (pcost !== null
                       ? <button type="button" className="pet-panel-feed" disabled={character.enhancementMaterials < pcost} onClick={() => void feedPetHere(pid)}>간식<small className="btn-cost">강화석 {pcost}</small></button>
-                      : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
+                      : pevo?.next
+                        ? <button type="button" className={`pet-panel-feed pet-panel-evolve${pevo.ok ? "" : " is-locked"}`} aria-disabled={!pevo.ok} title={pevo.ok ? `${PET_STAGE_LABEL[pst + 1]}(으)로 진화` : pevo.reason} onClick={() => pevo.ok ? void evolvePetHere(pid) : flash(pevo.reason, 2200)}>진화<small className="btn-cost">{pevo.ok || character.enhancementMaterials < pevo.next.stones ? `강화석 ${pevo.next.stones}` : `${pevo.next.stage}층부터`}</small></button>
+                        : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
                   </section>
                   <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
                     {(() => { const fold = foldRoster(PET_IDS, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
@@ -7531,8 +7625,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           onClick={() => { if (has) { void equipPetShop(p); return; } if (shop) { openCampMerchant("pet"); return; } flash(`${PET_DEFS[p].name}: 처치 ${kills.toLocaleString()} / ${PET_HATCH_KILLS.toLocaleString()} 이면 부화`, 2200); }}>
                           <em className="tier-chip pet-tier-chip" data-tier={PET_TIER[p]}>{PET_TIER[p]}</em>
                           {p === pid && <i className="pet-card-check" aria-hidden="true">✓</i>}
-                          <PetFieldPortrait art={"pet-" + p} />
-                          <small>{PET_DEFS[p].name}</small>
+                          <PetFieldPortrait art={petArt(p, petStageOf(character.petStages, p))} />
+                          <small>{petName(p, petStageOf(character.petStages, p))}</small>
                           <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );
@@ -8241,7 +8335,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const on = character.activePet === pid;
               return (
                 <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
-                  <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} /></span>
+                  <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} stage={petStageOf(character.petStages, pid)} /></span>
                   <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 같이 사냥(주인공 한 방 ×{petAttackMul(Math.max(1, lv)).toFixed(2)} · {PET_ATTACK_SEC}초마다){lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
                   <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
                     {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
@@ -9006,7 +9100,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }} />
       )}
       {herdOpen && (
-        <HerdRun mode={herdMode} character={character.activeCharacter || "default"} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
+        <HerdRun mode={herdMode} character={character.activeCharacter || "default"} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} petStages={character.petStages} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
       )}
       {vipModalOpen && (() => {
         const vs = vipStatus(vip);
@@ -9103,6 +9197,8 @@ export function monsterTemper(stage: number, boss: boolean): { pace: number; com
 /** 지갑 숫자 — 굴러가는 애니메이션(프레임마다 상태 변경)이 화면 전체를 다시 그리지 않게 자기 칸에 가둔다 (2026-11-02) */
 /** 대장 3택 제한 시간(초) — 2026-12-09 3 → 10 */
 const BOSS_PICK_SEC = 10;
+/** 방 전투 카드를 여는 방(처치 수) · 방 카드로 고른 강화 표시(huntMods.lastPickStage) — 위 roomPick 주석 */
+const ROOM_PICK_AT = [3, 6, 9], ROOM_PICK_MARK = -1;
 
 /** 골드 +N / −N 이 지갑 옆에 잠깐 떠오른다 (2026-12-09 자체평가 "돈을 쓰고 모으는 맛이 없다"). 0.6초마다 묶어 한 번 — 처치마다 뜨면 어지럽다 */
 function GoldDelta({ value }: { value: number }) {

@@ -202,7 +202,7 @@ export function idleMultiplierInCap(progress: CharacterProgress): number {
   const reforge = progress.reforgeRank * IDLE.multPerReforgeRank;
   // 성급 도감 마일스톤(§7)·타이탄의 그림자 펫(§1)은 캡 안에서 가산 — M 상한은 유지한다
   const collection = starMilestoneMultiplier(progress);
-  const pet = activePetEffect(progress.pets, progress.activePet, "multiplier");
+  const pet = activePetEffect(progress.pets, progress.activePet, "multiplier", progress.petStages);
   return 1 + forge + crystals + tower + reforge + collection + pet;
 }
 
@@ -225,7 +225,7 @@ export function idleCapHours(progress: CharacterProgress): number {
   const attendance = Math.min(IDLE.attendanceHoursCap, Math.floor(progress.attendanceStreak / 3));
   const evolution = progress.evolutionPath === "guardian" ? 2 : 0;
   // 새끼 용 펫(§1)은 캡 밖 가산 — T가 14시간에 닿은 후에도 펫 육성이 유효하게
-  const pet = activePetEffect(progress.pets, progress.activePet, "capHours");
+  const pet = activePetEffect(progress.pets, progress.activePet, "capHours", progress.petStages);
   // 새벽의 무희(+30분)·원정 후원 계약(+2h)은 캡 밖 가산 — 유료 효과가 T 상한에 먹히지 않게
   const dawn = progress.ownedCharacters.includes("dawn") ? CHARACTER_PASSIVE.dawnCapHours : 0;
   const patron = progress.patronUntil > Date.now() ? PATRON.capHours : 0;
@@ -325,10 +325,10 @@ export function computeIdleYield(
   const avgStage = (safeStage + endStage) / 2;
   const exp = Math.floor(avgStage * IDLE.expPerStageSecond * multiplier * seconds * boost);
   const perHour = Math.min(IDLE.materialsPerHourCap, 2 + Math.floor(avgStage / 4));
-  const ogrePet = 1 + activePetEffect(progress.pets, progress.activePet, "materials");
+  const ogrePet = 1 + activePetEffect(progress.pets, progress.activePet, "materials", progress.petStages);
   const materials = Math.floor((perHour * multiplier * seconds * ogrePet) / 3600) * boost;
   // 조각 드랍: 기본 4h당 1개 — 꼬마 고블린 펫은 주기를 줄이고, SSR 2+ 시너지는 개수를 2배로
-  const goblinPet = 1 + activePetEffect(progress.pets, progress.activePet, "shard");
+  const goblinPet = 1 + activePetEffect(progress.pets, progress.activePet, "shard", progress.petStages);
   const shardMult = partySynergies(fieldedParty(progress.partyIds, stageCeilingFor(progress.pioneeredArea), progress.claimedRewards)).effects.shardMult;
   const allyShardDrops = Math.floor(seconds / ((4 * 3600) / goblinPet)) * shardMult;
 

@@ -2,12 +2,15 @@ import { useMemo, useState } from "react";
 import { HUNTING_AREAS, type HuntingAreaDef } from "./model";
 import { assetUrl } from "../asset";
 import { CloseX } from "../ui/CloseX";
+import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
 import "./stageSelect.css";
 
 /**
  * 스테이지 선택 (2026-12-31, 사용자: "스테이지 선택 ui도 마저 생성") — 10지역 카드 · 깬 층 고르기 · 새 층 도전.
  * 고르는 것은 깬 층(도달 층 − 1 까지)이고, 새 층은 '도전' 단추가 연다(손으로 깨는 규칙은 progression/stageChallenge).
  * 아직 열리지 않은 지역은 이유를 적는다: 나담 활쏘기로 개척하거나, 앞 지역을 먼저 깨야 한다.
+ * 도전 규칙이 꺼진 동안(STAGE_CHALLENGE_ON = false, 2026-12-31 사용자: "도전은 삭제하고 그냥 자동 사냥으로 진행하게")은 새 층 단추가 '이어 오르기'다 —
+ *   고른 층 되풀이를 풀고 도달 층으로 돌아가 자동 사냥으로 오른다(onChallenge 를 부르는 쪽이 가른다). 이 단추가 없으면 한 번 아래층을 고른 사람이 다시 오를 길이 없다.
  */
 export type StageSelectProps = {
   /** 지금 서 있는 층 */
@@ -99,7 +102,9 @@ export function StageSelect(p: StageSelectProps) {
           {frontierHere && (
             frontierBlocked
               ? <button type="button" className="ss-go is-challenge" data-act="nadam" onClick={p.onNadam}>나담 활쏘기로 길 열기</button>
-              : <button type="button" className="ss-go is-challenge" data-act="challenge" disabled={!!p.busy} onClick={p.onChallenge}><b>도전</b> STAGE {p.reached}</button>
+              : STAGE_CHALLENGE_ON
+                ? <button type="button" className="ss-go is-challenge" data-act="challenge" disabled={!!p.busy} onClick={p.onChallenge}><b>도전</b> STAGE {p.reached}</button>
+                : <button type="button" className="ss-go is-challenge" data-act="climb" disabled={!!p.busy || p.stage === p.reached} onClick={p.onChallenge}>{p.stage === p.reached ? "지금 가장 높은 스테이지입니다" : <><b>이어 오르기</b> STAGE {p.reached}</>}</button>
           )}
           {p.busy && <p className="ss-busy">{p.busy}</p>}
         </div>

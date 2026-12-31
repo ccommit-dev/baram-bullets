@@ -81,6 +81,7 @@ import "./ui/toggle1230.css";   // 2026-12-30 라이브 테스트 15번 — 켬/
 import "./ui/live1230Fit.css";   // 2026-12-30 라이브 점검 7 · 8 · 10 — 글자 맞춤 공통 규칙 · 머리 안 · 하단 메뉴 높이 · 변신 고리 (맨 뒤)
 import "./ui/update1231.css";   // 2026-12-31 통합 업데이트 — 인터랙티브 목장 · 일반/어려움 · VIP/한정/광고제거 · HUD/지갑 정리 (최종)
 import "./ui/liveEval1231.css";   // 2026-12-31 라이브 재테스트 P2 — AUTO 를 "자동 켬/끔"으로 · 변신 구슬 "변신 N%"
+import "./ui/tossNotices.css";   // 2026-12-31 앱인토스 전용 안내 — 생성형 AI 고지 · 이용 시간 안내
 import "./ui/hudSquare1231.css";   // 2026-12-31 사냥터 HUD 네모 칸 · 2 × 2 스킬 · 변신 반원 게이지 (최종)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
@@ -93,6 +94,8 @@ import { installChunkReload, withChunkReload } from "./ui/chunkReload";
 import { setBgmScene } from "./ui/bgm";
 import { GameGuide, guideSeen, isNewPlayer, markGuideSeen } from "./ui/GameGuide";
 import { TitleScreen } from "./ui/TitleScreen";
+import { TossNotices } from "./ui/TossNotices";
+import { TOSS_BUILD } from "./game/tossBuild";
 import { StudioSplash, studioSplashWanted, preloadImage } from "./ui/StudioSplash";
 import { HomeCoach } from "./ui/HomeCoach";
 import { Prologue, prologueSeen } from "./ui/Prologue";
@@ -2126,7 +2129,7 @@ function App() {
                   </button>
                 )}
                 {/* 스킨 팩 — 끔 → 팩 → 다음 팩 … → 끔. 켜면 기본 그림 대신 public/skinpacks/<id>/ 그림(skin/skinPack · docs/SKIN_PACK.md). 바꾸면 다시 불러온다 */}
-                <button
+                {!TOSS_BUILD && <button
                   type="button"
                   role="menuitem"
                   className="settings-skin-pack"
@@ -2136,7 +2139,7 @@ function App() {
                 >
                   <span>스킨 팩</span>
                   <b className={`set-value ${activeSkinPack() ? "" : "is-off"}`}>{activeSkinPack()?.name ?? "끔"}</b><small>누를 때마다 다음 그림 묶음</small>
-                </button>
+                </button>}
                 <button
                   type="button"
                   role="menuitem"
@@ -3065,6 +3068,7 @@ function App() {
         preloadImage("brand/ccommit-games-icon.png"),
         ...(typeof document !== "undefined" && document.fonts ? [document.fonts.ready] : []),
       ]} />}
+      {bootReady && <TossNotices onTitle={!!titleOpen} />}
       {bootReady && titleOpen && <TitleScreen userHash={userHashRef.current} onStart={() => { const fresh = titleOpen === "new"; setTitleOpen(null); if (fresh) { if (prologueSeen()) markGuideSeen(); else setPrologueOpen(true); } }} />}
       {bootReady && prologueOpen && <Prologue onDone={(skipped) => { setPrologueOpen(false); if (skipped || !guideAfterPrologue) markGuideSeen(); else setGuideOpen(true); setGuideAfterPrologue(false); }} />}
       {/* 온보딩 첫 5분 대본(§8) — 신규(step<4)에게는 출석 모달을 띄우지 않는다 */}

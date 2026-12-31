@@ -5,11 +5,13 @@
  *   자리는 그림 퍼센트(GerCamp SPOTS 와 같은 좌표). 누르는 자리는 GerCamp 단추가 맡아 이 캔버스는 손가락을 받지 않는다.
  *   펫 = 위에서 보기 사냥터 옆 보기 시트(skinpacks/retro/topdown/m-pet-<id>.png, 4칸 · 왼쪽을 봄), 탈것 = 달리기 띠(ui/mounts/mount-<id>.png, 312 칸 4개 · 오른쪽을 봄), 양 = ui/herd/sheep-side.png
  *   움직임 줄이기 설정이면 한 번만 그리고 멈춘다. 탭이 숨으면 쉰다.
+ * 성장 보기(2026-12-31, 사용자: "펫 탈것들이 잘 크고있는지 볼게") — 펫 · 탈것 머리 위에 레벨 표. 지난번 목장에서 본 뒤로 레벨이 올랐거나
+ *   보는 동안 오르면 "Lv UP!" 이 반짝이며 떠오른다(본 레벨은 이 기기에 남긴다). 다 키우면 MAX
  */
 import { useEffect, useRef } from "react";
 import { assetUrl } from "../asset";
-import { PET_IDS, type PetId } from "../titans/pets";
-import { MOUNT_IDS, type MountId } from "../titans/mounts";
+import { PET_IDS, PET_MAX_LEVEL, type PetId } from "../titans/pets";
+import { MOUNT_IDS, MOUNT_MAX_LEVEL, type MountId } from "../titans/mounts";
 import { MOUNT_FOOT, mountStripUrl, petSheetUrl } from "./ranchSprites";
 import "./ranchLife.css";
 
@@ -17,14 +19,15 @@ import "./ranchLife.css";
 /** 발 자리 범위 [x0, y0, x1, y1] 그림 퍼센트 — 울타리 · 게르 · 수레 · 모닥불을 피했다 */
 type Zone = readonly [number, number, number, number];
 const PEN: Zone[] = [[5, 43.5, 29, 48.5], [29, 45.5, 41, 48.5]];
-const PET_ZONES: Zone[] = [[4, 27, 27, 34], [4, 76, 25, 85], [40, 50, 56, 60]];
-const MOUNT_ZONES: Zone[] = [[66, 33, 93, 39.5], [62, 69, 93, 77], [77, 77, 93, 88]];
+// 2026-12-31 균열 문(왼쪽 위 y 13~31%) · 특별 상인 야영지(오른쪽 x 65~100% · y 66~82%)가 그림에 들어와 그 자리 구역을 옮겼다(ui/GerCamp camp-layer)
+const PET_ZONES: Zone[] = [[4, 32, 27, 35], [4, 76, 25, 85], [40, 50, 56, 60]];
+const MOUNT_ZONES: Zone[] = [[66, 33, 93, 39.5], [58, 85.5, 80, 92], [34, 89, 52, 95]];
 const MAX_PETS = 8, MAX_MOUNTS = 5;
 /** 크기 — 캔버스 폭에 대한 몫. 펫 칸 높이 · 탈것 칸 폭 · 양 폭(펫은 탈것의 0.6배쯤) */
 const PET_H = 0.085, MOUNT_CELL = 0.17, SHEEP_W = 0.066;
 
 type Kind = "sheep" | "pet" | "mount";
-type Mob = { kind: Kind; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
+type Mob = { kind: Kind; id: string; lv: number; up: number; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
 
 const cache = new Map<string, HTMLImageElement>();
 function img(src: string): HTMLImageElement {
@@ -71,6 +74,33 @@ function owned<T extends string>(ids: readonly T[], levels: Partial<Record<T, nu
   return have.slice(0, cap);
 }
 function ranchSheepShown(ranchSheep: number): number { return 3 + Math.min(5, Math.floor(Math.max(0, ranchSheep) / 20)); }
+/** 지난번 목장에서 본 레벨("pet:wolf" → 3) — 이보다 오른 것이 Lv UP */
+const SEEN_KEY = "dodgebullets:ranch-seen-lv";
+function readSeen(): Record<string, number> { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") as Record<string, number>; } catch { return {}; } }
+function writeSeen(v: Record<string, number>): void { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* 저장 불가 */ } }
+/** Lv UP 이 떠 있는 시간(초) */
+const UP_SEC = 3.2;
+
+/** 머리 위 레벨 표 · Lv UP 반짝임 */
+function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W: number): void {
+  const max = m.lv >= (m.kind === "pet" ? PET_MAX_LEVEL : MOUNT_MAX_LEVEL);
+  const fs = Math.max(8, Math.round(W * 0.024)), txt = max ? "MAX" : `Lv${m.lv}`;
+  g.font = `900 ${fs}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  const tw = g.measureText(txt).width + fs * 0.7, th = fs * 1.25, ty = Math.round(top - th * 0.9);
+  g.fillStyle = max ? "rgba(146,64,14,.92)" : "rgba(15,23,42,.72)";
+  g.beginPath(); g.roundRect?.(Math.round(x - tw / 2), ty - th / 2, tw, th, th / 2); g.fill();
+  g.fillStyle = max ? "#fde68a" : "#f8fafc"; g.fillText(txt, Math.round(x), ty + 0.5);
+  if (m.up > 0) {
+    // 떠오르며 흐려진다 · 둘레에 반짝이 넷
+    const k = 1 - m.up / UP_SEC, a = Math.min(1, m.up / 0.8), uy = ty - th - k * fs * 2.2;
+    g.globalAlpha = a;
+    g.font = `900 ${Math.round(fs * 1.15)}px sans-serif`;
+    g.lineWidth = 3; g.strokeStyle = "#3b1d0a"; g.strokeText("Lv UP!", x, uy); g.fillStyle = "#facc15"; g.fillText("Lv UP!", x, uy);
+    g.fillStyle = "#fff7c2";
+    for (let i = 0; i < 4; i += 1) { const t = k * 6 + i * 1.57, r = fs * (1.6 + 0.4 * Math.sin(t * 2)); const sx = x + Math.cos(t) * r * 1.4, sy = uy + fs + Math.sin(t) * r * 0.7, z = fs * 0.22; g.fillRect(sx - z, sy - z / 3, z * 2, z / 1.5); g.fillRect(sx - z / 3, sy - z, z / 1.5, z * 2); }
+    g.globalAlpha = 1;
+  }
+}
 
 export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activePet: string; mounts: Partial<Record<MountId, number>>; activeMount: string; ranchSheep: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -78,18 +108,27 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
   const mountIds = owned(MOUNT_IDS, props.mounts, props.activeMount, MAX_MOUNTS).filter((id) => !!mountStripUrl(id));
   const sheepN = ranchSheepShown(props.ranchSheep);
   const key = `${petIds.join(",")}|${mountIds.join(",")}|${sheepN}`;
+  // 레벨은 보는 동안에도 오른다 — 다시 만들지 않고 그릴 때 이 값과 견준다
+  const lvRef = useRef<Record<string, number>>({});
+  // Lv UP 이 끝나는 때(performance.now ms) — 펫마다 처음 볼 때 한 번만 정한다. 효과가 다시 돌아도(개발 StrictMode · 양 수 변화) 남은 만큼만 반짝인다
+  const upUntilRef = useRef<Record<string, number>>({});
+  lvRef.current = Object.fromEntries([...petIds.map((id) => [`pet:${id}`, props.pets[id] ?? 0]), ...mountIds.map((id) => [`mount:${id}`, props.mounts[id] ?? 0])]);
 
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const g = cv.getContext("2d"); if (!g) return;
-    const mob = (kind: Kind, src: string, zones: Zone[], speed: number): Mob => {
+    const seen = readSeen(), t0 = performance.now(), upUntil = upUntilRef.current;
+    for (const [k, lv] of Object.entries(lvRef.current)) if (!(k in upUntil)) upUntil[k] = seen[k] !== undefined && lv > seen[k] ? t0 + (UP_SEC + rnd(0, 1.2)) * 1000 : 0;
+    writeSeen({ ...seen, ...lvRef.current });
+    const mob = (kind: Kind, src: string, zones: Zone[], speed: number, id = ""): Mob => {
       const [x, y] = pickIn(zones);
-      return { kind, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
+      const k = `${kind}:${id}`, lv = id ? lvRef.current[k] ?? 0 : 0;
+      return { kind, id, lv, up: id ? Math.max(0, ((upUntil[k] ?? 0) - t0) / 1000) : 0, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
     };
     const mobs: Mob[] = [
       ...Array.from({ length: sheepN }, () => mob("sheep", assetUrl("ui/herd/sheep-side.png"), PEN, 2.2)),
-      ...petIds.map((id) => mob("pet", petSheetUrl(id), PET_ZONES, 5.5)),
-      ...mountIds.map((id) => mob("mount", mountStripUrl(id)!, MOUNT_ZONES, 3.2)),
+      ...petIds.map((id) => mob("pet", petSheetUrl(id), PET_ZONES, 5.5, id)),
+      ...mountIds.map((id) => mob("mount", mountStripUrl(id)!, MOUNT_ZONES, 3.2, id)),
     ];
     // 펫은 한 풀밭에 몰리게 — 둘씩 짝지어 같은 풀밭에서 쫓아다닌다
     mobs.filter((m) => m.kind === "pet").forEach((m, i) => { const z = PET_ZONES[Math.floor(i / 2) % PET_ZONES.length]; m.zones = [z]; [m.x, m.y] = pickIn(m.zones); m.tx = m.x; m.ty = m.y; });
@@ -99,7 +138,10 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
     let raf = 0, last = performance.now(), acc = 0;
 
     const step = (dt: number) => {
+      let grew = false;
       for (const m of mobs) {
+        if (m.id) { const k = `${m.kind}:${m.id}`, lv = lvRef.current[k] ?? m.lv; if (lv > m.lv) { m.up = UP_SEC; upUntil[k] = performance.now() + UP_SEC * 1000; grew = true; } m.lv = lv; }
+        if (m.up > 0) m.up = Math.max(0, m.up - dt);
         if (m.wait > 0) { m.wait -= dt; m.ph += dt * (m.kind === "pet" ? 2 : 1); continue; }
         const dx = m.tx - m.x, dy = (m.ty - m.y) * 1.78, d = Math.hypot(dx, dy);   // 세로 퍼센트는 그림이 길어 1.78배 짧다
         if (d < 0.4) {
@@ -112,6 +154,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
         if (Math.abs(dx) > 0.2) m.face = dx > 0 ? 1 : -1;
         m.ph += dt * (m.kind === "pet" ? 9 : 6);
       }
+      if (grew) writeSeen({ ...readSeen(), ...lvRef.current });
     };
     const draw = () => {
       const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
@@ -123,6 +166,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
       for (const m of [...mobs].sort((a, b) => a.y - b.y)) {
         const im = img(m.src); if (!ok(im)) continue;
         const fx = (m.x / 100) * W, fy = (m.y / 100) * H, moving = m.wait <= 0;
+        let top = fy;
         // 그림자
         const sw = (m.kind === "mount" ? 0.1 : m.kind === "pet" ? 0.05 : 0.045) * W;
         g.fillStyle = "rgba(30,20,10,.22)"; g.beginPath(); g.ellipse(fx, fy, sw / 2, sw / 6, 0, 0, Math.PI * 2); g.fill();
@@ -134,12 +178,14 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
           const graze = !moving && Math.sin(m.ph * 0.7) > 0.6 ? 1 : 0;   // 가끔 고개를 숙여 풀 뜯기(살짝 앞으로 기운다)
           if (graze) g.rotate(0.05);
           g.drawImage(im, col * cell, 0, cell, im.naturalHeight, -cell * s / 2, -im.naturalHeight * s * MOUNT_FOOT, cell * s, im.naturalHeight * s);
+          top = fy - im.naturalHeight * s * MOUNT_FOOT * 0.78;   // 띠 칸 위쪽은 비어 있다 — 머리쯤
         } else if (m.kind === "pet") {
           // 시트는 왼쪽을 본다 — 오른쪽으로 가면 뒤집는다. 걸으면 통통 뛰고, 서 있어도 가끔 제자리 뛰기
           const cell = im.naturalWidth / 4, col = Math.floor(m.ph) % 4, s = (PET_H * W) / im.naturalHeight;
           const hop = moving ? Math.abs(Math.sin(m.ph * 1.6)) * 0.012 * W : Math.max(0, Math.sin(m.ph * 2.2) - 0.85) * 0.06 * W;
           if (m.face > 0) g.scale(-1, 1);
           g.drawImage(im, col * cell, 0, cell, im.naturalHeight, -cell * s / 2, -im.naturalHeight * s - hop, cell * s, im.naturalHeight * s);
+          top = fy - im.naturalHeight * s - hop;
         } else {
           // 양 — 한 장. 걸으면 살짝 위아래, 풀을 뜯을 땐 앞으로 숙인다
           const s = (SHEEP_W * W) / im.naturalWidth, bob = moving ? Math.abs(Math.sin(m.ph * 1.5)) * 0.004 * W : 0;
@@ -148,6 +194,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
           g.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s - bob, im.naturalWidth * s, im.naturalHeight * s);
         }
         g.restore();
+        if (m.id) drawTag(g, m, fx, top, W);
       }
     };
     const frame = (now: number) => {
@@ -169,7 +216,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
     document.addEventListener("visibilitychange", vis);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => draw()) : null;
     ro?.observe(cv);
-    if (import.meta.env.DEV) (window as unknown as { __ranchLife?: unknown }).__ranchLife = { mobs: () => mobs.map((m) => ({ kind: m.kind, src: m.src.split("/").pop(), x: +m.x.toFixed(1), y: +m.y.toFixed(1) })), loaded: () => loaded };
+    if (import.meta.env.DEV) (window as unknown as { __ranchLife?: unknown }).__ranchLife = { mobs: () => mobs.map((m) => ({ kind: m.kind, id: m.id, lv: m.lv, up: +m.up.toFixed(1), src: m.src.split("/").pop(), x: +m.x.toFixed(1), y: +m.y.toFixed(1) })), loaded: () => loaded };
     return () => { stop(); document.removeEventListener("visibilitychange", vis); ro?.disconnect(); ims.forEach((im) => im.removeEventListener("load", onLoad)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

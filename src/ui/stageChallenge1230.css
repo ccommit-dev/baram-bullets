@@ -26,12 +26,10 @@ html body #root .titans-field.view-top > .td-challenge-card button { min-height:
 html body #root .titans-field.view-top > .td-challenge-card button.is-main { background: #b4321e; color: #fff7e6; }
 @keyframes td-card-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { html body #root .titans-field.view-top > :is(.td-challenge-go, .td-challenge-card) { animation: none; } }
-/* 목장이 집(2026-12-30 사용자: "시작부터 던전이 아니라 목동") — 그림 아래 사냥터로 출정 · 도전 단추 줄. 그림을 단추 줄만큼 줄여 한 화면에 들어오게 */
-#root .ger-camp .camp-scene, #root .ger-camp .camp-depart-bar { width: min(100%, calc((100svh - 290px) * 9 / 16)); }
-#root .ger-camp .camp-depart-bar { display: flex; gap: 8px; margin: 0 auto; }
-#root .ger-camp .camp-depart-bar button { flex: 1 1 0; display: grid; gap: 1px; justify-items: center; min-height: 50px; padding: 4px 10px; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; border: 3px solid #1d1426; border-radius: 8px; box-shadow: 0 3px 0 #1d1426; cursor: pointer; }
-#root .ger-camp .camp-depart-bar .camp-go-hunt { background: #3f8a3a; }
-#root .ger-camp .camp-depart-bar .camp-go-challenge { background: #b4321e; }
-#root .ger-camp .camp-depart-bar b { font-size: 16px; font-weight: 900; color: #fffdf0; white-space: nowrap; }
-#root .ger-camp .camp-depart-bar small { font-size: 12px; font-weight: 800; color: #f3e6c4; white-space: nowrap; }
-#root .ger-camp .camp-depart-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d1426; }
+/* 목장 그림 크기 — 출정 · 도전 단추 줄을 걷어(2026-12-31) 그림이 창을 채운다. 9:16 을 지키며 폭과 높이 가운데 먼저 닿는 쪽까지(사용자: "종횡비 안 깨지는 선에서 최대한 크게").
+   높이 몫 176px = 창 위 40 + 창 머리(목장 · 닫기) 64 + 아래 메뉴 60 + 창 아래 여백 12 — 이보다 작으면 360 × 640 · 390 × 844 에서 창이 스크롤한다(잰 값).
+   폭은 창 안쪽 여백(10px)까지 써서 창 테두리에 닿게 한다 — 412 폭 폰에서 386 → 406 */
+#root .hub-sheet .ger-camp:not(.camp-step) { margin-inline: -10px; padding-bottom: 0; }
+/* 그림 아래에 판 스킨(크림색 border-image)이 16px 띠로 남아 빈 입력 칸처럼 보였다 — 목장 첫 화면에서는 감싼 판을 비운다 */
+#root .hub-sheet .titans-shop:has(> .ger-camp:not(.camp-step)) { border-image: none !important; border-color: transparent !important; background: transparent !important; padding-bottom: 0 !important; }
+#root .ger-camp .camp-scene { width: min(100%, calc((100svh - 176px) * 9 / 16)); }

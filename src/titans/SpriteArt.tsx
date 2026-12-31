@@ -5,7 +5,7 @@ import { ALLY_ELEMENT, ALLY_RARITY, ALLY_ROLE } from "./allies";
 import "./partyMotion.css";
 import type { HuntingAreaDef, TitanHeroId, TitanMonsterKind } from "./model";
 import { huntBossVariant, huntMonsterVariant } from "./bestiary";
-import { isShopPet, type PetId } from "./pets";
+import { isShopPet, petArt, type PetId } from "./pets";
 import { ALLY_FRAME_SET, MONSTER_FRAME_SET } from "./frameSets";
 import { SKIN_FRAME_SET } from "./skinFrameSets";
 import { ALLY_ANIM_MS, allyAnimStyle, hasAllyAnim, hasMonsterAnim, monsterAnimStyle, type AllyAnimAction, type MonsterAnimAction } from "./spriteAnim";
@@ -197,6 +197,8 @@ const MONSTER_VISIBLE_MARGIN: Record<string, [number, number]> = {
   "sf-cyclops": [0.20, 0.22], "sf-sandgolem": [0.16, 0.18], "sf-lavagolem": [0.21, 0.20], "sf-dragon-red": [0.16, 0.04], "sf-dragon-blue": [0.06, 0.02], "sf-ghost": [0.21, 0.27], "sf-magicgolem": [0.22, 0.23],
   // Sketchfab 대장 일곱(2026-11-24) — 대기 첫 칸 실측
   "sf-mushking": [0.30, 0.33], "sf-werewolf": [0.18, 0.14], "sf-treefellow": [0.33, 0.34], "sf-insect": [0.10, 0.10], "sf-magmahound": [0.24, 0.15], "sf-iceelemental": [0.23, 0.22], "sf-icegolem": [0.20, 0.15],
+  // 8판 몬스터 60 · 대장 29(2026-12-31, creatures-steppe8.mjs) — 도트 시트 대기 첫 칸 실측(goblin 으로 맞춰 봄: 0.25 · 0.25)
+  "m8-marmot": [0.29, 0.29], "m8-pika": [0.28, 0.29], "m8-dungbeetle": [0.22, 0.22], "m8-cheesethief": [0.29, 0.29], "m8-grassspirit": [0.27, 0.27], "m8-sheepbandit": [0.26, 0.27], "m8-sandbandit": [0.27, 0.27], "m8-skullshaman": [0.26, 0.27], "m8-ambusharcher": [0.18, 0.18], "m8-gobiwolf": [0.18, 0.18], "m8-scorpion": [0.17, 0.17], "m8-agama": [0.23, 0.23], "m8-frostwolf": [0.18, 0.18], "m8-lynx": [0.2, 0.21], "m8-goldeneagle": [0.14, 0.15], "m8-almas": [0.2, 0.2], "m8-brownbear": [0.27, 0.28], "m8-balbal": [0.32, 0.33], "m8-shieldguard": [0.26, 0.26], "m8-rambrute": [0.21, 0.22], "m8-engineer": [0.3, 0.3], "m8-crossbow": [0.27, 0.27], "m8-firepot": [0.27, 0.27], "m8-warcrow": [0.23, 0.24], "m8-stormarcher": [0.19, 0.2], "m8-smokewolf": [0.12, 0.13], "m8-scout": [0.2, 0.21], "m8-glaiveguard": [0.15, 0.15], "m8-drummer": [0.2, 0.21], "m8-stormshaman": [0.36, 0.36], "m8-shamanghost": [0.34, 0.35], "m8-duskwolf": [0.21, 0.21], "m8-saiga": [0.19, 0.19], "m8-horsearcher": [0.28, 0.28], "m8-lassoman": [0.16, 0.16], "m8-wrestler": [0.27, 0.28], "m8-warbull": [0.16, 0.16], "m8-claybrute": [0.26, 0.26], "m8-protofossil": [0.2, 0.21], "m8-dhole": [0.23, 0.23], "m8-raptorfossil": [0.19, 0.19], "m8-slinger": [0.31, 0.31], "m8-vulture": [0.2, 0.2], "m8-wolverine": [0.13, 0.14], "m8-snowleopard": [0.2, 0.2], "m8-snowyowl": [0.15, 0.15], "m8-almaselder": [0.26, 0.26], "m8-iceaxe": [0.23, 0.23], "m8-snowballer": [0.26, 0.27], "m8-ironknight": [0.22, 0.22], "m8-executioner": [0.22, 0.22], "m8-gatekeeper": [0.22, 0.22], "m8-firelance": [0.23, 0.23], "m8-arrowcart": [0.23, 0.23], "m8-falconer": [0.25, 0.26], "m8-borte": [0.23, 0.23], "m8-maral": [0.28, 0.28], "m8-skyeagle": [0.18, 0.18], "m8-skyguard": [0.22, 0.23], "m8-cloudyak": [0.16, 0.17], "b8-cairn": [0.42, 0.24], "b8-marmotkhan": [0.42, 0.24], "b8-banditchief": [0.42, 0.24], "b8-scorpionking": [0.42, 0.23], "b8-sandworm": [0.45, 0.27], "b8-camelbandit": [0.42, 0.24], "b8-whitewolfking": [0.41, 0.22], "b8-almaschief": [0.42, 0.24], "b8-icecolossus": [0.42, 0.24], "b8-ironhelm": [0.43, 0.24], "b8-siegecart": [0.4, 0.22], "b8-stonelion": [0.43, 0.25], "b8-greatshaman": [0.44, 0.26], "b8-thunderyak": [0.43, 0.24], "b8-duskcaptain": [0.37, 0.2], "b8-wrestlerkhan": [0.37, 0.19], "b8-shewolf": [0.36, 0.18], "b8-tarbofossil": [0.41, 0.23], "b8-banditqueen": [0.4, 0.22], "b8-motherscorpion": [0.42, 0.24], "b8-frostgiant": [0.42, 0.24], "b8-cavebear": [0.41, 0.23], "b8-blizzardshaman": [0.43, 0.24], "b8-blackkhan": [0.42, 0.24], "b8-ironwarhorse": [0.42, 0.25], "b8-mastersmith": [0.42, 0.24], "b8-stormdragon": [0.41, 0.22], "b8-khanspirit": [0.42, 0.23], "b8-skywolfking": [0.39, 0.21],
 };
 /** 오른쪽을 보고 생성된 원화 — 전장에서 좌우 반전해 주인공(왼쪽)을 보게 한다 (2026-10-08 사용자: "몬스터는 왼쪽, 대장 포함").
  *  patch-margins.cjs 가 위의 표를 통째로 다시 쓰므로 표 **아래**에 둔다. 20차(bv5 ¾ 앞·좌) 가 들어오면 목록을 비운다 */
@@ -294,12 +296,13 @@ export function MonsterArt({
  * 펫 그림 (2026-11-24) — 몬스터 펫은 MonsterArt(pet-<kind> 시트), 상점 펫(고양이 · 여우 · 펭귄 · 개구리)은 몬스터가 없어 시트(pet-<id>)를 바로 쓴다.
  * 상점 펫 시트도 몬스터 펫처럼 왼쪽을 보게 구웠다 — 전장 · 상점의 .titan-monster-art scaleX(-1) 이 오른쪽으로 돌린다
  */
-export function PetArt({ id, area, state = "idle" }: { id: PetId; area: HuntingAreaDef; state?: MonsterFrameState }) {
-  if (!isShopPet(id)) return <MonsterArt kind={id} area={area} boss={false} golden={false} state={state} pet />;
+export function PetArt({ id, area, state = "idle", stage = 0 }: { id: PetId; area: HuntingAreaDef; state?: MonsterFrameState; stage?: number }) {
+  const art = petArt(id, stage);   // 진화한 펫(2026-12-31)은 몬스터 · 상점 펫 모두 제 단계 시트
+  if (!isShopPet(id) && art === "pet-" + id) return <MonsterArt kind={id} area={area} boss={false} golden={false} state={state} pet />;
   const a: MonsterAnimAction = state === "attack" ? "attack" : state === "hit" || state === "defeat" ? "hit" : "idle";
   return (
     <div className={`titan-monster-art anim2 frame-${state} shop-pet`} data-pet-art={id}>
-      <i key={a} className={`monster-frames anim2 act-${a}`} style={monsterAnimStyle(`pet-${id}`, a)} aria-hidden="true" />
+      <i key={a} className={`monster-frames anim2 act-${a}`} style={monsterAnimStyle(art, a)} aria-hidden="true" />
     </div>
   );
 }

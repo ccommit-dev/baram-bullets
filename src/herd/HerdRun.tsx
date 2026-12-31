@@ -15,12 +15,16 @@ import { CloseX } from "../ui/CloseX";
 import { sfxCoinIn, sfxCtl, sfxUiDenied } from "../ui/sfx";
 import * as H from "./herdRules";
 import { josa } from "../ui/josa";
-import { PET_DEFS, PET_IDS, PET_MAX_LEVEL, PET_TIER, isShopPet, petEffectLabel, type PetId } from "../titans/pets";
+import { PET_DEFS, PET_IDS, PET_TIER, isShopPet, petEffectLabel, petLevelCap, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
 import { loadTopdownIndex, type TdEntry } from "../titans/topdown/sprites";
 import { skinPackDir } from "../skin/skinPack";
 import horseSheetUrl from "../ui/malgai-horse-v2.png";
 import "./herd.css";
+import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
+
+/** 목장 가호가 듣는 곳 — 도전 규칙이 꺼진 동안은 차원 균열 판만 남는다(TitansGame 의 ranchBlessing 두 곳) */
+const BLESS_WHERE = STAGE_CHALLENGE_ON ? "새 층 도전" : "차원 균열";
 
 export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number; pet?: PetId }) => void;
 
@@ -108,8 +112,8 @@ function PetFace({ strip, legacy, className = "" }: { strip: TdEntry | null | un
 }
 
 /** areaIndex = 연 사냥터 지역(1~10, 진행도 pioneeredArea) — 그 지역까지의 코스를 고를 수 있다. mode = "pen"(양우리 출발) | "kennel"(개집 편성) */
-export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, commit, onClose, areaIndex = 1, mode = "pen", character = "default" }: {
-  herd: H.HerdSave; day: string; killGold: number; pets: Pets; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel"; character?: string;
+export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activeMount, commit, onClose, areaIndex = 1, mode = "pen", character = "default" }: {
+  herd: H.HerdSave; day: string; killGold: number; pets: Pets; petStages?: Partial<Record<PetId, number>>; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel"; character?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("party");
   const unlocked = H.coursesFor(areaIndex);
@@ -298,7 +302,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       tameFxTimer.current = window.setTimeout(() => setTameFx(null), 920);
     }
     if (s.over === "caught") {
-      const got = H.tamePet(myPets, s.pet, PET_MAX_LEVEL), isNew = got.result === "new";
+      const got = H.tamePet(myPets, s.pet, petLevelCap(petStageOf(petStages, s.pet))), isNew = got.result === "new";
       setMyPets(got.pets); setTameGot(got.result);
       window.setTimeout(() => setTamedShow(true), 700);
       setLocal((h) => H.catchLoyalty(H.countTame(got.result === "max" ? { ...h, wool: h.wool + H.TAME_MAX_WOOL } : h), s.pet, s.loyalty, isNew));
@@ -446,12 +450,13 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
               {result.r.ranchAdd > 0 && <li>목장 양 +{result.r.ranchAdd}</li>}
             </ul>
           ) : <p className="herd-note">오늘 보상은 다 받아 연습으로 끝났습니다.</p>}
-          <p className="herd-bless">{bless > 0 ? `목장 가호: 새 층 도전에서 받는 피해 −${bless}%` : "목장 양 50마리마다 새 층 도전에서 받는 피해가 1% 줄어듭니다"}</p>
+          {/* 가호는 새 층 도전과 차원 균열 판에서 받는 피해를 줄인다 — 도전 규칙이 꺼진 동안(stageChallenge)은 균열만 남아 글을 균열로 적는다 */}
+          <p className="herd-bless">{bless > 0 ? `목장 가호: ${BLESS_WHERE}에서 받는 피해 −${bless}%` : `목장 양 50마리마다 ${BLESS_WHERE}에서 받는 피해가 1% 줄어듭니다`}</p>
           {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리를 잃었습니다.</p>}
           {result.enc && (
             <div className="herd-encounter">
               <PetFace strip={stripOf(result.enc)} />
-              <p>{result.lassoed ? `밧줄에 걸린 ${encName}의 기운이 ${H.LASSO_WORN} 깎였습니다.` : `${josa(encName, "이/가")} 양 떼를 따라왔습니다.`} {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= PET_MAX_LEVEL ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
+              <p>{result.lassoed ? `밧줄에 걸린 ${encName}의 기운이 ${H.LASSO_WORN} 깎였습니다.` : `${josa(encName, "이/가")} 양 떼를 따라왔습니다.`} {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= petLevelCap(petStageOf(petStages, result?.enc ?? "")) ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
               <button type="button" className="is-main" onClick={() => beginTame(result.enc!, result.lassoed ? H.LASSO_WORN : 0)}>길들이기</button>
             </div>
           )}
