@@ -39,7 +39,7 @@
    ```
 
 7. Actions › iOS Build › Run workflow에서 `register_iap`를 켜고 돌려 앱 내 구입 16개를 만든다.
-8. 같은 화면에서 `testflight`를 켜고 돌린다. 처리가 끝나면 TestFlight에서 Sandbox 테스터로 결제를 확인하고, 상점 화면을 찍어 `store/screenshots-ios/iap-review.png`로 넣은 뒤 `register_iap`를 한 번 더 돌린다(심사 스크린샷).
+8. 같은 화면에서 `testflight`를 켜고 돌린다. 처리가 끝나면 TestFlight에서 Sandbox 테스터로 결제를 확인하고, 심사 스크린샷 `store/screenshots-ios/iap-review.png`는 2026-12-31에 미리 넣어 두어 7번에서 같이 올라간다. TestFlight 상점 화면이 많이 다르면 바꿔 넣고 App Store Connect에서 그 캡처를 지운 뒤 `register_iap`를 한 번 더 돌린다.
 9. `store/app-store-listing.md`대로 앱 정보, 연령 등급, 개인정보 라벨을 채우고 첫 앱 내 구입을 골라 앱과 같이 심사에 낸다.
 
 ## App Store 인앱 상품
