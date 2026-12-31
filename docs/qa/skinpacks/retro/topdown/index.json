@@ -575,13 +575,10 @@
   },
   "goblin-shaman": {
    "file": "topdown/m-goblin-shaman.png",
-   "cw": 70,
-   "ch": 64,
+   "cw": 60,
+   "ch": 49,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-goblin-shaman-atk.png",
-   "acw": 110,
-   "ach": 101
+   "n": 4
   },
   "sf-eyeplant": {
    "file": "topdown/m-sf-eyeplant.png",
@@ -801,8 +798,8 @@
   },
   "sf-magicgolem": {
    "file": "topdown/m-sf-magicgolem.png",
-   "cw": 55,
-   "ch": 60,
+   "cw": 61,
+   "ch": 69,
    "mode": "side",
    "n": 4
   },
@@ -950,9 +947,9 @@
   },
   "fire-demon": {
    "file": "topdown/m-fire-demon.png",
-   "cw": 84,
-   "ch": 84,
-   "mode": "front",
+   "cw": 100,
+   "ch": 109,
+   "mode": "side",
    "n": 4
   },
   "abyss-titan": {
@@ -974,133 +971,130 @@
   },
   "bone-dragon": {
    "file": "topdown/m-bone-dragon.png",
-   "cw": 126,
-   "ch": 77,
+   "cw": 133,
+   "ch": 93,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-bone-dragon-atk.png",
-   "acw": 200,
-   "ach": 122
+   "n": 4
   },
   "pet-cat": {
    "file": "topdown/m-pet-cat.png",
-   "cw": 91,
+   "cw": 147,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-cat-atk.png",
-   "acw": 145,
-   "ach": 132
+   "acw": 147,
+   "ach": 83
   },
   "pet-frog": {
    "file": "topdown/m-pet-frog.png",
-   "cw": 74,
+   "cw": 100,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-frog-atk.png",
-   "acw": 118,
-   "ach": 132
+   "acw": 100,
+   "ach": 83
   },
   "pet-fox": {
    "file": "topdown/m-pet-fox.png",
-   "cw": 87,
+   "cw": 122,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-fox-atk.png",
-   "acw": 139,
-   "ach": 132
+   "acw": 122,
+   "ach": 83
   },
   "pet-penguin": {
    "file": "topdown/m-pet-penguin.png",
-   "cw": 80,
+   "cw": 106,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-penguin-atk.png",
-   "acw": 126,
-   "ach": 132
+   "acw": 106,
+   "ach": 83
   },
   "pet-slime": {
    "file": "topdown/m-pet-slime.png",
-   "cw": 66,
+   "cw": 95,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-slime-atk.png",
-   "acw": 104,
-   "ach": 132
+   "acw": 95,
+   "ach": 83
   },
   "pet-goblin": {
    "file": "topdown/m-pet-goblin.png",
-   "cw": 99,
+   "cw": 109,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-goblin-atk.png",
-   "acw": 157,
-   "ach": 132
+   "acw": 109,
+   "ach": 83
   },
   "pet-wolf": {
    "file": "topdown/m-pet-wolf.png",
-   "cw": 76,
+   "cw": 95,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-wolf-atk.png",
-   "acw": 120,
-   "ach": 132
+   "acw": 95,
+   "ach": 83
   },
   "pet-ogre": {
    "file": "topdown/m-pet-ogre.png",
-   "cw": 93,
-   "ch": 83,
+   "cw": 58,
+   "ch": 82,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-ogre-atk.png",
-   "acw": 147,
-   "ach": 132
+   "acw": 58,
+   "ach": 82
   },
   "pet-dragon": {
    "file": "topdown/m-pet-dragon.png",
-   "cw": 81,
-   "ch": 83,
+   "cw": 82,
+   "ch": 82,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-dragon-atk.png",
-   "acw": 129,
-   "ach": 132
+   "acw": 82,
+   "ach": 82
   },
   "pet-boss": {
    "file": "topdown/m-pet-boss.png",
-   "cw": 65,
+   "cw": 60,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-boss-atk.png",
-   "acw": 103,
-   "ach": 132
+   "acw": 60,
+   "ach": 83
   },
   "pet-eaglechick": {
    "file": "topdown/m-pet-eaglechick.png",
-   "cw": 69,
-   "ch": 82,
+   "cw": 85,
+   "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-eaglechick-atk.png",
-   "acw": 109,
-   "ach": 130
+   "acw": 85,
+   "ach": 83
   },
   "pet-skywolf": {
    "file": "topdown/m-pet-skywolf.png",
-   "cw": 89,
+   "cw": 99,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-skywolf-atk.png",
-   "acw": 141,
-   "ach": 132
+   "acw": 99,
+   "ach": 83
   },
   "karaburan": {
    "file": "topdown/m-karaburan.png",
@@ -1327,6 +1321,689 @@
    "ch": 105,
    "mode": "side",
    "n": 4
+  },
+  "m8-marmot": {
+   "file": "topdown/m-m8-marmot.png",
+   "cw": 64,
+   "ch": 61,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-pika": {
+   "file": "topdown/m-m8-pika.png",
+   "cw": 65,
+   "ch": 50,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-dungbeetle": {
+   "file": "topdown/m-m8-dungbeetle.png",
+   "cw": 80,
+   "ch": 58,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-cheesethief": {
+   "file": "topdown/m-m8-cheesethief.png",
+   "cw": 64,
+   "ch": 67,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-grassspirit": {
+   "file": "topdown/m-m8-grassspirit.png",
+   "cw": 67,
+   "ch": 66,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-sheepbandit": {
+   "file": "topdown/m-m8-sheepbandit.png",
+   "cw": 70,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-sandbandit": {
+   "file": "topdown/m-m8-sandbandit.png",
+   "cw": 69,
+   "ch": 67,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-skullshaman": {
+   "file": "topdown/m-m8-skullshaman.png",
+   "cw": 70,
+   "ch": 68,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-ambusharcher": {
+   "file": "topdown/m-m8-ambusharcher.png",
+   "cw": 90,
+   "ch": 70,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-gobiwolf": {
+   "file": "topdown/m-m8-gobiwolf.png",
+   "cw": 90,
+   "ch": 51,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-scorpion": {
+   "file": "topdown/m-m8-scorpion.png",
+   "cw": 94,
+   "ch": 73,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-agama": {
+   "file": "topdown/m-m8-agama.png",
+   "cw": 77,
+   "ch": 57,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-frostwolf": {
+   "file": "topdown/m-m8-frostwolf.png",
+   "cw": 90,
+   "ch": 62,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-lynx": {
+   "file": "topdown/m-m8-lynx.png",
+   "cw": 84,
+   "ch": 49,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-goldeneagle": {
+   "file": "topdown/m-m8-goldeneagle.png",
+   "cw": 97,
+   "ch": 78,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-almas": {
+   "file": "topdown/m-m8-almas.png",
+   "cw": 85,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-brownbear": {
+   "file": "topdown/m-m8-brownbear.png",
+   "cw": 68,
+   "ch": 77,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-balbal": {
+   "file": "topdown/m-m8-balbal.png",
+   "cw": 55,
+   "ch": 77,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-shieldguard": {
+   "file": "topdown/m-m8-shieldguard.png",
+   "cw": 71,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-rambrute": {
+   "file": "topdown/m-m8-rambrute.png",
+   "cw": 82,
+   "ch": 65,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-engineer": {
+   "file": "topdown/m-m8-engineer.png",
+   "cw": 62,
+   "ch": 70,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-crossbow": {
+   "file": "topdown/m-m8-crossbow.png",
+   "cw": 69,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-firepot": {
+   "file": "topdown/m-m8-firepot.png",
+   "cw": 69,
+   "ch": 66,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-warcrow": {
+   "file": "topdown/m-m8-warcrow.png",
+   "cw": 75,
+   "ch": 64,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-stormarcher": {
+   "file": "topdown/m-m8-stormarcher.png",
+   "cw": 87,
+   "ch": 79,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-smokewolf": {
+   "file": "topdown/m-m8-smokewolf.png",
+   "cw": 104,
+   "ch": 49,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-scout": {
+   "file": "topdown/m-m8-scout.png",
+   "cw": 84,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-glaiveguard": {
+   "file": "topdown/m-m8-glaiveguard.png",
+   "cw": 96,
+   "ch": 79,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-drummer": {
+   "file": "topdown/m-m8-drummer.png",
+   "cw": 84,
+   "ch": 81,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-stormshaman": {
+   "file": "topdown/m-m8-stormshaman.png",
+   "cw": 46,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-shamanghost": {
+   "file": "topdown/m-m8-shamanghost.png",
+   "cw": 48,
+   "ch": 62,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-duskwolf": {
+   "file": "topdown/m-m8-duskwolf.png",
+   "cw": 84,
+   "ch": 55,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-saiga": {
+   "file": "topdown/m-m8-saiga.png",
+   "cw": 83,
+   "ch": 56,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-horsearcher": {
+   "file": "topdown/m-m8-horsearcher.png",
+   "cw": 67,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-lassoman": {
+   "file": "topdown/m-m8-lassoman.png",
+   "cw": 95,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-wrestler": {
+   "file": "topdown/m-m8-wrestler.png",
+   "cw": 68,
+   "ch": 72,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-warbull": {
+   "file": "topdown/m-m8-warbull.png",
+   "cw": 95,
+   "ch": 61,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-claybrute": {
+   "file": "topdown/m-m8-claybrute.png",
+   "cw": 71,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-protofossil": {
+   "file": "topdown/m-m8-protofossil.png",
+   "cw": 97,
+   "ch": 55,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-dhole": {
+   "file": "topdown/m-m8-dhole.png",
+   "cw": 78,
+   "ch": 55,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-raptorfossil": {
+   "file": "topdown/m-m8-raptorfossil.png",
+   "cw": 88,
+   "ch": 52,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-slinger": {
+   "file": "topdown/m-m8-slinger.png",
+   "cw": 59,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-vulture": {
+   "file": "topdown/m-m8-vulture.png",
+   "cw": 84,
+   "ch": 67,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-wolverine": {
+   "file": "topdown/m-m8-wolverine.png",
+   "cw": 101,
+   "ch": 49,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-snowleopard": {
+   "file": "topdown/m-m8-snowleopard.png",
+   "cw": 86,
+   "ch": 49,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-snowyowl": {
+   "file": "topdown/m-m8-snowyowl.png",
+   "cw": 94,
+   "ch": 62,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-almaselder": {
+   "file": "topdown/m-m8-almaselder.png",
+   "cw": 72,
+   "ch": 68,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-iceaxe": {
+   "file": "topdown/m-m8-iceaxe.png",
+   "cw": 78,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-snowballer": {
+   "file": "topdown/m-m8-snowballer.png",
+   "cw": 70,
+   "ch": 69,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-ironknight": {
+   "file": "topdown/m-m8-ironknight.png",
+   "cw": 81,
+   "ch": 74,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-executioner": {
+   "file": "topdown/m-m8-executioner.png",
+   "cw": 81,
+   "ch": 73,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-gatekeeper": {
+   "file": "topdown/m-m8-gatekeeper.png",
+   "cw": 86,
+   "ch": 75,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-firelance": {
+   "file": "topdown/m-m8-firelance.png",
+   "cw": 78,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-arrowcart": {
+   "file": "topdown/m-m8-arrowcart.png",
+   "cw": 78,
+   "ch": 58,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-falconer": {
+   "file": "topdown/m-m8-falconer.png",
+   "cw": 73,
+   "ch": 74,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-borte": {
+   "file": "topdown/m-m8-borte.png",
+   "cw": 77,
+   "ch": 60,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-maral": {
+   "file": "topdown/m-m8-maral.png",
+   "cw": 65,
+   "ch": 60,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-skyeagle": {
+   "file": "topdown/m-m8-skyeagle.png",
+   "cw": 87,
+   "ch": 68,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-skyguard": {
+   "file": "topdown/m-m8-skyguard.png",
+   "cw": 79,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "m8-cloudyak": {
+   "file": "topdown/m-m8-cloudyak.png",
+   "cw": 91,
+   "ch": 58,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-cairn": {
+   "file": "topdown/m-b8-cairn.png",
+   "cw": 94,
+   "ch": 116,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-marmotkhan": {
+   "file": "topdown/m-b8-marmotkhan.png",
+   "cw": 96,
+   "ch": 114,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-banditchief": {
+   "file": "topdown/m-b8-banditchief.png",
+   "cw": 94,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-scorpionking": {
+   "file": "topdown/m-b8-scorpionking.png",
+   "cw": 95,
+   "ch": 107,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-sandworm": {
+   "file": "topdown/m-b8-sandworm.png",
+   "cw": 81,
+   "ch": 93,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-camelbandit": {
+   "file": "topdown/m-b8-camelbandit.png",
+   "cw": 95,
+   "ch": 119,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-whitewolfking": {
+   "file": "topdown/m-b8-whitewolfking.png",
+   "cw": 103,
+   "ch": 93,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-almaschief": {
+   "file": "topdown/m-b8-almaschief.png",
+   "cw": 97,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-icecolossus": {
+   "file": "topdown/m-b8-icecolossus.png",
+   "cw": 94,
+   "ch": 120,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-ironhelm": {
+   "file": "topdown/m-b8-ironhelm.png",
+   "cw": 93,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-siegecart": {
+   "file": "topdown/m-b8-siegecart.png",
+   "cw": 105,
+   "ch": 93,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-stonelion": {
+   "file": "topdown/m-b8-stonelion.png",
+   "cw": 92,
+   "ch": 96,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-greatshaman": {
+   "file": "topdown/m-b8-greatshaman.png",
+   "cw": 86,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-thunderyak": {
+   "file": "topdown/m-b8-thunderyak.png",
+   "cw": 91,
+   "ch": 98,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-duskcaptain": {
+   "file": "topdown/m-b8-duskcaptain.png",
+   "cw": 118,
+   "ch": 126,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-wrestlerkhan": {
+   "file": "topdown/m-b8-wrestlerkhan.png",
+   "cw": 120,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-shewolf": {
+   "file": "topdown/m-b8-shewolf.png",
+   "cw": 126,
+   "ch": 102,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-tarbofossil": {
+   "file": "topdown/m-b8-tarbofossil.png",
+   "cw": 100,
+   "ch": 98,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-banditqueen": {
+   "file": "topdown/m-b8-banditqueen.png",
+   "cw": 104,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-motherscorpion": {
+   "file": "topdown/m-b8-motherscorpion.png",
+   "cw": 97,
+   "ch": 99,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-frostgiant": {
+   "file": "topdown/m-b8-frostgiant.png",
+   "cw": 96,
+   "ch": 114,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-cavebear": {
+   "file": "topdown/m-b8-cavebear.png",
+   "cw": 101,
+   "ch": 95,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-blizzardshaman": {
+   "file": "topdown/m-b8-blizzardshaman.png",
+   "cw": 91,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-blackkhan": {
+   "file": "topdown/m-b8-blackkhan.png",
+   "cw": 95,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-ironwarhorse": {
+   "file": "topdown/m-b8-ironwarhorse.png",
+   "cw": 92,
+   "ch": 95,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-mastersmith": {
+   "file": "topdown/m-b8-mastersmith.png",
+   "cw": 95,
+   "ch": 93,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-stormdragon": {
+   "file": "topdown/m-b8-stormdragon.png",
+   "cw": 102,
+   "ch": 107,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-khanspirit": {
+   "file": "topdown/m-b8-khanspirit.png",
+   "cw": 97,
+   "ch": 121,
+   "mode": "side",
+   "n": 4
+  },
+  "b8-skywolfking": {
+   "file": "topdown/m-b8-skywolfking.png",
+   "cw": 112,
+   "ch": 93,
+   "mode": "side",
+   "n": 4
+  },
+  "pet-slime-2": {
+   "file": "topdown/m-pet-slime-2.png",
+   "cw": 82,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-slime-2-atk.png",
+   "acw": 82,
+   "ach": 91
+  },
+  "pet-goblin-2": {
+   "file": "topdown/m-pet-goblin-2.png",
+   "cw": 136,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goblin-2-atk.png",
+   "acw": 136,
+   "ach": 91
+  },
+  "pet-wolf-2": {
+   "file": "topdown/m-pet-wolf-2.png",
+   "cw": 111,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-wolf-2-atk.png",
+   "acw": 111,
+   "ach": 91
+  },
+  "pet-slime-3": {
+   "file": "topdown/m-pet-slime-3.png",
+   "cw": 101,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-slime-3-atk.png",
+   "acw": 101,
+   "ach": 101
+  },
+  "pet-goblin-3": {
+   "file": "topdown/m-pet-goblin-3.png",
+   "cw": 158,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goblin-3-atk.png",
+   "acw": 158,
+   "ach": 101
+  },
+  "pet-wolf-3": {
+   "file": "topdown/m-pet-wolf-3.png",
+   "cw": 119,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-wolf-3-atk.png",
+   "acw": 119,
+   "ach": 101
   }
  }
 }
