@@ -6506,22 +6506,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           })()}
           <div className="battle-qol" role="group" aria-label="전투 편의">
             {(() => {
-              const autoOn = save.autoAttack && save.autoSkill;
+              const skillAutoOn = save.autoSkill;   // 라벨은 스킬 자동만 말한다 — 평타 상태는 옆 공격 단추가 "자동/공격"으로(새 저장 기본값이 평타 켬 · 스킬 끔)
               const handPct = Math.round(CTL_MAX * 100);
               return (
                 <button
                   type="button"
-                  className={`qol-btn qol-auto qol-auto-all ${autoOn ? "on" : ""}`}
+                  className={`qol-btn qol-auto qol-auto-all ${skillAutoOn ? "on" : ""}`}
                   data-auto="all"
-                  title={autoOn ? "자동 공격 · 스킬 자동 사용 중" : `수동 전투 모드 · 공격/스킬 직접 조작 (+${handPct}%)`}
-                  aria-pressed={autoOn}
+                  title={skillAutoOn ? "스킬을 저절로 씁니다" : `스킬을 직접 누릅니다(+${handPct}%)`}
+                  aria-pressed={skillAutoOn}
                   onClick={() => {
-                    const next = !autoOn;
+                    const next = !skillAutoOn;
                     setSave((prev) => ({ ...prev, autoAttack: next, autoSkill: next }));
-                    showHint(next ? "AUTO 켜짐: 평타와 스킬을 자동으로 사용합니다" : `AUTO 꺼짐: 공격 버튼과 스킬을 직접 눌러 싸웁니다 (+${handPct}%)`, 2800);
+                    showHint(next ? "스킬 자동 켬: 평타와 스킬을 저절로 씁니다" : `스킬 자동 끔: 공격 단추와 스킬을 직접 누릅니다(피해 최대 +${handPct}%)`, 2800);
                   }}
                 >
-                  AUTO{!autoOn && <small>OFF</small>}
+                  {/* 2026-12-31 라이브 재테스트 P2-3: "AUTO OFF 인데 평타가 나간다" — 새 저장은 평타 켬 · 스킬 끔이라 AUTO 끔 옆에서 평타가 돌았다. 단추는 "스킬 자동 켬/끔"(autoSkill), 평타는 공격 단추 "자동/공격". 누르면 예전처럼 둘을 같이 바꾼다 */}
+                  스킬 자동<small>{skillAutoOn ? "켬" : "끔"}</small>
                 </button>
               );
             })()}
@@ -7240,6 +7241,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             depart={{ stage: save.stage, challenge: challenge ?? (challengeOpen ? challengeTarget : null), ongoing: challenge !== null }}
             onDepart={(withChallenge) => { setTab("sword"); if (withChallenge) startChallenge(); }}
             onWork={() => toggleGrowth("quest")}
+            onChoreBonus={() => {
+              // 목장 손일(털 깎기 · 풀 베기)을 마치면 일하기 10분 보너스가 차 있을 때 같이 받는다 (2026-12-31 목장 일감 = 일하기)
+              const r = claimQuestBonus(saveRef.current.quests, Date.now(), goldDeflator(saveRef.current.stage));
+              if (!r) return 0;
+              setSave((prev) => { const rr = claimQuestBonus(prev.quests, Date.now(), goldDeflator(prev.stage)); return rr ? { ...prev, gold: prev.gold + rr.gold, quests: { ...rr.state, prog: questProgRef.current.length ? questProgRef.current.slice() : rr.state.prog } } : prev; });
+              return r.gold;
+            }}
             onShop={() => { if (!ladderOpen("events", huntBest)) { flash(ladderLockLine("events"), 3000); return; } setTab("premium"); }}
             onSkills={() => toggleGrowth("skills")}
             onGo={(card) => { if (!card) { setTab("sword"); return; } if (card.go.kind === "content") launchContent(card.go.content); else if (card.go.kind === "events") openEvents(card.go.tab); else setTab(card.go.tab); }}

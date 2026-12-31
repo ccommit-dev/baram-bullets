@@ -55,6 +55,8 @@ const allies = await import(await bundle("src/titans/allies.ts", "allies.mjs"));
 const bossPressure = await import(await bundle("src/titans/bossPressure.ts", "bossPressure.mjs"));
 // 월간 한정 동료(대장 전용 — 대장 ×bossMul · 일반 ×mobMul, 2026-11-16). 창과 상관없이 늘 뽑을 수 있다고 본다(속도 상한 쪽)
 const limited = await import(await bundle("src/titans/limitedAllies.ts", "limitedAllies.mjs"));
+// 나담 활쏘기(2026-12-28 부터 다음 땅을 여는 관문) — 첫 우승 보상(★1)을 개척하는 날 넣는다
+const nadam = await import(await bundle("src/nadam/nadamRules.ts", "nadam.mjs"));
 
 // ── 재현 가능한 난수 ──────────────────────────────────────────────
 function mulberry32(a) {
@@ -237,6 +239,7 @@ function simulate(kind) {
   let cumulativeGold = 0;
   let wallDays = 0;
   let gateDays = 0;
+  const nadamClaimed = [];   // 나담 별 받은 표(nadam-<단계>-<별>) — 진행 필드 claimedRewards 와 같은 꼴
   // 지갑 (--wallet) — merged 면 은화 값을 그날 최고 층 환산률로 사냥터 골드에서 받고 낸다
   const merged = WALLET === "merged";
   const rate = () => coinToGold(Math.max(p.titanBestStage, titansState.stage));
@@ -326,8 +329,11 @@ function simulate(kind) {
     p.equippedWeaponLevel = forgeLevelRef.level;
 
     if (active) {
-      // ── 성문 방어: 게이트에 막혔으면 그날 뚫는다 (30초짜리라 현실적) ──
-      if (titansState.stage >= idle.stageCeilingFor(p.pioneeredArea) && p.pioneeredArea < 5) {
+      // ── 나담 활쏘기: 지역 대장에 막혔으면 그날 이겨 다음 땅을 연다(열 발이라 현실적). 지역은 10개(2026-12-31) — 예전엔 5에서 멈췄다 ──
+      //   보상은 목표 점수(★1)만 친다 — ★2 · ★3 은 고수만 따니 보석 · 강화석을 낮게 어림한다
+      if (titansState.stage >= idle.stageCeilingFor(p.pioneeredArea) && p.pioneeredArea < titans.HUNTING_AREAS.length) {
+        const won = nadam.nadamPayout(p.pioneeredArea, nadam.nadamGoal(p.pioneeredArea), nadamClaimed, false);
+        p.redGems += won.gems; p.enhancementMaterials += won.materials; nadamClaimed.push(...won.ids);
         p.pioneeredArea += 1;
         p.dodgeBestStage = Math.min(4, p.dodgeBestStage + 1);
         gateDays += 1;

@@ -10,8 +10,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { assetUrl } from "../../asset";
-import referenceSheetUrl from "../../ui/mongol-reference-sheet.png";
 import horseSheetUrl from "../../ui/malgai-horse-v2.png";
+import { characterWeapon } from "../weapons";
 // 창 · 활 · 지팡이 — 나노바나나 2 통째 시트(scripts/retro/nb-hunter-sheet.mjs, 2026-12-14). 창은 예전엔 khan-base 옛 도트(철퇴 · 금 갑옷 칸)로 떨어졌고,
 //   활 · 지팡이 1판(nb-hunter-hero.mjs)은 달리기 칸에 무기가 없고 아래 공격 줄이 옆 공격을 그대로 썼다
 //   시트 url · 받기 캐시는 heroArt.ts(앱 부팅 때 미리 받는다)
@@ -279,11 +279,6 @@ const RIDER_K = 1.15, RIDER_DROP = 28;
 let rideSide: "left" | "right" = "right";
 /** 이번 프레임 주인공 그림 키(px, 발에서 머리까지) — 명패 앵커를 머리 위에 둔다(2026-12-15: 96px 말가이 시트인데 54 로 재 명패가 얼굴 위에 떴다) */
 let heroTall = 54;
-let referenceSheet: HTMLImageElement | null = null;
-function fieldReference(): HTMLImageElement | null {
-  if (!referenceSheet) { referenceSheet = new Image(); referenceSheet.decoding = "async"; referenceSheet.src = referenceSheetUrl; }
-  return referenceSheet.complete && referenceSheet.naturalWidth === 1408 && referenceSheet.naturalHeight === 768 ? referenceSheet : null;
-}
 
 const hexRgb = (h: string): [number, number, number] => {
   const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
@@ -657,7 +652,6 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // 6~10지역은 자기 지도가 있으면 그것을(2026-12-31), 없는 빌드에서만 옛 지역 그림으로 대신한다 — 장애물 · 물 마스크는 늘 P.area 로 읽으니 그림과 어긋나지 않게 같은 키를 쓴다
   const areaKey = WI?.bg?.[P.area ?? "meadow"] ? (P.area ?? "meadow") : ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
   const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? areaArt[areaKey] ?? "area1-steppe"}/seamless.png`);
-  const reference = fieldReference();
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[areaKey], bgIm = bgE ? tdImage(bgE.file) : null;
   // 2026-12-14: 위에서 내려다본 지역 지도(bg)가 먼저 — 시안 판(274px 옆모습 풍경)을 맵 전체로 늘리면 큰 덩어리로 번지고 지평선이 탑뷰와 어긋났다
@@ -673,13 +667,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
       g.restore();
     }
     for (const b of S.walk?.bridges ?? []) if (inView((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.hypot(b.x1 - b.x0, b.y1 - b.y0))) drawBridge(g, b);
-  } else if (reference) {
-    // Each background occupies one isolated 274×272 tile in the provided sheet.
-    const areaIndex: Record<string, number> = { meadow: 0, forest: 1, ruins: 2, volcano: 3, abyss: 4 };
-    const i = areaIndex[areaKey] ?? 0;
-    const k = Math.max(fw / 274, fh / 272), sw = fw / k, sh = fh / k;
-    g.drawImage(reference, 20 + i * 274 + (274 - sw) / 2, 21 + (272 - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else if (mongolBg) {
+    // 지역 지도를 받는 동안은 앱이 켜질 때 받아 둔 바닥(heroArt preloadHuntArt, 106KB). 예전엔 그 앞에 시안 판(mongol-reference-sheet 1.5MB)을 먼저 받아 그렸는데,
+    //   지도(69~208KB)보다 12배 커 지도가 늘 먼저 왔고, 첫 접속마다 1.5MB 를 받기만 하고 버렸다(2026-12-31 첫 로딩 측정)
     const k = Math.max(fw / mongolBg.naturalWidth, fh / mongolBg.naturalHeight), sw = fw / k, sh = fh / k;
     g.drawImage(mongolBg, (mongolBg.naturalWidth - sw) / 2, (mongolBg.naturalHeight - sh) / 2, sw, sh, R.x0, R.y0 - 220, fw * DOT, fh * DOT);
   } else {
@@ -1104,7 +1094,9 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const wkind = P.weaponKind ?? "sword";
   // 다른 캐릭터도 같은 4×4 시트(ui/heroes/<캐릭터>-<무기>.png). 없는 무기 조합이면 그 캐릭터 고정 무기 시트(heroSheetFor)
   const combatUrl = heroSheetFor(P.heroKey, wkind);
-  if (P.heroKey === "default") for (const u of [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);   // 무기를 바꿔 든 첫 프레임에 빈 칸이 없게
+  // 무기를 바꿔 든 첫 프레임에 빈 칸이 없게 네 시트를 미리 받는다 — 무기가 정해진 캐릭터(weapons.ts CHARACTER_WEAPON)는 바꿔 들 일이 없으니 받지 않는다.
+  //   2026-12-31 기본 주인공이 칼로 정해진 뒤에도 창 · 활 · 지팡이 시트 952KB 를 첫 접속마다 받고 있었다
+  if (P.heroKey === "default" && !characterWeapon("default")) for (const u of [combatSheetUrl, spearSheetUrl, bowSheetUrl, staffSheetUrl]) generatedImage(u);
   const combatHero = combatUrl ? generatedImage(combatUrl) : null;
   // 받는 중이면 옛 그림(khan-base · chars3 · world.json 주인공)을 그리지 않는다(2026-12-28 — 느린 망에서 5~14초 옛 그림이 보였다). 받다 실패했을 때만 옛 그림으로
   const heroWaiting = !!combatUrl && !combatHero && !generatedFailed(combatUrl);

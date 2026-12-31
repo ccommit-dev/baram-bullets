@@ -22,14 +22,22 @@
 //   node scripts/ci-local.mjs --pre-push          .git/hooks/pre-push 가 부른다(stdin 으로 푸시할 ref)
 //   node scripts/ci-local.mjs --install           .git/hooks/pre-push 설치 (--quiet: npm prepare 용, 실패해도 0)
 //
-// 한 번 통과한 트리는 기억해 두어 같은 커밋을 main · feat 로 두 번 밀어도 한 번만 돈다(Gradle 통과는 따로 기억).
+// 한 번 통과한 트리는 기억해 두어 같은 커밋을 main · feat 로 두 번 밀어도 한 번만 돈다.
+// Gradle 통과는 트리가 아니라 네이티브 입력(ANDROID_PATHS 파일들)의 해시로 기억한다(2026-12-31) — 남의 웹 커밋 위로 리베이스만 해도
+// 트리가 바뀌어 Gradle(7 ~ 10분)을 처음부터 다시 돌았고, 그 사이 main 이 또 앞서 나가 푸시가 다섯 번 거절됐다. 웹 쪽은 웹 검사가 트리마다 본다.
 // 정말 급할 때만 git push --no-verify (CI 가 대신 잡는다).
+//
+// main 푸시 줄 세우기(2026-12-31) — 여러 세션이 이 PC 에서 main 에 바로 올려, 한 세션의 검사(2 ~ 10분) 사이에 다른 세션이 main 을 움직이면
+// 검사를 다 돌고도 푸시가 거절됐다(나담 배포가 여섯 번째, 후속이 세 번째에야 들어갔다). 검사는 줄이지 않고 순서만 세운다:
+// main 으로 가는 푸시는 이 PC 의 잠금(임시 폴더 main-push.lock)을 잡고 검사하며, 다른 세션은 그동안 기다린다.
+// 잠금을 잡은 뒤 원격 main 이 이미 움직였으면 어차피 거절될 검사를 돌지 않고 바로 "리베이스 후 다시"로 끝낸다.
 //
 // 주의(메모리): 임시 폴더는 저장소 밖(저장소 안 tsconfig 는 vite deps 캐시를 비워 504) ·
 // node_modules 는 정션 — 지울 때 정션을 먼저 떼고(unlink) 원본 .bin 이 남았는지 확인한 뒤 폴더를 지운다.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,6 +60,8 @@ const git = (args, opts = {}) => {
   return r.stdout;
 };
 const gitOk = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" }).status === 0;
+/** Gradle 통과 표 — 트리의 네이티브 입력(ANDROID_PATHS) 블롭만 해시한다. 웹 파일만 다른 트리는 같은 표를 쓴다 */
+const androidMark = (tree) => join(PASSED, `native-${createHash("sha1").update(git(["ls-tree", "-r", tree, "--", "android", "capacitor.config.ts", "package.json", "package-lock.json", ".github/workflows/android.yml"])).digest("hex")}.android`);
 
 // --install: 훅을 깐다. --quiet 는 package.json "prepare"(npm install · npm ci 때마다)에서 부르는 모드 —
 // CI 러너 · git 저장소가 아닌 곳(패키지 압축본)은 조용히 건너뛰고, 어떤 경우에도 npm install 을 실패시키지 않는다.
@@ -180,6 +190,50 @@ async function gradleSteps(dir) {
   return results;
 }
 
+const MAIN_LOCK = join(WORK, "main-push.lock");
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+/** main 푸시 잠금을 잡는다 — 다른 세션이 잡고 있으면 기다린다. 놓은 뒤 20초는 그 세션의 푸시(팩 보내기)가 끝나도록 더 기다린다. 죽은 세션 · 30분 넘은 잠금은 걷는다 */
+async function lockMainPush() {
+  mkdirSync(WORK, { recursive: true });
+  let told = false;
+  for (;;) {
+    try { writeFileSync(MAIN_LOCK, JSON.stringify({ pid: process.pid, at: Date.now() }), { flag: "wx" }); return; }
+    catch (e) { if (e.code !== "EEXIST") throw e; }
+    let text = "", held = null;
+    try { text = readFileSync(MAIN_LOCK, "utf8"); held = JSON.parse(text); } catch { held = null; }
+    const stale = !held || (held.released ? Date.now() - held.released > 20_000 : !alive(held.pid) || Date.now() - held.at > 30 * 60_000);
+    if (stale) {
+      try { if (readFileSync(MAIN_LOCK, "utf8") === text) rmSync(MAIN_LOCK, { force: true }); } catch { /* 이미 걷힘 */ }
+      continue;
+    }
+    if (!told) { console.log(`ci-local: 다른 세션이 main 에 올리는 중이에요(pid ${held.pid}) — 끝날 때까지 기다립니다`); told = true; }
+    await sleep(3000);
+  }
+}
+/** 놓는다 — pushed = 이 검사 뒤에 푸시가 이어진다(다음 세션은 20초 더 기다린다) */
+function unlockMainPush(pushed) {
+  try {
+    const held = JSON.parse(readFileSync(MAIN_LOCK, "utf8"));
+    if (held.pid !== process.pid) return;
+    if (pushed) writeFileSync(MAIN_LOCK, JSON.stringify({ ...held, released: Date.now() }));
+    else rmSync(MAIN_LOCK, { force: true });
+  } catch { /* 없음 */ }
+}
+/** 원격 main 이 푸시가 기대한 자리(expected)에서 움직였으면 지금 끝 해시. 모르면(네트워크) null — 그냥 검사한다 */
+function remoteMainMoved(remote, expected) {
+  if (!remote || !expected || /^0+$/.test(expected)) return null;
+  const r = spawnSync("git", ["ls-remote", remote, "refs/heads/main"], { cwd: ROOT, encoding: "utf8", timeout: 30_000 });
+  const tip = r.status === 0 ? r.stdout.trim().split(/\s+/)[0] : "";
+  return tip && tip !== expected ? tip : null;
+}
+
+/** 커밋의 package.json 이 부르는데 연결한 node_modules 에 없는 패키지 */
+function missingDeps(dir) {
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((name) => !existsSync(join(ROOT, "node_modules", name, "package.json")));
+}
+
 function cleanup(dir) {
   if (!existsSync(dir)) return;
   const nm = join(dir, "node_modules");
@@ -196,7 +250,8 @@ async function checkTree(rev, { android = false } = {}) {
   const tree = git(["rev-parse", `${rev}^{tree}`]).trim();
   const label = `${rev.slice(0, 12)} (트리 ${tree.slice(0, 8)})`;
   const webDone = existsSync(join(PASSED, tree));
-  const androidDone = !android || existsSync(join(PASSED, `${tree}.android`));
+  const mark = androidMark(tree);
+  const androidDone = !android || existsSync(mark);
   if (webDone && androidDone) { console.log(`ci-local: ${label} 는 이미 통과${android ? " (Gradle 포함)" : ""}`); return true; }
   const entries = git(["ls-tree", "-r", "-l", "-z", tree]).split("\0").filter(Boolean).map((e) => {
     const tab = e.indexOf("\t");
@@ -222,10 +277,14 @@ async function checkTree(rev, { android = false } = {}) {
     const depsText = (base, f) => (existsSync(join(base, f)) ? readFileSync(join(base, f), "utf8").replace(/\r\n/g, "\n") : null);
     const sameDeps = ["package.json", "package-lock.json"].every((f) => depsText(dir, f) === depsText(ROOT, f));
     if (!sameDeps) problems.push("커밋의 의존성이 작업 트리와 달라요. 두 파일을 커밋에 넣거나 npm ci 후 다시");
+    // 깔린 패키지도 본다(2026-12-31) — 워크트리들이 원본 체크아웃의 node_modules 를 정션으로 같이 쓰는데, 예전 브랜치의 원본에서 npm install 하면
+    // 새 의존성이 지워진다(12-30 three 가 그렇게 빠져 tsc 가 "Cannot find module 'three'" 로만 깨졌다). 이름과 고치는 법을 바로 보인다
+    const missing = sameDeps ? missingDeps(dir) : [];
+    if (missing.length) problems.push(`node_modules 에 ${missing.slice(0, 6).join(" · ")}${missing.length > 6 ? " …" : ""} 가 없어요 — 공용 node_modules 를 예전 package.json 으로 다시 깐 것 같아요. 이 작업 트리에서 npm install 후 다시`);
     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
 
     const results = [];
-    if (!webDone && sameDeps) {
+    if (!webDone && sameDeps && !missing.length) {
       problems.push(...checkPagesTree(tree, files));
       const steps = checkSteps(dir);
       // 타입 · 린트 · 단언은 서로 독립 — 같이 돌리고, 출시 번들 · 번들 크기 검사는 웹 빌드 뒤에(같이 돌면 빈 dist 를 본다)
@@ -239,9 +298,9 @@ async function checkTree(rev, { android = false } = {}) {
         else console.log(`  --   ${s.name} (웹 빌드가 깨져 건너뜀)`);
       }
     }
-    const webOk = sameDeps && (webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0)));
+    const webOk = sameDeps && !missing.length && (webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0)));
     let gradleRan = false;
-    if (android && !existsSync(join(PASSED, `${tree}.android`))) {
+    if (android && !androidDone) {
       if (webOk) { const g = await gradleSteps(dir); gradleRan = g.length > 0; results.push(...g); }
       else console.log("  --   Android Gradle (웹 검사가 깨져 건너뜀)");
     }
@@ -257,7 +316,7 @@ async function checkTree(rev, { android = false } = {}) {
     }
     mkdirSync(PASSED, { recursive: true });
     if (!webDone) writeFileSync(join(PASSED, tree), `${new Date().toISOString()} ${rev}\n`);
-    if (gradleRan) writeFileSync(join(PASSED, `${tree}.android`), `${new Date().toISOString()} ${rev}\n`);
+    if (gradleRan) writeFileSync(mark, `${new Date().toISOString()} ${rev}\n`);
     console.log(`ci-local: ${label} 통과${gradleRan ? " (Gradle 포함)" : ""} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     return true;
   } finally {
@@ -265,6 +324,7 @@ async function checkTree(rev, { android = false } = {}) {
   }
 }
 
+let mainLocked = false;
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--install")) {
@@ -280,6 +340,17 @@ async function main() {
     pairs = lines.map((p) => [p[1], p[3]]);
     if (pairs.length === 0) return;
     for (const p of lines) if (p[2] === "refs/heads/main") warnSiteLag(p[1]);
+    const toMain = lines.find((p) => p[2] === "refs/heads/main");
+    if (toMain) {
+      await lockMainPush();
+      const moved = remoteMainMoved(args[args.indexOf("--pre-push") + 1], toMain[3]);
+      if (moved) {
+        unlockMainPush(false);
+        console.error(`ci-local: 원격 main 이 그새 ${moved.slice(0, 12)} 로 움직였어요 — 검사해도 거절되니 git fetch · rebase origin/main 후 다시 푸시하세요`);
+        process.exit(1);
+      }
+      mainLocked = true;
+    }
   }
   if (pairs.length === 0) pairs = [["HEAD", null]];
   const trees = new Map();
@@ -290,6 +361,7 @@ async function main() {
     trees.set(tree, { rev: r, android: (prev?.android ?? false) || native.length > 0, why: prev?.why ?? native });
   }
   let ok = true;
+  process.on("exit", () => { if (mainLocked) unlockMainPush(ok); });   // 검사가 깨져도 · 예외로 끝나도 놓는다
   for (const { rev, android, why } of trees.values()) {
     if (android) console.log(`ci-local: 네이티브 쪽 변경(${why.slice(0, 4).join(" · ")}${why.length > 4 ? " …" : ""}) — Android Gradle 단계도 돈다`);
     ok = (await checkTree(rev, { android })) && ok;

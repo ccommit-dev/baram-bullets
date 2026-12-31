@@ -1,0 +1,152 @@
+/* 양 우리 3D 섬 (RanchPen) — 2026-12-31 */
+#root .pen-care-stage.is-island {
+  height: min(54svh, 420px);
+  min-height: 300px;
+  background: #cfeaf6;
+  border-color: #6b4a2a;
+}
+#root .ranch-pen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#root .ranch-pen-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+#root .ranch-pen.is-shear .ranch-pen-canvas,
+#root .ranch-pen.is-mow .ranch-pen-canvas { cursor: crosshair; }
+
+/* A. 일감 자리 단추 — 섬 위 소품에 붙는다 */
+#root .ranch-station {
+  position: absolute;
+  transform: translate(-50%, -120%);
+  padding: 4px 9px;
+  border: 2px solid #8fc27a;
+  border-radius: 12px;
+  background: #fff6e2;
+  color: #2b1d0e;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  animation: ranch-station-bob 2.4s ease-in-out infinite;
+}
+#root .ranch-station.is-shear { border-color: #c98a2e; }
+#root .ranch-station:active { transform: translate(-50%, -112%); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+@keyframes ranch-station-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -3px; } }
+#root .ranch-pen-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(43, 29, 14, 0.72);
+  color: #fff4dc;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* B · C · D 위쪽 막대 */
+#root .ranch-pen-hud {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+#root .ranch-pen-back {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(43, 29, 14, 0.8);
+  color: #fff4dc;
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#root .ranch-pen-bar {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 13px;
+  background: rgba(43, 29, 14, 0.8);
+  color: #fff4dc;
+}
+#root .ranch-pen-bar-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+#root .ranch-pen-meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #4a3a22;
+  overflow: hidden;
+}
+#root .ranch-pen-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #f4ebd8, #ffe08a);
+  transition: width 0.15s ease-out;
+}
+#root .ranch-pen-hint {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 20px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 246, 226, 0.94);
+  color: #2b1d0e;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+}
+#root .ranch-pen-combo {
+  position: absolute;
+  left: 58%;
+  top: 38%;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #f2b23a;
+  color: #2b1d0e;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #a86e12;
+  pointer-events: none;
+  animation: ranch-combo-pop 1.4s ease-out forwards;
+}
+@keyframes ranch-combo-pop {
+  0% { transform: translate(-50%, 6px) scale(0.6); opacity: 0; }
+  15% { transform: translate(-50%, 0) scale(1.12); opacity: 1; }
+  30% { transform: translate(-50%, 0) scale(1); }
+  100% { transform: translate(-50%, -26px) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .ranch-station { animation: none; }
+  #root .ranch-pen-combo { animation-duration: 0.01s; }
+}
