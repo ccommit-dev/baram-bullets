@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Dots } from "./dots.mjs";
+import { STEPPE8 } from "./steppe8-table.mjs";
 
 const V = join(dirname(fileURLToPath(import.meta.url)), "vendor");
 const N = "ninja/", X = "0x72/", O = "oga/";
@@ -110,6 +111,12 @@ export const OWN = {
   "desert-scorpion-king": own("사막 전갈왕"), "steel-helm-king": own("강철 투구왕"), "snow-wolf-king": own("설산 늑대왕"),   // 13번 장: 지역 2~4 대장
   "dusk-eagle-king": own("황혼 수리 왕"), "death-worm-king": own("올고이 호르호이 왕"), "mammoth-chief": own("매머드 족장"), "siege-yak": own("공성 야크"), "khan-garid": own("칸 가리드"),
 };
+// 8판(2026-12-31, creatures-steppe8.mjs · steppe8-table.mjs): 지역 열 곳 몬스터 60 · 대장 29 새 id(m8- · b8-) · 펫 진화 2단 · 3단(pet-<종>-2 · -3). 이미 있는 펫 자리는 위 이름 그대로
+for (const sh of STEPPE8) for (const cell of sh.cells) {
+  if (!cell || OWN[cell[0]]) continue;
+  const evo = /^(pet-[a-z]+)-([23])$/.exec(cell[0]);
+  OWN[cell[0]] = own(cell[1] ?? (evo ? `${OWN[evo[1]]?.name ?? evo[1]} ${evo[2]}단` : cell[0]));
+}
 Object.assign(VENDOR, OWN);
 
 /** 저장소에 옮길 원본 파일 목록(vendor 기준 경로) */
