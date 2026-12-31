@@ -103,6 +103,22 @@ const urgentQuest = (areaId: number, n: number, title: string, reward: StageQues
   id: `npc-${areaId}-urgent`, areaId, title, desc: `긴급 의뢰 현상범 ${n}명 잡기`, goal: n, go: "hunt", reward,
   progressOf: (p) => p.urgentCleared,
 });
+/**
+ * 퀘스트 미리보기 애니메이션 종류(2026-12-31, 사용자: "그 퀘스트가 뭔지 미리 실행해서 보는 짧은 영상 또는 애니메이션") —
+ *   public/ui/quest-preview/<종류>.webp 4칸 띠(나노바나나 3). 퀘스트가 무엇을 시키는지 그림 네 장으로 먼저 보여 준다.
+ */
+export type QuestPreviewKind = "hunt" | "boss" | "talk" | "smithy" | "nadam" | "dodge" | "urgent" | "herd";
+export function questPreviewKind(q: StageQuestDef): QuestPreviewKind {
+  if (q.talk) return "talk";
+  if (q.go === "nadam") return "nadam";
+  if (q.go === "dodge") return "dodge";
+  if (q.go === "herd") return "herd";
+  if (q.go === "smithy") return "smithy";
+  if (q.go === "challenge") return "boss";
+  if (q.id.endsWith("-urgent")) return "urgent";
+  return q.id.endsWith("-kill") ? "hunt" : "boss";   // STAGE n 도달 = 그 층 대장을 넘는 일
+}
+export const questPreviewPath = (kind: QuestPreviewKind) => `ui/quest-preview/${kind}.webp`;
 /** 맵 위 NPC 그림(28x36 도트) */
 export const npcArtPath = (id: string) => `ui/npc/${id}.png`;
 
