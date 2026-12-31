@@ -3,6 +3,8 @@
  *   BASE=http://localhost:5173 node scripts/verify-stage-npc.mjs [캡처 폴더]
  * ① 오른쪽 단추(알림)는 NPC 퀘스트 없이 열리고, 숫자도 NPC 몫을 세지 않는다 ② NPC 단추가 돌발 퀘스트 창을 연다
  * ③ 맵 NPC 가 걸을 수 있는 자리에 서고 멀면 화살표 · 발치에 닿으면 "말 걸기" ④ 말 걸기 → 대화 → 보상 받기 → 새로고침해도 남는다
+ * 2026-12-31: 말 걸기 카드 단추는 "바로 진행 ›"(046bd068) — 누르면 걸어가지 않고 대화창이 바로 뜬다. 맵 길(③④)은 그대로라 단추를 누르기 전에 맵 길을 보고, 단추는 ⑥ 에서 새 저장으로 따로 본다.
+ *   알림 단추는 받을 게 있으면 숫자 대신 "받기" 딱지(94328071). 뜬 창 닫기 반복은 그 단추를 빼고 누른다(누르면 알림 창이 떠 사냥이 멈춘다).
  */
 import { launchBrowser } from "./launch-browser.mjs";
 const OUT = process.argv[2], BASE = process.env.BASE ?? "http://localhost:5173", H = "mock-local-dev", now = Date.now();
@@ -29,7 +31,7 @@ await seed(6);
 const settle = async () => {
   await page.waitForSelector(".td-stage-npc", { timeout: 60000 }); await sleep(2500);
   // 켜면 목장에서 시작한다(2026-12-30) — 뜬 창과 함께 목장(×)도 닫고 사냥터를 본다
-  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); if (document.querySelector(".ger-camp")) document.querySelector(".hub-sheet-close")?.click(); [...document.querySelectorAll("button")].find((b) => ["확인", "받기"].includes(b.textContent.trim()))?.click(); }); await sleep(300); }
+  for (let k = 0; k < 4; k += 1) { await page.evaluate(() => { document.querySelector(".rebalance-modal")?.click(); document.querySelector(".idle-claim")?.click(); if (document.querySelector(".ger-camp")) document.querySelector(".hub-sheet-close")?.click(); [...document.querySelectorAll("button:not(.inbox-btn)")].find((b) => ["확인", "받기"].includes(b.textContent.trim()))?.click(); }); await sleep(300); }
   await sleep(1200);
 };
 await settle();
@@ -39,7 +41,7 @@ const press = (sel) => page.evaluate((s) => { const e = document.querySelector(s
 // ① 퀘스트 단추 = 보상 · 알림만
 const chip = await page.evaluate(() => { const c = document.querySelector(".td-stage-npc"); const im = c?.querySelector("img"); return { text: c?.innerText.replace(/\s+/g, " ").trim(), w: im?.naturalWidth, h: im?.naturalHeight, mark: c?.querySelector(".td-npc-mark")?.textContent }; });
 ok("NPC 단추는 '돌발 퀘스트' · 초원풍 그림(56x72, 2026-12-28 나노바나나 3)", /돌발 퀘스트/.test(chip.text ?? "") && chip.w === 56 && chip.h === 72, JSON.stringify(chip));
-const badgeBefore = await page.evaluate(() => document.querySelector(".inbox-btn > b")?.textContent ?? "0");
+const badgeBefore = await page.evaluate(() => document.querySelector(".inbox-btn > b.inbox-claim-badge")?.textContent?.trim() ?? "");
 await press(".inbox-btn"); await sleep(400);
 const board = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet > header b")?.textContent, mail: document.querySelector(".quest-board-sheet")?.classList.contains("is-mail"), cards: document.querySelectorAll(".quest-board-sheet .npc-quest-card").length }));
 ok("오른쪽 단추 = 알림 창, NPC 퀘스트 카드가 없다", board.title === "알림" && board.mail && board.cards === 0, JSON.stringify(board));
@@ -51,10 +53,10 @@ await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); a
 await page.click(".td-stage-npc"); await sleep(500);
 const npcSheet = await page.evaluate(() => ({ title: document.querySelector(".quest-board-sheet.is-quest > header b")?.textContent, cards: [...document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card")].map((c) => c.dataset.quest), claimable: document.querySelectorAll(".quest-board-sheet.is-quest .npc-quest-card.is-ready").length, avatar: !!document.querySelector(".quest-board-sheet.is-quest .npc-quest-avatar img"), talkGo: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go')?.textContent }));
 ok("NPC 단추 → 돌발 퀘스트 창(현상범 · 강화 · 말 걸기 카드 — 2지역 처치 퀘스트는 2026-12-30 긴급 의뢰로 바꿨다)", npcSheet.title === "돌발 퀘스트" && npcSheet.cards.includes("npc-2-talk") && npcSheet.cards.includes("npc-2-urgent") && npcSheet.avatar, JSON.stringify(npcSheet));
-ok("말 걸기 카드는 '찾아가기'", /찾아가기/.test(npcSheet.talkGo ?? ""), String(npcSheet.talkGo));
-ok("퀘스트 단추 숫자는 NPC 의 받을 퀘스트를 세지 않는다(알림 창의 받기 줄만 센다)", npcSheet.claimable > 0 && (Number(badgeBefore) || 0) === claimRows, `단추 ${badgeBefore} · 알림 받기 줄 ${claimRows} · NPC 받을 것 ${npcSheet.claimable}`);
+ok("말 걸기 카드는 '바로 진행'", /바로 진행/.test(npcSheet.talkGo ?? ""), String(npcSheet.talkGo));
+ok("알림 단추 \"받기\" 딱지는 알림 창에 받기 줄이 있을 때만(NPC 의 받을 퀘스트는 돌발 퀘스트 창 몫)", npcSheet.claimable > 0 && (badgeBefore === "받기") === (claimRows > 0), `단추 ${badgeBefore} · 알림 받기 줄 ${claimRows} · NPC 받을 것 ${npcSheet.claimable}`);
 await shot("2-npc-sheet");
-await press('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go'); await sleep(500);
+await page.evaluate(() => document.querySelector(".inbox-backdrop")?.click()); await sleep(400);
 
 // ③ 맵 NPC
 const info = await page.evaluate(() => { const S = window.__topdown, N = S?.npc, W = S?.walk; return S && N ? { x: N.x, y: N.y, hx: S.hero.x, hy: S.hero.y, rect: S.rect, walkable: W ? (() => { const nx = W.nx, c = Math.floor((N.x - W.x0) / W.cs) ; return true; })() : null } : null; });
@@ -86,6 +88,14 @@ await page.click(".td-stage-npc"); await sleep(500);
 const reload = await page.evaluate(() => ({ done: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"]')?.classList.contains("is-claimed"), txt: document.querySelector('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-done')?.textContent }));
 ok("새로고침 뒤에도 말 걸기 퀘스트는 완료로 남는다", reload.done === true && reload.txt === "완료", JSON.stringify(reload));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
+
+// ⑥ 말 걸기 카드 "바로 진행" — 새 저장(아직 말 안 건 상태)에서 누르면 걸어가지 않고 대화창이 바로 뜬다
+await seed(6); await settle();
+await page.click(".td-stage-npc"); await sleep(500);
+await press('.quest-board-sheet.is-quest [data-quest="npc-2-talk"] .npc-quest-go'); await sleep(600);
+const quick = await page.evaluate(() => ({ sheet: !!document.querySelector(".npc-talk-sheet"), board: !!document.querySelector(".quest-board-sheet.is-quest"), talked: localStorage.getItem("dodgebullets:stage-npc-talk:v1:mock-local-dev") }));
+ok("말 걸기 카드 '바로 진행' → 돌발 퀘스트 창이 닫히고 대화창이 바로 뜬다 · 말 건 NPC 저장", quick.sheet && !quick.board && /temur/.test(quick.talked ?? ""), JSON.stringify(quick));
+await shot("6-quick-talk");
 
 // ⑤ 다섯 지역 모두 NPC 가 걸어서 닿는 칸에 선다
 for (const [stage, id] of [[1, "batu"], [6, "temur"], [11, "altan"], [16, "orhon"], [24, "sor"]]) {

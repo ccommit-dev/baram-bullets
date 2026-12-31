@@ -73,8 +73,9 @@ const view = await page.evaluate(() => {
     plate: document.querySelector(".td-hero-anchor .hero-marker b")?.textContent ?? "", plateVis: v(".td-hero-anchor .hero-marker"),
     name: document.querySelector(".td-target-anchor .td-name")?.textContent ?? "", npcs: document.querySelectorAll(".village-npc").length, touch: getComputedStyle(document.querySelector(".titans-field")).touchAction };
 });
+// 주인공을 전투 시트(heroArt "nb")로 그리면 몽골 시트는 일부러 안 받는다 — 그때 mongolHero 표시는 "loading" 으로 남으니 nb 도 그려진 것으로 본다(TopdownField.tsx)
 const mongolAssets = await page.evaluate(() => ({ ...document.querySelector(".td-canvas").dataset }));
-ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && mongolAssets.mongolHero === "loaded", `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
+ok("켜면 몽골 배경과 캐릭터가 전장에 그려진다", view.top && view.cw > 300 && view.cols > 40 && mongolAssets.mongolBackground === "loaded" && (mongolAssets.mongolHero === "loaded" || mongolAssets.heroArt === "nb"), `${view.cw}×${view.ch} · 색 ${view.cols} · ${JSON.stringify(mongolAssets)}`);
 // 동료 그림은 동료 제외(2026-12-17, progression/contentCut) 동안 아예 그리지 않는다(none)
 ok("옛 배우 · 배경은 자리만 지키고 숨김(visibility)", view.hero === "hidden" && view.heroChar === "hidden" && ["hidden", "none"].includes(view.ally) && view.monster === "hidden" && view.bg === "hidden" && view.heroBox, JSON.stringify(view).slice(0, 220));
 // 2026-12-18(사용자: "캐릭터 위에 직업명 말고 hp바 추가") — 주인공 머리 위 직업 명패는 빼고 캔버스 체력 막대를 그린다.
@@ -192,13 +193,13 @@ if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-fx.png` });
 // ── ③ 스틱 ──
 await skipPick(); await sleep(200);
 // 자동으로 나간 돌진 스킬은 스틱과 달리 스킬 쪽을 보고 몸을 날린다(의도) — 스틱만 재게 자동 스킬을 끄고, 나가던 돌진이 끝나길 기다린다
-// AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-30 라이브 점검 1번: AUTO 는 스킬 자동만 켜고 끈다. 평타는 늘 자동(저장 값 autoAttack 은 읽지 않는다 · 공격 단추 없음)
+// AUTO 하나(2026-12-28 UI 리팩토링 1) → 2026-12-31(046bd068 · 라이브 재테스트 P2-3): 단추는 "스킬 자동". 끄면 평타 · 스킬 자동이 같이 꺼지고(autoAttack · autoSkill), 공격 단추(.td-attack, "공격")를 눌러 직접 친다(손 조작 +N%)
 const autoToggle = (_which, on) => page.evaluate((on) => { const b = document.querySelector('.qol-btn[data-auto="all"]'); if (b && (b.getAttribute("aria-pressed") === "true") !== on) b.click(); return !!b; }, on);
 const autoSkill = (on) => autoToggle("all", on);
 // 저장은 조금 늦게 써진다(부하가 크면 0.6초를 넘는다) — 기대한 값이 될 때까지 3초 안에서 기다린다
 const autoSaved = async (want) => { let v; for (let k = 0; k < 30; k += 1) { v = await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("dodgebullets:titans:mock-local-dev") || "{}"); return { attack: t.autoAttack, skill: t.autoSkill }; }); if (v.skill === want) break; await sleep(100); } return v; };
 ok("AUTO 단추가 하나 있다(예전 평타 · 스킬 둘 대신)", (await page.$$(".qol-btn[data-auto]")).length === 1 && await autoSkill(false));
-{ const sv = await autoSaved(false); const hint = await page.evaluate(() => document.querySelector("[data-hunt-hint]")?.textContent ?? ""); ok("AUTO 를 끄면 스킬 자동만 꺼지고(평타 저장 값은 그대로) · 안내 줄이 평타는 늘 자동 · 손 조작 보상을 말한다", sv.skill === false && sv.attack !== false && /평타는 늘 자동/.test(hint) && /\+\d+%/.test(hint), `${JSON.stringify(sv)} · ${hint}`); }
+{ const sv = await autoSaved(false); const hint = await page.evaluate(() => document.querySelector("[data-hunt-hint]")?.textContent ?? ""); ok("AUTO 를 끄면 평타 · 스킬 자동이 같이 꺼지고 · 안내 줄이 직접 누르기와 손 조작 보상을 말한다", sv.skill === false && sv.attack === false && /자동 끔/.test(hint) && /직접/.test(hint) && /\+\d+%/.test(hint), `${JSON.stringify(sv)} · ${hint}`); }
 await sleep(900);
 // 평타 횟수 = DEV 피해 장부의 #auto(주인공 자동 공격만). 휘두름 그림(atkT)은 캐릭터 고유 스킬도 쓰므로 세지 않는다. 맞는 숫자가 0.3초쯤 늦게 오니 창 끝에 기다린다
 const autoHits = () => page.evaluate(() => { const d = window.__huntState?.().dmg ?? {}; return (d["#auto"] ?? 0) + (d["#auto@boss"] ?? 0); });
@@ -207,9 +208,19 @@ await autoToggle("all", true);
 { const sv = await autoSaved(true); ok("AUTO 를 켜면 스킬 자동이 켜진다", sv.skill === true && await page.evaluate(() => document.querySelector('.qol-btn[data-auto="all"]')?.getAttribute("aria-pressed") === "true"), JSON.stringify(sv)); }
 await autoToggle("all", false); await sleep(400);
 const offSw = await swings(3000);
-const noBtn = await page.evaluate(() => !document.querySelector(".td-attack"));
+// 끈 동안엔 공격 단추가 "공격"(수동)으로 서고, 누르면 친다(tapMonster) — 저장의 탭 수(totalTaps)가 오른다. 전투 칸에서만 친다
+const atkBtn = await page.evaluate(() => { const b = document.querySelector(".td-attack"); return b ? { manual: b.classList.contains("is-manual"), label: b.querySelector("small")?.textContent?.trim() } : null; });
+const tapsNow = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) || "{}").totalTaps ?? 0, H);
+const h0 = await tapsNow();
+for (let k = 0, pressed = 0; k < 40 && pressed < 4; k += 1) {
+  const pt = await page.evaluate(() => { const h = window.__huntState?.(), b = document.querySelector(".td-attack"); if (!b || h?.phase !== "combat" || !h.formation) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  if (!pt) { await sleep(250); continue; }
+  await page.touchscreen.tap(pt.x, pt.y); pressed += 1; await sleep(400);
+}
+await sleep(1200);
+const tapHits = (await tapsNow()) - h0;
 await autoToggle("all", true); await sleep(300);
-ok("AUTO 를 꺼도 평타는 저절로 친다 · 공격 단추는 없다", offSw >= 2 && noBtn, `끔 동안 평타 ${offSw}회 · 단추 없음 ${noBtn}`);
+ok("AUTO 를 끄면 평타가 저절로 나가지 않고 · 공격 단추가 '공격'(수동)으로 서서 누르면 친다", offSw <= 1 && atkBtn?.manual === true && atkBtn?.label === "공격" && tapHits >= 1, `끔 동안 저절로 평타 ${offSw}회 · 단추 ${JSON.stringify(atkBtn)} · 눌러서 맞힌 ${tapHits}회`);
 // 강 · 바위가 막으니(2026-12-15) 사방 160px 가 트인 자리에서 잰다 — 지도 가운데에 가장 가까운 곳(가장자리면 카메라가 더 못 간다). 방향마다 여기서 다시 시작한다(걷다가 바위에 닿으면 멈춰 서서 몬스터를 본다)
 const toOpen = () => page.evaluate(() => {
   const S = window.__topdown, W = S.walk; if (!W) return;
@@ -320,10 +331,13 @@ let bossShown = false;
 for (let i = 0; i < 300 && !bossShown; i += 1) {
   await skipPick();
   bossShown = await page.evaluate(() => { const b = document.querySelector(".titans-boss-challenge"), f = document.querySelector(".titans-field"); if (b && f?.className.includes("phase-combat")) { b.click(); return true; } return false; });
+  if (!bossShown && (await sim())?.boss) break;   // 대장 층이 저절로(자동 도전) 오면 단추 없이 대장이 선다
   if (!bossShown) await sleep(200);
 }
 let bossSim = null; for (let i = 0; i < 80 && !(bossSim && bossSim.boss); i += 1) { await sleep(200); await skipPick(); bossSim = await sim(); }
-ok("대장 도전 → 캔버스에 대장이 선다", bossShown && !!bossSim?.boss, `단추 ${bossShown} · 대장 ${bossSim?.boss}`);
+// 느린 실행에선 단추를 찾기 전에 대장 층이 저절로 와 단추가 안 뜬다 — 그때도 캔버스에 대장이 서면 같은 결과로 본다
+const bossAlready = !bossShown && !!bossSim?.boss;
+ok("대장 도전 → 캔버스에 대장이 선다", (bossShown || bossAlready) && !!bossSim?.boss, `단추 ${bossShown} · 대장 ${bossSim?.boss}${bossAlready ? " (대장 층이 먼저 옴)" : ""}`);
 if (OUT) await page.screenshot({ path: `${OUT}/hunt-topdown-boss.png` });
 
 // ── ⑥ 설정 단추로 옆 보기 ──

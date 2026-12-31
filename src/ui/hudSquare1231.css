@@ -230,3 +230,17 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
    그 세션이 huntCalm.css 에 "대장전 동안 목표 칩을 쉬게"(.view-top.boss > .battle-alert-stack display none)를 넣어 같은 규칙을 여기에도 둔다. 돌발 퀘스트는 막대 아래 6px(62px)로 내린다 */
 html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top:has(> .titans-party-hp:not(.td-challenge-hp)) > .battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack.battle-alert-stack { display: none !important; }
 html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top:has(> .titans-party-hp:not(.td-challenge-hp)) > .td-stage-npc.td-stage-npc.td-stage-npc { top: 62px !important; }
+/* AUTO 단추 글이 "스킬 자동"(12-31 다른 세션)으로 길어졌다 — 11px 로 52px. 320 폰 50px 칸에선 10px 로 줄여 넘치지 않게 */
+@media (max-width: 340px) { html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .battle-qol > .qol-btn[data-auto] { font-size: 10px !important; padding: 0 1px !important; letter-spacing: -.03em !important; } }
+/* 장착 스킬이 2~3개(11층 · 24층부터)면 칸을 한 줄 더 쌓는다 — 1개 기준 배치에선 셋이 한 칸에 겹쳤다(verify-hud-layout 2판이 찾음)
+   아래 줄 [평타 | 스킬1] · 가운데 줄 [스킬3 | 스킬2] · 위 줄 [고유 스킬 | 구르기]. 스킬 2개면 고유 스킬은 가운데 줄 빈자리에 남는다 */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill { right: 0 !important; bottom: 64px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill { right: 64px !important; bottom: 64px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) .titans-skill-dock.titans-skill-dock > .auto-skill-row { bottom: 128px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .td-roll.td-roll { bottom: calc(var(--hud1231-dock-b) + 128px) !important; }
+@media (max-width: 340px) {
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill { right: 0 !important; bottom: 56px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill ~ .titans-skill.titans-skill.titans-skill { right: 56px !important; bottom: 56px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill ~ .titans-skill) .titans-skill-dock.titans-skill-dock > .auto-skill-row { bottom: 112px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top:has(.titans-skill-dock .titans-skill ~ .titans-skill) > .td-roll.td-roll { bottom: calc(var(--hud1231-dock-b) + 112px) !important; }
+}
