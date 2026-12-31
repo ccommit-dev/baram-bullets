@@ -1,6 +1,6 @@
 // 균열 계단 (2026-11-11, titans/riftClimb.ts) 순수 로직 검사 — 단 · 하루 5단 · 대장 체력 · 얼굴 · 보상 · 균열 정산 상한.  node scripts/verify-climb.mjs
 import { build } from "esbuild";
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -40,9 +40,13 @@ ok("읽기: 깨진 값 · 범위 밖", C.normalizeClimb({ floor: -3, day: 5, cle
 ok("단 f = 사냥터 2f+3 층 대장 (1단 5층 · 10단 23층 · 20단 43층)", C.climbStage(1) === 5 && C.climbStage(10) === 23 && C.climbStage(20) === 43);
 ok("체력 = 그 층 대장", [1, 5, 10, 30].every((f) => C.climbHp(f) === M.monsterHp(C.climbStage(f), true)));
 ok("단이 오르면 단단해진다", [1, 2, 5, 10, 20, 40].every((f, i, a) => i === 0 || C.climbHp(f) > C.climbHp(a[i - 1])));
-const faces = Array.from({ length: 16 }, (_, i) => C.climbFace(i + 1));
-ok("얼굴 15종이 지역 순으로 돌고 16단은 처음으로", new Set(faces.slice(0, 15).map((f) => f.art)).size === 15 && faces[15].art === faces[0].art, faces.map((f) => f.art).join(" "));
-ok("얼굴 = 그 지역 대장 교대 그림 · 시트 · 썸네일 있음", faces.every((f) => B.huntBossVariant(f.area, f.stage).art === f.art && A.hasMonsterAnim(f.art) && existsSync(`public/titans/generated/monsters/thumbs/${f.art}.webp`)));
+// 지역이 열로 늘어(2026-12-31 두 달치) 얼굴도 지역 × 3 = 30. 지역 6~10 의 셋째는 앞 지역에서 돌아온 대장이라 30종이 모두 다르지는 않다 — 앞 다섯 지역 15종과 지역마다 앞의 둘은 겹치지 않는다
+const FACE_N = M.HUNTING_AREAS.length * 3, faces = Array.from({ length: FACE_N + 1 }, (_, i) => C.climbFace(i + 1));
+const lead = faces.slice(0, FACE_N).filter((_, i) => i < 15 || i % 3 < 2).map((f) => f.art);
+ok(`얼굴 ${FACE_N}칸이 지역 순으로 돌고 ${FACE_N + 1}단은 처음으로 · 빈 얼굴 없음`, faces.every((f) => f.art) && new Set(lead).size === lead.length && faces[FACE_N].art === faces[0].art && faces.slice(0, FACE_N).every((f, i) => f.area.id === M.HUNTING_AREAS[Math.floor(i / 3)].id), faces.map((f) => f.art).join(" "));
+// 시트: 옛 대장은 옆에서 보는 동작 시트, 12-31 새 대장(낱장만 있는 id)은 위에서 보는 시트
+const tdMon = JSON.parse(readFileSync("public/skinpacks/retro/topdown/index.json", "utf8")).monsters;
+ok("얼굴 = 그 지역 대장 교대 그림 · 시트 · 썸네일 있음", faces.every((f) => B.huntBossVariant(f.area, f.stage).art === f.art && (A.hasMonsterAnim(f.art) || !!tdMon[f.art]) && existsSync(`public/titans/generated/monsters/thumbs/${f.art}.webp`)), faces.filter((f) => !tdMon[f.art]).map((f) => f.art).join(" "));
 
 // ── 3. 보상 · 균열 정산 ──
 ok("강화석 2 + 4단마다 1", C.climbReward(1).stones === 2 && C.climbReward(4).stones === 3 && C.climbReward(20).stones === 7);

@@ -26,7 +26,7 @@ import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
 import { AIM_HALF, AIM_LEN, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind } from "./skillControl";
-import { sfxCtl, sfxGearStrike, sfxRoll, sfxSkillCast } from "../../ui/sfx";
+import { sfxCtl, sfxGearStrike, sfxRoll, sfxRush, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
@@ -649,7 +649,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const fk = `${fw}x${fh}:${P.ground}:${P.accent}`;
   // 지역 배경 원화(나노바나나, 2026-12-11)가 있으면 맵 전체를 그 한 장으로 — 점 격자 그대로 DOT 배, 맵 비율에 맞춰 가운데를 잘라 덮는다
   const areaArt = AREA_ART;
-  const areaKey = ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
+  // 6~10지역은 자기 지도가 있으면 그것을(2026-12-31), 없는 빌드에서만 옛 지역 그림으로 대신한다 — 장애물 · 물 마스크는 늘 P.area 로 읽으니 그림과 어긋나지 않게 같은 키를 쓴다
+  const areaKey = WI?.bg?.[P.area ?? "meadow"] ? (P.area ?? "meadow") : ({ steppe2: "meadow", desert2: "forest", tundra: "ruins", citadel: "volcano", sky: "abyss" } as Record<string, string>)[P.area ?? "meadow"] ?? (P.area ?? "meadow");
   const mongolBg = mongolImage(`backgrounds/${areaArt[P.area ?? "meadow"] ?? areaArt[areaKey] ?? "area1-steppe"}/seamless.png`);
   cv.dataset.mongolBackground = mongolBg ? "loaded" : "loading";
   const bgE = WI?.bg?.[areaKey], bgIm = bgE ? tdImage(bgE.file) : null;
@@ -1500,7 +1501,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const monBoxes = S.mons.filter((m) => m.dead === null && inView(m.x, m.y, 0)).map((m) => { const tp = m.top ?? (m.boss ? 150 : 56); return [m.x - tp * 0.4, m.y - tp * 0.85, m.x + tp * 0.4, m.y]; });
   const ovA = (a: number[], b: number[]) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
   let looseLeft = NUM_MAX - tagAt.length;
+  // 연격 글자는 가장 새것 하나만(2026-12-31 라이브 재테스트 P2-7: CRITICAL · 연격 · BUFF · 골드가 겹치면 번잡) — order 는 태그 없는 것을 새것부터 돈다
+  let comboShown = false;
   for (const n of order) {
+    if (n.kind === "combo") { if (comboShown) continue; comboShown = true; }
     const hasTag = !!(n.tag || n.kind === "tag"), showTag = tagged.has(n);
     if (hasTag && !showTag && n.kind === "tag") continue;
     if ((n.kind === "c" || n.kind === "h" || n.kind === "big") && !bigKept.has(n)) continue;
@@ -1843,7 +1847,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
   // 그리기 루프 — 화면에 있을 때만
   useEffect(() => {
     const cv = canvasRef.current!;
-    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", fno = 0, blockN = 0, blocked = false;
+    let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", rushWas = false, fno = 0, blockN = 0, blocked = false;
     const io = new IntersectionObserver(([en]) => { shown = en.isIntersecting; });
     io.observe(cv);
     const frame = (now: number) => {
@@ -1922,6 +1926,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;
       const hx = Math.round((H.x - cx) * zoom), hy = Math.round((H.y - cy - heroTall) * zoom);
       if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${hx - 27}px, ${hy}px, 0)`;
+      // 집중 칩은 주인공 오른쪽 — 오른쪽 끝(칩 폭 ~80px)에 닿으면 왼쪽으로 돌린다(2026-12-31 라이브 재테스트 P2-4 · P3-1: 화면 끝에서 % 가 잘렸다)
+      const side = hx > sizeRef.current.w - 112 ? "l" : "r";
+      if (heroAnchor.current && heroAnchor.current.dataset.side !== side) heroAnchor.current.dataset.side = side;
       let near = false;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
@@ -1962,6 +1969,10 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       }
       // 집중 칩(2026-12-28 UI 리팩토링 1) — 이름은 "집중" 하나("자동 집중"은 설명의 "수동 집중"과 어긋났다). 평소엔 숨기고 차면 주인공 옆에 작게.
       //   2026-12-30 라이브 점검 1번(손으로 할 이유가 안 보인다) — 반(+15%)이 아니라 손으로 두어 번 치면(+2%) 바로 보인다. 집중은 손으로만 차니 자동 사냥 중엔 그대로 숨는다
+      // 초원 질주가 막 시작된 프레임 — 소리 한 번(시뮬은 순수 함수라 여기서 바뀐 순간을 본다)
+      const rushNow = rushing(S);
+      if (rushNow && !rushWas) sfxRush();
+      rushWas = rushNow;
       const mt = S.manual ? "manual" : "auto", fshow = S.focus > 0.05 ? "1" : "0";
       if (modeRef.current) { const box = modeRef.current.parentElement!; if (mt !== modeTxt) { modeTxt = mt; box.dataset.mode = mt; } if (box.dataset.show !== fshow) box.dataset.show = fshow; }
       const ft = `+${Math.round(S.focus * FOCUS_MAX * 100)}%`;

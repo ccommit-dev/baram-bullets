@@ -1108,6 +1108,225 @@
    "ch": 109,
    "mode": "side",
    "n": 4
+  },
+  "pet-lamb": {
+   "file": "topdown/m-pet-lamb.png",
+   "cw": 86,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-lamb-atk.png",
+   "acw": 136,
+   "ach": 132
+  },
+  "pet-goatkid": {
+   "file": "topdown/m-pet-goatkid.png",
+   "cw": 86,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goatkid-atk.png",
+   "acw": 136,
+   "ach": 132
+  },
+  "pet-bankhar": {
+   "file": "topdown/m-pet-bankhar.png",
+   "cw": 92,
+   "ch": 83,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-bankhar-atk.png",
+   "acw": 146,
+   "ach": 132
+  },
+  "dusk-wolf": {
+   "file": "topdown/m-dusk-wolf.png",
+   "cw": 94,
+   "ch": 63,
+   "mode": "side",
+   "n": 4
+  },
+  "dusk-raider": {
+   "file": "topdown/m-dusk-raider.png",
+   "cw": 76,
+   "ch": 77,
+   "mode": "side",
+   "n": 4
+  },
+  "steppe-bison": {
+   "file": "topdown/m-steppe-bison.png",
+   "cw": 95,
+   "ch": 75,
+   "mode": "side",
+   "n": 4
+  },
+  "sand-hyena": {
+   "file": "topdown/m-sand-hyena.png",
+   "cw": 83,
+   "ch": 61,
+   "mode": "side",
+   "n": 4
+  },
+  "canyon-brute": {
+   "file": "topdown/m-canyon-brute.png",
+   "cw": 67,
+   "ch": 81,
+   "mode": "side",
+   "n": 4
+  },
+  "death-worm": {
+   "file": "topdown/m-death-worm.png",
+   "cw": 60,
+   "ch": 72,
+   "mode": "side",
+   "n": 4
+  },
+  "snow-lynx": {
+   "file": "topdown/m-snow-lynx.png",
+   "cw": 84,
+   "ch": 59,
+   "mode": "side",
+   "n": 4
+  },
+  "woolly-rhino": {
+   "file": "topdown/m-woolly-rhino.png",
+   "cw": 102,
+   "ch": 71,
+   "mode": "side",
+   "n": 4
+  },
+  "snow-owl": {
+   "file": "topdown/m-snow-owl.png",
+   "cw": 76,
+   "ch": 64,
+   "mode": "side",
+   "n": 4
+  },
+  "iron-guard": {
+   "file": "topdown/m-iron-guard.png",
+   "cw": 65,
+   "ch": 77,
+   "mode": "side",
+   "n": 4
+  },
+  "fire-archer": {
+   "file": "topdown/m-fire-archer.png",
+   "cw": 63,
+   "ch": 73,
+   "mode": "side",
+   "n": 4
+  },
+  "sky-luu": {
+   "file": "topdown/m-sky-luu.png",
+   "cw": 72,
+   "ch": 80,
+   "mode": "side",
+   "n": 4
+  },
+  "sky-guard": {
+   "file": "topdown/m-sky-guard.png",
+   "cw": 64,
+   "ch": 77,
+   "mode": "side",
+   "n": 4
+  },
+  "star-deer": {
+   "file": "topdown/m-star-deer.png",
+   "cw": 58,
+   "ch": 76,
+   "mode": "side",
+   "n": 4
+  },
+  "dusk-captain": {
+   "file": "topdown/m-dusk-captain.png",
+   "cw": 81,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "redsand-tyrant": {
+   "file": "topdown/m-redsand-tyrant.png",
+   "cw": 98,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "frost-giant-king": {
+   "file": "topdown/m-frost-giant-king.png",
+   "cw": 97,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "iron-khan": {
+   "file": "topdown/m-iron-khan.png",
+   "cw": 86,
+   "ch": 115,
+   "mode": "side",
+   "n": 4
+  },
+  "storm-luu": {
+   "file": "topdown/m-storm-luu.png",
+   "cw": 84,
+   "ch": 116,
+   "mode": "side",
+   "n": 4
+  },
+  "dusk-eagle-king": {
+   "file": "topdown/m-dusk-eagle-king.png",
+   "cw": 89,
+   "ch": 103,
+   "mode": "side",
+   "n": 4
+  },
+  "death-worm-king": {
+   "file": "topdown/m-death-worm-king.png",
+   "cw": 91,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "mammoth-chief": {
+   "file": "topdown/m-mammoth-chief.png",
+   "cw": 123,
+   "ch": 105,
+   "mode": "side",
+   "n": 4
+  },
+  "siege-yak": {
+   "file": "topdown/m-siege-yak.png",
+   "cw": 99,
+   "ch": 103,
+   "mode": "side",
+   "n": 4
+  },
+  "khan-garid": {
+   "file": "topdown/m-khan-garid.png",
+   "cw": 92,
+   "ch": 112,
+   "mode": "side",
+   "n": 4
+  },
+  "desert-scorpion-king": {
+   "file": "topdown/m-desert-scorpion-king.png",
+   "cw": 113,
+   "ch": 101,
+   "mode": "side",
+   "n": 4
+  },
+  "steel-helm-king": {
+   "file": "topdown/m-steel-helm-king.png",
+   "cw": 99,
+   "ch": 113,
+   "mode": "side",
+   "n": 4
+  },
+  "snow-wolf-king": {
+   "file": "topdown/m-snow-wolf-king.png",
+   "cw": 132,
+   "ch": 105,
+   "mode": "side",
+   "n": 4
   }
  }
 }

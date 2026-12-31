@@ -60,7 +60,8 @@ await scene("02-herd", 26, async () => {
 await scene("03-nadam", 23, async () => {
   await click(".td-challenge-go", "STAGE 23"); await sleep(10000);   // 지역 대장을 넘어야 나담이 열린다(시드는 22층에 선다)
   await click(".td-stage-npc", ""); await sleep(1200);
-  await page.evaluate(() => { const row = [...document.querySelectorAll(".npc-quest-go")].find((b) => /나담/.test(b.closest("li, .npc-quest-row, article, div")?.textContent ?? "")); row?.click(); });
+  // 돌발 퀘스트 창은 한 번에 한 장(2026-12-31) — 쌓인 보상을 받으면(여럿이면 한 번에) 나담 카드가 온다
+  for (let i = 0; i < 16; i += 1) { const r = await page.evaluate(() => { const c = document.querySelector(".npc-quest-claim"); if (c) { c.click(); return "claim"; } const g = document.querySelector(".npc-quest-card .npc-quest-go"); if (g && /나담/.test(g.closest(".npc-quest-card")?.textContent ?? "")) { g.click(); return "go"; } return "none"; }); if (r !== "claim") break; await sleep(450); }
   await sleep(3500);
   await click(".nadam-pick .nadam-btn", "도전"); await sleep(1800);   // 2026-12-30 3D 활터 — 단계 고르기 카드에서 시작
   for (let i = 0; i < 4; i += 1) { await page.mouse.click(216, 520); await sleep(1400); }

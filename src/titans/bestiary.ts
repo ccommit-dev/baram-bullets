@@ -20,15 +20,16 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
     goblin: [{ art: "goblin", name: "고블린" }, { art: "goblin-shaman", name: "고블린 주술사" }, { art: "sf-eyeplant", name: "더듬이 외계인" }],
   },
   forest: {
-    goblin: [{ art: "goblin-shaman", name: "고블린 주술사" }, { art: "goblin", name: "고블린" }, { art: "sf-plant", name: "꼬마 선인장" }],
-    wolf: [{ art: "frost-wolf", name: "서리 설인" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-bat", name: "보라 박쥐" }],
+    // 지역 이름에 맞춘다(2026-12-31, 두 달치 개편으로 숲 → 고비 사막 · 폐허 → 알타이 설산 · 화산 → 카라코룸 성채): 사막에 서리 늑대, 설산에 모래 전갈이 나왔다. 그림만 고르는 표라 수치는 그대로
+    goblin: [{ art: "sf-sandgolem", name: "모래 도마뱀" }, { art: "goblin", name: "고블린" }, { art: "sf-plant", name: "꼬마 선인장" }],
+    wolf: [{ art: "skeleton-goblin", name: "해골 고블린" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-bat", name: "보라 박쥐" }],
   },
   ruins: {
-    wolf: [{ art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "skeleton-goblin", name: "해골 고블린" }, { art: "sf-tentacle", name: "꼬마 오징어" }],
-    ogre: [{ art: "stone-troll", name: "돌 꼬마" }, { art: "ogre", name: "오우거" }],
+    wolf: [{ art: "frost-wolf", name: "서리 설인" }, { art: "shadow-wolf-clean", name: "그림자 늑대" }, { art: "sf-tentacle", name: "꼬마 오징어" }],
+    ogre: [{ art: "stone-troll", name: "돌 꼬마" }, { art: "sf-icegolem", name: "아기 매머드" }, { art: "ogre", name: "오우거" }],
   },
   volcano: {
-    ogre: [{ art: "ogre", name: "오우거" }, { art: "magma-imp", name: "용암 임프" }],
+    ogre: [{ art: "armored-ogre", name: "선인장 무사" }, { art: "ogre", name: "오우거" }, { art: "magma-imp", name: "용암 임프" }],
     dragon: [{ art: "lava-drake", name: "보라 회오리" }, { art: "hellhound", name: "불꽃 공룡" }, { art: "sf-dragon-red", name: "불꽃 꼬마 악마" }],
   },
   abyss: {
@@ -36,16 +37,51 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
     wolf: [{ art: "hellhound", name: "불꽃 공룡" }, { art: "void-imp", name: "공허 임프" }, { art: "sf-ghost", name: "꼬마 유령" }],
     ogre: [{ art: "armored-ogre", name: "선인장 무사" }, { art: "ogre", name: "오우거" }],
   },
+  // 두 달치 지역 6~10(2026-12-31, 사용자: "2달 stage 에 맞춰 … 더 필요하면 더 추가해서") — 표가 없어 종류 기본 그림(우는토끼 · 약탈병 · 그림자 늑대 · 불곰 · 아기 용)만 65층 넘게 되풀이됐다.
+  //   종류마다 첫째는 새 원화(나노바나나 3, scripts/retro/creatures-steppe6.mjs 8~10번 장), 둘째는 성문 방어에만 나오던 같은 그림결 원화. 그림만 고른다 — 체력 · 보상은 종류와 층이 정한다
+  steppe2: {
+    wolf: [{ art: "dusk-wolf", name: "황혼 늑대" }, { art: "sf-werewolf", name: "뿔 늑대" }],
+    goblin: [{ art: "dusk-raider", name: "황혼 창병" }, { art: "goblin", name: "고블린" }],
+    ogre: [{ art: "steppe-bison", name: "초원 들소" }, { art: "armored-ogre", name: "선인장 무사" }],
+  },
+  desert2: {
+    ogre: [{ art: "canyon-brute", name: "협곡 거한" }, { art: "sf-sandgolem", name: "모래 도마뱀" }],
+    wolf: [{ art: "sand-hyena", name: "모래 하이에나" }, { art: "skeleton-goblin", name: "해골 고블린" }],
+    dragon: [{ art: "death-worm", name: "올고이 호르호이" }, { art: "sf-lavagolem", name: "용암 거북" }],
+  },
+  tundra: {
+    wolf: [{ art: "snow-lynx", name: "설원 스라소니" }, { art: "frost-wolf", name: "서리 설인" }],
+    ogre: [{ art: "woolly-rhino", name: "털코뿔소" }, { art: "sf-icegolem", name: "아기 매머드" }],
+    dragon: [{ art: "snow-owl", name: "흰올빼미" }, { art: "sf-iceelemental", name: "얼음 결정 정령" }],
+  },
+  citadel: {
+    ogre: [{ art: "iron-guard", name: "흑철 근위병" }, { art: "sf-magicgolem", name: "북 무당" }],
+    dragon: [{ art: "fire-archer", name: "불화살 궁수" }, { art: "sf-magmahound", name: "불꽃 망아지" }],
+  },
+  sky: {
+    dragon: [{ art: "sky-luu", name: "구름 용" }, { art: "storm-drake", name: "폭풍 물방울" }, { art: "dragon", name: "아기 비룡" }],
+    ogre: [{ art: "sky-guard", name: "천공 수호병" }],
+    wolf: [{ art: "star-deer", name: "별빛 사슴" }],
+  },
 });
 
 /** 사냥터 지역 보스 — 대표 · 중간 보스 · 숨은 대장 (원정 장과 같은 얼굴들) */
 export const HUNT_BOSSES: Record<string, MonsterArtDef[]> = skinTable<Record<string, MonsterArtDef[]>>({
   // Sketchfab 대장(2026-11-24, 사용자: "대장(보스) … 새로 받아서") — 지역마다 돌림 끝에 붙였다. 대장 체력 · 보상은 층이 정해 그림만 늘어난다 → 2026-11-25 "셀 그림으로 통일"로 일곱 모두 뺐다(사진 같은 질감이 셀 대장과 따로 놀았다)
   meadow: [{ art: "moss-golem-clean", name: "이끼 골렘" }, { art: "thorn-boar-king", name: "가시 덩이 왕" }, { art: "goblin-warlord", name: "고블린 대족장" }],
-  forest: [{ art: "moon-wolf-king-clean", name: "월광 원숭이왕" }, { art: "ancient-treant", name: "버섯 대왕" }, { art: "spider-queen", name: "여왕벌" }],
-  ruins: [{ art: "wolf-king-clean", name: "고대 오우거" }, { art: "ruin-sentinel", name: "폐허의 가면 정령" }, { art: "minotaur", name: "광폭 토끼" }],
-  volcano: [{ art: "flame-wyvern-clean", name: "화염 비룡" }, { art: "magma-golem", name: "용암 해파리" }, { art: "fire-demon", name: "화염 마신" }],
+  // 지역 2~4(2026-12-31): 첫째 = 바뀐 지역 대장 이름(model.ts bossName — 사막 전갈왕 · 설산 늑대왕 · 강철 투구왕)의 새 얼굴(13번 장). 예전엔 고비 사막 첫 대장이 서리 예티였다.
+  //   뒤 셋은 예전 아홉을 땅에 맞게 다시 나눴다(낙타 왕 → 사막 · 예티 → 설산 · 그리폰 → 성채). 넷이라 다섯 층 지역은 마지막 층에 첫 대장이 돌아온다. 균열 계단 · 긴급 의뢰는 앞의 셋만 쓴다
+  forest: [{ art: "desert-scorpion-king", name: "사막 전갈왕" }, { art: "spider-queen", name: "여왕벌" }, { art: "magma-golem", name: "용암 해파리" }, { art: "ancient-treant", name: "버섯 대왕" }],
+  ruins: [{ art: "snow-wolf-king", name: "설산 늑대왕" }, { art: "moon-wolf-king-clean", name: "월광 원숭이왕" }, { art: "minotaur", name: "광폭 토끼" }, { art: "wolf-king-clean", name: "고대 오우거" }],
+  volcano: [{ art: "steel-helm-king", name: "강철 투구왕" }, { art: "ruin-sentinel", name: "폐허의 가면 정령" }, { art: "flame-wyvern-clean", name: "화염 비룡" }, { art: "fire-demon", name: "화염 마신" }],
   abyss: [{ art: "abyss-titan", name: "심연의 타이탄" }, { art: "void-lich", name: "공허의 물고기" }, { art: "bone-dragon", name: "심해 어인" }],
+  // 두 달치 지역 6~10(2026-12-31) — 표가 없어 다섯 지역 모두 심연 대장 셋을 돌려 썼고, 균열 계단(climbFace)은 16단부터 빈 그림이었다.
+  //   첫째 = 그 지역 대장(model.ts bossName 과 같은 이름) · 둘째 = 새 중간 대장(11 · 12번 장) · 셋째 = 앞 지역에서 돌아온 대장. 셋씩이어야 한다(climbFace 가 지역마다 셋을 센다)
+  steppe2: [{ art: "dusk-captain", name: "황혼 기병대장" }, { art: "dusk-eagle-king", name: "황혼 수리 왕" }, { art: "goblin-warlord", name: "고블린 대족장" }],
+  desert2: [{ art: "redsand-tyrant", name: "적사 폭군" }, { art: "death-worm-king", name: "올고이 호르호이 왕" }, { art: "spider-queen", name: "여왕벌" }],
+  tundra: [{ art: "frost-giant-king", name: "서리 거인왕" }, { art: "mammoth-chief", name: "매머드 족장" }, { art: "moon-wolf-king-clean", name: "월광 원숭이왕" }],
+  citadel: [{ art: "iron-khan", name: "흑철 대칸" }, { art: "siege-yak", name: "공성 야크" }, { art: "void-lich", name: "공허의 물고기" }],
+  sky: [{ art: "storm-luu", name: "태초의 폭풍룡" }, { art: "khan-garid", name: "칸 가리드" }, { art: "ruin-sentinel", name: "폐허의 가면 정령" }],
 });
 
 /** Sketchfab 몬스터 다섯(2026-11-23, 사용자: "sketchfab 에서 받아 적용" — CC BY, 작가 · 원본은 docs/CREDITS.md).

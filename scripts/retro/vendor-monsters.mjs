@@ -80,16 +80,16 @@ export const OWN = {
   slime: own("초원 우는토끼"), "sf-cyclops": own("가시꼬리 토끼"), goblin: own("카라부란 약탈병"), "sf-plant": own("수정 딱정벌레"), "sf-bat": own("큰귀 박쥐"),
   "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("초원 오소리"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("오보 도깨비불"), "void-imp": own("까마귀 척후"),
   "moss-golem-clean": own("석인상 수호령"), "goblin-warlord": own("철갑 야크 대장"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
-  minotaur: own("사슴돌 거인"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("불꽃 낙타 왕"), "void-lich": own("검은 무당"), "bone-dragon": own("해골 용"),
+  minotaur: own("사슴돌 거인"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("불꽃 낙타 왕"), "void-lich": own("검은 무당"), "bone-dragon": own("화석 거룡"),
   // 6판(2026-12-14, 사용자: "초원전사키우기 관점에서 어색한거 모두 재생성"): 1 · 2 지역의 18px 받은 도트(버섯 · 물방울 · 늑대) 다섯과 3 지역 돌 꼬마를 초원 짐승으로.
   //   원본 = 나노바나나 2 한 장(vendor/nanobanana/creatures-steppe-1.webp, 위 원화 넷을 참조로 같은 그림결), 칸 = own-derive.mjs, 팩 = own-rebake.mjs + topdown-sprites.mjs
-  "sf-mushy": own("초원 마멋"), "goblin-shaman": own("풀뭉치 정령"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),
+  "sf-mushy": own("초원 마멋"), "goblin-shaman": own("긴귀 고슴도치"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),
   //   두 번째 장(creatures-steppe-2.webp): 사냥터 3~5 지역과 황금 몬스터에 남은 받은 도트 여덟 + 성문 방어 모래 공룡
   "golden-lion-clean": own("황금 눈표범"), ogre: own("초원 불곰"), "lava-drake": own("불꼬리 여우"), hellhound: own("불뿔 산양"), "sf-dragon-red": own("붉은 아기 용"),
   "storm-drake": own("천둥 수리"), dragon: own("구름 아기 용"), "armored-ogre": own("철갑 멧돼지"), "sf-sandgolem": own("모래 도마뱀"),
   //   세 번째 장(creatures-steppe-3.webp): 성문 방어에만 나오는 sf-* 열 종(남은 두 칸 사이가 영양 · 쌍봉낙타는 아직 안 쓴다)
   "sf-dragon-blue": own("푸른 물도롱뇽"), "sf-iceelemental": own("얼음 결정 정령"), "sf-icegolem": own("아기 매머드"), "sf-insect": own("붉은 눈 거미"), "sf-lavagolem": own("용암 거북"),
-  "sf-magicgolem": own("무당 북 정령"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
+  "sf-magicgolem": own("북 무당"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
   //   네 번째 장(creatures-steppe-4.webp): 남은 받은 도트 대장 넷(멧돼지 왕은 오른쪽을 봐서 뒤집어 넣었다)
   "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("망가스"),
   // 펫 — 시트를 이 표로 굽는다. 위에서 보는 사냥터 시트는 topdown-sprites --monsters pet-<id> 가 nbatk 공격 띠와 함께 굽는다
@@ -100,6 +100,15 @@ export const OWN = {
   // 7판(2026-12-31, creatures-steppe6.mjs): 남은 흔한 판타지 여덟(슬라임 · 등불 고블린 · 고글 두더지 · 외눈 박쥐구슬 · 촛불 유령 · 돌 골렘 · 먹구름 거인 · 용암 골렘)을 초원 동물 · 몽골 옛이야기로 — 이름은 위 줄에서 바꿨다. 카라부란은 주인공과 같은 2.5등신으로 다시(나노바나나 3, creatures-steppe-7.webp)
   // 적장 카라부란(2026-12-30, 24층 결전 · titans/karaburan.ts) — 나노바나나 3 한 장(vendor/nanobanana/karaburan.webp, 자홍 바탕 · 왼쪽을 봄)을 키 104 로 줄여 own-derive
   karaburan: own("적장 카라부란"),
+  // 9판(2026-12-31, creatures-steppe6.mjs 14번 장): 받은 도트 화염 텐구를 대장간 거인으로
+  "fire-demon": own("대장간 거인"),
+  // 8판(2026-12-31, creatures-steppe6.mjs 8~12번 장): 두 달치 지역 6~10 의 몬스터 열넷 · 대장 열 — 새 id(팩 시트 없음). 지역 표는 src/titans/bestiary.ts
+  "dusk-wolf": own("황혼 늑대"), "dusk-raider": own("황혼 창병"), "steppe-bison": own("초원 들소"), "sand-hyena": own("모래 하이에나"), "canyon-brute": own("협곡 거한"),
+  "death-worm": own("올고이 호르호이"), "snow-lynx": own("설원 스라소니"), "woolly-rhino": own("털코뿔소"), "snow-owl": own("흰올빼미"), "iron-guard": own("흑철 근위병"),
+  "fire-archer": own("불화살 궁수"), "sky-luu": own("구름 용"), "sky-guard": own("천공 수호병"), "star-deer": own("별빛 사슴"),
+  "dusk-captain": own("황혼 기병대장"), "redsand-tyrant": own("적사 폭군"), "frost-giant-king": own("서리 거인왕"), "iron-khan": own("흑철 대칸"), "storm-luu": own("태초의 폭풍룡"),
+  "desert-scorpion-king": own("사막 전갈왕"), "steel-helm-king": own("강철 투구왕"), "snow-wolf-king": own("설산 늑대왕"),   // 13번 장: 지역 2~4 대장
+  "dusk-eagle-king": own("황혼 수리 왕"), "death-worm-king": own("올고이 호르호이 왕"), "mammoth-chief": own("매머드 족장"), "siege-yak": own("공성 야크"), "khan-garid": own("칸 가리드"),
 };
 Object.assign(VENDOR, OWN);
 

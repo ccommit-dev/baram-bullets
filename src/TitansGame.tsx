@@ -178,6 +178,8 @@ import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tame
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
+import { StageSelect } from "./titans/StageSelect";   // 2026-12-31 스테이지 선택 창
+
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
 import { grantRiftReward } from "./events/riftGrant";
 import type { RiftBase } from "./events/RiftSeal";
@@ -198,7 +200,7 @@ import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
 import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
-import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
+import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, questPreviewKind, questPreviewPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
 import { NAMES } from "./ui/names";
 import { lowFxOn } from "./ui/perfMode";
 import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/perfGovernor";
@@ -652,6 +654,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [partyKo, setPartyKo] = useState(0);
   // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge, 사용자: "궁수의전설처럼 스테이지별로 깨서 컨트롤에 집중") — 도전 중인 층(null = 자동 사냥) · 결과 카드
   const [challenge, setChallengeState] = useState<number | null>(null);
+  /** 스테이지 선택 창(2026-12-31) · 고른 깬 층 — 이번 접속 동안 대장을 잡아도 위로 넘어가지 않고 그 층을 되풀이한다(저장하지 않는다) */
+  const [stageSelectOpen, setStageSelectOpen] = useState(false);
+  const farmPinRef = useRef<number | null>(null);
   const challengeRef = useRef<number | null>(null);
   // 도전 제한 시간(2026-12-31, progression/stageChallenge CHALLENGE_TIME_SEC) — 도전을 새로 열 때마다(층 도전 · 1층 다시 도전 · 켤 때 이어 가기) 처음부터
   const challengeLeftRef = useRef(CHALLENGE_TIME_SEC);
@@ -2606,7 +2611,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         wasBoss && !qaUnlockOpen() && s.stage >= stageCeilingFor(characterRef.current.pioneeredArea);
       // 손으로 깨는 새 층(2026-12-30) — 자동 사냥은 깬 층 끝에서 같은 층을 되풀이한다(파밍). 도전을 깨면 기록만 올리고 그 층에서 자동 사냥을 이어 간다
       const inChallenge = challengeRef.current !== null;
-      const farmHold = wasBoss && !gateBlocked && !inChallenge && topViewRef.current && !autoMayAdvance(s.stage, reachedStage(s.bestStage, characterRef.current.titanBestStage));
+      const farmHold = wasBoss && !gateBlocked && !inChallenge && ((topViewRef.current && !autoMayAdvance(s.stage, reachedStage(s.bestStage, characterRef.current.titanBestStage))) || farmPinRef.current === s.stage);
       const advancing = wasBoss && !gateBlocked && !farmHold;
       const challengeClear = advancing && inChallenge;
       const moving = advancing && !challengeClear;
@@ -4820,6 +4825,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current) return;
     const st = challengeStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage));
     if (!qaUnlockOpen() && st > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
+    farmPinRef.current = null;
     setChallenge(st);
     setChallengeCard(null);
     setBossReady(false);
@@ -4833,6 +4839,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     later(() => { pendingSpawnRef.current = null; spawn(st, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
     later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
     flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
+  };
+  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다
+  const pickStage = (st: number) => {
+    if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current || battlePhaseRef.current !== "combat") return;
+    const to = Math.max(1, Math.min(Math.floor(st), farmStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage))));
+    if (to === saveRef.current.stage) return;
+    farmPinRef.current = to;
+    setBossReady(false);
+    autoBossFailRef.current = null;
+    setSave((prev) => ({ ...prev, stage: to }));
+    pendingStageRef.current = to;
+    pendingSpawnRef.current = [to, 1];
+    battlePhaseRef.current = "stage-exit";
+    setBattlePhase("stage-exit");
+    later(() => { pendingSpawnRef.current = null; spawn(to, 1, false); battlePhaseRef.current = "stage-enter"; setBattlePhase("stage-enter"); }, 480);
+    later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
+    flash(`STAGE ${to}로 옮겼습니다`, 1800);
   };
   // 도전 실패 — 체력이 다했거나(down) 대장 시간이 끝났다. 바로 아래 깬 층으로 내려가 자동 사냥, 1층은 그 자리에서 다시 도전
   failChallengeRef.current = (down: boolean, timeout = false) => {
@@ -5351,6 +5374,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return { q, prog, done, claimed, claimable: done && !claimed };
   });
   const stageClaimableCount = stageQuestRows.filter((r) => r.claimable).length;
+  // 돌발 퀘스트 창은 한 번에 하나만 보여 준다(2026-12-31, 사용자: "해당 스테이지 퀘스트 1개만 받기 버튼이 있고 … 미리 보는 애니메이션으로").
+  //   고르는 차례: ① 받을 보상이 있는 줄(지난 지역 것도) ② 지역 대장을 넘어 나담이 열렸으면 나담 ③ 이 지역의 아직 못 끝낸 첫 줄
+  const areaQuestRows = stageQuestRows.filter((r) => r.q.areaId === activeStageNpc.areaId);
+  const nadamOpenNow = save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length;
+  const featuredQuest = stageQuestRows.find((r) => r.claimable)
+    ?? (nadamOpenNow ? areaQuestRows.find((r) => !r.done && r.q.go === "nadam") : undefined)
+    ?? areaQuestRows.find((r) => !r.done)
+    ?? null;
   const npcTalkRow = stageQuestRows.find((r) => r.q.talk === activeStageNpc.id);
   const npcTalkPending = !!npcTalkRow && !npcTalkRow.done;
   const talkToNpc = () => {
@@ -5381,6 +5412,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       setRedGems(next.redGems);
     }
     flash(`퀘스트 완료 · ${q.title} (${stageRewardText(q.reward)})`, 2400);
+  };
+  /** 쌓인 퀘스트 보상을 한 번에 — 받음 표를 한 번에 적는다(하나씩 부르면 앞에 적은 표를 덮어써 같은 보상을 또 받게 된다) */
+  const claimAllStageQuests = async () => {
+    const rows = stageQuestRows.filter((r) => r.claimable);
+    if (rows.length === 0) return;
+    const nextClaimed = [...stageQuestClaimed, ...rows.map((r) => r.q.id)];
+    setStageQuestClaimed(nextClaimed);
+    saveStageQuestClaimed(userHash, nextClaimed);
+    sfxIdleClaim();
+    const sum = (kind: StageQuestDef["reward"]["kind"]) => rows.reduce((a, r) => a + (r.q.reward.kind === kind ? r.q.reward.amount : 0), 0);
+    const gold = sum("gold"), gems = sum("gems"), materials = sum("materials"), silver = sum("silver");
+    if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
+    if (gems + materials + silver > 0) {
+      const next = await updateCharacterProgress(userHash, (c) => ({ ...c, redGems: c.redGems + gems, enhancementMaterials: c.enhancementMaterials + materials, sharedCoins: c.sharedCoins + silver }));
+      setCharacter(next);
+      setRedGems(next.redGems);
+    }
+    flash(`퀘스트 보상 ${rows.length}개를 받았습니다`, 2400);
   };
   const curMerchantHour = merchantHourKey(new Date(nowTick));
   const merchantOffers = hourlyMerchantOffers(curMerchantHour, Math.max(1, save.stage));
@@ -6039,8 +6088,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           {tab === "event-shop"
             ? character.eventCoins > 0 && <span className="titans-coin" title="이벤트 코인"><i className="coin-mark" aria-hidden="true" /><strong data-wallet="coin">{formatGold(character.eventCoins)}</strong></span>
             : character.enhancementMaterials > 0 && <span className="titans-stone" title="강화석"><img src={assetUrl("ui/attendance/enhance-stone.png")} alt="강화석" /><strong data-wallet="stone">{formatGold(character.enhancementMaterials)}</strong></span>}
-          {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다), 누르면 상점 (2026-10-06) */}
-          {redGems > 0 && <span className="titans-gem" role="button" tabIndex={0} title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석 · 누르면 목장 상인"} onClick={(e) => { e.stopPropagation(); openCampMerchant(); }} onKeyDown={(e) => { if (e.key === "Enter") openCampMerchant(); }}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
+          {/* 붉은 보석 — 테스트 빌드에서도 숫자로(예전 ∞ 라 보유량이 안 보였다). 누르면 상점으로 가던 입구는 뺐다(2026-12-31 라이브 재테스트 P2-6: 상점 입구 셋 → 목장 상인 하나) — 지갑 전체와 같이 재화 설명만 연다 */}
+          {redGems > 0 && <span className="titans-gem" title={qaGemsEnabled() ? "테스트 단계 · 보석 자동 충전" : "붉은 보석"}><CurrencyIcon kind="gem" /><strong data-wallet="gem"><TweenNumber value={redGems} /></strong></span>}
           {/* 테스트 빌드 재화 무제한(2026-12-03 사용자 결정) — 숫자가 가짜처럼 보인다는 평가(12-09), 테스트 값이라고 밝힌다. 출시 빌드엔 없다 */}
           {QA_BUILD && qaMoneyEnabled() && <em className="wallet-qa-tag" data-wallet-qa>테스트 재화</em>}
         </div>
@@ -6164,12 +6213,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         <div className="titans-stagebar in-field">
           <div>
             <p className="titans-kicker">BEAVER DAM · IDLE DEFENSE</p>
-            <h1>
+            <h1 className={specialFight ? undefined : "is-pickable"} {...(specialFight ? {} : { role: "button", tabIndex: 0, "aria-label": "스테이지 선택", "data-stage-select": "" })} onClick={specialFight ? undefined : () => setStageSelectOpen(true)} onKeyDown={specialFight ? undefined : (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setStageSelectOpen(true); } }}>
               {difficulty === "hard" && <em className="stage-diff-badge">어려움</em>}
               {specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}`}
               {specialFight ? "" : boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${wave}/${MOBS_PER_STAGE}`}
               {/* 스테이지 진행 막대(2026-12-31 봇 피드백 1번 — 한 방에 잡히는 판엔 체력 막대가 늘 꽉 차 보여 진행이 안 읽혔다) */}
               {!specialFight && !boss && !bossReady && <i className="stage-wave-bar" aria-hidden="true"><b style={{ width: `${Math.min(100, (Math.min(wave, MOBS_PER_STAGE) / MOBS_PER_STAGE) * 100)}%` }} /></i>}
+              {!specialFight && <i className="ss-caret" aria-hidden="true">▾</i>}
             </h1>
             <small className="titans-area-name">{area.name} · 최고 STAGE {save.bestStage}</small>
             {warmupLeft > 0 && !bossReady && battlePhase === "combat" && (
@@ -6774,16 +6824,26 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </section>
         </div>
       )}
+      {stageSelectOpen && (
+        <StageSelect
+          stage={save.stage}
+          reached={reachedStage(save.bestStage, character.titanBestStage)}
+          ceiling={stageCeilingFor(character.pioneeredArea)}
+          qaOpen={qaUnlockOpen()}
+          busy={challenge !== null ? "도전 중에는 옮길 수 없습니다" : boss ? "대장전 중에는 옮길 수 없습니다" : specialFight ? "특별 전투 중에는 옮길 수 없습니다" : riftRun ? "균열 안에서는 옮길 수 없습니다" : battlePhase !== "combat" ? "스테이지를 옮기는 중입니다" : null}
+          onPick={(st) => { setStageSelectOpen(false); pickStage(st); }}
+          onChallenge={() => { setStageSelectOpen(false); startChallenge(); }}
+          onNadam={() => { setStageSelectOpen(false); goNadam(); }}
+          onClose={() => setStageSelectOpen(false)}
+        />
+      )}
       {inboxOpen && (
         <div className="inbox-backdrop" role="presentation" onClick={() => setInboxOpen(false)}>
           <section className={`inbox-sheet quest-board-sheet is-${inboxOpen}`} role="dialog" aria-modal="true" aria-label={inboxOpen === "quest" ? "돌발 퀘스트" : "알림"} onClick={(event) => event.stopPropagation()}>
             <header>
               <b>{inboxOpen === "quest" ? "돌발 퀘스트" : "알림"}</b>
-              {(inboxOpen === "quest" ? stageClaimableCount : inboxItems.filter((it) => it.claim).length) > 1 && (
-                <button type="button" className="inbox-claim-all" onClick={() => {
-                  if (inboxOpen === "quest") stageQuestRows.filter((r) => r.claimable).forEach((r) => void claimStageQuest(r.q));
-                  else inboxItems.filter((it) => it.claim).forEach((it) => it.run());
-                }}>모두 받기</button>
+              {inboxOpen === "mail" && inboxItems.filter((it) => it.claim).length > 1 && (
+                <button type="button" className="inbox-claim-all" onClick={() => inboxItems.filter((it) => it.claim).forEach((it) => it.run())}>모두 받기</button>
               )}
             </header>
             <CloseX onClose={() => setInboxOpen(false)} />
@@ -6796,14 +6856,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <p>{activeStageNpc.greeting}</p>
               </div>
             </div>
-            {/* 현재 지역 돌발 퀘스트만 표시 + 바로 진행 버튼 (2026-12-31) */}
-            <div className="npc-quest-section-label">{activeStageNpc.areaId}지역 · {area.name} 퀘스트</div>
-            <div className="npc-quest-list">
-              {[...stageQuestRows]
-                .filter((r) => r.q.areaId === activeStageNpc.areaId)
-                .sort((a, b) => Number(b.claimable) - Number(a.claimable) || Number(a.claimed) - Number(b.claimed))
-                .map(({ q, prog, done, claimed, claimable }) => (
-                <div key={q.id} className={`npc-quest-card ${claimable ? "is-ready" : ""} ${claimed ? "is-claimed" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
+            {/* 돌발 퀘스트는 한 번에 하나 — 미리보기 애니메이션 + 받기(끝냈으면) 또는 바로 진행 (2026-12-31) */}
+            <div className="npc-quest-section-label">{activeStageNpc.areaId}지역 · {area.name} 퀘스트 <em className="npc-quest-count">{areaQuestRows.filter((r) => r.claimed).length} / {areaQuestRows.length}</em></div>
+            <div className="npc-quest-list is-one">
+              {featuredQuest ? (() => {
+                const { q, prog, done, claimable } = featuredQuest;
+                const kind = questPreviewKind(q);
+                return (
+                <div key={q.id} className={`npc-quest-card npc-quest-one ${claimable ? "is-ready" : ""} ${q.talk ? "is-talk" : ""}`} data-quest={q.id}>
+                  <div className={`npc-quest-preview is-${kind}`} data-preview={kind} aria-hidden="true"><i style={{ backgroundImage: `url(${assetUrl(questPreviewPath(kind))})` }} /></div>
                   <div className="npc-quest-info">
                     <div className="npc-quest-top">
                       <em className="npc-area-tag">{q.areaId}지역</em>
@@ -6814,10 +6875,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <small>{q.desc} ({prog.toLocaleString()}/{q.goal.toLocaleString()})</small>
                     <i className="npc-quest-bar"><em style={{ width: `${Math.min(100, Math.round((prog / Math.max(1, q.goal)) * 100))}%` }} /></i>
                   </div>
-                  {claimed ? (
-                    <span className="npc-quest-done">완료</span>
-                  ) : done ? (
-                    <button type="button" className="npc-quest-claim" onClick={() => void claimStageQuest(q)}>받기</button>
+                  {done ? (
+                    /* 보상이 여럿 쌓였으면 한 번에 받는다 — 한 장씩 여러 번 누르게 하지 않는다 */
+                    <button type="button" className="npc-quest-claim" onClick={() => void (stageClaimableCount > 1 ? claimAllStageQuests() : claimStageQuest(q))}>{stageClaimableCount > 1 ? `보상 ${stageClaimableCount}개 모두 받기` : "보상 받기"}</button>
                   ) : (
                     <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
@@ -6829,10 +6889,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       else if (q.go === "herd") { setHerdMode("pen"); setHerdOpen(true); }
                       else if (q.go === "challenge") { setTab("sword"); startChallenge(); }
                       else { setTab("sword"); }
-                    }}>바로 진행 ›</button>
+                    }}>퀘스트 받기 ›</button>
                   )}
                 </div>
-              ))}
+                );
+              })() : <p className="npc-quest-empty">이 지역 퀘스트를 모두 마쳤습니다.</p>}
             </div>
             </>}
             {/* 일일 보상 · 출석 · 알림 — 알림 단추로만 연다 */}
@@ -7448,7 +7509,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
               {petSub === "pet" ? (
                 <>
-                  <section className="pet-panel-main" aria-label="동행 펫">
+                  <section className={`pet-panel-main${pid ? "" : " is-empty"}`} aria-label="동행 펫">
                     <span className="pet-panel-art">{part ? <PetFieldPortrait art={part} /> : null}</span>
                     <div className="pet-panel-info">
                       {/* 충성도(2026-12-30 라이브 점검 17번) — 목동 런 길들이기 · 편성에서 오른다(herd.loyalty) */}
@@ -8945,7 +9006,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }} />
       )}
       {herdOpen && (
-        <HerdRun mode={herdMode} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
+        <HerdRun mode={herdMode} character={character.activeCharacter || "default"} herd={character.herd} day={dateKey()} killGold={killGold(save.stage, false, false)} pets={character.pets} activePet={character.activePet} activeMount={character.activeMount} commit={herdCommit} onClose={() => setHerdOpen(false)} areaIndex={character.pioneeredArea} />
       )}
       {vipModalOpen && (() => {
         const vs = vipStatus(vip);

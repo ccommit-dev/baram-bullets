@@ -726,7 +726,7 @@ export function normalizeCharacterProgress(
       boss: integer(raw.monsterKills?.boss, 0),
     },
     seenMonsters: Array.isArray(raw.seenMonsters)
-      ? [...new Set(raw.seenMonsters.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{2,40}$/.test(id)))].slice(0, 80)
+      ? [...new Set(raw.seenMonsters.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{2,40}$/.test(id)))].slice(0, 160)   // 80 → 160(2026-12-31): 지역 6~10 을 더해 도감만 69종 · 성문 방어 그림까지 87종이라 80 에서 잘리면 본 몬스터가 다시 ??? 가 된다
       : legacySeenMonsters(raw.monsterKills ?? {}, integer(raw.pioneeredArea, 1)),
     wallAreas: Array.isArray(raw.wallAreas)
       ? [...new Set(raw.wallAreas.filter((id): id is string => typeof id === "string"))].slice(0, 10)

@@ -54,6 +54,7 @@ writeFileSync(entry, [
   `export * as advice from "${root}/src/economy/purchaseAdvice";`,
   `export * as beatShop from "${root}/src/beat/shop";`,
   `export * as bestiary from "${root}/src/titans/bestiary";`,
+  `export * as riftClimb from "${root}/src/titans/riftClimb";`,
   `export * as pets from "${root}/src/titans/pets";`,
   `export * as collection from "${root}/src/progression/collection";`,
   `export * as perfMode from "${root}/src/ui/perfMode";`,
@@ -74,7 +75,7 @@ writeFileSync(entry, [
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", outfile: out, platform: "node", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, pets, collection, perfMode } = await import(pathToFileURL(out).href);
+const { nadam, stageNpcs, cut, limitedAllies, kit, charLv, secretShop, gearSets, summon, parts, orientation, fullscreen, allySig, onboarding, huntPerks, titansWeak, allyFeatures, beatPerks, dodgeWeak, hub, power, rec, riftSeal, sweep, dayEvents, talents, chests, model, allies, gacha, skills, idle, prog, events, gem, product, shadow, beatRpg, stages, analytics, bossPatterns, perks, ranking, ads, dodgeSkills, dodgeShop, dodgeShots, dodgeChips, dodgeOps, towerTickets, forgeModel, advice, beatShop, bestiary, riftClimb, pets, collection, perfMode } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 const results = [];
@@ -1485,7 +1486,19 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
   ok("성문 방어: 장별 변종(6종 × 5장) · 중간 보스 5 · 비밀 대장 5 그림이 모두 있다", variantArts.length >= 12 && gateMissing.length === 0, gateMissing.join(",") || variantArts.length + "종");
   // 2026-11-23 Sketchfab 몬스터 다섯(CC BY · 우리 셀 그림체로 다시 렌더) 을 지역 변종 끝에 더해 30 → 35
   // 2026-11-24 Sketchfab 2차 — 일반 일곱 · 대장 일곱 더해 35 → 49
-  ok("몬스터 ×3: 렌더 원화 11 → 31 (일반 5→15 · 대장 5→15 · 황금 사자) + Sketchfab 5 + 2차 일반 3(11-25 셀 통일로 골렘 셋 · 청룡 · 대장 일곱 뺌) = 도감 38", bestiary.bestiaryEntries().length === 38, String(bestiary.bestiaryEntries().length));
+  ok("몬스터 ×3: 렌더 원화 11 → 31 (일반 5→15 · 대장 5→15 · 황금 사자) + Sketchfab 5 + 2차 일반 3(11-25 셀 통일로 골렘 셋 · 청룡 · 대장 일곱 뺌) = 도감 38 + 두 달치 지역 6~10 의 새 원화 24 · 성문 방어 원화 7(12-31) = 69 + 지역 2~4 대장 3(사막 전갈왕 · 설산 늑대왕 · 강철 투구왕) = 72", bestiary.bestiaryEntries().length === 72, String(bestiary.bestiaryEntries().length));
+  // 두 달치 지역 6~10(2026-12-31) — 지역마다 종류별 그림이 있고 대장은 셋씩(균열 계단 climbFace 가 지역마다 셋을 센다). 첫 대장 이름 = 지역 bossName. 새 id 는 낱장 셋 · 도감 · 위에서 보는 시트가 있어야 한다
+  { const late = model.HUNTING_AREAS.slice(5), tdIndex = JSON.parse(readFileSync(root + "/public/skinpacks/retro/topdown/index.json", "utf8")).monsters;
+    const noKind = late.flatMap((a) => a.normalKinds.filter((k) => !(bestiary.HUNT_VARIANTS[a.id]?.[k]?.length)).map((k) => a.id + "/" + k));
+    const bossBad = late.filter((a) => (bestiary.HUNT_BOSSES[a.id] ?? []).length !== 3 || bestiary.HUNT_BOSSES[a.id][0].name !== a.bossName).map((a) => a.id);
+    const arts = [...new Set(late.flatMap((a) => [...Object.values(bestiary.HUNT_VARIANTS[a.id] ?? {}).flat(), ...(bestiary.HUNT_BOSSES[a.id] ?? [])].map((m) => m.art)))];
+    const noFile = arts.filter((a) => !tdIndex[a] || ["", "-hit", "-defeat"].some((suf) => !existsSync(root + "/public/titans/generated/monsters/" + a + suf + ".png")));
+    ok("지역 6~10: 종류마다 그림 · 대장 셋 · 첫 대장 = 지역 대장 이름 · 그림 파일(낱장 · 위에서 보는 시트)이 모두 있다", late.length === 5 && noKind.length === 0 && bossBad.length === 0 && noFile.length === 0, [...noKind, ...bossBad, ...noFile].join(",") || arts.length + "종");
+    const climbBlank = Array.from({ length: 30 }, (_, i) => i + 1).filter((fl) => !riftClimb.climbFace(fl).art);
+    ok("균열 계단: 1~30단 얼굴이 모두 있다(지역 열 × 대장 셋)", climbBlank.length === 0, climbBlank.join(","));
+    // 지역 2~4(고비 사막 · 알타이 설산 · 카라코룸 성채)도 첫 대장이 지역 대장 이름과 같다. 하늘 진영은 24층 결전이 카라부란 얼굴을 따로 쓴다(karaburan.ts)
+    const mid = model.HUNTING_AREAS.slice(1, 4), midBad = mid.filter((a) => { const l = bestiary.HUNT_BOSSES[a.id] ?? []; return l.length < 3 || l[0].name !== a.bossName || l.some((m) => !tdIndex[m.art] || !existsSync(root + "/public/titans/generated/monsters/thumbs/" + m.art + ".webp")) || bestiary.huntBossVariant(a, a.stageFrom).art !== l[0].art; }).map((a) => a.id);
+    ok("지역 2~4: 첫 대장 = 지역 대장 이름(사막 전갈왕 · 설산 늑대왕 · 강철 투구왕) · 지역 첫 층에 나온다 · 그림 파일 있음", mid.length === 3 && midBad.length === 0, midBad.join(",")); }
   { const sf = bestiary.SKETCHFAB_MONSTER_ARTS, need = (a) => [`public/titans/anim/monsters/${a}.webp`, `public/titans/anim-px/monsters/${a}.webp`, `public/titans/generated/monsters/${a}.png`, `public/titans/generated/monsters/${a}-hit.png`, `public/titans/generated/monsters/thumbs/${a}.webp`];
     const miss = sf.flatMap((a) => need(a).filter((p) => !existsSync(root + "/" + p))), credits = readFileSync(root + "/src/ui/credits.ts", "utf8")   /* 게임 안 크레딧(설정 → 외부 그림 크레딧) — CC BY 작가 표기. docs/ 는 ci-local 이 빼서 읽지 않는다 */;
     const noMargin = sf.filter((a) => { const m = spMod.monsterVisibleMargin(a + ".png"); return m[0] === 0.15 && m[1] === 0.15; }), noCredit = ["Quaternius"].filter((n) => !credits.includes(n));
