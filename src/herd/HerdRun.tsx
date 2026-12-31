@@ -418,7 +418,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
           <p className="herd-big"><img src={assetUrl("ui/herd/sheep-back.png")} alt="" aria-hidden="true" />양 <b>{result.r.sheep}</b>마리</p>
           {result.r.rewarded ? (
             <ul className="herd-rewards">
-              <li><img src={assetUrl("ui/herd/wool.png")} alt="" aria-hidden="true" />양털 +{result.r.wool.toLocaleString()}</li>
+              <li><img src={assetUrl("ui/herd/wool.png")} alt="" aria-hidden="true" />양털 +{result.r.wool.toLocaleString()}<small className="herd-feed-note">길들이기 먹이</small></li>
               <li>골드 +{result.r.gold.toLocaleString()}</li>
               {result.r.gems > 0 && <li>보석 +{result.r.gems} (황금 양 {result.r.golden})</li>}
               {result.r.ranchAdd > 0 && <li>목장 양 +{result.r.ranchAdd}</li>}
