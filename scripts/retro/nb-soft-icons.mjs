@@ -79,7 +79,7 @@ for (const [id, role] of Object.entries({ strike: "starter", emberCut: "starter"
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /** 마젠타 바탕 칸 → 투명 바탕 RGBA. 바탕은 칸 테두리에서 번지는 채우기로만 찾는다(보라 그림 속은 건드리지 않음) */
-function keyCell(px, W, H) {
+export function keyCell(px, W, H) {
   const key = new Float32Array(W * H);
   for (let i = 0, p = 0; i < key.length; i += 1, p += 4) {
     const m = Math.min(px[p], px[p + 2]);

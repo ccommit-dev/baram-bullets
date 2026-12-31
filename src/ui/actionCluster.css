@@ -41,6 +41,6 @@
 }
 
 /* 스킬 이름표 글자 11 → 13px(+20%, 2026-12-31 봇 피드백 2번 — 탭 바 경계에서 잘 안 읽혔다) */
-html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .titans-skill.titans-skill > .skill-name.skill-name { font-size: 13px !important; white-space: nowrap !important; }
+html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock .titans-skill.titans-skill > .skill-name.skill-name { font-size: 13px !important; white-space: normal !important; line-height: 13px !important; }   /* 2026-12-31 줄바꿈 허용 — nowrap 이면 "텡그리 유성우"가 칸 밖으로 나가 옆 칸 이름과 겹쳤다(칸 폭 안 두 줄은 live1230Fit 7d) */
 /* 자동(평타) 단추와 스킬 단추 사이 8px — 스킬 단추가 왼쪽으로 1px 겹쳐 붙어 있었다(2026-12-31 봇 피드백 2번) */
 html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock > .td-attack.td-attack { margin-right: 9px !important; }

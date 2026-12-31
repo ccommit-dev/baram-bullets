@@ -115,5 +115,5 @@ App Store 글과 iOS 앱 화면에는 Google Play, 안드로이드, 토스 같�
 등록은 GitHub Actions › iOS Build › Run workflow에서 `register_iap`를 켜고 돌린다(`scripts/asc-iap.mjs`). 빠진 것만 채우므로 여러 번 돌려도 된다.
 광고 제거(`remove_ads`)도 올린다(2026-12-31). 사냥터 왼쪽 아래 단추와 상점 바로가기 띠에서 살 수 있다. iOS엔 광고가 없어서 이 상품은 광고 보상 자리를 광고 없이 여는 혜택이다. 심사 메모에도 그렇게 적는다.
 
-심사용 스크린샷은 상품마다 한 장이 필요하다. 웹 빌드는 결제가 꺼져 상점에 유료 상품이 안 보이므로, TestFlight 빌드의 상점 화면을 찍어 `store/screenshots-ios/iap-review.png`로 넣고 `register_iap`를 한 번 더 돌린다.
+심사용 스크린샷은 상품마다 한 장이 필요하고, 모든 상품에 `store/screenshots-ios/iap-review.png` 한 장을 쓴다. 웹 빌드는 결제가 꺼져 유료 상품이 안 보여서, 2026-12-31 출시 웹 번들을 iOS 환경으로 띄우고 App Store 목록 16개 가격을 돌려주는 가짜 StoreKit을 붙여 패키지 탭을 찍었다(6.9인치 1320×2868). 화면 코드는 iOS 앱과 같다. `register_iap`는 캡처가 이미 있는 상품은 건너뛰므로, TestFlight 화면으로 바꾸려면 App Store Connect에서 캡처를 지우고 다시 돌린다.
 첫 앱 내 구입은 앱 버전 화면의 "앱 내 구입 및 구독"에서 골라 앱과 같이 심사에 낸다.

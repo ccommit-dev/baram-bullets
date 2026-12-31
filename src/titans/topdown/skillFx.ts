@@ -53,6 +53,8 @@ function bump(S: Sim, p: P, r: number, rgb: string, hitP = 0.9) {
 }
 
 const ranged = (S: Sim) => S.weapon === "bow" || S.weapon === "staff";
+/** 던지는 스킬의 탄 — 든 무기를 따른다(2026-12-31, 사용자: "무기가 칼인데 활을 쓰고 · 활인데 칼을 쓰는 현상 모두 수정"). 활 = 화살 · 지팡이 = 마법탄 · 검 · 창 = 단검 */
+const throwImg = (S: Sim): string => (S.weapon === "bow" ? "arrow" : S.weapon === "staff" ? "orb" : "kunai");
 /** 반격(활 · 지팡이를 든 주인공의 돌진 자리, 2026-12-18 사용자: "원거리 일때는 대시공격이 아닌 추가 반격기 같은 스킬" · "몽골 옆으로 쏘는 화살에 영감") —
  *  몽골 기마 궁수가 물러나며 돌아 쏘던 사법. 쏠 줄(d)은 그대로 보고, 그 줄에서 옆 뒤로 비켜 서며(COUNTER_IFRAME 동안 맞지 않는다) 그 줄로 화살 부채를 쏜다.
  *  비켜 설 쪽은 몬스터 · 대장 예고가 적은 옆. 자동 시전은 몸을 옮기지 않고 무리에 불화살 셋. 지팡이는 화살 대신 불덩이 */
@@ -116,7 +118,7 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     const n = o.grade === "perfect" ? 4 : 3;
     for (let i = 0; i < n; i += 1) later(S, 0.1 + i * 0.06, () => {
       const m = lane[i % Math.max(1, lane.length)] ?? (o.aim ? null : target(S)), to: Mon | P = m ?? laneEnd(S, d);
-      shoot(S, heroAt(S), to, "kunai", i === 3 ? 56 : 42, 820, { f: "thin-blade", w: i === 3 ? 150 : 120, dur: 0.24, kind: "px" });
+      shoot(S, heroAt(S), to, throwImg(S), i === 3 ? 56 : 42, 820, { f: "thin-blade", w: i === 3 ? 150 : 120, dur: 0.24, kind: "px" });
     });
     if (o.aim) later(S, 0.16, () => { lightning(S, [heroAt(S), laneEnd(S, d)], o.grade === "perfect" ? "255,236,160" : "220,240,255", o.grade === "perfect" ? 3 : 1.5); lane.forEach((m, i) => later(S, 0.05 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.8; spray(S, m.x, m.y - 22, d.x, d.y, "220,240,255", 5, 220); })); });
     later(S, 0.24, () => juice(S, { shake: 5, punch: 0.04 }));
@@ -296,9 +298,9 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     if (m) { const r = (m.rad ?? 20) + 18; if (Math.hypot(m.x - H.x, m.y - H.y) > r + 4) warpHero(S, m.x - d.x * r, m.y - d.y * r, 0.16); } else warpHero(S, H.x + d.x * DASH_LEN, H.y + d.y * DASH_LEN, 0.16);
     later(S, 0.16, () => { const p = m ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 60, y: S.hero.y - 30 + d.y * 60 }; arc(S, "big-crimson", d, 190, 0.36); addFx(S, { f: "explosion", x: p.x, y: p.y, w: 150, dur: 0.5, kind: "px" }); burst(S, p.x, p.y, "255,90,90", 14, 260); juice(S, { shake: 12, flash: ["255,60,90", 0.2], punch: 0.07, freeze: 0.12 }); });
   },
-  "u:storm": (S, o) => {   // 뇌우 표창 — 부채꼴로 표창 넷, 꽂힌 자리마다 벼락
+  "u:storm": (S, o) => {   // 뇌우 표창(화면 이름 텡그리 천둥) — 부채꼴로 마법탄 넷, 꽂힌 자리마다 벼락. 지팡이 캐릭터라 표창 대신 마법탄(2026-12-31)
     pose(S, "throw", 0.3, dirTo(S, o), o.el); sigil(S, o.el, false);
-    nearest(S, 4).forEach((m, i) => later(S, 0.08 + i * 0.05, () => { shoot(S, heroAt(S), m, "kunai", 42, 860, { f: "thunder", w: 70, dur: 0.4, kind: "px" }); }));
+    nearest(S, 4).forEach((m, i) => later(S, 0.08 + i * 0.05, () => { shoot(S, heroAt(S), m, "orb", 42, 620, { f: "thunder", w: 70, dur: 0.4, kind: "px" }); }));
     later(S, 0.34, () => juice(S, { flash: ["255,250,200", 0.25], shake: 6 }));
   },
   "u:shadow": (S, o) => {   // 그림자 처형 — 대상 등 뒤에 나타나 X 로 긋고 보라 번개(대상 = 숫자가 뜨는 몸, voidFinish 와 같이)
@@ -319,9 +321,9 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     for (const s of [-1, 1]) later(S, 0.2, () => addFx(S, { f: "spirit", x: S.hero.x + s * 46, y: S.hero.y - 30, w: 84, dur: 0.6, kind: "px", flip: s > 0 }));
     later(S, 0.22, () => sparkle(S, S.hero.x, S.hero.y - 40, "255,150,200", 18, 80));
   },
-  "u:jade": (S, o) => {   // 비취 관통 — 큰 비취 창 한 자루가 줄지어 선 무리를 꿰뚫는다
+  "u:jade": (S, o) => {   // 비취 관통(화면 이름 명궁 관통) — 큰 화살 한 발이 줄지어 선 무리를 꿰뚫는다. 활 캐릭터라 창 대신 화살(2026-12-31)
     const d = dirTo(S, o); pose(S, "throw", 0.34, d, o.el); sigil(S, o.el, false);
-    later(S, 0.12, () => { const end = laneEnd(S, d); shoot(S, heroAt(S), end, "kunai", 64, 900, { f: "thin-leaf", w: 160, dur: 0.26, kind: "px" }); lightning(S, [heroAt(S), end], "150,240,170", 2); inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, 0.04 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "150,240,170", 6, 230); })); juice(S, { shake: 6, freeze: 0.05 }); });
+    later(S, 0.12, () => { const end = laneEnd(S, d); shoot(S, heroAt(S), end, "arrow", 64, 1000, { f: "thin-leaf", w: 160, dur: 0.26, kind: "px" }); lightning(S, [heroAt(S), end], "150,240,170", 2); inLaneMons(S, d, AIM_LEN, AIM_HALF).forEach((m, i) => later(S, 0.04 + i * 0.04, () => { m.hitT = S.t; m.hitP = 0.9; spray(S, m.x, m.y - 22, d.x, d.y, "150,240,170", 6, 230); })); juice(S, { shake: 6, freeze: 0.05 }); });
   },
 
   // 2026-12-28 등급표 시안 여덟 — 있는 그림 조각(화살 · 회오리 · 벼락 · 폭발 · 고리)만 엮었다
@@ -456,6 +458,9 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
 };
 /** 기마 사법(밤색 말 · 백마) — 탄 채 옆으로 빠지며 몸을 돌려 뒤쪽 무리에 화살 부채. back = 두 번째 연사(반대로 빠진다) */
 function mountArchery(S: Sim, o: CastOpt, n: number, img: string, rgb: string, back = false) {
+  // 검 · 창을 든 주인공은 말 위에서 활을 쏘지 않는다 — 말을 몰아 앞줄을 꿰뚫고 벤다(2026-12-31). 지팡이는 화살 대신 마법탄
+  if (!ranged(S)) { mountDash(S, o, "dust", S.weapon === "spear" ? "thin-blade" : "cutx-blade", rgb); if (S.weapon === "sword") later(S, 0.08, () => arc(S, "big-blade", dirTo(S, o), 160, 0.3)); return; }
+  if (S.weapon === "staff") img = "orb";
   const H = S.hero, d = dirTo(S, o), side = back ? -1 : 1, step = unit(-d.y * side - d.x * 0.4, d.x * side - d.y * 0.4);
   pose(S, "throw", 0.42, d, o.el); if (!back) sigil(S, o.el, false);
   addFx(S, { f: "dust", x: H.x, y: H.y - 2, w: 70, dur: 0.34, kind: "px", under: true });
