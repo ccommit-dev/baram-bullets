@@ -447,7 +447,8 @@ export function RanchPen(props: {
     if (ok(bg)) ctx.drawImage(bg, sx(0), sy(0), sc, sc);
     else { ctx.fillStyle = "#7cb257"; ctx.beginPath(); ctx.ellipse(W / 2, H * 0.55, W * 0.42, H * 0.22, 0, 0, Math.PI * 2); ctx.fill(); }
     // 게르 굴뚝 연기
-    if (!reduce && Math.random() < dt * 1.6) S.parts.push({ x: sx(SMOKE.x), y: sy(SMOKE.y), vx: 6, vy: -18, g: -4, life: 0, max: 2.6, kind: "smoke", size: 5 * z, rot: 0, vr: 0, color: "#ffffff" });
+    // 연기 알갱이는 화면 좌표라 카메라가 움직이는 교감 중엔 피우지 않는다
+    if (!reduce && !tgt && Math.random() < dt * 1.6) S.parts.push({ x: sx(SMOKE.x), y: sy(SMOKE.y), vx: 6, vy: -18, g: -4, life: 0, max: 2.6, kind: "smoke", size: 5 * z, rot: 0, vr: 0, color: "#ffffff" });
 
     // 동물 움직이기
     for (const e of S.ents) {
