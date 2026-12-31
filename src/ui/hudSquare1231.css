@@ -415,55 +415,108 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
   }
 }
 
-/* 변신 아이콘 — 절반 크기(38px) 원형 물약 모양 + 충전 링 유지 */
+/* 변신 UI 구슬 — 8각 별 테두리 보라색 수정 구슬(나노바나나 3) · 캐릭터 탭 정중앙 위 자연스러운 크기(54px) + 차오르는 게이지 연출 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav {
+  overflow: visible !important;
+}
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore,
 html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore {
-  --awk-w: 38px;
-  top: -40px !important;
-  left: 50% !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
+  --awk-w: 54px;
+  position: absolute !important;
+  top: -50px !important;
+  bottom: auto !important;
+  left: 50%;
+  width: 54px !important;
+  height: 54px !important;
+  min-width: 54px !important;
+  min-height: 54px !important;
+  padding: 0 !important;
   translate: -50% 0 !important;
   border: 0 !important;
   border-image: none !important;
   border-radius: 50% !important;
   background: transparent !important;
   box-shadow: none !important;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55)) !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  z-index: 60 !important;
+  filter: drop-shadow(0 3px 6px rgba(14, 6, 28, 0.72)) !important;
+  transition: transform 0.16s ease, filter 0.2s ease !important;
 }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:active {
+  transform: scale(0.93) !important;
+}
+/* 1층: 8각 별 베젤 + 어두운 대기 수정 구슬 (항상 선명하게 유지, live1230Fit 고리 마스크 해제) */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before,
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after {
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"]::before {
+  display: block !important;
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: url("./awaken-orb-dim.png") center / contain no-repeat !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  clip-path: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:is([data-ready="1"], [data-on="1"])::after {
   display: none !important;
   content: none !important;
 }
+/* 2층: 게이지(--fill)에 맞춰 아래에서 위로 차오르는 발광 보라 수정 구슬 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > span {
-  display: grid !important;
-  place-items: center !important;
-  position: relative !important;
-  inset: auto !important;
-  left: auto !important;
-  bottom: auto !important;
+  --orb-cut: calc(14% + var(--fill, 0) * 72%);
+  display: block !important;
+  position: absolute !important;
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
   translate: none !important;
-  width: 34px !important;
-  height: 34px !important;
-  margin: 2px auto 0 !important;
-  box-sizing: border-box !important;
-  border: 2px solid #edcc7a !important;
-  border-radius: 50% !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   color: transparent !important;
   font-size: 0 !important;
   opacity: 1 !important;
   filter: none !important;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3h6v3l-1 1v2c0 1 4 3 4 7a6 6 0 0 1-12 0c0-4 4-6 4-7V7L9 6z' fill='%2370e6ee' stroke='%23fff1c2' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7 16c1-2 3-1 5-1s4-1 5 1a5 5 0 0 1-10 0z' fill='%2324a9d5'/%3E%3Cpath d='M9 3h6v2H9z' fill='%23e3b34f'/%3E%3C/svg%3E") center / 20px 20px no-repeat,
-    conic-gradient(#f6c453 calc(var(--fill, 0) * 100%), #24304a 0) !important;
-  box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.55) !important;
+  background: url("./awaken-orb-full.png") center / contain no-repeat !important;
+  box-shadow: none !important;
+  -webkit-mask-image: linear-gradient(to top, #000 calc(var(--orb-cut) - 3%), transparent calc(var(--orb-cut) + 3%)) !important;
+  mask-image: linear-gradient(to top, #000 calc(var(--orb-cut) - 3%), transparent calc(var(--orb-cut) + 3%)) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-form="baekho"] > span {
+  filter: hue-rotate(-40deg) saturate(1.1) !important;
+}
+/* 100% 충전 완료(변신 준비) — 구슬 전체 발광 + 맥박 펄스 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] {
+  filter: drop-shadow(0 0 8px rgba(217, 70, 239, 0.92)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
+  animation: awaken-orb-pulse 1.35s ease-in-out infinite !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > span {
-  border-color: #fef08a !important;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.9) !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  box-shadow: none !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-on="1"] {
+  filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.95)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
+}
+@keyframes awaken-orb-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.8)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(232, 121, 249, 1)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)); }
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > small,
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small,
@@ -471,20 +524,48 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   display: block !important;
   position: absolute !important;
   left: 50% !important;
-  top: 29px !important;
-  bottom: auto !important;
+  top: auto !important;
+  bottom: -3px !important;
   transform: translateX(-50%) !important;
-  padding: 0 4px !important;
+  padding: 0 5px !important;
   border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.9) !important;
-  color: #fde68a !important;
+  border: 1px solid rgba(192, 132, 252, 0.68) !important;
+  background: rgba(20, 10, 34, 0.92) !important;
+  color: #f5d0fe !important;
   font-size: 9px !important;
   font-weight: 900 !important;
   line-height: 12px !important;
   white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75) !important;
   z-index: 4 !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > small {
+  border-color: #fde047 !important;
+  background: linear-gradient(180deg, #9333ea 0%, #581c87 100%) !important;
+  color: #fef08a !important;
+  box-shadow: 0 0 8px rgba(217, 70, 239, 0.85) !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small::before {
   content: "" !important;
   display: none !important;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore,
+  html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore {
+    left: -34px !important;
+    top: auto !important;
+    bottom: 92px !important;
+    translate: -50% 0 !important;
+  }
+}
+@media (max-width: 340px) {
+  html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore,
+  html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore {
+    --awk-w: 48px;
+    top: -45px !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+  }
 }
