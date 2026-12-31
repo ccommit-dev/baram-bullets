@@ -178,6 +178,22 @@
       }
     },
     {
+      "productId": "remove_ads",
+      "referenceName": "광고 제거 (remove-ads)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 4900,
+      "localizations": {
+        "ko": {
+          "name": "광고 제거",
+          "description": "광고 보상을 광고 없이 바로 받는 영구 혜택"
+        },
+        "en-US": {
+          "name": "Remove Ads",
+          "description": "Claim ad rewards instantly, no ads, forever"
+        }
+      }
+    },
+    {
       "productId": "char_ember",
       "referenceName": "코스튬: 붉은 잔영 (char-ember)",
       "type": "NON_CONSUMABLE",

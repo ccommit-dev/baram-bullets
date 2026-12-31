@@ -12,7 +12,7 @@ name: iOS Build
 #      ASC_KEY_P8_BASE64 — 내려받은 AuthKey_<키ID>.p8 를 base64 한 값
 #      APPLE_TEAM_ID     — 멤버십 화면의 팀 ID (10자리)
 #
-# 3) 인앱 구입 등록 — Run workflow 에서 register_iap 를 켜면 store/app-store-in-app-products.json 대로 15개를 만든다(scripts/asc-iap.mjs).
+# 3) 인앱 구입 등록 — Run workflow 에서 register_iap 를 켜면 store/app-store-in-app-products.json 대로 16개를 만든다(scripts/asc-iap.mjs).
 #    빠진 것만 채우므로 여러 번 돌려도 된다. 같은 Secrets 를 쓰고 macOS 러너가 필요 없어 ubuntu 에서 돈다.
 #
 # 버전: CFBundleShortVersionString = package.json version(안드로이드 versionName 과 같다),
@@ -36,7 +36,7 @@ on:
         type: boolean
         default: false
       register_iap:
-        description: "App Store Connect 에 인앱 구입 15개를 등록한다 (빠진 것만, Secrets 필요)"
+        description: "App Store Connect 에 인앱 구입 16개를 등록한다 (빠진 것만, Secrets 필요)"
         type: boolean
         default: false
 

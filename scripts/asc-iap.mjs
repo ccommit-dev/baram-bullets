@@ -1,6 +1,6 @@
 /**
  * App Store Connect 인앱 구입 등록 (2026-12-21) — store/app-store-in-app-products.json 대로 만든다.
- * 플레이는 CSV 가져오기가 있지만 App Store Connect 는 없어서, 15개를 손으로 넣는 대신 API 로 넣는다.
+ * 플레이는 CSV 가져오기가 있지만 App Store Connect 는 없어서, 16개를 손으로 넣는 대신 API 로 넣는다.
  *
  *   ASC_KEY_ID=… ASC_ISSUER_ID=… ASC_KEY_P8_BASE64=… node scripts/asc-iap.mjs [--dry-run]
  *   (CI: Actions › iOS Build › Run workflow › register_iap)

@@ -41,9 +41,11 @@ const toss = JSON.stringify({
 }, null, 2) + "\n";
 
 // App Store (2026-12-21). 표시 이름 30자 · 설명 45자 제한이 있어 카탈로그 설명 대신 짧은 글을 따로 둔다(ko · en-US).
-// 올리는 상품 = 게임 상점에 실제로 보이는 것: 카탈로그 visible 이 true 인 상품. 광고 제거는 뺀다 — iOS 앱엔 광고가 없어 상점이 숨긴다(adsConfigured)
-// 앱 안에서 찾을 수 없는 상품을 심사에 내면 반려되고, 토스도 같은 이유로 뺐다
+// 올리는 상품 = 게임 상점에 실제로 보이는 것: 카탈로그 visible 이 true 인 상품.
+// 광고 제거는 2026-12-31 부터 올린다 — 사냥터 왼쪽 아래 단추와 상점 바로가기 띠가 플랫폼과 상관없이 이 상품을 사게 해서 iOS 앱에서도 찾을 수 있다.
+// iOS 엔 광고가 없으니 이 상품이 주는 것은 광고 보상 자리를 광고 없이 여는 것이다(rewardedAvailability "free"). 글도 그렇게 쓴다
 const ASC_COPY = {
+  "remove-ads": ["광고 제거", "광고 보상을 광고 없이 바로 받는 영구 혜택", "Remove Ads", "Claim ad rewards instantly, no ads, forever"],
   "gems-80": ["붉은 보석 8", "성장과 외형 구매에 쓰는 붉은 보석 8개", "Red Gems 8", "8 red gems for upgrades and looks"],
   "gems-450": ["붉은 보석 45", "붉은 보석 45개 (보너스 5개 포함)", "Red Gems 45", "45 red gems, 5 bonus gems included"],
   "gems-1200": ["붉은 보석 120", "붉은 보석 120개 (보너스 40개 포함)", "Red Gems 120", "120 red gems, 40 bonus gems included"],
@@ -60,7 +62,7 @@ const ASC_COPY = {
   "dodge-x3": ["초원 수비전 ×3 배속", "초원 수비전 전투를 3배 속도로", "Steppe Defense x3 Speed", "Play Steppe Defense battles at 3x speed"],
   "gate-fund": ["수비전 기금", "초원 수비전 단계를 깰 때마다 보석 지급", "Defense Fund", "Gems each time you clear a defense stage"],
 };
-const ascRows = rows.filter((r) => catalog.STORE_PRODUCTS.find((x) => x.id === r.id).visible === true && r.id !== "remove-ads");
+const ascRows = rows.filter((r) => catalog.STORE_PRODUCTS.find((x) => x.id === r.id).visible === true);
 const ascMissing = ascRows.filter((r) => !ASC_COPY[r.id]).map((r) => r.id);
 if (ascMissing.length) throw new Error(`App Store 글(ASC_COPY)이 없는 상품: ${ascMissing.join(", ")}`);
 for (const [id, [koN, koD, enN, enD]] of Object.entries(ASC_COPY)) {
