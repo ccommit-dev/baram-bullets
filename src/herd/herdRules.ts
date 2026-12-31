@@ -41,9 +41,11 @@ export type HerdSave = {
   tameCount: number;
   /** 충성도 0~100 (2026-12-30 라이브 점검 17번) — 펫 id 또는 예전 tamed id 마다. 길들일 때의 싸움 충성도에서 시작해 편성으로 데려간 런마다 오른다. 없으면 LOYALTY_DEFAULT. 아직 능력치에는 안 묶였다 */
   loyalty: Record<string, number>;
+  /** 개집 길들이기를 쓴 날(YYYY-MM-DD, 2026-12-31) — 하루 한 번 */
+  kennelTameDay: string;
 };
 
-export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0, loyalty: {} };
+export const HERD_DEFAULT: HerdSave = { wool: 0, ranchSheep: 0, ranchLevel: 1, bestFlock: 0, runDay: "", runsToday: 0, goldenGemsToday: 0, totalRuns: 0, tamed: [], dog: "", hawk: "", partyDog: "", partyAux: "", tameCount: 0, loyalty: {}, kennelTameDay: "" };
 
 /** 하루에 보상을 주는 런 수 — 그 뒤로도 달릴 수는 있지만 보상은 없다(이중 노가다 막기) */
 export const HERD_RUNS_PER_DAY = 5;
@@ -80,6 +82,7 @@ export function normalizeHerd(raw: unknown): HerdSave {
     partyDog: typeof r.partyDog === "string" ? r.partyDog.slice(0, 40) : "",
     partyAux: typeof r.partyAux === "string" ? r.partyAux.slice(0, 40) : "",
     tameCount: int(r.tameCount, 0),
+    kennelTameDay: typeof r.kennelTameDay === "string" ? r.kennelTameDay.slice(0, 10) : "",
     loyalty: r.loyalty && typeof r.loyalty === "object" ? Object.fromEntries(Object.entries(r.loyalty).filter(([k, v]) => k.length <= 40 && typeof v === "number" && Number.isFinite(v)).slice(0, 64).map(([k, v]) => [k, int(v, LOYALTY_DEFAULT, 100)])) : {},
   };
 }
@@ -569,6 +572,16 @@ export function tameTurn(s0: TameState, act: TameAct, rnd: () => number = Math.r
   s.log.push(`${josa(nm, "이/가")} 덤볐습니다(-${bite})`);
   if (s.me <= 0) { s.over = "lost"; s.log.push(`${josa(nm, "이/가")} 달아났습니다`); }
   return s;
+}
+/**
+ * 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만나 개집은 빈 상태였다) — 하루 한 번 양털을 내고 아기 동물을 불러낸다.
+ * 따라오는 표(ENCOUNTER_PETS)와 같은 도감 펫이 꼭 하나 나온다. 펫 레벨이 사냥 힘을 올리므로 하루 한 번으로 묶었다(목동 런 보상 5번과 따로)
+ */
+export const KENNEL_TAME_WOOL = 30;
+export function kennelTameLeft(save: HerdSave, day: string): boolean { return save.kennelTameDay !== day; }
+export function spendKennelTame(save: HerdSave, day: string): HerdSave | null {
+  if (!kennelTameLeft(save, day) || save.wool < KENNEL_TAME_WOOL) return null;
+  return { ...save, wool: save.wool - KENNEL_TAME_WOOL, kennelTameDay: day };
 }
 /** 다 키운 펫을 또 붙잡으면 대신 주는 양털 */
 export const TAME_MAX_WOOL = 50;

@@ -233,6 +233,14 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     setParty(which, id);
     setPhase("party");
   };
+  const kennelTame = () => {
+    const next = H.spendKennelTame(local, day);
+    const pet = next ? H.rollEncounter(false, Math.random, true) : null;
+    if (!next || !pet) return;
+    setLocal(next);
+    commit((h) => H.spendKennelTame(h, day) ?? h);
+    beginTame(pet);
+  };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
     if (a === "feed") {
@@ -342,6 +350,11 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
                 {slotCard("aux", "보조")}
               </div>
               <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+              {/* 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만났다) — 하루 한 번 양털 30 */}
+              <div className="herd-kennel-tame">
+                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}>🪢 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
+                <small>{!H.kennelTameLeft(local, day) ? "오늘은 이미 다녀왔습니다. 내일 다시 나갑니다." : local.wool < H.KENNEL_TAME_WOOL ? `양털이 ${(H.KENNEL_TAME_WOOL - local.wool).toLocaleString()} 모자랍니다. 목동 런에서 모읍니다.` : "하루 한 번 아기 동물을 만나 길들입니다."}</small>
+              </div>
               <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
               <div className="herd-pets">
                 {cards.map((c) => {
@@ -615,7 +628,7 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     if (e.t !== "wolf" || R.wolves.some((w) => w.id === i)) return;
     const ahead = e.y - R.y;
     if (ahead <= 0 || ahead > H.WOLF_LEAD + 640) return;
-    const ex = e.from < 0 ? innerL + 18 * k : innerL + W * 0.86 - 18 * k, ey = Math.max(70, Math.min(flockY - 140, sy(e.y)));
+    const ex = e.from < 0 ? innerL + 18 * k : innerL + W * 0.86 - 18 * k, ey = Math.max(150, Math.min(flockY - 140, sy(e.y)));   // 위 칸(양 수 · 코스 · 시간)에 가리지 않게 150 아래
     ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 12);
     ctx.fillStyle = "#c8402f"; ctx.strokeStyle = "#2a0d08"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(ex, ey, 15 * k + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
