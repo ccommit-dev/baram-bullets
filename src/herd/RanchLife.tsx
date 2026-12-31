@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef } from "react";
 import { assetUrl } from "../asset";
-import { PET_IDS, PET_MAX_LEVEL, type PetId } from "../titans/pets";
+import { PET_IDS, petLevelCap, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_IDS, MOUNT_MAX_LEVEL, type MountId } from "../titans/mounts";
 import { MOUNT_FOOT, mountStripUrl, petSheetUrl } from "./ranchSprites";
 import "./ranchLife.css";
@@ -27,7 +27,7 @@ const MAX_PETS = 8, MAX_MOUNTS = 5;
 const PET_H = 0.085, MOUNT_CELL = 0.17, SHEEP_W = 0.066;
 
 type Kind = "sheep" | "pet" | "mount";
-type Mob = { kind: Kind; id: string; lv: number; up: number; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
+type Mob = { kind: Kind; id: string; lv: number; up: number; stage: number; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
 
 const cache = new Map<string, HTMLImageElement>();
 function img(src: string): HTMLImageElement {
@@ -83,7 +83,7 @@ const UP_SEC = 3.2;
 
 /** 머리 위 레벨 표 · Lv UP 반짝임 */
 function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W: number): void {
-  const max = m.lv >= (m.kind === "pet" ? PET_MAX_LEVEL : MOUNT_MAX_LEVEL);
+  const max = m.lv >= (m.kind === "pet" ? petLevelCap(m.stage) : MOUNT_MAX_LEVEL);   // 펫은 진화 단계의 상한(10 · 15 · 20)
   const fs = Math.max(8, Math.round(W * 0.024)), txt = max ? "MAX" : `Lv${m.lv}`;
   g.font = `900 ${fs}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
   const tw = g.measureText(txt).width + fs * 0.7, th = fs * 1.25, ty = Math.round(top - th * 0.9);
@@ -102,12 +102,14 @@ function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W:
   }
 }
 
-export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activePet: string; mounts: Partial<Record<MountId, number>>; activeMount: string; ranchSheep: number }) {
+export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStages?: Partial<Record<PetId, number>>; activePet: string; mounts: Partial<Record<MountId, number>>; activeMount: string; ranchSheep: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const petIds = owned(PET_IDS, props.pets, props.activePet, MAX_PETS);
   const mountIds = owned(MOUNT_IDS, props.mounts, props.activeMount, MAX_MOUNTS).filter((id) => !!mountStripUrl(id));
   const sheepN = ranchSheepShown(props.ranchSheep);
-  const key = `${petIds.join(",")}|${mountIds.join(",")}|${sheepN}`;
+  // 진화(2026-12-31) — 단계가 바뀌면 다시 만든다. 청년은 1.1배 · 어른은 1.2배 크게 그린다
+  const stages = Object.fromEntries(petIds.map((id) => [id, petStageOf(props.petStages, id)])) as Record<string, number>;
+  const key = `${petIds.map((id) => `${id}.${stages[id]}`).join(",")}|${mountIds.join(",")}|${sheepN}`;
   // 레벨은 보는 동안에도 오른다 — 다시 만들지 않고 그릴 때 이 값과 견준다
   const lvRef = useRef<Record<string, number>>({});
   // Lv UP 이 끝나는 때(performance.now ms) — 펫마다 처음 볼 때 한 번만 정한다. 효과가 다시 돌아도(개발 StrictMode · 양 수 변화) 남은 만큼만 반짝인다
@@ -123,11 +125,11 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
     const mob = (kind: Kind, src: string, zones: Zone[], speed: number, id = ""): Mob => {
       const [x, y] = pickIn(zones);
       const k = `${kind}:${id}`, lv = id ? lvRef.current[k] ?? 0 : 0;
-      return { kind, id, lv, up: id ? Math.max(0, ((upUntil[k] ?? 0) - t0) / 1000) : 0, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
+      return { kind, id, lv, stage: kind === "pet" ? stages[id] ?? 0 : 0, up: id ? Math.max(0, ((upUntil[k] ?? 0) - t0) / 1000) : 0, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
     };
     const mobs: Mob[] = [
       ...Array.from({ length: sheepN }, () => mob("sheep", assetUrl("ui/herd/sheep-side.png"), PEN, 2.2)),
-      ...petIds.map((id) => mob("pet", petSheetUrl(id), PET_ZONES, 5.5, id)),
+      ...petIds.map((id) => mob("pet", petSheetUrl(id, stages[id]), PET_ZONES, 5.5, id)),
       ...mountIds.map((id) => mob("mount", mountStripUrl(id)!, MOUNT_ZONES, 3.2, id)),
     ];
     // 펫은 한 풀밭에 몰리게 — 둘씩 짝지어 같은 풀밭에서 쫓아다닌다
@@ -181,7 +183,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; activeP
           top = fy - im.naturalHeight * s * MOUNT_FOOT * 0.78;   // 띠 칸 위쪽은 비어 있다 — 머리쯤
         } else if (m.kind === "pet") {
           // 시트는 왼쪽을 본다 — 오른쪽으로 가면 뒤집는다. 걸으면 통통 뛰고, 서 있어도 가끔 제자리 뛰기
-          const cell = im.naturalWidth / 4, col = Math.floor(m.ph) % 4, s = (PET_H * W) / im.naturalHeight;
+          const cell = im.naturalWidth / 4, col = Math.floor(m.ph) % 4, s = (PET_H * (1 + 0.1 * m.stage) * W) / im.naturalHeight;
           const hop = moving ? Math.abs(Math.sin(m.ph * 1.6)) * 0.012 * W : Math.max(0, Math.sin(m.ph * 2.2) - 0.85) * 0.06 * W;
           if (m.face > 0) g.scale(-1, 1);
           g.drawImage(im, col * cell, 0, cell, im.naturalHeight, -cell * s / 2, -im.naturalHeight * s - hop, cell * s, im.naturalHeight * s);

@@ -7371,6 +7371,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) || QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
             herd={character.herd}
             pets={character.pets}
+            petStages={character.petStages}
             activePet={character.activePet}
             activeMount={character.activeMount}
             mounts={character.mounts}
