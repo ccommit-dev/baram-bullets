@@ -3,10 +3,11 @@
  * 자리 규칙은 actionCluster.css · battleSlim1228.css 에 그대로 두고, 여기는 글자만 덧댄다. 스킬 이름표 겹침은 e46e19fb(actionCluster.css)가 고쳤다.
  */
 
-/* AUTO 단추 — 공격 단추의 "자동"과 같은 말로: "자동" + 켬/끔(켜짐 노랑 · 꺼짐 회색은 battleSlim1228 그대로) */
+/* AUTO 단추 — "스킬 자동 켬/끔"(autoSkill). 평타 상태는 공격 단추 "자동/공격"이 따로 말한다. 켜짐 노랑 · 꺼짐 회색은 battleSlim1228 그대로 */
 html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-auto.qol-auto-all.qol-auto-all {
-  width: auto !important;
-  min-width: 48px !important;
+  width: 64px !important;   /* "스킬 자동 끔" 11px = 52px + 좌우 6px. 판 색이 단추 상자에 칠해져 글자가 넘치면 판 밖으로 나간다 */
+  min-width: 64px !important;
+  max-width: none !important;
   padding: 0 6px !important;
   flex-direction: row !important;
   gap: 3px !important;
@@ -42,4 +43,16 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   display: inline !important;
   position: static !important;
   background: none !important;
+}
+
+/* 좁은 폰(360px) — 변신 구슬(하단 "캐릭터" 칸 가운데 152~208px)이 스킬 줄 왼쪽 끝 공격 단추(193~235px)를 덮었다. 412px 에선 닿지 않는다.
+   공격 단추를 고유 스킬 칸 왼쪽, 구르기 줄 높이로 올린다(스킬 줄 기준 절대 자리 — 고유 스킬 칸과 같은 방식) */
+@media (max-width: 389px) {
+  html body #root .titans-layer .titans-field.view-top:not(.pixel-arena-on) .titans-skill-dock > .td-attack.td-attack.td-attack {
+    position: absolute !important;
+    right: 150px !important;
+    left: auto !important;
+    bottom: calc(100% + 36px) !important;   /* "용기의 일격" 이름표 위로 6px 띄운다 */
+    margin: 0 !important;
+  }
 }
