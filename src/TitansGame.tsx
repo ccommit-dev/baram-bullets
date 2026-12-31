@@ -4833,12 +4833,15 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     later(() => { battlePhaseRef.current = "combat"; setBattlePhase("combat"); pendingStageRef.current = null; }, 960);
     flash("스틱으로 움직여 피하세요. 손을 떼면 그 자리에서 공격합니다", 2600);
   };
-  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다
-  const pickStage = (st: number) => {
+  // 깬 층 고르기(2026-12-31 스테이지 선택) — 도전과 같은 층 갈아타기. 고른 층은 farmPinRef 로 되풀이한다.
+  //   climb = 이어 오르기(도전 규칙이 꺼진 동안의 새 층 단추) — 되풀이를 풀고 도달 층으로 돌아가 자동 사냥으로 오른다
+  const pickStage = (st: number, climb = false) => {
     if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current || battlePhaseRef.current !== "combat") return;
-    const to = Math.max(1, Math.min(Math.floor(st), farmStage(reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage))));
-    if (to === saveRef.current.stage) return;
-    farmPinRef.current = to;
+    const reached = reachedStage(saveRef.current.bestStage, characterRef.current.titanBestStage);
+    const to = climb ? challengeStage(reached) : Math.max(1, Math.min(Math.floor(st), farmStage(reached)));
+    if (climb && !qaUnlockOpen() && to > stageCeilingFor(characterRef.current.pioneeredArea)) { flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`); return; }
+    if (to === saveRef.current.stage) { if (climb) farmPinRef.current = null; return; }
+    farmPinRef.current = climb ? null : to;
     setBossReady(false);
     autoBossFailRef.current = null;
     setSave((prev) => ({ ...prev, stage: to }));
@@ -6825,7 +6828,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           qaOpen={qaUnlockOpen()}
           busy={challenge !== null ? "도전 중에는 옮길 수 없습니다" : boss ? "대장전 중에는 옮길 수 없습니다" : specialFight ? "특별 전투 중에는 옮길 수 없습니다" : riftRun ? "균열 안에서는 옮길 수 없습니다" : battlePhase !== "combat" ? "스테이지를 옮기는 중입니다" : null}
           onPick={(st) => { setStageSelectOpen(false); pickStage(st); }}
-          onChallenge={() => { setStageSelectOpen(false); startChallenge(); }}
+          onChallenge={() => { setStageSelectOpen(false); if (STAGE_CHALLENGE_ON) startChallenge(); else pickStage(0, true); }}
           onNadam={() => { setStageSelectOpen(false); goNadam(); }}
           onClose={() => setStageSelectOpen(false)}
         />
