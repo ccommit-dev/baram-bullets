@@ -111,6 +111,11 @@ for (let k = 0; k < 6; k += 1) { await page.evaluate(() => { document.querySelec
 await sleep(1500);
 const state = () => page.evaluate(() => ({ ch: window.__stageChallenge?.state(), room: window.__topdown?.room ?? null, auto: window.__huntState?.().dmg?.["#auto"] ?? 0, kills: window.__huntState?.().kills ?? 0 }));
 const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${name}.png` }); };
+// 방 카드(2026-12-31 라이브 재테스트 P3-6) — 처치 3 · 6 · 9번째에 강화 3장이 뜨고 그동안 사냥이 멈춘다. 뜨면 첫 장을 고르고 방 번호 · 장 수를 적는다
+const picks = [];
+// 손가락을 다시 대는 순간 카드를 눌러 닫을 수도 있어 — 뜬 카드는 페이지 안에서 바로 적는다
+await page.evaluate(() => { window.__roomPicks = []; new MutationObserver(() => { const d = document.querySelector(".room-pick"); if (d && !window.__roomPicks.some((p) => p.at === +d.dataset.roomPick)) window.__roomPicks.push({ at: +d.dataset.roomPick, n: d.querySelectorAll(".boss-pick-card").length, modal: d.getAttribute("aria-modal") }); }).observe(document.body, { childList: true, subtree: true }); });
+const takePick = async () => { const p = await page.evaluate(() => { const d = document.querySelector(".room-pick"); if (!d) return null; const r = { at: +d.dataset.roomPick, n: d.querySelectorAll(".boss-pick-card").length, modal: d.getAttribute("aria-modal") }; d.querySelector(".boss-pick-card")?.click(); return r; }); if (p) { picks.push(p); if (picks.length === 1) await sleep(50); } return p; };
 if (!RULE_ON) { await page.evaluate(() => window.__stageChallenge?.start()); await sleep(1200); }
 let st = await state();
 ok(RULE_ON ? "새 계정은 1층 도전으로 시작하고 방 규칙이 켜진다" : "규칙 끔: 도전을 걸면(DEV 훅) 1층 방 규칙이 켜진다", st.ch?.challenge === 1 && st.room === "room", JSON.stringify(st));
@@ -118,22 +123,20 @@ await shot("room-1-start");
 
 // 서 있기 — 평타가 나간다
 await page.evaluate(() => window.__huntDmgReset?.());
-for (let i = 0; i < 40 && (await state()).auto < 2; i += 1) await sleep(250);
+for (let i = 0; i < 40 && (await state()).auto < 2; i += 1) { await takePick(); await sleep(250); }
 st = await state();
 ok("방: 손을 대지 않고 서 있으면 평타가 나간다", st.auto >= 2, `평타 ${st.auto}번`);
 
 // 스틱을 쥐고 움직이기 — 그동안 평타 0
 const box = await page.evaluate(() => { const r = document.querySelector(".td-canvas")?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; });
 const sx = box.x + box.w * 0.5, sy = box.y + box.h * 0.6;
-await page.touchscreen.touchStart(sx, sy);
-for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy - (60 * k) / 6); await sleep(16); }
-await sleep(300);
-await page.evaluate(() => window.__huntDmgReset?.());
-const hero0 = await page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y }));
+// 방 카드 창이 뜨면 전장 위 손가락이 끊긴다 — 고른 뒤 다시 대고 처음부터 잰다
+const grab = async () => { await page.touchscreen.touchStart(sx, sy); for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy - (60 * k) / 6); await sleep(16); } await sleep(300); await page.evaluate(() => window.__huntDmgReset?.()); return page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y })); };
+let hero0 = await grab();
 // 맞선 표본 = 전투 중 · 대열이 자리 잡음 · 살아 있는 몬스터 — 무리 사이 넘어가는 틈엔 원래 쏠 대상이 없어 표본에서 뺀다. 맞선 표본이 넷 모일 때까지(최대 6초)
 const engagedNow = () => page.evaluate(() => { const h = window.__huntState(); return h.phase === "combat" && h.formation && window.__topdown.mons.some((m) => m.dead === null); });
 let engaged = 0;
-for (let k = 0; k < 24 && engaged < 4; k += 1) { await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy - 60); await sleep(250); if (await engagedNow()) engaged += 1; }
+for (let k = 0; k < 24 && engaged < 4; k += 1) { if (await takePick()) { await page.touchscreen.touchEnd(); hero0 = await grab(); engaged = 0; } await page.touchscreen.touchMove(sx + (k % 2 ? 4 : -4), sy - 60); await sleep(250); if (await engagedNow()) engaged += 1; }
 const held = await state();
 const hero1 = await page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y }));
 await shot("room-2-moving");
@@ -141,8 +144,15 @@ await page.touchscreen.touchEnd();
 ok("방: 스틱으로 움직이는 동안 평타가 나가지 않는다(몬스터와 맞선 채)", held.ch?.challenge === 1 && held.auto === 0 && engaged >= 4 && Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y) > 20, `평타 ${held.auto}번 · 맞선 표본 ${engaged} · 걸음 ${Math.round(Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y))}px`);
 
 // 층을 깬다(서 있으면 저절로 쏜다) → 방 규칙이 꺼지고 1층 자동 사냥
-for (let i = 0; i < 240; i += 1) { st = await state(); if (st.ch?.challenge === null && (st.ch?.best ?? 0) >= 2) break; if (st.ch?.challenge === null) break; await sleep(500); }
+for (let i = 0; i < 240; i += 1) { if (await takePick()) await shot("room-pick"); st = await state(); if (st.ch?.challenge === null && (st.ch?.best ?? 0) >= 2) break; if (st.ch?.challenge === null) break; await sleep(500); }
+// 도전 값(challengeRef)은 곧바로 비고 도달 층은 저장이 렌더된 뒤에 오른다 — 끝난 뒤 3초 안에서 기다린다
+for (let k = 0; k < 30 && st.ch?.challenge === null && (st.ch?.best ?? 0) < 2; k += 1) { await sleep(100); st = await state(); }
 ok("방을 깬다: 도전이 끝나고 도달 층이 2 가 된다", st.ch?.challenge === null && st.ch?.best >= 2, JSON.stringify(st));
+{ const modsNow = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:titans:${h}`) ?? "{}").huntMods ?? null, H);
+  let mods = await modsNow(); for (let k = 0; k < 30 && (mods?.picked?.length ?? 0) > 0; k += 1) { await sleep(100); mods = await modsNow(); }   // 저장은 조금 늦게 써진다
+  const seen = await page.evaluate(() => window.__roomPicks ?? []);
+  ok("방 3 · 6 · 9 를 지날 때마다 강화 3장이 뜬다(전면 창이라 사냥이 멈춘다)", [3, 6, 9].every((n) => seen.some((p) => p.at === n && p.n === 3 && p.modal === "true")), JSON.stringify(seen));
+  ok("방 카드로 고른 강화는 도전 동안만 — 깬 뒤 사냥 강화가 비워진다", !!mods && (mods.picked?.length ?? 0) === 0 && mods.lastPickStage !== -1 && mods.tapMul === 1, JSON.stringify(mods)); }
 await sleep(2500);
 st = await state();
 const go = await page.evaluate(() => ({ card: document.querySelector(".td-challenge-card")?.innerText.replace(/\s+/g, " ").trim() ?? "", btn: document.querySelector(".td-challenge-go")?.innerText.replace(/\s+/g, " ").trim() ?? "" }));

@@ -52,7 +52,7 @@ import {
   type HuntResume,
   type TitansSave,
 } from "./titans/model";
-import { pickHuntPerks, type HuntPerkDef } from "./titans/huntPerks";
+import { emptyHuntMods, pickHuntPerks, type HuntMods, type HuntPerkDef } from "./titans/huntPerks";
 import { HUNTING_AREAS } from "./titans/model";
 import { KhanGrowthPanel } from "./ui/KhanGrowthPanel";   // 칸 성장 탭 (2026-12-14 되살림, 사용자: "테마 + 칸 성장 탭")
 import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_TRAITS, loadKhanGrowth, planStatPurchase, saveKhanGrowth, spentTraitPoints, totalTraitPoints, type KhanBuyMode, type KhanGrowthSave, type KhanStatId, type KhanTraitId } from "./progression/khanGrowth";
@@ -4989,6 +4989,57 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return () => { window.clearTimeout(t); window.clearInterval(iv); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bossPick]);
+  // 방 전투 3 · 6 · 9번째 방 카드(2026-12-31 라이브 재테스트 P3-6, 궁수 전설식 방 돌파) — 방 전투 도전 층(stageChallenge ROOM_STAGES)에서 처치 3 · 6 · 9번째마다 사냥 강화 3장 중 하나.
+  //   대장 앞 3택(BOSS_PICK_ON)은 12-11 사용자가 지운 그대로 둔다. 고른 강화는 이 도전 동안만 — 도전이 끝나면(깸 · 실패 · 다른 층) 고르기 전 huntMods 로 되돌린다.
+  //   huntMods 를 쓰는 곳(피해 · 쿨 · 화상 …)이 이미 saveRef 를 읽어 그대로 붙는다. 중간에 앱을 닫아 남은 강화는 lastPickStage = ROOM_PICK_MARK 로 알아보고 다음 방 도전에서 비운다
+  const [roomPick, setRoomPick] = useState<{ at: number; cards: HuntPerkDef[] } | null>(null);
+  const [roomPickLeft, setRoomPickLeft] = useState(0);
+  // 혜택 단추 접기(2026-12-31 라이브 재테스트 P2-1: 전투 화면 요소 약 20 → 14) — 한정 패키지 · VIP · 광고 제거 셋을 평소엔 "혜택" 한 칸으로, 누르면 6초 펼친다
+  const [paidOpen, setPaidOpen] = useState(false);
+  useEffect(() => { if (!paidOpen) return; const tm = window.setTimeout(() => setPaidOpen(false), 6000); return () => window.clearTimeout(tm); }, [paidOpen]);
+  const roomRunRef = useRef<{ stage: number; done: number[]; backup: HuntMods; armed: boolean } | null>(null);
+  useEffect(() => {
+    if (challenge === null || !isRoomStage(challenge) || riftRun || roomPick || boss) return;
+    if (roomRunRef.current?.stage !== challenge) {
+      const cur = saveRef.current.huntMods;
+      roomRunRef.current = { stage: challenge, done: [], backup: cur.lastPickStage === ROOM_PICK_MARK ? emptyHuntMods() : cur, armed: false };
+    }
+    const run = roomRunRef.current;
+    // 도전을 막 열면 wave 는 직전 사냥 층 값이 남아 있다가 첫 몬스터가 나올 때 1 로 돌아간다 — 1 을 본 뒤부터 센다(다시 도전 때 곧바로 카드가 뜨지 않게)
+    if (!run.armed) { if (wave > 1) return; run.armed = true; }
+    const at = ROOM_PICK_AT.find((n) => wave > n && !run.done.includes(n));   // wave = 지금 싸우는 몬스터 번호(처치 수 + 1)
+    if (at == null) return;
+    run.done.push(at);
+    const s = saveRef.current;
+    const cards = pickHuntPerks(s.huntMods, { learned: s.skillInventory.learned, equipped: Object.values(s.skillInventory.equipped).filter(Boolean) as TitanSkillId[] }, Math.random, 0);
+    if (cards.length) setRoomPick({ at, cards });
+  }, [wave, challenge, riftRun, roomPick, boss]);
+  useEffect(() => {
+    const run = roomRunRef.current;
+    if (!run || challenge === run.stage) return;
+    roomRunRef.current = null;
+    setRoomPick(null);
+    setSave((prev) => ({ ...prev, huntMods: run.backup }));
+  }, [challenge]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chooseRoomPerk = (card: HuntPerkDef | null) => {
+    setRoomPick(null);
+    if (!card) return;
+    setSave((prev) => {
+      const mods = { ...prev.huntMods, picked: [...prev.huntMods.picked, card.id], lastPickStage: ROOM_PICK_MARK };
+      card.apply(mods);
+      return { ...prev, huntMods: mods };
+    });
+    flash(`${card.label}: ${card.desc}`, 2200);
+  };
+  useEffect(() => {
+    if (!roomPick) return;
+    const end = Date.now() + BOSS_PICK_SEC * 1000;
+    setRoomPickLeft(BOSS_PICK_SEC);
+    const iv = window.setInterval(() => setRoomPickLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 250);
+    const tm = window.setTimeout(() => chooseRoomPerk(roomPick.cards[0]), BOSS_PICK_SEC * 1000);
+    return () => { window.clearTimeout(tm); window.clearInterval(iv); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomPick]);
   const startBossRound = () => {
     battleTimers.current.forEach(window.clearTimeout);
     battleTimers.current = [];
@@ -6029,6 +6080,24 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           </div>
         );
       })()}
+      {roomPick && (
+        <div className="boss-pick room-pick" role="dialog" aria-modal="true" aria-label="방 돌파 강화 고르기" data-room-pick={roomPick.at}>
+          <div className="boss-pick-sheet">
+            <b className="boss-pick-title">방 {roomPick.at} 돌파: 강화 하나를 고르세요</b>
+            <small className="boss-pick-sub">이번 도전 동안만 유지됩니다. <b>{roomPickLeft}초</b>가 지나면 첫 장을 고릅니다.</small>
+            <i className="boss-pick-timer" aria-hidden="true" style={{ animationDuration: `${BOSS_PICK_SEC}s` }} />
+            <div className="boss-pick-cards">
+              {roomPick.cards.map((c) => (
+                <button key={c.id} type="button" className={`boss-pick-card rar-${c.rarity} ${c.combo ? "is-combo" : ""}`} data-perk={c.id} onClick={() => chooseRoomPerk(c)}>
+                  <em>{c.rarity === "epic" ? "에픽" : c.rarity === "rare" ? "레어" : "일반"}{c.combo ? " · 조합" : ""}</em>
+                  <strong>{c.label}</strong>
+                  <small>{c.desc}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {bossPick && (
         <div className="boss-pick" role="dialog" aria-label="대장 도전 강화 고르기">
           <div className="boss-pick-sheet">
@@ -6510,7 +6579,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const mm = String(Math.floor(leftMs / 60000)).padStart(2, "0");
             const ss = String(Math.floor((leftMs % 60000) / 1000)).padStart(2, "0");
             return (
-              <div className="hud-paid-stack" role="group" aria-label="한정 패키지 · VIP · 광고 제거">
+              <div className={`hud-paid-stack${paidOpen ? " is-open" : ""}`} role="group" aria-label="한정 패키지 · VIP · 광고 제거">
+                {!paidOpen ? (
+                <button type="button" className={`hud-paid-btn is-limited is-fold ${vs.claimable.length > 0 ? "has-claim" : ""}`} title="한정 패키지 · VIP · 광고 제거" aria-expanded="false" onClick={() => setPaidOpen(true)}>
+                  <img src={assetUrl("ui/shop/limited-pack-icon.png")} alt="" aria-hidden="true" />
+                  <span>혜택</span>
+                  {vs.claimable.length > 0 && <i className="hud-paid-dot" aria-label="VIP 보상 수령 가능" />}
+                </button>
+                ) : (<>
                 <button
                   type="button"
                   className="hud-paid-btn is-limited"
@@ -6543,6 +6619,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
                   <span>{character.adFree ? "적용중" : "NO AD"}</span>
                 </button>
+                </>)}
               </div>
             );
           })()}
@@ -9108,6 +9185,8 @@ export function monsterTemper(stage: number, boss: boolean): { pace: number; com
 /** 지갑 숫자 — 굴러가는 애니메이션(프레임마다 상태 변경)이 화면 전체를 다시 그리지 않게 자기 칸에 가둔다 (2026-11-02) */
 /** 대장 3택 제한 시간(초) — 2026-12-09 3 → 10 */
 const BOSS_PICK_SEC = 10;
+/** 방 전투 카드를 여는 방(처치 수) · 방 카드로 고른 강화 표시(huntMods.lastPickStage) — 위 roomPick 주석 */
+const ROOM_PICK_AT = [3, 6, 9], ROOM_PICK_MARK = -1;
 
 /** 골드 +N / −N 이 지갑 옆에 잠깐 떠오른다 (2026-12-09 자체평가 "돈을 쓰고 모으는 맛이 없다"). 0.6초마다 묶어 한 번 — 처치마다 뜨면 어지럽다 */
 function GoldDelta({ value }: { value: number }) {
