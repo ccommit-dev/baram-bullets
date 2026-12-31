@@ -45,7 +45,7 @@ export function powerParts(progress: CharacterProgress, heroes: Partial<Record<T
   const ladder = ladderEffects(progress.bossLadder);
   const chars = characterPassiveTotals(progress.ownedCharacters);
   const forge = weaponForgeBonus(kind, swordLevel, progress.expeditionWeaponForge ?? {});
-  const tap = WEAPON_EFFECTS[kind].tapMul
+  const tap = WEAPON_EFFECTS[kind].tapMul * WEAPON_EFFECTS[kind].closeMul   // 근접 피해 배율(2026-12-31) — 사냥터 피해식(TitansGame applyDamage)과 같이
     * setPower(gearSetEffects(progress.equippedGear, kind, progress.gearSetLevels, progress.gearTiers))
     * tapDamage(Math.max(0, weaponMastery) + forge)
     * ladder.tapMul * perm.tapMul * heroRankAtkMul(progress.heroRank ?? 0) * (1 + chars.tapDmg) * charAtkMul(progress);

@@ -1298,3 +1298,34 @@ html body #root .ger-camp.step-penCare .pen-care-depart small {
 
 /* › 는 오른쪽 여백(20px) 안 8px 자리에(2026-12-31 봇 피드백 3번) */
 html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top > .battle-alert-stack.battle-alert-stack > .battle-alert > i { right: 20px !important; }
+
+/* 목장 일감 목록 — 조건(양 수 · 털 · 길들인 동물)이 붙은 일 여섯 (2026-12-31) */
+#root .ger-camp .ranch-chores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+#root .ger-camp .ranch-chore {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 2px solid #d4a84f;
+  background: linear-gradient(180deg, #4b2f1c 0%, #2e1c10 100%);
+  color: #fffbeb;
+  text-align: left;
+  cursor: pointer;
+}
+#root .ger-camp .ranch-chore span { grid-row: 1 / 3; font-size: 16px; line-height: 1; text-align: center; }
+html body #root .ger-camp .ranch-chore b { font-size: 11px; white-space: nowrap; color: #fffbeb; text-shadow: 0 1px 2px #000; }
+html body #root .ger-camp .ranch-chore small { font-size: 10px; color: #f5deb3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .ger-camp .ranch-chore.is-ready { background: linear-gradient(180deg, #d97706 0%, #92400e 100%); border-color: #fef08a; }
+#root .ger-camp .ranch-chore.is-locked { opacity: 0.62; filter: grayscale(0.5); }
+html body #root .ger-camp.step-penCare .ranch-care-btn.is-open { border-color: #fef08a !important; }

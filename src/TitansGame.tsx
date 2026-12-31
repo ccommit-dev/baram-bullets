@@ -15,6 +15,7 @@ import { foldRoster } from "./ui/rosterFold";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
 import { characterKit, characterPassiveTotals } from "./titans/characterKit";
+import { CLASS_GROWTH, bodyText, heroBody } from "./titans/combatBody";
 import type { SafeInsets } from "./game/toss";
 import {
   ATTACK_CLIP_MS,
@@ -133,7 +134,7 @@ import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSo
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearSetEnhanceCost, GEAR_ITEM_PRICE, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
-import { characterWeapon, WEAPON_EFFECTS, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponHuntLevel, weaponLevelName, weaponStatText, type WeaponKind } from "./titans/weapons";
+import { characterWeapon, WEAPON_EFFECTS, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponGrade, weaponHuntLevel, weaponLevelName, weaponRangeText, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
 import type { Tier as AllyRarity } from "./titans/allyRoster";
 import { RelicTabPanel } from "./titans/RelicTabPanel";
@@ -735,6 +736,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   runeFxRef.current = runeFx;
   const forgeBonusRef = useRef(forgeBonus);
   forgeBonusRef.current = forgeBonus;
+  // 캐릭터 체력 · 방어(titans/combatBody, 2026-12-31) — 캐릭터 · 레벨 · 무기 갈래 · 무기 등급으로 받는 피해 배율이 정해진다(대장 · 도전 층 · 원거리 탄에 맞을 때)
+  const heroTaken = heroBody(character.activeCharacter || "default", charLevelOf(character).level, weaponKind, weaponGrade(forgedWeaponLevel)).taken;
+  const heroTakenRef = useRef(heroTaken);
+  heroTakenRef.current = heroTaken;
   // 대장간 견갑 강화(0~15) — 동료 지원 배율. 예전엔 아무도 안 쓰는 shoulderEnhance 를 읽어 늘 0 이었다(2026-11-17)
   const armorLevelRef = useRef(armorLevel);
   armorLevelRef.current = armorLevel;
@@ -2331,6 +2336,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
         mul *= af.bossMul * permRef.current.bossMul * WEAPON_EFFECTS[weaponKindRef.current].bossMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).bossMul * limitedGearBossMul(characterRef.current.equippedGear?.gloves, characterRef.current.partyIds);   // × 결정 트리 대장 사냥꾼 · 유물 (2026-10-26) · 창 (2026-10-27) · 한정 전용 장갑(그 동료 출전 중, 2026-11-16)
       }
+      if (opts?.source !== "ally") mul *= WEAPON_EFFECTS[weaponKindRef.current].closeMul;   // 근접 피해(2026-12-31) — 검 · 창은 붙어야 치는 대신 평타 · 기술 · 스킬이 세다(펫 · 동료 몫은 빼고)
       if (opts?.skill) mul *= WEAPON_EFFECTS[weaponKindRef.current].skillDmgMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).skillDmgMul;   // 지팡이 — 스킬 피해 (2026-10-27)
       // 수동 집중(위에서 보기 · 스틱으로 움직인 시간, 최대 FOCUS_MAX) — 지금 손으로 싸우는 피해에만. 전투력 · 방치 · 오프라인 계산은 이 길을 지나지 않는다
       if (topdownRef.current) mul *= topdownRef.current.focusMul();
@@ -2634,7 +2640,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           }).then((next) => {
             setCharacter(next);
             const after = charLevelOf(next, cid).level;
-            if (after > before) flash(`${CHARACTER_LABEL[cid as CharacterSkinId] ?? "모험가"} Lv.${after}! 공격 +${Math.round((charAtkMulAt(after) - 1) * 100)}%`, 2000);
+            if (after > before) flash(`${CHARACTER_LABEL[cid as CharacterSkinId] ?? "모험가"} Lv.${after}! 공격 +${Math.round((charAtkMulAt(after) - 1) * 100)}% · 체력 +${Math.round((after - 1) * CLASS_GROWTH[characterWeapon(cid) ?? weaponKindRef.current].hpPerLevel * 100)}%`, 2000);
           });
         }
       }
@@ -2916,6 +2922,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           if (saveRef.current.skillInventory.equipped[sk.slot] !== id) continue;
           if (!usableSkillSlots(saveRef.current.skillInventory.equipped, skillCapRef.current).includes(sk.slot)) continue;
           if (id === "voidFinish" && bossRef.current && hpRef.current >= (specialRef.current ? specialHp(specialRef.current, saveRef.current.stage) : monsterHp(saveRef.current.stage, true)) * 0.3 && bossLeftRef.current > 6) continue;
+          // 검 · 창은 때리는 스킬을 대상 곁에서만 쓴다(2026-12-31 "근거리인데 원거리처럼 공격 스킬 써지는거 수정") — 멀면 건너뛰고 다가간 뒤에 쓴다
+          if ((SKILL_EFFECTS[id].kind === "hit" || SKILL_EFFECTS[id].kind === "execute") && topdownRef.current && !topdownRef.current.canSkill()) continue;
           castSkillRef.current(id);
         }
       }
@@ -2924,12 +2932,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const specialOk = battlePhaseRef.current === "combat" && formationReadyRef.current && !partyDownRef.current && document.visibilityState !== "hidden";
       const handsOn = performance.now() - lastTouchAtRef.current < 5000;   // 손을 뗀 지 5초가 넘으면 기다리지 않는다(방치 피해 유지)
       uniqueCdRef.current = Math.max(0, uniqueCdRef.current - dt);
-      if (uniqueCdRef.current <= 0 && specialOk && pressRef.current?.id !== "unique") { uniqueWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || uniqueWaitRef.current >= SPECIAL_WAIT) castUniqueRef.current(); }
+      const closeOk = !topdownRef.current || topdownRef.current.canSkill();   // 검 · 창의 때리는 고유 · 탈것 스킬도 닿는 거리에서만 저절로 나간다
+      if (uniqueCdRef.current <= 0 && specialOk && pressRef.current?.id !== "unique" && (closeOk || !characterKit(characterRef.current.activeCharacter || "default").skill.mult)) { uniqueWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || uniqueWaitRef.current >= SPECIAL_WAIT) castUniqueRef.current(); }
       // 탈것 고유 스킬 — 탄 동안만. 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다
       if (characterRef.current.activeMount) {
         mountCdRef.current = Math.max(0, mountCdRef.current - dt);
         // 고유 스킬과 같은 박에 겹치지 않게 1초 띄운다 — 고유 스킬이 손을 기다리는 동안(쿨 0)은 막지 않는다
-        if (mountCdRef.current <= 0 && (uniqueCdRef.current > 1 || uniqueWaitRef.current > 0) && specialOk && pressRef.current?.id !== "mount") { mountWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || mountWaitRef.current >= SPECIAL_WAIT) castMountRef.current(); }
+        if (mountCdRef.current <= 0 && (uniqueCdRef.current > 1 || uniqueWaitRef.current > 0) && specialOk && closeOk && pressRef.current?.id !== "mount") { mountWaitRef.current += dt; if (saveRef.current.autoSkill || !handsOn || mountWaitRef.current >= SPECIAL_WAIT) castMountRef.current(); }
       }
 
       const buff = buffsRef.current;
@@ -3250,14 +3259,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
           const role = partyRoleEffects(characterRef.current.partyIds);
           const hardDmgMul = difficultyRef.current === "hard" ? 2.0 : 1;
-          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard) * hardDmgMul;   // × 근접 무기 단단함(2026-12-31)
+          const frac = bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * heroTakenRef.current * hardDmgMul;   // × 캐릭터 체력 · 방어(무기 단단함 포함, titans/combatBody 2026-12-31)
           partyHpRef.current = Math.max(0, partyHpRef.current - frac);
           setPartyHp(partyHpRef.current);
           if (target) setPartyDmg({ id: target, text: `-${Math.max(1, Math.round(frac * label)).toLocaleString()}`, key: performance.now(), boss: true });
           if (partyHpRef.current <= 0) { partyDownRef.current = true; bossLeftRef.current = 0; }
         } else if ((challengeRef.current !== null || riftRunRef.current) && !partyDownRef.current) {
           // 도전 중(2026-12-30) — 일반 몬스터 덤빔도 원정대 체력을 깎는다. 어려움 등급은 피해 2배
-          const mobHit = CHALLENGE_MOB_HIT * (difficultyRef.current === "hard" ? 2.0 : 1) * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
+          const mobHit = CHALLENGE_MOB_HIT * (difficultyRef.current === "hard" ? 2.0 : 1) * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * heroTakenRef.current;
           partyHpRef.current = Math.max(0, partyHpRef.current - mobHit);
           setPartyHp(partyHpRef.current);
           setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(mobHit * label)).toLocaleString()}`, key: performance.now(), boss: false });
@@ -3338,7 +3347,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       else if (e.phase === "finish") {
         sfxHuntBurst("light");
         const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
-        applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: AWAKEN_FORM[e.form].finishName });
+        applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: e.label ?? AWAKEN_FORM[e.form].finishName });
       }
       return;
     }
@@ -3349,7 +3358,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const label = partyMaxHpLabel(saveRef.current.stage);
       if ((challengeRef.current !== null || riftRunRef.current) && !partyDownRef.current) {
         // 도전 중(2026-12-30) — 원거리 탄도 원정대 체력을 깎는다(차원 균열 판의 탄막도)
-        const shotHit = CHALLENGE_SHOT_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
+        const shotHit = CHALLENGE_SHOT_HIT * (1 - ranchBlessing(characterRef.current.herd.ranchSheep)) * heroTakenRef.current;
         partyHpRef.current = Math.max(0, partyHpRef.current - shotHit);
         setPartyHp(partyHpRef.current);
         setPartyDmg({ id: "hero", text: `-${Math.max(1, Math.round(shotHit * label)).toLocaleString()}`, key: performance.now(), boss: false });
@@ -3373,7 +3382,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     lastBossHitLeftRef.current = left;
     const hpMax = Math.max(1, specialRef.current ? specialHp(specialRef.current, stageNow) : monsterHp(stageNow, true));
     const role = partyRoleEffects(characterRef.current.partyIds);
-    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL)) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * (1 - WEAPON_EFFECTS[weaponKindRef.current].guard);
+    const frac = Math.min(1, Math.max(BOSS_HIT_MIN_FRAC, bossHitFraction(stageNow, role.tanks, role.healers, bossPace(hpRef.current / hpMax, 1 - left / T), T, gap) * BOSS_TELE_HIT_MUL)) * (1 - characterPassiveTotals(characterRef.current.ownedCharacters).guard) * heroTakenRef.current;
     partyHpRef.current = Math.max(0, partyHpRef.current - frac);
     setPartyHp(partyHpRef.current);
     const ids = characterRef.current.partyIds.filter((pid) => (saveRef.current.heroes[pid as TitanHeroId] ?? 0) > 0);
@@ -4386,6 +4395,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const now = performance.now();
     // 손맛 판정 — 위에서 보기에서만(옆 보기엔 조준 띠 · 박자 고리가 없다). 보상은 이 한 번만 최대 +30%: 피해(때리는 기술) 또는 지속 시간(강화 기술)
     const ctlKind = topView && ctl ? ctlFor(id, weaponKindRef.current) : undefined;
+    // 검 · 창은 때리는 스킬을 대상 곁에서만(끌어서 쓰는 돌진은 몸이 날아가니 예외) — 멀면 쿨을 쓰지 않고 까닭을 띄운다
+    const hitSkill = SKILL_EFFECTS[id].kind === "hit" || SKILL_EFFECTS[id].kind === "execute";
+    if (hitSkill && ctlKind !== "dash" && topdownRef.current && !topdownRef.current.canSkill(true)) return;
     const ctlRes0 = judgeCtl(ctlKind, ctl, now);
     const chargeRefund = ctlKind === "charge" && ctlRes0.grade === "perfect";   // 완벽 모으기 = 쿨타임 30% 덜(skillControl CHARGE_PERFECT_CD)
     const ctlRes = chargeRefund && ctlRes0.text ? { ...ctlRes0, text: `${ctlRes0.text}, 쿨 −${Math.round(CHARGE_PERFECT_CD * 100)}%` } : ctlRes0;
@@ -4404,7 +4416,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const comboText = comboLabel(weaponKindRef.current, effect.kind === "hit" || effect.kind === "execute");
     setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul * (1 - kitPassive.skillCd) * (chargeRefund ? 1 - CHARGE_PERFECT_CD : 1) }));   // × 지팡이 (2026-10-27)
     const geo = castGeometry();
-    topdownRef.current?.cast(id, def.element, ctlKind || comboText ? { aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, manual: !!ctl, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
+    topdownRef.current?.cast(id, def.element, ctlKind || comboText || hitSkill ? { close: hitSkill, aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, manual: !!ctl, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
     // 위치를 못 재면(전장이 아직 안 그려짐) 예전 고정 위치 폭발로 — 잴 수 있으면 영웅에서 나가는 연출만 (2026-10-06)
     if (!geo) pushFx(visualKind, 56, 44, def.element === "fire" ? 18 : def.element === "wind" ? 185 : def.element === "earth" ? 75 : def.element === "light" ? 48 : 330);
     const ALLY_BUFF: TitanSkillId[] = ["stoneGuard", "thunderLink", "warcry"];
@@ -4486,6 +4498,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!look) return;
     // 캐릭터 패시브(2026-12-28) — 고유 스킬 피해 · 쿨, 고무 지속, 회복량
     const cp = characterPassiveTotals(characterRef.current.ownedCharacters);
+    // 검 · 창의 때리는 고유 스킬은 대상 곁에서만(끌어서 쓰는 돌진은 예외) — 멀면 쿨을 쓰지 않는다
+    if (sk.mult && !(topView && ctl && specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) === "dash") && topdownRef.current && !topdownRef.current.canSkill(true)) return;
     uniqueCdRef.current = sk.cooldownSec * (1 - cp.uniqueCd);
     uniqueWaitRef.current = 0;
     const now = performance.now();
@@ -4494,7 +4508,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const ctlKind = topView && ctl ? specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) : undefined;
     const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
     playAttackAnim();
-    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look, ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, power: ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined, move: ctlKind === "dash" || ctlKind === "counter" ? ctlKind : undefined, text: ctlRes.text } : {}) });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
+    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look, close: !!sk.mult, ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, power: ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined, move: ctlKind === "dash" || ctlKind === "counter" ? ctlKind : undefined, text: ctlRes.text } : {}) });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
     if (geo) spawnShot("aura", sk.look, look.element, geo.hx, geo.hy + 28);
     if (sk.mult) {
       if (geo) {
@@ -7532,6 +7546,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     </div>
                   ); })()}
                   <div className="character-stage-power"><i aria-hidden="true">⚔</i> 전투력 <b>{formatPower(powerNow)}</b><small>레벨 공격 +{Math.round((charAtkMul(character, cur) - 1) * 100)}%</small></div>
+                  {/* 체력 · 방어(2026-12-31, titans/combatBody) — 캐릭터마다 다르고 레벨 · 무기 등급으로 오른다 */}
+                  {(() => { const cw = characterWeapon(cur) ?? weaponKind; return <span className="character-stage-body" data-char-body={cur}>{weaponRangeText(cw)} · {bodyText(heroBody(cur, charLevelOf(character, cur).level, cw, weaponGrade(weaponHuntLevel(cw, drumLevel, character.expeditionWeaponForge ?? {}))))}</span>; })()}
                   <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => openCampMerchant("package")}

@@ -14,6 +14,11 @@
   text-shadow: 2px 0px 0 #4a2508, -2px 0px 0 #4a2508, 0px 2px 0 #4a2508, 0px -2px 0 #4a2508, 2px 2px 0 #4a2508, -2px 2px 0 #4a2508, 2px -2px 0 #4a2508, -2px -2px 0 #4a2508, 1px 3px 0 #4a2508, -1px 3px 0 #4a2508, 0 5px 0 #7a3b12; }
 .title-a .title-logo small { justify-self: center; margin-top: 2px; padding: 0; font-size: clamp(10px, 3vw, 13px); font-weight: 800; letter-spacing: .04em;
   color: #6b4520; background: none; box-shadow: none; }
+/* 로고 그림(2026-12-31) — 금 제목판 대신 도트 글자 한 장(900 × 약 650). 글자는 낭독용으로만 남긴다 */
+.title-a .title-logo.has-art { width: min(100%, 400px, 46vh); aspect-ratio: auto; display: block; background: none; filter: drop-shadow(0 6px 0 rgba(40, 20, 0, .35)) drop-shadow(0 10px 14px rgba(40, 20, 0, .4)); }
+.title-a .title-logo-art { display: block; width: 100%; height: auto; image-rendering: auto; }
+.title-a .title-logo.has-art b, .title-a .title-logo.has-art small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 520px) { .title-a .title-logo.has-art { width: min(46%, 62vh); } }
 @keyframes title-plate-in { from { opacity: 0; transform: translateY(-14px) scale(.96); } to { opacity: 1; transform: none; } }
 .title-a .title-foot { position: relative; z-index: 1; display: grid; justify-items: center; gap: 10px; }
 .title-a .title-start { min-width: 230px; padding: 13px 34px 15px; font-size: 20px; font-weight: 900; color: #fff; letter-spacing: .02em;

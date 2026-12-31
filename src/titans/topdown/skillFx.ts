@@ -3,7 +3,7 @@
 //   시전 원(발밑) → 탄 · 기둥 · 베기 → 명중(흔들림 · 번쩍임 · 배율 튀김 · 히트스톱), 큰 기술에만 번개. 히트스톱은 잡몹 0.03~0.05 · 마무리 0.18~0.25초.
 //   스킬마다 한 줄씩 — 같은 원소라도 모양이 다르게(불: 장작 타 = 베기 + 불꽃, 용암 숨결 = 불꽃 줄기, 유성우 = 떨어지는 바위 + 폭발).
 //   명중 숫자는 TitansGame 이 hit() 로 따로 넣는다(SHOT_TRAVEL_MS 뒤). 여기는 그림만.
-import { EL_RGB, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
+import { EL_RGB, MELEE_SKILL_RANGE, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, meleeStopGap, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
 import { tierRank, type Dress, type DressKind, type DressSlot } from "./gearDress";
 import { AIM_HALF, AIM_LEN, COUNTER_IFRAME, COUNTER_STEP, DASH_LEN, type Grade } from "./skillControl";
 
@@ -27,7 +27,7 @@ const laneEnd = (S: Sim, d: P, len = AIM_LEN): P => ({ x: S.hero.x + d.x * len, 
 /** 조작 결과(TitansGame → TopdownField → 여기). 없으면 탭 · 자동 시전 */
 /** manual = 손으로 누른 시전(자동 · 키보드는 없다) — 반격처럼 주인공을 옮기는 기술은 손으로 쓸 때만 몸을 옮긴다 */
 /** move = 고유 · 탈것 스킬을 손으로 끌어 썼을 때의 몸놀림(돌진 · 비켜 서기, specialMove) */
-export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade; manual?: boolean; move?: "dash" | "counter" };
+export type CastOpt = { el: string; aim?: P | null; power?: number; grade?: Grade; manual?: boolean; move?: "dash" | "counter"; /** 때리는 스킬 — 검 · 창은 대상 곁으로 달려든 뒤 쓴다(meleeClose) */ close?: boolean };
 
 /** 시전 몸짓 — TopdownField 가 castKind 로 몸을 움직인다(스킬마다 다른 몸짓, 2026-12-15) */
 function pose(S: Sim, kind: CastKind, dur: number, d?: P, el = "blade") {
@@ -112,10 +112,24 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     const d = dirTo(S, o); pose(S, "slash", 0.34, d, o.el); sigil(S, o.el, false);
     later(S, 0.08, () => { const p = aim(S); arc(S, "big-blade", d, 170, 0.36); addFx(S, { f: "cutx-blade", x: p.x, y: p.y, w: 96, dur: 0.24, kind: "px" }); addFx(S, { f: "dust", x: S.hero.x, y: S.hero.y - 2, w: 70, dur: 0.3, kind: "px", under: true }); juice(S, { shake: 6, punch: 0.05, freeze: 0.05 }); });
   },
-  pierce: (S, o) => {   // 통나무 관통 — 뒤로 젖혔다 쿠나이 세 발을 조준한 줄로(완벽: 금빛 네 번째 + 꿰뚫는 빛줄기)
-    const d = dirTo(S, o); pose(S, "throw", 0.32, d, o.el); sigil(S, o.el, false);
+  pierce: (S, o) => {   // 통나무 관통 — 활 · 지팡이는 뒤로 젖혔다 세 발을 조준한 줄로(완벽: 금빛 네 번째 + 꿰뚫는 빛줄기), 검 · 창은 던지지 않고 곁에서 연달아 찌른다
+    const d = dirTo(S, o);
     const lane = o.aim ? inLaneMons(S, d, AIM_LEN, AIM_HALF) : [];
     const n = o.grade === "perfect" ? 4 : 3;
+    if (!ranged(S)) {   // 2026-12-31 "근거리인데 원거리처럼 공격 스킬 써지는거 수정" — 전엔 검 · 창도 단검을 던졌다
+      pose(S, "slash", 0.36, d, o.el); sigil(S, o.el, false);
+      const ms = lane.length ? lane : nearest(S, n);
+      for (let i = 0; i < n; i += 1) later(S, 0.08 + i * 0.07, () => {
+        const m = ms[i % Math.max(1, ms.length)], live = m && m.dead === null;
+        const p = live ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 64, y: S.hero.y - 24 + d.y * 64 };
+        addFx(S, { f: "thin-blade", x: p.x, y: p.y, w: i === 3 ? 150 : 120, dur: 0.24, kind: "px" });
+        if (live) { m.hitT = S.t; m.hitP = 0.85; spray(S, m.x, m.y - 22, d.x, d.y, i === 3 ? "255,236,160" : "220,240,255", 5, 200); }
+      });
+      later(S, 0.08, () => arc(S, "big-blade", d, 150, 0.3));
+      later(S, 0.24, () => juice(S, { shake: 6, punch: 0.05, freeze: 0.04 }));
+      return;
+    }
+    pose(S, "throw", 0.32, d, o.el); sigil(S, o.el, false);
     for (let i = 0; i < n; i += 1) later(S, 0.1 + i * 0.06, () => {
       const m = lane[i % Math.max(1, lane.length)] ?? (o.aim ? null : target(S)), to: Mon | P = m ?? laneEnd(S, d);
       shoot(S, heroAt(S), to, throwImg(S), i === 3 ? 56 : 42, 820, { f: "thin-blade", w: i === 3 ? 150 : 120, dur: 0.24, kind: "px" });
@@ -258,6 +272,28 @@ const SEQ: Record<string, (S: Sim, o: CastOpt) => void> = {
     const d = dirTo(S, o); pose(S, "slash", 0.36, d, o.el); sigil(S, o.el, false);
     warpHero(S, S.hero.x + d.x * 22, S.hero.y + d.y * 22, 0.1);
     later(S, 0.1, () => { const p = aim(S); addFx(S, { f: "cutx-light", x: p.x, y: p.y, w: 120, dur: 0.28, kind: "px" }); arc(S, "big-blade", d, 160, 0.3); sparkle(S, p.x, p.y, "255,236,160", 10, 60); juice(S, { shake: 6, freeze: 0.05 }); });
+  },
+  "u:yisunsin": (S, o) => {   // 학익진 — 대상 곁으로 파고들어 좌우 날개 베기 두 번(전엔 순서표가 없어 번개 사슬로 멀리서 터졌다)
+    const H = S.hero, m = aimMon(S), d = m ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
+    pose(S, "slash", 0.46, d, o.el); sigil(S, o.el, true);
+    [-1, 1].forEach((side, i) => later(S, 0.08 + i * 0.14, () => {
+      const p = m && m.dead === null ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 60, y: S.hero.y - 30 + d.y * 60 };
+      arc(S, "big-blade", { x: d.x - d.y * 0.5 * side, y: d.y + d.x * 0.5 * side }, 180, 0.3);
+      addFx(S, { f: "cutx-light", x: p.x + side * 16, y: p.y, w: 130, dur: 0.28, kind: "px" });
+      bump(S, p, 110, "255,236,160", 0.9); sparkle(S, p.x, p.y, "255,236,160", 10, 70);
+      juice(S, { shake: 7 + i * 3, freeze: 0.05, flash: i ? ["255,236,160", 0.14] : undefined });
+    }));
+  },
+  "u:tokugawa": (S, o) => {   // 인내의 진 — 창을 세워 버틴 뒤 곁의 무리를 크게 찌른다
+    const H = S.hero, m = aimMon(S), d = m ? unit(m.x - H.x, m.y - H.y) : dirTo(S, o);
+    pose(S, "raise", 0.5, d, o.el); sigil(S, o.el, true);
+    S.rings.push({ x: H.x, y: H.y, t0: S.t, rgb: "214,190,130", big: true });
+    later(S, 0.2, () => {
+      const p = m && m.dead === null ? { x: m.x, y: m.y - 14 } : { x: S.hero.x + d.x * 70, y: S.hero.y - 30 + d.y * 70 };
+      arc(S, "big-blade", d, 200, 0.34);
+      addFx(S, { f: "thin-blade", x: p.x, y: p.y, w: 170, dur: 0.3, kind: "px" }); addFx(S, { f: "rockspike", x: p.x, y: p.y - 6, w: 120, dur: 0.5, kind: "px" });
+      bump(S, p, 120, "214,190,130", 1); juice(S, { shake: 11, punch: 0.06, freeze: 0.08 });
+    });
   },
   "u:obsidian": (S, o) => {   // 흑요 연참 — 가까운 셋 사이를 번갈아 순간이동하며 벤다
     const H = S.hero, home = { x: H.x, y: H.y }, ms = nearest(S, 3);
@@ -514,8 +550,28 @@ export function castSkill(S: Sim, skill: string, el: string, ctl: Omit<CastOpt, 
   // 웅크려 모은 뒤(0.09초) 솟는 순간 터뜨린다 — 몸짓은 순서표마다 pose 가 정한다
   later(S, 0.09, () => { juice(S, { shake: 3 }); sparkle(S, S.hero.x, S.hero.y - 46, "255,236,170", 8, 60); });
   if (/^[um]:/.test(skill)) specialMove(S, o);
-  (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S, o);
+  const run = () => (SEQ[skill] ?? SEQ[BY_EL[el] ?? "strike"])(S, o);
+  // 검 · 창의 때리는 스킬은 대상 곁으로 달려든 뒤에 순서표가 돈다 — 멀리 서서 터뜨리지 않는다
+  if (meleeClose(S, o)) later(S, MELEE_CLOSE_SEC + 0.01, run); else run();
   if (o.grade === "perfect") later(S, 0.1, () => perfectPop(S, heroAt(S, -40)));
+}
+
+const MELEE_CLOSE_SEC = 0.12;
+/** 근접 달려들기(2026-12-31, 사용자: "근거리인데 원거리처럼 공격 스킬 써지는거 수정") — 검 · 창이 때리는 스킬(o.close)을 쓸 때 대상이 팔 닿는 거리 밖이면
+ *  먼지를 차고 곁(자동 이동의 멈춤 거리)까지 몸을 날린다. 끌어서 겨눈 돌진 · 조준(o.aim)은 그 방향 몸놀림이 따로 있어 건너뛴다. 달려들었으면 true */
+function meleeClose(S: Sim, o: CastOpt): boolean {
+  if (!o.close || ranged(S) || (o.manual && o.aim)) return false;
+  const H = S.hero, near = target(S), c = aimMon(S);
+  // 무리 한가운데 몬스터가 닿는 거리 안이면 그쪽으로, 아니면 가장 가까운 대상에게
+  const m = c && Math.hypot(c.x - H.x, c.y - H.y) <= MELEE_SKILL_RANGE + (c.rad ?? 20) ? c : near;
+  if (!m) return false;
+  const dx = m.x - H.x, dy = m.y - H.y, dist = Math.hypot(dx, dy), stop = meleeStopGap(m);
+  if (dist <= stop + 14) return false;
+  const u = unit(dx, dy);
+  pose(S, "dash", MELEE_CLOSE_SEC + 0.04, u, o.el);
+  addFx(S, { f: "step-dust", x: H.x, y: H.y - 14, w: 64, dur: 0.34, kind: "px", under: true });
+  warpHero(S, m.x - u.x * stop, m.y - u.y * stop, MELEE_CLOSE_SEC);
+  return true;
 }
 
 /**

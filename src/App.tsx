@@ -595,6 +595,8 @@ function App() {
   /** 비밀 상인 (game/secretMerchant.ts, 2026-12-10) — 비밀 대장 결과 화면에만 낮은 확률로. 다음 판을 시작하면 떠난다 */
   const [secretMerchant, setSecretMerchant] = useState<{ bought: SecretOfferId[]; note: string; busy: boolean } | null>(null);
   const [pioneeredAreaIndex, setPioneeredAreaIndex] = useState<number | null>(null);
+  // 개발 서버에서만: 지역 개척 컷씬을 바로 띄운다(scripts/verify-device-matrix.mjs 가 기기 크기마다 확인한다)
+  useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __areaCut: setPioneeredAreaIndex, __openNadamDev: () => setAppMode("nadam") }); }, []);
   /** 나담 우승으로 연 지역 — 사냥터로 돌아올 때 개척 연출을 띄운다 */
   const nadamOpenedRef = useRef(0);
   // 부팅 때 저장을 읽고 정한다 — 30일을 다 받았거나(attendanceDone) 오늘 이미 받았으면 자동으로 열지 않는다 (2026-10-02)
@@ -3064,7 +3066,7 @@ function App() {
       {splashOpen && <StudioSplash ready={bootReady} onDone={() => setSplashOpen(false)} tasks={() => [
         loadTitans(),
         preloadImage("ui/title/bg.webp"),
-        preloadImage("ui/title/plate.webp"),
+        preloadImage("ui/title/logo.webp"),
         preloadImage("brand/ccommit-games-icon.png"),
         ...(typeof document !== "undefined" && document.fonts ? [document.fonts.ready] : []),
       ]} />}
