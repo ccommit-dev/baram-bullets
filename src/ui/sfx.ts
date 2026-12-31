@@ -13,6 +13,7 @@ import {
   unlock, victory, xpOrb, checkpoint,
   swordDraw, swordClash, fireball, fireCrackle, wind, ice, glassBreak, whoosh, arrowHit, lightning, thunderCrack, stepHeavy, stomp, thud, whisper,
   fallWhistle, explosionBig, debris, metalClang, staticBurst, hitHeavy, chainsRattle, punch, swipe, dash,
+  roar, thunderFar,
 } from "plinkfx/sounds";
 import { loadSoundEnabled, loadVolume } from "../game/sound";
 import { plinkPlay, plinkWarm, type PlinkOpt } from "./plink";
@@ -149,14 +150,19 @@ const CTL_SND: Record<"full" | "perfect" | "good" | "block", Layer[]> = {
   full: [[metalClang, 0.02, { rate: 1.9 }]],
   perfect: [[metalClang, 0.032, { rate: 1.55 }], [staticBurst, 0.03, { at: 0.03, rate: 1.5 }]],
   good: [[metalClang, 0.018, { rate: 1.35 }]],
-  block: [[metalClang, 0.05, { rate: 0.95 }], [hitHeavy, 0.024, { at: 0.02 }]],
+  // 받아치기(방어)에 칼날 부딪히는 울림을 더한다(2027-01-01, 사용자: "방어 … 소리를 더 어울리게") — 쇳소리 하나였던 것에 칼날 대 칼날 울림을 더함
+  block: [[swordClash, 0.045, { rate: 1.05 }], [metalClang, 0.05, { at: 0.01, rate: 0.95 }], [hitHeavy, 0.024, { at: 0.02 }]],
 };
 export function sfxCtl(kind: "full" | "perfect" | "good" | "block"): void {
   for (const [s, g, o] of CTL_SND[kind]) snd(s, g, o);
 }
 
 /** 집중이 가득 차 초원 질주가 시작될 때 — 말발굽 쿵 + 오르는 빛(2026-12-31 라이브 재테스트 P3-1: 가득 찼을 때 소리가 없었다) */
-export function sfxRush(): void { snd(powerupRetro, 0.07, { rate: 1.1 }); snd(stomp, 0.05, { at: 0.04 }); snd(wind, 0.04, { at: 0.06, rate: 1.3, cut: 0.5 }); }
+// 초원 질주 — 박차는 순간에 말발굽 두 박(2027-01-01, 사용자: "몽골 기병 말발굽 소리") 을 깔고 기존 가속음을 그대로 잇는다
+export function sfxRush(): void {
+  snd(stepHeavy, 0.05, { rate: 1.25 }); snd(stepHeavy, 0.05, { at: 0.07, rate: 1.3 });
+  snd(powerupRetro, 0.07, { at: 0.05, rate: 1.1 }); snd(stomp, 0.05, { at: 0.09 }); snd(wind, 0.04, { at: 0.11, rate: 1.3, cut: 0.5 });
+}
 
 /** 몽골 전쟁 뿔피리 · 궁극 각성/일격 효과음(2026-12-31) */
 export function sfxUltimate(finisher = false): void {
@@ -164,6 +170,7 @@ export function sfxUltimate(finisher = false): void {
   snd(lightning, 0.16, { at: 0.06 });
   snd(stomp, 0.11, { at: 0.12, rate: 0.85 });
   if (finisher) {
+    snd(thunderFar, 0.05, { rate: 0.8, cut: 1.6 });   // 전쟁영화풍 저음 깔개(2027-01-01)
     snd(thunderCrack, 0.18, { at: 0.14 });
     snd(explosionBig, 0.12, { at: 0.22 });
   }
@@ -182,7 +189,8 @@ export function sfxTameAct(kind: "attack" | "guard" | "feed" | "catch" | "caught
 export function sfxRoll(): void { snd(dash, 0.05); snd(whoosh, 0.06, { at: 0.02, rate: 1.25 }); }
 
 /** 몬스터 쓰러짐 — 대장은 8비트 폭발 */
-export function sfxMonsterDown(boss = false): void { if (boss) snd(explosionRetro, 0.25); else snd(enemyDie, 0.15, { rate: jitter(0.05) }); }
+// 대장 격파를 좀 더 웅장하게(2027-01-01, 사용자: "전쟁영화에 나올법하게") — 폭발 밑에 짐승의 포효를 살짝 깔아 그냥 터지는 게 아니라 쓰러뜨린 느낌을 더한다
+export function sfxMonsterDown(boss = false): void { if (boss) { snd(explosionRetro, 0.25); snd(roar, 0.07, { at: 0.03, rate: 0.85, cut: 0.9 }); } else snd(enemyDie, 0.15, { rate: jitter(0.05) }); }
 /** 펫 덤빔 — 깡총 */
 export function sfxPetPounce(): void { snd(hop, 0.012, { rate: jitter(0.08) }); }
 const TIERS = ["N", "R", "SR", "SSR", "UR", "LR"] as const;
