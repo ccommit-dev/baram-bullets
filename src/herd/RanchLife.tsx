@@ -7,6 +7,7 @@
  *   움직임 줄이기 설정이면 한 번만 그리고 멈춘다. 탭이 숨으면 쉰다.
  * 성장 보기(2026-12-31, 사용자: "펫 탈것들이 잘 크고있는지 볼게") — 펫 · 탈것 머리 위에 레벨 표. 지난번 목장에서 본 뒤로 레벨이 올랐거나
  *   보는 동안 오르면 "Lv UP!" 이 반짝이며 떠오른다(본 레벨은 이 기기에 남긴다). 다 키우면 MAX
+ *   펫이 지난번 본 뒤로 진화했으면(petStages 단계가 올랐으면) "진화!" 가 더 길게 · 보랏빛으로 떠오른다
  */
 import { useEffect, useRef } from "react";
 import { assetUrl } from "../asset";
@@ -27,7 +28,7 @@ const MAX_PETS = 8, MAX_MOUNTS = 5;
 const PET_H = 0.085, MOUNT_CELL = 0.17, SHEEP_W = 0.066;
 
 type Kind = "sheep" | "pet" | "mount";
-type Mob = { kind: Kind; id: string; lv: number; up: number; stage: number; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
+type Mob = { kind: Kind; id: string; lv: number; up: number; evo: number; stage: number; src: string; zones: Zone[]; x: number; y: number; tx: number; ty: number; face: 1 | -1; wait: number; ph: number; speed: number; hop: number };
 
 const cache = new Map<string, HTMLImageElement>();
 function img(src: string): HTMLImageElement {
@@ -80,6 +81,8 @@ function readSeen(): Record<string, number> { try { return JSON.parse(localStora
 function writeSeen(v: Record<string, number>): void { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* 저장 불가 */ } }
 /** Lv UP 이 떠 있는 시간(초) */
 const UP_SEC = 3.2;
+/** 진화! 가 떠 있는 시간(초) — 레벨보다 드문 일이라 더 오래 */
+const EVO_SEC = 4.5;
 
 /** 머리 위 레벨 표 · Lv UP 반짝임 */
 function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W: number): void {
@@ -90,13 +93,16 @@ function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W:
   g.fillStyle = max ? "rgba(146,64,14,.92)" : "rgba(15,23,42,.72)";
   g.beginPath(); g.roundRect?.(Math.round(x - tw / 2), ty - th / 2, tw, th, th / 2); g.fill();
   g.fillStyle = max ? "#fde68a" : "#f8fafc"; g.fillText(txt, Math.round(x), ty + 0.5);
-  if (m.up > 0) {
+  // 진화가 레벨 오름보다 먼저 — 둘이 같이 오면 진화만 보인다
+  const pop = m.evo > 0 ? { left: m.evo, sec: EVO_SEC, text: "진화!", fill: "#e9d5ff", edge: "#3b0764", spark: "#f5d0fe" } : m.up > 0 ? { left: m.up, sec: UP_SEC, text: "Lv UP!", fill: "#facc15", edge: "#3b1d0a", spark: "#fff7c2" } : null;
+  if (pop) {
     // 떠오르며 흐려진다 · 둘레에 반짝이 넷
-    const k = 1 - m.up / UP_SEC, a = Math.min(1, m.up / 0.8), uy = ty - th - k * fs * 2.2;
+    const k = 1 - pop.left / pop.sec, a = Math.min(1, pop.left / 0.8), uy = ty - th - k * fs * 2.2;
     g.globalAlpha = a;
     g.font = `900 ${Math.round(fs * 1.15)}px sans-serif`;
-    g.lineWidth = 3; g.strokeStyle = "#3b1d0a"; g.strokeText("Lv UP!", x, uy); g.fillStyle = "#facc15"; g.fillText("Lv UP!", x, uy);
-    g.fillStyle = "#fff7c2";
+    const pw = g.measureText(pop.text).width / 2 + 3, px = Math.min(W - pw, Math.max(pw, x));   // 가장자리 펫이면 글자를 그림 안으로
+    g.lineWidth = 3; g.strokeStyle = pop.edge; g.strokeText(pop.text, px, uy); g.fillStyle = pop.fill; g.fillText(pop.text, px, uy);
+    g.fillStyle = pop.spark;
     for (let i = 0; i < 4; i += 1) { const t = k * 6 + i * 1.57, r = fs * (1.6 + 0.4 * Math.sin(t * 2)); const sx = x + Math.cos(t) * r * 1.4, sy = uy + fs + Math.sin(t) * r * 0.7, z = fs * 0.22; g.fillRect(sx - z, sy - z / 3, z * 2, z / 1.5); g.fillRect(sx - z / 3, sy - z, z / 1.5, z * 2); }
     g.globalAlpha = 1;
   }
@@ -121,11 +127,14 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStag
     const g = cv.getContext("2d"); if (!g) return;
     const seen = readSeen(), t0 = performance.now(), upUntil = upUntilRef.current;
     for (const [k, lv] of Object.entries(lvRef.current)) if (!(k in upUntil)) upUntil[k] = seen[k] !== undefined && lv > seen[k] ? t0 + (UP_SEC + rnd(0, 1.2)) * 1000 : 0;
-    writeSeen({ ...seen, ...lvRef.current });
+    // 진화 — 단계는 키("evo:pet:<id>")로 따로 남기고, 반짝임은 단계까지 붙인 키로 한 번만 정한다(단계가 오르면 장면이 다시 만들어진다)
+    const stageNow: Record<string, number> = Object.fromEntries(petIds.map((id) => [`evo:pet:${id}`, stages[id] ?? 0]));
+    for (const [k, st] of Object.entries(stageNow)) { const uk = `${k}:${st}`; if (!(uk in upUntil)) upUntil[uk] = seen[k] !== undefined && st > seen[k] ? t0 + (EVO_SEC + rnd(0, 1)) * 1000 : 0; }
+    writeSeen({ ...seen, ...lvRef.current, ...stageNow });
     const mob = (kind: Kind, src: string, zones: Zone[], speed: number, id = ""): Mob => {
       const [x, y] = pickIn(zones);
       const k = `${kind}:${id}`, lv = id ? lvRef.current[k] ?? 0 : 0;
-      return { kind, id, lv, stage: kind === "pet" ? stages[id] ?? 0 : 0, up: id ? Math.max(0, ((upUntil[k] ?? 0) - t0) / 1000) : 0, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
+      return { kind, id, lv, stage: kind === "pet" ? stages[id] ?? 0 : 0, up: id ? Math.max(0, ((upUntil[k] ?? 0) - t0) / 1000) : 0, evo: kind === "pet" ? Math.max(0, ((upUntil[`evo:pet:${id}:${stages[id] ?? 0}`] ?? 0) - t0) / 1000) : 0, src, zones, x, y, tx: x, ty: y, face: Math.random() < 0.5 ? 1 : -1, wait: rnd(0, 2.5), ph: rnd(0, 6), speed, hop: 0 };
     };
     const mobs: Mob[] = [
       ...Array.from({ length: sheepN }, () => mob("sheep", assetUrl("ui/herd/sheep-side.png"), PEN, 2.2)),
@@ -144,6 +153,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStag
       for (const m of mobs) {
         if (m.id) { const k = `${m.kind}:${m.id}`, lv = lvRef.current[k] ?? m.lv; if (lv > m.lv) { m.up = UP_SEC; upUntil[k] = performance.now() + UP_SEC * 1000; grew = true; } m.lv = lv; }
         if (m.up > 0) m.up = Math.max(0, m.up - dt);
+        if (m.evo > 0) m.evo = Math.max(0, m.evo - dt);
         if (m.wait > 0) { m.wait -= dt; m.ph += dt * (m.kind === "pet" ? 2 : 1); continue; }
         const dx = m.tx - m.x, dy = (m.ty - m.y) * 1.78, d = Math.hypot(dx, dy);   // 세로 퍼센트는 그림이 길어 1.78배 짧다
         if (d < 0.4) {
@@ -218,7 +228,7 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStag
     document.addEventListener("visibilitychange", vis);
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => draw()) : null;
     ro?.observe(cv);
-    if (import.meta.env.DEV) (window as unknown as { __ranchLife?: unknown }).__ranchLife = { mobs: () => mobs.map((m) => ({ kind: m.kind, id: m.id, lv: m.lv, up: +m.up.toFixed(1), src: m.src.split("/").pop(), x: +m.x.toFixed(1), y: +m.y.toFixed(1) })), loaded: () => loaded };
+    if (import.meta.env.DEV) (window as unknown as { __ranchLife?: unknown }).__ranchLife = { mobs: () => mobs.map((m) => ({ kind: m.kind, id: m.id, lv: m.lv, stage: m.stage, up: +m.up.toFixed(1), evo: +m.evo.toFixed(1), src: m.src.split("/").pop(), x: +m.x.toFixed(1), y: +m.y.toFixed(1) })), loaded: () => loaded };
     return () => { stop(); document.removeEventListener("visibilitychange", vis); ro?.disconnect(); ims.forEach((im) => im.removeEventListener("load", onLoad)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
