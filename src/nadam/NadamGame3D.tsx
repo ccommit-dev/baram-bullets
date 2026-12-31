@@ -104,21 +104,24 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       setGlFail(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    // 2026-12-31 퀄업("첫번째 첨부 화면도 퀄업좀") — 1.5 로 묶어 폰(dpr 3)에서 그림이 뭉개졌다. 2.5 까지 올린다
+    renderer.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     wrap.appendChild(renderer.domElement);
     renderer.domElement.className = "nadam-canvas";
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#8cc8f0");
-    scene.fog = new THREE.Fog("#938b3e", 40, 165);   // 먼 바닥이 하늘 판 아래 풀빛(#938b3e)으로 이어진다
+    scene.background = new THREE.Color("#57b0ea");   // 하늘 판 맨 위 빛 — 판 위로 잇는다
+    scene.fog = new THREE.Fog("#a9ab5a", 45, 165);   // 먼 바닥이 하늘 판 아래 풀빛(#a9ab5a)으로 이어진다
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     const loader = new THREE.TextureLoader();
     const disposables: { dispose: () => void }[] = [];
+    const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const tex = (url: string, pixel = true) => {
       const t = loader.load(url);
       t.colorSpace = THREE.SRGBColorSpace;
       if (pixel) t.magFilter = THREE.NearestFilter;
+      else t.anisotropy = aniso;   // 하늘 · 바닥 — 비스듬히 누운 결이 번지지 않게
       disposables.push(t);
       return t;
     };
@@ -126,21 +129,37 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     const geo = <G extends THREE.BufferGeometry>(g: G) => { disposables.push(g); return g; };
     const dist = stage.dist;
 
-    // 하늘 · 먼 산(파노라마 판) — 안개를 받지 않는다
-    const skyTex = tex(ART("sky.webp"));
-    const sky = new THREE.Mesh(geo(new THREE.PlaneGeometry(420, 125)), basic({ map: skyTex, fog: false }));
-    sky.position.set(20, 125 / 2 - 4, -170);
+    // 하늘 · 먼 산 · 나담 잔치 마당(파노라마 판, 1493 × 405) — 안개를 받지 않는다
+    const skyTex = tex(ART("sky.webp"), false);
+    // 판 높이 66m — 잔치 마당(그림 아래 40%)이 멀리 작게 보이고, 그 위는 같은 하늘빛 배경이 잇는다
+    //   가로 화면에서 판 끝이 보이지 않게 양옆에 거울 그림을 한 장씩 더 잇는다(가운데가 원본)
+    const SKY_W = 244, SKY_H = 66;
+    skyTex.wrapS = THREE.MirroredRepeatWrapping;
+    skyTex.repeat.x = 3; skyTex.offset.x = -1;
+    const sky = new THREE.Mesh(geo(new THREE.PlaneGeometry(SKY_W * 3, SKY_H)), basic({ map: skyTex, fog: false }));
+    sky.position.set(6, SKY_H / 2 - 4, -170);
     scene.add(sky);
-    // 바닥 — 풀밭 결을 거울로 이어 붙인다
-    const gTex = tex(ART("ground.webp"));
+    // 바닥 — 풀밭 결(한 장 4m)을 거울로 이어 붙인다
+    const gTex = tex(ART("ground.webp"), false);
     gTex.wrapS = gTex.wrapT = THREE.MirroredRepeatWrapping;
-    gTex.repeat.set(36, 60);
-    const ground = new THREE.Mesh(geo(new THREE.PlaneGeometry(240, 400)), basic({ map: gTex, color: "#dfe9c8" }));
+    gTex.repeat.set(60, 100);
+    const ground = new THREE.Mesh(geo(new THREE.PlaneGeometry(240, 400)), basic({ map: gTex }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0, -150);
     scene.add(ground);
-    // 활터 길(흙) — 사수에서 과녁까지
-    const lane = new THREE.Mesh(geo(new THREE.PlaneGeometry(2.4, dist + 4)), basic({ color: "#b99a62", transparent: true, opacity: 0.55 }));
+    // 활터 길(흙 결) — 사수에서 과녁까지. 양 가장자리는 풀밭으로 스미게 투명도 띠(alphaMap)를 건다
+    const LANE_W = 3;
+    const lTex = tex(ART("lane.webp"), false);
+    lTex.wrapS = lTex.wrapT = THREE.MirroredRepeatWrapping;
+    lTex.repeat.set(1, (dist + 4) / LANE_W);
+    const edgeCv = document.createElement("canvas");
+    edgeCv.width = 64; edgeCv.height = 4;
+    const eg = edgeCv.getContext("2d")!, eGrad = eg.createLinearGradient(0, 0, 64, 0);
+    eGrad.addColorStop(0, "#000"); eGrad.addColorStop(0.2, "#fff"); eGrad.addColorStop(0.8, "#fff"); eGrad.addColorStop(1, "#000");
+    eg.fillStyle = eGrad; eg.fillRect(0, 0, 64, 4);
+    const edgeTex = new THREE.CanvasTexture(edgeCv);
+    disposables.push(edgeTex);
+    const lane = new THREE.Mesh(geo(new THREE.PlaneGeometry(LANE_W, dist + 4)), basic({ map: lTex, alphaMap: edgeTex, transparent: true, depthWrite: false }));
     lane.rotation.x = -Math.PI / 2;
     lane.position.set(0, 0.01, -dist / 2 + 1);
     scene.add(lane);
@@ -255,7 +274,22 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     deco("bale.webp", 1.3, 1.02, -3.8, -dist - 2.5);
     deco("rock.webp", 1.6, 1.3, 5.5, -dist - 4);
     deco("rock.webp", 1.1, 0.9, -6, -dist * 0.35);
-    for (let z = -5; z > -dist - 4; z -= 6) { deco("fence.webp", 2, 1.17, -4.2, z); deco("fence.webp", 2, 1.17, 4.2, z - 3); }
+    for (let z = -9; z > -dist - 4; z -= 12) { deco("fence.webp", 2, 1.17, -5, z); deco("fence.webp", 2, 1.17, 5.2, z - 6); }
+    // 나담 잔치 소품(2026-12-31 퀄업) — 활터 길 양옆 깃발 줄, 울타리 밖 구경꾼 · 차양 · 말, 과녁 뒤 게르 · 깃대 · 점수판, 사수 옆 북
+    for (let z = -3.5; z > -dist + 1.5; z -= 4.6) { deco("bunting.webp", 2.9, 0.91, -2.35, z); deco("bunting.webp", 2.9, 0.91, 2.35, z - 2.3); }
+    deco("drum.webp", 1.15, 1.28, -2.9, -1.2);
+    deco("crowd.webp", 3.3, 1.98, -6.6, -dist * 0.3);
+    deco("crowd.webp", 3.3, 1.98, 6.9, -dist * 0.55, true);
+    deco("crowd.webp", 3.3, 1.98, -6.4, -dist * 0.8, true);
+    deco("awning.webp", 3.0, 2.67, 7.6, -dist * 0.22);
+    deco("awning.webp", 3.0, 2.67, -8.2, -dist * 0.58, true);
+    deco("horse.webp", 2.3, 1.78, 8.6, -dist * 0.82);
+    deco("scoreboard.webp", 2.1, 1.63, 4.9, -dist - 1.2);
+    deco("flagpole.webp", 2.0, 3.68, -4.6, -dist - 3);
+    deco("flagpole.webp", 2.0, 3.68, 6.2, -dist - 5);
+    deco("ger.webp", 4.4, 4.17, -10.5, -dist - 12);
+    deco("ger.webp", 4.0, 3.8, 11.5, -dist - 16, true);
+    deco("ger.webp", 3.6, 3.42, 1.5, -dist - 22);
     const bannerTex = tex(ART("banner.webp"));
     const banners = [[3.3, -6], [-2.8, -dist * 0.55], [2.7, -dist + 1]].map(([x, z]) => {
       const sp = billboard(bannerTex, 1.6, 1.8);
