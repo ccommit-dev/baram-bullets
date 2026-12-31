@@ -55,7 +55,7 @@ export const HUNT_VARIANTS: Record<string, Partial<Record<NormalKind, MonsterArt
     dragon: [{ art: "snow-owl", name: "흰올빼미" }, { art: "sf-iceelemental", name: "얼음 결정 정령" }],
   },
   citadel: {
-    ogre: [{ art: "iron-guard", name: "흑철 근위병" }, { art: "sf-magicgolem", name: "무당 북 정령" }],
+    ogre: [{ art: "iron-guard", name: "흑철 근위병" }, { art: "sf-magicgolem", name: "북 무당" }],
     dragon: [{ art: "fire-archer", name: "불화살 궁수" }, { art: "sf-magmahound", name: "불꽃 망아지" }],
   },
   sky: {

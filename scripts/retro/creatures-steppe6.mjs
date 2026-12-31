@@ -24,6 +24,9 @@ const SHEETS = {
   "creatures-steppe-9.webp": [["death-worm", 0, 255, 64], ["snow-lynx", 255, 540, 50], ["woolly-rhino", 540, 835, 62], ["snow-owl", 835, 1090, 56], ["iron-guard", 1090, 1344, 68]],
   "creatures-steppe-10.webp": [["fire-archer", 0, 340, 64], ["sky-luu", 340, 690, 72], ["sky-guard", 690, 1000, 68], ["star-deer", 1000, 1344, 72]],
   "creatures-steppe-11.webp": [["dusk-captain", 0, 270, 108], ["redsand-tyrant", 270, 530, 104], ["frost-giant-king", 530, 805, 106], ["iron-khan", 805, 1075, 108], ["storm-luu", 1075, 1344, 108]],
+  // 9판(2026-12-31 사용자: "마저 진행" — 남은 어색한 넷): 정면 붉은 날개 텐구(fire-demon) · 눈 달린 풀뭉치(goblin-shaman) · 초록 불 뿜는 해골 용(bone-dragon) · 눈 달린 북(sf-magicgolem)을
+  //   대장간 거인 · 긴귀 고슴도치 · 고비 공룡 화석 · 북 무당으로. 14번 장(참조 = 11 · 6번 장). fire-demon 은 받은 도트였어서 OWN 에 새로 넣었다(팩은 뒤집어 굽고 게임이 되뒤집는다)
+  "creatures-steppe-14.webp": [["fire-demon", 0, 400, 100], ["goblin-shaman", 400, 560, 40], ["bone-dragon", 560, 1040, 84], ["sf-magicgolem", 1040, 1344, 62]],
   "creatures-steppe-12.webp": [["dusk-eagle-king", 0, 270, 96], ["death-worm-king", 270, 515, 104], ["mammoth-chief", 515, 800, 96], ["siege-yak", 800, 1075, 96], ["khan-garid", 1075, 1344, 104]],
   // 13번 장(2026-12-31): 지역 2~4 이름이 고비 사막 · 알타이 설산 · 카라코룸 성채로 바뀌며 생긴 지역 대장 이름(model.ts bossName) 셋의 얼굴
   "creatures-steppe-13.webp": [["desert-scorpion-king", 0, 460, 92], ["steel-helm-king", 460, 884, 104], ["snow-wolf-king", 884, 1344, 96]],
