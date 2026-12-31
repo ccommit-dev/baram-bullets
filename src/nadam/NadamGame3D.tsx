@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import "./nadam.css";
 import {
-  NADAM_SHOTS, NADAM_STAGES, TARGET_FACE_R, aimSway, arrowX, flightTime, nadamGoal, nadamPayout, nadamStage, nadamStageRewards, nadamStarNeeds,
+  NADAM_SHOTS, NADAM_STAGES, TARGET_FACE_R, aimSway, shotStartAim, arrowX, flightTime, nadamGoal, nadamPayout, nadamStage, nadamStageRewards, nadamStarNeeds,
   obstacleX, resolveShot, scoreShots, shotWind, targetX, windSpeed, type NadamHit, type NadamShot,
 } from "./nadamRules";
 import { HUNTING_AREAS } from "../titans/model";
@@ -69,7 +69,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const petUrl = pet ? `${BASE}skinpacks/retro/topdown/m-pet-${pet}-atk.png` : "";
   // 그리기 상태는 ref(프레임마다 React 를 다시 그리지 않는다)
   const S = useRef({
-    t: 0, offs: [] as number[], aim: { x: 0, y: 0 }, holding: false, flying: null as Flying | null, cool: 0, done: false, reported: false,
+    t: 0, offs: [] as number[], aim: { x: 0, y: 0 }, holding: false, held: 0, flying: null as Flying | null, cool: 0, done: false, reported: false,
     shotAnim: -9, playing: false, popId: 0, claimed, phase: "pick" as string,
   });
   S.current.claimed = claimed;
@@ -79,7 +79,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const resetRound = () => {
     const s = S.current;
     api.current?.clear();
-    s.t = 0; s.offs = []; s.aim = { x: 0, y: 0 }; s.holding = false; s.flying = null; s.cool = 0; s.done = false; s.reported = false; s.shotAnim = -9;
+    s.t = 0; s.offs = []; s.aim = shotStartAim(stage, 0); s.holding = false; s.held = 0; s.flying = null; s.cool = 0; s.done = false; s.reported = false; s.shotAnim = -9;
     setHud({ shots: [], total: 0, wind: shotWind(stage, 0), ready: true });
     setResult(null);
     setPops([]);
@@ -318,7 +318,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     const arrows: THREE.Group[] = [];
     const fire = () => {
       if (!s.playing || s.done || s.flying || s.cool > 0 || s.offs.length >= NADAM_SHOTS) { s.holding = false; return; }
-      const sw = aimSway(stage, s.t), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
+      const sw = aimSway(stage, s.t, s.held), ax = s.aim.x + sw.x, ay = s.aim.y + sw.y;
       const hit = resolveShot(stage, ax, ay, wind, s.t);
       const mesh = makeArrow();
       scene.add(mesh);
@@ -345,9 +345,9 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       (window as unknown as { __nadam?: unknown }).__nadam = {
         aim: (x: number, y: number) => { s.aim = { x, y }; },
         fire: () => { s.holding = true; fire(); },
-        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
+        perfect: () => { const T = flightTime(stage), sw = aimSway(stage, s.t, s.held); s.aim = { x: targetX(stage, s.t + T) - wind - sw.x, y: -sw.y }; },
         state: () => ({ stage: stage.area, offs: [...s.offs], done: s.done, flying: !!s.flying, cool: s.cool, wind, t: s.t, goal: nadamGoal(stage.area), playing: s.playing }),
-        blockedNow: () => { const sw = aimSway(stage, s.t); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
+        blockedNow: () => { const sw = aimSway(stage, s.t, s.held); return resolveShot(stage, s.aim.x + sw.x, s.aim.y + sw.y, wind, s.t).blocked; },
       };
     }
 
@@ -377,6 +377,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       }
       s.flying = null;
       s.cool = 0.75;
+      s.held = 0;
+      if (s.offs.length < NADAM_SHOTS) s.aim = shotStartAim(stage, s.offs.length);   // 다음 화살을 메기면 조준이 흐트러진다 — 발마다 다시 겨눈다
       wind = shotWind(stage, s.offs.length);
       setHud({ shots: sc.shots, total: sc.total, wind, ready: false });
       if (s.offs.length >= NADAM_SHOTS && !s.done) {
@@ -399,6 +401,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       s.t += dt;
       const t = s.t;
       if (!s.flying) wind = shotWind(stage, s.offs.length);
+      if (s.holding) s.held += dt;   // 오래 당기면 손이 떨린다(holdFatigue)
       if (s.cool > 0) { s.cool -= dt; if (s.cool <= 0 && !s.done) setHud((h) => ({ ...h, ready: true })); }
       // 과녁 · 장애물 움직임
       const tx = targetX(stage, t);
@@ -467,7 +470,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       camera.updateProjectionMatrix();
       camera.lookAt(camLook);
       // 조준점 — 당겨 볼 때만
-      const sw = aimSway(stage, t);
+      const sw = aimSway(stage, t, s.held);
       reticle.position.set(s.aim.x + sw.x, TARGET_Y + s.aim.y + sw.y, -dist + 0.2);
       retMat.opacity = Math.max(0, e * 1.4 - 0.4);
       reticle.visible = s.playing && retMat.opacity > 0.02;
@@ -554,7 +557,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       {pops.map((p) => <span key={p.id} className={`nadam-pop is-${p.tone}`} style={{ left: p.x, top: p.y }}>{p.text}</span>)}
       {phase === "play" && hud.shots.length === 0 && (
         <p className="nadam-hint" style={{ bottom: insets.bottom + 18 }}>
-          누르고 있으면 과녁을 당겨 봅니다. 끌어서 조준하고 떼면 쏩니다{stage.windMax > 0 ? ". 바람만큼 반대로 겨누세요" : ""}{stage.obstacles.length ? ". 지나가는 기마병 · 방패에 막히면 0점" : ""}
+          누르고 있으면 과녁을 당겨 봅니다. 끌어서 조준하고 떼면 쏩니다. 쏠 때마다 다시 겨누고, 오래 당기면 손이 떨립니다{stage.windMax > 0 ? ". 바람만큼 반대로 겨누세요" : ""}{stage.obstacles.length ? ". 지나가는 기마병 · 방패에 막히면 0점" : ""}
         </p>
       )}
       {phase === "pick" && (
