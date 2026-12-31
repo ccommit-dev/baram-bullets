@@ -7358,7 +7358,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 area={area.name}
                 goldGain={Math.max(0, Math.floor(save.gold - ranchEntry.gold))}
                 boss={boss}
-                onOpen={() => setTab("sword")}
+                onOpen={() => { setNavPopup(null); setGrowthOpen(false); setTab("sword"); }}
               />
             ) : undefined}
             userHash={userHash}
