@@ -27,6 +27,11 @@
 // 트리가 바뀌어 Gradle(7 ~ 10분)을 처음부터 다시 돌았고, 그 사이 main 이 또 앞서 나가 푸시가 다섯 번 거절됐다. 웹 쪽은 웹 검사가 트리마다 본다.
 // 정말 급할 때만 git push --no-verify (CI 가 대신 잡는다).
 //
+// main 푸시 줄 세우기(2026-12-31) — 여러 세션이 이 PC 에서 main 에 바로 올려, 한 세션의 검사(2 ~ 10분) 사이에 다른 세션이 main 을 움직이면
+// 검사를 다 돌고도 푸시가 거절됐다(나담 배포가 여섯 번째, 후속이 세 번째에야 들어갔다). 검사는 줄이지 않고 순서만 세운다:
+// main 으로 가는 푸시는 이 PC 의 잠금(임시 폴더 main-push.lock)을 잡고 검사하며, 다른 세션은 그동안 기다린다.
+// 잠금을 잡은 뒤 원격 main 이 이미 움직였으면 어차피 거절될 검사를 돌지 않고 바로 "리베이스 후 다시"로 끝낸다.
+//
 // 주의(메모리): 임시 폴더는 저장소 밖(저장소 안 tsconfig 는 vite deps 캐시를 비워 504) ·
 // node_modules 는 정션 — 지울 때 정션을 먼저 떼고(unlink) 원본 .bin 이 남았는지 확인한 뒤 폴더를 지운다.
 import { spawn, spawnSync } from "node:child_process";
@@ -185,6 +190,44 @@ async function gradleSteps(dir) {
   return results;
 }
 
+const MAIN_LOCK = join(WORK, "main-push.lock");
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+/** main 푸시 잠금을 잡는다 — 다른 세션이 잡고 있으면 기다린다. 놓은 뒤 20초는 그 세션의 푸시(팩 보내기)가 끝나도록 더 기다린다. 죽은 세션 · 30분 넘은 잠금은 걷는다 */
+async function lockMainPush() {
+  mkdirSync(WORK, { recursive: true });
+  let told = false;
+  for (;;) {
+    try { writeFileSync(MAIN_LOCK, JSON.stringify({ pid: process.pid, at: Date.now() }), { flag: "wx" }); return; }
+    catch (e) { if (e.code !== "EEXIST") throw e; }
+    let text = "", held = null;
+    try { text = readFileSync(MAIN_LOCK, "utf8"); held = JSON.parse(text); } catch { held = null; }
+    const stale = !held || (held.released ? Date.now() - held.released > 20_000 : !alive(held.pid) || Date.now() - held.at > 30 * 60_000);
+    if (stale) {
+      try { if (readFileSync(MAIN_LOCK, "utf8") === text) rmSync(MAIN_LOCK, { force: true }); } catch { /* 이미 걷힘 */ }
+      continue;
+    }
+    if (!told) { console.log(`ci-local: 다른 세션이 main 에 올리는 중이에요(pid ${held.pid}) — 끝날 때까지 기다립니다`); told = true; }
+    await sleep(3000);
+  }
+}
+/** 놓는다 — pushed = 이 검사 뒤에 푸시가 이어진다(다음 세션은 20초 더 기다린다) */
+function unlockMainPush(pushed) {
+  try {
+    const held = JSON.parse(readFileSync(MAIN_LOCK, "utf8"));
+    if (held.pid !== process.pid) return;
+    if (pushed) writeFileSync(MAIN_LOCK, JSON.stringify({ ...held, released: Date.now() }));
+    else rmSync(MAIN_LOCK, { force: true });
+  } catch { /* 없음 */ }
+}
+/** 원격 main 이 푸시가 기대한 자리(expected)에서 움직였으면 지금 끝 해시. 모르면(네트워크) null — 그냥 검사한다 */
+function remoteMainMoved(remote, expected) {
+  if (!remote || !expected || /^0+$/.test(expected)) return null;
+  const r = spawnSync("git", ["ls-remote", remote, "refs/heads/main"], { cwd: ROOT, encoding: "utf8", timeout: 30_000 });
+  const tip = r.status === 0 ? r.stdout.trim().split(/\s+/)[0] : "";
+  return tip && tip !== expected ? tip : null;
+}
+
 /** 커밋의 package.json 이 부르는데 연결한 node_modules 에 없는 패키지 */
 function missingDeps(dir) {
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -281,6 +324,7 @@ async function checkTree(rev, { android = false } = {}) {
   }
 }
 
+let mainLocked = false;
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--install")) {
@@ -296,6 +340,17 @@ async function main() {
     pairs = lines.map((p) => [p[1], p[3]]);
     if (pairs.length === 0) return;
     for (const p of lines) if (p[2] === "refs/heads/main") warnSiteLag(p[1]);
+    const toMain = lines.find((p) => p[2] === "refs/heads/main");
+    if (toMain) {
+      await lockMainPush();
+      const moved = remoteMainMoved(args[args.indexOf("--pre-push") + 1], toMain[3]);
+      if (moved) {
+        unlockMainPush(false);
+        console.error(`ci-local: 원격 main 이 그새 ${moved.slice(0, 12)} 로 움직였어요 — 검사해도 거절되니 git fetch · rebase origin/main 후 다시 푸시하세요`);
+        process.exit(1);
+      }
+      mainLocked = true;
+    }
   }
   if (pairs.length === 0) pairs = [["HEAD", null]];
   const trees = new Map();
@@ -306,6 +361,7 @@ async function main() {
     trees.set(tree, { rev: r, android: (prev?.android ?? false) || native.length > 0, why: prev?.why ?? native });
   }
   let ok = true;
+  process.on("exit", () => { if (mainLocked) unlockMainPush(ok); });   // 검사가 깨져도 · 예외로 끝나도 놓는다
   for (const { rev, android, why } of trees.values()) {
     if (android) console.log(`ci-local: 네이티브 쪽 변경(${why.slice(0, 4).join(" · ")}${why.length > 4 ? " …" : ""}) — Android Gradle 단계도 돈다`);
     ok = (await checkTree(rev, { android })) && ok;
