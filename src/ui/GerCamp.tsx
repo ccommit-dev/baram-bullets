@@ -206,7 +206,7 @@ export function GerCamp(props: {
   /** 섬 위 일감 자리 — 털 깎기 · 풀 베기는 손일 판으로, 양젖 · 장작은 일하기 창으로 */
   const openStation = (id: PenStation) => {
     if (id === "shear") {
-      if (Date.now() < care.shearReadyAt) { popFloat(`털 자라는 중 · ${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분 뒤에 깎아요`, 50, 40); return; }
+      if (Date.now() < care.shearReadyAt) { popFloat(`✂️ 털 자라는 중 (${Math.max(1, Math.ceil((care.shearReadyAt - Date.now()) / 60000))}분)`, 50, 40); return; }
       setPenMode("shear"); return;
     }
     if (id === "mow") { setPenMode("mow"); return; }
