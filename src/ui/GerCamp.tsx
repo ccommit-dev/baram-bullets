@@ -16,7 +16,7 @@ import { SkillIcon } from "./SkillIcon";
 import { NAMES } from "./names";
 import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, ranchCapacity, ranchUpgradeCost, resolveParty, runsLeft, startFlock, upgradeRanch, type HerdSave, type PartyMember } from "../herd/herdRules";
 import { choreAction, cleanPoopAction, CHORE_COOLDOWN_MS, cutGrassAction, feedRanchAction, loadRanchCare, petAnimalAction, ranchChores, saveRanchCare, shearRanchAction, specialMerchantStatus, tickRanchCare, type RanchCareState, type RanchChoreId } from "../herd/ranchCare";
-import { PET_DEFS, type PetId } from "../titans/pets";
+import { PET_DEFS, petName, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
 import type { PenMode, PenStation } from "../herd/RanchPen";
 import { RanchLife } from "../herd/RanchLife";
@@ -197,7 +197,7 @@ export function GerCamp(props: {
     commitCare(next, { gold, wool: 0, text: `♥ ${label} 기분 UP! +${gold}G` }, x, y);
   };
 
-  const activePetName = props.activePet in PET_DEFS ? PET_DEFS[props.activePet as PetId].name : "목양견";
+  const activePetName = props.activePet in PET_DEFS ? petName(props.activePet as PetId, petStageOf(props.petStages, props.activePet)) : "목양견";
   const activeMountName = props.activeMount && isMountId(props.activeMount) ? MOUNT_DEFS[props.activeMount].name : "초원마";
   const sheepCount = props.herd.ranchSheep;
   const tamedCount = props.herd.tamed.length + Object.values(props.pets).filter((lv) => (lv ?? 0) > 0).length;
@@ -259,6 +259,7 @@ export function GerCamp(props: {
               onGrassCut={handleGrassCut}
               mowCue={mowCue}
               petId={props.activePet}
+              petStage={petStageOf(props.petStages, props.activePet)}
               petName={activePetName}
               mountId={props.activeMount ?? "horse"}
               mountName={activeMountName}

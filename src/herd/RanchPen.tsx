@@ -34,11 +34,13 @@ function img(name: string): HTMLImageElement {
 const ok = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
 
 const MOUNT_ART = new Set(["boar", "donkey", "horse", "capy", "bactrian", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "argali", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"]);
-const PET_ART = new Set(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf"]);
+const PET_ART = new Set(["slime", "goblin", "wolf", "ogre", "dragon", "boss", "cat", "frog", "fox", "penguin", "eaglechick", "skywolf", "lamb", "goatkid", "bankhar"]);
 /** 탈것 id → 그림. 모르는 id 는 몽골말로 */
 export const mountArt = (id: string) => `m-${MOUNT_ART.has(id) ? id : "horse"}`;
-/** 펫 id → 그림. 모르는 id 는 목양견으로 */
-export const petArt = (id: string) => (PET_ART.has(id) ? `p-${id}` : "dog");
+/** 펫 id → 그림. 모르는 id 는 목양견으로. stage = 진화 단계(titans/pets petStageOf, 0 아기 · 1 청년 · 2 어른) — 청년 p-<id>-2 · 어른 p-<id>-3(scripts/ranch/vendor/pen-evo-*) */
+export const petArt = (id: string, stage = 0) => (!PET_ART.has(id) ? "dog" : stage >= 1 ? `p-${id}-${stage >= 2 ? 3 : 2}` : `p-${id}`);
+/** 펫 키 — 진화하면 섬에서도 자란다(아기 0.058 · 청년 0.068 · 어른 0.08) */
+const petH = (stage = 0) => (stage >= 2 ? 0.08 : stage >= 1 ? 0.068 : 0.058);
 
 /* ── 섬 위 자리(섬 그림 정사각 기준 0~1) ── */
 /** 동물이 걸어 다닐 수 있는 풀밭(섬 윗면 안쪽) — 윗변은 젖 짜기 · 장작 패기 자리 앞에서 끊어 일꾼을 가리지 않는다 */
@@ -109,6 +111,8 @@ export function RanchPen(props: {
   sheepCount: number;
   poops: RanchPoop[];
   petId: string; petName: string;
+  /** 동행 펫의 진화 단계(0 아기 · 1 청년 · 2 어른) */
+  petStage?: number;
   mountId: string; mountName: string;
   onCleanPoop: (id: number) => void;
   onShearDone: () => void;
@@ -156,7 +160,7 @@ export function RanchPen(props: {
     add("dog", "dog", "목양견", 0.075, 0.11);
     add("herder", "herder", "목동", 0.11, 0.05);
     add("mount", mountArt(props.mountId), props.mountName, 0.13, 0.04);
-    if (props.petId && petArt(props.petId) !== "dog") add("pet", petArt(props.petId), props.petName, 0.058, 0.07);
+    if (props.petId && petArt(props.petId) !== "dog") add("pet", petArt(props.petId, props.petStage), props.petName, petH(props.petStage), 0.07);
     sim.current = {
       ents, parts: [], t: 0, last: 0, mode: props.mode,
       cam: { x: 0.5, y: 0.5, z: 1 },
@@ -175,9 +179,9 @@ export function RanchPen(props: {
     const S = sim.current!;
     for (const e of S.ents) {
       if (e.kind === "mount") { e.art = mountArt(props.mountId); e.label = props.mountName; }
-      if (e.kind === "pet") { e.art = petArt(props.petId); e.label = props.petName; }
+      if (e.kind === "pet") { e.art = petArt(props.petId, props.petStage); e.label = props.petName; e.h = petH(props.petStage); }
     }
-  }, [props.mountId, props.petId, props.mountName, props.petName]);
+  }, [props.mountId, props.petId, props.mountName, props.petName, props.petStage]);
 
   // 목장 양 수가 바뀌면(출정에서 데려옴 등) 섬의 양도 따라 늘고 준다
   useEffect(() => {
