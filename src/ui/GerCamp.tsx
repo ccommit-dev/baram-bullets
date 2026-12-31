@@ -70,6 +70,8 @@ export function GerCamp(props: {
   dots: Partial<Record<SpotId, boolean>>;
   herd: HerdSave;
   pets: Partial<Record<PetId, number>>;
+  /** 펫 진화 단계(titans/pets PET_EVOLVE) — 목장 첫 화면이 단계 그림을 그린다 */
+  petStages?: Partial<Record<PetId, number>>;
   activePet: string;
   activeMount?: string;
   /** 가진 탈것(레벨) — 목장 첫 화면에 가진 펫 · 탈것 · 양이 돌아다닌다(herd/RanchLife, 2026-12-31) */
@@ -446,7 +448,7 @@ export function GerCamp(props: {
           {/* 그림 층(scripts/retro/camp-ranch-props.mjs) — 바탕과 같은 크기라 그대로 겹친다. 동물(RanchLife)보다 먼저 그려 동물이 앞에 선다 */}
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
           <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
-          <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
+          <RanchLife pets={props.pets} petStages={props.petStages} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
             const handleSpotClick = (e: React.MouseEvent) => {
