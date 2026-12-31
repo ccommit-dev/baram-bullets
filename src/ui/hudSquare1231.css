@@ -146,18 +146,18 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
 @keyframes hud1231-tap { 0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 214, 90, .7)); } 50% { filter: brightness(1.15) drop-shadow(0 0 8px rgba(255, 214, 90, 1)); } }
 
 /* ── 스킬 칸 속 — 그림 32px 은 칸 위쪽 가운데, 이름은 칸 안 아래 띠, 조작 표시(돌진 · 꾹)는 위 테두리에 걸친 작은 딱지 ── */
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; padding: 3px 0 0 !important; overflow: visible !important; }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) :is(.skill-icon, > img, > span:not([class])) { width: 32px !important; height: 32px !important; min-width: 0 !important; margin: 0 auto !important; position: relative !important; inset: auto !important; transform: none !important; font-size: 0 !important; background-size: contain !important; }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) :is(.skill-icon > img, .skill-icon img) { width: 100% !important; height: 100% !important; }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) :is(.skill-name, .auto-skill-tag, > small) {
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; padding: 3px 0 0 !important; overflow: visible !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) :is(.skill-icon) { width: 32px !important; height: 32px !important; min-width: 0 !important; margin: 0 auto !important; position: relative !important; inset: auto !important; transform: none !important; font-size: 0 !important; background-size: contain !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) :is(.skill-icon > img, .skill-icon img) { width: 100% !important; height: 100% !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) :is(.skill-name, .auto-skill-tag) {
   position: absolute !important; left: 50% !important; right: auto !important; top: auto !important; bottom: 1px !important; transform: translateX(-50%) !important; translate: none !important;
   max-width: 54px !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: clip !important;
   margin: 0 !important; padding: 0 !important; font-size: 10px !important; font-weight: 800 !important; line-height: 12px !important; font-style: normal !important; letter-spacing: -.02em !important;
   color: #fff7dc !important; background: none !important; border: 0 !important; box-shadow: none !important; border-image: none !important;
   text-shadow: 1px 0 #10162a, -1px 0 #10162a, 0 1px #10162a, 0 -1px #10162a !important; z-index: 3 !important;
 }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) .skill-ctl { position: absolute !important; left: 50% !important; right: auto !important; top: -10px !important; bottom: auto !important; transform: translateX(-50%) !important; translate: none !important; z-index: 4 !important; font-size: 10px !important; line-height: 13px !important; padding: 0 5px !important; }
-html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill, > .td-roll) .auto-skill-cd { inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0 !important; corner-shape: square !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) .skill-ctl { position: absolute !important; left: 50% !important; right: auto !important; top: -10px !important; bottom: auto !important; transform: translateX(-50%) !important; translate: none !important; z-index: 4 !important; font-size: 10px !important; line-height: 13px !important; padding: 0 5px !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top :is(.titans-skill-dock > .titans-skill, .titans-skill-dock > .td-attack, .titans-skill-dock > .auto-skill-row > .auto-skill) .auto-skill-cd { inset: 0 !important; width: auto !important; height: auto !important; border-radius: 0 !important; corner-shape: square !important; }
 
 /* 왼쪽 위 줄 맞춤 — 목표(접힘 · 펼침)와 돌발 퀘스트가 같은 왼쪽 8px · 같은 폭 156 · 높이 32 · 사이 6px */
 html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .battle-alert-stack { left: 8px !important; top: 44px !important; }
@@ -180,3 +180,47 @@ html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-man
   html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .auto-skill-row { bottom: 56px !important; }
   html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .td-roll.td-roll { bottom: calc(var(--hud1231-dock-b) + 56px) !important; }
 }
+
+/* 평타 칸 — 다른 스킬 칸과 같은 자리: 그림 32px 위 가운데 · "자동/공격" 은 칸 안 아래 띠 */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .td-attack.td-attack.td-attack { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; padding: 3px 0 0 !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .td-attack.td-attack.td-attack > img { width: 32px !important; height: 32px !important; margin: 0 auto !important; position: relative !important; inset: auto !important; transform: none !important; image-rendering: pixelated; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .td-attack.td-attack.td-attack > small {
+  position: absolute !important; left: 50% !important; right: auto !important; top: auto !important; bottom: 1px !important; transform: translateX(-50%) !important; translate: none !important;
+  margin: 0 !important; padding: 0 !important; font-size: 10px !important; font-weight: 800 !important; line-height: 12px !important; letter-spacing: -.02em !important;
+  color: #fff7dc !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  text-shadow: 1px 0 #10162a, -1px 0 #10162a, 0 1px #10162a, 0 -1px #10162a !important; z-index: 3 !important;
+}
+
+/* AUTO 단추 — 켜짐/꺼짐은 색으로만(켜짐 금색 · 꺼짐 회색). OFF 글자는 뺀다 */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top .titans-skill-dock.titans-skill-dock > .battle-qol > .qol-btn[data-auto] > small { display: none !important; }
+
+/* 왼쪽 위 목표 · 돌발 퀘스트 — 그림과 글을 왼쪽 끝에 붙이고 여백을 좁힌다 */
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .battle-alert-stack > .goal-dot { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 6px !important; padding: 0 8px !important; text-align: left !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .battle-alert-stack > .goal-dot > small { margin: 0 !important; text-align: left !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 6px !important; padding: 0 8px 0 6px !important; text-align: left !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc > .td-npc-portrait { position: relative !important; inset: auto !important; margin: 0 !important; flex: none !important; }
+html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc > small { margin: 0 !important; text-align: left !important; }
+
+/* 변신 그릇 2판 — 아래 받침을 뺀 금 아치가 캐릭터 칸에 내려앉아 캐릭터 얼굴을 감싼다.
+   물은 아치 속 모양 그대로(awk-arch-mask.png = 금 테 속 빈칸을 3px 넓힌 것)라 테와 물 사이 틈이 없다. 캐릭터 그림 · 글자는 물 위에 */
+/* 폭: 왼쪽 x1 단추 오른쪽 끝(8+56+6+56=126)과 오른쪽 평타 칸 왼쪽 끝이 화면 가운데에서 같은 거리라, 양쪽 4px 씩 띄운 100vw − 268px 를 넘지 않게. 다리 끝은 늘 하단 메뉴 위 테에서 21px 아래 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore { --awk-w: min(112px, calc(100vw - 268px)); top: calc(21px - var(--awk-w) * 94 / 180) !important; width: var(--awk-w) !important; height: calc(var(--awk-w) * 94 / 180) !important; }
+html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore { --awk-w: 112px; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before {
+  inset: 0 !important;
+  border-radius: 0 !important;
+  -webkit-mask: url("/ui/hud/awk-arch-mask.png") center / 100% 100% no-repeat !important;
+  mask: url("/ui/hud/awk-arch-mask.png") center / 100% 100% no-repeat !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after { background-image: url("/ui/hud/awk-arch.png") !important; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > span { display: none !important; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > small { bottom: 66% !important; }
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .nav-character.nav-character { z-index: 61 !important; }
+@media (max-width: 340px) { html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore { --awk-w: min(96px, calc(100vw - 236px)); } }
+
+/* 도트 스킨 층(html.skin-ui-dot … 0 32 0 20)이 뒤에 붙어 이기므로 한 번 더 겹친다. 목표 그림 14px 가운데를 돌발 퀘스트 얼굴 22px 가운데에, 글 시작도 같은 줄(왼쪽 47px)에 맞춘다 */
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack > .goal-dot.goal-dot { padding: 0 8px 0 14px !important; gap: 10px !important; justify-content: flex-start !important; }
+/* 칸 폭은 글만큼(빈 오른쪽 여백을 없앤다) — 돌발 퀘스트 오른쪽 위 "!" 딱지 자리만 12px 남긴다 */
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack > :is(.goal-dot, .battle-alert.goal).goal-dot, html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack > .battle-alert.goal.goal { width: max-content !important; min-width: 0 !important; max-width: 200px !important; padding-right: 12px !important; }
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .td-stage-npc.td-stage-npc.td-stage-npc { width: max-content !important; min-width: 0 !important; max-width: 200px !important; padding-right: 14px !important; }
+html body #root .titans-layer.titans-layer.titans-layer.titans-layer:not(.is-management-page) > .titans-field.titans-field.view-top.view-top > .battle-alert-stack.battle-alert-stack.battle-alert-stack > .goal-dot.goal-dot.goal-dot { border: 5px solid transparent !important; border-image: url("/ui/hud/tile.png") 10 fill / 5px stretch !important; background: none !important; border-radius: 0 !important; box-shadow: 0 2px 0 rgba(0, 0, 0, .35) !important; }
