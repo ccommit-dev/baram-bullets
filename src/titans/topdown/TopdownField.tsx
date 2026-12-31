@@ -463,13 +463,22 @@ function pixShadow(g: CanvasRenderingContext2D, x: number, y: number, s: number)
   for (const [dy, w] of [[-4, 8], [-1, 14], [2, 8]] as const) g.fillRect(Math.round(x - w * 1.5 * s), Math.round(y + dy * s), Math.round(w * 3 * s), Math.max(2, Math.round(3 * s)));
 }
 
-/** 탈것의 발이 닿는 지점에 고정된 그림자. 몸의 흔들림과 분리한다. */
+/** 탈것의 발이 닿는 지점에 고정된 도트 그림자. 배경(망루·야자수)과 같은 계단식 픽셀 타원으로 지면 접지감을 맞춘다. */
 function mountShadow(g: CanvasRenderingContext2D, x: number, y: number, scale: number) {
+  const s = scale * 1.05;
+  const cx = Math.round(x), cy = Math.round(y);
+  const px = Math.max(2, Math.round(2.5 * s));
   g.save();
-  g.fillStyle = "rgba(70,43,24,.38)";
-  g.beginPath();
-  g.ellipse(Math.round(x), Math.round(y), 36 * scale, 9 * scale, 0, 0, Math.PI * 2);
-  g.fill();
+  g.fillStyle = "rgba(68,40,20,.40)";
+  for (const [dy, hw] of [[-2, 18], [-1, 25], [0, 29], [1, 25], [2, 17]] as const) {
+    const w = Math.round(hw * s) * 2;
+    g.fillRect(Math.round(cx - w / 2), cy + dy * px - Math.floor(px / 2), w, px);
+  }
+  g.fillStyle = "rgba(52,29,14,.22)";
+  for (const [dy, hw] of [[-1, 16], [0, 21], [1, 15]] as const) {
+    const w = Math.round(hw * s) * 2;
+    g.fillRect(Math.round(cx - w / 2), cy + dy * px - Math.floor(px / 2), w, px);
+  }
   g.restore();
 }
 
@@ -1078,8 +1087,8 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   //   주인공은 평소 그림 그대로 엉덩이 점(hip)을 안장 자리로 옮겨 RIDE_F 배로 그린다. 안장 자리는 칸마다 잰 값이라 걸음 따라 오르내린다.
   //   허리 아래는 잘라 내고(뒤쪽 망토는 비스듬히 조금 더) 앞다리만 안장 옆에 남긴다. 검 + 밤색 말은 따로 그린 말 탄 시트(malgai-horse-v2)를 쓴다
   const mountSrc = P.activeMount && MOUNT_ANCHORS[P.activeMount] ? mountStripUrl(P.activeMount) : undefined;
-  // 말가이의 기마 실루엣을 지형물에 맞춰 함께 줄인다. 안장과 탑승자도 같은 비율로 움직인다.
-  const rideScale = P.heroKey === "default" ? 0.86 : 1;
+  // 말가이의 기마 실루엣을 망루·울타리·늑대 펫 비율에 맞춰 함께 줄인다. 안장과 탑승자도 같은 비율로 움직인다.
+  const rideScale = P.heroKey === "default" ? 0.78 : 1;
   const mountIm = mountSrc ? generatedImage(mountSrc) : null;
   const sideOf = (d: Dir): "left" | "right" => (d === "left" || d === "right" ? d : Hh.face ?? rideSide);
   /** 옆모습 시트를 왼쪽으로 뒤집나 — 위 · 아래로 갈 때도 마지막으로 본 옆쪽(2026-12-15 리포트: 위아래로 가면 늘 오른쪽을 봤다) */
@@ -1184,10 +1193,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         const col = atk ? atkCol4(atkK) : casting ? castCol(mo.cast) : riding ? Math.floor(t * 5) % 4 : Hh.moving ? Math.floor(Hh.ph) % 4 : mounted ? 0 : Math.floor(t * 5) % 4;
         const sw = base!.naturalWidth / 4, sh = base!.naturalHeight / (mounted ? 2 : 4);
         // 2026-12-23 준카소 리소스 피드백: 영웅 스프라이트 ~25% 확대(96→118 / 116→136) + 밝은 외곽 빛으로 몬스터 무리 속 1초 식별
-        const size = mounted ? 136 * rideScale : 118;
-        heroTall = riding || mounted ? 136 * rideScale : size * 0.9;
-        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh + (mounted ? size * 62 / 440 : 0);
-        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.translate(x, y); if (faceL(d)) g.scale(-1, 1); const rim = inTint || mounted ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = mounted ? 0 : 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
+        // 2026-12-31 말가이 기마 탑다운 도트 시트(224×112, 56×56 셀, 발밑 접지 y=52/56) 기준으로 크기·체력바·발끝 지면 위치 정합
+        const size = mounted ? Math.round(134 * rideScale) : 118;
+        heroTall = mounted ? Math.round(size * 0.8) : riding ? 124 * rideScale : size * 0.9;
+        const [fx, fy, fs = 1] = (!mounted && cellFit[`${row}.${col}`]) || [0, 0], dw = size / fs, dx0 = -size / 2 - (fx * dw) / sw, dy0 = -size - (fy * dw) / sh + (mounted ? (size * 4) / 56 : 0);
+        const one1 = (x: number, y: number, d: Dir, m = mo) => heroXf(x, y, m, () => { g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (faceL(d)) g.scale(-1, 1); const rim = inTint || mounted ? null : rimSheet(im as HTMLImageElement | HTMLCanvasElement); if (rim) for (const [ox, oy] of RIM_OFF) g.drawImage(rim, col * sw, row * sh, sw, sh, dx0 + ox, dy0 + oy, dw, dw); g.shadowColor = "rgba(255, 245, 200, 0.85)"; g.shadowBlur = mounted ? 0 : 3; g.drawImage(im, col * sw, row * sh, sw, sh, dx0, dy0, dw, dw); g.restore(); });
         const riderBase = riding ? (() => { const u = riderSheetUrl(P.heroKey); return u ? generatedImage(u) : null; })() : null;
         const riderIm = riderBase && awkOn ? awakenSheet(riderBase, P.heroKey) ?? riderBase : riderBase;
         if (riding && riderIm) {
