@@ -198,6 +198,7 @@ import { weeklyChallenges } from "./events/weekly";
 import { ROUTINE_HELP, ROUTINE_REWARD_GEMS, routineItems, routineRewardAvailable, type RoutineItem } from "./progression/routine";
 import { hubCards } from "./titans/hubCards";
 import { GerCamp, type CampArea, type CampSpotId, type CampStep } from "./ui/GerCamp";
+import { CampHuntLive } from "./herd/CampHuntLive";
 import { VIP_TIERS, addVipSpend, loadVip, markVipClaimed, parsePriceKrw, vipStatus, type VipSave } from "./economy/vip";
 import { hourlyMerchantOffers, loadMerchantBought, merchantHourKey, msUntilNextHour, saveMerchantBought, type MerchantOffer } from "./titans/campMerchant";
 import { STAGE_QUESTS, rewardIconPath, loadStageNpcTalked, loadStageQuestClaimed, npcArtPath, questPreviewKind, questPreviewPath, saveStageNpcTalked, saveStageQuestClaimed, stageNpcFor, stageRewardText, type StageQuestDef } from "./titans/stageNpcs";
@@ -519,6 +520,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [bossWeak, setBossWeak] = useState<BossWeak | null>(null);
   const bossWeakRef = useRef<BossWeak | null>(null);
   const [bossReady, setBossReady] = useState(false);
+  // 목장에 들어올 때의 골드 — 목장 실시간 사냥 창이 "그 뒤로 사냥으로 번 골드"를 보인다(2026-12-31)
+  //   탭이 바뀐 그 그림에서 한 번 적는다(렌더 중 상태 맞추기 — 효과로 하면 한 그림 늦는다)
+  //   저장을 다 불러오기(ready) 전 골드(0)는 기준으로 쓰지 않는다 — 켜자마자 "+수백 골드"가 떴다
+  const [ranchEntry, setRanchEntry] = useState<{ tab: string; ready: boolean; gold: number }>({ tab: "", ready: false, gold: 0 });
+  if (ranchEntry.tab !== tab || ranchEntry.ready !== ready) setRanchEntry({ tab, ready, gold: save.gold });
   const [monsterHit, setMonsterHit] = useState(0);
   /** 보스 처치 3단계 (계획안 B): 1 경직 → 2 균열 → 3 붕괴+골드 분출. 0이면 없음 */
   const [bossBreak, setBossBreak] = useState<0 | 1 | 2 | 3>(0);
@@ -6956,7 +6962,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {/* 관리 페이지(동료·뽑기·상점)는 전장을 가리는 전체 페이지가 아니라 하단 바 위로 올라오는 시트다 (사용자 지시: 하단 UI) */}
       {MANAGEMENT_PAGE_COPY[tab] && <div className={`hub-sheet-backdrop ${sheetClosing ? "closing" : ""}`} onClick={closeSheet} aria-hidden="true" />}
       {/* 장비 성장·스킬은 전장 아래 인라인, 관리 페이지(동료·뽑기·상점)는 같은 섹션을 시트로 띄운다 */}
-      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} data-home={tab === "hub" ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
+      {/* 목장(hub)은 사냥을 멈추지 않는다(data-hunt-live, 2026-12-31 사용자: "게르에서 자동사냥도 보고") — 목장 그림 속 실시간 사냥 창(herd/CampHuntLive)이 밑에서 도는 사냥터를 비춘다 */}
+      <div ref={hubSheetRef} className={MANAGEMENT_PAGE_COPY[tab] ? `hub-sheet ${sheetClosing ? "closing" : ""}` : "hub-inline"} hidden={!MANAGEMENT_PAGE_COPY[tab] && !growthOpen} data-hunt-pause={MANAGEMENT_PAGE_COPY[tab] || (growthOpen && topView && tab !== "quest") ? "" : undefined} data-home={tab === "hub" ? "" : undefined} data-hunt-live={tab === "hub" ? "" : undefined} role={MANAGEMENT_PAGE_COPY[tab] ? "dialog" : undefined} aria-label={MANAGEMENT_PAGE_COPY[tab]?.title}>
         {MANAGEMENT_PAGE_COPY[tab] && <button type="button" className="hub-sheet-handle" onClick={closeSheet} aria-label="닫기 · 아래로 밀어도 닫힌다" onPointerDown={(e) => { sheetDragY.current = e.clientY; }} onPointerMove={(e) => { if (sheetDragY.current !== null && e.clientY - sheetDragY.current > 36) { sheetDragY.current = null; closeSheet(); } }} onPointerUp={() => { sheetDragY.current = null; }}><i /></button>}
         {MANAGEMENT_PAGE_COPY[tab] && (
         <header className="hub-sheet-head">
@@ -7242,6 +7249,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           //   루틴 줄은 전령 말 상자로, 카드는 깃발 → 정복 지도 → 던전 고르기 → 준비 확인 · 대장간은 대장장이 · 파견은 전령으로 갈라 들어간다
           <GerCamp
             key={campSpot?.seq ?? 0}
+            huntLive={topView ? (
+              <CampHuntLive
+                heroAt={() => topdownRef.current?.heroOnScreen() ?? null}
+                title={specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}${boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}`}`}
+                area={area.name}
+                goldGain={Math.max(0, Math.floor(save.gold - ranchEntry.gold))}
+                boss={boss}
+                onOpen={() => setTab("sword")}
+              />
+            ) : undefined}
             userHash={userHash}
             areas={campAreas}
             hereName={huntingArea(save.stage).name}

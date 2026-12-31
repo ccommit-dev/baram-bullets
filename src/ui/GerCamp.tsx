@@ -74,6 +74,8 @@ export function GerCamp(props: {
   activeMount?: string;
   /** 가진 탈것(레벨) — 목장 첫 화면에 가진 펫 · 탈것 · 양이 돌아다닌다(herd/RanchLife, 2026-12-31) */
   mounts?: Partial<Record<MountId, number>>;
+  /** 목장 그림 속 실시간 사냥 창(herd/CampHuntLive, 2026-12-31) — TitansGame 이 사냥 상태를 채워 넘긴다 */
+  huntLive?: ReactNode;
   day: string;
   onHerdRun: (mode: "pen" | "kennel") => void;
   onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
@@ -414,6 +416,7 @@ export function GerCamp(props: {
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
           <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
           <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
+          {props.huntLive}
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
             const handleSpotClick = (e: React.MouseEvent) => {

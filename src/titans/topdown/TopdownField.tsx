@@ -70,6 +70,8 @@ export type TopdownHandle = {
   laneCount(dir: { x: number; y: number } | null, kind: "aim" | "dash" | "counter"): number;
   /** 지금 대장 예고가 떠 있나(반격 완벽 판정) */
   threatened(): boolean;
+  /** 주인공이 사냥터 캔버스(td-canvas) 위 어디에 있나(CSS 점) — 목장의 실시간 사냥 창(herd/CampHuntLive)이 그 둘레를 잘라 비춘다(2026-12-31) */
+  heroOnScreen(): { x: number; y: number };
   /** 받아치기 — 몬스터의 이번 공격을 막았다 */
   block(): void;
   /** 수동 집중 피해 배율(1 ~ 1 + FOCUS_MAX) */
@@ -1694,6 +1696,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
+    heroOnScreen: () => { const S = simRef.current, z = sizeRef.current.zoom; return { x: (S.hero.x - S.cam.x) * z, y: (S.hero.y - S.cam.y) * z }; },
     defeatTarget: () => killTarget(simRef.current),
     comboAttack: () => {
       // 두 번째 칼은 첫 칼이 다 돈 뒤에(2026-12-18: 0.13초에 다시 휘둘러 첫 동작이 잘렸다) — 연계 칸은 넘기지 않는다
