@@ -39,7 +39,7 @@ ok("사냥 중 퀘스트가 저절로 골드를 준다(4초)", (await tit()).gol
 // 대장 사다리 — 10마리 잡고 보스 도전 단추에 영구 보상 표시 → 처치
 for (let i = 0; i < 120 && !(await page.$(".titans-boss-challenge")); i += 1) await sleep(250);
 const hint = await page.evaluate(() => document.querySelector(".titans-boss-challenge .boss-ladder-hint")?.textContent ?? "");
-ok("보스 도전 단추에 '처치 시 동료 피해 영구 +'", /동료 피해 영구/.test(hint), hint);
+ok("보스 도전 단추에 '처치 시 탭 피해 영구 +'(동료를 뺀 동안 동료 칸은 탭 피해)", /탭 피해 영구/.test(hint), hint);
 await page.evaluate(() => document.querySelector(".titans-boss-challenge")?.click());
 // 2026-12-18 부터 사다리 카드는 띄우지 않는다(사용자: "불필요한 팝업") — 저장의 사다리 칸으로 기다린다
 for (let i = 0; i < 160 && !((await prog()).bossLadder?.top >= 1); i += 1) await sleep(250);

@@ -292,7 +292,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     // 카메라 — 평소: 사수 왼쪽 뒤 위에서 활터를 내려다본다. 누르는 동안: 사수 오른쪽 어깨에서 과녁을 당겨 본다
     const P0 = new THREE.Vector3(2.1, 3.2, 6.6), L0 = new THREE.Vector3(-1.05, 1.1, -dist * 0.36);
     const P1 = new THREE.Vector3(0.6, 1.72, 1.6), L1 = new THREE.Vector3(0, TARGET_Y, -dist);
-    const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+    const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), aimAt = new THREE.Vector3();
+    const AIM_D = 2;   // 당겨 볼 때 사수를 세우는 자리 — 카메라 앞 2m
     let zoom = 0, W = 1, H = 1;
     const fovAim = () => (2 * Math.atan(4.6 / (dist + 1.6)) * 180) / Math.PI;   // 과녁 높이에서 화면 세로 9.2m
     const fit = () => {
@@ -427,7 +428,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         }
         dustGeo.attributes.position.needsUpdate = true;
       }
-      // 사수 그림 칸 — 누르면 반 당김(0.12초)을 거쳐 다 당김에 머물고, 놓으면 놓은 자세(0.42초) 뒤 다시 화살을 메긴다.
+      // 사수 그림 칸 — 누르면 반 당김(0.2초)을 거쳐 다 당김에 머물고, 놓으면 놓은 자세(0.42초) 뒤 다시 화살을 메긴다.
       //   그림 네 장 사이는 몸짓으로 잇는다: 당기는 동안 뒤로 기대며 살짝 떨고, 놓는 순간 앞으로 튕겼다 돌아온다.
       const since = t - s.shotAnim;
       if (s.holding && !wasHolding) holdT0 = t;
@@ -436,13 +437,14 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       // 쏜 뒤 자세(4번째 칸)는 화살이 나는 동안과 떨어진 뒤 0.5초까지 이어 간다 — 당겨 본 화면이 돌아올 때 활을 놓은 모습이 보이고, 그 뒤에 활을 내린다
       if (wasFlying && !s.flying) landT = t;
       wasFlying = !!s.flying;
-      const col = s.holding ? (held < 0.12 ? 1 : 2) : s.flying || t - landT < 0.5 || since < 0.42 ? 3 : 0;
+      const col = s.holding ? (held < 0.2 ? 1 : 2) : s.flying || t - landT < 0.5 || since < 0.42 ? 3 : 0;
       heroTex.offset.set(col / 4, 0);
       const kick = since < 0.42 ? Math.sin(Math.min(1, since / 0.18) * Math.PI) * (1 - since / 0.42) : 0;   // 놓는 순간의 반동
       const draw = s.holding ? Math.min(1, held / 0.3) : 0;
       const breath = Math.sin(t * 2.2) * 0.008;
       hero.scale.set(HERO_S * (1 + kick * 0.035 - draw * 0.012), HERO_S * (1 + breath - kick * 0.03 + draw * 0.012), 1);
-      hero.position.x = -0.45 + kick * 0.05 - draw * 0.03 + (s.holding && held > 0.5 ? Math.sin(t * 38) * 0.004 : 0);
+      const sway = kick * 0.05 - draw * 0.03 + (s.holding && held > 0.5 ? Math.sin(t * 38) * 0.004 : 0);
+      hero.position.set(-0.45 + sway, -0.12, 0.05);
       if (petTex && petSp) {
         const happy = s.offs.length > 0 && since < 1.2 && ringOfLast() >= 8;
         const c = happy ? Math.floor(t * 8) % 4 : Math.floor(t * 2) % 2 === 0 ? 2 : 3;
@@ -469,6 +471,15 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       camera.fov = 50 + (fovAim() - 50) * e;
       camera.updateProjectionMatrix();
       camera.lookAt(camLook);
+      // 당겨 보는 동안에도 사수가 화면 왼쪽 아래에 남는다(2026-12-31, 사용자: "활 쏠 때 특히 자연스럽게") — 당겨 본 화면은 시야가 좁아 제자리 사수가 화면 밖이었고,
+      //   캐릭터마다 그린 당김 · 놓음 칸이 보이지 않았다. 카메라 앞 AIM_D 에 평소와 비슷한 화면 크기(세로의 42% 칸)로 옮겨 세운다. 당겨 보는 정도(e)만큼 제자리에서 그 자리로 옮겨 간다.
+      if (e > 0.001) {
+        camera.updateMatrixWorld();
+        const hV = 2 * AIM_D * Math.tan((camera.fov * Math.PI) / 360), k = (hV * 0.42) / HERO_S;
+        aimAt.set(-0.56 * hV * camera.aspect * 0.5 + sway * k, -1.04 * hV * 0.5, -AIM_D).applyMatrix4(camera.matrixWorld);
+        hero.position.lerp(aimAt, e);
+        hero.scale.multiplyScalar(1 + (k - 1) * e);
+      }
       // 조준점 — 당겨 볼 때만
       const sw = aimSway(stage, t, s.held);
       reticle.position.set(s.aim.x + sw.x, TARGET_Y + s.aim.y + sw.y, -dist + 0.2);

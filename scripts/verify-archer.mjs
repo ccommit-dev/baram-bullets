@@ -20,10 +20,11 @@ writeFileSync(entry, [
   `export * as allies from "${root}/src/titans/allies";`,
   `export * as trial from "${root}/src/titans/trialAlly";`,
   `export * as idle from "${root}/src/progression/idle";`,
+  `export * as cut from "${root}/src/progression/contentCut";`,
 ].join("\n"));
 const out = join(dir, "bundle.mjs");
 await build({ entryPoints: [entry], bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env.DEV": "false", "import.meta.env.VITE_QA_BUILD": "undefined", "import.meta.env.VITE_TOSS_AD_GROUP_ID": "undefined", "import.meta.env.PROD": "true" } });
-const { acorns: A, ladder: L, disc: D, model: M, prog: P, coins: C, shop: S, gacha: G, allies: AL, trial: T, idle: I } = await import(pathToFileURL(out).href);
+const { acorns: A, ladder: L, disc: D, model: M, prog: P, coins: C, shop: S, gacha: G, allies: AL, trial: T, idle: I, cut: CUT } = await import(pathToFileURL(out).href);
 rmSync(dir, { recursive: true, force: true });
 
 let fails = 0;
@@ -57,7 +58,8 @@ for (let st = 1; st <= 8; st += 1) { const r = L.climbLadder(lad, st); seq.push(
 ok("처음 깬 대장마다 특성이 차례로 오른다 (동료 → 탭 → 골드 → 공속)", seq.join(",") === "ally,tap,gold,speed,ally,tap,gold,speed", seq.join(","));
 ok("이미 깬 높이(환생 뒤 다시)는 오르지 않는다", L.climbLadder(lad, 5).perk === null && L.climbLadder(lad, 8).perk === null);
 const fx = L.ladderEffects(lad);
-ok("효과 배율: 동료 ×1.06 · 탭 ×1.10 · 골드 ×1.06 · 공속 ×1.04", Math.abs(fx.allyMul - 1.06) < 1e-9 && Math.abs(fx.tapMul - 1.1) < 1e-9 && Math.abs(fx.goldMul - 1.06) < 1e-9 && Math.abs(fx.speedMul - 1.04) < 1e-9);
+// 동료를 뺀 동안(contentCut)은 동료 칸 2개(+6%)가 탭 피해에 더해진다 — 2026-12-31
+ok("효과 배율: 동료 ×1.06 · 탭 ×1.10(동료를 뺀 동안은 동료 칸을 더해 ×1.16) · 골드 ×1.06 · 공속 ×1.04", Math.abs(fx.allyMul - 1.06) < 1e-9 && Math.abs(fx.tapMul - (CUT.ALLIES_ON ? 1.1 : 1.16)) < 1e-9 && Math.abs(fx.goldMul - 1.06) < 1e-9 && Math.abs(fx.speedMul - 1.04) < 1e-9);
 let capped = { top: 0, ranks: { ally: L.LADDER_CAP, tap: L.LADDER_CAP, gold: 0, speed: 0 } };
 ok("최대 칸에 닿은 특성은 건너뛴다", L.perkForStage(capped, 1) === "gold");
 ok("보상 문구에 전후가 있다", /0% → 3%/.test(L.perkLabel(L.emptyLadder(), "ally")), L.perkLabel(L.emptyLadder(), "ally"));

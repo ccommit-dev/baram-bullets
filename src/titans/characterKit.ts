@@ -14,6 +14,7 @@ import type { CharacterSkinId } from "./anim";
 import type { TitanSkillId } from "./model";
 import { CHARACTER_PASSIVE } from "../economy/productCatalog";
 import { skinTable } from "../skin/skinPack";
+import { ALLIES_ON } from "../progression/contentCut";
 
 /** 2026-12-18 사용자 "모두 특성 스킬이 다르게" — 열두 명이 서로 다른 능력치를 하나씩 갖게 여섯을 더했다.
  *  tapDmg · allyDmg 만 통합 전투력(ui/powerFormat)에 곱한다 — 나머지는 치명 · 대장 · 처형 · 스킬 · 골드처럼 전투 중에만 오르내리는 값이다 */
@@ -114,6 +115,8 @@ const owns = (id: string, owned: readonly string[]) => id === "default" || owned
 export function characterPassiveTotals(owned: readonly string[]): Record<CharacterHuntStat, number> {
   const out = Object.fromEntries(CHARACTER_HUNT_STATS.map((k) => [k, 0])) as Record<CharacterHuntStat, number>;
   for (const [id, kit] of Object.entries(CHARACTER_KIT)) if ("stat" in kit.passive && owns(id, owned)) out[kit.passive.stat] += kit.passive.value;
+  // 동료를 뺀 동안(progression/contentCut) 동료 피해 패시브는 탭 피해로 센다 — 효과 없는 칸이었다 (2026-12-31)
+  if (!ALLIES_ON) { out.tapDmg += out.allyDmg; out.allyDmg = 0; }
   return out;
 }
 
@@ -137,7 +140,7 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "mountSkillDmg" ? `탈것 스킬 피해 +${pct(p.value)}%`
     : p.stat === "mountCd" ? `탈것 스킬 쿨 -${pct(p.value)}%`
     : p.stat === "rideDmg" ? `탈것 탄 동안 피해 +${pct(p.value)}%`
-    : p.stat === "warSec" ? `동료 고무 지속 +${pct(p.value)}%`
+    : p.stat === "warSec" ? `${ALLIES_ON ? "동료 고무" : "고무"} 지속 +${pct(p.value)}%`
     : p.stat === "healGain" ? `원정대 회복량 +${pct(p.value)}%`
     : p.stat === "guard" ? `대장에게 받는 피해 -${pct(p.value)}%`
     : p.stat === "midDmg" ? `HP 30~70% 적 피해 +${pct(p.value)}%`
@@ -150,9 +153,9 @@ export function passiveLabel(p: CharacterPassive): string {
     : p.stat === "burnDmg" ? `불타는 적 피해 +${pct(p.value)}%`
     : p.stat === "freezeDmg" ? `얼어붙은 적 피해 +${pct(p.value)}%`
     : p.stat === "critBuffDmg" ? `치명 버프 중 피해 +${pct(p.value)}%`
-    : p.stat === "warDmg" ? `동료 고무 중 피해 +${pct(p.value)}%`
+    : p.stat === "warDmg" ? `${ALLIES_ON ? "동료 고무" : "고무"} 중 피해 +${pct(p.value)}%`
     : p.stat === "bossExecDmg" ? `대장 HP 30%↓ 피해 +${pct(p.value)}%`
-    : `동료 피해 +${pct(p.value)}%`;
+    : `${ALLIES_ON ? "동료" : "탭"} 피해 +${pct(p.value)}%`;
 }
 /** 고유 스킬 효과 한 줄 — 슬롯 스킬 카드(skillEffectLabel)와 같은 말투.
  *  항목 사이는 " / " (2026-12-21 플레이 점검: "탭 ×7 · 확정 치명 · 쿨 15초" 처럼 가운뎃점이 셋 넘게 이어져 카드에서 줄이 "·" 로 시작했다) */
@@ -163,7 +166,7 @@ export function uniqueSkillLabel(s: UniqueSkill): string {
   if (s.bossMult) parts.push(`대장 ×${s.bossMult}`);
   if (s.lowMult) parts.push(`HP 30%↓ ×${s.lowMult}`);
   if (s.cdCut) parts.push(`스킬 쿨 -${s.cdCut}초`);
-  if (s.war) parts.push(`동료 ×${s.war} ${s.warSec}초`);
+  if (s.war) parts.push(ALLIES_ON ? `동료 ×${s.war} ${s.warSec}초` : `탭 피해 +${pct(s.war - 1)}% ${s.warSec}초`);
   if (s.heal) parts.push(`원정대 체력 +${pct(s.heal)}%`);
   // 항목 안 띄어쓰기는 NBSP — 좁은 카드에서 "확정 / 치명" 처럼 한 항목이 두 줄로 갈렸다. 줄은 " / " 에서만 바뀐다
   return [...parts, `쿨 ${s.cooldownSec}초`].map((p) => p.replace(/ /g, "\u00a0")).join(" / ");

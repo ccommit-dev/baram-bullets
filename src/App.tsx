@@ -167,6 +167,7 @@ import {
 } from "./progression/storage";
 import { activeMomentOffers, MOMENT_OFFERS, momentTimeLeft, paidOffersUnlocked } from "./economy/momentOffers";
 import { ALLIES_ON } from "./progression/contentCut";
+import { KARABURAN_SEEN } from "./titans/karaburan";
 import { STORE_PRODUCTS } from "./economy/productCatalog";
 import { claimGateFundTier, gemValueRatio, GATE_FUND_TOTAL_GEMS } from "./economy/gateFund";
 import { paidStoreNote, paidStoreVisible, purchaseInFlight, purchaseProduct } from "./payments/store";
@@ -2627,6 +2628,8 @@ function App() {
                       <img src={assetUrl("ui/idle/tower.png")} alt="" aria-hidden="true" />
                       <b className="tower-brief-title">끝없는 천탑</b>
                       <p className="tower-brief-rule">1층부터 쓰러질 때까지 오릅니다. 등반권은 1층을 깨야 1장 씁니다.</p>
+                      {/* 구출 이야기 끝 장("카라부란은 천탑으로 달아났습니다")을 천탑이 받는다(2026-12-31) — 천탑 쪽에는 카라부란 이야기가 한 줄도 없었다 */}
+                      {progress.claimedRewards.includes(KARABURAN_SEEN) && <p className="tower-brief-rule">달아난 카라부란이 이 탑 위 어딘가에 숨었습니다.</p>}
                       <div className="tower-brief-stats">
                         <span><small>최고 기록</small><b>{progress.towerBestFloor}층</b></span>
                         <span className={progress.towerTickets <= 0 ? "empty" : ""}><small>등반권</small><b>{progress.towerTickets}장</b></span>
