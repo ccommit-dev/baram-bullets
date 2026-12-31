@@ -21,6 +21,29 @@ html body #root .titans-layer.page-hub .hub-sheet[data-home] > .hub-sheet-head >
   top: auto !important;
   right: auto !important;
 }
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .titans-shop:has(> .ger-camp:not(.camp-step)) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .ger-camp:not(.camp-step) {
+  width: 100% !important;
+  margin-inline: 0 !important;
+}
 html body #root .titans-layer.page-hub .hub-sheet[data-home] .ger-camp:not(.camp-step) .camp-scene {
-  width: min(100%, calc((100svh - 100px) * 9 / 16)) !important;
+  --camp-fill: calc(100dvh - 64px - env(safe-area-inset-bottom, 0px));
+  width: 100% !important;
+  min-height: var(--camp-fill) !important;
+}
+/* 장면을 시트 아래까지 채우되, 말 상자가 열린 상태는 기존 배치를 유지한다. */
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .ger-camp:not(.camp-step) .camp-scene:not(.has-panel) .camp-art {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+}
+/* 우측 상단 X와 사냥 미리보기가 서로 가리지 않게 한다. */
+html body #root .titans-layer.page-hub .hub-sheet[data-home] .camp-scene:not(.has-panel) > .camp-hunt-live {
+  top: 4px !important;
+  right: 46px !important;
+  width: min(34%, 180px) !important;
 }
