@@ -144,3 +144,34 @@ html body #root .titans-shop .mount-product .mount-traits em.pet-herd-role { col
 .herd-slot small.herd-slot-loyal { color: #ffb6c8; }
 @keyframes herd-tame-mark { from { box-shadow: 0 0 0 3px #f2c232, 0 0 6px 2px rgba(242, 194, 50, .5); } to { box-shadow: 0 0 0 3px #f2c232, 0 0 18px 6px rgba(242, 194, 50, .9); } }
 @media (prefers-reduced-motion: reduce) { .herd-tame.is-marked .herd-tame-target { animation: none; } }
+
+/* ── 늑대 습격 · 포획(시안 10, 2026-12-31) ── */
+.herd-ambush { position: absolute; left: 50%; top: 24%; z-index: 3; padding: 8px 30px 10px; transform: translate(-50%, 0) rotate(-3deg); background: linear-gradient(#d23a2c, #9a1f16); color: #fff3d6; border: 3px solid #4a0e08; border-radius: 6px; box-shadow: 0 0 0 3px #f2c232, 0 6px 0 rgba(0, 0, 0, .35); font-size: 28px; font-weight: 900; letter-spacing: 1px; white-space: nowrap; text-shadow: 0 2px 0 #4a0e08; pointer-events: none; animation: herd-ambush 1.5s ease-out forwards; }
+@keyframes herd-ambush { 0% { opacity: 0; transform: translate(-50%, 0) rotate(-3deg) scale(1.6); } 14% { opacity: 1; transform: translate(-50%, 0) rotate(-3deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -12px) rotate(-3deg) scale(1); } }
+.herd-hint.is-lasso { bottom: 14px; animation: none; background: rgba(90, 52, 10, .88); color: #fff2c2; max-width: calc(100% - 120px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.herd-lasso { position: absolute; right: 12px; bottom: 54px; z-index: 3; width: 76px; height: 76px; display: grid; place-items: center; align-content: center; gap: 0; padding: 0; border-radius: 50%; border: 3px solid #5a3208; background: radial-gradient(circle at 50% 38%, #ffe58a, #e2a72a 70%, #b0770f); color: #3a1f05; font-size: 15px; font-weight: 900; box-shadow: 0 4px 0 #6b4208; opacity: .7; cursor: pointer; touch-action: manipulation; }
+.herd-lasso i { width: 30px; height: 22px; border: 3px solid #7a4a12; border-radius: 50%; margin-bottom: 1px; }
+.herd-lasso.is-near { opacity: 1; animation: herd-lasso 0.6s ease-in-out infinite alternate; }
+@keyframes herd-lasso { from { box-shadow: 0 4px 0 #6b4208, 0 0 0 0 rgba(255, 215, 90, .8); } to { box-shadow: 0 4px 0 #6b4208, 0 0 0 10px rgba(255, 215, 90, 0); } }
+.herd-lasso:active { transform: translateY(2px); box-shadow: 0 2px 0 #6b4208; }
+@media (prefers-reduced-motion: reduce) { .herd-ambush, .herd-lasso.is-near { animation: none; } }
+
+/* ── 길들이기 성공(시안 11) — 포획 연출 0.7초 뒤 싸움 화면을 덮는다 ── */
+.herd-tame.is-tamed-show > :not(.herd-tamed) { display: none; }
+.herd-tamed { display: grid; justify-items: center; gap: 8px; animation: herd-tamed-in .35s ease-out both; }
+@keyframes herd-tamed-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.herd-tamed > b.herd-banner { padding: 6px 26px; border-radius: 10px; background: linear-gradient(#d23a2c, #a3261c); color: #fff3d6; border: 3px solid #5a120b; box-shadow: 0 0 0 3px #f2c232, inset 0 -3px 0 rgba(0, 0, 0, .2); font-size: 20px; font-weight: 900; }
+.herd-hearts.is-big i { width: 21px; height: 19px; clip-path: path("M10.5 19 L1.5 10.5 C-1.5 6 1.5 0 6 0 C8.2 0 9.7 1.5 10.5 3 C11.3 1.5 12.8 0 15 0 C19.5 0 22.5 6 19.5 10.5 Z"); }
+.herd-tamed .herd-face.is-hero { width: 128px; filter: drop-shadow(0 0 10px rgba(255, 215, 90, .85)); }
+.herd-tamed-card { justify-self: stretch; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 12px; border-radius: 12px; border: 3px solid var(--t, #8a5a2a); background: #22314f; color: #fff7e0; }
+.herd-tamed-card > .herd-face { width: 52px; grid-row: span 2; border-radius: 8px; background: rgba(255, 255, 255, .08); }
+.herd-tamed-card strong { font-size: 17px; font-weight: 900; }
+.herd-tamed-card strong small { margin-left: 6px; font-size: 13px; font-weight: 800; color: #ffe8a8; }
+.herd-tamed-card > em { justify-self: end; padding: 2px 8px; border-radius: 6px; background: var(--chip-bg, #8a5a2a); color: var(--chip-ink, #fff); font-size: 12px; font-style: normal; font-weight: 900; }
+.herd-tamed-card ul { grid-column: 2 / -1; margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.herd-tamed-card li { padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, .1); font-size: 13px; font-weight: 800; line-height: 1.35; }
+.herd-tamed-card li.is-role { color: #9be37a; }
+.herd-tamed-card li.is-party { color: #ffe08a; }
+.herd-tamed .herd-row { justify-self: stretch; }
+.herd-tamed .herd-note { text-align: center; }
+.herd-tamed-count { color: #6b4a2a; font-size: 12px; font-weight: 800; }
