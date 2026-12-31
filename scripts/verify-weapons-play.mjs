@@ -122,7 +122,7 @@ const swordAtk = [...swordSheets].filter((x) => /^attack-sword:/.test(x));
 ok("댐 방어전 검: 쏠 때 검 공격 동작(쏘기 진행)의 여러 칸을 돈다", new Set(swordAtk).size >= 3, [...swordSheets].slice(0, 12).join(" "));
 
 // ── 5. 댐 방어전 — 활로 싸울 때 몸이 활 공격 시트(당겼다 놓기)를 돈다 ──
-await seed({ ...base, equippedWeaponKind: "bow" }, titansBase);   // 기본 캐릭터 = 활
+await seed({ ...base, equippedWeaponKind: "bow", activeCharacter: "fox", ownedCharacters: [...CHARS, "fox"] }, titansBase);   // 활 캐릭터(fox) — 기본 캐릭터는 2026-12-31 부터 칼(CHARACTER_WEAPON.default)
 await openDodge();
 await clickText(".exp-menu-tabs button", "출전"); await sleep(500); await clickText("button", "스테이지"); await sleep(1800);
 await page.evaluate(() => { const c = document.querySelector("canvas"); if (!c) return; const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height * 0.8, pointerId: 1, pointerType: "touch" })); });
