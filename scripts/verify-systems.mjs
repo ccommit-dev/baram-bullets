@@ -1492,14 +1492,14 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
     const noHd = bestiary.SKETCHFAB_BOSS_ARTS.filter((a) => !existsSync(root + "/public/titans/anim/monsters-hd/" + a + ".webp") || !new RegExp('"' + a + '":0\.').test(readFileSync(root + "/src/titans/animLayout.ts", "utf8")));
     ok("Sketchfab 몬스터 8(1차 5 · 2차 일반 3 — 11-25 셀 통일로 사실적인 열하나 뺌): 셀 · 도트 시트 · 정지 그림 · 피격 · 도감 썸네일 · 실측 여백 · 크레딧", sf.length === 8 && miss.length === 0 && noMargin.length === 0 && noCredit.length === 0 && noHd.length === 0, [...miss, ...noMargin, ...noCredit, ...noHd.map((a) => "hd:" + a)].join(",")); }
   // 2026-11-24 상점 펫 4종(Sketchfab CC BY → 셀 렌더) — 값 · 가격은 같은 축 몬스터 펫 그대로, 도감 전투력은 몬스터 펫만(밸런스 불변)
-  { const twin = { cat: "slime", frog: "goblin", fox: "wolf", penguin: "ogre", eaglechick: "dragon", skywolf: "boss" };   // 2026-12-28 등급표 시안 펫 둘(UR · UUR)
+  { const twin = { cat: "slime", frog: "goblin", fox: "wolf", penguin: "ogre", eaglechick: "dragon", skywolf: "boss", lamb: "slime", goatkid: "goblin", bankhar: "wolf" };   // 2026-12-28 등급표 시안 펫 둘(UR · UUR) · 2026-12-31 목장 펫 셋
     const same = Object.entries(twin).every(([s, m]) => ["passive", "base", "perLevel", "unit"].every((k) => pets.PET_DEFS[s][k] === pets.PET_DEFS[m][k]) && pets.PET_GEM_PRICE[s] === pets.PET_GEM_PRICE[m]);
     const sheets = pets.SHOP_PET_IDS.flatMap((id) => [`public/titans/anim/monsters/pet-${id}.webp`, `public/titans/anim-px/monsters/pet-${id}.webp`]).filter((p) => !existsSync(root + "/" + p));
     const credits = readFileSync(root + "/src/ui/credits.ts", "utf8"), noCredit = ["Quaternius"].filter((n) => !credits.includes(n));   /* 11-25 몬스터 · 펫 전부 Quaternius 묶음(qt_monsters.py) */
     const allPets = prog.normalizeCharacterProgress({ ...base, pets: Object.fromEntries(pets.PET_IDS.map((id) => [id, 1])), activePet: "fox" });
     const power = collection.petCollectionPower(allPets);
-    ok("상점 펫 6종: 같은 축 몬스터 펫과 값 · 가격 같음 · 셀/도트 시트 · 크레딧 · 저장 정규화(Lv · 장착) · 도감 전투력은 몬스터 펫 6마리만(180)",
-      pets.SHOP_PET_IDS.length === 6 && same && sheets.length === 0 && noCredit.length === 0 && allPets.pets.cat === 1 && allPets.pets.penguin === 1 && allPets.activePet === "fox" && power === 180 && pets.pendingHatches({ slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0 }, allPets.pets).length === 0,
+    ok("상점 펫 9종: 같은 축 몬스터 펫과 값 · 가격 같음 · 셀/도트 시트 · 크레딧 · 저장 정규화(Lv · 장착) · 도감 전투력은 몬스터 펫 6마리만(180)",
+      pets.SHOP_PET_IDS.length === 9 && same && sheets.length === 0 && noCredit.length === 0 && allPets.pets.cat === 1 && allPets.pets.penguin === 1 && allPets.activePet === "fox" && power === 180 && pets.pendingHatches({ slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0 }, allPets.pets).length === 0,
       JSON.stringify({ same, sheets, noCredit, power, act: allPets.activePet })); }
   // 2026-11-24 상점 묶음 그림 → 2026-11-25 셀 그림으로 되돌림(사용자 "아트 풍 일정" → "셀 그림으로 통일") — 파일 · 재화 탭 연결은 그대로, 받은 모델 크레딧은 뺐다
   { const files = ["gems-80", "gems-450", "gems-1200", "gold-pack", "material-pack", "idle-boost", "chest-closed"].map((n) => `public/ui/shop/${n}.png`).filter((p) => !existsSync(root + "/" + p));

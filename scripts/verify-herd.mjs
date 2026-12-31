@@ -22,11 +22,11 @@ let fails = 0;
 const ok = (name, cond, detail = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name}${detail ? " — " + detail : ""}`); if (!cond) fails += 1; };
 const seeded = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-// ① 펫마다 목동 역할 — 열두 펫 모두, 네 역할이 셋씩
+// ① 펫마다 목동 역할 — 모든 펫, 네 역할이 고르게(2026-12-31 목장 펫 셋을 더해 열다섯 — 셋 · 넷으로 나뉜다)
 const roles = P.PET_IDS.map((id) => H.PET_HERD_ROLE[id]);
-ok("열두 펫 모두 목동 역할이 있다", roles.every((r) => r in H.HERD_ROLE), roles.join(","));
+ok("모든 펫이 목동 역할이 있다", roles.every((r) => r in H.HERD_ROLE), roles.join(","));
 const count = Object.fromEntries(Object.keys(H.HERD_ROLE).map((r) => [r, roles.filter((x) => x === r).length]));
-ok("네 역할이 셋씩 나뉜다", Object.values(count).every((n) => n === 3), JSON.stringify(count));
+ok("네 역할이 고르게 나뉜다(많고 적음이 한 마리 안)", Math.max(...Object.values(count)) - Math.min(...Object.values(count)) <= 1, JSON.stringify(count));
 
 // ② 예전 저장 — 편성 칸이 없던 저장은 "" 로 채우고 길들인 늑대 · 독수리는 그대로 남는다
 const old = H.normalizeHerd({ wool: 120, ranchSheep: 60, ranchLevel: 2, tamed: [{ id: "w1", kind: "wolf", name: "바람", at: 1 }, { id: "e1", kind: "eagle", name: "구름", at: 2 }], dog: "w1", hawk: "e1" });
