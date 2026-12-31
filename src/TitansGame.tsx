@@ -59,7 +59,7 @@ import { AWAKENING_TIERS, computeKhanEffects, emptyKhanGrowth, KHAN_STATS, KHAN_
 import { PetFieldPortrait, TopdownField, type TopdownHandle } from "./titans/topdown/TopdownField";
 import { AWAKEN_FINISH, AWAKEN_FORM, ITEM_BUFF_SEC, type FieldEvent } from "./titans/topdown/sim";
 import { WEAPON_TWIST, comboLabel } from "./titans/skillCombo";
-import { CHARGE_FULL, CTL_LABEL, CTL_MAX, SPECIAL_WAIT, ctlFor, dragDir, gradeCharge, gradeLine, gradeParry, specialCtl, type CtlInput, type CtlKind, type CtlResult } from "./titans/topdown/skillControl";
+import { CHARGE_FULL, CHARGE_PERFECT_CD, CTL_LABEL, CTL_MAX, SPECIAL_WAIT, ctlFor, dragDir, gradeCharge, gradeLine, gradeParry, specialCtl, type CtlInput, type CtlKind, type CtlResult } from "./titans/topdown/skillControl";
 import { useHuntView } from "./titans/topdown/view";
 import { hunterStatusSrc, monsterArtName } from "./titans/topdown/sprites";
 import { dressFrom } from "./titans/topdown/gearDress";
@@ -205,8 +205,6 @@ import { deviceLowTier, fxGovernor, governorEnabled, isSafeBoot } from "./ui/per
 import { CHEST_POINTS_FOR_CHEST, CHEST_POINTS_PER_OPEN, CHEST_TABLE, grantChest, openChest } from "./economy/chests";
 import { recommendNext, type RecommendAction, type WallInfo } from "./progression/recommend";
 import {
-  LOCK_HINT,
-  contentUnlocked,
   onboardingTargetStep,
 } from "./progression/onboarding";
 import { EquippedCharacter } from "./ui/EquippedCharacter";
@@ -757,9 +755,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const railRef = useRef<HTMLDivElement>(null);
   // 캠프를 특정 곳(상인)으로 바로 연다 — 상점 안내가 캠프 상인 한 곳으로 모였다(UI 리팩토링 4). seq 가 바뀌면 캠프를 새로 그린다
   //   step 은 정복 지도처럼 목장 안 단계를 바로 여는 길(2026-12-30 수비전 진입 하나로)
-  const [campSpot, setCampSpot] = useState<{ spot?: CampSpotId; step?: CampStep; seq: number } | null>(() => (initialCampStep ? { step: initialCampStep, seq: 1 } : null));
+  const [campSpot, setCampSpot] = useState<{ spot?: CampSpotId; step?: CampStep; pick?: "dodge"; seq: number } | null>(() => (initialCampStep ? { step: initialCampStep, seq: 1 } : null));
   useEffect(() => () => idleGateRef.current?.(), []);
   const [gateNotice, setGateNotice] = useState(false);
+  // 잠긴 지역 창은 지역마다 한 번만(2026-12-31 평가: 자동 사냥이 상한 층 대장을 되풀이해 잡을 때마다 창이 다시 떠 보스전 위에 겹쳤다) — 그 뒤로는 한 줄 안내만
+  const gateShownRef = useRef(0);
   const [shardPackTarget, setShardPackTarget] = useState<TitanHeroId>("mia");
   const [battlePhase, setBattlePhase] = useState<BattlePhase>("combat");
   /** QoL — 일괄 레벨업 수량 (0 = MAX) */
@@ -893,7 +893,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const openContent: typeof onOpenContent = (c) => {
     if (c !== "dodge") { launchContent(c); return; }
     if (!ladderOpen("dodge", ladderBest())) { flash(ladderLockLine("dodge"), 3000); return; }
-    setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "map", seq: Date.now() }); setTabRaw("hub");
+    setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "ready", pick: "dodge", seq: Date.now() }); setTabRaw("hub");
+  };
+  /** 다음 땅은 나담 활쏘기 우승으로 열린다 — 지역 대장을 넘었으면 바로 출전, 아니면 사냥터로 돌려보내며 안내(퀘스트 · 정복 지도 같은 길) */
+  const goNadam = () => {
+    if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) { onOpenContent("nadam"); return; }
+    setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600);
   };
   /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
   const npcGo = (go: NpcGo) => {
@@ -1157,6 +1162,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const castUniqueRef = useRef<(ctl?: CtlInput) => void>(() => {});
   /** 수동일 때 고유 · 탈것 스킬이 준비된 뒤 손을 기다린 시간(초, 2026-12-28) — SPECIAL_WAIT 지나면 저절로 */
   const uniqueWaitRef = useRef(0), mountWaitRef = useRef(0);
+  const chargeWaitRef = useRef<Record<string, number>>({});   // 모으기 스킬이 AUTO 중에 손을 기다리기 시작한 시각(skillControl CHARGE_PERFECT_CD 주석)
   /** 마지막으로 화면을 만진 시각 — 5초 넘게 손을 떼고 있으면(방치) 고유 · 탈것 스킬이 손을 기다리지 않는다 */
   const lastTouchAtRef = useRef(-1e9);
   useEffect(() => {
@@ -2698,8 +2704,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (gateBlocked) {
           if (inChallenge) setChallenge(null);
           sfxGateBlocked();
-          setGateNotice(true);
-          flash(`${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 진입로가 막혀 있습니다`);
+          if (gateShownRef.current !== characterRef.current.pioneeredArea) { gateShownRef.current = characterRef.current.pioneeredArea; setGateNotice(true); }
+          flash(`나담 활쏘기에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
           later(() => {
             spawn(s.stage, 1, false);
             battlePhaseRef.current = "combat";
@@ -2896,8 +2902,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         // 순서: 연계(버프) → 시동기 → 마무리. 가시덤불 처형은 보스 30% 미만(또는 시간 촉박)까지 아낀다
         for (const id of AUTO_SKILL_ORDER) {
           const sk = SKILLS.find((s) => s.id === id)!;
-          if (cdsRef.current[id] > 0) continue;
+          if (cdsRef.current[id] > 0) { delete chargeWaitRef.current[id]; continue; }
           if (pressRef.current?.id === id) continue;   // 손으로 모으거나 조준하는 중인 스킬은 자동이 가로채지 않는다
+          if (topViewRef.current && ctlFor(id, weaponKindRef.current) === "charge" && performance.now() - lastTouchAtRef.current < 5000 && performance.now() - (chargeWaitRef.current[id] ??= performance.now()) < SPECIAL_WAIT * 1000) continue;   // 손이 있는 동안은 꾹 타이밍을 사람에게(실제 시간 — 틱 dt 는 0.25초에서 잘려 느린 기기에서 몇 배 길어졌다)
           if (!saveRef.current.skillInventory.learned.includes(id)) continue;
           if (saveRef.current.skillInventory.equipped[sk.slot] !== id) continue;
           if (!usableSkillSlots(saveRef.current.skillInventory.equipped, skillCapRef.current).includes(sk.slot)) continue;
@@ -4355,7 +4362,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const now = performance.now();
     // 손맛 판정 — 위에서 보기에서만(옆 보기엔 조준 띠 · 박자 고리가 없다). 보상은 이 한 번만 최대 +30%: 피해(때리는 기술) 또는 지속 시간(강화 기술)
     const ctlKind = topView && ctl ? ctlFor(id, weaponKindRef.current) : undefined;
-    const ctlRes = judgeCtl(ctlKind, ctl, now);
+    const ctlRes0 = judgeCtl(ctlKind, ctl, now);
+    const chargeRefund = ctlKind === "charge" && ctlRes0.grade === "perfect";   // 완벽 모으기 = 쿨타임 30% 덜(skillControl CHARGE_PERFECT_CD)
+    const ctlRes = chargeRefund && ctlRes0.text ? { ...ctlRes0, text: `${ctlRes0.text}, 쿨 −${Math.round(CHARGE_PERFECT_CD * 100)}%` } : ctlRes0;
     const ctlPower = ctl && ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined;
     setSkillVisual(id);
     window.setTimeout(() => setSkillVisual((active) => (active === id ? null : active)), 820);
@@ -4369,7 +4378,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 스킬 × 캐릭터 조합(titans/skillCombo, 2026-12-18) — 타격 스킬은 무기 결대로 나눠 터진다
     const twist = WEAPON_TWIST[weaponKindRef.current];
     const comboText = comboLabel(weaponKindRef.current, effect.kind === "hit" || effect.kind === "execute");
-    setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul * (1 - kitPassive.skillCd) }));   // × 지팡이 (2026-10-27)
+    setCds((prev) => ({ ...prev, [id]: def.cooldownSec * partyRoleEffects(characterRef.current.partyIds).cooldownMult * saveRef.current.huntMods.cooldownMul * WEAPON_EFFECTS[weaponKindRef.current].skillCdMul * (1 - kitPassive.skillCd) * (chargeRefund ? 1 - CHARGE_PERFECT_CD : 1) }));   // × 지팡이 (2026-10-27)
     const geo = castGeometry();
     topdownRef.current?.cast(id, def.element, ctlKind || comboText ? { aim: ctl?.aim ?? null, power: ctlPower, grade: ctlRes.grade, manual: !!ctl, text: [ctlRes.text, comboText].filter(Boolean).join(" · ") || undefined } : undefined);   // 위에서 보기 — 스킬마다 순서표(titans/topdown/skillFx.ts)
     // 위치를 못 재면(전장이 아직 안 그려짐) 예전 고정 위치 폭발로 — 잴 수 있으면 영웅에서 나가는 연출만 (2026-10-06)
@@ -5216,11 +5225,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       goals.push({
         id: "area",
         label: "다음 지역",
-        value: save.stage >= ceiling ? `${areaName} · 초원 수비전 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
+        // 다음 땅은 나담 활쏘기 우승으로 연다(2026-12-28) — 12-31 평가: 목표 줄이 아직 "초원 수비전 필요"라 수비전으로 보냈다
+        value: save.stage >= ceiling ? `${areaName} · 나담 활쏘기 우승 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
         ratio: Math.min(1, save.stage / ceiling),
         done: save.stage >= ceiling,
-        onClick: () => (contentUnlocked(character.onboardingStep, "dodge") ? openContent("dodge") : flash(LOCK_HINT.dodge)),
-        lock: "dodge",
+        onClick: goNadam,
       });
     }
     return goals;
@@ -6799,7 +6808,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
                       if (q.talk) { talkToNpc(); return; }
-                      if (q.go === "nadam") { if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) onOpenContent("nadam"); else { setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600); } return; }
+                      if (q.go === "nadam") { goNadam(); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
@@ -7184,6 +7193,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onForge={() => openSmithy("enhance")}
             initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
+            initialPick={campSpot?.pick}
+            onNextArea={goNadam}
             difficulty={difficulty}
             onDifficulty={(next) => {
               setDifficulty(next);

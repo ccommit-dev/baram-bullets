@@ -150,7 +150,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     const cv = canvasRef.current; if (!cv) return;
     const ctx = cv.getContext("2d"); if (!ctx) return;
     let raf = 0, last = performance.now(), acc = 0, hudAt = 0;
-    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9 };
+    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9, wind: 0, windAt: 0 };
     const frame = (now: number) => {
       const R = runRef.current; if (!R) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -163,7 +163,9 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
       while (acc >= 1 / 60) { H.stepRun(R, 1 / 60, course.events, course.len); acc -= 1 / 60; }
       const fx = innerL + R.x * k;
       // 바뀐 것 → 떠오르는 글자
-      if (R.gates.length > seen.gates) { const g = R.gates[R.gates.length - 1]; const d = g.after - g.before; floats.current.push({ text: d >= 0 ? `+${d}` : `${d}`, x: fx, y: flockY - 60, t0: now, tone: d >= 0 ? "good" : "bad" }); seen.gates = R.gates.length; if (d >= 0) sfxCoinIn(0); else sfxUiDenied(); }
+      if (R.gates.length > seen.gates) { const g = R.gates[R.gates.length - 1]; const d = g.after - g.before; floats.current.push({ text: d >= 0 ? `+${d}` : `관문 ${d}`, x: fx, y: flockY - 60, t0: now, tone: d >= 0 ? "good" : "bad" }); seen.gates = R.gates.length; if (d >= 0) sfxCoinIn(0); else sfxUiDenied(); }
+      // 돌풍에 잃은 양도 원인과 함께(2026-12-31 평가: 양이 줄 때 까닭이 안 보였다) — 0.6초마다 모아서 한 번
+      if (R.windLoss > seen.wind && now - seen.windAt > 600) { floats.current.push({ text: `돌풍 −${R.windLoss - seen.wind}`, x: fx, y: flockY - 50, t0: now, tone: "bad" }); seen.wind = R.windLoss; seen.windAt = now; }
       if (R.lostToWolves > seen.wolves) { floats.current.push({ text: `늑대 −${R.lostToWolves - seen.wolves}`, x: fx, y: flockY - 40, t0: now, tone: "bad" }); seen.wolves = R.lostToWolves; sfxUiDenied(); }
       if (R.golden > seen.golden) { floats.current.push({ text: "황금 양!", x: fx, y: flockY - 70, t0: now, tone: "gold" }); sfxCtl("perfect"); }
       seen.golden = R.golden;
@@ -185,7 +187,7 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
   }, [phase]);
 
   const finish = (R: H.RunState) => {
-    const r = H.runReward(local, R.n, R.golden, killGold, day);
+    const r = H.runReward(local, R.n, R.golden, killGold, day, H.gateBonusWool(R, course.events));   // 보상 관문 양털(먹이)도 판 끝에 더한다
     // 편성으로 데려간 아이는 보상 받은 런마다 충성도가 오른다(2026-12-30 라이브 점검 17번)
     const went = r.rewarded ? [party.dog?.id, party.aux?.id].filter((id): id is string => !!id) : [];
     const next = H.gainLoyalty(H.applyRunReward(local, r, day), went);
@@ -230,6 +232,14 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
     if ((which === "dog" ? party.aux : party.dog)?.id === id) setParty(which === "dog" ? "aux" : "dog", "none");
     setParty(which, id);
     setPhase("party");
+  };
+  const kennelTame = () => {
+    const next = H.spendKennelTame(local, day);
+    const pet = next ? H.rollEncounter(false, Math.random, true) : null;
+    if (!next || !pet) return;
+    setLocal(next);
+    commit((h) => H.spendKennelTame(h, day) ?? h);
+    beginTame(pet);
   };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
@@ -340,6 +350,11 @@ export function HerdRun({ herd, day, killGold, pets, activePet, activeMount, com
                 {slotCard("aux", "보조")}
               </div>
               <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
+              {/* 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만났다) — 하루 한 번 양털 30 */}
+              <div className="herd-kennel-tame">
+                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}>🪢 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
+                <small>{!H.kennelTameLeft(local, day) ? "오늘은 이미 다녀왔습니다. 내일 다시 나갑니다." : local.wool < H.KENNEL_TAME_WOOL ? `양털이 ${(H.KENNEL_TAME_WOOL - local.wool).toLocaleString()} 모자랍니다. 목동 런에서 모읍니다.` : "하루 한 번 아기 동물을 만나 길들입니다."}</small>
+              </div>
               <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
               <div className="herd-pets">
                 {cards.map((c) => {
@@ -581,7 +596,9 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       const half = (W * 0.86) / 2, post = Math.max(4, 6 * k), top = y - 34 * k, foot = y + 26 * k;
       ([[e.left, innerL], [e.right, innerL + half]] as [H.GateOp, number][]).forEach(([op, x0], side) => {
         const chosen = passed && (passed.side < 0 ? 0 : 1) === side;
-        const cloth = op.kind === "add" ? "#2f6fd0" : op.kind === "mul" ? "#3f9a3a" : "#c8402f", edge = op.kind === "add" ? "#173a73" : op.kind === "mul" ? "#1d4d1b" : "#5a120b";
+        // 보상이 붙은 손해 관문은 호박색(2026-12-31) — 빨강 "함정"과 갈라 보인다
+        const bonus = H.gateBonusLabel(op);
+        const cloth = op.kind === "add" ? "#2f6fd0" : op.kind === "mul" ? "#3f9a3a" : bonus ? "#b9781c" : "#c8402f", edge = op.kind === "add" ? "#173a73" : op.kind === "mul" ? "#1d4d1b" : bonus ? "#5a3508" : "#5a120b";
         if (chosen) { ctx.fillStyle = "rgba(255, 240, 180, .28)"; ctx.fillRect(x0 + 4, top, half - 8, foot - top); }
         // 기둥 둘 · 가로대
         ctx.fillStyle = "#6b4423"; ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 2;
@@ -591,7 +608,8 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
         const bx0 = x0 + 20 * k, bx1 = x0 + half - 20 * k, by0 = top + post * 0.9 - 2, by1 = y + 10 * k;
         ctx.fillStyle = cloth; ctx.strokeStyle = edge; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx1, by0); ctx.lineTo(bx1, by1); ctx.lineTo((bx0 + bx1) / 2 + 10 * k, by1 - 8 * k); ctx.lineTo((bx0 + bx1) / 2 - 10 * k, by1 - 8 * k); ctx.lineTo(bx0, by1); ctx.closePath(); ctx.fill(); ctx.stroke();
-        text(H.gateLabel(op), x0 + half / 2, (by0 + by1) / 2 - 3 * k, Math.round(28 * Math.min(1.3, k)), "#ffffff", edge);
+        text(H.gateLabel(op), x0 + half / 2, (by0 + by1) / 2 - (bonus ? 9 : 3) * k, Math.round((bonus ? 24 : 28) * Math.min(1.3, k)), "#ffffff", edge);
+        if (bonus) text(bonus, x0 + half / 2, (by0 + by1) / 2 + 12 * k, Math.max(12, Math.round(13 * Math.min(1.3, k))), "#ffe7a6", edge);
       });
       ctx.restore();
     } else if (e.t === "mud" && !R.picked.has(i)) {
@@ -604,6 +622,21 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
       ctx.save(); ctx.fillStyle = "rgba(255, 214, 80, .35)"; ctx.beginPath(); ctx.arc(sx(e.x), y - 10 * k, 26 * k, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       img("sheep-gold-back.png", sx(e.x), y + 12 * k + bob, 40 * k);
     }
+  });
+  // 늑대 예고(2026-12-31 평가: 돌풍과 달리 늑대는 예고 없이 나와 양이 급감했다) — 뛰어나오기 약 3초 전부터 나올 쪽 길가에 붉은 "!"와 안쪽 화살표
+  course.events.forEach((e, i) => {
+    if (e.t !== "wolf" || R.wolves.some((w) => w.id === i)) return;
+    const ahead = e.y - R.y;
+    if (ahead <= 0 || ahead > H.WOLF_LEAD + 640) return;
+    const ex = e.from < 0 ? innerL + 18 * k : innerL + W * 0.86 - 18 * k, ey = Math.max(150, Math.min(flockY - 140, sy(e.y)));   // 위 칸(양 수 · 코스 · 시간)에 가리지 않게 150 아래
+    ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 12);
+    ctx.fillStyle = "#c8402f"; ctx.strokeStyle = "#2a0d08"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ex, ey, 15 * k + 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const dir = -e.from, ax = ex + dir * (22 * k + 6);
+    ctx.fillStyle = "#ffd9cf"; ctx.beginPath(); ctx.moveTo(ax + dir * 10, ey); ctx.lineTo(ax, ey - 8); ctx.lineTo(ax, ey + 8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    text("!", ex, ey + 1, Math.round(20 * Math.min(1.3, k)) + 2, "#ffffff", "#2a0d08");
+    text("늑대", ex, ey + 15 * k + 16, 12, "#ffd9cf", "#2a0d08");
   });
   // 늑대 — 길들이기 가능 늑대(시안 10)는 발밑 금빛 고리 · 머리 위 말표. 밧줄이 닿으면 고리가 밝게 뛴다
   const marked = H.markedWolf(R), reach = marked ? H.lassoReach(R) : false;

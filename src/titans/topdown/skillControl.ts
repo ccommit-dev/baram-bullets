@@ -25,7 +25,7 @@ export const SKILL_CTL: Record<string, CtlKind> = {
 };
 /** 단추 모서리 딱지 · 처음 보는 사람에게 보여 줄 한 줄 */
 export const CTL_LABEL: Record<CtlKind, { badge: string; hint: string }> = {
-  charge: { badge: "꾹", hint: "꾹 누르다 고리가 차면 떼세요" },
+  charge: { badge: "꾹", hint: "고리가 찰 때 떼면 쿨타임이 줄어듭니다" },   // 2026-12-31 완벽 = 쿨 −30%(CHARGE_PERFECT_CD)
   aim: { badge: "끌기", hint: "끌어서 방향을 잡고 떼세요" },
   dash: { badge: "돌진", hint: "끌어서 그쪽으로 돌진합니다" },
   parry: { badge: "막기", hint: "몬스터가 웅크릴 때 쓰면 막습니다" },
@@ -48,6 +48,12 @@ export function specialCtl(kind: "unique" | "mount", weapon?: string): CtlKind {
 }
 /** 수동일 때 고유 · 탈것 스킬이 손을 기다리는 시간(초) — 지나면 저절로(방치 보상이 줄지 않게) */
 export const SPECIAL_WAIT = 3;
+/**
+ * 모으기(꾹) 스킬 손맛 2판(2026-12-31 평가: "AUTO 를 끄면 초원 일격 쿨타임 6.7초 동안 할 일이 없다" · "홀드 타이밍을 AUTO 가 대신 써서 선택으로 느껴지지 않는다").
+ *  · 완벽하게 떼면 그 스킬 쿨타임을 30% 덜 기다린다 — 손으로 잘 쓰면 더 자주 쓴다(전투력 · 방치에는 넣지 않는다)
+ *  · 스킬 AUTO 여도 최근 5초 안에 화면을 만진 사람에겐 모으기 스킬을 SPECIAL_WAIT 초 맡겨 둔다(고유 스킬과 같은 규칙). 손을 놓은 방치는 예전처럼 곧바로
+ */
+export const CHARGE_PERFECT_CD = 0.3;
 /** 반격 — 옆으로 비켜 서는 거리(맵 px) · 맞지 않는 시간(초) */
 export const COUNTER_STEP = 96, COUNTER_IFRAME = 0.42;
 

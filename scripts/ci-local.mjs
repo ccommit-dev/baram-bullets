@@ -22,7 +22,9 @@
 //   node scripts/ci-local.mjs --pre-push          .git/hooks/pre-push 가 부른다(stdin 으로 푸시할 ref)
 //   node scripts/ci-local.mjs --install           .git/hooks/pre-push 설치 (--quiet: npm prepare 용, 실패해도 0)
 //
-// 한 번 통과한 트리는 기억해 두어 같은 커밋을 main · feat 로 두 번 밀어도 한 번만 돈다(Gradle 통과는 따로 기억).
+// 한 번 통과한 트리는 기억해 두어 같은 커밋을 main · feat 로 두 번 밀어도 한 번만 돈다.
+// Gradle 통과는 트리가 아니라 네이티브 입력(ANDROID_PATHS 파일들)의 해시로 기억한다(2026-12-31) — 남의 웹 커밋 위로 리베이스만 해도
+// 트리가 바뀌어 Gradle(7 ~ 10분)을 처음부터 다시 돌았고, 그 사이 main 이 또 앞서 나가 푸시가 다섯 번 거절됐다. 웹 쪽은 웹 검사가 트리마다 본다.
 // 정말 급할 때만 git push --no-verify (CI 가 대신 잡는다).
 //
 // 주의(메모리): 임시 폴더는 저장소 밖(저장소 안 tsconfig 는 vite deps 캐시를 비워 504) ·
@@ -30,6 +32,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,6 +55,8 @@ const git = (args, opts = {}) => {
   return r.stdout;
 };
 const gitOk = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" }).status === 0;
+/** Gradle 통과 표 — 트리의 네이티브 입력(ANDROID_PATHS) 블롭만 해시한다. 웹 파일만 다른 트리는 같은 표를 쓴다 */
+const androidMark = (tree) => join(PASSED, `native-${createHash("sha1").update(git(["ls-tree", "-r", tree, "--", "android", "capacitor.config.ts", "package.json", "package-lock.json", ".github/workflows/android.yml"])).digest("hex")}.android`);
 
 // --install: 훅을 깐다. --quiet 는 package.json "prepare"(npm install · npm ci 때마다)에서 부르는 모드 —
 // CI 러너 · git 저장소가 아닌 곳(패키지 압축본)은 조용히 건너뛰고, 어떤 경우에도 npm install 을 실패시키지 않는다.
@@ -180,6 +185,12 @@ async function gradleSteps(dir) {
   return results;
 }
 
+/** 커밋의 package.json 이 부르는데 연결한 node_modules 에 없는 패키지 */
+function missingDeps(dir) {
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((name) => !existsSync(join(ROOT, "node_modules", name, "package.json")));
+}
+
 function cleanup(dir) {
   if (!existsSync(dir)) return;
   const nm = join(dir, "node_modules");
@@ -196,7 +207,8 @@ async function checkTree(rev, { android = false } = {}) {
   const tree = git(["rev-parse", `${rev}^{tree}`]).trim();
   const label = `${rev.slice(0, 12)} (트리 ${tree.slice(0, 8)})`;
   const webDone = existsSync(join(PASSED, tree));
-  const androidDone = !android || existsSync(join(PASSED, `${tree}.android`));
+  const mark = androidMark(tree);
+  const androidDone = !android || existsSync(mark);
   if (webDone && androidDone) { console.log(`ci-local: ${label} 는 이미 통과${android ? " (Gradle 포함)" : ""}`); return true; }
   const entries = git(["ls-tree", "-r", "-l", "-z", tree]).split("\0").filter(Boolean).map((e) => {
     const tab = e.indexOf("\t");
@@ -222,10 +234,14 @@ async function checkTree(rev, { android = false } = {}) {
     const depsText = (base, f) => (existsSync(join(base, f)) ? readFileSync(join(base, f), "utf8").replace(/\r\n/g, "\n") : null);
     const sameDeps = ["package.json", "package-lock.json"].every((f) => depsText(dir, f) === depsText(ROOT, f));
     if (!sameDeps) problems.push("커밋의 의존성이 작업 트리와 달라요. 두 파일을 커밋에 넣거나 npm ci 후 다시");
+    // 깔린 패키지도 본다(2026-12-31) — 워크트리들이 원본 체크아웃의 node_modules 를 정션으로 같이 쓰는데, 예전 브랜치의 원본에서 npm install 하면
+    // 새 의존성이 지워진다(12-30 three 가 그렇게 빠져 tsc 가 "Cannot find module 'three'" 로만 깨졌다). 이름과 고치는 법을 바로 보인다
+    const missing = sameDeps ? missingDeps(dir) : [];
+    if (missing.length) problems.push(`node_modules 에 ${missing.slice(0, 6).join(" · ")}${missing.length > 6 ? " …" : ""} 가 없어요 — 공용 node_modules 를 예전 package.json 으로 다시 깐 것 같아요. 이 작업 트리에서 npm install 후 다시`);
     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "junction");
 
     const results = [];
-    if (!webDone && sameDeps) {
+    if (!webDone && sameDeps && !missing.length) {
       problems.push(...checkPagesTree(tree, files));
       const steps = checkSteps(dir);
       // 타입 · 린트 · 단언은 서로 독립 — 같이 돌리고, 출시 번들 · 번들 크기 검사는 웹 빌드 뒤에(같이 돌면 빈 dist 를 본다)
@@ -239,9 +255,9 @@ async function checkTree(rev, { android = false } = {}) {
         else console.log(`  --   ${s.name} (웹 빌드가 깨져 건너뜀)`);
       }
     }
-    const webOk = sameDeps && (webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0)));
+    const webOk = sameDeps && !missing.length && (webDone || (problems.length === 0 && results.every(({ r }) => r.code === 0)));
     let gradleRan = false;
-    if (android && !existsSync(join(PASSED, `${tree}.android`))) {
+    if (android && !androidDone) {
       if (webOk) { const g = await gradleSteps(dir); gradleRan = g.length > 0; results.push(...g); }
       else console.log("  --   Android Gradle (웹 검사가 깨져 건너뜀)");
     }
@@ -257,7 +273,7 @@ async function checkTree(rev, { android = false } = {}) {
     }
     mkdirSync(PASSED, { recursive: true });
     if (!webDone) writeFileSync(join(PASSED, tree), `${new Date().toISOString()} ${rev}\n`);
-    if (gradleRan) writeFileSync(join(PASSED, `${tree}.android`), `${new Date().toISOString()} ${rev}\n`);
+    if (gradleRan) writeFileSync(mark, `${new Date().toISOString()} ${rev}\n`);
     console.log(`ci-local: ${label} 통과${gradleRan ? " (Gradle 포함)" : ""} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
     return true;
   } finally {

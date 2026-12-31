@@ -2084,7 +2084,7 @@ function App() {
                 )}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
                 <button type="button" role="menuitem" className="settings-more" aria-expanded={settingsMore} onClick={() => setSettingsMore((v) => !v)}>
-                  <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>
+                  <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>{!settingsMore && <small className="settings-build-peek">빌드 {BUILD_LABEL}</small>}
                 </button>
                 {settingsMore && <>
                 <button

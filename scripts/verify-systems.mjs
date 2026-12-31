@@ -1821,6 +1821,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   ok("나담 별 문턱: 목표 = ★1, ★3 은 열 발 정중앙(218)으로 닿는다", N.nadamStars(1, 49) === 0 && N.nadamStars(1, 50) === 1 && N.NADAM_STAGES.every((s) => N.nadamStarNeeds(s.area)[2] <= 218));
   const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
   const base = { ...prog.emptyCharacterProgress() };
+  ok("NPC 나담 퀘스트: 마지막 지역 앞까지 지역마다 하나 — 5지역부터도 관문 창만이 아니라 퀘스트 줄로 활터에 간다", Array.from({ length: model.HUNTING_AREAS.length - 1 }, (_, i) => i + 1).every((a) => q(`npc-${a}-nadam`)?.go === "nadam" && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a + 1 }) === 1 && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a }) === 0));
   ok("NPC 메인: 나담 우승(개척도 오름)으로 달성 · 수비전 곁 퀘스트는 개척도로 달성 안 됨", q("npc-1-nadam").progressOf({ ...base, pioneeredArea: 2 }) === 1 && q("npc-1-nadam").progressOf(base) === 0 && q("npc-1-dodge").progressOf({ ...base, pioneeredArea: 3 }) === 0 && q("npc-1-dodge").kind === "side");
   ok("NPC 이야기: 다섯 지역 모두 장 이름과 두 줄", stageNpcs.STAGE_NPCS.length === 5 && stageNpcs.STAGE_NPCS.every((n) => n.chapter && n.story.length === 2));
 }
