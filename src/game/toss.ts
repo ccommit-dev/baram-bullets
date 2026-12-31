@@ -283,3 +283,20 @@ export async function storageRemove(key: string): Promise<void> {
   }
   try { localStorage.removeItem(key); } catch { /* ignore */ }
 }
+
+/**
+ * 앱인토스 안에서 돌고 있나 (2026-12-31 토스 출시 준비). 토스 앱 · 샌드박스 앱이면 상수 브리지가 'toss' | 'sandbox' 를 돌려주고,
+ * 브라우저 · 카톡 · 안드로이드 앱에는 브리지가 없어 예외나 다른 값이 나온다 → false.
+ * ?tossnotice=1 은 브라우저에서 토스 전용 안내(ui/TossNotices)를 확인할 때만 쓴다.
+ */
+export async function isAppsInToss(): Promise<boolean> {
+  try { if (new URLSearchParams(location.search).get("tossnotice") === "1") return true; } catch { /* 주소 없음 */ }
+  if (skipTossBridge()) return false;
+  try {
+    const { getOperationalEnvironment } = await import("@apps-in-toss/web-framework");
+    const env = getOperationalEnvironment?.();
+    return env === "toss" || env === "sandbox";
+  } catch {
+    return false;
+  }
+}

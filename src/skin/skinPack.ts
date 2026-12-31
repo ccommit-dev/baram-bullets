@@ -15,6 +15,7 @@
  */
 import { parseManifest, resolveEntry, type Resolved, type SkinManifest } from "./manifest";
 import DEFAULT_MANIFEST from "../../public/skinpacks/retro/manifest.json";
+import { TOSS_BUILD } from "../game/tossBuild";
 
 /** 처음 켰을 때의 팩 — 위 import 와 같은 팩이어야 한다 */
 export const DEFAULT_SKIN_PACK = "retro";
@@ -57,8 +58,9 @@ function load(): State | null {
   state = null;
   if (typeof localStorage === "undefined") return state;
   migrateDefault();
-  const id = lsGet(KEY_ID);
-  const raw = id && id !== OFF ? lsGet(KEY_MANIFEST) : null;
+  // 토스판은 기본 팩을 끌 수 없다 — 팩이 대신하는 원래 그림을 번들에서 뺐다(game/tossBuild · scripts/toss-slim.mjs)
+  const id = TOSS_BUILD ? DEFAULT_SKIN_PACK : lsGet(KEY_ID);
+  const raw = id && id !== OFF ? (TOSS_BUILD && lsGet(KEY_ID) !== DEFAULT_SKIN_PACK ? JSON.stringify(DEFAULT_MANIFEST) : lsGet(KEY_MANIFEST)) : null;
   if (id && raw) {
     try { const { manifest } = parseManifest(JSON.parse(raw), id); if (manifest) state = { id, manifest, raw }; } catch { state = null; }
   }

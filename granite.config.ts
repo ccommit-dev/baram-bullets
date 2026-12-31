@@ -6,14 +6,14 @@ export default defineConfig({
   brand: {
     displayName: "초원기사키우기",
     primaryColor: "#e4b657",
-    icon: "", // 콘솔에 업로드한 아이콘 URL을 넣어주세요.
+    icon: "https://ccommit-dev.github.io/baram-bullets/toss/icon-192.png", // docs/toss/icon-192.png (GitHub Pages) — 콘솔 앱 로고는 store/toss/logo-600.png
   },
   web: {
     host: "localhost",
     port: 5173,
     commands: {
       dev: "vite dev",
-      build: "vite build",
+      build: "node scripts/toss-build.mjs --web",   // 토스판 빌드 + 번들 줄이기(scripts/toss-build.mjs)
     },
   },
   permissions: [],
