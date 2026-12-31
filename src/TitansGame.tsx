@@ -6483,23 +6483,23 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           })()}
           <div className="battle-qol" role="group" aria-label="전투 편의">
             {(() => {
-              const autoOn = save.autoAttack && save.autoSkill;
+              const skillAutoOn = save.autoSkill;   // 라벨은 스킬 자동만 말한다 — 평타 상태는 옆 공격 단추가 "자동/공격"으로(새 저장 기본값이 평타 켬 · 스킬 끔)
               const handPct = Math.round(CTL_MAX * 100);
               return (
                 <button
                   type="button"
-                  className={`qol-btn qol-auto qol-auto-all ${autoOn ? "on" : ""}`}
+                  className={`qol-btn qol-auto qol-auto-all ${skillAutoOn ? "on" : ""}`}
                   data-auto="all"
-                  title={autoOn ? "평타와 스킬을 저절로 씁니다" : `공격과 스킬을 직접 누릅니다(+${handPct}%)`}
-                  aria-pressed={autoOn}
+                  title={skillAutoOn ? "스킬을 저절로 씁니다" : `스킬을 직접 누릅니다(+${handPct}%)`}
+                  aria-pressed={skillAutoOn}
                   onClick={() => {
-                    const next = !autoOn;
+                    const next = !skillAutoOn;
                     setSave((prev) => ({ ...prev, autoAttack: next, autoSkill: next }));
-                    showHint(next ? "자동 켬: 평타와 스킬을 저절로 씁니다" : `자동 끔: 공격 단추와 스킬을 직접 눌러 싸웁니다(피해 최대 +${handPct}%)`, 2800);
+                    showHint(next ? "스킬 자동 켬: 평타와 스킬을 저절로 씁니다" : `스킬 자동 끔: 공격 단추와 스킬을 직접 누릅니다(피해 최대 +${handPct}%)`, 2800);
                   }}
                 >
-                  {/* 2026-12-31 라이브 재테스트 P2-3: AUTO · 자동 · OFF 가 섞여 있었다 — 공격 단추("자동")와 같은 말 + 켬/끔. 색은 그대로(켬 노랑 · 끔 회색) */}
-                  자동<small>{autoOn ? "켬" : "끔"}</small>
+                  {/* 2026-12-31 라이브 재테스트 P2-3: "AUTO OFF 인데 평타가 나간다" — 새 저장은 평타 켬 · 스킬 끔이라 AUTO 끔 옆에서 평타가 돌았다. 단추는 "스킬 자동 켬/끔"(autoSkill), 평타는 공격 단추 "자동/공격". 누르면 예전처럼 둘을 같이 바꾼다 */}
+                  스킬 자동<small>{skillAutoOn ? "켬" : "끔"}</small>
                 </button>
               );
             })()}

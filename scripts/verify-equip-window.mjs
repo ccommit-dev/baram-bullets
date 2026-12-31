@@ -46,18 +46,18 @@ const pickSlot = async (id) => { await page.evaluate((id) => document.querySelec
 // 2026-12-22 가방은 '전체' 탭으로 열린다 — 칸을 누르면 그 칸 것만. 무기 칸부터 고른다
 await pickSlot("weapon");
 const shape = await page.evaluate(() => ({ slots: [...document.querySelectorAll(".equip-slot")].map((e) => e.dataset.equipSlot), bag: [...document.querySelectorAll(".equip-item")].map((e) => e.textContent.trim()), e: [...document.querySelectorAll(".equip-item.on")].map((e) => e.dataset.item), hero: !!document.querySelector(".equip-hero .equipped-character"), over: (() => { const w = document.querySelector(".equip-window"); return w.scrollWidth - w.clientWidth; })(), clipped: [...document.querySelectorAll(".equip-item")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.item) }));
-// 무기는 캐릭터에 묶였다(2026-12-21 titans/weapons CHARACTER_WEAPON) — 기본 캐릭터는 활 하나. 심은 sword 는 저장 정규화가 bow 로 맞춘다
-ok("슬롯 7칸(6 + 탈것) · 주인공 · 가방은 고른 칸 것만(무기는 캐릭터 무기 하나 = 활) · E 표시", shape.slots.length === 7 && shape.slots.includes("mount") && shape.hero && shape.bag.length === 1 && shape.e.join() === "bow", JSON.stringify(shape).slice(0, 240));
+// 무기는 캐릭터에 묶였다(2026-12-21 titans/weapons CHARACTER_WEAPON) — 기본 캐릭터는 칼 하나(2026-12-31 default = sword). 심은 무기는 저장 정규화가 캐릭터 무기로 맞춘다
+ok("슬롯 7칸(6 + 탈것) · 주인공 · 가방은 고른 칸 것만(무기는 캐릭터 무기 하나 = 칼) · E 표시", shape.slots.length === 7 && shape.slots.includes("mount") && shape.hero && shape.bag.length === 1 && shape.e.join() === "sword", JSON.stringify(shape).slice(0, 240));
 ok("가방 글자 안 잘림 · 판 넘침 없음", shape.clipped.length === 0 && shape.over <= 0, JSON.stringify({ clipped: shape.clipped, over: shape.over }));
 const scroll0 = await page.evaluate(() => document.querySelector(".titans-layer").scrollTop);
 const wSlot = await center('.equip-slot[data-equip-slot="weapon"]');
 // 끄는 손맛(고스트 · 흐림 · 칸 강조 · 거절)은 무기로 본다. 가방의 무기는 늘 이미 낀 캐릭터 무기라 "놓으면 · 누르면 바뀐다"는 견갑으로 옮겼다(아래)
-let d = await dragTo('.equip-item[data-item="bow"]', wSlot, OUT && `${OUT}/equip-drag.png`);
+let d = await dragTo('.equip-item[data-item="sword"]', wSlot, OUT && `${OUT}/equip-drag.png`);
 ok("끄는 동안 고스트 · 원래 칸 흐림 · 무기 칸 강조", d.ghost && d.lifted && d.canDrop.join() === "weapon" && d.over.join() === "weapon", JSON.stringify(d));
-ok("무기 칸에 놓으면 고스트 사라짐 · 무기는 캐릭터 무기(활) 그대로", (await saved()).weapon === "bow" && !(await page.$(".equip-ghost")), JSON.stringify(await saved()));
+ok("무기 칸에 놓으면 고스트 사라짐 · 무기는 캐릭터 무기(칼) 그대로", (await saved()).weapon === "sword" && !(await page.$(".equip-ghost")), JSON.stringify(await saved()));
 ok("끄는 동안 페이지가 안 움직인다", Math.abs((await page.evaluate(() => document.querySelector(".titans-layer").scrollTop)) - scroll0) <= 1);
-d = await dragTo('.equip-item[data-item="bow"]', await center('.equip-slot[data-equip-slot="helmet"]'));
-ok("틀린 칸은 빨갛게 · 거절", d.denied.join() === "helmet" && (await saved()).weapon === "bow", JSON.stringify(d));
+d = await dragTo('.equip-item[data-item="sword"]', await center('.equip-slot[data-equip-slot="helmet"]'));
+ok("틀린 칸은 빨갛게 · 거절", d.denied.join() === "helmet" && (await saved()).weapon === "sword", JSON.stringify(d));
 await pickSlot("shoulder");
 // 칸을 고른 뒤 가방이 견갑으로 바뀔 때까지 · 놓은 뒤 저장이 바뀔 때까지(최대 4초) — 고정 0.2 · 0.35초는 단독 순서에서도 저장 전(scout)을 읽었다(2026-11-06)
 await page.waitForSelector('.equip-item[data-item="dragon"]', { timeout: 4000 }).catch(() => {});
@@ -100,7 +100,7 @@ const wStat = await page.evaluate(() => ({ slotIcon: document.querySelector('.eq
 await page.evaluate(() => document.querySelector(".equip-forge-link")?.click());
 for (let i = 0; i < 60 && !(await page.$(".equipment-training-card")); i += 1) await sleep(100);
 wStat.cards = await page.evaluate(() => document.querySelectorAll(".equipment-training-card").length);
-ok("무기 칸 그림 · 설명이 캐릭터 무기(활) · 무기 칩 하나 · 훈련 카드 6장 그대로", /bow/.test(wStat.slotIcon ?? "") && /자동 공격|화살/.test(wStat.stat) && wStat.cards === 6 && wStat.chips === 1, JSON.stringify(wStat).slice(0, 220));
+ok("무기 칸 그림 · 설명이 캐릭터 무기(칼) · 무기 칩 하나 · 훈련 카드 6장 그대로", /sword/.test(wStat.slotIcon ?? "") && /근접 공격/.test(wStat.stat) && wStat.cards === 6 && wStat.chips === 1, JSON.stringify(wStat).slice(0, 220));
 for (const [w, h] of [[360, 640], [375, 553]]) {
   await seed(w, h);
   const m = await page.evaluate(() => { const win = document.querySelector(".equip-window").getBoundingClientRect(); const out = [...document.querySelectorAll(".equip-slot, .equip-item")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < win.left - 1 || r.right > win.right + 1; }).map((e) => e.dataset.item || e.dataset.equipSlot); return { out, sw: document.documentElement.scrollWidth - innerWidth, clipped: [...document.querySelectorAll(".equip-item")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.dataset.item) }; });

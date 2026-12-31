@@ -541,13 +541,10 @@
  "monsters": {
   "slime": {
    "file": "topdown/m-slime.png",
-   "cw": 53,
-   "ch": 54,
+   "cw": 67,
+   "ch": 55,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-slime-atk.png",
-   "acw": 83,
-   "ach": 85
+   "n": 4
   },
   "sf-mushy": {
    "file": "topdown/m-sf-mushy.png",
@@ -571,13 +568,10 @@
   },
   "goblin": {
    "file": "topdown/m-goblin.png",
-   "cw": 71,
-   "ch": 68,
+   "cw": 57,
+   "ch": 69,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-goblin-atk.png",
-   "acw": 113,
-   "ach": 108
+   "n": 4
   },
   "goblin-shaman": {
    "file": "topdown/m-goblin-shaman.png",
@@ -651,13 +645,10 @@
   },
   "sf-tentacle": {
    "file": "topdown/m-sf-tentacle.png",
-   "cw": 86,
-   "ch": 63,
+   "cw": 100,
+   "ch": 61,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-sf-tentacle-atk.png",
-   "acw": 136,
-   "ach": 100
+   "n": 4
   },
   "stone-troll": {
    "file": "topdown/m-stone-troll.png",
@@ -741,23 +732,17 @@
   },
   "void-imp": {
    "file": "topdown/m-void-imp.png",
-   "cw": 88,
-   "ch": 63,
+   "cw": 69,
+   "ch": 66,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-void-imp-atk.png",
-   "acw": 140,
-   "ach": 100
+   "n": 4
   },
   "sf-ghost": {
    "file": "topdown/m-sf-ghost.png",
-   "cw": 57,
-   "ch": 60,
+   "cw": 45,
+   "ch": 68,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-sf-ghost-atk.png",
-   "acw": 91,
-   "ach": 95
+   "n": 4
   },
   "armored-ogre": {
    "file": "topdown/m-armored-ogre.png",
@@ -861,13 +846,10 @@
   },
   "moss-golem-clean": {
    "file": "topdown/m-moss-golem-clean.png",
-   "cw": 114,
+   "cw": 86,
    "ch": 109,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-moss-golem-clean-atk.png",
-   "acw": 182,
-   "ach": 173
+   "n": 4
   },
   "thorn-boar-king": {
    "file": "topdown/m-thorn-boar-king.png",
@@ -961,13 +943,10 @@
   },
   "magma-golem": {
    "file": "topdown/m-magma-golem.png",
-   "cw": 99,
-   "ch": 76,
+   "cw": 102,
+   "ch": 100,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-magma-golem-atk.png",
-   "acw": 157,
-   "ach": 120
+   "n": 4
   },
   "fire-demon": {
    "file": "topdown/m-fire-demon.png",
@@ -978,13 +957,10 @@
   },
   "abyss-titan": {
    "file": "topdown/m-abyss-titan.png",
-   "cw": 106,
-   "ch": 109,
+   "cw": 102,
+   "ch": 113,
    "mode": "side",
-   "n": 4,
-   "atk": "topdown/m-abyss-titan-atk.png",
-   "acw": 168,
-   "ach": 173
+   "n": 4
   },
   "void-lich": {
    "file": "topdown/m-void-lich.png",
@@ -1128,8 +1104,8 @@
   },
   "karaburan": {
    "file": "topdown/m-karaburan.png",
-   "cw": 99,
-   "ch": 111,
+   "cw": 81,
+   "ch": 109,
    "mode": "side",
    "n": 4
   }

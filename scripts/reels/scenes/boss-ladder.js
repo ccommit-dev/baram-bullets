@@ -4,7 +4,7 @@ window.RF_SCENE = (() => {
   const BOSSES = [
     { id: 'thorn-boar-king', name: '가시덤불 멧돼지 왕', stage: 10, bg: 'bg:meadow', hp: 700, h: 200, spots: [[282, 424], [150, 402], [276, 386], [156, 432]] },
     { id: 'wolf-king-clean', name: '늑대 왕', stage: 15, bg: 'bg:forest', hp: 800, h: 200, spots: [[282, 424], [150, 396], [276, 402], [156, 432]] },
-    { id: 'abyss-titan', name: '먹구름 거인', stage: 20, bg: 'bg:ruins', hp: 980, h: 200, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
+    { id: 'abyss-titan', name: '망가스', stage: 20, bg: 'bg:ruins', hp: 980, h: 200, spots: [[276, 426], [150, 400], [282, 392], [156, 432]] },
   ];
   const ORDER = ['ally', 'tap', 'gold', 'speed'];   // LADDER_ORDER
   const STEP = { ally: 3, tap: 5, gold: 3, speed: 2 };   // LADDER_STEP (%)

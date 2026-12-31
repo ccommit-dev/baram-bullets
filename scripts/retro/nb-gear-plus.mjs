@@ -28,7 +28,7 @@ async function load(file) {
   return { w: info.width, h: info.height, d: data };
 }
 /** 칸 하나를 떼어 바탕(자홍)을 빼고 내용 상자로 자른다. 칸 가장자리 4% 는 옆 칸 번짐이라 버린다 */
-function cutCell(img, cx, cy, cw, ch, keep) {
+function cutCell(img, cx, cy, cw, ch, keep, noSpill) {
   const m = Math.round(Math.min(cw, ch) * 0.04);
   const x0 = Math.round(cx + m), y0 = Math.round(cy + m), x1 = Math.round(cx + cw - m), y1 = Math.round(cy + ch - m);
   let bx0 = x1, by0 = y1, bx1 = x0, by1 = y0;
@@ -42,7 +42,7 @@ function cutCell(img, cx, cy, cw, ch, keep) {
     const r = img.d[k], g = img.d[k + 1], b = img.d[k + 2];
     if (!keep && isKey(r, g, b)) continue;
     // 자홍 번짐 빼기 — 가장자리 어두운 점에 섞인 자홍(빨강 · 파랑이 초록보다 같이 높음)만큼 빨강 · 파랑을 내린다. 금 · 은 · 살색 · 붉은 술은 거의 안 바뀐다
-    const spill = keep ? 0 : Math.max(0, Math.min(r, b) - g);
+    const spill = keep || noSpill ? 0 : Math.max(0, Math.min(r, b) - g);   // noSpill = 보라 그림(그림자 견갑) — 번짐 빼기가 보라를 잿빛으로 만든다
     d[o] = r - spill; d[o + 1] = g; d[o + 2] = b - spill; d[o + 3] = 255;
   }
   return { w, h, d };
@@ -94,18 +94,26 @@ function cuts(img, n, horizontal) {
   return [...at, len];
 }
 
-let n = 0;
-for (const kind of KINDS.filter((k) => !process.argv[2] || k === process.argv[2])) {
-  const img = await load(join(SRC, `sheet-${kind}.png`)), xs = cuts(img, COLS.length, true), ys = cuts(img, ROWS, false);
-  for (let row = 0; row < ROWS; row++) for (const [col, slot] of COLS.entries()) {
-    const c = cutCell(img, xs[col], ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row], false), k = (BASE - 2) / Math.max(c.w, c.h);
+/** 굽기 한 벌 — 시트를 nx × ny 로 잘라 keyOf(줄, 칸) 자리에 36 × 36 으로 */
+async function bake(file, nx, ny, keyOf, noSpill = () => false) {
+  const img = await load(file), xs = cuts(img, nx, true), ys = cuts(img, ny, false);
+  let n = 0;
+  for (let row = 0; row < ny; row++) for (let col = 0; col < nx; col++) {
+    const c = cutCell(img, xs[col], ys[row], xs[col + 1] - xs[col], ys[row + 1] - ys[row], false, noSpill(row, col)), k = (BASE - 2) / Math.max(c.w, c.h);
     const p = kcentroid(c, Math.max(1, Math.round(c.w * k)), Math.max(1, Math.round(c.h * k)));
     const B = BASE + PAD * 2, box = { w: B, h: B, d: new Uint8Array(B * B * 4) }, ox = Math.floor((B - p.w) / 2), oy = Math.floor((B - p.h) / 2);
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) box.d.set(p.d.subarray((y * p.w + x) * 4, (y * p.w + x) * 4 + 4), ((oy + y) * B + ox + x) * 4);
-    const step = STEPS[row], key = `titans/gear/set-${kind}-${slot}${step > 1 ? `-${step}` : ""}.png`;
-    const out = MANIFEST[key] ? join(PACK, MANIFEST[key]) : join(ROOT, "public", key);
+    const key = keyOf(row, col), out = MANIFEST[key] ? join(PACK, MANIFEST[key]) : join(ROOT, "public", key);
     await sharp(Buffer.from(outline(box).d), { raw: { width: B, height: B, channels: 4 } }).png({ compressionLevel: 9 }).toFile(out);
     n++;
   }
+  return n;
 }
+
+let n = 0;
+// 세트가 없는 칸의 기본 파츠 16장(2026-12-31 사용자: "장비 무기 … 통일성 있게 다시") — 투구 · 갑옷 · 장갑 · 신발 × 3단 + 견갑 넷. 옛 그림은 흰 강철 투구 · 금 갑옷의 서양 기사풍이라 초원 세트 옆에서 혼자 달랐다.
+//   원본 = parts-steppe/sheet-base.png(나노바나나 3, 검 세트 시트를 참조로 4 × 4: 가죽 · 펠트 → 청동 찰갑 → 금 찰갑, 넷째 줄은 견갑 scout · dragon · ogre · shadow).   node scripts/retro/nb-gear-plus.mjs base
+const BASE_COLS = ["helmet", "armor", "gloves", "boots"], SHOULDERS = ["scout", "dragon", "ogre", "shadow"];
+if (process.argv[2] === "base") n += await bake(join(SRC, "sheet-base.png"), 4, 4, (row, col) => (row < 3 ? `titans/gear/${BASE_COLS[col]}-${row + 1}.png` : `titans/gear/shoulder-${SHOULDERS[col]}.png`), (row, col) => row === 3 && col === 3);
+else for (const kind of KINDS.filter((k) => !process.argv[2] || k === process.argv[2])) n += await bake(join(SRC, `sheet-${kind}.png`), COLS.length, ROWS, (row, col) => `titans/gear/set-${kind}-${COLS[col]}${STEPS[row] > 1 ? `-${STEPS[row]}` : ""}.png`);
 console.log(`nb-gear-plus: ${n} files`);
