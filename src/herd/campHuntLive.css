@@ -1,6 +1,6 @@
-/* 목장 안 실시간 사냥 창 (2026-12-31, herd/CampHuntLive) — 목장 그림 하늘 쪽 오른편, 나무 액자 */
+/* 목장 안 실시간 사냥 창 (2026-12-31, herd/CampHuntLive) — 목장 장면(.camp-scene) 맨 위 오른편, 나무 액자 */
 .camp-hunt-live {
-  position: absolute; z-index: 3; right: 3%; top: 2.5%; width: 34%; aspect-ratio: 4 / 3;
+  position: absolute; z-index: 3; right: 3%; top: 1.4%; width: 34%; aspect-ratio: 4 / 3;
   padding: 0; border: 3px solid #6b4a2b; border-radius: 8px; overflow: hidden; cursor: pointer;
   background: #1d2a1a; box-shadow: 0 3px 0 #3b2716, 0 6px 14px rgba(0, 0, 0, .35);
 }
@@ -23,5 +23,17 @@
 }
 @keyframes chl-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .camp-hunt-live .chl-badge i { animation: none; } }
-/* 차원 균열이 아직 오른쪽 위 알약 단추(.camp-rift, 그림 속 자리 .camp-spot 이 아님)면 그 아래로 내린다 — 균열이 그림 속 자리로 옮겨 가면 저절로 맨 위 */
-.ger-camp:has(.camp-rift:not(.camp-spot)) .camp-hunt-live { top: calc(2% + 52px); }
+/* 말 상자가 열리면(그림이 줄어든다) 숨긴다 */
+.ger-camp .camp-scene.has-panel > .camp-hunt-live { display: none; }
+/* 화면이 길어 그림 위에 하늘 띠(장면 높이 - 그림 높이)가 넉넉하면 창을 그 띠 가운데에 크게 — gerCamp.css 목장 채우기 */
+@container ranch (max-aspect-ratio: 9 / 20) {
+  .ger-camp .camp-scene > .camp-hunt-live {
+    --band: calc(100cqh - 100cqw * 16 / 9);
+    --w: min(92cqw, (var(--band) - 20px) * 4 / 3);
+    width: var(--w); right: calc((100cqw - var(--w)) / 2); top: calc((var(--band) - var(--w) * 3 / 4) / 2);
+    border-width: 4px;
+  }
+  .ger-camp .camp-scene > .camp-hunt-live .chl-badge, .ger-camp .camp-scene > .camp-hunt-live .chl-gold { font-size: 12px; padding: 2px 8px; }
+  .ger-camp .camp-scene > .camp-hunt-live .chl-info b { font-size: 14px; }
+  .ger-camp .camp-scene > .camp-hunt-live .chl-info small { font-size: 11px; }
+}

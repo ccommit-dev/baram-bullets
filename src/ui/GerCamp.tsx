@@ -416,7 +416,6 @@ export function GerCamp(props: {
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
           <img className={`camp-layer ${spMerchant.present ? "" : "is-dim"}`} src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
           <RanchLife pets={props.pets} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
-          {props.huntLive}
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
             const handleSpotClick = (e: React.MouseEvent) => {
@@ -458,6 +457,8 @@ export function GerCamp(props: {
             </button>
           )}
         </div>
+        {/* 실시간 사냥 창은 그림 밖(장면 맨 위) — 화면이 길면 그림이 아래에 붙고 위 하늘 자리를 이 창이 채운다(herd/campHuntLive.css) */}
+        {props.huntLive}
         {panel && <div className={`camp-panel at-${spot}`} role="dialog" aria-label={SPOTS[spot!].name} onClick={(e) => e.stopPropagation()}>{panel}</div>}
       </div>
     </section>

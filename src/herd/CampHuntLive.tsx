@@ -46,7 +46,8 @@ export function CampHuntLive({ heroAt, title, area, goldGain, boss, onOpen }: Pr
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       const k = src.width / Math.max(1, src.clientWidth || src.width);   // 사냥터 캔버스 실제 점 / CSS 점
       const at = heroRef.current() ?? { x: src.clientWidth / 2, y: src.clientHeight / 2 };
-      const sw = CROP_W * k, sh = CROP_H * k;
+      // 창이 커지면(목장 위 하늘 띠) 더 넓게 잘라 1:1 에 가깝게 — 사냥터 폭을 넘지 않는다
+      const cw = Math.min(src.clientWidth || CROP_W, Math.max(CROP_W, r.width)), sw = cw * k, sh = cw * (CROP_H / CROP_W) * k;
       const sx = Math.max(0, Math.min(src.width - sw, at.x * k - sw / 2)), sy = Math.max(0, Math.min(src.height - sh, (at.y - 20) * k - sh * 0.55));
       g.imageSmoothingEnabled = false;
       g.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
