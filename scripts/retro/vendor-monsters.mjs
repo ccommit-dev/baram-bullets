@@ -77,10 +77,10 @@ export const VENDOR = {
  *  모두 왼쪽을 본다. 옛 받은 도트 항목은 위 표에 남기고 여기서 덮는다 — 남은 칸(몬스터 14 · 대장 5)은 받은 도트 그대로 */
 const own = (name) => ({ t: "own", name });
 export const OWN = {
-  slime: own("새싹 슬라임"), "sf-cyclops": own("가시꼬리 토끼"), goblin: own("등불 고블린"), "sf-plant": own("수정 딱정벌레"), "sf-bat": own("큰귀 박쥐"),
-  "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("고글 두더지"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("촛불 유령"), "void-imp": own("외눈 박쥐구슬"),
-  "moss-golem-clean": own("돌무지 수호령"), "goblin-warlord": own("철갑 야크 대장"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
-  minotaur: own("사슴돌 거인"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("용암 골렘"), "void-lich": own("검은 무당"), "bone-dragon": own("해골 용"),
+  slime: own("초원 우는토끼"), "sf-cyclops": own("가시꼬리 토끼"), goblin: own("카라부란 약탈병"), "sf-plant": own("수정 딱정벌레"), "sf-bat": own("큰귀 박쥐"),
+  "skeleton-goblin": own("모래 전갈"), "sf-tentacle": own("초원 오소리"), "magma-imp": own("불꼬리 도롱뇽"), "sf-ghost": own("오보 도깨비불"), "void-imp": own("까마귀 척후"),
+  "moss-golem-clean": own("석인상 수호령"), "goblin-warlord": own("철갑 야크 대장"), "moon-wolf-king-clean": own("서리 예티"), "ancient-treant": own("룬 나무 정령"), "spider-queen": own("모래벌레 여왕"),
+  minotaur: own("사슴돌 거인"), "ruin-sentinel": own("번개 그리폰"), "magma-golem": own("불꽃 낙타 왕"), "void-lich": own("검은 무당"), "bone-dragon": own("해골 용"),
   // 6판(2026-12-14, 사용자: "초원전사키우기 관점에서 어색한거 모두 재생성"): 1 · 2 지역의 18px 받은 도트(버섯 · 물방울 · 늑대) 다섯과 3 지역 돌 꼬마를 초원 짐승으로.
   //   원본 = 나노바나나 2 한 장(vendor/nanobanana/creatures-steppe-1.webp, 위 원화 넷을 참조로 같은 그림결), 칸 = own-derive.mjs, 팩 = own-rebake.mjs + topdown-sprites.mjs
   "sf-mushy": own("초원 마멋"), "goblin-shaman": own("풀뭉치 정령"), "sf-eyeplant": own("아기 수리"), "frost-wolf": own("서리 늑대"), "shadow-wolf-clean": own("그림자 늑대"), "stone-troll": own("아기 야크"),
@@ -91,11 +91,12 @@ export const OWN = {
   "sf-dragon-blue": own("푸른 물도롱뇽"), "sf-iceelemental": own("얼음 결정 정령"), "sf-icegolem": own("아기 매머드"), "sf-insect": own("붉은 눈 거미"), "sf-lavagolem": own("용암 거북"),
   "sf-magicgolem": own("무당 북 정령"), "sf-magmahound": own("불꽃 망아지"), "sf-mushking": own("연못 두꺼비"), "sf-treefellow": own("초원 애벌레"), "sf-werewolf": own("뿔 늑대"),
   //   네 번째 장(creatures-steppe-4.webp): 남은 받은 도트 대장 넷(멧돼지 왕은 오른쪽을 봐서 뒤집어 넣었다)
-  "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("먹구름 거인"),
+  "thorn-boar-king": own("가시덤불 멧돼지 왕"), "wolf-king-clean": own("늑대 왕"), "flame-wyvern-clean": own("불꽃 와이번"), "abyss-titan": own("망가스"),
   // 펫 — 시트를 이 표로 굽는다. 위에서 보는 사냥터 시트는 topdown-sprites --monsters pet-<id> 가 nbatk 공격 띠와 함께 굽는다
   "pet-slime": own("아기 마멋"), "pet-goblin": own("마눌 고양이"), "pet-wolf": own("하닥 늑대"), "pet-ogre": own("아기 야크"), "pet-dragon": own("아기 쌍봉낙타"),
   "pet-boss": own("검독수리"), "pet-cat": own("아기 눈표범"), "pet-frog": own("긴귀 날쥐"), "pet-fox": own("코사크 여우"), "pet-penguin": own("아기 망아지"),
   "pet-eaglechick": own("금빛 독수리 새끼"), "pet-skywolf": own("천상 늑대"),   // 2026-12-28 등급표 시안 UR · UUR (pets-tier.mjs)
+  // 7판(2026-12-31, creatures-steppe6.mjs): 남은 흔한 판타지 여덟(슬라임 · 등불 고블린 · 고글 두더지 · 외눈 박쥐구슬 · 촛불 유령 · 돌 골렘 · 먹구름 거인 · 용암 골렘)을 초원 동물 · 몽골 옛이야기로 — 이름은 위 줄에서 바꿨다. 카라부란은 주인공과 같은 2.5등신으로 다시(나노바나나 3, creatures-steppe-7.webp)
   // 적장 카라부란(2026-12-30, 24층 결전 · titans/karaburan.ts) — 나노바나나 3 한 장(vendor/nanobanana/karaburan.webp, 자홍 바탕 · 왼쪽을 봄)을 키 104 로 줄여 own-derive
   karaburan: own("적장 카라부란"),
 };
