@@ -2004,6 +2004,246 @@
    "atk": "topdown/m-pet-wolf-3-atk.png",
    "acw": 119,
    "ach": 101
+  },
+  "pet-ogre-2": {
+   "file": "topdown/m-pet-ogre-2.png",
+   "cw": 73,
+   "ch": 90,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-ogre-2-atk.png",
+   "acw": 73,
+   "ach": 90
+  },
+  "pet-dragon-2": {
+   "file": "topdown/m-pet-dragon-2.png",
+   "cw": 91,
+   "ch": 90,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-dragon-2-atk.png",
+   "acw": 91,
+   "ach": 90
+  },
+  "pet-boss-2": {
+   "file": "topdown/m-pet-boss-2.png",
+   "cw": 56,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-boss-2-atk.png",
+   "acw": 56,
+   "ach": 91
+  },
+  "pet-ogre-3": {
+   "file": "topdown/m-pet-ogre-3.png",
+   "cw": 81,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-ogre-3-atk.png",
+   "acw": 81,
+   "ach": 101
+  },
+  "pet-dragon-3": {
+   "file": "topdown/m-pet-dragon-3.png",
+   "cw": 106,
+   "ch": 100,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-dragon-3-atk.png",
+   "acw": 106,
+   "ach": 100
+  },
+  "pet-boss-3": {
+   "file": "topdown/m-pet-boss-3.png",
+   "cw": 68,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-boss-3-atk.png",
+   "acw": 68,
+   "ach": 101
+  },
+  "pet-cat-2": {
+   "file": "topdown/m-pet-cat-2.png",
+   "cw": 147,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-cat-2-atk.png",
+   "acw": 147,
+   "ach": 91
+  },
+  "pet-frog-2": {
+   "file": "topdown/m-pet-frog-2.png",
+   "cw": 78,
+   "ch": 79,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-frog-2-atk.png",
+   "acw": 78,
+   "ach": 79
+  },
+  "pet-fox-2": {
+   "file": "topdown/m-pet-fox-2.png",
+   "cw": 128,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-fox-2-atk.png",
+   "acw": 128,
+   "ach": 91
+  },
+  "pet-cat-3": {
+   "file": "topdown/m-pet-cat-3.png",
+   "cw": 159,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-cat-3-atk.png",
+   "acw": 159,
+   "ach": 101
+  },
+  "pet-frog-3": {
+   "file": "topdown/m-pet-frog-3.png",
+   "cw": 87,
+   "ch": 85,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-frog-3-atk.png",
+   "acw": 87,
+   "ach": 85
+  },
+  "pet-fox-3": {
+   "file": "topdown/m-pet-fox-3.png",
+   "cw": 148,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-fox-3-atk.png",
+   "acw": 148,
+   "ach": 101
+  },
+  "pet-penguin-2": {
+   "file": "topdown/m-pet-penguin-2.png",
+   "cw": 109,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-penguin-2-atk.png",
+   "acw": 109,
+   "ach": 91
+  },
+  "pet-eaglechick-2": {
+   "file": "topdown/m-pet-eaglechick-2.png",
+   "cw": 91,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-eaglechick-2-atk.png",
+   "acw": 91,
+   "ach": 91
+  },
+  "pet-skywolf-2": {
+   "file": "topdown/m-pet-skywolf-2.png",
+   "cw": 126,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-skywolf-2-atk.png",
+   "acw": 126,
+   "ach": 91
+  },
+  "pet-penguin-3": {
+   "file": "topdown/m-pet-penguin-3.png",
+   "cw": 137,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-penguin-3-atk.png",
+   "acw": 137,
+   "ach": 101
+  },
+  "pet-eaglechick-3": {
+   "file": "topdown/m-pet-eaglechick-3.png",
+   "cw": 104,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-eaglechick-3-atk.png",
+   "acw": 104,
+   "ach": 101
+  },
+  "pet-skywolf-3": {
+   "file": "topdown/m-pet-skywolf-3.png",
+   "cw": 149,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-skywolf-3-atk.png",
+   "acw": 149,
+   "ach": 101
+  },
+  "pet-lamb-2": {
+   "file": "topdown/m-pet-lamb-2.png",
+   "cw": 112,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-lamb-2-atk.png",
+   "acw": 112,
+   "ach": 91
+  },
+  "pet-goatkid-2": {
+   "file": "topdown/m-pet-goatkid-2.png",
+   "cw": 109,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goatkid-2-atk.png",
+   "acw": 109,
+   "ach": 91
+  },
+  "pet-bankhar-2": {
+   "file": "topdown/m-pet-bankhar-2.png",
+   "cw": 108,
+   "ch": 91,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-bankhar-2-atk.png",
+   "acw": 108,
+   "ach": 91
+  },
+  "pet-lamb-3": {
+   "file": "topdown/m-pet-lamb-3.png",
+   "cw": 133,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-lamb-3-atk.png",
+   "acw": 133,
+   "ach": 101
+  },
+  "pet-goatkid-3": {
+   "file": "topdown/m-pet-goatkid-3.png",
+   "cw": 122,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-goatkid-3-atk.png",
+   "acw": 122,
+   "ach": 101
+  },
+  "pet-bankhar-3": {
+   "file": "topdown/m-pet-bankhar-3.png",
+   "cw": 120,
+   "ch": 101,
+   "mode": "side",
+   "n": 4,
+   "atk": "topdown/m-pet-bankhar-3-atk.png",
+   "acw": 120,
+   "ach": 101
   }
  }
 }
