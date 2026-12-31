@@ -415,13 +415,17 @@ html body #root .titans-layer.titans-layer .titans-field.titans-field.view-top.v
   }
 }
 
-/* 변신 UI 구슬 — 8각 별 테두리 보라색 수정 구슬(나노바나나 3) · 캐릭터 탭 정중앙 위 자연스러운 크기(54px) + 차오르는 게이지 연출 */
+/* 변신 UI 구슬 — 8각 별 금속 베젤 + 캐릭터별 각성 색깔 수정 구슬(나노바나나 3) · 캐릭터 탭 정중앙 위 자연스러운 크기(54px) */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav {
   overflow: visible !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore,
 html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore {
   --awk-w: 54px;
+  --orb-rgb: 255, 214, 90;
+  --orb-hue: 122deg;
+  --orb-sat: 1.22;
+  --orb-lit: 1.12;
   position: absolute !important;
   top: -50px !important;
   bottom: auto !important;
@@ -446,33 +450,32 @@ html.web-frame html body #root .titans-bottom-nav.titans-bottom-nav.titans-botto
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:active {
   transform: scale(0.93) !important;
 }
-/* 1층: 8각 별 베젤 + 어두운 대기 수정 구슬 (항상 선명하게 유지, live1230Fit 고리 마스크 해제) */
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before,
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"]::before {
+/* 1층(::after): 캐릭터 색으로 물든 어두운 대기 수정 유리 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-form="baekho"]::after,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:is([data-ready="1"], [data-on="1"])::after {
   display: block !important;
   content: "" !important;
   position: absolute !important;
   inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
   width: 100% !important;
   height: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
-  background: url("./awaken-orb-dim.png") center / contain no-repeat !important;
+  background: url("./awaken-orb-glass-dim.png") center / contain no-repeat !important;
+  image-rendering: auto !important;
   -webkit-mask: none !important;
   mask: none !important;
   clip-path: none !important;
-  filter: none !important;
+  filter: hue-rotate(var(--orb-hue)) saturate(var(--orb-sat)) brightness(var(--orb-lit)) !important;
   box-shadow: none !important;
   opacity: 1 !important;
   pointer-events: none !important;
   z-index: 1 !important;
 }
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::after,
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:is([data-ready="1"], [data-on="1"])::after {
-  display: none !important;
-  content: none !important;
-}
-/* 2층: 게이지(--fill)에 맞춰 아래에서 위로 차오르는 발광 보라 수정 구슬 */
+/* 2층(span): 게이지(--fill)에 맞춰 아래에서 위로 차오르는 캐릭터 각성 색 수정 구슬 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > span {
   --orb-cut: calc(14% + var(--fill, 0) * 72%);
   display: block !important;
@@ -490,20 +493,38 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   color: transparent !important;
   font-size: 0 !important;
   opacity: 1 !important;
-  filter: none !important;
-  background: url("./awaken-orb-full.png") center / contain no-repeat !important;
+  background: url("./awaken-orb-glass-full.png") center / contain no-repeat !important;
+  filter: hue-rotate(var(--orb-hue)) saturate(var(--orb-sat)) brightness(var(--orb-lit)) !important;
   box-shadow: none !important;
   -webkit-mask-image: linear-gradient(to top, #000 calc(var(--orb-cut) - 3%), transparent calc(var(--orb-cut) + 3%)) !important;
   mask-image: linear-gradient(to top, #000 calc(var(--orb-cut) - 3%), transparent calc(var(--orb-cut) + 3%)) !important;
   pointer-events: none !important;
   z-index: 2 !important;
 }
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-form="baekho"] > span {
-  filter: hue-rotate(-40deg) saturate(1.1) !important;
+/* 3층(::before): 8각 별 어두운 금속 베젤 — 캐릭터 색이 바뀌어도 금속 테두리는 항상 선명하게 유지 */
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore::before,
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"]::before {
+  display: block !important;
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: url("./awaken-orb-bezel.png") center / contain no-repeat !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  clip-path: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
 }
-/* 100% 충전 완료(변신 준비) — 구슬 전체 발광 + 맥박 펄스 */
+/* 100% 충전 완료(변신 준비) — 캐릭터 고유 색(--orb-rgb) 발광 + 맥박 펄스 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] {
-  filter: drop-shadow(0 0 8px rgba(217, 70, 239, 0.92)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
+  filter: drop-shadow(0 0 8px rgba(var(--orb-rgb), 0.92)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
   animation: awaken-orb-pulse 1.35s ease-in-out infinite !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > span {
@@ -511,12 +532,16 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   mask-image: none !important;
   box-shadow: none !important;
 }
+/* 변신 중 — 캐릭터 고유 색으로 구슬이 한층 밝게 타오름 */
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-on="1"] {
-  filter: drop-shadow(0 0 10px rgba(192, 132, 252, 0.95)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
+  filter: drop-shadow(0 0 11px rgba(var(--orb-rgb), 0.98)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)) !important;
+}
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-on="1"] > span {
+  filter: hue-rotate(var(--orb-hue)) saturate(calc(var(--orb-sat) * 1.12)) brightness(calc(var(--orb-lit) * 1.16)) !important;
 }
 @keyframes awaken-orb-pulse {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.8)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65)); }
-  50% { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(232, 121, 249, 1)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)); }
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(var(--orb-rgb), 0.78)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 14px rgba(var(--orb-rgb), 1)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65)); }
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore > small,
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small,
@@ -529,21 +554,21 @@ html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awa
   transform: translateX(-50%) !important;
   padding: 0 5px !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(192, 132, 252, 0.68) !important;
-  background: rgba(20, 10, 34, 0.92) !important;
-  color: #f5d0fe !important;
+  border: 1px solid rgba(var(--orb-rgb), 0.75) !important;
+  background: rgba(16, 12, 24, 0.92) !important;
+  color: #fff6e0 !important;
   font-size: 9px !important;
   font-weight: 900 !important;
   line-height: 12px !important;
   white-space: nowrap !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8) !important;
   z-index: 4 !important;
 }
-html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="1"] > small {
-  border-color: #fde047 !important;
-  background: linear-gradient(180deg, #9333ea 0%, #581c87 100%) !important;
-  color: #fef08a !important;
-  box-shadow: 0 0 8px rgba(217, 70, 239, 0.85) !important;
+html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore:is([data-ready="1"], [data-on="1"]) > small {
+  border-color: rgb(var(--orb-rgb)) !important;
+  background: rgba(18, 12, 28, 0.96) !important;
+  color: rgb(var(--orb-rgb)) !important;
+  box-shadow: 0 0 8px rgba(var(--orb-rgb), 0.85) !important;
 }
 html body #root .titans-bottom-nav.titans-bottom-nav.titans-bottom-nav > .td-awaken.td-awaken.td-awaken.td-awaken.td-awaken.td-ignore[data-ready="0"][data-on="0"] > small::before {
   content: "" !important;

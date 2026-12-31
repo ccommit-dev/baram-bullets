@@ -1964,7 +1964,18 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
         if (B.getAttribute("aria-disabled") !== dis) B.setAttribute("aria-disabled", dis);
         const form = on ? S.awkForm : S.mount === "wolf" ? "baekho" : "khan";
         const show = awakenShowOf(form, P.heroKey);
-        if (B.dataset.form !== form || B.dataset.look !== show.name) { B.dataset.form = form; B.dataset.look = show.name; B.setAttribute("aria-label", show.name); }
+        if (B.dataset.form !== form || B.dataset.hero !== P.heroKey || B.dataset.look !== show.name) {
+          B.dataset.form = form; B.dataset.hero = P.heroKey; B.dataset.look = show.name; B.setAttribute("aria-label", show.name);
+          const look = awakenLookOf(P.heroKey);
+          const targetHue = form === "baekho" ? 204 : look.hue;
+          const rot = Math.round(((targetHue - 282 + 540) % 360) - 180);
+          const warm = targetHue >= 24 && targetHue <= 64;
+          const pale = form === "baekho" || P.heroKey === "khanguard" || P.heroKey === "skygeneral" || P.heroKey === "herder" || P.heroKey === "zhugeliang";
+          B.style.setProperty("--orb-rgb", show.rgb);
+          B.style.setProperty("--orb-hue", `${rot}deg`);
+          B.style.setProperty("--orb-sat", pale ? "0.85" : warm ? "1.22" : "1.1");
+          B.style.setProperty("--orb-lit", pale ? "1.18" : warm ? "1.12" : "1.05");
+        }
         // 하단 메뉴 "캐릭터" 칸 가운데에 맞춘다(유물 칸이 숨으면 칸 자리가 옮겨 간다)
         if (fno % 20 === 0 && B.parentElement?.classList.contains("titans-bottom-nav")) {
           const ch = B.parentElement.querySelector<HTMLElement>(".nav-character");
