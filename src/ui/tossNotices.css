@@ -2,3 +2,54 @@
 .exit-modal.toss-notice { position: fixed; z-index: 160; background: rgba(12, 8, 4, .62); border: 0; border-radius: 0; box-shadow: none; }
 .toss-ai-mark { position: fixed; z-index: 155; left: 50%; transform: translateX(-50%); top: max(10px, env(safe-area-inset-top));
   padding: 4px 10px; border-radius: 999px; background: rgba(20, 12, 6, .7); color: #fff3dc; font-size: 11px; line-height: 1.4; white-space: nowrap; pointer-events: none; }
+
+/* 2027-01-01 앱인토스(iOS 풀스크린 safe-area-inset-bottom=34px) 하단 내비 깨짐 · 파란 빈 띠 수정
+ * - 원인: env(safe-area-inset-bottom) 34px 이 .titans-bottom-nav padding-bottom 으로 그대로 들어가
+ *   아이콘 아래 34px 남색 빈 띠 + 9칸 금테 사방 늘어짐 + 전장과 내비 사이 10px 틈이 생겼다.
+ * - 수정: 하단 안전여백(--td-safe-b)을 홈 바 여유분(최대 10px)으로 정돈하고,
+ *   .titans-layer 바닥 · .titans-bottom-nav 높이 · 목장/시트 바닥을 같은 값으로 맞춰
+ *   전장-내비 틈 0px, 하단 파란 빈 띠 0px, 위 2px 금선만 깔끔하게 마감한다. */
+@media (orientation: portrait) {
+  html body #root .titans-layer.titans-layer:has(> .view-top) {
+    --td-safe-b: min(10px, env(safe-area-inset-bottom, 0px));
+    padding: env(safe-area-inset-top, 0px) 0 calc(var(--td-nav-h, 58px) + var(--td-safe-b)) 0 !important;
+    background-color: #0b101d !important;
+  }
+  html body #root .titans-layer.titans-layer.growth-open:not(.is-management-page):has(> .view-top) > .titans-growth-tabs {
+    bottom: calc(var(--td-nav-h, 58px) + var(--td-safe-b)) !important;
+  }
+  html body #root .titans-layer.titans-layer.is-management-page.page-hub:has(> .view-top) .hub-sheet {
+    bottom: calc(var(--td-nav-h, 58px) + var(--td-safe-b)) !important;
+  }
+  html body #root .titans-layer.titans-layer.is-management-page:not(.page-hub):has(> .view-top) .hub-sheet {
+    max-height: calc(100dvh - var(--td-head-h, 40px) - var(--td-nav-h, 58px) - env(safe-area-inset-top, 0px) - var(--td-safe-b)) !important;
+  }
+  html body #root .titans-layer.titans-layer.growth-open:not(.is-management-page):is(.page-sword, .page-skills, .page-khan, .page-relic):has(> .view-top) > .hub-inline > .titans-shop {
+    max-height: calc(100dvh - var(--td-head-h, 40px) - 44px - var(--td-nav-h, 58px) - env(safe-area-inset-top, 0px) - var(--td-safe-b)) !important;
+  }
+  html body #root .titans-layer.titans-layer:has(> .view-top) > .titans-bottom-nav.compact {
+    height: calc(var(--td-nav-h, 58px) + var(--td-safe-b)) !important;
+    min-height: calc(var(--td-nav-h, 58px) + var(--td-safe-b)) !important;
+    box-sizing: border-box !important;
+    padding: 4px 12px max(4px, var(--td-safe-b)) 12px !important;
+    align-items: center !important;
+    align-content: center !important;
+    border: 0 !important;
+    border-top: 2px solid #e4b657 !important;
+    border-image: none !important;
+    border-image-source: none !important;
+    border-radius: 0 !important;
+    corner-shape: square !important;
+    background: linear-gradient(180deg, #1b253f 0%, #12192d 70%, #0b101d 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 241, 194, 0.35), 0 -1px 0 #0b101d !important;
+  }
+  html body #root .titans-layer.titans-layer:has(> .view-top) > .titans-bottom-nav.compact > button {
+    height: 50px !important;
+    min-height: 46px !important;
+    border-radius: 6px !important;
+  }
+  html body #root .titans-layer.titans-layer:has(> .view-top) > .titans-bottom-nav.compact > button.tab-locked {
+    background: rgba(8, 12, 24, 0.48) !important;
+    border-radius: 6px !important;
+  }
+}
