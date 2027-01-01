@@ -53,9 +53,11 @@
   padding: 10px 10px 8px;
   border-radius: 8px;
   border: 2px solid #485b7f;
+  /* 저녁 모닥불 초원 무대(2026-12-31 시안) — 빈 칸이 남색 상자뿐이라 휑했다 */
   background:
-    radial-gradient(ellipse at 50% 78%, rgba(76, 227, 212, 0.22) 0%, transparent 62%),
-    linear-gradient(180deg, #12233d 0%, #1d3c56 56%, #244026 57%, #142516 100%);
+    radial-gradient(ellipse at 50% 78%, rgba(76, 227, 212, 0.12) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(18, 35, 61, .55) 0%, rgba(29, 60, 86, .4) 56%, rgba(20, 37, 22, .55) 100%),
+    url("/ui/pet-stable-bg.webp") center / cover no-repeat;
   box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -103,6 +105,10 @@
   font-weight: 800;
   color: #8fa0be;
 }
+
+/* 빈 칸 실루엣 — 글자만으로는 뭘 낄 자리인지 안 보였다(2026-12-31 시안) */
+.pet-stable-figure.is-mount:has(.pet-stable-empty) { background: rgba(10, 15, 25, 0.45) url("/ui/mount-empty-silhouette.png") center 86% / 56% auto no-repeat; }
+.pet-stable-figure.is-pet:has(.pet-stable-empty) { background: rgba(10, 15, 25, 0.45) url("/ui/pet-empty-silhouette.png") center 86% / 40% auto no-repeat; }
 
 .pet-mount-unified .pet-stable-slot small {   /* 12-22 .hub-sheet .titans-card small(App.css 진한 잉크)보다 세게. 어두운 마구간 위 이름이 진한 갈색이라 대비 1.5였다 */
   font-size: 11px;

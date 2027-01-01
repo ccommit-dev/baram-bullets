@@ -69,6 +69,10 @@ html body #root .titans-layer .equip-window .equip-slot > small {
 }
 html body #root .titans-layer .equip-window .equip-slot.is-empty { background: rgba(13, 21, 38, .55) !important; border: 2px dashed rgba(255, 255, 255, .7) !important; box-shadow: none !important; }
 html body #root .titans-layer .equip-window .equip-slot.is-empty > small { top: calc(100% + 2px) !important; }
+/* 빈 탈것 칸 — 점선 상자만으로는 뭘 낄 자리인지 안 보여서(2026-12-31 시안) 말 실루엣을 비친다 */
+html body #root .titans-layer .equip-window .equip-mount-slot .equip-slot.is-empty {
+  background: rgba(13, 21, 38, .55) url("/ui/mount-empty-silhouette.png") center 62% / 70% auto no-repeat !important;
+}
 html body #root .titans-layer .equip-window .equip-slot.selected { outline: 3px solid #fde047 !important; outline-offset: 1px; }
 html body #root .titans-layer .equip-window :is(.equip-slot, .equip-item)[data-tier]::after {
   top: -7px !important; left: -5px !important; right: auto !important; bottom: auto !important; z-index: 3;
