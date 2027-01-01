@@ -4,7 +4,7 @@
  * 우선순위: 수령 가능 > 오늘 남은 무료 > 벽(정량) > 성장 병목(R/M/T) > 장기.
  * 허브 최상단에 배너 1개·버튼 1개만 노출한다. 데이터 없음 — 전부 파생.
  */
-import { IDLE, idleCapHours, idleMultiplier, idleMultiplierInCap, idleRate, idleRateInCap, stageCeilingFor, nextAreaName } from "./idle";
+import { IDLE, gateContentFor, gateContentLabel, idleCapHours, idleMultiplier, idleMultiplierInCap, idleRate, idleRateInCap, stageCeilingFor, nextAreaName } from "./idle";
 import type { CharacterProgress } from "./model";
 import { DAILY_MISSION_IDS, dailyMissionsDone, riftAttemptsFor, type EventSave } from "../events/eventSave";
 import { JOURNAL_ENTRIES } from "./journal";
@@ -22,7 +22,7 @@ import { ALLIES_ON } from "./contentCut";
 const opened = (id: LadderId, progress: CharacterProgress, titans: TitansSave) => ladderOpen(id, Math.max(progress.titanBestStage ?? 0, titans.bestStage ?? 0));
 
 export type RecommendAction =
-  | { kind: "content"; content: "dodge" | "beat" | "forge" | "profile" | "nadam" }
+  | { kind: "content"; content: "dodge" | "beat" | "forge" | "profile" | "nadam" | "herd" }
   | { kind: "events"; tab: "rift" | "daily" | "journal" | "weekly" }
   | { kind: "tab"; tab: "heroes" | "skills" | "sword" | "expedition" | "relic" }
   | { kind: "none" };
@@ -164,7 +164,12 @@ export function recommendNext(
   const cap = idleCapHours(progress);
   const ceiling = stageCeilingFor(progress.pioneeredArea);
   if (titans.stage >= ceiling && nextAreaName(progress.pioneeredArea)) {
-    return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc: "나담 활쏘기에서 이기면 다음 지역이 열립니다", cta: "도전", action: { kind: "content", content: "nadam" } };
+    const gateKind = gateContentFor(progress.pioneeredArea);
+    const gateName = gateContentLabel(gateKind);
+    const desc = gateKind === "herd"
+      ? `${gateName}에서 양 떼를 모으면 다음 지역이 열립니다`
+      : `${gateName}에서 이기면 다음 지역이 열립니다`;
+    return { id: "gate", tone: "grow", title: `${nextAreaName(progress.pioneeredArea)} 개척 필요`, desc, cta: "도전", action: { kind: "content", content: gateKind } };
   }
   if (opened("forge", progress, titans) && progress.bestForgeLevel < 15 && idleMultiplierInCap(progress) < IDLE.multCap) {   // 상한 판정은 상한 안 값으로(idle.ts 6-3, 2026-12-22 봇 피드백) — 검성 · 탈것 보너스가 대장간 추천을 일찍 지웠다
     return { id: "forge", tone: "grow", title: `대장간 강화 +${progress.bestForgeLevel}`, desc: `방치 배율 ×${mult.toFixed(2)}, 강화 1단계마다 +0.06`, cta: "대장간", action: { kind: "content", content: "forge" } };

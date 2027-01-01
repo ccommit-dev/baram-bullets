@@ -11,6 +11,7 @@ import { heroFrameMs, heroFrames, warmMonsterSheets } from "./titans/spriteAnim"
 import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } from "./titans/anim";
 import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
+import { PetGacha, MountGacha } from "./ui/CreatureGacha";
 import { foldRoster } from "./ui/rosterFold";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
@@ -102,6 +103,9 @@ import {
   nextAreaName,
   slotLevels,
   stageCeilingFor,
+  gateContentFor,
+  gateContentLabel,
+  gateHerdGoal,
   type IdleBottleneck,
   type IdleYield,
 } from "./progression/idle";
@@ -111,6 +115,9 @@ import { huntBlocked, whenScreenFree } from "./titans/huntPause";
 import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
 import nadamBowIconUrl from "./ui/nadam-bow-icon.png";
+// 게이트 번갈이(2027-01-02) — 새로 안 그리고 있던 퀘스트 미리보기 띠에서 한 칸만 오려 쓴다(scripts/retro/gate-icons.mjs)
+import dodgeGateIconUrl from "./ui/dodge-gate-icon.png";
+import herdGateIconUrl from "./ui/herd-gate-icon.png";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
 import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxUltimate, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
@@ -178,7 +185,7 @@ import {
 import { BEAT_TICKET_MAX_BOUGHT } from "./beat/tickets";
 import { GOLDEN_ESCAPE_SEC, GoldenRush, HuntStamp } from "./titans/huntMoments";
 import { HerdRun, type HerdCommit } from "./herd/HerdRun";
-import { HERD_ROLE, PET_HERD_ROLE, TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
+import { TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
@@ -189,8 +196,8 @@ import type { RiftBase } from "./events/RiftSeal";
 import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
-import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, PET_IDS_BY_TIER, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
+import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_IDS, PET_IDS_BY_TIER, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -273,6 +280,8 @@ type TitansGameProps = {
   /** 견갑 강화 단계 — 전장 견갑 외형 티어 */
   armorLevel?: number;
   onOpenContent: (content: "dodge" | "beat" | "forge" | "profile" | "tower" | "nadam") => void;
+  /** 초원 수비전 · 목동 런이 지역 게이트를 열었을 때(나담은 App 이 자기 화면 안에서 직접 배너를 띄운다) — 같은 "지역 n 개척!" 배너(AreaUnlockBanner) */
+  onAreaUnlocked?: (area: number) => void;
   /** 마이페이지 도감의 그 쪽으로 (2026-11-03 도감 일원화) */
   onOpenCodex?: (sub: "monster" | "ally" | "relic" | "pet") => void;
   /** 설정 버튼+메뉴 — 헤더의 마이페이지 왼쪽에 (App 이 만든다) */
@@ -496,7 +505,7 @@ const sessionDismissed: { offers: string[]; alerts: string[] } = { offers: [], a
 let huntWaveMemo: { user: string; stage: number; wave: number; at: number } | null = null;
 const HUNT_WAVE_MEMO_MS = 30 * 60 * 1000;
 
-export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onOpenEvents, attendanceDue = false, onOpenAttendance, settingsNode, initialTab, initialCampStep }: TitansGameProps) {
+export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0, armorLevel = 0, onOpenContent, onAreaUnlocked, onOpenEvents, attendanceDue = false, onOpenAttendance, settingsNode, initialTab, initialCampStep }: TitansGameProps) {
   if (import.meta.env.DEV) { const w = window as unknown as { __titansRenders?: number }; w.__titansRenders = (w.__titansRenders ?? 0) + 1; }   // scripts/_probe-render.mjs
   const [save, setSave] = useState<TitansSave>(() => defaultTitansSave());
   const [ready, setReady] = useState(false);
@@ -907,10 +916,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!ladderOpen("dodge", ladderBest())) { flash(ladderLockLine("dodge"), 3000); return; }
     setNavPopup(null); setGrowthOpen(false); setCampSpot({ step: "ready", pick: "dodge", seq: Date.now() }); setTabRaw("hub");
   };
-  /** 다음 땅은 나담 활쏘기 우승으로 열린다 — 지역 대장을 넘었으면 바로 출전, 아니면 사냥터로 돌려보내며 안내(퀘스트 · 정복 지도 같은 길) */
-  const goNadam = () => {
-    if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) { onOpenContent("nadam"); return; }
-    setTab("sword"); flash("지역 대장을 넘으면 나담 활쏘기에 바로 출전합니다", 2600);
+  /** 다음 땅은 지역마다 다른 게이트로 열린다(나담 활쏘기 · 초원 수비전 · 목동 런 번갈아, gateContentFor) —
+   *  지역 대장을 넘었으면 바로 그 콘텐츠로, 아니면 사냥터로 돌려보내며 안내(퀘스트 · 정복 지도 같은 길) */
+  const goGate = () => {
+    const gateKind = gateContentFor(character.pioneeredArea);
+    if (save.stage >= stageCeilingFor(character.pioneeredArea) && character.pioneeredArea < HUNTING_AREAS.length) {
+      if (gateKind === "herd") { setHerdMode("pen"); setHerdOpen(true); return; }
+      if (gateKind === "dodge") { openContent("dodge"); return; }
+      onOpenContent("nadam");
+      return;
+    }
+    setTab("sword"); flash(`지역 대장을 넘으면 ${gateContentLabel(gateKind)}에 바로 출전합니다`, 2600);
   };
   /** 마을 주민 바로 가기 — 잠긴 곳은 메뉴와 같은 안내 */
   const npcGo = (go: NpcGo) => {
@@ -2737,7 +2753,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             gateShownRef.current = characterRef.current.pioneeredArea;
             if (!hintSeen(`gate-area-${characterRef.current.pioneeredArea}`)) setGateNotice(true);
           }
-          huntFlash(`나담 활쏘기에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
+          huntFlash(`${gateContentLabel(gateContentFor(characterRef.current.pioneeredArea))}에서 이기면 ${nextAreaName(characterRef.current.pioneeredArea) ?? "다음 지역"} 길이 열립니다`);
           later(() => {
             spawn(s.stage, 1, false);
             battlePhaseRef.current = "combat";
@@ -3908,7 +3924,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 개척 상한 게이트 — 소환으로 얻은 후반 동료가 Lv.1로 25스테이지를 건너뛰던 구멍을 막는다
     const def = HEROES.find((h) => h.id === id);
     if (def && !character.partyIds.includes(id) && !canFieldAlly(id, def.unlockStage, stageCeilingFor(character.pioneeredArea), character.claimedRewards)) {
-      flash(`${def.name}: 나담 활쏘기로 STAGE ${def.unlockStage} 지역을 열어야 출전합니다.`);
+      flash(`${def.name}: STAGE ${def.unlockStage} 지역을 개척해야 출전합니다.`);
       return;
     }
     const slots = partySlotCount(character.towerBestFloor, character.partyCap);
@@ -4050,20 +4066,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   };
 
   /** 무기 외형 구매 — 확정 구매, 즉시 장착 */
-  /** 펫 바로 부화 (2026-10-28) — 붉은 보석. 장착 펫이 없으면 바로 장착 */
-  const buyPet = async (pid: PetId) => {
-    sfxPurchase();
-    const price = PET_GEM_PRICE[pid];
-    if ((character.pets[pid] ?? 0) > 0 || redGems < price) return;
-    const next = await updateCharacterProgress(userHash, (current) =>
-      (current.pets[pid] ?? 0) > 0 || current.redGems < price
-        ? current
-        : { ...current, redGems: current.redGems - price, pets: { ...current.pets, [pid]: 1 }, activePet: current.activePet || pid },
-    );
-    setCharacter(next);
-    setRedGems(next.redGems);
-    flash(`${PET_DEFS[pid].name} ${isShopPet(pid) ? "데려왔다" : "부화"}! 주인공 곁에서 같이 사냥한다`);
-  };
+  // 펫 바로 부화(보석으로 원하는 한 마리 구매)는 뽑기로 옮겼다(2027-01-01, ui/CreatureGacha applyPetGacha) — 여기선 장착만
   const equipPetShop = async (pid: PetId) => {
     if ((character.pets[pid] ?? 0) <= 0) return;
     const next = await updateCharacterProgress(userHash, (current) => ({ ...current, activePet: current.activePet === pid ? "" : pid }));
@@ -4123,22 +4126,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     flash(`${label} 구매! 장비 성장에서 끌어다 낄 수 있어요`);
   };
   // 탈것 (2026-11-03, titans/mounts) — 펫과 같은 길
-  const buyMount = async (mid: MountId) => {
-    const price = MOUNT_DEFS[mid].gemPrice;
-    if ((character.mounts[mid] ?? 0) > 0 || redGems < price) return;
-    sfxPurchase();
-    let carried = 1;
-    const next = await updateCharacterProgress(userHash, (current) => {
-      if ((current.mounts[mid] ?? 0) > 0 || current.redGems < price) return current;
-      carried = mountLevelFromStones(mid, current.mountStones);   // 탈것에 쓴 강화석(한 값)으로 닿는 레벨부터 — 갈아타도 묻히지 않게 (2026-12-22 봇 피드백 3/7-3)
-      return { ...current, redGems: current.redGems - price, mounts: { ...current.mounts, [mid]: carried }, activeMount: current.activeMount || mid };
-    });
-    setCharacter(next);
-    setRedGems(next.redGems);
-    flash(carried > 1
-      ? `${MOUNT_DEFS[mid].name} 구매! 가장 키운 탈것만큼 Lv.${carried} 부터`
-      : `${MOUNT_DEFS[mid].name} 구매! 주인공이 타고 다닌다`);
-  };
+  // 원하는 한 마리를 바로 사는 길은 뽑기로 옮겼다(2027-01-01, ui/CreatureGacha applyMountGacha) — 여기선 탑승 · 강화만
   const equipMount = async (mid: MountId) => {
     if ((character.mounts[mid] ?? 0) <= 0) return;
     const next = await updateCharacterProgress(userHash, (current) => ({ ...current, activeMount: current.activeMount === mid ? "" : mid }));
@@ -5362,11 +5350,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       goals.push({
         id: "area",
         label: "다음 지역",
-        // 다음 땅은 나담 활쏘기 우승으로 연다(2026-12-28) — 12-31 평가: 목표 줄이 아직 "초원 수비전 필요"라 수비전으로 보냈다
-        value: save.stage >= ceiling ? `${areaName} · 나담 활쏘기 우승 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
+        // 다음 땅은 지역마다 다른 게이트로 연다(2027-01-02, gateContentFor) — 12-31 평가: 목표 줄이 아직 "초원 수비전 필요"라 수비전으로 보냈다
+        value: save.stage >= ceiling ? `${areaName} · ${gateContentLabel(gateContentFor(character.pioneeredArea))} 필요` : `${areaName} · STAGE ${ceiling}까지 ${ceiling - save.stage}`,
         ratio: Math.min(1, save.stage / ceiling),
         done: save.stage >= ceiling,
-        onClick: goNadam,
+        onClick: goGate,
       });
     }
     return goals;
@@ -5391,7 +5379,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       // 지역 차별성 1줄(2027-01-01) — 그 땅의 대장 · 몬스터 종류. 잠긴 지역을 탭했을 때 "뭐가 다른지"가 안 보였다
       const kinds = Array.from(new Set(a.normalKinds.map((k) => monsterLabel(k, false, a.stageFrom)))).join("·");
       const hint = `${a.bossName} · ${kinds}`;
-      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? "나담 활쏘기로 열기" : "잠김", hint };
+      return { id: a.id, name: a.name, state, note: state === "done" ? "정복" : state === "here" ? "지금 사냥 중" : state === "open" ? "길이 열림" : state === "next" ? `${josa(gateContentLabel(gateContentFor(character.pioneeredArea)), "으로/로")} 열기` : "잠김", hint };
     });
   }, [save.stage, character.pioneeredArea]);
   const routineReward = routineRewardAvailable(character, routine);
@@ -5435,13 +5423,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 목동 런 · 목장 저장(2026-12-30) — 양털 · 목장 · 편성은 진행도(herd)에 함수형으로, 골드는 사냥터 저장(setSave), 황금 양 보석은 진행도 붉은 보석
   //   길들인 아기 동물(extra.pet)은 펫 목록에 — 없으면 Lv1 부화, 있으면 Lv+1, 다 키웠으면 양털. 장착 펫이 없으면 그 아이를 바로 데리고 다닌다
   const herdCommit: HerdCommit = (fn, extra) => {
-    const gold = Math.max(0, Math.floor(extra?.gold ?? 0)), gems = Math.max(0, Math.floor(extra?.gems ?? 0)), pet = extra?.pet;
+    const gold = Math.max(0, Math.floor(extra?.gold ?? 0)), gems = Math.max(0, Math.floor(extra?.gems ?? 0)), pet = extra?.pet, flock = extra?.flock ?? 0;
     if (gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + gold }));
     void updateCharacterProgress(userHash, (c) => {
       let next = { ...c, herd: fn(c.herd), redGems: c.redGems + gems };
       if (pet) {
         const got = tamePet(next.pets, pet, petLevelCap(petStageOf(next.petStages, pet)));   // 진화 단계의 상한까지만
         next = got.result === "max" ? { ...next, herd: { ...next.herd, wool: next.herd.wool + TAME_MAX_WOOL } } : { ...next, pets: got.pets, activePet: next.activePet || pet };
+      }
+      // 3지역 게이트 — 목동 런(gateContentFor). 평생 최고치가 아니라 "이번 판"이 문턱을 넘어야 한다(아니면 센 계정이 여러 게이트를 건너뛴다)
+      const cur = Math.max(1, Math.floor(next.pioneeredArea));
+      if (gateContentFor(cur) === "herd" && flock >= gateHerdGoal(cur) && cur < HUNTING_AREAS.length) {
+        next = { ...next, pioneeredArea: Math.max(next.pioneeredArea, cur + 1) };
+        later(() => onAreaUnlocked?.(cur + 1), 300);   // 결과 화면이 먼저 뜬 뒤 배너(나담과 같은 연출)
       }
       return next;
     }).then((next) => { setCharacter(next); if (gems > 0) setRedGems(next.redGems); }).catch(() => undefined);
@@ -5659,7 +5653,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     [character, save.stage, save.skillInventory.equipped],
   );
   const runAction = (action: RecommendAction) => {
-    if (action.kind === "content") openContent(action.content);
+    if (action.kind === "content") {
+      if (action.content === "herd") { setHerdMode("pen"); setHerdOpen(true); }
+      else openContent(action.content);
+    }
     else if (action.kind === "tab") setTab(action.tab);
     else if (action.kind === "events") {
       if (onOpenEvents) onOpenEvents(action.tab);
@@ -6371,7 +6368,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         </div>
         {/* 손으로 깨는 새 층(2026-12-30) — 깬 층에서 자동 사냥 중이면 다음 새 층 도전 단추, 도전 중엔 원정대 체력, 끝나면 결과 카드(누르지 않아도 사냥은 이어진다) */}
         {/* 지역 끝 대장을 잡았는데 다음 지역이 잠겨 있으면 같은 층을 돈다 — 1/10 으로 돌아간 것처럼 보이지 않게 "지역 끝"과 나담 단추를 둔다(2026-12-31 라이브 재테스트) */}
-        {topView && gateParked && !specialFight && !boss && (<button type="button" className="td-challenge-go td-ignore is-nadam" data-gate-nadam="" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); goNadam(); }}><img className="td-nadam-icon" src={nadamBowIconUrl} alt="" aria-hidden="true" /><span className="td-nadam-copy"><b>나담 활쏘기</b><small>이기면 {nextAreaName(character.pioneeredArea) ?? "다음 지역"} 열림 ›</small></span></button>)}
+        {topView && gateParked && !specialFight && !boss && (() => {
+          const gateKind = gateContentFor(character.pioneeredArea);
+          const gateIcon = gateKind === "dodge" ? dodgeGateIconUrl : gateKind === "herd" ? herdGateIconUrl : nadamBowIconUrl;
+          return (
+            <button type="button" className={`td-challenge-go td-ignore is-nadam is-gate-${gateKind}`} data-gate-nadam="" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); goGate(); }}>
+              <img className="td-nadam-icon" src={gateIcon} alt="" aria-hidden="true" />
+              <span className="td-nadam-copy"><b>{gateContentLabel(gateKind)}</b><small>{gateKind === "herd" ? "완주 시" : gateKind === "dodge" ? "승전 시" : "우승 시"} {nextAreaName(character.pioneeredArea) ?? "다음 지역"} 열림 ›</small></span>
+            </button>
+          );
+        })()}
         {topView && challengeOpen && !challengeCard && (<button type="button" className="td-challenge-go td-ignore" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); startChallenge(); }}><b>도전</b><span>STAGE {challengeTarget}</span></button>)}
         {/* 차원 균열 판(2026-12-30, events/riftRoom) — 도전 체력 줄과 같은 자리 · 같은 모양에 남은 시간 · 처치 수 */}
         {topView && riftRun && challenge === null && !boss && (<div className={`titans-party-hp td-challenge-hp td-rift-hp ${partyHp < 0.3 ? "low" : ""}`} data-rift-room="hud" role="meter" aria-label="원정대 체력" aria-valuenow={Math.round(partyHp * 100)} aria-valuemin={0} aria-valuemax={100}><i><em style={{ width: `${partyHp * 100}%` }} /></i><small><b>{NAMES.rift}</b> {Math.ceil(riftRun.left / 1000)}초 / 처치 {riftRun.kills}</small></div>)}
@@ -7028,7 +7034,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <button type="button" className="npc-quest-go is-quick-run" onClick={() => {
                       setInboxOpen(false);
                       if (q.talk) { talkToNpc(); return; }
-                      if (q.go === "nadam") { goNadam(); return; }
+                      if (q.go === "nadam") { goGate(); return; }
                       if (q.go === "dodge") openContent("dodge");
                       else if (q.go === "smithy") openSmithy("enhance");
                       else if (q.go === "events") openEvents("daily");
@@ -7436,7 +7442,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
             initialPick={campSpot?.pick}
-            onNextArea={goNadam}
+            onNextArea={goGate}
+            gateLabel={gateContentLabel(gateContentFor(character.pioneeredArea))}
             lastClearedStage={Math.max(1, farmStage(reachedStage(character.titanBestStage, save.bestStage)))}
             onWork={() => toggleGrowth("quest")}
             onChoreBonus={() => {
@@ -7684,7 +7691,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                             : <button type="button" className="pet-panel-feed" disabled>MAX</button>}
                         </>
                       ) : (
-                        <button type="button" className="pet-panel-feed mount-panel-buy" disabled={redGems < viewDef.gemPrice} onClick={() => void buyMount(viewMid)}>데려오기<small className="btn-cost"><GemMark />{viewDef.gemPrice}</small></button>
+                        // 2027-01-01: 원하는 탈것을 바로 사는 길 대신 상점 뽑기 › 탈것으로(캐릭터와 같은 틀) — 고른 탈것 하나만 사는 단추는 없앤다
+                        <button type="button" className="pet-panel-feed mount-panel-buy" onClick={() => openCampMerchant("mount")}>뽑기로 데려오기 ›</button>
                       )}
                     </div>
                   </section>
@@ -7847,7 +7855,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <em className={`role-tag element-${ALLY_ELEMENT[h.id]}`}>{ELEMENT_LABEL[ALLY_ELEMENT[h.id]]}</em>
                     <span className="ally-name">{h.name}</span>{lv > 0 && <span className="ally-lv-inline"> · Lv.{lv}</span>}
                   </strong>
-                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="나담 활쏘기로 지역을 열면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
+                  {lv > 0 && !canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <small className="ceiling-tag" title="해당 지역을 개척하면 출전합니다">STAGE {h.unlockStage} 개척 후 출전</small>}
                   {lv > 0 && (
                     <span className="ally-stars" aria-label={`성급 ${stars}/${cap}`}>
                       {Array.from({ length: cap }, (_, i) => (
@@ -8398,22 +8406,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               </button>
             </article>}
             {/* 무기 외형 3종(진홍·빙하·황금) — 지금 장착한 무기 그림의 색 바꾸기 · 오라 (2026-10-27, 북 그림 대신) */}
-            {/* 펫 (2026-10-28, 사용자: "상점에서도 팔게") — 도감 1,000 처치 대신 붉은 보석으로 바로 부화 · 장착. 부화한 펫은 장착 단추만 */}
-            {premiumCategory === "pet" && <p className="list-note">주인공 곁에서 같이 사냥 · 장착 1마리 효과</p>}
-            {premiumCategory === "pet" && PET_IDS_BY_TIER.map((pid) => {
-              const def = PET_DEFS[pid];
-              const lv = character.pets[pid] ?? 0;
-              const on = character.activePet === pid;
-              return (
-                <article key={`pet-${pid}`} className="titans-card premium-product-card gem-product pet-product style-tile" data-pet={pid} data-tier={PET_TIER[pid]}>
-                  <span className="pet-thumb" aria-hidden="true"><PetArt id={pid} area={area} stage={petStageOf(character.petStages, pid)} /></span>
-                  <div><strong><em className="tier-chip" data-tier={PET_TIER[pid]}>{PET_TIER[pid]}</em>{def.name}</strong><span className="mount-traits pet-traits">{PET_TRAITS[pid].map((tr) => <em key={tr}>{tr}</em>)}<em className="pet-herd-role" title={HERD_ROLE[PET_HERD_ROLE[pid]].desc}>목동 {HERD_ROLE[PET_HERD_ROLE[pid]].name}</em></span><p>{def.desc} · 공 ×{petAttackMul(Math.max(1, lv)).toFixed(2)}{lv > 0 ? ` · Lv.${lv}` : ""}</p></div>
-                  <button type="button" disabled={lv <= 0 && redGems < PET_GEM_PRICE[pid]} onClick={() => void (lv > 0 ? equipPetShop(pid) : buyPet(pid))}>
-                    {lv > 0 ? (on ? "해제" : "장착") : <><GemMark />{PET_GEM_PRICE[pid]}</>}
-                  </button>
-                </article>
-              );
-            })}
+            {/* 펫 뽑기 (2027-01-01, 사용자: "상점 뽑기에 펫, 탈것도 캐릭터처럼 변경") — 원하는 한 마리를 바로 사던 목록 대신 캐릭터 뽑기와 같은 틀(등급 풀 · 뽑기 버튼 · 소환 연출).
+                장착 · 간식 · 진화는 펫 시트(equip-smithy-link › 펫)에서 그대로 */}
+            {premiumCategory === "pet" && (
+              <section className="shop-character" aria-label="펫 뽑기">
+                <PetGacha progress={character} userHash={userHash} area={area} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
+              </section>
+            )}
             {premiumCategory === "gear" && <p className="list-note">같은 무기를 들면 효과 · 장비 성장에서 끌어다 탈부착</p>}
             {premiumCategory === "gear" && [...GEAR_SET_KINDS].sort((a, b) => Number(b === wantedWeaponKind) - Number(a === wantedWeaponKind)).flatMap((kind) => {   // 무기별 2차 탭은 뺐다(2026-12-18 사용자) — 든 무기 세트를 맨 위에, 나머지는 차례로
               const ids = GEAR_SET_SLOTS.map((slot) => gearItemId(kind, slot));
@@ -8455,36 +8454,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <CharacterGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
               </section>
             )}
-            {premiumCategory === "mount" && <p className="list-note">타면 사냥 골드와 이동 속도가 오릅니다. 등급이 높을수록 빠릅니다.</p>}
-            {premiumCategory === "mount" && MOUNT_IDS.map((mid) => {
-              const def = MOUNT_DEFS[mid];
-              const lv = mountLevel(character.mounts, mid);
-              const on = character.activeMount === mid;
-              const cost = mountUpgradeCost(lv, mid, character.mountStones);
-              return (
-                <article key={mid} className={`titans-card premium-product-card gem-product mount-product style-tile ${on ? "on" : ""}`} data-mount={mid} data-tier={MOUNT_TIER[mid]}>
-                  <span className="mount-thumb" aria-hidden="true"><i style={mountAnimStyle(def.art, "walk")} /></span>
-                  <div>
-                    <strong><em className="tier-chip" data-tier={MOUNT_TIER[mid]}>{MOUNT_TIER[mid]}</em>{def.name}{lv > 0 && <> <em>{`Lv.${lv}/${MOUNT_MAX_LEVEL}`}</em></>}</strong>
-                    <span className="mount-traits">{MOUNT_TRAITS[mid].map((t) => <em key={t}>{t}</em>)}</span>
-                    <p className="mount-skill"><b>{MOUNT_SKILLS[mid].name}</b> {MOUNT_SKILLS[mid].desc} (쿨 {MOUNT_SKILLS[mid].cooldownSec}초)</p>
-                    <p>사냥 골드 +{(mountGoldBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{cost !== null ? ` · 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : lv >= MOUNT_MAX_LEVEL ? " · 최대" : ""}</p>
-                    <p className="mount-move">이동 속도 +{Math.round(def.move * 100)}%</p>
-                    {MOUNT_DEFS[mid].idleBase > 0 && <p className="mount-idle">방치 보상 +{(mountIdleBonus(mid, Math.max(1, lv)) * 100).toFixed(1)}%{lv > 0 && lv < MOUNT_MAX_LEVEL ? ` · 다음 +${(mountIdleBonus(mid, lv + 1) * 100).toFixed(1)}%` : ""}</p>}
-                  </div>
-                  <span className="mount-actions">
-                    {lv > 0 ? (
-                      <>
-                        <button type="button" className="mount-equip" onClick={() => void equipMount(mid)}>{on ? "내리기" : "타기"}</button>
-                        {cost !== null && <button type="button" className="mount-upgrade" disabled={character.enhancementMaterials < cost} onClick={() => void upgradeMount(mid)}>강화 {cost}</button>}
-                      </>
-                    ) : (
-                      <button type="button" className="mount-buy" disabled={redGems < def.gemPrice} onClick={() => void buyMount(mid)}><GemMark />{def.gemPrice}</button>
-                    )}
-                  </span>
-                </article>
-              );
-            })}
+            {/* 탈것 뽑기 (2027-01-01, 사용자: "상점 뽑기에 펫, 탈것도 캐릭터처럼 변경") — 원하는 한 마리를 바로 사던 목록 대신 캐릭터 뽑기와 같은 틀.
+                탑승 · 강화는 탈것 시트(pet-panel mount 탭)에서 그대로 */}
+            {premiumCategory === "mount" && (
+              <section className="shop-character" aria-label="탈것 뽑기">
+                <MountGacha progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
+              </section>
+            )}
             {/* 무기 외형은 팔지 않는다(2026-12-21 사용자: "꾸미기 외형에 무기 삭제") — 이미 산 것만 남겨 해제 · 장착할 수 있게 */}
             {premiumCategory === "weapon" && character.ownedWeaponSkins.length > 0 && <p className="premium-subhead style-subhead"><b>가진 무기 외형</b><small>더는 팔지 않습니다</small></p>}
             {premiumCategory === "weapon" && Object.entries(WEAPON_SKINS).filter(([skinId]) => character.ownedWeaponSkins.includes(skinId)).map(([skinId, def]) => {
@@ -8947,7 +8923,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         ? <li>성급 <b>★{st} 최대</b></li>
                         : <li className={have >= need ? "dup-ready" : ""}>★{st + 1} 조각 <b>{have}/{need}</b> · 피해 <b>×{STAR_MULT[st]} → ×{STAR_MULT[st + 1]}</b>{have >= need && ALLIES_ON ? " · 동료 탭에서 승급" : ""}</li>;
                     })()}
-                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 나담 활쏘기로 열어야 출전</li>}
+                    {!canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && <li className="warn">STAGE {h.unlockStage} 지역을 개척해야 출전</li>}
                     {canFieldAlly(h.id, h.unlockStage, fieldCeiling, character.claimedRewards) && trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)) < 1 && <li className="trial">체험 출전 · 피해 ×{trialDpsMul(h, trialCeiling(fieldCeiling, save.bestStage)).toFixed(2)}(STAGE {h.unlockStage} 개척 시 제 힘)</li>}
                   </ul>
                 </div>
@@ -9252,10 +9228,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       {gateNotice && (
         <AreaGateModal
           pioneeredArea={character.pioneeredArea}
-          onGoNadam={() => {
-            setGateNotice(false);
-            onOpenContent("nadam");
-          }}
+          onGoGate={() => { setGateNotice(false); goGate(); }}
           onDismiss={() => setGateNotice(false)}
         />
       )}

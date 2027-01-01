@@ -254,6 +254,27 @@ export function nextAreaName(pioneeredArea: number): string | null {
   return index >= HUNTING_AREAS.length ? null : HUNTING_AREAS[index].name;
 }
 
+export type GateContent = "nadam" | "dodge" | "herd";
+/**
+ * 지역 게이트 배정 (2027-01-02, 사용자: "나담만 해서 단조롭다") — 나담 활쏘기만 9번 반복하는 대신 1~4지역 구간만
+ * 초원 수비전 · 목동 런과 번갈아 쓴다(둘 다 5지역까지만 제 난이도가 있다, game/stages.ts CHAPTER_COUNT · herd/herdRules.ts COURSES).
+ * 1지역(온보딩 스크립트 고정)과 4지역(카라부란 결전 직전 클라이맥스)은 나담을 그대로 둔다.
+ * herdGoal = 그 판에 모아야 하는 양 수(평생 최고치가 아니라 이번 판 — herdCommit 에서 건다. 옆 퀘스트 목표와 같은 수)
+ */
+const GATE_CONTENT: Partial<Record<number, { kind: GateContent; herdGoal?: number }>> = {
+  2: { kind: "dodge" },
+  3: { kind: "herd", herdGoal: 30 },
+};
+export function gateContentFor(pioneeredArea: number): GateContent {
+  return GATE_CONTENT[Math.floor(pioneeredArea)]?.kind ?? "nadam";
+}
+export function gateHerdGoal(pioneeredArea: number): number {
+  return GATE_CONTENT[Math.floor(pioneeredArea)]?.herdGoal ?? 0;
+}
+export function gateContentLabel(content: GateContent): string {
+  return content === "dodge" ? "초원 수비전" : content === "herd" ? "목동 런" : "나담 활쏘기";
+}
+
 export type IdleYield = {
   gold: number;
   exp: number;
@@ -415,11 +436,15 @@ export function idleBottleneck(
   }
   if (stage >= stageCeilingFor(pioneeredArea)) {
     const area = nextAreaName(pioneeredArea);
+    const gateKind = gateContentFor(pioneeredArea);
+    const gateLabel = gateContentLabel(gateKind);
     return {
       variable: "S",
       title: `${area ?? "다음 지역"} 앞에서 막혀 있습니다`,
-      // 2026-12-28 다음 지역은 나담 활쏘기 우승으로 연다(초원 수비전은 곁 콘텐츠)
-      hint: "지역 대장을 넘고 나담 활쏘기에서 이기면 길이 열립니다",
+      // 지역마다 다른 게이트(나담 활쏘기 · 초원 수비전 · 목동 런)로 다음 지역 개방
+      hint: gateKind === "herd"
+        ? `지역 대장을 넘고 ${gateLabel}에서 양을 모으면 길이 열립니다`
+        : `지역 대장을 넘고 ${gateLabel}에서 이기면 길이 열립니다`,
       content: "titans",
     };
   }

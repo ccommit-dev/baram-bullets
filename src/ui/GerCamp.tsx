@@ -98,8 +98,10 @@ export function GerCamp(props: {
   initialStep?: Step;
   /** initialStep "ready" 와 같이 — 퀘스트 "바로 진행"이 고른 던전(2026-12-31 수비전 퀘스트가 지도만 열고 수비전을 못 찾게 했다) */
   initialPick?: HubCard["id"];
-  /** 지도 "다음 땅" 칸 — 나담 활쏘기로 연다(예전엔 수비전을 켜서 칸 글자와 어긋났다) */
+  /** 지도 "다음 땅" 칸 — 지역마다 다른 게이트로 연다(2027-01-02, 나담 활쏘기 · 초원 수비전 · 목동 런 번갈아) */
   onNextArea: () => void;
+  /** 지금 게이트 콘텐츠 이름(progression/idle gateContentLabel) — 출정깃발 팝업 단추 글자 */
+  gateLabel: string;
   onSkills: () => void;
   onGo: (card: Pick) => void;
   onLocked: (hint: string) => void;
@@ -474,7 +476,7 @@ export function GerCamp(props: {
         </div>
         {/* 스킬은 뺐다(2027-01-01, 사용자: "팝업에 … 스킬 제거") — 남은 둘만 나란히 */}
         <div className="camp-banner-row">
-          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>나담 활쏘기</button>
+          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>{props.gateLabel}</button>
           <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
         </div>
       </>

@@ -29,7 +29,8 @@ import { STAGE_CHALLENGE_ON } from "../progression/stageChallenge";
 /** 목장 가호가 듣는 곳 — 도전 규칙이 꺼진 동안은 차원 균열 판만 남는다(TitansGame 의 ranchBlessing 두 곳) */
 const BLESS_WHERE = STAGE_CHALLENGE_ON ? "새 층 도전" : "차원 균열";
 
-export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number; pet?: PetId }) => void;
+/** flock = 이번 판에 데려온 양 수(평생 최고치 bestFlock 이 아니라 이번 판 것 — 지역 게이트가 이걸로 판정한다, progression/idle gateHerdGoal) */
+export type HerdCommit = (fn: (h: H.HerdSave) => H.HerdSave, extra?: { gold?: number; gems?: number; pet?: PetId; flock?: number }) => void;
 
 const SPRITES = [
   "track.webp", "sheep-back.png", "sheep-gold-back.png", "wolf-run.png", "dog-run.png", "eagle.png",
@@ -233,7 +234,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     const went = r.rewarded ? [party.dog?.id, party.aux?.id].filter((id): id is string => !!id) : [];
     const next = H.gainLoyalty(H.applyRunReward(local, r, day), went);
     setLocal(next);
-    commit((h) => H.gainLoyalty(H.applyRunReward(h, r, day), went), { gold: r.gold, gems: r.gems });
+    commit((h) => H.gainLoyalty(H.applyRunReward(h, r, day), went), { gold: r.gold, gems: r.gems, flock: R.n });
     // 달리며 포획한 늑대는 양을 다 잃어도 따라온다 — 아니면 예전 확률대로
     const enc = !r.rewarded ? null : R.lassoed ? "wolf" : R.n > 0 ? H.rollEncounter(R.lostToWolves > 0, Math.random, local.tameCount === 0) : null;
     setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss, lassoed: R.lassoed });

@@ -193,7 +193,7 @@ export function IdleQaPanel({ userHash }: { userHash: string }) {
           {preview === "gate" && (
             <AreaGateModal
               pioneeredArea={Math.min(HUNTING_AREAS.length - 1, areaIndex + 1)}
-              onGoNadam={() => setPreview(null)}
+              onGoGate={() => setPreview(null)}
               onDismiss={() => setPreview(null)}
             />
           )}

@@ -1000,6 +1000,23 @@ html body #root .titans-field.view-top > .td-challenge-go.is-nadam .td-nadam-cop
   color: #fff3d6 !important;
   white-space: nowrap;
 }
+@media (max-width: 340px) {
+  html body #root .titans-field.view-top > .td-challenge-go.is-nadam {
+    gap: 6px !important;
+    padding: 4px 10px 4px 7px !important;
+  }
+  html body #root .titans-field.view-top > .td-challenge-go.is-nadam .td-nadam-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+  }
+  html body #root .titans-field.view-top > .td-challenge-go.is-nadam .td-nadam-copy b {
+    font-size: 13px !important;
+  }
+  html body #root .titans-field.view-top > .td-challenge-go.is-nadam .td-nadam-copy small {
+    font-size: 10.5px !important;
+  }
+}
 
 /* 하단 네비(z-index:60) · 나담 배너(z-index:22) 위로 고정해 모든 버튼이 100% 보이고 눌리게 보장 */
 html body #root .exit-modal.gate-modal.is-steppe-gate {
