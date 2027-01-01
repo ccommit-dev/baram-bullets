@@ -148,13 +148,23 @@ export function RelicTabPanel({ relics, spare, onUpgrade, onUpgradeAll, chance, 
             </li>
           );
         })}
-        {/* 아직 없는 유물 — 잠긴 칸(어둡게 · 자물쇠). 줄(quest-row)이 아니라 눌러도 아무 일 없다 */}
-        {locked.map((r) => (
-          <li key={r.id} className={`relic-locked rarity-${r.tier.toLowerCase()}`} data-locked-relic={r.id} title={`${r.name} · 조각 ${spare[r.id] ?? 0}/${NEED}`}>
-            <span className={`quest-icon relic-outline rarity-${r.tier.toLowerCase()}`}><RelicIcon id={r.id} /></span>
-            <span className="relic-tile-bar" aria-hidden="true"><i style={{ width: `${Math.min(1, (spare[r.id] ?? 0) / NEED) * 100}%` }} /><em>{spare[r.id] ?? 0}/{NEED}</em></span>
-          </li>
-        ))}
+        {/* 아직 없는 유물 — 잠긴 칸(어둡게 · 자물쇠). 눌러 넓은 줄로 펼치면 이름·효과·남은 조각(휴대폰은 title 를 못 봐 2026-12-31 점검 3/7-3) */}
+        {locked.map((r) => {
+          const lockedOpen = pick === r.id;
+          return (
+            <li key={r.id} className={`relic-locked rarity-${r.tier.toLowerCase()} ${lockedOpen ? "is-open" : ""}`} data-locked-relic={r.id} title={`${r.name} · 조각 ${spare[r.id] ?? 0}/${NEED}`} onClick={() => setPick(lockedOpen ? null : r.id)}>
+              <span className={`quest-icon relic-outline rarity-${r.tier.toLowerCase()}`}><RelicIcon id={r.id} /></span>
+              <span className="relic-tile-bar" aria-hidden="true"><i style={{ width: `${Math.min(1, (spare[r.id] ?? 0) / NEED) * 100}%` }} /><em>{spare[r.id] ?? 0}/{NEED}</em></span>
+              {lockedOpen && (
+                <span className="quest-main relic-locked-info">
+                  <strong><em className="tier-chip">{TIER_LABEL[r.tier]}</em>{r.name}</strong>
+                  <small>{relicStatText(r, 1)}</small>
+                  <em>조각 {Math.max(0, NEED - (spare[r.id] ?? 0))}개 더</em>
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
       {/* 세트 효과 — 접기/펼치기 요약으로 깔끔하게 정리 (2026-12-31) */}
       {famOn.length > 0 && (

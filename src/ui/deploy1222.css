@@ -315,7 +315,9 @@ html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is
 html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is-open .quest-next { color: #4a3520 !important; font-size: 12px !important; }
 html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.is-open .relic-upgrade:not(:disabled) { background: linear-gradient(180deg, #6ee36b, #23a043) !important; border: 2px solid #14532d !important; color: #fff !important; box-shadow: 0 2px 0 #14532d !important; }
 /* 잠긴 칸 — 어둡게 · 자물쇠 */
-html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.relic-locked { cursor: default; filter: saturate(.25) brightness(.62); }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.relic-locked { cursor: pointer; filter: saturate(.25) brightness(.62); }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.relic-locked.is-open { cursor: default; filter: saturate(.55) brightness(.8); }
+html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.relic-locked.is-open .relic-locked-info > em { color: #7a3d0a !important; font-weight: 800; }
 html body #root .titans-layer .titans-shop .relic-grid-panel .relic-grid > li.relic-locked::after {
   content: ""; position: absolute; top: 4px; right: 4px; width: 14px; height: 11px; border-radius: 2px; background: #e5e7eb;
   box-shadow: 0 0 0 1.5px #0d1526;

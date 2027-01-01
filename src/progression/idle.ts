@@ -30,7 +30,7 @@ import type { CharacterProgress } from "./model";
 import { treeIdleMult } from "./crystalTree";
 import { relicEffects } from "../titans/relics";
 import { COIN_UNIT } from "../economy/units";
-import { ladderOpen } from "./ladder";
+import { ladderOpen, ladderLockLine } from "./ladder";
 import { NAMES } from "../ui/names";
 
 /** 일반 성문 방어 스테이지 수 — T 보너스의 상한 근거. */
@@ -400,7 +400,7 @@ export function idleBottleneck(
     const attendHours = Math.min(IDLE.attendanceHoursCap, Math.floor(progress.attendanceStreak / 3));
     const inCap = IDLE.hoursBase + Math.min(DODGE_STAGE_COUNT, progress.dodgeBestStage) * IDLE.hoursPerDodgeStage + attendHours;
     const room = inCap < IDLE.hoursCap;
-    const viaDodge = room && progress.dodgeBestStage < DODGE_STAGE_COUNT;
+    const viaDodge = room && progress.dodgeBestStage < DODGE_STAGE_COUNT && ladderOpen("dodge", progress.titanBestStage);
     const viaAttend = room && attendHours < IDLE.attendanceHoursCap;
     return {
       variable: "T",
@@ -446,6 +446,15 @@ export function idleBottleneck(
       variable: "S",
       title: `모든 배율이 최대입니다 (×${Number(multMax.toFixed(2))})`,
       hint: "사냥터 스테이지를 올리는 것만이 남은 성장선입니다",
+      content: "titans",
+    };
+  }
+  // 대장간이 아직 안 열렸으면 강화 안내가 헛걸음이다 — 1~7층 계정에도 "대장간 강화 +0 → +15" 가 떴다(2027-01-01 점검 6/7-2)
+  if (!ladderOpen("forge", progress.titanBestStage)) {
+    return {
+      variable: "S",
+      title: `산출 배율 ×${result.multiplier.toFixed(2)} · 최대 ×${Number(multMax.toFixed(2))}`,
+      hint: ladderLockLine("forge"),
       content: "titans",
     };
   }

@@ -292,6 +292,10 @@ export async function storageRemove(key: string): Promise<void> {
 export async function isAppsInToss(): Promise<boolean> {
   try { if (new URLSearchParams(location.search).get("tossnotice") === "1") return true; } catch { /* 주소 없음 */ }
   if (skipTossBridge()) return false;
+  // SDK getConstant() 는 window.__appsInTossConstants[name] 을 바로 읽어 브리지가 없는 일반 웹에선
+  // "Cannot read properties of undefined (reading 'operationalEnvironment')" 를 던진다(2027-01-01 QA) —
+  // try/catch 로 막히긴 하지만, 브리지 전역이 아예 없을 땐 부르지 않는 편이 안전하다
+  if (typeof window === "undefined" || !("__appsInTossConstants" in window)) return false;
   try {
     const { getOperationalEnvironment } = await import("@apps-in-toss/web-framework");
     const env = getOperationalEnvironment?.();

@@ -19,7 +19,7 @@ import { CLASS_GROWTH, bodyText, heroBody } from "./titans/combatBody";
 import type { SafeInsets } from "./game/toss";
 import {
   ATTACK_CLIP_MS,
-  preloadTitanSheets, CHARACTER_LABEL, type CharacterSkinId } from "./titans/anim";
+  CHARACTER_LABEL, type CharacterSkinId } from "./titans/anim";
 import {
   BOSS_TIME_SEC,
   HEROES,
@@ -1513,7 +1513,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
   useEffect(() => {
     let cancelled = false;
-    preloadTitanSheets();
+    // 시트 미리 받기는 preloadHeroLook(718줄, character.activeCharacter 로) 하나로 — 항상 "default" 만 받던
+    // preloadTitanSheets 는 없앴다(2027-01-01 점검 1/7-2): 스킨 캐릭터를 쓰면 쓰지도 않을 기본 시트 셋(약 25MB)이 그대로 버려졌다
     void Promise.all([loadTitansSave(userHash), loadCharacterProgress(userHash)]).then(([rawLoaded, rawProgress]) => {
       if (cancelled) return;
       const loaded = rawLoaded;
@@ -6656,7 +6657,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <span>VIP {vs.level}</span>
                   {vs.claimable.length > 0 && <i className="hud-paid-dot" aria-label="VIP 보상 수령 가능" />}
                 </button>
-                <button
+                {adsConfigured() && <button
                   type="button"
                   className={`hud-paid-btn is-adfree ${character.adFree ? "is-owned" : ""}`}
                   title={character.adFree ? "광고 제거 적용 중" : "광고 제거 영구 구매"}
@@ -6668,7 +6669,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 >
                   <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
                   <span>{character.adFree ? "적용중" : "NO AD"}</span>
-                </button>
+                </button>}
                 </>)}
               </div>
             );
@@ -8104,10 +8105,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <img src={assetUrl("ui/shop/vip-crown.png")} alt="" aria-hidden="true" />
                     <span><b>VIP Lv.{vs.level}</b><small>{vs.claimable.length > 0 ? `보상 ${vs.claimable.length}개!` : `골드 +${vs.goldBonusPct}%`}</small></span>
                   </button>
-                  <button type="button" className={`spq-btn is-adfree ${character.adFree ? "is-owned" : ""}`} onClick={() => { if (!character.adFree) void buyPaidProduct("remove-ads"); else flash("광고 제거가 이미 적용되어 있습니다", 2000); }}>
+                  {adsConfigured() && <button type="button" className={`spq-btn is-adfree ${character.adFree ? "is-owned" : ""}`} onClick={() => { if (!character.adFree) void buyPaidProduct("remove-ads"); else flash("광고 제거가 이미 적용되어 있습니다", 2000); }}>
                     <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
                     <span><b>광고 제거</b><small>{character.adFree ? "적용 완료" : "영구 제거"}</small></span>
-                  </button>
+                  </button>}
                 </div>
               );
             })()}

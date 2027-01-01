@@ -149,15 +149,3 @@ export function preloadHeroLook(character: string, weaponKind: string | undefine
     while (heldLook.size > HELD_LOOK_MAX) heldLook.delete(heldLook.keys().next().value as string);
   }
 }
-/** 미리 받은 주인공 시트 — 참조를 쥐고 있어야 풀어 둔 그림이 바로 버려지지 않는다 (2026-10-19) */
-const heldSheets: HTMLImageElement[] = [];
-export function preloadTitanSheets(): void {
-  if (heldSheets.length) return;
-  for (const src of HERO_ANIM ? (["idle", "walk", "attack"] as const).map((m) => sheetFor("default", m)) : [IDLE_SHEET, ATTACK_SHEET]) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = src;
-    void img.decode?.().catch(() => {});
-    heldSheets.push(img);
-  }
-}

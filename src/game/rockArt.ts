@@ -67,6 +67,28 @@ function frozenOf(pic: CanvasImageSource): CanvasImageSource {
   return c ?? pic;
 }
 
+function dimOf(pic: CanvasImageSource): number {
+  return (pic as HTMLImageElement).naturalWidth || (pic as HTMLCanvasElement).width || 0;
+}
+
+/** 불씨 바위(explosive) 테두리 빛 — frozenOf 처럼 바위 그림마다 한 번만 그림자 흐림을 구워 둔다(2026-12-31 점검 4/7-2).
+ *  예전엔 매 프레임 shadowBlur 를 켜고 껐는데, 불씨 바위가 몰리면 그만큼 캔버스 합성 비용이 쌓였다 */
+const EXPLOSIVE_PAD = 16;
+const explosiveGlow = new WeakMap<object, HTMLCanvasElement | null>();
+function explosiveOf(pic: CanvasImageSource): HTMLCanvasElement | null {
+  const had = explosiveGlow.get(pic);
+  if (had !== undefined) return had;
+  const w = dimOf(pic), h = (pic as HTMLImageElement).naturalHeight || (pic as HTMLCanvasElement).height || 0;
+  let c: HTMLCanvasElement | null = null;
+  if (typeof document !== "undefined" && w > 0 && h > 0) {
+    c = document.createElement("canvas"); c.width = w + EXPLOSIVE_PAD * 2; c.height = h + EXPLOSIVE_PAD * 2;
+    const x = c.getContext("2d");
+    if (x) { x.shadowColor = "#f59e0b"; x.shadowBlur = 12; x.drawImage(pic, EXPLOSIVE_PAD, EXPLOSIVE_PAD); } else c = null;
+  }
+  explosiveGlow.set(pic, c);
+  return c;
+}
+
 /** 개체마다 금 무늬 씨앗 — 풀(pool)에서 다시 쓰이면 새 무늬(체력이 가득 차 있을 때 다시 뽑는다) */
 const seeds = new WeakMap<Arrow, number>();
 let seedCounter = 1;
@@ -109,12 +131,17 @@ export function drawRock(ctx: CanvasRenderingContext2D, a: Arrow, size: number, 
   // 바닥 그림자 — 몬스터와 같은 자리
   ctx.fillStyle = "rgba(0,0,0,.26)";
   ctx.beginPath(); ctx.ellipse(a.x, a.y + size * 0.42, size * 0.36, size * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-  if (a.kind === "explosive") { ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 12; }
   ctx.translate(a.x + jitter, a.y);
   ctx.scale(1, press);
   ctx.rotate(rot);
-  ctx.drawImage(a.chilledMs > 0 ? frozenOf(pic) : pic, -box / 2, -box / 2, box, box);
-  ctx.shadowBlur = 0;
+  const basePic = a.chilledMs > 0 ? frozenOf(pic) : pic;
+  const glow = a.kind === "explosive" ? explosiveOf(basePic) : null;
+  if (glow) {
+    const gbox = box * (glow.width / Math.max(1, dimOf(basePic)));
+    ctx.drawImage(glow, -gbox / 2, -gbox / 2, gbox, gbox);
+  } else {
+    ctx.drawImage(basePic, -box / 2, -box / 2, box, box);
+  }
   // 금 — 깎인 만큼 늘어난다(세 갈래 × 두세 마디). 뾰족 바위는 폭이 좁아 가로를 줄인다
   const dmg = a.maxHp > 0 ? 1 - Math.max(0, a.hp) / a.maxHp : 0;
   if (dmg > 0.04) {

@@ -139,6 +139,7 @@ export function CharacterStatus({
     progress.equippedTheme && THEMES[progress.equippedTheme] ? THEMES[progress.equippedTheme].name : "",
   ].filter(Boolean);
   const [rebirthConfirm, setRebirthConfirm] = useState(false);
+  const [rebirthBusy, setRebirthBusy] = useState(false);
   // 환생 확인은 6초 또는 탭을 옮기면 풀린다 — 예전엔 확인 문구가 토스트로 2.8초 만에 사라지고 단추는 "정말 환생하기"로 계속 남아
   // 나중에 한 번 잘못 눌러도 사냥터가 초기화됐다(2026-12-21 점검 1/7-1)
   useEffect(() => {
@@ -269,14 +270,22 @@ export function CharacterStatus({
       setRebirthConfirm(true);
       return;
     }
+    if (rebirthBusy) return;   // 기다리는 동안 두 번 더 누르면 옛 progress 로 환생이 다시 나갔다
     setRebirthConfirm(false);
-    sfxRebirth();
-    const r = await performRebirth(userHash, progress);   // progression/rebirth.ts — 사냥터 자동 환생과 같은 길
-    onProgressChange(r.next);
-    setTitans(r.titans);
-    setGrowthMessage(r.rewarded
-      ? `계승 완료: ${r.runBest}층 보상으로 출발 골드 ${formatWallet(r.startGold)}, 강화석 +${r.stones}, 결정 +${r.crystals}, 24시간 방치 2배`
-      : "환생 완료 · 1층부터 다시 (보상 없음)");
+    setRebirthBusy(true);
+    try {
+      const r = await performRebirth(userHash, progress);   // progression/rebirth.ts — 사냥터 자동 환생과 같은 길
+      sfxRebirth();
+      onProgressChange(r.next);
+      setTitans(r.titans);
+      setGrowthMessage(r.rewarded
+        ? `계승 완료: ${r.runBest}층 보상으로 출발 골드 ${formatWallet(r.startGold)}, 강화석 +${r.stones}, 결정 +${r.crystals}, 24시간 방치 2배`
+        : "환생 완료 · 1층부터 다시 (보상 없음)");
+    } catch {
+      setGrowthMessage("환생하지 못했습니다. 다시 시도해 주세요");
+    } finally {
+      setRebirthBusy(false);
+    }
   };
 
   return (
@@ -312,7 +321,7 @@ export function CharacterStatus({
                 if (!blob) return;
                 const result = await shareCard(blob);
                 setGrowthMessage(result === "shared" ? "기록 카드를 공유했습니다" : result === "opened" ? "기록 카드를 새 탭에 열었습니다. 길게 눌러 저장하세요" : result === "shown" ? "기록 카드를 띄웠습니다. 스크린샷으로 저장하세요" : "공유를 지원하지 않는 환경입니다");
-              });
+              }).catch(() => setGrowthMessage("기록 카드를 만들지 못했습니다"));
             }}
           >
             기록 카드 공유
@@ -580,7 +589,7 @@ export function CharacterStatus({
           {rebirthConfirm && <p className="rebirth-warn" role="alert">{gains.rewarded
             ? "사냥터 스테이지와 골드는 처음으로 돌아가고, 성급, 재련, 개척, 공유 재화는 남습니다. 한 번 더 누르면 환생합니다."
             : `보상은 ${gains.rewardFrom}층부터라 지금은 받는 것이 없습니다. 그래도 환생하려면 한 번 더 누르세요.`}</p>}
-          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
+          <button type="button" className={`rebirth-button ${rebirthConfirm ? "confirming" : ""}`} disabled={!titansLoaded || rebirthBusy} style={{ "--wall-p": `${Math.min(100, (gains.runBest / gains.rewardFrom) * 100)}%` } as CSSProperties} onClick={() => void rebirth()}>
             {rebirthConfirm ? "정말 환생하기 (사냥터 초기화)" : gains.rewarded ? `환생 ${progress.rebirthCount + 1}회째 시작` : "1층부터 다시 (보상 없음)"}
           </button>
           {/* 자동 환생 (2026-10-22 아처 키우기 7번 — "언제까지 환생하냐, 귀찮다") */}
