@@ -546,7 +546,9 @@ export function awaken(S: Sim): boolean {
       }
     }
     S.nums.push({ x, y: y - 128, text: F.name + "!", kind: "big", t0: S.t, mon: null, total: 0 });
-    juice(S, { shake: 15, flash: [F.rgb, 0.58], punch: 0.14 });
+    // 2027-01-01 사용자: "변신시 화면 번쩍거리는 현상" — 활성화 직후 어두워진 화면(S.flash, 518줄)이 채 가시기도 전에
+    // 밝은 색으로 덮어써 어둠 → 번쩍을 만들었다. 흔들림 · 타격감은 남기고 전체화면 플래시만 뺀다
+    juice(S, { shake: 15, punch: 0.14 });
   });
   return true;
 }
@@ -578,7 +580,8 @@ function awakenFinish(S: Sim) {
     burst(S, x, y, F.rgb, 30, 340); burst(S, S.hero.x, S.hero.y - 4, "255,255,255", 16, 260);
     sparkle(S, x, y - 24, F.rgb, 24, 130);
     S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true }, { x, y, t0: S.t + 0.1, rgb: "255,255,255", big: true });
-    juice(S, { shake: 18, freeze: 0.14, punch: 0.14, flash: [F.rgb, 0.55] });
+    // 2027-01-01 사용자: "변신시 화면 번쩍거리는 현상" — 마무리 일격도 같은 이유로 전체화면 플래시만 뺀다
+    juice(S, { shake: 18, freeze: 0.14, punch: 0.14 });
     S.events.push({ kind: "awaken", phase: "finish", form, label: F.finishName });
   });
 }
