@@ -64,9 +64,6 @@ html.skin-ui-dot #root .titans-field { border-image: var(--dot-field) 3 / 6px / 
 /* 4) 체력 막대 — 8px 눈금, 위는 밝고 아래는 어두운 두 단 */
 html.skin-ui-dot #root .titans-hp-fill { border-radius: 0 !important; box-shadow: none !important;
   background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(29, 20, 38, .34) 14px 16px), linear-gradient(180deg, #f39a82 0 28%, #d2473f 28% 72%, #8c2a33 72%) !important; }
-/* 2027-01-02 — 보스 대기 중 보너스 사냥은 같은 빨강 대신 호박색으로(clarity.css 와 같은 판단, 도트 스킨 전용 배색) */
-html.skin-ui-dot #root .titans-field.boss-ready .titans-hp-fill {
-  background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(29, 20, 38, .34) 14px 16px), linear-gradient(180deg, #f3c982 0 28%, #d29b3f 28% 72%, #8c6a2a 72%) !important; }
 html.skin-ui-dot #root :is(.quest-bar, .xp-bar, progress) { border-radius: 0 !important; box-shadow: none !important; }
 
 /* 5) 새로 그린 배경을 어둡게 덮던 막을 걷는다. 바닥 이음 색도 새 풀빛에 맞춘다 */

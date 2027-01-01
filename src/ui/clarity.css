@@ -47,8 +47,9 @@ body:has([data-hunt-pause]:not([hidden])) :is(.gold-delta.up, .coin-fly-layer) {
 .titans-field .titans-hp-fill { background: #e5484d !important; }
 .titans-field .titans-hp::after { background: linear-gradient(180deg, rgba(255, 255, 255, .18), transparent 50%) !important; }
 .titans-field.boss .titans-hp-fill { background: #b42318 !important; }
-/* 2027-01-02 사용자: "보스 대기인데 체력바가 왜 있는지 헷갈려" — 보스 도전 전 보너스 사냥은 같은 빨강 대신 호박색으로 구분 */
-.titans-field.boss-ready .titans-hp-fill { background: #e5a83d !important; }
+/* 2027-01-02 사용자: "보스 대기인데 체력바가 왜 있는지 헷갈려" — 어차피 같은 정보가 몬스터 머리 위 막대로도 뜬다(TopdownField).
+   색만 바꾸는 대신 보스 대기 중엔 이 막대 자체를 숨긴다 — "STAGE N · 보스 대기" 글자만 깔끔하게 남는다 */
+.titans-field.boss-ready .titans-hp { display: none !important; }
 
 /* ══ 2차 (2026-11-13, 사용자: "아쉬운 점들 수정" — 상점 · 동료 · 스킬 · 마이페이지 · 대장간에도 같은 기준) ══ */
 
