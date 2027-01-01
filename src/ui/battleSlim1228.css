@@ -449,27 +449,6 @@ html body #root .character-panel .character-stage-power > small {
   line-height: 1.2 !important;
 }
 
-/* ── 6. 목록 접기 칸 "+N종" (펫 · 탈것 · 캐릭터, ui/rosterFold) — 다른 칸과 같은 크기, 가운데 큰 숫자 ── */
-html body #root .pet-panel-grid > button.roster-more,
-html body #root .mount-panel-grid > button.roster-more,
-html body #root .character-skin-row > button.roster-more {
-  display: flex !important;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  opacity: 1 !important;
-  filter: none !important;
-  background: rgba(20, 28, 48, 0.72) !important;
-  border-style: dashed !important;
-  cursor: pointer;
-}
-html body #root .character-skin-row > button.roster-more { background: #f6ecd2 !important; }
-html body #root button.roster-more > b { position: static !important; font-size: 18px !important; line-height: 1.1 !important; font-weight: 900; color: #ffe08a !important; }
-html body #root .character-skin-row > button.roster-more > b { color: #6b3d0a !important; }
-html body #root button.roster-more > small { position: static !important; font-size: 12px !important; font-weight: 800; color: #d7dcea !important; }
-html body #root .character-skin-row > button.roster-more > small { color: #7a5a35 !important; }
-
 /* ── 7. 마이페이지 얼굴에 이름표 — 좁은 화면은 "마이페이지" 글자를 숨겨(focus2.css) 얼굴만 남았다. 얼굴 아래 끝에 짧은 이름표를 겹친다 ── */
 @media (max-width: 480px) {
   html body #root .titans-header .titans-back.titans-back { position: relative; overflow: visible !important; }

@@ -12,7 +12,6 @@ import { CHARACTER_ACQUIRE, CHARACTER_SKINS, preloadHeroLook, ridesVisually } fr
 import { cardSheetFor, portraitFor } from "./ui/charCard";
 import { CharacterGacha, CharacterPicker } from "./ui/CharacterPicker";
 import { PetGacha, MountGacha } from "./ui/CreatureGacha";
-import { foldRoster } from "./ui/rosterFold";
 import { characterPerk, characterUnique } from "./ui/characterPerk";
 import { CHAR_EXP_BOSS, CHAR_EXP_KILL, charAtkMul, charAtkMulAt, charLevelInfo, charLevelOf } from "./titans/characterLevel";
 import { characterKit, characterPassiveTotals } from "./titans/characterKit";
@@ -520,8 +519,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [growthOpen, setGrowthOpen] = useState(false);
   const [premiumCategory, setPremiumCategory] = useState<PremiumCategory>("currency");
   const [petSub, setPetSub] = useState<"pet" | "mount">("pet");
-  // 펫 · 탈것 목록의 "+N종" 칸을 눌러 펼쳤는지(2026-12-28 UI 리팩토링 6, ui/rosterFold)
-  const [rosterAll, setRosterAll] = useState<{ pet?: boolean; mount?: boolean }>({});
   const [pickedMount, setPickedMount] = useState<MountId>("horse");
   const [wave, setWave] = useState(1);
   const [boss, setBoss] = useState(false);
@@ -4882,8 +4879,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [bossPickLeft, setBossPickLeft] = useState(0);
   /** 재화 한눈에 (2026-12-07, 성장 검토 P2 — 합치지 않고 보이게) — 지갑 줄을 누르면 19종 가까운 재화를 한 판에: 보유 · 얻는 곳 · 쓰는 곳 */
   const [walletSheet, setWalletSheet] = useState(false);
-  /** 스킬 판 접기 (2026-12-07, 사용자: "스킬 단순화") — 지금 배울 수 없는 스킬(SP · 코어 · 카드 모자람)은 접어 두고 장착 · 보유 · 배울 수 있는 것만. 칸을 누르거나 '더 보기'면 다 */
-  const [skillShowAll, setSkillShowAll] = useState(false);
   // 손으로 깨는 새 층(2026-12-30, progression/stageChallenge) — 도전을 연다: 도달 층으로 올라가 첫 몬스터부터 손으로
   const startChallenge = () => {
     if (challengeRef.current !== null || bossRef.current || specialRef.current || riftRunRef.current) return;
@@ -7577,7 +7572,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <span>패시브 · {characterPerk(cur)}</span><span className="character-stage-unique"><em>고유 스킬</em> {characterUnique(cur).name}: {characterUnique(cur).effect}</span></div>
               </div>
               <CharacterPicker progress={character} userHash={userHash} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} onOpenShop={() => openCampMerchant("package")}
-                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} fold />
+                powerOf={(skin) => unifiedPower({ ...character, activeCharacter: skin, equippedWeaponKind: characterWeapon(skin) ?? character.equippedWeaponKind }, save.heroes, save.equipmentTraining.weaponMastery)} />
               {/* 뽑기는 상점 뽑기 탭 한 곳(2026-12-28 UI 리팩토링 4) — 캐릭터 창 아래 뽑기 칸 대신 가는 단추 하나 */}
               <button type="button" className="character-gacha-go" onClick={() => openCampMerchant("chardraw")}>목장 상인에게서 뽑기 ›</button>
             </article>
@@ -7658,7 +7653,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
                   </section>
                   <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
-                    {(() => { const fold = foldRoster(PET_IDS_BY_TIER, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
+                    {PET_IDS_BY_TIER.map((p) => {
                       const lvNow = character.pets[p] ?? 0, has = lvNow > 0, shop = isShopPet(p);
                       const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
                       return (
@@ -7672,7 +7667,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           <em>{has ? `Lv.${lvNow}` : shop ? "상점" : `부화 ${Math.floor((kills / PET_HATCH_KILLS) * 100)}%`}</em>
                         </button>
                       );
-                    }), fold.more > 0 && <button key="more" type="button" className="roster-more" onClick={() => setRosterAll((v) => ({ ...v, pet: true }))} aria-label={`못 가진 펫 ${fold.more}종 더 보기`}><b>+{fold.more}종</b><small>더 보기</small></button>]; })()}
+                    })}
                   </div>
                 </>
               ) : (
@@ -7702,7 +7697,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   </section>
                   {/* 4열 탈것 전체 로스터 그리드 */}
                   <div className="mount-panel-grid" role="group" aria-label="탈것 고르기">
-                    {(() => { const fold = foldRoster(MOUNT_IDS, (mid) => mountLevel(character.mounts, mid) > 0 || mid === viewMid, !!rosterAll.mount); return [...fold.shown.map((mid) => {
+                    {MOUNT_IDS.map((mid) => {
                       const def = MOUNT_DEFS[mid];
                       const mlv = mountLevel(character.mounts, mid);
                       const has = mlv > 0;
@@ -7721,7 +7716,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                           <em>{has ? `Lv.${mlv}` : `◆${def.gemPrice}`}</em>
                         </button>
                       );
-                    }), fold.more > 0 && <button key="more" type="button" className="roster-more" onClick={() => setRosterAll((v) => ({ ...v, mount: true }))} aria-label={`못 가진 탈것 ${fold.more}종 더 보기`}><b>+{fold.more}종</b><small>더 보기</small></button>]; })()}
+                    })}
                   </div>
                 </>
               )}
@@ -8049,8 +8044,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             const enhanceByCard = learned && cardPlan.used > 0;
             const maxed = learned && level >= sk.maxLevel;
             const mainAction: "equip" | "level" = learned && equipped ? "level" : "equip";
-            const later = !learned && !learnByCard && !canLearn && !skillShowAll && !skillSlotTab;
-            if (later) return null;
             return <article key={sk.id} data-slot={sk.slot} data-tier={tier} title={`${TIER_LABEL[tier]} 스킬`} className={`titans-card skill-learn-card skill-outline rarity-${tier.toLowerCase()} tier-${tier} ${equipFx?.id === sk.id ? "equip-pop" : ""} ${skillSlotTab === sk.slot ? "slot-focus" : ""} element-${sk.element} ${equipped ? "equipped" : ""} ${slotShut ? "slot-locked" : ""} ${learned ? "" : "unlearned"} ${openCard === `skill:${sk.id}` ? "is-open" : ""}`} onClick={toggleCard(`skill:${sk.id}`)}>
               <SkillIcon id={sk.id} />
               {/* 역할 배지(2026-12-22) — 접힌 카드에서도 보인다(.skill-slot-tag 는 접힌 카드에서 숨는다, skill-grid.css) */}
@@ -8082,11 +8075,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             </article>
           });
           })}
-        {tab === "skills" && !skillSlotTab && (() => {
-          const hidden = SKILLS.filter((sk) => { const inv = save.skillInventory; if (inv.learned.includes(sk.id)) return false; const cap = SKILLS.filter((x) => x.slot === sk.slot && inv.learned.includes(x.id)).length < skillTypeCapacity; const byCard = cap && (inv.copies?.[sk.id] ?? 0) > 0; const can = cap && skillPoints >= sk.learnSpCost && inv.skillCores >= sk.learnCoreCost; return !byCard && !can; }).length;
-          if (!hidden) return null;
-          return <button type="button" className="skill-show-all" data-skill-show-all onClick={() => setSkillShowAll((v) => !v)}>{skillShowAll ? "배울 수 있는 것만 보기" : `아직 배울 수 없는 스킬 ${hidden}개 더 보기`}</button>;
-        })()}
         {tab === "premium" && (
           <>
             {/* 특별 상인 특가(2026-12-31 사용자: "특별상인도 일반상점처럼 전체이동으로 · 파격적이게 싸게 여러개 · 특정 시간마다 새로고침") — 목장의 특별 상인이 이 칸으로 바로 온다 */}

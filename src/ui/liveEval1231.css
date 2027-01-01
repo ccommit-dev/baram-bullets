@@ -102,8 +102,7 @@ html body #root .pet-mount-unified .pet-panel-main.is-empty.is-empty .pet-panel-
 html body #root .pet-mount-unified .pet-panel-grid.pet-panel-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 
 /* 펫 · 탈것 카드 이름 — 행간 1.15 · overflow hidden 이라 Sunflower 의 "ㅇ" · "ㅁ" 윗부분이 줄 상자 밖에서 깎여 "아기"가 "ㅏ기"로 읽혔다. 줄 상자를 글자보다 높게 */
-html body #root :is(.pet-panel-grid, .mount-panel-grid) small,
-html body #root :is(.pet-panel-grid, .mount-panel-grid) .roster-more small { line-height: 1.45 !important; }
+html body #root :is(.pet-panel-grid, .mount-panel-grid) small { line-height: 1.45 !important; }
 
 /* ── P2-4 공통 규칙: 넘침을 숨긴 한 줄 글자는 줄 상자를 글자 크기의 1.35배 이상으로 ──
    행간 1.1 ~ 1.2 에 overflow hidden 이면 Sunflower 의 ㅇ · ㅁ · ㄷ 윗부분이 깎인다(펫 카드 "아기 마멋"에서 확인). 화면을 훑어 같은 조합이 나온 자리만 넓힌다 */

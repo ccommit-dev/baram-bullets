@@ -18,7 +18,6 @@ import { sfxRelicReveal, sfxRelicSummon } from "./sfx";
 import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, byTier, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import { charLevelOf } from "../titans/characterLevel";
 import { formatPower } from "./powerFormat";
-import { foldRoster } from "./rosterFold";
 import "./characterTab.css";
 
 type Props = {
@@ -32,8 +31,6 @@ type Props = {
   onOpenShop?: () => void;
   /** 이 캐릭터를 장착했을 때 통합 전투력(계산 단위) — 주면 가진 캐릭터 칩에 전투력을 적는다(아래 메뉴 캐릭터 탭, 2026-12-21) */
   powerOf?: (skin: CharacterSkinId) => number;
-  /** 못 가진 캐릭터는 앞의 셋만 보이고 나머지는 "+N종" 칸으로 접는다(캐릭터 탭, 2026-12-28 UI 리팩토링 6). 상점 줄은 다 보인다 */
-  fold?: boolean;
 };
 
 /** 캐릭터 썸네일 — 대기 시트 1프레임. 판(정사각)에 시트를 바로 깔면 옆 칸이 비쳐(도트 주인공은 칸 끝까지 그림) 칸 하나 크기 틀을 안에 둔다 */
@@ -64,9 +61,8 @@ function sourceLine(skin: CharacterSkinId, p: CharacterProgress): string {
   return "";
 }
 
-export function CharacterPicker({ progress, userHash, onChange, onMessage, only, onOpenShop, powerOf, fold }: Props) {
+export function CharacterPicker({ progress, userHash, onChange, onMessage, only, onOpenShop, powerOf }: Props) {
   const [confirmChar, setConfirmChar] = useState<CharacterSkinId | null>(null);
-  const [allShown, setAllShown] = useState(false);
   const qa = qaUnlockOpen();
   const equip = (skin: CharacterSkinId, msg: string) =>
     void updateCharacterProgress(userHash, (current) => ({ ...current, activeCharacter: skin })).then((next) => { onChange(next); onMessage(msg); });
@@ -102,10 +98,7 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
   };
   return (
     <div className="character-skin-row">
-      {(() => {
-        // 받을 수 있는(해금 조건을 채운) 캐릭터는 접지 않는다
-        const { shown, more } = foldRoster(byTier(only ?? CHARACTER_SKINS, (skin) => CHARACTER_TIER[skin]), (skin) => ownsCharacter(skin, progress) || !!unlockStatus(skin, progress)?.met, !fold || allShown);
-        return [...shown.map((skin) => {
+      {byTier(only ?? CHARACTER_SKINS, (skin) => CHARACTER_TIER[skin]).map((skin) => {
         const owned = ownsCharacter(skin, progress);
         const active = progress.activeCharacter === skin;
         const ready = !owned && !!unlockStatus(skin, progress)?.met;
@@ -122,8 +115,7 @@ export function CharacterPicker({ progress, userHash, onChange, onMessage, only,
             <small>{active ? "장착 중" : owned ? characterPerk(skin) : sourceLine(skin, progress)}</small>
           </button>
         );
-      }), more > 0 && <button key="more" type="button" className="character-skin-chip roster-more" onClick={() => setAllShown(true)} aria-label={`못 가진 캐릭터 ${more}종 더 보기`}><b>+{more}종</b><small>더 보기</small></button>];
-      })()}
+      })}
     </div>
   );
 }
