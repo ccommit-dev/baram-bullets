@@ -534,8 +534,9 @@ export function GerCamp(props: {
               <span className="camp-plate"><b>{NAMES.rift}{riftTopDot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
-          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 그림 속 지도 팻말(위 camp-layer) 자리를 누른다 */}
-          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "67%", top: "70%", width: "20%", height: "11%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
+          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 그림 속 지도 팻말(위 camp-layer) 자리를 누른다.
+              출정 깃발 바로 아래로(2027-01-02, 사용자: "비밀상점이랑 겹치지 않게") — 대상단 특가(x64-99%)와 안 겹치게 출정 깃발(x35-63%) 발밑 자리로 내렸다 */}
+          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "35%", top: "76%", width: "28%", height: "11%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
             <span className="camp-plate">정복 지도</span>
           </button>
         </div>
