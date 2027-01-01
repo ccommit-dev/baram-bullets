@@ -1,8 +1,11 @@
 /**
- * 스토어 등록 데이터 내보내기 (2026-10-12) — 카탈로그(src/economy/productCatalog.ts)와 PLAY_PRODUCT_IDS 에서
+ * 스토어 등록 데이터 내보내기 (2026-10-12, 2027-01-01 세 플랫폼 일원화) — 카탈로그(src/economy/productCatalog.ts)와 PLAY_PRODUCT_IDS 에서
  *   store/play-in-app-products.csv   플레이 콘솔 › 수익 창출 › 인앱 상품 › "가져오기" 형식 (관리형 상품 일괄 등록)
  *   store/toss-in-app-products.json  앱인토스 콘솔 › 인앱결제 › 상품 등록에 그대로 옮겨 적을 값 (토스는 가져오기가 없다)
  *   store/app-store-in-app-products.json  App Store Connect 인앱 구입 (2026-12-21) — scripts/asc-iap.mjs 가 이 파일대로 등록한다
+ * 세 파일 모두 카탈로그 visible 이 true 인 상품만 올린다 — 앱에 실제로 없는 콘텐츠의 상품을 콘솔에 미리 등록하면
+ * 심사에서 "화면에 없는 기능" 으로 걸릴 수 있다(iOS 2.1 거절 경험, 2027-01-01). 전에는 플레이 · 토스만 ALLIES_ON 같은
+ * 플래그로 꺼진 상품(pack-wall · pack-rebirth · season-pass)까지 미리 올렸는데, 세 플랫폼을 같은 기준으로 맞췄다.
  * 콘솔 등록은 계정이 필요해 사람 몫이지만, 값을 손으로 옮기다 틀리는 일은 이 파일로 막는다.
  *   node scripts/export-store-products.mjs          파일을 쓴다
  *   node scripts/export-store-products.mjs --check  카탈로그와 다르면 1 로 끝난다 (verify-payments 가 부른다)
@@ -22,9 +25,12 @@ const { catalog, store } = await import(pathToFileURL(join(dir, "out.mjs")).href
 rmSync(dir, { recursive: true, force: true });
 
 const won = (displayPrice) => Number(String(displayPrice).replace(/[^0-9]/g, ""));
+// visible 이 아닌 상품(예: ALLIES_ON 꺼진 pack-wall · pack-rebirth, 아직 없는 season-pass)은 세 콘솔 어디에도 올리지 않는다
 const rows = store.PLAY_PRODUCT_IDS.map((id) => {
   const p = catalog.STORE_PRODUCTS.find((x) => x.id === id);
   if (!p) throw new Error(`카탈로그에 없는 상품: ${id}`);
+  return { id, p };
+}).filter(({ p }) => p.visible === true).map(({ id, p }) => {
   for (const s of [p.name, p.description]) if (/[;\n"]/.test(s)) throw new Error(`${id}: 이름·설명에 ; 줄바꿈 " 은 못 쓴다 (CSV 로케일 칸 구분자)`);
   return { id, name: p.name, description: p.description, won: won(p.displayPrice), permanent: store.isPermanentProduct(id) };
 });
@@ -41,7 +47,7 @@ const toss = JSON.stringify({
 }, null, 2) + "\n";
 
 // App Store (2026-12-21). 표시 이름 30자 · 설명 45자 제한이 있어 카탈로그 설명 대신 짧은 글을 따로 둔다(ko · en-US).
-// 올리는 상품 = 게임 상점에 실제로 보이는 것: 카탈로그 visible 이 true 인 상품.
+// rows 가 이미 visible 인 상품만이라 여기서 따로 거르지 않는다.
 // 광고 제거는 2026-12-31 부터 올린다 — 사냥터 왼쪽 아래 단추와 상점 바로가기 띠가 플랫폼과 상관없이 이 상품을 사게 해서 iOS 앱에서도 찾을 수 있다.
 // iOS 엔 광고가 없으니 이 상품이 주는 것은 광고 보상 자리를 광고 없이 여는 것이다(rewardedAvailability "free"). 글도 그렇게 쓴다
 const ASC_COPY = {
@@ -62,17 +68,16 @@ const ASC_COPY = {
   "dodge-x3": ["초원 수비전 ×3 배속", "초원 수비전 전투를 3배 속도로", "Steppe Defense x3 Speed", "Play Steppe Defense battles at 3x speed"],
   "gate-fund": ["수비전 기금", "초원 수비전 단계를 깰 때마다 보석 지급", "Defense Fund", "Gems each time you clear a defense stage"],
 };
-const ascRows = rows.filter((r) => catalog.STORE_PRODUCTS.find((x) => x.id === r.id).visible === true);
-const ascMissing = ascRows.filter((r) => !ASC_COPY[r.id]).map((r) => r.id);
+const ascMissing = rows.filter((r) => !ASC_COPY[r.id]).map((r) => r.id);
 if (ascMissing.length) throw new Error(`App Store 글(ASC_COPY)이 없는 상품: ${ascMissing.join(", ")}`);
 for (const [id, [koN, koD, enN, enD]] of Object.entries(ASC_COPY)) {
-  if (!ascRows.some((r) => r.id === id)) throw new Error(`ASC_COPY 에 올리지 않는 상품이 있다: ${id}`);
+  if (!rows.some((r) => r.id === id)) throw new Error(`ASC_COPY 에 올리지 않는 상품이 있다: ${id}`);
   for (const n of [koN, enN]) if ([...n].length < 2 || [...n].length > 30) throw new Error(`${id}: 표시 이름은 2~30자 (${n})`);
   for (const d of [koD, enD]) if ([...d].length > 45) throw new Error(`${id}: 설명은 45자 이하 (${d})`);
 }
 const appStore = JSON.stringify({
   note: "App Store Connect 인앱 구입. productId 는 플레이와 같은 밑줄 ID(앱이 같은 ID 로 묻는다). type 은 앱의 영구/소모 구분(PERMANENT_PRODUCT_IDS)을 따른다. 가격은 대한민국 기준이고 다른 나라는 App Store 가 맞춘다. 등록: scripts/asc-iap.mjs",
-  products: ascRows.map((r) => {
+  products: rows.map((r) => {
     const [koN, koD, enN, enD] = ASC_COPY[r.id];
     return { productId: r.id.replace(/-/g, "_"), referenceName: `${r.name} (${r.id})`.slice(0, 64), type: r.permanent ? "NON_CONSUMABLE" : "CONSUMABLE", priceKRW: r.won, localizations: { ko: { name: koN, description: koD }, "en-US": { name: enN, description: enD } } };
   }),

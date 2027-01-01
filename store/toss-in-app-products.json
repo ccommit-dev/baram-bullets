@@ -90,30 +90,6 @@
       "currency": "KRW"
     },
     {
-      "sku": "pack-wall",
-      "type": "소모성",
-      "name": "벽 돌파 세트",
-      "description": "성장이 막혔을 때 한 번 열리는 묶음",
-      "price": 5900,
-      "currency": "KRW"
-    },
-    {
-      "sku": "pack-rebirth",
-      "type": "소모성",
-      "name": "환생 세트",
-      "description": "첫 환생 뒤 한 번 열리는 묶음",
-      "price": 12000,
-      "currency": "KRW"
-    },
-    {
-      "sku": "season-pass",
-      "type": "소모성",
-      "name": "시즌 패스",
-      "description": "4주 시즌 유료 트랙: 보석 60 / 강화석 220 / 시즌 무기 이펙트",
-      "price": 7900,
-      "currency": "KRW"
-    },
-    {
       "sku": "char-ember",
       "type": "영구(일회성)",
       "name": "코스튬: 붉은 잔영",
