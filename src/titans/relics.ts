@@ -50,8 +50,12 @@ export const RELIC_TIER_POWER: Record<Tier, number> = { N: 0.5, R: 0.75, SR: 1, 
 const STAT_BASE: Record<RelicStat, number> = { tapMul: 0.04, allyMul: 0.04, bossMul: 0.045, goldMul: 0.045, idleMul: 0.04, crystalMul: 0.04, bossTimeSec: 1.5 };
 const BLURB: Record<RelicStat, string> = { tapMul: "탭 피해", allyMul: "동료 피해", bossMul: "대장 피해", goldMul: "처치 골드", idleMul: "방치 배율", crystalMul: "환생 결정", bossTimeSec: "대장 제한 시간" };
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
-/** 동료 콘텐츠를 뺀 동안(progression/contentCut) 동료 피해 유물은 탭 피해로 — 같은 상한 풀이라 끝 세기는 그대로, ALLIES_ON 을 켜면 되돌아간다 (2026-12-31) */
-const liveStat = (stat: RelicStat): RelicStat => (!ALLIES_ON && stat === "allyMul" ? "tapMul" : stat);
+/**
+ * 동료 콘텐츠를 뺀 동안(progression/contentCut) 동료 피해 유물은 처치 골드로 — ALLIES_ON 을 켜면 되돌아간다 (2026-12-31, 2027-01-01 재조정).
+ * tapMul 로 돌렸을 때는 탭 유물 11종 ★5 합이 229%인데 상한 60%라 과밀도 3.8배(★14~15째부터 전부 "상한·효과 없음")였다.
+ * goldMul 은 원래 네이티브 3종만으로는 67%로 상한(100%)에 못 미쳐 — 합류시켜도 184%/1.4배(아래 RELIC_STAT_CAP.goldMul 인상 포함)로 덜 버려진다.
+ */
+const liveStat = (stat: RelicStat): RelicStat => (!ALLIES_ON && stat === "allyMul" ? "goldMul" : stat);
 const def = (id: RelicId, family: RelicFamily, tier: Tier, name: string, stat0: RelicStat, perStar?: number): RelicDef => {
   const stat = liveStat(stat0);
   return { id, family, tier, name, stat, perStar: perStar ?? r3(STAT_BASE[stat] * RELIC_TIER_POWER[tier]), blurb: BLURB[stat] };
@@ -97,8 +101,13 @@ export const RELICS: readonly RelicDef[] = skinTable<readonly RelicDef[]>([
   def("mermaid-harp", "water", "UR", "마두금", "allyMul"),
 ]);
 
-/** 효과 종류별 유물 합계 상한(★ 효과만 · 세트는 따로) — 2026-10-28 */
-export const RELIC_STAT_CAP: Record<RelicStat, number> = { tapMul: 0.6, allyMul: 0.6, bossMul: 0.6, goldMul: 1, idleMul: 0.4, crystalMul: 0.5, bossTimeSec: 10 };
+/**
+ * 효과 종류별 유물 합계 상한(★ 효과만 · 세트는 따로) — 2026-10-28 제정, 2027-01-01 재조정.
+ * 종류별 ★5 만렙 총합 대비 상한 비율(과밀도)을 손으로 합산해 보면 idleMul 은 1.0배(낭비 0)·bossMul 은 1.59배로 이미 적절한데
+ * tapMul(2.08배)·goldMul(allyMul 합류 후 1.84배)·crystalMul(2.2배)은 들쭉날쭉했다. bossMul 의 1.59배를 기준선 삼아 셋만 올린다.
+ * bossMul·idleMul·bossTimeSec(대장 제한 시간 자체라 난이도 직결)은 그대로 둔다.
+ */
+export const RELIC_STAT_CAP: Record<RelicStat, number> = { tapMul: 0.75, allyMul: 0.6, bossMul: 0.6, goldMul: 1.4, idleMul: 0.4, crystalMul: 0.65, bossTimeSec: 10 };
 
 export const RELIC_FAMILY_LABEL: Record<RelicFamily, string> = { fire: "불", frost: "서리", gold: "황금", wind: "바람", earth: "대지", star: "별빛", water: "물결" };
 /** 세트 효과 — 같은 계열 ★1 이상 3개 · 6개 모두면 ×1.5 */

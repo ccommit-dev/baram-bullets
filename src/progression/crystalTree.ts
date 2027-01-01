@@ -75,10 +75,9 @@ export function freeCrystals(progress: Pick<CharacterProgress, "inheritanceCryst
   return Math.max(0, progress.inheritanceCrystals - treeSpent(progress.crystalTree) - (progress.evolutionChoices ?? 0) * KEY_CRYSTALS);
 }
 
-/** 저장 정리 — 2026-12-11 결정 강화 콘텐츠 삭제(사용자: "도감에 있는 결정강화 부분은 콘텐츠 삭제"): 트리는 늘 비어 있다.
- *  줄 효과(공격 · 골드 · 방치 · 시작 층 · 환생 결정 · 대장 · 유물 탐지)는 모두 0, 줄과 열쇠에 쓴 결정은 freeCrystals 로 전부 돌아와 진화 계통에 쓴다.
- *  아래 옛 규칙은 되살릴 때를 위해 남겨 둔다(CRYSTAL_TREE_ON). */
-const CRYSTAL_TREE_ON = false;
+/** 저장 정리 — 2026-12-11 "도감에 있는 결정강화 부분은 콘텐츠 삭제"로 껐다가, 2027-01-01 60일 밸런스 점검에서 되살렸다(균형형 계정이
+ *  Stage 25 벽에서 60일 내내 못 움직였다 — 환생마다 영구히 강해지는 이 줄이 없어서였다). 로직은 그대로, 스위치만 다시 켠다. */
+const CRYSTAL_TREE_ON = true;
 export function normalizeCrystalTree(raw: unknown, inheritanceCrystals: number): CrystalTree {
   const tree = emptyCrystalTree();
   if (!CRYSTAL_TREE_ON) return tree;

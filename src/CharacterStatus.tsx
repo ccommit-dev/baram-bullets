@@ -32,7 +32,8 @@ import { CharacterPicker } from "./ui/CharacterPicker";
 import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
 import { sfxRebirth } from "./ui/sfx";
 import { LockIcon } from "./ui/LockIcon";
-import { KEY_CRYSTALS, freeCrystals } from "./progression/crystalTree";
+import { KEY_CRYSTALS, freeCrystals, treeIdleMult } from "./progression/crystalTree";
+import { CrystalTreePanel } from "./ui/LegacyPanels";
 import { AllyCodex, OWN_FILTERS, RelicCodex, type OwnFilter } from "./titans/CodexPanels";
 import { BADGES, earnedBadgeIds } from "./progression/badges";
 import {
@@ -566,7 +567,7 @@ export function CharacterStatus({
             );
           })}
         </div>
-        <div className="legacy-heading"><div><small>REBIRTH</small><strong>계승</strong></div><span>결정 {freeCrystals(progress)} / {progress.inheritanceCrystals}</span></div>
+        <div className="legacy-heading"><div><small>REBIRTH</small><strong>계승</strong></div><span>결정 {freeCrystals(progress)} / {progress.inheritanceCrystals} · 방치 +{treeIdleMult(progress.crystalTree).toFixed(2)}</span></div>
         <div className="mp-rebirth">
           {/* 벽 조건을 풀어 쓴다 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") — 2026-12-18 부터 손 환생은 조건 없음 · 벽은 자동 환생 조건 */}
           <div className={`rebirth-wall-guide ${wall.ready ? "ready" : ""}`}>
@@ -597,6 +598,7 @@ export function CharacterStatus({
             <i aria-hidden="true" /><span><b>자동 환생</b><small>대장 {WALL_BOSS_LOSSES}연패 지역 {wall.need}곳이면 바로 환생해 1층부터</small></span>
           </button>
         </div>
+        <CrystalTreePanel userHash={userHash} progress={progress} onProgressChange={onProgressChange} onMessage={setGrowthMessage} />
         <div className="legacy-heading"><div><small>EVOLUTION</small><strong>진화 계통</strong></div><span>{progress.rebirthCount < 1 ? "첫 환생 뒤 선택" : `결정 ${KEY_CRYSTALS}개로 선택`}</span></div>
         {evoConfirm && <p className="rebirth-warn evo-warn" role="alert">{({ swordmaster: "검성으로", guardian: "수호자로", arcane: "공명술사로" } as const)[evoConfirm]} 바꾸면 결정 {KEY_CRYSTALS}개 사용 · 남는 결정 {Math.max(0, freeCrystals(progress) - KEY_CRYSTALS)}개. 한 번 더 누르면 바꿉니다.</p>}
         <div className={`evolution-tree mp-evo ${progress.rebirthCount < 1 ? "is-locked" : ""}`}>

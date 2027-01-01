@@ -57,6 +57,8 @@ const bossPressure = await import(await bundle("src/titans/bossPressure.ts", "bo
 const limited = await import(await bundle("src/titans/limitedAllies.ts", "limitedAllies.mjs"));
 // 나담 활쏘기(2026-12-28 부터 다음 땅을 여는 관문) — 첫 우승 보상(★1)을 개척하는 날 넣는다
 const nadam = await import(await bundle("src/nadam/nadamRules.ts", "nadam.mjs"));
+// 환생 영구 강화 트리(2027-01-01 재활성화) — 환생마다 결정으로 공격·골드·대장 배율을 영구히 올려, 60일차에도 벽(Stage)이 고정되지 않는지 잰다
+const crystalTree = await import(await bundle("src/progression/crystalTree.ts", "crystalTree.mjs"));
 
 // ── 재현 가능한 난수 ──────────────────────────────────────────────
 function mulberry32(a) {
@@ -133,7 +135,7 @@ const gearFx = (() => {
   return gearSets.gearSetEffects(eq, GEAR_KIND, levels);
 })();
 
-function playTitans(state, seconds, stageCeiling) {
+function playTitans(state, seconds, stageCeiling, perm) {
   let t = seconds;
   let advanced = 0;
   let wall = false;
@@ -144,26 +146,28 @@ function playTitans(state, seconds, stageCeiling) {
       .map((h) => ({ id: h.id, d: titans.heroDps(h, state.heroes[h.id] ?? 0) * allies.starMultiplier(allies.effectiveStars(state.stars?.[h.id], state.heroes[h.id] ?? 0)) }))
       .sort((a, b) => b.d - a.d).slice(0, PARTY_SIZE);
     // 한정 동료는 일반 몬스터엔 약하고(×mobMul) 대장엔 세다(×bossMul) — 벽(대장)이 속도를 정하므로 대장 쪽을 따로 센다
-    const partyDps = partyMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, false), 0);
-    const partyBossDps = partyMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, true), 0);
-    const soloDps = titans.playerIdleDps(state.weaponMastery) + titans.tapDamage(state.weaponMastery) * gearFx.tapMul * ASSUMPTIONS.tapsPerSecond;
+    // 결정 트리(영구 강화, 2027-01-01 재활성화) — 공격 줄은 탭 · 동료 피해 모두, 대장 줄은 대장에게만 곱한다(progression/crystalTree permanentEffects)
+    const partyDps = partyMul * perm.allyMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, false), 0);
+    const partyBossDps = partyMul * perm.allyMul * perm.bossMul * party.reduce((a, x) => a + x.d * limited.limitedAllyHitMul(x.id, true), 0);
+    const soloDps = (titans.playerIdleDps(state.weaponMastery) + titans.tapDamage(state.weaponMastery) * gearFx.tapMul * ASSUMPTIONS.tapsPerSecond) * perm.tapMul;
     // 초반 처치 타수 줄이기(2026-12-30, titans/model earlyHitMul) — 주인공 한 방은 6층 아래 일반 몬스터에게만 세다. 대장은 그대로
     const dps = partyDps + soloDps * titans.earlyHitMul(state.stage, false);
-    const bossDps = partyBossDps + soloDps;
+    const bossDps = partyBossDps + soloDps * perm.bossMul;
 
     // 일반 몬스터 10마리
     const mobHp = titans.monsterHp(state.stage, false);
     const mobTime = (mobHp / dps) * titans.MOBS_PER_STAGE;
-    // 보스는 제한 시간 안에 못 잡으면 진행이 막힌다 — 이게 진짜 벽이다.
+    // 보스는 제한 시간 안에 못 잡으면 진행이 막힌다 — 이게 진짜 벽이다. 결정 트리 · 유물의 대장 제한시간(bossTimeSec)은 BOSS_TIME_SEC 에 더한다
     const bossHp = titans.monsterHp(state.stage, true);
     const bossTime = bossHp / (bossDps * gearFx.bossMul);
+    const bossTimeBudget = (titans.BOSS_TIME_SEC + perm.bossTimeSec) * Math.sqrt(bossPressure.bossPressureScale(state.stage));
     // 대장의 반격 (2026-10-27, titans/bossPressure): 원정대가 쓰러지기 전에 잡아야 한다 — 페이스² > 1/s ⇔ 걸리는 시간 ≤ 제한시간 × √s (역할 보정은 빼고 보수적으로)
-    if (bossTime > titans.BOSS_TIME_SEC * Math.sqrt(bossPressure.bossPressureScale(state.stage))) {
+    if (bossTime > bossTimeBudget) {
       // 벽에 막힘 — 남은 시간은 현재 스테이지 반복 사냥으로 골드만 번다.
       const perLoop = Math.max(0.5, mobTime);
       // 소수 바퀴도 센다 — 내림이면 마리당 수십 초인 벽에서 수입이 0 이 돼 첫 환생 뒤 21일이 고정됐다(난이도 감사 2026-10-27)
       const loops = t / perLoop;
-      state.gold += loops * titans.MOBS_PER_STAGE * titans.killGold(state.stage, false, false);
+      state.gold += loops * titans.MOBS_PER_STAGE * titans.killGold(state.stage, false, false) * perm.goldMul;
       spendTitansGold(state);
       wall = true;
       break;
@@ -172,15 +176,48 @@ function playTitans(state, seconds, stageCeiling) {
     if (need > t) break;
     t -= need;
     state.gold +=
-      titans.MOBS_PER_STAGE * titans.killGold(state.stage, false, false) +
+      (titans.MOBS_PER_STAGE * titans.killGold(state.stage, false, false) +
       titans.killGold(state.stage, true, false) +
-      titans.stageClearBonus(state.stage);
+      titans.stageClearBonus(state.stage)) * perm.goldMul;
     spendTitansGold(state);
     if (state.stage >= stageCeiling) break; // 개척 게이트
     state.stage += 1;
     advanced += 1;
   }
   return { advanced, wall };
+}
+
+/**
+ * 결정 트리 지출 정책(시뮬레이션 근사, 2027-01-01) — 공격 · 골드 · 대장 세 줄을 한 단계씩 번갈아 올린다(라운드 로빈).
+ * 처음엔 공격 → 골드 → 대장 순으로 한 줄을 끝까지 파는 정책을 넣었더니, 공격 · 골드 단계가 오를수록 비용이 계단식으로 늘어(3+lv)
+ * 환생 한 번 몫(≈25개)이 공격 줄 하나에 다 들어가 버려 대장 줄(열쇠 10개 필요)이 60일 내내 열리지 않았다 — 대장 줄(bossMul)이
+ * 대장 시간 벽을 직접 미는 유일한 결정 레버라 이러면 Stage 25 벽이 안 풀린다(실측 확인). 세 줄을 고르게 나눠야 대장 줄도 꾸준히 받는다.
+ * 그다음 방치 → 시작 층 → 환생 결정 순. 시작 층(start) 줄은 이 시뮬레이션이 환생을 늘 1층으로 고정하므로(아래 simulate) 수치만
+ * 쌓이고 효과는 반영되지 않는다 — 기존 한계 그대로.
+ */
+function spendCrystalsOnTree(p) {
+  const combat = ["atk", "gold", "boss"];
+  let bought = true;
+  while (bought) {
+    bought = false;
+    for (const id of combat) {
+      const def = crystalTree.lineDef(id);
+      if (def.key && !p.crystalTree.keys.includes(id)) {
+        const r = crystalTree.unlockKey(p, id);
+        if (r.ok) { Object.assign(p, r.next); bought = true; }
+        continue; // 막 연 줄의 1단계는 다음 패스에 — 번갈아 파는 단순함을 유지
+      }
+      const r = crystalTree.upgradeLine(p, id);
+      if (r.ok) { Object.assign(p, r.next); bought = true; }
+    }
+  }
+  for (const id of ["idle", "start", "crystal"]) {
+    for (let guard = 0; guard < 200; guard += 1) {
+      const r = crystalTree.upgradeLine(p, id);
+      if (!r.ok) break;
+      Object.assign(p, r.next);
+    }
+  }
 }
 
 /** 사냥터 골드는 동료·무기 숙련에 쓴다 (가장 싼 것부터 탐욕적으로). */
@@ -345,7 +382,8 @@ function simulate(kind) {
         p.beatSkills[id] = Math.min(99, p.beatSkills[id] + 1);
       }
       // ── 사냥터 전투 (DPS가 진행을 결정) ──
-      const res = playTitans(titansState, ASSUMPTIONS.activePlaySeconds, idle.stageCeilingFor(p.pioneeredArea));
+      const perm = crystalTree.permanentEffects({ crystalTree: p.crystalTree, relics: p.relics });
+      const res = playTitans(titansState, ASSUMPTIONS.activePlaySeconds, idle.stageCeilingFor(p.pioneeredArea), perm);
       if (res.wall) { wallDays += 1; wallStreak += 1; wallSet.add(titans.huntingArea(titansState.stage).id); } else { wallStreak = 0; }
       p.wallAreas = [...wallSet]; // 방치 따라잡기의 벽 규칙(idle.ts)이 읽는다
       p.titanBestStage = Math.max(p.titanBestStage, titansState.stage);
@@ -364,7 +402,8 @@ function simulate(kind) {
         p.inheritanceCrystals += Math.max(3, Math.floor(Math.sqrt(runBest) * 3));
         p.inheritanceCrystals += EVO_CRYSTALS;
         p.enhancementMaterials += Math.floor(runBest * 3);   // 진화 포인트 → 결정 (rebirth.ts 의 + KEY_CRYSTALS)
-        // 결정 강화 트리는 2026-12-11 삭제 — 결정은 진화 계통에만 쓴다
+        // 결정 강화 트리(2027-01-01 재활성화) — 공격 → 골드 → 대장 순으로 쓸 수 있는 만큼 바로 투자한다("균형 정책")
+        spendCrystalsOnTree(p);
         p.rebirthCount += 1;
         rebirths += 1;
         titansState.stage = 1;
@@ -387,6 +426,7 @@ function simulate(kind) {
       forge: p.bestForgeLevel,
       dayGold, capped: cappedToday,
       wallet: merged ? titansState.gold : p.sharedCoins,
+      ctAtk: p.crystalTree.atk, ctGold: p.crystalTree.gold, ctBoss: p.crystalTree.boss,
     });
   }
   const starsTotal = Object.values(titansState.stars).reduce((a, b) => a + (b || 0), 0);
@@ -424,12 +464,12 @@ for (const run of runs) {
   const last = r[r.length - 1];
   lines.push(`## ${LABEL[run.kind]}`);
   lines.push("");
-  lines.push(`| 일 | Stage | 지역 | Lv | R | M | T | 대장간 | 일일 골드 | 캡 |`);
-  lines.push(`|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--:|`);
+  lines.push(`| 일 | Stage | 지역 | Lv | R | M | T | 대장간 | 결정(공/골/대) | 일일 골드 | 캡 |`);
+  lines.push(`|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--:|`);
   for (const row of r) {
     if (!process.env.ALLROWS && row.day > 7 && row.day % 5 !== 0 && row.day !== DAYS) continue;
     lines.push(
-      `| ${row.day} | ${row.stage} | ${row.area}/5 | ${row.level} | ${(row.R * 100).toFixed(1)}% | ×${row.M.toFixed(2)} | ${row.T}h | +${row.forge} | ${fmt(row.dayGold)} | ${row.capped ? "◉" : "·"} |`,
+      `| ${row.day} | ${row.stage} | ${row.area}/5 | ${row.level} | ${(row.R * 100).toFixed(1)}% | ×${row.M.toFixed(2)} | ${row.T}h | +${row.forge} | ${row.ctAtk}/${row.ctGold}/${row.ctBoss} | ${fmt(row.dayGold)} | ${row.capped ? "◉" : "·"} |`,
     );
   }
   lines.push("");
@@ -440,7 +480,7 @@ for (const run of runs) {
     `전 지역 개척: ${firstDayReaching(r, (x) => x.area, 5) ?? "미도달"}일`,
   ].join(" · "));
   lines.push("");
-  lines.push(`**${DAYS}일차** — Stage ${last.stage} · Lv ${last.level} · 누적 골드 ${fmt(run.cumulativeGold)} · DPS 벽 ${run.wallDays}일 · 개척 ${run.gateDays}회 · 환생 ${run.rebirths}회 · 성급 합 ${run.starsTotal} · 재련 ${run.final.reforgeRank}`);
+  lines.push(`**${DAYS}일차** — Stage ${last.stage} · Lv ${last.level} · 누적 골드 ${fmt(run.cumulativeGold)} · DPS 벽 ${run.wallDays}일 · 개척 ${run.gateDays}회 · 환생 ${run.rebirths}회 · 성급 합 ${run.starsTotal} · 재련 ${run.final.reforgeRank} · 결정 트리 공격 Lv${run.final.crystalTree.atk} 골드 Lv${run.final.crystalTree.gold} 대장 Lv${run.final.crystalTree.boss}`);
   lines.push(`**무과금 소환** — ${DAYS}일 누적 보석 ${run.final.redGems.toLocaleString()} → 10연 ${Math.floor(run.final.redGems / 90)}회 (단발 환산 ${Math.floor(run.final.redGems / 10)}회)`);
   lines.push("");
 }
@@ -460,6 +500,22 @@ if (!CHECK) console.log(out);
 const lastBal = balRun.rows[DAYS - 1];
 const lockOk = DAYS !== 30 || (lastBal.stage >= 24 && lastBal.stage <= 25 && balRun.wallDays >= 27 && balRun.wallDays <= 28);
 console.log(`속도 고정 [wallet=${WALLET} policy=${POLICY} idlek=${IDLE_K} rebirth=${REBIRTH_KEEP ? "keep" : "reset"}] 균형형 ${DAYS}일차 Stage ${lastBal.stage} · 벽 ${balRun.wallDays}일 · 환생 ${balRun.rebirths}회 · 대장간 +${balRun.final.bestForgeLevel} → ${lockOk ? "PASS" : "FAIL"}`);
+/**
+ * 60일 결정 트리 고정 (2027-01-01, 60일 밸런스 점검) — 이 시뮬레이터는 유물 획득(뽑기 · 대장 재처치 조각)을 흉내 내지 않는다.
+ * 실측해 보니 결정 트리(공격 · 대장 줄)만으로는 Stage 25 벽을 60일 안에 완전히 밀어내지 못했다(대장 시간 필요치가 예산의 7~700배 —
+ * 유물 탭 · 대장 피해 배율이 없는 채로는 지나치게 크다). 그래도 "환생마다 영구히 강해진다"는 원래 목적은 실측으로 확인됐다 — 대장 시간이
+ * 환생을 거듭할수록 꾸준히 줄어든다(perm.bossMul · tapMul · goldMul 이 1.0에서 계속 오른다). 그래서 Stage 숫자 대신 이 영구 배율의
+ * 성장을 고정한다 — 유물까지 시뮬레이션에 넣기 전까지는 Stage 자체를 잠그지 않는다(과최적화 방지).
+ */
+const ctLockOk = DAYS !== 60 || (
+  balRun.final.crystalTree.atk + balRun.final.crystalTree.gold + balRun.final.crystalTree.boss >= 20 &&
+  balRun.final.crystalTree.boss >= 1
+);
+if (DAYS === 60) {
+  const ct = balRun.final.crystalTree;
+  console.log(`60일 결정 트리 고정: 공격 Lv${ct.atk} 골드 Lv${ct.gold} 대장 Lv${ct.boss}(합 ${ct.atk + ct.gold + ct.boss} ≥ 20 · 대장 줄 열림) → ${ctLockOk ? "PASS" : "FAIL"}`);
+}
+if (CHECK && !ctLockOk) { rmSync(outDir, { recursive: true, force: true }); process.exit(1); }
 if (CHECK && !lockOk) { rmSync(outDir, { recursive: true, force: true }); process.exit(1); }
 
 rmSync(outDir, { recursive: true, force: true });

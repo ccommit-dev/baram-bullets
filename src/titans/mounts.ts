@@ -19,10 +19,12 @@ export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, M
   // 2026-12-28 사용자 "등급별 리소스 추가" — 등급표 시안의 R 회색 당나귀 · UR 황금 갑옷 말(나노바나나 3 애니메이션, scripts/retro/nb-mount-anim.mjs). 값은 같은 등급 탈것과 같다
   donkey: { id: "donkey", name: "초원 당나귀", art: "mount-donkey", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
   horse: { id: "horse", name: "몽골 야생마", art: "mount-horse", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
-  capy: { id: "capy", name: "초원 야크", art: "mount-capy", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
-  // 2026-12-28 사용자 "카테고리별 종류 조금더 추가해줘" — SR 쌍봉낙타 · SSR 큰뿔 아르갈리(나노바나나 3 애니메이션). 값은 같은 등급 탈것과 같다
-  bactrian: { id: "bactrian", name: "쌍봉낙타", art: "mount-bactrian", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
-  ram: { id: "ram", name: "초원 들소", art: "mount-ram", gemPrice: 30, base: 0.02, perLevel: 0.004, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.1 },
+  // 2027-01-01: SR 등급인데 R(멧돼지 등)과 값이 같았다 — bactrian · ram 과 같은 SR 값으로
+  capy: { id: "capy", name: "초원 야크", art: "mount-capy", gemPrice: 45, base: 0.028, perLevel: 0.0045, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.15 },
+  // 2026-12-28 사용자 "카테고리별 종류 조금더 추가해줘" — SR 쌍봉낙타 · SSR 큰뿔 아르갈리(나노바나나 3 애니메이션).
+  // 2027-01-01: R(멧돼지 등)과 값이 완전히 같아 등급이 장식뿐이었다 — 가격 · 효과 · 이동속도를 R과 SSR 사이로 새로 잡는다(upCost · idleBase 는 라이브 레벨이 흔들리지 않게 그대로)
+  bactrian: { id: "bactrian", name: "쌍봉낙타", art: "mount-bactrian", gemPrice: 45, base: 0.028, perLevel: 0.0045, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.15 },
+  ram: { id: "ram", name: "초원 들소", art: "mount-ram", gemPrice: 45, base: 0.028, perLevel: 0.0045, idleBase: 0, idlePerLevel: 0, upCost: 30, move: 0.15 },
   deer: { id: "deer", name: "푸른 늑대", art: "mount-deer", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   bear: { id: "bear", name: "갑옷 곰", art: "mount-bear", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
   panda: { id: "panda", name: "눈표범", art: "mount-panda", gemPrice: 60, base: 0.035, perLevel: 0.005, idleBase: 0.03, idlePerLevel: 0.003, upCost: 40, move: 0.2 },
@@ -35,7 +37,8 @@ export const MOUNT_DEFS: Record<MountId, MountDef> = skinTable<Record<MountId, M
   raptor: { id: "raptor", name: "마랄 사슴", art: "mount-raptor", gemPrice: 100, base: 0.05, perLevel: 0.006, idleBase: 0.05, idlePerLevel: 0.004, upCost: 50, move: 0.3 },
   drake: { id: "drake", name: "백마", art: "mount-drake", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
   goldhorse: { id: "goldhorse", name: "황금 갑옷 말", art: "mount-goldhorse", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
-  unicorn: { id: "unicorn", name: "대칸의 흑마", art: "mount-unicorn", gemPrice: 200, base: 0.07, perLevel: 0.008, idleBase: 0.08, idlePerLevel: 0.006, upCost: 70, move: 0.4 },
+  // 2027-01-01: UUR(최고 등급)인데 UR(drake · goldhorse)과 값이 같았다 — UR 위로 한 단만 더(idlePerLevel · upCost 는 라이브 레벨이 흔들리지 않게 그대로)
+  unicorn: { id: "unicorn", name: "대칸의 흑마", art: "mount-unicorn", gemPrice: 300, base: 0.08, perLevel: 0.009, idleBase: 0.09, idlePerLevel: 0.006, upCost: 70, move: 0.5 },
 });
 /** 상점 순서 — 값이 싼 것부터 */
 export const MOUNT_IDS: MountId[] = ["boar", "donkey", "horse", "capy", "bactrian", "ram", "deer", "bear", "panda", "yak", "camel", "ostrich", "argali", "wolf", "lion", "raptor", "drake", "goldhorse", "unicorn"];

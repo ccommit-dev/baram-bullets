@@ -56,10 +56,12 @@ export type PetDef = {
 };
 
 /** 조각 축(고블린 · 개구리)은 동료 조각을 빨리 모으는 효과다. 동료 콘텐츠 제외 중엔 조각이 보이지 않게 쌓이기만 해 장착해도 달라지는 게 없었고,
- *  개구리는 보석 30에 빈 효과를 팔았다(2026-12-21 점검 2/7-3) — 꺼져 있는 동안은 슬라임과 같은 골드 축으로 돌린다. 동료가 돌아오면 원래 값 */
+ *  개구리는 보석 30에 빈 효과를 팔았다(2026-12-21 점검 2/7-3) — 꺼져 있는 동안은 슬라임과 같은 골드 축으로 돌린다. 동료가 돌아오면 원래 값.
+ *  2027-01-01: 이 셋은 공식 SR 등급(PET_TIER)인데 컷 중엔 R 등급 슬라임(base 0.05 · perLevel 0.01)과 수치가 완전히 같았다 — 유물 등급 배율(R→SR ×1.33)에
+ *  맞춰 올려 Lv10 기준 R +14% vs SR +17.8%로 등급 차이를 둔다 */
 const SHARD_PET = (id: "goblin" | "frog" | "goatkid", name: string): PetDef => ALLIES_ON
   ? { id, name, passive: "shard", desc: "방치 조각 드랍 가속", base: 0.25, perLevel: 0.05, unit: "%" }
-  : { id, name, passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" };
+  : { id, name, passive: "gold", desc: "사냥 골드 증가", base: 0.07, perLevel: 0.012, unit: "%" };
 export const PET_DEFS: Record<PetId, PetDef> = skinTable<Record<PetId, PetDef>>({
   slime: { id: "slime", name: "아기 슬라임", passive: "gold", desc: "사냥 골드 증가", base: 0.05, perLevel: 0.01, unit: "%" },
   goblin: SHARD_PET("goblin", "꼬마 고블린"),

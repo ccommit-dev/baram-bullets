@@ -32,7 +32,8 @@ const card = (id) => `.mount-product[data-mount="${id}"]`;
 const where = await page.evaluate(() => ({ group: document.querySelector(".shop-merged-tabs button.on")?.textContent.trim(), sub: [...document.querySelectorAll(".shop-sub-tabs button")].find((b) => b.getAttribute("aria-pressed") === "true" || b.classList.contains("active") || b.classList.contains("on"))?.textContent.trim(), cols: [...document.querySelectorAll(".mount-product")].slice(0, 4).map((c) => Math.round(c.getBoundingClientRect().left)) }));
 ok("뽑기 › 탈것 칸 · 두 칸 타일", where.group === "뽑기" && where.sub === "탈것" && new Set(where.cols).size === 2, JSON.stringify(where));
 const moveText = await page.evaluate(() => ["boar", "deer", "wolf", "unicorn"].map((id) => document.querySelector(`.mount-product[data-mount="${id}"] .mount-move`)?.textContent ?? ""));
-ok("카드마다 등급 이동 속도(멧돼지 10 · 푸른 늑대 20 · 백호 30 · 유니콘 40%)", moveText.join("|") === "이동 속도 +10%|이동 속도 +20%|이동 속도 +30%|이동 속도 +40%", moveText.join("|"));
+// 2027-01-01: 유니콘(UUR)을 UR(백마 · 황금 갑옷 말) 위 한 단으로 새로 잡아(이동 +40 → +50%) 등급 6단이 실제로 다 다르게 했다
+ok("카드마다 등급 이동 속도(멧돼지 10 · 푸른 늑대 20 · 백호 30 · 유니콘 50%)", moveText.join("|") === "이동 속도 +10%|이동 속도 +20%|이동 속도 +30%|이동 속도 +50%", moveText.join("|"));
 ok("비싼 탈것은 보석이 모자라면 못 산다(보석 70)", await page.$eval(`${card("wolf")} .mount-buy`, (b) => b.disabled));
 if (OUT) await page.screenshot({ path: `${OUT}/mount-shop.png` });
 const gems0 = (await prog()).redGems;
@@ -71,10 +72,12 @@ const url = "data:text/javascript;base64," + Buffer.from(out.outputFiles[0].text
 const M = await import(url);
 ok("미보유 효과 0 · 최대 레벨에서 멈춤 · 비룡 Lv.10 = 골드 +14.2% · 방치 +13.4% · 강화비 등급별(멧돼지 30 · 비룡 70, 2026-11-09)", M.mountGoldBonus("boar", 0) === 0 && M.mountUpgradeCost(10) === null && M.mountUpgradeCost(0) === null && Math.abs(M.mountGoldBonus("drake", 99) - 0.142) < 1e-9 && Math.abs(M.mountIdleBonus("drake", 10) - 0.134) < 1e-9 && M.mountIdleBonus("boar", 5) === 0 && M.mountUpgradeCost(3) === 90 && M.mountUpgradeCost(3, "drake") === 210);
 ok("장착 안 했으면 효과 0", M.activeMountGold({ boar: 5 }, "") === 0 && M.activeMountGold({ boar: 5 }, "boar") > 0 && M.activeMountGold({}, "boar") === 0);
-// 이동 속도는 등급마다 하나(2026-12-21, 사용자: "탈것중별로 이동속도 빠르게 등급별 추가") — 같은 등급(강화비)은 같은 값, 등급이 오를수록 빠르다
+// 이동 속도는 등급마다 하나(2026-12-21, 사용자: "탈것중별로 이동속도 빠르게 등급별 추가") — 같은 등급(MOUNT_TIER)은 같은 값, 등급이 오를수록 빠르다.
+// 2027-01-01: R·SR·SSR·SSSR·UR·UUR 6등급인데 값은 4단뿐이라(SR=R · UUR=UR) SR · UUR 을 새로 잡아 6단 모두 다르게 했다(upCost 는 라이브 레벨이 흔들리지 않게 그대로라 그룹 기준에서 뺀다)
 const moveByTier = new Map(); let sameInTier = true;
-for (const id of M.MOUNT_IDS) { const d = M.MOUNT_DEFS[id]; if (moveByTier.has(d.upCost) && moveByTier.get(d.upCost) !== d.move) sameInTier = false; moveByTier.set(d.upCost, d.move); }
-const tiers = [...moveByTier.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
-ok("이동 속도: 영웅 +10% · 전설 +20% · 신화 +30% · 초월 +40%, 같은 등급은 같은 값", sameInTier && tiers.join(",") === "0.1,0.2,0.3,0.4", tiers.join(","));
+for (const id of M.MOUNT_IDS) { const t = M.MOUNT_TIER[id], d = M.MOUNT_DEFS[id]; if (moveByTier.has(t) && moveByTier.get(t) !== d.move) sameInTier = false; moveByTier.set(t, d.move); }
+const TIER_RANK = { R: 0, SR: 1, SSR: 2, SSSR: 3, UR: 4, UUR: 5 };
+const tiers = [...moveByTier.entries()].sort((a, b) => TIER_RANK[a[0]] - TIER_RANK[b[0]]).map(([, v]) => v);
+ok("이동 속도: R +10% · SR +15% · SSR +20% · SSSR +30% · UR +40% · UUR +50%, 같은 등급은 같은 값 · 등급마다 다 다르다", sameInTier && tiers.join(",") === "0.1,0.15,0.2,0.3,0.4,0.5" && new Set(tiers).size === 6, tiers.join(","));
 console.log(fails ? `\n${fails} FAIL` : "\nALL PASS");
 process.exit(fails ? 1 : 0);
