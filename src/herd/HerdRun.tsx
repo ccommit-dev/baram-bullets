@@ -17,7 +17,7 @@ import { setHuntBgm } from "../ui/bgm";
 import { TameArena } from "./TameArena";
 import * as H from "./herdRules";
 import { josa } from "../ui/josa";
-import { PET_DEFS, PET_IDS, PET_TIER, isShopPet, petEffectLabel, petLevelCap, petStageOf, type PetId } from "../titans/pets";
+import { PET_DEFS, PET_IDS, PET_IDS_BY_TIER, PET_TIER, isShopPet, petEffectLabel, petLevelCap, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId } from "../titans/mounts";
 import { loadTopdownIndex, type TdEntry } from "../titans/topdown/sprites";
 import { skinPackDir } from "../skin/skinPack";
@@ -331,7 +331,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
   const stars = result ? H.runStars(result.r.sheep) : 0;
   const bless = Math.round(H.ranchBlessing(local.ranchSheep) * 100);
   const cards: { id: string; role: H.HerdRole; level: number; legacy?: H.TamedAnimal }[] = [
-    ...PET_IDS.map((id) => ({ id, role: H.PET_HERD_ROLE[id], level: myPets[id] ?? 0 })),
+    ...PET_IDS_BY_TIER.map((id) => ({ id, role: H.PET_HERD_ROLE[id], level: myPets[id] ?? 0 })),
     ...local.tamed.map((a) => ({ id: a.id, role: a.kind === "wolf" ? ("drive" as const) : ("guard" as const), level: 1, legacy: a })),
   ];
   const mountStrip = mount ? MOUNT_STRIPS[`../ui/mounts/${mount.art}.png`] : undefined;

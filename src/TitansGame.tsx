@@ -143,6 +143,7 @@ import { RelicTabPanel } from "./titans/RelicTabPanel";
 import { buyQuest, claimQuestBonus, planAutoQuests, QUESTS, questBlock, questBonusAmount, questBonusLeftMs, questCost, questPay, tickQuests } from "./titans/quests";
 import { climbLadder, ladderEffects, perkForStage, LADDER_LABEL } from "./titans/bossLadder";
 import { freeCrystals, permanentEffects } from "./progression/crystalTree";
+import { MEAL_AD_HOURS, MEAL_BUFF_MUL, MEAL_FREE_HOURS, mealBuffActive } from "./progression/mealBuff";
 import { drawRelicShards, grantRelicShards, relicNoGain, relicBannerCost, relicBannerTierRates, relicDef, relicDrawRates, relicIconUrl, relicStars, RELICS, RELIC_BANNERS, RELIC_BANNER_LABEL, RELIC_BANNER_RATES, RELIC_FAMILY_LABEL, RELIC_SET, RELIC_SHARDS_PER_STAR, RELIC_MAX_STAR, addRelicSpare, relicMerged, relicStatText, relicUpgradable, setActive, upgradeRelic, type RelicBanner, type RelicId } from "./titans/relics";
 import { RelicIcon } from "./titans/RelicIcon";
 import type { Tier as RelicTierRank } from "./titans/allyRoster";
@@ -189,7 +190,7 @@ import { MOUNT_RIDE } from "./titans/mountRide";
 import { mountAnimStyle, mountCellStyle, mountFrameIndex, type MountAction } from "./titans/spriteAnim";
 import { MOUNT_SKILLS } from "./titans/mountKit";
 import { MOUNT_DEFS, MOUNT_IDS, MOUNT_MAX_LEVEL, MOUNT_TIER, MOUNT_TRAITS, mountSeatShift, activeMountGold, isMountId, mountLevelFromStones, mountGoldBonus, mountIdleBonus, mountLevel, mountUpgradeCost, type MountId } from "./titans/mounts";
-import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
+import { PET_ATTACK_SEC, PET_DEFS, PET_GEM_PRICE, PET_HATCH_KILLS, PET_TIER, PET_TRAITS, PET_IDS, PET_IDS_BY_TIER, activePetEffect, evolvePet, feedPet, isShopPet, pendingHatches, petArt, petAttackMul, petEffectLabel, petEvolveCheck, petFeedCost, petFieldArt, petLevelCap, petName, petStageOf, PET_STAGE_LABEL, type PetId } from "./titans/pets";
 import { assetUrl } from "./asset";
 import { skinHasFile, skinJob, skinPixelated } from "./skin/skinPack";
 import { VillageNpcs, type NpcGo } from "./skin/VillageNpcs";
@@ -1287,6 +1288,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const perm = useMemo(() => permanentEffects(character), [character.crystalTree, character.relics]);
   const permRef = useRef(perm);
   permRef.current = perm;
+  /** 게르 식사 버프(전투력 +20% 한시, progression/mealBuff) — idleBoostUntil과 같은 모양으로 호출 시점에 직접 비교 */
+  const mealMul = () => (characterRef.current.mealBuffUntil > Date.now() ? MEAL_BUFF_MUL : 1);
   // 전투력 A → B (2026-12-07, 성장 검토 P0) — 예전엔 숙련 · 대장간 · 견갑에만 전후 숫자가 있었다. 동료 레벨 · 성급 · 유물 · 결정 트리 ·
   //   세트 합성 · 승급전 · 사다리까지, 통합 전투력(ui/powerFormat)이 1% 넘게 오르면 위에 한 줄로 띄운다. 연달아 오르면(자동 강화) 처음 값 → 마지막 값으로 묶는다.
   //   불러오기 직후(빈 저장 → 실제 저장)는 4초 동안 세지 않는다
@@ -2339,7 +2342,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           label = "약점!";
           if (hm.weakHunt && opts?.skill) { bossLeftRef.current += 1; setBossLeft(bossLeftRef.current); }
         }
-        mul *= af.bossMul * permRef.current.bossMul * WEAPON_EFFECTS[weaponKindRef.current].bossMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).bossMul * limitedGearBossMul(characterRef.current.equippedGear?.gloves, characterRef.current.partyIds);   // × 결정 트리 대장 사냥꾼 · 유물 (2026-10-26) · 창 (2026-10-27) · 한정 전용 장갑(그 동료 출전 중, 2026-11-16)
+        mul *= af.bossMul * permRef.current.bossMul * mealMul() * WEAPON_EFFECTS[weaponKindRef.current].bossMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).bossMul * limitedGearBossMul(characterRef.current.equippedGear?.gloves, characterRef.current.partyIds);   // × 결정 트리 대장 사냥꾼 · 유물 (2026-10-26) · 창 (2026-10-27) · 한정 전용 장갑(그 동료 출전 중, 2026-11-16) · 게르 식사 버프(2027-01-02)
       }
       if (opts?.source !== "ally") mul *= WEAPON_EFFECTS[weaponKindRef.current].closeMul;   // 근접 피해(2026-12-31) — 검 · 창은 붙어야 치는 대신 평타 · 기술 · 스킬이 세다(펫 · 동료 몫은 빼고)
       if (opts?.skill) mul *= WEAPON_EFFECTS[weaponKindRef.current].skillDmgMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).skillDmgMul;   // 지팡이 — 스킬 피해 (2026-10-27)
@@ -2850,7 +2853,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const passive = passiveTotals(inv.learned, inv.equipped, inv.levels, characterRef.current.ownedCharacters);
     // 단단한 앞니(패시브) — 탭 기본 피해 상시 증가
     // × 대장 사다리 탭 피해 — 2026-10-22 아처 키우기 3번 (번개 강화는 2026-10-28 삭제)
-    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성 · 장착 캐릭터 레벨(titans/characterLevel)
+    return WEAPON_EFFECTS[weaponKindRef.current].tapMul * gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).tapMul * tapDamage(saveRef.current.equipmentTraining.weaponMastery + forgeBonus) * (1 + passive.tapDmg) * ladderEffects(characterRef.current.bossLadder).tapMul * permRef.current.tapMul * mealMul() * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1) * charAtkMul(characterRef.current);   // × 결정 트리 공격력 · 칸 성장 · 천사 각성 · 장착 캐릭터 레벨(titans/characterLevel) · 게르 식사 버프(2027-01-02)
   }, [forgeBonus]);
 
   const computeTapHit = useCallback((forceCrit = false) => {
@@ -3104,7 +3107,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           if (isSig && sig.effect === "cd") setCds((prev) => { const next = { ...prev }; for (const k of Object.keys(next) as TitanSkillId[]) next[k] = Math.max(0, next[k] - SIG_HALO_CD_SEC); return next; });
           if (import.meta.env.DEV && isSig && (sig.effect === "cd" || sig.effect === "freeze")) ((window as unknown as { __huntSigLog?: unknown[] }).__huntSigLog ??= []).push({ t: performance.now(), id: h.id, fx: sig.fx, boss: !!bossRef.current, bossLeft: bossLeftRef.current });
           if (isSig && sig.effect === "freeze" && bossRef.current) { const until = performance.now() + SIG_QUAKE_FREEZE_MS; buffsRef.current = { ...buffsRef.current, freezeUntil: Math.max(buffsRef.current.freezeUntil, until) }; setBuffs((b) => ({ ...b, freezeUntil: Math.max(b.freezeUntil, until) })); }
-          const hitBase = heroDps(h, level) * starMultiplier(effectiveStars(characterRef.current.allyStars[h.id], level)) * h.attackInterval * war * shoulderBoost * synergyDps * saveRef.current.huntMods.allyMul * ladderEffects(characterRef.current.bossLadder).allyMul * trialDpsMul(h, trialCeiling(stageCeilingFor(characterRef.current.pioneeredArea), saveRef.current.bestStage)) * permRef.current.allyMul * limitedAllyHitMul(h.id, !!bossRef.current);   // × 결정 트리 공격력 · 화염 깃털 (2026-10-26) · 월간 한정 대장 전용(대장 ×1.2 · 일반 ×0.82, 2026-11-16)   // × 도토리 · 대장 사다리 (2026-10-22) · 체험 출전(titans/trialAlly, 2026-10-23)
+          const hitBase = heroDps(h, level) * starMultiplier(effectiveStars(characterRef.current.allyStars[h.id], level)) * h.attackInterval * war * shoulderBoost * synergyDps * saveRef.current.huntMods.allyMul * ladderEffects(characterRef.current.bossLadder).allyMul * trialDpsMul(h, trialCeiling(stageCeilingFor(characterRef.current.pioneeredArea), saveRef.current.bestStage)) * permRef.current.allyMul * mealMul() * limitedAllyHitMul(h.id, !!bossRef.current);   // × 결정 트리 공격력 · 화염 깃털 (2026-10-26) · 월간 한정 대장 전용(대장 ×1.2 · 일반 ×0.82, 2026-11-16)   // × 도토리 · 대장 사다리 (2026-10-22) · 체험 출전(titans/trialAlly, 2026-10-23) · 게르 식사 버프(2027-01-02)
           const hitMul = isSig ? sig.mul : signatureBaseMul(sig);
           if (import.meta.env.DEV) { const log = ((window as unknown as { __huntHitLog?: unknown[] }).__huntHitLog ??= []); if (log.length < 4000) log.push({ id: h.id, no, sig: isSig, base: hitBase, dmg: hitBase * hitMul, fx: sig.fx, move: sig.move }); }
           const role = ALLY_ROLE[h.id];
@@ -4781,6 +4784,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (current) => ({ ...current, idleBoostUntil: Math.max(Date.now(), current.idleBoostUntil) + BOOSTER_AD_HOURS * 3600 * 1000 })).then((next) => { setCharacter(next); flash(`방치 가속 ${BOOSTER_AD_HOURS}시간: 산출 2배`); });
   });
   const retryBossWithAd = () => watchAd("bossRetry", () => { bossRetryBonusRef.current = BOSS_RETRY_BONUS_SEC; flash(`다음 보스 도전 제한시간 +${BOSS_RETRY_BONUS_SEC}초`); });
+  /** 게르 식사(2027-01-02, progression/mealBuff) — 무료 1일 1회 + 광고 연장, idleBoostUntil과 같은 배선 */
+  const claimMealFree = () => {
+    const today = new Date().toLocaleDateString("sv-SE");
+    if (characterRef.current.mealFreeClaimDate === today) return;
+    void updateCharacterProgress(userHash, (current) =>
+      current.mealFreeClaimDate === today
+        ? current
+        : { ...current, mealBuffUntil: Math.max(Date.now(), current.mealBuffUntil) + MEAL_FREE_HOURS * 3600 * 1000, mealFreeClaimDate: today },
+    ).then((next) => { setCharacter(next); flash(`식사 완료! 전투력 +20% · ${MEAL_FREE_HOURS}시간`); });
+  };
+  const extendMealWithAd = () => watchAd("mealBuff", () => {
+    void updateCharacterProgress(userHash, (current) => ({ ...current, mealBuffUntil: Math.max(Date.now(), current.mealBuffUntil) + MEAL_AD_HOURS * 3600 * 1000 })).then((next) => { setCharacter(next); flash(`식사 버프 +${Math.round(MEAL_AD_HOURS * 60)}분 연장`); });
+  });
 
   /** 실결제(₩) — 어댑터가 검증한 구매만 지급. 미연동 환경에서는 안내 토스트만 */
   const buyPaidProduct = async (productId: string) => {
@@ -7394,6 +7410,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             skills={SLOT_ORDER.map((slot) => ({ slot, label: SLOT_LABEL[slot], id: save.skillInventory.equipped[slot] ?? null }))}
             rest={{ done: routine.find((item) => item.id === "claim")?.done ?? true, capHours: idleCapHours(character), claim: idleReport && !idleReportOpen ? formatGold(idleReport.result.gold) : null }}
             onRestClaim={() => setIdleReportOpen(true)}
+            meal={{
+              active: mealBuffActive(character),
+              remainingMs: Math.max(0, character.mealBuffUntil - Date.now()),
+              freeClaimed: character.mealFreeClaimDate === new Date().toLocaleDateString("sv-SE"),
+              adAvailability: rewardedAvailability(character, "mealBuff", new Date().toLocaleDateString("sv-SE")),
+            }}
+            onMealFree={claimMealFree}
+            onMealAd={extendMealWithAd}
             dots={{ banner: hubCardList.some((card) => card.dot), herald: routine.some((item) => item.id === "mission" && !item.done) || QUESTS.some((_, i) => questBlock(save.quests, i, save.gold, goldDeflator(save.stage)) === null) }}
             herd={character.herd}
             pets={character.pets}
@@ -7622,7 +7646,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         : <button type="button" className="pet-panel-feed" disabled>MAX</button>)}
                   </section>
                   <div className="pet-panel-grid" role="group" aria-label="펫 고르기">
-                    {(() => { const fold = foldRoster(PET_IDS, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
+                    {(() => { const fold = foldRoster(PET_IDS_BY_TIER, (p) => (character.pets[p] ?? 0) > 0, !!rosterAll.pet); return [...fold.shown.map((p) => {
                       const lvNow = character.pets[p] ?? 0, has = lvNow > 0, shop = isShopPet(p);
                       const kills = shop ? 0 : Math.min(PET_HATCH_KILLS, character.monsterKills[p as TitanMonsterKind] ?? 0);
                       return (
@@ -8375,7 +8399,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             {/* 무기 외형 3종(진홍·빙하·황금) — 지금 장착한 무기 그림의 색 바꾸기 · 오라 (2026-10-27, 북 그림 대신) */}
             {/* 펫 (2026-10-28, 사용자: "상점에서도 팔게") — 도감 1,000 처치 대신 붉은 보석으로 바로 부화 · 장착. 부화한 펫은 장착 단추만 */}
             {premiumCategory === "pet" && <p className="list-note">주인공 곁에서 같이 사냥 · 장착 1마리 효과</p>}
-            {premiumCategory === "pet" && PET_IDS.map((pid) => {
+            {premiumCategory === "pet" && PET_IDS_BY_TIER.map((pid) => {
               const def = PET_DEFS[pid];
               const lv = character.pets[pid] ?? 0;
               const on = character.activePet === pid;

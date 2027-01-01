@@ -117,6 +117,9 @@ export const PET_TIER: Record<PetId, PetTierLabel> = {
   dragon: "UR", eaglechick: "UR",
   boss: "UUR", skywolf: "UUR",
 };
+/** 등급순 펫 목록(2027-01-01 사용자 "펫도 등급별로 정렬 다시해주고") — 부화 · 상점 묶음 순서 대신 R→UUR 한 줄로 */
+const PET_TIER_ORDER: Record<PetTierLabel, number> = { R: 0, SR: 1, SSR: 2, SSSR: 3, UR: 4, UUR: 5 };
+export const PET_IDS_BY_TIER: PetId[] = [...PET_IDS].sort((a, b) => PET_TIER_ORDER[PET_TIER[a]] - PET_TIER_ORDER[PET_TIER[b]]);
 
 /** 펫 효과값 — 레벨 0 = 미부화 (효과 없음). Lv10 까지는 예전 그대로, Lv11 부터 레벨당 절반씩 · 단계 배율을 곱한다 */
 export function petEffect(id: PetId, level: number, stage = 0): number {

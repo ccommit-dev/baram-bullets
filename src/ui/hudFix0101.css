@@ -1,0 +1,11 @@
+/* 2027-01-01 사용자 피드백 — 돌발 퀘스트 느낌표가 update1231 에서 15px 로 줄며 안 보일 만큼 작아졌다. 다시 읽히게 (맨 뒤) */
+html body #root .titans-layer .titans-field.view-top .td-stage-npc.td-stage-npc .td-npc-mark {
+  top: -8px !important;
+  right: -8px !important;
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  font-size: 12px !important;
+  line-height: 19px !important;
+  z-index: 3 !important;
+}

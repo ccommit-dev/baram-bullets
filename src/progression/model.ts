@@ -134,6 +134,10 @@ export type CharacterProgress = {
   wallAreas: string[];
   /** 방치 산출 2배 만료 시각 — 환생 복귀 버프·가속권이 공유 */
   idleBoostUntil: number;
+  /** 게르 식사 버프(전투력 +20%) 만료 시각 — 무료 1일 1회 + 광고 연장이 공유 (2027-01-02, progression/mealBuff) */
+  mealBuffUntil: number;
+  /** 무료 식사를 받은 날짜(sv-SE) — 하루 1회 게이트 */
+  mealFreeClaimDate: string;
   /** 구매한 플레이어블 캐릭터 */
   ownedCharacters: string[];
   /** 장착 캐릭터 ("default" = 기본 소년) */
@@ -256,7 +260,7 @@ export type CharacterProgress = {
   handClears: number;
   urgentCleared: number;
   /** 보상형 광고 일일 카운터 (L) */
-  adRewards: { date: string; idleDouble: number; booster4h: number; bossRetry: number; dodgeDouble: number; beatDouble: number };
+  adRewards: { date: string; idleDouble: number; booster4h: number; bossRetry: number; dodgeDouble: number; beatDouble: number; mealBuff: number };
   /** 보상형 광고를 실제로 본 누적 횟수 (2026-11-02) — 광고 제거 제안 · 상점 노출에 쓴다 */
   adsWatchedTotal: number;
   /** 결제로 받았지만 아직 사냥터 저장에 들어가지 않은 스킬 코어 — 사냥터가 준비되면 옮긴다 (2026-10-02 리뷰 #4) */
@@ -370,6 +374,8 @@ export function emptyCharacterProgress(): CharacterProgress {
     seenMonsters: [],
     wallAreas: [],
     idleBoostUntil: 0,
+    mealBuffUntil: 0,
+    mealFreeClaimDate: "",
     ownedCharacters: [],
     activeCharacter: "default",
     characterExp: {},
@@ -431,7 +437,7 @@ export function emptyCharacterProgress(): CharacterProgress {
     chestsOpened: 0,
     handClears: 0,
     urgentCleared: 0,
-    adRewards: { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0, dodgeDouble: 0, beatDouble: 0 },
+    adRewards: { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0, dodgeDouble: 0, beatDouble: 0, mealBuff: 0 },
     adsWatchedTotal: 0,
     momentOffers: {},
     gateFund: emptyGateFund(),
@@ -738,6 +744,8 @@ export function normalizeCharacterProgress(
       ? [...new Set(raw.wallAreas.filter((id): id is string => typeof id === "string"))].slice(0, 10)
       : [],
     idleBoostUntil: integer(raw.idleBoostUntil, 0),
+    mealBuffUntil: integer(raw.mealBuffUntil, 0),
+    mealFreeClaimDate: typeof raw.mealFreeClaimDate === "string" ? raw.mealFreeClaimDate : "",
     ownedCharacters: Array.isArray(raw.ownedCharacters)
       ? [...new Set(raw.ownedCharacters.filter((id): id is string => typeof id === "string"))].slice(0, 20)
       : [],
@@ -899,8 +907,8 @@ export function normalizeCharacterProgress(
     adsWatchedTotal: typeof raw.adsWatchedTotal === "number" && Number.isFinite(raw.adsWatchedTotal) ? Math.max(0, Math.floor(raw.adsWatchedTotal)) : 0,
     adRewards:
       raw.adRewards && typeof raw.adRewards.date === "string"
-        ? { date: raw.adRewards.date, idleDouble: integer(raw.adRewards.idleDouble, 0, 99), booster4h: integer(raw.adRewards.booster4h, 0, 99), bossRetry: integer(raw.adRewards.bossRetry, 0, 99), dodgeDouble: integer(raw.adRewards.dodgeDouble, 0, 99), beatDouble: integer(raw.adRewards.beatDouble, 0, 99) }
-        : { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0, dodgeDouble: 0, beatDouble: 0 },
+        ? { date: raw.adRewards.date, idleDouble: integer(raw.adRewards.idleDouble, 0, 99), booster4h: integer(raw.adRewards.booster4h, 0, 99), bossRetry: integer(raw.adRewards.bossRetry, 0, 99), dodgeDouble: integer(raw.adRewards.dodgeDouble, 0, 99), beatDouble: integer(raw.adRewards.beatDouble, 0, 99), mealBuff: integer(raw.adRewards.mealBuff, 0, 99) }
+        : { date: "", idleDouble: 0, booster4h: 0, bossRetry: 0, dodgeDouble: 0, beatDouble: 0, mealBuff: 0 },
     lastContent:
       content === "dodge" || content === "beat" || content === "forge" || content === "titans"
         ? content

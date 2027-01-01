@@ -40,6 +40,7 @@ import {
   PET_DEFS,
   PET_HATCH_KILLS,
   PET_IDS,
+  PET_IDS_BY_TIER,
   SHOP_PET_IDS,
   isShopPet,
   feedPet as feedPetOnce,
@@ -499,7 +500,7 @@ export function CharacterStatus({
           {SHOP_PET_IDS.map((id) => PET_DEFS[id].name).join(", ")}은(는) 상점 › 펫에서 데려옵니다.
         </p>
         <div className="pet-grid">
-          {PET_IDS.map((id) => {
+          {PET_IDS_BY_TIER.map((id) => {
             const def = PET_DEFS[id];
             const level = progress.pets[id] ?? 0;
             const hatched = level > 0;

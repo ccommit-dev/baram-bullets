@@ -670,6 +670,17 @@ export function RanchPen(props: {
     }
     for (const p of S.puffs) if (!p.gone) puff(ctx, -sg.w / 2 + p.x * sg.w, -sg.h + p.y * sg.h, p.r * sg.w, p.shade);
     ctx.restore();
+
+    // 내 동행 펫도 곁에서 같이 — 2027-01-01 사용자 "털깎기가 양만 하는게 아니고 내가 실제 키우는 펫들도 같이하면"
+    // 깎는 동안 옆에 앉아 구경하다가, 다 깎으면 양과 같이 깡총
+    if (props.petId) {
+      const pArt = petArt(props.petId, props.petStage);
+      const ph = sg.h * 0.32;
+      const px = sg.x + sg.w * 0.02, py = sg.y + sg.h * 1.03;
+      const pHop = S.shearDone ? Math.max(0, Math.sin((t - S.shearDone) * 7)) * ph * 0.18 : 0;
+      const pBreathe = Math.sin(t * 2.4 + 1) * 0.015;
+      drawSprite(ctx, pArt, px, py, ph, -1, pHop, pBreathe, Math.sin(t * 1.6) * 0.02);
+    }
   }
 
   /* 일감 자리 일꾼 (E) */

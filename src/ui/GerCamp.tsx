@@ -67,6 +67,10 @@ export function GerCamp(props: {
   skills: CampSkill[];
   rest: { done: boolean; capHours: number; claim: string | null };
   onRestClaim: () => void;
+  /** 게르 식사 버프(2027-01-02, progression/mealBuff) — 무료 1일 1회 + 광고 연장, 전투력 +20% 한시 */
+  meal: { active: boolean; remainingMs: number; freeClaimed: boolean; adAvailability: "free" | "ad" | "none" };
+  onMealFree: () => void;
+  onMealAd: () => void;
   heraldNode: ReactNode;
   /** 특별 상인 — 상점 특가 칸으로 바로 간다(2026-12-31). 이름판에는 다음 진열까지 남은 시간 */
   onSpecialMerchant: () => void;
@@ -402,6 +406,16 @@ export function GerCamp(props: {
         <div className="camp-panel-actions">
           {props.rest.claim && <button type="button" className="camp-rest-claim" onClick={props.onRestClaim}>{NAMES.idleClaim} · {props.rest.claim}</button>}
           {rift && <button type="button" className={rift.locked ? "is-locked" : "is-primary"} onClick={openRift}>{rift.locked ? `${NAMES.rift} · ${riftLine}` : `${NAMES.rift} ›`}</button>}
+        </div>
+        {/* 게르 식사(2027-01-02) — 화롯불 앞 식사로 전투력 한시 버프. 무료 1일 1회 + 광고 연장(idleBoostUntil과 같은 배선) */}
+        <p className="camp-summary">🍲 식사하면 전투력 +20%{props.meal.active ? ` · 남은 ${formatDuration(props.meal.remainingMs / 1000)}` : ""}</p>
+        <div className="camp-panel-actions">
+          <button type="button" className={props.meal.freeClaimed ? "is-locked" : "is-primary"} disabled={props.meal.freeClaimed} onClick={props.onMealFree}>
+            {props.meal.freeClaimed ? "식사 완료 · 내일 또" : "식사하기 · 무료"}
+          </button>
+          {props.meal.adAvailability !== "none" && (
+            <button type="button" onClick={props.onMealAd}>광고 보고 +30분</button>
+          )}
         </div>
       </>
     );
