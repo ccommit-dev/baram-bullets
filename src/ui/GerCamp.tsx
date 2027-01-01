@@ -476,7 +476,7 @@ export function GerCamp(props: {
         </div>
         {/* 스킬은 뺐다(2027-01-01, 사용자: "팝업에 … 스킬 제거") — 남은 둘만 나란히 */}
         <div className="camp-banner-row">
-          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>{props.gateLabel}</button>
+          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>관문 · {props.gateLabel}</button>
           <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
         </div>
       </>

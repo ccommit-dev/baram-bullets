@@ -9,7 +9,7 @@
 .creature-gacha-go { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 900; color: #3b2415; background: linear-gradient(180deg, #ffe58a, #ffbf3c); box-shadow: 0 3px 0 #a8641c; cursor: pointer; }
 .creature-gacha-go:disabled { opacity: .6; }
 .creature-gacha-pool { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.creature-gacha-pool > span { position: relative; display: grid; justify-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 10px; background: rgba(255, 255, 255, .1); --cg-c: #9aa7c7; box-shadow: inset 0 0 0 2px var(--cg-c); }
+.creature-gacha-pool > span { position: relative; display: grid; justify-items: center; gap: 1px; padding: 4px 4px 5px; border-radius: 10px; background: rgba(255, 255, 255, .1); --cg-c: #9aa7c7; box-shadow: inset 0 0 0 2px var(--cg-c); }
 .creature-gacha-pool > span[data-tier="SR"], .cr-reveal[data-tier="SR"] { --cg-c: #5ab0ff; }
 .creature-gacha-pool > span[data-tier="SSR"], .cr-reveal[data-tier="SSR"] { --cg-c: #c084fc; }
 .creature-gacha-pool > span[data-tier="SSSR"], .cr-reveal[data-tier="SSSR"] { --cg-c: #fb923c; }
@@ -17,7 +17,7 @@
 .creature-gacha-pool > span[data-tier="UUR"], .cr-reveal[data-tier="UUR"] { --cg-c: #f472b6; }
 .creature-gacha-pool > span.owned { background: rgba(255, 229, 138, .22); }
 .creature-gacha-pool > span.hit { animation: creature-hit .6s ease-out; box-shadow: 0 0 0 2px #ffe58a, 0 0 14px rgba(255, 229, 138, .9); }
-.creature-gacha-pool em { font-style: normal; font-size: 11.5px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: #fff3d6 !important; }
+.creature-gacha-pool em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: #fff3d6 !important; }
 .creature-gacha-pool small { font-size: 10.5px; color: #e8d4ff !important; white-space: nowrap; }
 .creature-gacha-note { margin: 0; font-size: 11px; color: #d9c6f0 !important; }
 .creature-gacha .cr-tier { justify-self: start; padding: 0 4px; font: 900 10px/1.4 sans-serif; font-style: normal; color: #1d1430 !important; background: var(--cg-c, #9aa7c7); }
