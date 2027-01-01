@@ -59,6 +59,11 @@ const limited = await import(await bundle("src/titans/limitedAllies.ts", "limite
 const nadam = await import(await bundle("src/nadam/nadamRules.ts", "nadam.mjs"));
 // 환생 영구 강화 트리(2027-01-01 재활성화) — 환생마다 결정으로 공격·골드·대장 배율을 영구히 올려, 60일차에도 벽(Stage)이 고정되지 않는지 잰다
 const crystalTree = await import(await bundle("src/progression/crystalTree.ts", "crystalTree.mjs"));
+// 유물 획득(2027-01-02) — 이전엔 시뮬레이터가 p.relics를 전혀 채우지 않아 crystalTree.permanentEffects() 안의 relicEffects()가 늘 0이었다
+// (RELIC_STAT_CAP을 올려도 시뮬에서는 보이지 않는 죽은 코드였다). 실제 두 무료 경로만 반영한다(뽑기용 골드 지출 경쟁은 넣지 않아 보수적 하한):
+// ① 이미 넘은 높이를 다시 지나칠 때(재처치) perm.relicChance로 조각 1개 — TitansGame.tsx의 climbLadder/relicChance 로직과 같다.
+// ② 방치 희귀 드랍(idle.ts rollIdleRareDrops, 쌓인 1시간마다 10%) — 골드 뽑기 풀(drawRelicShards gold 배너)과 같은 등급 가중.
+const relics = await import(await bundle("src/titans/relics.ts", "relics.mjs"));
 
 // ── 재현 가능한 난수 ──────────────────────────────────────────────
 function mulberry32(a) {
@@ -192,11 +197,14 @@ function playTitans(state, seconds, stageCeiling, perm) {
  * 처음엔 공격 → 골드 → 대장 순으로 한 줄을 끝까지 파는 정책을 넣었더니, 공격 · 골드 단계가 오를수록 비용이 계단식으로 늘어(3+lv)
  * 환생 한 번 몫(≈25개)이 공격 줄 하나에 다 들어가 버려 대장 줄(열쇠 10개 필요)이 60일 내내 열리지 않았다 — 대장 줄(bossMul)이
  * 대장 시간 벽을 직접 미는 유일한 결정 레버라 이러면 Stage 25 벽이 안 풀린다(실측 확인). 세 줄을 고르게 나눠야 대장 줄도 꾸준히 받는다.
+ * 2027-01-02: 유물까지 같이 반영해 보니(재처치 조각 · 방치 희귀 드랍) 그 균등 분배로도 벽을 순간적으로 뚫긴 하는데(26~27층),
+ * 대장 줄(bossMul)이 대장 시간 벽을 "직접" 미는 유일한 줄이라 거기 비중을 더 줘 보면 같은 결정량으로 더 빨리 뚫리는지 실측한다 —
+ * 공격·골드 한 번에 대장 두 번(2:2:1 → 1:1:2 꼴)으로 바꿔 대장 줄이 더 빨리 열쇠(10)를 넘고 레벨도 더 받게 한다.
  * 그다음 방치 → 시작 층 → 환생 결정 순. 시작 층(start) 줄은 이 시뮬레이션이 환생을 늘 1층으로 고정하므로(아래 simulate) 수치만
  * 쌓이고 효과는 반영되지 않는다 — 기존 한계 그대로.
  */
 function spendCrystalsOnTree(p) {
-  const combat = ["atk", "gold", "boss"];
+  const combat = ["atk", "boss", "gold", "boss"];
   let bought = true;
   while (bought) {
     bought = false;
@@ -284,10 +292,14 @@ function simulate(kind) {
   const walletPay = (coins) => { if (merged) titansState.gold -= coins * rate(); else p.sharedCoins -= coins; };
 
   for (let day = 1; day <= DAYS; day += 1) {
+    // 유물 재처치 조각(아래)을 셀 기준선 — 이 날 시작할 때 이미 넘은 높이 · 서 있던 층
+    const prevBest = p.titanBestStage;
+    const stageAtDayStart = titansState.stage;
     // ── 방치 정산 (세션 수만큼) — P1 따라잡기·조각 드랍 포함 ──
     let dayGold = 0, dayExp = 0, dayMats = 0, cappedToday = false;
     let lastEndStage = titansState.stage;
     let dayShards = 0;
+    let dayIdleRelicShards = 0;
     const equipped = equipMapFor(p);
     for (let s = 0; s < ASSUMPTIONS.sessionsPerDay; s += 1) {
       // 손으로 깨는 새 층(2026-12-30) — 게임의 방치는 깬 층까지만 오른다. 균형형(active)은 세션마다 돌아와 "도전"으로 새 층을 깬다고 보고
@@ -297,7 +309,10 @@ function simulate(kind) {
       dayShards += Math.round(y.allyShardDrops * SHARD_MULT);
       lastEndStage = Math.max(lastEndStage, y.endStage);
       if (y.cappedOut) cappedToday = true;
+      // 방치 희귀 드랍(idle.ts IDLE_RARE_DROP_PER_HOUR.relicShard = 시간당 10%) — 세션 간격만큼 쌓인 시간에 굴린다
+      dayIdleRelicShards += idle.rollIdleRareDrops(ASSUMPTIONS.hoursBetweenSessions * 3600, rng).relicShards;
     }
+    if (dayIdleRelicShards > 0) p.relics = relics.drawRelicShards(p.relics, dayIdleRelicShards, rng, "gold").state;
     if (merged) titansState.gold += dayGold * rate() * IDLE_K; else p.sharedCoins += dayGold;
     p.exp += dayExp;
     p.enhancementMaterials += dayMats;
@@ -389,6 +404,13 @@ function simulate(kind) {
       p.titanBestStage = Math.max(p.titanBestStage, titansState.stage);
       runBest = Math.max(runBest, titansState.stage);
 
+      // 유물 재처치 조각 — 오늘 지나친 층 중 "이미 넘어 본 높이"(<= prevBest)는 새 사다리 칸이 아니라 재처치라, 새 층처럼 특성을 안 주고
+      // perm.relicChance로 조각을 굴린다(TitansGame.tsx: climbed.perk가 없을 때만 relicChance 굴림과 같다). 방치 따라잡기로 넘은 몫도 포함한다.
+      const reKills = Math.max(0, Math.min(titansState.stage, prevBest) - stageAtDayStart);
+      let gotRelicShards = 0;
+      for (let i = 0; i < reKills; i += 1) if (rng() < perm.relicChance) gotRelicShards += 1;
+      if (gotRelicShards > 0) p.relics = relics.grantRelicShards(p.relics, gotRelicShards, rng).state;
+
       // ── 환생: 조건 충족 + 벽 정체 5일 이상일 때만.
       // 즉시 환생은 동료 DPS 손실이 결정 이득보다 커서 손해라는 것이 탐욕 정책 실험으로 확인됨. ──
       // 환생 조건 2개 지역(코드 REBIRTH_WALL_AREAS와 동일)
@@ -427,10 +449,12 @@ function simulate(kind) {
       dayGold, capped: cappedToday,
       wallet: merged ? titansState.gold : p.sharedCoins,
       ctAtk: p.crystalTree.atk, ctGold: p.crystalTree.gold, ctBoss: p.crystalTree.boss,
+      relicStars: relics.RELICS.reduce((a, r) => a + relics.relicStars(p.relics, r.id), 0),
     });
   }
   const starsTotal = Object.values(titansState.stars).reduce((a, b) => a + (b || 0), 0);
-  return { kind, rows, cumulativeGold, wallDays, gateDays, final: p, stage: titansState.stage, rebirths, starsTotal };
+  const relicStarsTotal = relics.RELICS.reduce((a, r) => a + relics.relicStars(p.relics, r.id), 0);
+  return { kind, rows, cumulativeGold, wallDays, gateDays, final: p, stage: titansState.stage, rebirths, starsTotal, relicStarsTotal };
 }
 
 function firstDayReaching(rows, pick, target) {
@@ -464,12 +488,12 @@ for (const run of runs) {
   const last = r[r.length - 1];
   lines.push(`## ${LABEL[run.kind]}`);
   lines.push("");
-  lines.push(`| 일 | Stage | 지역 | Lv | R | M | T | 대장간 | 결정(공/골/대) | 일일 골드 | 캡 |`);
-  lines.push(`|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--:|`);
+  lines.push(`| 일 | Stage | 지역 | Lv | R | M | T | 대장간 | 결정(공/골/대) | 유물★ | 일일 골드 | 캡 |`);
+  lines.push(`|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:--:|`);
   for (const row of r) {
     if (!process.env.ALLROWS && row.day > 7 && row.day % 5 !== 0 && row.day !== DAYS) continue;
     lines.push(
-      `| ${row.day} | ${row.stage} | ${row.area}/5 | ${row.level} | ${(row.R * 100).toFixed(1)}% | ×${row.M.toFixed(2)} | ${row.T}h | +${row.forge} | ${row.ctAtk}/${row.ctGold}/${row.ctBoss} | ${fmt(row.dayGold)} | ${row.capped ? "◉" : "·"} |`,
+      `| ${row.day} | ${row.stage} | ${row.area}/5 | ${row.level} | ${(row.R * 100).toFixed(1)}% | ×${row.M.toFixed(2)} | ${row.T}h | +${row.forge} | ${row.ctAtk}/${row.ctGold}/${row.ctBoss} | ${row.relicStars} | ${fmt(row.dayGold)} | ${row.capped ? "◉" : "·"} |`,
     );
   }
   lines.push("");
@@ -480,7 +504,7 @@ for (const run of runs) {
     `전 지역 개척: ${firstDayReaching(r, (x) => x.area, 5) ?? "미도달"}일`,
   ].join(" · "));
   lines.push("");
-  lines.push(`**${DAYS}일차** — Stage ${last.stage} · Lv ${last.level} · 누적 골드 ${fmt(run.cumulativeGold)} · DPS 벽 ${run.wallDays}일 · 개척 ${run.gateDays}회 · 환생 ${run.rebirths}회 · 성급 합 ${run.starsTotal} · 재련 ${run.final.reforgeRank} · 결정 트리 공격 Lv${run.final.crystalTree.atk} 골드 Lv${run.final.crystalTree.gold} 대장 Lv${run.final.crystalTree.boss}`);
+  lines.push(`**${DAYS}일차** — Stage ${last.stage} · Lv ${last.level} · 누적 골드 ${fmt(run.cumulativeGold)} · DPS 벽 ${run.wallDays}일 · 개척 ${run.gateDays}회 · 환생 ${run.rebirths}회 · 성급 합 ${run.starsTotal} · 재련 ${run.final.reforgeRank} · 결정 트리 공격 Lv${run.final.crystalTree.atk} 골드 Lv${run.final.crystalTree.gold} 대장 Lv${run.final.crystalTree.boss} · 유물 ★합 ${run.relicStarsTotal}/140`);
   lines.push(`**무과금 소환** — ${DAYS}일 누적 보석 ${run.final.redGems.toLocaleString()} → 10연 ${Math.floor(run.final.redGems / 90)}회 (단발 환산 ${Math.floor(run.final.redGems / 10)}회)`);
   lines.push("");
 }

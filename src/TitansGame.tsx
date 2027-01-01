@@ -127,7 +127,7 @@ import { ALLIES_ON, KHAN_ON } from "./progression/contentCut";
 import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우편함 · 잠긴 탭
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
 import { HERO_FIG } from "./equipment/heroAnchors";
-import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus } from "./progression/rebirth";
+import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
 import { BATTLE_SPEED_EVENT, SKILL_DOCK_EVENT, noteBattleSpeed, skillDockLeft, skillUiHidden, takeBattleSpeedRequest } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
@@ -3185,12 +3185,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           void scheduleLocalNotification(NOTIFY_ID.bossRetry, "보스 재도전 준비 완료", `Stage ${saveRef.current.stage} 보스가 기다립니다. 동료를 레벨업하고 다시 도전하세요.`, new Date(Date.now() + 30 * 60000));
           // 결제 타이밍 (retention-2): 실패 1회차 → 무료 +10초 카드(세션 1회), 2회차부터 → 초급 세트 순간 제안.
           // 단 이번 실패가 지역 벽 최초 도달이면 아래 벽 제안이 대신 뜬다.
-          const wallNow = bossFailStreakRef.current >= 2 && !characterRef.current.wallAreas.includes(huntingArea(saveRef.current.stage).id);
+          const wallNow = bossFailStreakRef.current >= WALL_BOSS_LOSSES && !characterRef.current.wallAreas.includes(huntingArea(saveRef.current.stage).id);
           if (!wallNow) {
             if (sessionBossFailsRef.current === 1 && !freeRetryUsedRef.current) setFreeRetryCard(true);
             else openOffer("boss-fail");
           }
-          if (bossFailStreakRef.current >= 2) {
+          if (bossFailStreakRef.current >= WALL_BOSS_LOSSES) {
             bossFailStreakRef.current = 0;
             const areaId = huntingArea(saveRef.current.stage).id;
             if (!characterRef.current.wallAreas.includes(areaId)) {

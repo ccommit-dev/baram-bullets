@@ -33,8 +33,14 @@ export function canRebirthNow(progress: Pick<CharacterProgress, "rebirthCount" |
   return progress.wallAreas.length >= rebirthNeedAreas(progress);
 }
 
-/** 한 지역의 벽 = 그 지역 스테이지 대장에게 이만큼 연속으로 진 것 (TitansGame 대장 실패 처리) */
-export const WALL_BOSS_LOSSES = 2;
+/**
+ * 한 지역의 벽 = 그 지역 스테이지 대장에게 이만큼 연속으로 진 것 (TitansGame 대장 실패 처리).
+ * 2 → 5 (2027-01-02, 60일 밸런스 점검): 결정 트리·유물이 꺼져 있던 2026-10-22엔 2연패가 적당했지만, 둘이 살아난 뒤로는
+ * balance-sim 실측에서 2연패 수준(자동 환생 대기 ≈ 1~2일 몫)으로는 60일 내내 Stage 25 벽에 그대로 묶이고, 더 버틸수록
+ * (10일 몫 환산 → Stage 31 · 15일 몫 → Stage 39) 실제로 층이 밀렸다 — 너무 빨리 포기하면 막 쌓인 영구 배율이 동료 레벨
+ * 리셋에 묻혀 버린다. 5는 balance-sim 기본 --rebirth-wait(5)와 맞춘 값 — 그 가정으로 30일 속도 고정도 그대로 지킨다.
+ */
+export const WALL_BOSS_LOSSES = 5;
 
 /**
  * 벽 조건을 풀어 쓴 것 (2026-11-03, 사용자: "벽조건은 뭔지 구체화") — 마이페이지 · 사냥터 환생 단추가 같이 쓴다.
