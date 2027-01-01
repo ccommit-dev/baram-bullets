@@ -755,6 +755,10 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   au.addColorStop(0, `rgba(${auc},${(gearLv >= 3 ? 0.42 : 0.26) * pulse})`); au.addColorStop(1, `rgba(${auc},0)`);
   g.fillStyle = au; g.fillRect(Hh.x - rr, Hh.y - rr - 10, rr * 2, rr * 2 + 10);
   for (const rg of S.rings) {
+    // 2027-01-02 사용자 "화면 번쩍거려서 안바뀌는현상" — 각성 폭발처럼 고리를 t0 를 살짝 미래로 잡아 예약해 두면(예: S.t + 0.22)
+    // 그 프레임엔 아직 t < rg.t0 라 k 가 음수로 크게 내려가 반지름이 음수가 되어 ellipse() 가 IndexSizeError 로 멎었다 —
+    // 그러면 그 프레임의 남은 그리기(바닥 · 몬스터 · UI)가 전부 건너뛰어져 화면이 번쩍이듯 보였다. 아직 시작 전이면 그냥 건너뛴다
+    if (t < rg.t0) continue;
     if (rg.sigil) {
       // 시전 마법진 — 바깥 고리 · 도는 점선 안 고리 · 여섯 눈금. 빠르게 펼쳐졌다 돌며 옅어진다(도트 원을 늘린 계단 덩어리 대신)
       const k = (t - rg.t0) / 0.5, open = 1 - Math.pow(1 - Math.min(1, k * 3.2), 3), R0 = (rg.big ? 62 : 44) * (0.55 + 0.45 * open), a = k < 0.6 ? 1 : Math.max(0, (1 - k) / 0.4), rot = k * 1.6;

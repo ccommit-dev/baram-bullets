@@ -78,7 +78,8 @@ const base = await autoDps(10);
 await page.evaluate(() => { window.__topdown.awk = 1; }); await sleep(300); s = await st();
 ok("② 다 차면 단추가 켜진다", s.ready === "1" && s.label === "칸 각성", JSON.stringify(s));
 const fz = await pressNow();
-ok("② 누르면 시간 정지 — 세상 시계가 멈춘다", fz.f0 >= 0.29 && fz.dt < 0.02, `freeze ${fz.f0.toFixed(2)} · 0.15초 뒤 Δt ${fz.dt.toFixed(3)}`);
+// 2027-01-02 사용자 "흔들림/타격감/시간정지 연출은 이어서 적당한 설정으로" — AWAKEN_STOP 0.3 → 0.2초, 문턱도 같이 낮춘다
+ok("② 누르면 시간 정지 — 세상 시계가 멈춘다", fz.f0 >= 0.19 && fz.dt < 0.02, `freeze ${fz.f0.toFixed(2)} · 0.15초 뒤 Δt ${fz.dt.toFixed(3)}`);
 await waitSim(0.3); s = await st();
 ok("② 각성 중 — 단추 켜짐(남은 시간) · 게이지 0 · 형태 칸", s.on === "1" && s.ready === "0" && s.awk === 0 && s.until > s.t && s.form === "khan", JSON.stringify(s));
 const big = await page.evaluate(() => window.__topdown.nums.some((n) => n.text === "칸 각성!"));
