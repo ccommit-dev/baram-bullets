@@ -534,9 +534,11 @@ export function GerCamp(props: {
               <span className="camp-plate"><b>{NAMES.rift}{riftTopDot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
-          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 그림 속 지도 팻말(위 camp-layer) 자리를 누른다.
-              출정 깃발 바로 아래로(2027-01-02, 사용자: "비밀상점이랑 겹치지 않게") — 대상단 특가(x64-99%)와 안 겹치게 출정 깃발(x35-63%) 발밑 자리로 내렸다 */}
-          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "35%", top: "76%", width: "28%", height: "11%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
+          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 그림 속 지도 팻말(camp-layer ranch-map.webp, x69-86%·y71-80%)이
+              대상단 특가 박스(x64-99%·y65-82.5%)에 통째로 묻혀 있어, 자리만 그대로면 특가 단추 클릭 영역을 그만큼 가로챈다.
+              2027-01-02 사용자: "실제 지도 위로 두되 대상단 특가랑 안 겹치게 위로" — 그림은 그대로 두고(카라반·지도가 함께 있는 구도가 자연스럽다),
+              단추만 대장간(y21-38%)과 대상단 특가(y65-82.5%) 사이 빈 틈(상점 박스 y39-54% 바로 아래, y55-64%)으로 올렸다 — 실제 그림 바로 위 자리라 시선은 이어진다 */}
+          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "69%", top: "55%", width: "18%", height: "9%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
             <span className="camp-plate">정복 지도</span>
           </button>
         </div>
