@@ -1111,7 +1111,7 @@
    "n": 4,
    "atk": "topdown/m-pet-lamb-atk.png",
    "acw": 136,
-   "ach": 132
+   "ach": 82
   },
   "pet-goatkid": {
    "file": "topdown/m-pet-goatkid.png",
@@ -1121,7 +1121,7 @@
    "n": 4,
    "atk": "topdown/m-pet-goatkid-atk.png",
    "acw": 136,
-   "ach": 132
+   "ach": 82
   },
   "pet-bankhar": {
    "file": "topdown/m-pet-bankhar.png",
