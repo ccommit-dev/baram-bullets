@@ -451,16 +451,17 @@ export function GerCamp(props: {
           <button type="button" className="camp-quick-btn is-main" onClick={() => { setSpot(null); props.onGo(null); }}>
             <b><img className="camp-quick-ico" src={assetUrl("ui/steppe-icons/attack.png")} alt="" aria-hidden="true" /> 사냥터 바로가기</b><small>{props.hereName}</small>
           </button>
-          {dungeons.filter((c) => !c.locked).slice(0, 3).map((c) => (
+          {/* 차원 균열은 그림 속 독립 아이콘으로 이미 열려 있어 여기선 뺀다(2027-01-01, 사용자: "팝업에 차균 제거") */}
+          {dungeons.filter((c) => !c.locked && c.id !== "rift").slice(0, 3).map((c) => (
             <button key={c.id} type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onGo(c); }}>
               <b>{c.label}</b><small>{c.remaining}</small>
             </button>
           ))}
         </div>
+        {/* 스킬은 뺐다(2027-01-01, 사용자: "팝업에 … 스킬 제거") — 남은 둘만 나란히 */}
         <div className="camp-banner-row">
-          <button type="button" onClick={() => { setSpot(null); props.onNextArea(); }}>나담 활쏘기</button>
-          <button type="button" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
-          <button type="button" onClick={props.onSkills}>스킬</button>
+          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>나담 활쏘기</button>
+          <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
         </div>
       </>
     );
@@ -517,6 +518,11 @@ export function GerCamp(props: {
               <span className="camp-plate"><b>{NAMES.rift}{riftTopDot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
+          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 모닥불 오른쪽 빈 풀밭 자리.
+              전용 그림(나노바나나)은 아직 없어 글자 팻말만 — 그림이 생기면 rift 처럼 camp-layer 로 얹고 이 자리에 버튼만 남긴다 */}
+          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "71%", top: "76%", width: "27%", height: "10%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
+            <span className="camp-plate">정복 지도</span>
+          </button>
         </div>
         {/* 실시간 사냥 창은 그림 밖(장면 맨 위) — 화면이 길면 그림이 아래에 붙고 위 하늘 자리를 이 창이 채운다(herd/campHuntLive.css) */}
         {props.huntLive}

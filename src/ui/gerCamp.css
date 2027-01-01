@@ -10,6 +10,8 @@
 .ger-camp .camp-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; white-space: nowrap; font-size: 13px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3b2415; border: 2px solid #1d1426; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); animation: camp-plate 2.4s steps(2) infinite; }
 .ger-camp .spot-banner .camp-plate { background: #b4321e; }
 .ger-camp .spot-ger .camp-plate { bottom: 6px; }
+/* 정복 지도 — 아직 전용 그림이 없어 양피지색 팻말로만(2027-01-01) */
+.ger-camp .spot-map .camp-plate { background: #8a6a3a; }
 .ger-camp .camp-plate .hub-dot { width: 8px; height: 8px; }
 @keyframes camp-plate { 50% { transform: translate(-50%, -2px); } }
 
@@ -33,11 +35,11 @@
 .ger-camp .camp-panel.at-banner, .ger-camp .camp-panel.at-herald { bottom: auto; top: 8px; }
 .ger-camp .camp-panel > b { font-size: 15px; color: #8a3a1c; }
 .ger-camp .camp-panel > p { margin: 0; font-size: 13px; line-height: 1.4; }
-.ger-camp .camp-panel > button, .ger-camp .camp-banner-row > button { min-height: 38px; padding: 4px 10px; font-size: 14px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3f8a3a; border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 #1d1426; }
+.ger-camp .camp-panel > button { min-height: 38px; padding: 4px 10px; font-size: 14px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3f8a3a; border: 2px solid #1d1426; border-radius: 8px; box-shadow: 0 2px 0 #1d1426; }
 .ger-camp .camp-panel button.tab-locked { background: #9b8f7a; }
-.ger-camp .camp-banner-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ger-camp .camp-banner-row > button { min-height: 34px; padding: 2px 4px; font-size: 12px; background: #2563eb; }
-.ger-camp .camp-banner-row > button.tab-locked { background: #9b8f7a; }
+/* 나담·정복지도 단추도 위 카드(camp-quick-btn)와 같은 크림 그라데이션으로(2027-01-01, 사용자: "Ai슬롭체 제거" — 파란/초록 단색 단추가 위 카드와 안 어울렸다) */
+.ger-camp .camp-banner-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.ger-camp .camp-banner-row .camp-quick-btn { justify-items: center; text-align: center; padding: 9px 10px; font-size: 13.5px; font-weight: 900; }
 .ger-camp .camp-panel .hub-routine { margin: 0; }
 .ger-camp .camp-depart { background: #b4321e !important; font-size: 15px !important; }
 @keyframes camp-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
