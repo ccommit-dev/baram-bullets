@@ -692,7 +692,7 @@ export type Juice = { shake?: number; flash?: [string, number]; punch?: number; 
 /** 흔들림 · 번쩍임 · 배율 튀김 · 히트스톱 — 저사양이면 흔들림 · 번쩍임을 반으로 */
 export function juice(S: Sim, j: Juice) {
   const k = S.lowFx ? 0.5 : 1;
-  if (j.shake) S.shake = Math.min(28, S.shake + j.shake * k);
+  if (j.shake) S.shake = Math.min(14, S.shake + j.shake * k * 0.5);   // 2027-01-02 사용자 "화면 흔들리는 것도 절반으로" — 기여·상한 모두 반으로
   if (j.flash) { S.flash.rgb = j.flash[0]; S.flash.a = Math.max(S.flash.a, j.flash[1] * k); }
   if (j.punch) S.punch = Math.max(S.punch, j.punch);
   if (j.freeze) S.freeze = Math.max(S.freeze, j.freeze);
