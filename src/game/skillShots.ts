@@ -399,10 +399,16 @@ export function skillCooldown(world: GameWorld, id: Exclude<ExpeditionSkillId, "
     * evoCooldownMul(world, id);
 }
 
+/** 속사 카드·칩·수집 보너스가 한 판에 겹쳐 쌓이면 바닥 없이 빨라져 화살이 거의 끊기지 않고 나갔다(2027-01-02, 사용자: "공격속도가
+ *  너무빨라 유저가 컨트롤한다는 느낌이 아니다") — 레벨로 올린 기본 쿨(대장간 투자, basicCooldownMul)의 55% 아래로는 못 내려가게 바닥을 둔다.
+ *  레벨 투자·수집 보너스 단독(최저 0.82배, verify-systems)은 이 바닥에 안 걸린다 — 여러 배수가 겹쳤을 때만 작동 */
+const BASIC_COOLDOWN_FLOOR_MUL = 0.55;
 /** 기본 사격 재사용(초) — 카드·칩·화살통이 줄인다 */
 export function basicCooldown(world: GameWorld): number {
-  return TUNING.basicCooldown * basicCooldownMul(world.basicLevel) * world.runMods.cooldownMul * world.chips.cooldownMul * world.collectionMul
+  const levelCd = TUNING.basicCooldown * basicCooldownMul(world.basicLevel);
+  const stacked = levelCd * world.runMods.cooldownMul * world.chips.cooldownMul * world.collectionMul
     * (world.primedMs > 0 ? PRIMED_COOLDOWN_MUL : 1);
+  return Math.max(levelCd * BASIC_COOLDOWN_FLOOR_MUL, stacked);
 }
 
 /** 얼린다 — 감속 + 표식. 유도 화살은 길을 잃는다 (얼음 상성) */

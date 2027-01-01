@@ -329,6 +329,47 @@ function skyColorOf(img: HTMLImageElement): string {
   skyCache.set(img, color);
   return color;
 }
+/**
+ * 칸(스테이지)마다 다른 시간대 틴트 · 떠도는 입자 (2027-01-02, 사용자: "스테이지도 지루하지 않게") — 한 장(챕터) 10칸이
+ * 배경 그림 단 1장을 그대로 돌려써 시각적으로 단조로웠다. 새 그림 없이 칸(slot 1~10)마다 색 틴트 5종을 돌려 쓰고,
+ * 장(chapter)마다 다른 떠도는 입자(꽃가루·반딧불·먼지·불씨·홀씨)를 얹어 같은 배경이라도 칸마다 다르게 보이게 한다.
+ */
+const SLOT_TINT: Array<[string, number]> = [
+  ["rgba(255,196,128,0.16)", 1],   // 새벽 — 따뜻한 주황
+  ["rgba(255,255,255,0)", 1],      // 한낮 — 그대로
+  ["rgba(255,140,90,0.14)", 1],    // 노을 — 짙은 주황
+  ["rgba(120,150,190,0.16)", 1],   // 흐림 — 차가운 회청
+  ["rgba(40,50,90,0.22)", 1],      // 밤 — 짙은 남색
+];
+const CHAPTER_MOTE: Array<{ color: string; glow?: string; n: number; rise?: boolean }> = [
+  { color: "rgba(255,244,200,0.8)", n: 10 },                 // 0 새벽 초원 — 꽃가루
+  { color: "rgba(200,255,190,0.85)", glow: "rgba(200,255,150,0.5)", n: 7 },  // 1 달빛 숲 — 반딧불
+  { color: "rgba(214,198,170,0.6)", n: 9 },                  // 2 왕실 폐허 — 먼지
+  { color: "rgba(255,150,70,0.85)", glow: "rgba(255,110,40,0.45)", n: 9, rise: true },  // 3 용암 협곡 — 불씨(위로 솟음)
+  { color: "rgba(180,150,220,0.55)", n: 8 },                 // 4 심연의 성 — 홀씨
+];
+function drawStageMood(ctx: CanvasRenderingContext2D, world: GameWorld, width: number, floorY: number): void {
+  const st = getStage(world.stageIndex);
+  const [tint] = SLOT_TINT[(st.slot - 1) % SLOT_TINT.length];
+  if (tint !== "rgba(255,255,255,0)") { ctx.fillStyle = tint; ctx.fillRect(0, 0, width, floorY); }
+  if (st.slot % 2 === 0) return;   // 칸마다 있으면 오히려 어지럽다 — 홀수 칸에만
+  const mote = CHAPTER_MOTE[st.chapter % CHAPTER_MOTE.length];
+  const t = world.animClock;
+  ctx.save();
+  for (let i = 0; i < mote.n; i += 1) {
+    const seed = i * 97.31 + st.id * 13.7;
+    const fx = (seed % 1) , speed = 8 + (seed % 5) * 4;
+    const x = ((fx * width + Math.sin(t * 0.4 + seed) * 18 + t * speed * (mote.rise ? 0.2 : 1)) % (width + 40)) - 20;
+    const span = floorY - 30;
+    const y = mote.rise
+      ? floorY - 20 - ((t * speed * 3 + seed * 37) % span)
+      : 20 + ((Math.sin(t * 0.3 + seed * 2) * 0.5 + 0.5) * span);
+    const r = 1.6 + (seed % 3) * 0.7;
+    if (mote.glow) { ctx.fillStyle = mote.glow; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = mote.color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawStageBackground(ctx: CanvasRenderingContext2D, world: GameWorld): void {
   const { width, height, floorY } = world;
   // 바닥선 위 영역이 가로로 더 길면(태블릿 가로·PC) 가로 띠, 아니면 세로 그림 (2026-10-13 보완)
@@ -365,6 +406,7 @@ function drawStageBackground(ctx: CanvasRenderingContext2D, world: GameWorld): v
     dim.addColorStop(1, wide ? "rgba(8, 14, 28, 0.12)" : "rgba(8, 14, 28, 0.30)");
     ctx.fillStyle = dim;
     ctx.fillRect(0, 0, width, floorY);
+    drawStageMood(ctx, world, width, floorY);
     ctx.restore();
   }
   // 흙 띠: 평평한 황토 + 위 가장자리 잔디 줄 + 띄엄띄엄 흙 자국 (참고: 카피바라 키우기)
