@@ -323,8 +323,39 @@ function showCardOverlay(blob: Blob): void {
   document.body.appendChild(wrap);
 }
 
-/** 공유 — Web Share(files) → 앱이면 앱 안 카드, 웹이면 새 탭 열기(저장 가능). 반환값은 어떤 경로였는지 */
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * 네이티브(안드로이드 · iOS) 공유 시트 — 2027-01-01 전까지는 navigator.share(files)만 썼는데, 안드로이드 WebView에서
+ * 기기 · OS 버전에 따라 조용히 무시되거나 던져서(2.1 심사 점검 중 발견) 항상 "스크린샷으로 저장하세요" 인앱 카드로
+ * 떨어졌다 — 실제 OS 공유 시트(카카오톡 · 인스타그램 등)가 뜨지 않았다. 카드를 캐시 파일로 써서
+ * @capacitor/share 로 직접 연다. 실패하면(플러그인 없음 · 기기 문제) 기존 인앱 카드로 내려간다.
+ */
+async function shareNative(blob: Blob, fileName: string): Promise<boolean> {
+  try {
+    const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
+    const data = await blobToBase64(blob);
+    const written = await Filesystem.writeFile({ path: fileName, data, directory: Directory.Cache });
+    await Share.share({ title: "초원기사키우기 원정 기록", url: written.uri, dialogTitle: "기록 공유" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 공유 — 네이티브면 OS 공유 시트(실패 시 앱 안 카드), 웹이면 Web Share(files) → 새 탭 열기(저장 가능). 반환값은 어떤 경로였는지 */
 export async function shareCard(blob: Blob, fileName = "meadow-knight-record.png"): Promise<"shared" | "opened" | "shown" | "failed"> {
+  if (isNativePlatform()) {
+    if (await shareNative(blob, fileName)) return "shared";
+    try { showCardOverlay(blob); return "shown"; } catch { return "failed"; }
+  }
   const file = new File([blob], fileName, { type: "image/png" });
   try {
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
@@ -334,9 +365,6 @@ export async function shareCard(blob: Blob, fileName = "meadow-knight-record.png
     }
   } catch {
     /* 사용자가 취소했거나 미지원 — 폴백 */
-  }
-  if (isNativePlatform()) {
-    try { showCardOverlay(blob); return "shown"; } catch { return "failed"; }
   }
   try {
     const url = URL.createObjectURL(blob);
