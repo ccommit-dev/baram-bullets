@@ -7,13 +7,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "src/**"
-      - "scripts/verify-systems.mjs"
-      - "scripts/check-release-build.mjs"
-      - "scripts/check-bundle-size.mjs"
-      - "scripts/verify-payments.mjs"
-      - "scripts/verify-save-migration.mjs"
-      - "scripts/save-fixtures/**"
-      - "scripts/verify-play-cloud.mjs"
+      # scripts/** 전체 — 새 스크립트나 공용 모듈만 고친 푸시도 Lint 가 돌게(2027-01-01 점검 7/7-3, 예전엔 몇 개만 적어 새 스크립트가 새어 나갔다)
+      - "scripts/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "android/app/src/main/res/values/games-ids.xml"
       - "package.json"
@@ -26,9 +21,8 @@ on:
       - "index.html"
       - "public/**"
       - ".github/workflows/check.yml"
-      # 확률 공시 페이지 — Payment logic 단계가 export-rates-page --check 로 게임 확률과 견준다. 이것만 고친 푸시도 검사한다(2026-12-21 점검 7/7-2)
+      # 확률 공시 페이지 — Payment logic 단계가 export-rates-page --check 로 게임 확률과 견준다. 이것만 고친 푸시도 검사한다(2026-12-21 점검 7/7-2, export-rates-page* 는 scripts/** 에 포함)
       - "docs/rates.html"
-      - "scripts/export-rates-page*"
   pull_request:
     branches: [main]
   workflow_dispatch:

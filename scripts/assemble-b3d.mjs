@@ -15,7 +15,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 
 const SRC = "art-gen/out/b3d";
 const T = (w, h) => ({ create: { width: Math.round(w), height: Math.round(h), channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } });
 const roster = readFileSync("art-gen/blender/roster.py", "utf8");
-const keysOf = (name) => { const a = roster.indexOf(`${name} = {`); let d = 0, i = roster.indexOf("{", a); const st = i; for (; i < roster.length; i += 1) { if (roster[i] === "{") d += 1; else if (roster[i] === "}") { d -= 1; if (!d) break; } } return [...roster.slice(st, i).matchAll(/^    '([a-z0-9_-]+)':/gm)].map((m) => m[1]); };
+const keysOf = (name) => { const a = roster.indexOf(`${name} = {`); let d = 0, i = roster.indexOf("{", a); const st = i; for (; i < roster.length; i += 1) { if (roster[i] === "{") d += 1; else if (roster[i] === "}") { d -= 1; if (!d) break; } } return [...roster.slice(st, i).matchAll(/^ {4}'([a-z0-9_-]+)':/gm)].map((m) => m[1]); };
 const ALLIES = keysOf("ALLIES"), SKINS = keysOf("SKINS"), MONSTERS = keysOf("MONSTERS");
 
 async function bbox(file) {
@@ -182,7 +182,7 @@ export const HERO_GEAR_SPOTS = ${JSON.stringify(spots)} as const;
 // frameSets — 띠가 있는 것
 if (done.allies.length || done.monsters.length) {
   const cur = readFileSync("src/titans/frameSets.ts", "utf8");
-  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [, "[]"])[1]);
+  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [undefined, "[]"])[1]);
   writeFileSync("src/titans/frameSets.ts", `/** 프레임 띠가 있는 동료·몬스터 — scripts/assemble-b3d.mjs(Blender 3D 리그 렌더) 가 쓴다 (손대지 말 것) */
 export const ALLY_FRAME_SET: readonly string[] = ${JSON.stringify([...new Set([...keep("ALLY_FRAME_SET"), ...done.allies])].sort())};
 export const MONSTER_FRAME_SET: readonly string[] = ${JSON.stringify([...new Set([...keep("MONSTER_FRAME_SET"), ...done.monsters])].sort())};

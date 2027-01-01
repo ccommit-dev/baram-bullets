@@ -28,10 +28,10 @@ const KERNEL = PX ? "nearest" : "lanczos3";
 const WEBP = (q) => (PX ? { lossless: true, effort: 4 } : q);
 const LAYOUT = JSON.parse(readFileSync("art-gen/anim-layout.json", "utf8"));
 const roster = readFileSync("art-gen/blender/roster.py", "utf8");
-const keysOf = (name) => { const a = roster.indexOf(`${name} = {`); let d = 0, i = roster.indexOf("{", a); const st = i; for (; i < roster.length; i += 1) { if (roster[i] === "{") d += 1; else if (roster[i] === "}") { d -= 1; if (!d) break; } } return [...roster.slice(st, i).matchAll(/^    '([a-z0-9_-]+)':/gm)].map((m) => m[1]); };
+const keysOf = (name) => { const a = roster.indexOf(`${name} = {`); let d = 0, i = roster.indexOf("{", a); const st = i; for (; i < roster.length; i += 1) { if (roster[i] === "{") d += 1; else if (roster[i] === "}") { d -= 1; if (!d) break; } } return [...roster.slice(st, i).matchAll(/^ {4}'([a-z0-9_-]+)':/gm)].map((m) => m[1]); };
 // 동료 3배 (2026-10-27) — 새 40명은 roster_ext.py 의 NEW_ALLIES (roster.py 가 ALLIES.update 로 합친다)
 const rosterExt = existsSync("art-gen/blender/roster_ext.py") ? readFileSync("art-gen/blender/roster_ext.py", "utf8") : "";
-const NEW_ALLY_KEYS = [...rosterExt.matchAll(/^    '([a-z0-9_-]+)': dict\(/gm)].map((m) => m[1]);
+const NEW_ALLY_KEYS = [...rosterExt.matchAll(/^ {4}'([a-z0-9_-]+)': dict\(/gm)].map((m) => m[1]);
 // Sketchfab 몬스터(2026-11-23, art-gen/blender/sketchfab_monsters.py) — roster.py 밖 렌더. meta.source === "sketchfab" 인 b3d2 폴더를 몬스터로 더한다
 // 상점 펫(pet-cat · pet-fox · pet-penguin · pet-frog, 2026-11-24)도 같은 렌더라 sf- 말고 pet- 도 받는다(roster.py 의 pet-* 는 source 가 없어 안 겹친다)
 // 상점 전용 동료(2026-11-24) — 같은 렌더(sketchfab_monsters.py kind='ally'), meta.kind === "ally" 인 폴더. 동료 시트 배치로 · 오른쪽을 보게 뒤집는다
@@ -478,7 +478,7 @@ await mergeAllyAtlases();
 if (!PX) {
   const path = "src/titans/animLayout.ts";
   const cur = existsSync(path) ? readFileSync(path, "utf8") : "";
-  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [, "[]"])[1]);
+  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [undefined, "[]"])[1]);
   const heroReady = done.hero || /HERO_ANIM_READY = true/.test(cur);
   const keepHd = () => { const m = cur.match(/MONSTER_HD[^=]*=\s*({[^}]*})/); return m ? JSON.parse(m[1]) : {}; };
   const strip = (o) => JSON.parse(JSON.stringify(o, (k, v) => (k === "_note" ? undefined : v)));

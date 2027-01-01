@@ -255,7 +255,7 @@ const MW = 512;
 async function doMonsters(only) {
   const sa = readFileSync("src/titans/SpriteArt.tsx", "utf8");
   const flipSet = new Set(JSON.parse(sa.match(/const FLIP_MONSTERS = new Set<string>\((\[[^\]]*\])\)/)[1]));
-  const list = JSON.parse(`[${(readFileSync("src/titans/frameSets.ts", "utf8").match(/MONSTER_FRAME_SET[^=]*=\s*\[([^\]]*)\]/) ?? [, ""])[1]}]`);
+  const list = JSON.parse(`[${(readFileSync("src/titans/frameSets.ts", "utf8").match(/MONSTER_FRAME_SET[^=]*=\s*\[([^\]]*)\]/) ?? [undefined, ""])[1]}]`);
   const done = [];
   for (const art of list) {
     if (only.length && !only.includes(art)) { done.push(art); continue; }
@@ -306,7 +306,7 @@ async function patchAtlases(ids) {
 
 function writeFrameSets(allies, monsters) {
   const cur = readFileSync("src/titans/frameSets.ts", "utf8");
-  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [, "[]"])[1]);
+  const keep = (name) => JSON.parse((cur.match(new RegExp(`${name}[^=]*=\\s*(\\[[^\\]]*\\])`)) ?? [undefined, "[]"])[1]);
   const a = allies ?? keep("ALLY_FRAME_SET"), m = monsters ?? keep("MONSTER_FRAME_SET");
   writeFileSync("src/titans/frameSets.ts", `/** 프레임 띠가 있는 동료·몬스터 — scripts/derive-anim.mjs 가 쓴다 (손대지 말 것). 2026-10-16: 대기 한 장 파생 */
 export const ALLY_FRAME_SET: readonly string[] = ${JSON.stringify([...new Set(a)].sort())};
