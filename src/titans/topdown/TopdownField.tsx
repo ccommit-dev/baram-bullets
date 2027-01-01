@@ -1493,6 +1493,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(bx, by, Math.round(bw * hpK), 2);
     g.restore();
   }
+  // 지금 치는 몬스터 머리 위 체력 막대(2027-01-01, 사용자: "몬스터 에너지바는 몬스터 각각 위로") — 대장은 이름표에 이미 있는 막대(.td-boss-hp)로
+  //   충분해 겹치지 않게 뺀다. hpFrac 은 전부터 넘어오던 값인데 쓰는 자리가 없었다
+  if (!P.boss) {
+    const tgM = target(S);
+    if (tgM && tgM.dead === null) {
+      const hpK = Math.max(0, Math.min(1, P.hpFrac)), bw = 40, bh = 5, bx = Math.round(tgM.x - bw / 2), by = Math.round(tgM.y - (tgM.top ?? 40) - 9);
+      g.save();
+      g.fillStyle = OL; g.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+      g.fillStyle = "#3a1a16"; g.fillRect(bx, by, bw, bh);
+      g.fillStyle = "#ef4444"; g.fillRect(bx, by, Math.max(hpK > 0 ? 1 : 0, Math.round(bw * hpK)), bh);
+      g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(bx, by, Math.round(bw * hpK), 1.5);
+      g.restore();
+    }
+  }
   // "나" 표(2026-12-18 리뷰: 무리 속에서 주인공 위치를 오인) — 몸 · 효과보다 위, 발밑 고리 바로 아래.
   //   머리 위는 옆에 붙은 몬스터 이름표(DOM, 캔버스보다 위)와 같은 높이라 가려졌다
   {

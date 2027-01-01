@@ -85,6 +85,7 @@ import "./ui/tossNotices.css";   // 2026-12-31 앱인토스 전용 안내 — �
 import "./ui/merchantShop.css";   // 2026-12-31 특별 상인 특가 칸 — 목장 특별 상인이 바로 여는 상점 칸(3시간 진열 · 새로고침)
 import "./ui/hudSquare1231.css";   // 2026-12-31 사냥터 HUD 네모 칸 · 2 × 2 스킬 · 변신 반원 게이지 (최종)
 import "./ui/radialSkillHud.css";   // 2027-01-01 원형 발광 스킬 HUD · 무기 4종/필살기/고유/탈것 구분 (최우선)
+import "./ui/hudFix0101.css";   // 2027-01-01 돌발 퀘스트 느낌표 배지 다시 키움 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
