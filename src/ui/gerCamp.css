@@ -10,8 +10,8 @@
 .ger-camp .camp-plate { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; white-space: nowrap; font-size: 13px; font-weight: 900; color: #fffdf0; text-shadow: 0 1px 0 #1d1426; background: #3b2415; border: 2px solid #1d1426; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); animation: camp-plate 2.4s steps(2) infinite; }
 .ger-camp .spot-banner .camp-plate { background: #b4321e; }
 .ger-camp .spot-ger .camp-plate { bottom: 6px; }
-/* 정복 지도 — 아직 전용 그림이 없어 양피지색 팻말로만(2027-01-01) */
-.ger-camp .spot-map .camp-plate { background: #8a6a3a; }
+/* 정복 지도 — 그림 속 지도 팻말(camp-ranch-map.mjs) 위 이름표(2027-01-01) */
+.ger-camp .spot-map .camp-plate { background: #8a6a3a; bottom: -2px; }
 .ger-camp .camp-plate .hub-dot { width: 8px; height: 8px; }
 @keyframes camp-plate { 50% { transform: translate(-50%, -2px); } }
 

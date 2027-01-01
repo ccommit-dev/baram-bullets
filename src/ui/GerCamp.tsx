@@ -489,6 +489,8 @@ export function GerCamp(props: {
           {/* 그림 층(scripts/retro/camp-ranch-props.mjs) — 바탕과 같은 크기라 그대로 겹친다. 동물(RanchLife)보다 먼저 그려 동물이 앞에 선다 */}
           {rift && <img className={`camp-layer ${rift.locked ? "is-dim" : ""}`} src={assetUrl("ui/camp/ranch-rift.webp")} alt="" aria-hidden="true" />}
           <img className="camp-layer" src={assetUrl("ui/camp/ranch-special.webp")} alt="" aria-hidden="true" />
+          {/* 정복 지도 팻말(2027-01-01, scripts/retro/camp-ranch-map.mjs) — 나노바나나로 받아 오려낸 층 */}
+          <img className="camp-layer" src={assetUrl("ui/camp/ranch-map.webp")} alt="" aria-hidden="true" />
           <RanchLife pets={props.pets} petStages={props.petStages} activePet={props.activePet} mounts={props.mounts ?? {}} activeMount={props.activeMount ?? ""} ranchSheep={props.herd.ranchSheep} />
           {(Object.keys(SPOTS) as SpotId[]).map((id) => {
             const [x, y, w, h] = SPOTS[id].box;
@@ -532,9 +534,8 @@ export function GerCamp(props: {
               <span className="camp-plate"><b>{NAMES.rift}{riftTopDot && <i className="hub-dot" aria-label="지금 할 수 있음" />}</b><small>{riftPlate}</small></span>
             </button>
           )}
-          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 모닥불 오른쪽 빈 풀밭 자리.
-              전용 그림(나노바나나)은 아직 없어 글자 팻말만 — 그림이 생기면 rift 처럼 camp-layer 로 얹고 이 자리에 버튼만 남긴다 */}
-          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "71%", top: "76%", width: "27%", height: "10%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
+          {/* 정복 지도 — 목장 안 독립 아이콘(2027-01-01, 사용자: "정복지도 목장 안에 다른 아이콘"). 그림 속 지도 팻말(위 camp-layer) 자리를 누른다 */}
+          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "67%", top: "70%", width: "20%", height: "11%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
             <span className="camp-plate">정복 지도</span>
           </button>
         </div>

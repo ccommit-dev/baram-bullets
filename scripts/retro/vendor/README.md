@@ -45,5 +45,6 @@
 | `nanobanana/creatures-steppe-15.webp` | 직접 생성 — 나노바나나 3 (Google Gemini Enterprise) 같은 대화에서 이어 받은 자홍 바탕 한 줄 시트(2026-12-31). 층이 많은 검은 칸의 성채 · 영원한 천공왕좌에 더한 일반 몬스터 여섯(공성 망치병 · 흑철 군견 · 흑철 쇠뇌병 · 뇌운 거인 · 바람 여우 · 바람말 히모리). `creatures-steppe6.mjs 15` 가 굽는다 | 이 저장소(받은 그림 아님) |
 | `nanobanana/shop/goods-a.png` · `goods-b.png` · `goods-c.png` | 직접 생성 — 나노바나나 3 (Google Gemini Enterprise) 에 VIP 투구 · 뿔나팔 · 꾸러미 · 유물 그림을 결 참조로 붙여 한 대화에서 받은 자홍 바탕 시트 셋(2026-12-31). 상점 재화 · 패키지 · 칭호 아이콘 27장. `scripts/retro/nb-shop-goods.mjs` 가 칸마다 잘라 원래 크기로 굽는다 | 이 저장소(받은 그림 아님) |
 | `nanobanana/nadam/sky.webp`(2판) · `festival.png` · `tiles.png` | 직접 생성 — 나노바나나 3 (Google Gemini Enterprise) 에 이전 활터 화면을 참조로 붙여 받은 나담 잔치 마당 파노라마(2026-12-31), 자홍 바탕 잔치 소품 4 × 2, 바닥 결 둘(풀밭 · 흙길). `scripts/retro/nb-nadam.mjs` 가 `public/nadam/` 으로 굽는다 | 이 저장소(받은 그림 아님) |
+| `nanobanana/camp/ranch-map.png` | 직접 생성 — 나노바나나(Google Gemini)에 지금 목장 그림(ranch.jpg)을 붙여 "출정 깃발 오른쪽 빈 풀밭에 정복 지도 소품 하나만 그려 넣어" 로 받은 판(756 × 1344, 나머지는 그대로 돌아왔다, 2027-01-01). `scripts/retro/camp-ranch-map.mjs` 가 camp-ranch-props.mjs 와 같은 방식으로 달라진 점만 오려 `public/ui/camp/ranch-map.webp` 로 굽는다 | 이 저장소(받은 그림 아님) |
 
 쓰는 파일만 옮겼다. 원본 묶음 전체는 저장소에 넣지 않는다.
