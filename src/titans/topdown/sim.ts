@@ -136,7 +136,8 @@ export type AwakenForm = "khan" | "baekho";
 //   2026-12-21 평타가 0.6 → 0.2 배 간격으로 잦아져(AUTO_SWING_SCALE, 사용자 "기본공속 3배") 같은 시간에 타격이 3배 — 게이지 빠르기를 그대로 두려고 220 → 660
 //   2026-12-30 다 차는 데 13~14초로 빨라졌다(10초에 타격 약 225번 ≈ 0.34 · 스킬 적중 11~12번 ≈ 0.35, 스킬 대기시간 2/3 a60cd061 뒤 verify-awaken 에서 쟀다) — 20~27초로 되돌리려고 660 → 1100 · 0.03 → 0.018
 export const AWK_HITS = 1100, AWK_SKILL = 0.018, AWK_HURT = 0.04, AWK_BLOCK = 0.12;
-export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.3, AWAKEN_FINISH_LEAD = 0.7;
+// 2027-01-02 사용자 "흔들림/타격감/시간정지 연출은 이어서 적당한 설정으로" — 발동 시 시간 정지를 0.3 → 0.2초로 줄인다
+export const AWAKEN_SEC = 12, AWAKEN_STOP = 0.2, AWAKEN_FINISH_LEAD = 0.7;
 export const AWAKEN_ATK = 1.3, AWAKEN_SPD = 1.2;
 /** 마무리 일격 = 각성 전 평타 이만큼(한 방 피해 바탕 × 이 값) */
 export const AWAKEN_FINISH = 3;
@@ -548,7 +549,8 @@ export function awaken(S: Sim): boolean {
     S.nums.push({ x, y: y - 128, text: F.name + "!", kind: "big", t0: S.t, mon: null, total: 0 });
     // 2027-01-01 사용자: "변신시 화면 번쩍거리는 현상" — 활성화 직후 어두워진 화면(S.flash, 518줄)이 채 가시기도 전에
     // 밝은 색으로 덮어써 어둠 → 번쩍을 만들었다. 흔들림 · 타격감은 남기고 전체화면 플래시만 뺀다
-    juice(S, { shake: 15, punch: 0.14 });
+    // 2027-01-02 사용자 "흔들림/타격감/시간정지 연출은 이어서 적당한 설정으로" — shake·punch 도 한 단계 낮춘다
+    juice(S, { shake: 10, punch: 0.1 });
   });
   return true;
 }
@@ -581,7 +583,8 @@ function awakenFinish(S: Sim) {
     sparkle(S, x, y - 24, F.rgb, 24, 130);
     S.rings.push({ x: S.hero.x, y: S.hero.y, t0: S.t, rgb: F.rgb, big: true }, { x, y, t0: S.t + 0.1, rgb: "255,255,255", big: true });
     // 2027-01-01 사용자: "변신시 화면 번쩍거리는 현상" — 마무리 일격도 같은 이유로 전체화면 플래시만 뺀다
-    juice(S, { shake: 18, freeze: 0.14, punch: 0.14 });
+    // 2027-01-02 사용자 "흔들림/타격감/시간정지 연출은 이어서 적당한 설정으로" — shake·punch 도 한 단계 낮춘다(freeze 는 이미 0.14 로 짧다)
+    juice(S, { shake: 12, freeze: 0.14, punch: 0.1 });
     S.events.push({ kind: "awaken", phase: "finish", form, label: F.finishName });
   });
 }
