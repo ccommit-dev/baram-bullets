@@ -39,8 +39,11 @@ export const FIRST_DOUBLE_IDS = ["gems-80", "gems-450", "gems-1200"] as const;
  *   외형        캐릭터 2 · 코스튬 2 — 성능 차이는 거의 없다 (한정 아이템은 외형만, 가이드 5.4)
  * 뺀 것: 중급·고급 모험가 세트(보석팩과 겹침) · 개척 축하 세트(오늘의 보급과 겹침) · 성문 수비 보급(보석+인장 조합이라 가치가 안 보였다)
  */
-// 팩 이름표(skinTable, 2026-12-11) — 캐릭터 · 코스튬 상품이 팩의 외형 이름(흑영 닌자 · 황금 기사 …)으로 보이게. 스토어 등록 글(export-store-products)은 팩 없이 읽어 그대로
-export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
+// 팩 이름표(skinTable, 2026-12-11) — 캐릭터 · 코스튬 상품이 팩의 외형 이름(흑영 닌자 · 황금 기사 …)으로 보이게. 스토어 등록 글(export-store-products)은
+// 팩 없이 읽어 그대로 → 콘솔(토스)에도 그 이름으로 올라간다. 그래서 RAW_STORE_PRODUCTS(이 이름 그대로)를 따로 두고, 토스 IAP sku 해석
+// (payments/tossIap)은 화면용 STORE_PRODUCTS 대신 이걸로 맞춘다 — 안 그러면 스킨 팩이 기본으로 켜진(skinPack.ts DEFAULT_SKIN_PACK) 실기기에서
+// 화면 이름("만두하이 카툰")과 콘솔에 등록한 이름("새벽의 무희")이 달라 상품을 못 찾는다(2027-01-01 토스 콘솔 실등록 중 발견)
+export const RAW_STORE_PRODUCTS: StoreProduct[] = [
   { id: "gems-80", kind: "consumable", name: "붉은 보석 8", description: "성장 선택권과 외형 구매에 사용", displayPrice: "₩1,500", contents: ["붉은 보석 ×8"], visible: true },
   { id: "gems-450", kind: "consumable", name: "붉은 보석 45", description: "보너스 5개 포함", displayPrice: "₩7,500", badge: "인기", contents: ["붉은 보석 ×45"], visible: true },
   { id: "gems-1200", kind: "consumable", name: "붉은 보석 120", description: "보너스 40개 포함", displayPrice: "₩15,000", contents: ["붉은 보석 ×120"], visible: true },
@@ -71,7 +74,9 @@ export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>([
   { id: "gate-fund", kind: "entitlement", name: "수비전 기금", description: "초원 수비전 단계를 깰 때마다 보석 (이미 깬 단계 몫은 바로 지급)", displayPrice: "₩9,900", badge: "영구", contents: ["스테이지 1~4 돌파 보석 10 · 15 · 25 · 40", "원정 별 6개 · 12개 보석 30 · 50", "1~5장 대장 돌파 보석 15 · 20 · 25 · 30 · 40", "모두 달성 시 보석 ×300 (달성한 단계만큼 받는다)"], visible: true },
   // G 시즌 패스 유료 트랙 — 이벤트 센터 시즌 탭에서 판매 (패키지 탭에는 숨김)
   { id: "season-pass", kind: "entitlement", name: "시즌 패스", description: `4주 시즌 유료 트랙: ${SEASON_PAID_SUMMARY}`, displayPrice: "₩7,900", badge: "시즌", contents: ["유료 트랙 30단"], visible: false },
-]);
+];
+
+export const STORE_PRODUCTS: StoreProduct[] = skinTable<StoreProduct[]>(RAW_STORE_PRODUCTS);
 
 /** 원정 후원 계약(월정액) 효과 — 실결제 연동 시 patronUntil을 30일 뒤로 세팅한다 */
 export const PATRON = {

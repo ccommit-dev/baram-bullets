@@ -27,7 +27,9 @@ rmSync(dir, { recursive: true, force: true });
 const won = (displayPrice) => Number(String(displayPrice).replace(/[^0-9]/g, ""));
 // visible 이 아닌 상품(예: ALLIES_ON 꺼진 pack-wall · pack-rebirth, 아직 없는 season-pass)은 세 콘솔 어디에도 올리지 않는다
 const rows = store.PLAY_PRODUCT_IDS.map((id) => {
-  const p = catalog.STORE_PRODUCTS.find((x) => x.id === id);
+  // RAW_STORE_PRODUCTS(스킨 팩 적용 전 이름) — 이 파일로 콘솔에 올리는 이름이 실기기 화면 이름과 다르면(스킨 팩이 기본으로 켜진다) 안 된다.
+  // 토스는 이 이름(상품명)으로 콘솔 sku 를 되찾는다(payments/tossIap.ts loadSkuMap) — 여기서 쓰는 이름과 정확히 같아야 한다.
+  const p = catalog.RAW_STORE_PRODUCTS.find((x) => x.id === id);
   if (!p) throw new Error(`카탈로그에 없는 상품: ${id}`);
   return { id, p };
 }).filter(({ p }) => p.visible === true).map(({ id, p }) => {
@@ -41,7 +43,9 @@ const csvField = (s) => (/[,"]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const csv = ["Product ID,Published State,Purchase Type,Auto Translate,Locale; Title; Description,Auto Fill Prices,Price,Pricing Template ID",
   ...rows.map((r) => [r.id.replace(/-/g, "_"), "published", "managed_by_android", "false", csvField(`ko_KR; ${r.name}; ${r.description}`), "true", String(r.won * 1_000_000), ""].join(","))].join("\n") + "\n";
 const toss = JSON.stringify({
-  note: "앱인토스 콘솔 › 인앱결제 › 상품 등록에 옮겨 적는 값. SKU 는 코드 PLAY_PRODUCT_IDS 와 같아야 getProductItemList 에 뜬다. type: 영구 = 일회성(복원 가능), 소모성 = 소비 후 재구매.",
+  note: "앱인토스 콘솔 › 인앱결제 › 상품 등록에 옮겨 적는 값. sku 는 참고용 — 실제 등록은 콘솔이 내부 ID를 따로 매긴다(코드가 고를 수 없다, 2027-01-01 확인). " +
+    "상품명(name)은 콘솔에 적을 그대로, 토스 SDK 가 돌려주는 상품명과 이 값을 맞춰 코드가 콘솔 ID를 알아낸다(payments/tossIap.ts loadSkuMap) — 토씨 하나도 다르면 안 된다. " +
+    "type: 영구 = 일회성(복원 가능), 소모성 = 소비 후 재구매.",
   // 광고 제거는 토스 광고 그룹 ID(VITE_TOSS_AD_GROUP_ID)를 받아 광고가 실제로 뜰 때 등록한다 — 광고 없는 앱에 광고 제거를 파는 꼴이었다(2026-12-18 점검 5/7). 받으면 이 거르기를 뺀다
   products: rows.filter((r) => r.id !== "remove-ads").map((r) => ({ sku: r.id, type: r.permanent ? "영구(일회성)" : "소모성", name: r.name, description: r.description, price: r.won, currency: "KRW" })),
 }, null, 2) + "\n";

@@ -26,6 +26,7 @@ const entry = join(dir, "entry.ts");
 writeFileSync(entry, [
   `export * as store from "${root}/src/payments/store";`,
   `export * as reconcile from "${root}/src/payments/reconcile";`,
+  `export * as tossIap from "${root}/src/payments/tossIap";`,
   `export * as env from "${root}/src/payments/environment";`,
   `export * as prices from "${root}/src/payments/prices";`,
   `export * as prog from "${root}/src/progression/storage";`,
@@ -61,7 +62,7 @@ globalThis.window = globalThis;
 globalThis.window.Capacitor = { isPluginAvailable: () => true };
 globalThis.document ??= { createElement: () => ({ style: {}, getContext: () => null }), body: { appendChild() {}, removeChild() {} } };
 
-const { store, reconcile, env, prices, prog, catalog, fund, moments } = await import(pathToFileURL(out).href);
+const { store, reconcile, tossIap, env, prices, prog, catalog, fund, moments } = await import(pathToFileURL(out).href);
 const V = await import(pathToFileURL(outVerify).href);
 rmSync(dir, { recursive: true, force: true });
 
@@ -80,7 +81,14 @@ const ok = (name, cond, detail = "") => { console.log(`${cond ? "PASS" : "FAIL"}
 const H = "u1";
 const P = () => prog.loadCharacterProgress(H);
 const has = async (key) => (await P()).claimedRewards.includes(key);
-const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { IAP: {} }; globalThis.__play = {}; prices.setStorePrices(null); };
+// 콘솔 sku 해석(2027-01-01): 실제로는 reconcile 이 부팅 때 getProductItemList 로 한 번 먼저 받아 두니, 시험에서도
+// 기본값으로 카탈로그 전체를 꽂아 둔다(sku = 카탈로그 id 로 단순화) — sku 해석 자체를 보는 시험만 따로 덮어쓴다
+const defaultTossProducts = () => catalog.STORE_PRODUCTS.map((p) => ({ sku: p.id, displayName: p.name, displayAmount: p.displayPrice }));
+const fresh = () => {
+  mem.clear(); storageThrows = false;
+  globalThis.__toss = { IAP: { getProductItemList: async () => ({ products: defaultTossProducts() }) } };
+  globalThis.__play = {}; prices.setStorePrices(null); tossIap.resetTossSkuMapForTests();
+};
 
 // ── 카탈로그 ──
 {
@@ -202,7 +210,7 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
     getPendingOrders: async () => ({ orders: pending }),
     completeProductGrant: async ({ params }) => { completedCalls.push(params.orderId); if (!completeFails) pending = pending.filter((o) => o.orderId !== params.orderId); return !completeFails; },
     getCompletedOrRefundedOrders: async () => ({ hasNext: false, orders: [] }),
-    getProductItemList: async () => ({ products: [] }),
+    getProductItemList: async () => ({ products: [{ sku: "gems-450", displayName: "붉은 보석 45", displayAmount: "7,500원" }] }),
   });
   const r1 = await reconcile.reconcileStore(H);
   const gems1 = (await P()).redGems;
@@ -225,7 +233,11 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
     getPendingOrders: async () => ({ orders: [] }),
     completeProductGrant: async () => true,
     getCompletedOrRefundedOrders: async (p) => history[p?.key ?? "k0"],
-    getProductItemList: async () => ({ products: [{ sku: "gems-80", displayAmount: "1,500원" }, { sku: "char-dawn", displayAmount: "5,900원" }] }),
+    getProductItemList: async () => ({ products: [
+      { sku: "gems-80", displayName: "붉은 보석 8", displayAmount: "1,500원" },
+      { sku: "char-dawn", displayName: "캐릭터: 새벽의 무희", displayAmount: "5,900원" },
+      { sku: "remove-ads", displayName: "광고 제거", displayAmount: "4,900원" },
+    ] }),
   });
   await reconcile.reconcileStore(H);
   let p = await P();
@@ -491,7 +503,11 @@ const fresh = () => { mem.clear(); storageThrows = false; globalThis.__toss = { 
   Object.assign(globalThis.__toss.IAP, {
     getPendingOrders: async () => ({ orders: [] }),
     completeProductGrant: async () => true,
-    getProductItemList: async () => undefined,
+    getProductItemList: async () => ({ products: [
+      { sku: "gems-450", displayName: "붉은 보석 45", displayAmount: "7,500원" },
+      { sku: "gems-80", displayName: "붉은 보석 8", displayAmount: "1,500원" },
+      { sku: "gate-fund", displayName: "수비전 기금", displayAmount: "9,900원" },
+    ] }),
     getCompletedOrRefundedOrders: async () => ({ hasNext: false, orders: [
       { orderId: "T-L1", sku: "gems-450", status: "REFUNDED" },
       { orderId: "T-OLD", sku: "gems-80", status: "REFUNDED" },
