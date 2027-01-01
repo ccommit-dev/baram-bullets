@@ -6331,7 +6331,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <div className="td-boss-plate">
                   {/* 약점 배지는 이름표 안에서 이름표 위 8px 에 둔다(2026-12-30 봇 피드백 1번 — 보상 줄이 붙어 이름표가 높아지자 고정 46px 배지가 이름을 덮었다) */}
                   {bossWeakBadge}
-                  <strong className="td-boss-name">BOSS · {label}</strong>
+                  {/* 2027-01-01 사용자: "보스도 그냥 보스이로둬주고" — 몬스터 종 이름 빼고 그냥 "보스" */}
+                  <strong className="td-boss-name">보스</strong>
                   {/* 머리 위엔 막대만 — 체력 숫자는 상단 보스 바에 이미 있다(2026-12-30 봇 피드백 1번) */}
                   <div className="td-boss-hp" aria-label={`보스 체력 ${formatGold(Math.max(0, hp))} / ${formatGold(maxHp)}`}>
                     <i style={{ width: `${Math.max(0, Math.min(100, (hp / Math.max(1, maxHp)) * 100))}%` }} />
