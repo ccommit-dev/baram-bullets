@@ -988,12 +988,12 @@
   },
   "pet-frog": {
    "file": "topdown/m-pet-frog.png",
-   "cw": 100,
+   "cw": 119,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-frog-atk.png",
-   "acw": 100,
+   "acw": 119,
    "ach": 83
   },
   "pet-fox": {
@@ -1018,12 +1018,12 @@
   },
   "pet-slime": {
    "file": "topdown/m-pet-slime.png",
-   "cw": 95,
+   "cw": 137,
    "ch": 83,
    "mode": "side",
    "n": 4,
    "atk": "topdown/m-pet-slime-atk.png",
-   "acw": 95,
+   "acw": 137,
    "ach": 83
   },
   "pet-goblin": {
