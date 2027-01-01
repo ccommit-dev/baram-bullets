@@ -7,6 +7,10 @@
  *   heavy   방어막 붕괴·보스 격파
  *   success 클리어·보상
  *   fail    사망
+ *
+ * iOS 네이티브 앱(2027-01-02, 사용자: "손 컨트롤 신경쓰고 싶어") — navigator.vibrate 는 iOS 사파리·WKWebView에 없어
+ * 지금까지 iOS 앱은 손맛 진동이 전혀 없었다. @capacitor/haptics(Taptic Engine)를 네이티브일 때만 동적으로 불러 쓴다 —
+ * 웹·앱인토스는 그대로 navigator.vibrate(game/native.ts와 같은 원칙: 동적 import + try/catch 가드).
  */
 export type HapticKind = "tap" | "press" | "hit" | "heavy" | "success" | "fail";
 
@@ -19,7 +23,32 @@ const PATTERN: Record<HapticKind, number | number[]> = {
   fail: [60, 40, 60],
 };
 
+type HapticsModule = typeof import("@capacitor/haptics");
+let nativeHaptics: HapticsModule | null | undefined;
+async function loadNativeHaptics(): Promise<HapticsModule | null> {
+  if (nativeHaptics !== undefined) return nativeHaptics;
+  try {
+    const { isNativePlatform } = await import("../game/native");
+    nativeHaptics = isNativePlatform() ? await import("@capacitor/haptics") : null;
+  } catch {
+    nativeHaptics = null;
+  }
+  return nativeHaptics;
+}
+if (typeof window !== "undefined") void loadNativeHaptics();   // 미리 불러 둬 첫 탭이 늦게 울리지 않게
+
+const NATIVE_IMPACT: Partial<Record<HapticKind, "Light" | "Medium" | "Heavy">> = { tap: "Light", press: "Medium", hit: "Medium", heavy: "Heavy" };
+const NATIVE_NOTIFY: Partial<Record<HapticKind, "Success" | "Error">> = { success: "Success", fail: "Error" };
+
 export function haptic(kind: HapticKind = "tap"): void {
+  if (nativeHaptics) {
+    const { Haptics, ImpactStyle, NotificationType } = nativeHaptics;
+    const imp = NATIVE_IMPACT[kind];
+    if (imp) { void Haptics.impact({ style: ImpactStyle[imp] }).catch(() => undefined); return; }
+    const notif = NATIVE_NOTIFY[kind];
+    if (notif) { void Haptics.notification({ type: NotificationType[notif] }).catch(() => undefined); return; }
+    return;
+  }
   if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return;
   try { navigator.vibrate(PATTERN[kind]); } catch { /* 지원하지 않는 환경 */ }
 }

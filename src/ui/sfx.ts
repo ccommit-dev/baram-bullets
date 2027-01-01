@@ -148,7 +148,8 @@ export function sfxGearStrike(slot: string): void {
 /** 스킬 손맛 조작(titans/topdown/skillControl, 2026-12-15) — 모으기 꽉 참 '딩' · 완벽 · 좋음 · 받아치기 막음. 이미 받아 둔 소리만 겹친다 */
 const CTL_SND: Record<"full" | "perfect" | "good" | "block", Layer[]> = {
   full: [[metalClang, 0.02, { rate: 1.9 }]],
-  perfect: [[metalClang, 0.032, { rate: 1.55 }], [staticBurst, 0.03, { at: 0.03, rate: 1.5 }]],
+  // 완벽 판정을 더 크게(2027-01-02, 사용자: "퍼펙트 타이밍 때 … 사운드만 더 크게") — 쇳소리 둘에 치명타의 밝은 울림을 더한다
+  perfect: [[metalClang, 0.045, { rate: 1.55 }], [staticBurst, 0.032, { at: 0.03, rate: 1.5 }], [crit, 0.05, { at: 0.02, rate: 1.1 }]],
   good: [[metalClang, 0.018, { rate: 1.35 }]],
   // 받아치기(방어)에 칼날 부딪히는 울림을 더한다(2027-01-01, 사용자: "방어 … 소리를 더 어울리게") — 쇳소리 하나였던 것에 칼날 대 칼날 울림을 더함
   block: [[swordClash, 0.045, { rate: 1.05 }], [metalClang, 0.05, { at: 0.01, rate: 0.95 }], [hitHeavy, 0.024, { at: 0.02 }]],
@@ -164,15 +165,24 @@ export function sfxRush(): void {
   snd(powerupRetro, 0.07, { at: 0.05, rate: 1.1 }); snd(stomp, 0.05, { at: 0.09 }); snd(wind, 0.04, { at: 0.11, rate: 1.3, cut: 0.5 });
 }
 
-/** 몽골 전쟁 뿔피리 · 궁극 각성/일격 효과음(2026-12-31) */
-export function sfxUltimate(finisher = false): void {
+/** 저음 북소리 연타 — "둥-둥-둥" 전운 고조감. 필살기 마무리 · 손으로 낸 3연격처럼 절정의 순간에만(2027-01-02, 사용자: "필살기/콤보 절정은 저음 북소리 롤") */
+export function sfxWarDrum(n = 3, startAt = 0): void {
+  for (let i = 0; i < n; i += 1) snd(thud, 0.09 - i * 0.012, { at: startAt + i * 0.09, rate: 0.62 - i * 0.04 });
+}
+/** 몽골 전쟁 뿔피리 · 궁극 각성/일격 효과음(2026-12-31)
+ *  look(캐릭터 고유 스킬의 갈래, titans/characterKit skill.look) 을 넘기면 그 속성 소리를 짧게 얹는다(2027-01-02, 사용자: "필살기 사운드는 캐릭터마다 조금씩 달랐으면") —
+ *  뼈대(금관 · 번개 · 쿵)는 모두 같이 쓰고, 캐릭터 고유 스킬 갈래(불 · 얼음 · 바람 …)만큼만 덧입는다 */
+export function sfxUltimate(finisher = false, look?: string): void {
   snd(bossIntro, 0.085, { rate: finisher ? 1.18 : 1.0, cut: 1.4 });
   snd(lightning, 0.16, { at: 0.06 });
   snd(stomp, 0.11, { at: 0.12, rate: 0.85 });
+  const group = SKILL_GROUP[look ?? ""] ?? EL_GROUP[look ?? ""];
+  if (group) { const [s, g, o] = SKILL_SND[group][0]; snd(s, g * 0.5, { ...o, at: (o?.at ?? 0) + 0.22 }); }
   if (finisher) {
     snd(thunderFar, 0.05, { rate: 0.8, cut: 1.6 });   // 전쟁영화풍 저음 깔개(2027-01-01)
     snd(thunderCrack, 0.18, { at: 0.14 });
     snd(explosionBig, 0.12, { at: 0.22 });
+    sfxWarDrum(3, 0.32);
   }
 }
 
@@ -241,8 +251,12 @@ export function sfxUpgrade(): void {
 }
 /** 환생 — 오르는 연주와 길게 잡는 화음 */
 export function sfxRebirth(): void { snd(levelComplete, 0.16); }
-/** 대장 입장 — 낮고 불길한 금관 */
-export function sfxBossEntrance(): void { snd(bossIntro, 0.082, { cut: 2.2 }); }
+/** 대장 입장 — 낮고 불길한 금관 + 깊은 곳에서 차오르는 화음과 먼 천둥(2027-01-02, 사용자: "더 웅장하게") */
+export function sfxBossEntrance(): void {
+  snd(bossIntro, 0.082, { cut: 2.2 });
+  snd(summon, 0.095, { at: 0.06, rate: 0.82, cut: 1.7 });
+  snd(thunderFar, 0.05, { at: 0.25, rate: 0.75, cut: 1.8 });
+}
 /** 대장 실패 — 와와 */
 export function sfxBossFail(): void { snd(lose, 0.13); }
 let uiInstalled = false;

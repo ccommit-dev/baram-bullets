@@ -119,7 +119,7 @@ import nadamBowIconUrl from "./ui/nadam-bow-icon.png";
 import dodgeGateIconUrl from "./ui/dodge-gate-icon.png";
 import herdGateIconUrl from "./ui/herd-gate-icon.png";
 import { setHuntBgm, type HuntMood } from "./ui/bgm";
-import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxUltimate, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
+import { sfxBossEntrance, sfxCoinIn, sfxBossFail, sfxIdleClaim, sfxPurchase, sfxRebirth, sfxUpgrade, sfxGateBlocked, sfxHuntBurst, sfxHuntHit, sfxHuntShoot, sfxMonsterDown, sfxPetPounce, sfxRelicReveal, sfxRelicSummon, sfxSkillTier, sfxSlotUnlock, sfxUltimate, sfxWarDrum, sfxWeapon , sfxUiTap, sfxUiDenied } from "./ui/sfx";
 import { coinBurst, coinPulse } from "./ui/coinFly";
 import { rollCoinDrop } from "./titans/eventCoins";
 import { URGENT_OPEN_STAGE, activeUrgent, completeUrgent, countUrgentBoss, issueUrgent, urgentFace, urgentReward, urgentTimeSec, type UrgentKind } from "./titans/urgent";
@@ -2926,6 +2926,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     gate.direct = tnow;
     const impactMs = playAttackAnim(true);
     sfxWeapon(weaponKindRef.current);
+    // 손으로 낸 3연격(절정)에 저음 북소리를 살짝 얹는다(2027-01-02, 사용자: "콤보 절정은 저음 북소리 롤") — 자동 공격엔 안 붙여 시끄럽지 않게
+    if ((topdownRef.current?.comboMul() ?? 1) >= 1.1) sfxWarDrum(2, 0.04);
     if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
     const { dmg, crit } = computeTapHit();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
@@ -3397,9 +3399,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     }
     // 각성(2026-12-18) — 시작은 시간 정지 소리, 마무리 일격은 각성 전 평타 한 방(빠른 평타로 나누기 전) × AWAKEN_FINISH 를 논리 대상에
     if (e.kind === "awaken") {
-      if (e.phase === "start") { sfxSkillTier("LR"); sfxUltimate(false); }
+      // 필살기 사운드에 캐릭터 고유 스킬 갈래를 얹어 캐릭터마다 조금씩 다르게(2027-01-02, 사용자: "필살기 사운드는 캐릭터마다 조금씩 달랐으면")
+      const ultLook = characterKit(characterRef.current.activeCharacter || "default").skill.look;
+      if (e.phase === "start") { sfxSkillTier("LR"); sfxUltimate(false, ultLook); }
       else if (e.phase === "finish") {
-        sfxUltimate(true);
+        sfxUltimate(true, ultLook);
         const swing = playerIdleDps(saveRef.current.equipmentTraining.weaponMastery + forgeBonusRef.current) * WEAPON_EFFECTS[weaponKindRef.current].tapMul * heroRankAtkMul(characterRef.current.heroRank) * khanFxRef.current.atkMul * (bossRef.current ? khanFxRef.current.bossMul : 1);
         applyDamageRef.current?.(swing * AWAKEN_FINISH, true, { source: "hero", label: e.label ?? AWAKEN_FORM[e.form].finishName });
       }
@@ -6230,7 +6234,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
 
       <section
         ref={fieldRef}
-        className={`titans-field ${topView ? "view-top" : ""} ${difficulty === "hard" ? "is-hard" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
+        className={`titans-field ${topView ? "view-top" : ""} ${difficulty === "hard" ? "is-hard" : ""} phase-${battlePhase} ${partyKo ? "party-ko" : ""} hero-${weaponKind === "sword" || weaponKind === "spear" ? "melee" : "ranged"} ${partyApproach ? "party-entering" : ""} ${encounterMotion.wide ? "lanes-wide" : ""} ${boss ? "boss" : ""} ${bossReady && !boss ? "boss-ready" : ""} ${specialFight ? `is-special is-${specialFight.kind}` : ""} ${chesterson ? "chest" : ""} ${impact ? `impact-${impact}` : ""} ${bossBreak ? `boss-break-${bossBreak}` : ""} ${bossBreak === 1 || bossBreak === 2 ? "boss-breaking" : ""} ${skillVisual || allyCut ? "has-cutin" : ""}`}
         data-weapon-fx={equippedFxDef ? character.equippedWeaponFx : undefined}
         data-theme={equippedThemeDef ? character.equippedTheme : undefined}
         data-area={area.id}

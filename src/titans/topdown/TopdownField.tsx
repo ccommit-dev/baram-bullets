@@ -22,7 +22,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, juice, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -1878,6 +1878,8 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const S = simRef.current, { sfx, text, ...ctl } = opt ?? {};
       castSkill(S, skill, el, ctl); sfxSkillCast(sfx ?? skill, el);
       if (ctl.grade === "perfect" || ctl.grade === "good") sfxCtl(ctl.grade);
+      // 완벽 판정은 잠깐 정지 프레임으로 강조(2027-01-02, 사용자: "퍼펙트 타이밍 때 화면에 잠깐 정지 프레임") — 보스 큰 한 방보다는 짧게
+      if (ctl.grade === "perfect") juice(S, { freeze: 0.06, punch: 0.04 });
       if (text) later(S, 0.12, () => heroText(S, text));
       const e = (SKILL_EFFECTS as Record<string, SkillEffect | undefined>)[sfx ?? skill], b = e?.kind === "buff" ? e.buff : e?.kind === "hit" ? e.buff : undefined;
       if (b && b !== "freeze" && b !== "burn" && !text) heroTag(S, "buff");
