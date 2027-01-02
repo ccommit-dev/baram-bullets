@@ -5,6 +5,8 @@
  * 기기마다의 편의 값이라 localStorage 에 둔다(못 읽으면 셀). 바꾸면 다시 불러온다 — 미리 읽어 둔 그림 · 캔버스가 섞이지 않게.
  */
 export type ArtStyle = "cel" | "pixel";
+declare const __IDENTICAL_PIXEL_MONSTERS__: string[] | undefined;
+const IDENTICAL_PIXEL_MONSTERS = new Set(typeof __IDENTICAL_PIXEL_MONSTERS__ === "undefined" ? [] : __IDENTICAL_PIXEL_MONSTERS__);
 const KEY = "dodgebullets:art-style";
 
 let cached: ArtStyle | null = null;
@@ -39,6 +41,8 @@ const PIXEL_PATHS: [RegExp, string][] = [
 ];
 export function pixelPath(path: string): string {
   if (!isPixelArt()) return path;
+  const monster = /^titans\/anim\/monsters\/([^/]+\.webp)$/.exec(path);
+  if (monster && IDENTICAL_PIXEL_MONSTERS.has(monster[1])) return path;
   if (/\/hero-portrait\.webp$/.test(path)) return path;   // 초상은 셀 그림 그대로(아이콘 칸)
   for (const [re, to] of PIXEL_PATHS) if (re.test(path)) return path.replace(re, to);
   return path;

@@ -3,6 +3,7 @@
 html.art-pixel :is(.titans-field, .titan-ally-art, .equipped-character, .monster-art, .ally-showcase, .ally-cutin, .hero-pet, .ride-mount, .titans-background),
 html.art-pixel :is(.titans-field, .titan-ally-art, .equipped-character, .monster-art, .ally-showcase, .ally-cutin) *,
 html.art-pixel [style*="anim-px"], html.art-pixel [style*="backgrounds-px"],
+html.art-pixel [style*="/titans/anim/monsters/"], html.art-pixel img[src*="/titans/anim/monsters/"],
 html.art-pixel img[src*="/anim-px/"], html.art-pixel img[src*="/gear-px/"],
 html.art-pixel canvas {
   image-rendering: pixelated;

@@ -99,7 +99,7 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 // 아직 아무 층도 못 깬 계정(도달 1) — 켜면 1층 도전으로 시작한다(stageChallenge resumeStageFor). 숙련 8 — 무리 하나를 평타 서너 번에 잡아 서 있기 · 움직이기 차이가 보이고, 층도 1분 안에 깬다
 await page.goto(`${BASE}/favicon.png`, { waitUntil: "domcontentloaded" });
 await page.evaluate((s) => { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); location.href = "/"; }, {
-  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 5, titanBestStage: 1, pioneeredArea: 1, idleClaimedAt: now, updatedAt: now, sessionCount: 3, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
+  [`dodgebullets:progression:v1:${H}`]: JSON.stringify({ version: 5, onboardingStep: 4, level: 5, titanBestStage: 1, pioneeredArea: 1, activeCharacter: "fox", ownedCharacters: ["default", "fox"], idleClaimedAt: now, updatedAt: now, sessionCount: 3, claimedRewards: ["dodge-tutorial", "welcome-gift"] }),
   [`dodgebullets:titans:${H}`]: JSON.stringify({ stage: 1, bestStage: 1, gold: 0, lastActiveAt: now, autoSkill: true, autoAttack: true, equipmentTraining: { weaponMastery: 8, shoulderMastery: 0, helmetMastery: 0, armorMastery: 0, glovesMastery: 0, bootsMastery: 0 } }),
   "dodge-bullets:soundEnabled": "0", "dodgebullets:qa-gems": "0", "dodgebullets:test-phase": "0", "dodgebullets:qa-mode": "0", "dodgebullets:prologue-seen:v1": "1", "hunt-view": "top", "hunt-rail-folded": "0",
   [`dodgebullets:attendance:v1:${H}`]: JSON.stringify({ lastClaimDate: new Date().toLocaleDateString("sv-SE"), totalDays: 3, consecutiveDays: 3 }),
@@ -144,7 +144,17 @@ await page.touchscreen.touchEnd();
 ok("방: 스틱으로 움직이는 동안 평타가 나가지 않는다(몬스터와 맞선 채)", held.ch?.challenge === 1 && held.auto === 0 && engaged >= 4 && Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y) > 20, `평타 ${held.auto}번 · 맞선 표본 ${engaged} · 걸음 ${Math.round(Math.hypot(hero1.x - hero0.x, hero1.y - hero0.y))}px`);
 
 // 층을 깬다(서 있으면 저절로 쏜다) → 방 규칙이 꺼지고 1층 자동 사냥
-for (let i = 0; i < 240; i += 1) { if (await takePick()) await shot("room-pick"); st = await state(); if (st.ch?.challenge === null && (st.ch?.best ?? 0) >= 2) break; if (st.ch?.challenge === null) break; await sleep(500); }
+let bossClicked = false;
+for (let i = 0; i < 240; i += 1) {
+  if (await takePick()) await shot("room-pick");
+  // 보스는 자동 등장하지 않고 플레이어가 도전 버튼을 눌러야 한다.
+  if (!bossClicked) bossClicked = await page.evaluate(() => { const b = document.querySelector(".titans-boss-challenge"); if (!b) return false; b.click(); return true; });
+  st = await state();
+  if (st.ch?.challenge === null && (st.ch?.best ?? 0) >= 2) break;
+  if (st.ch?.challenge === null) break;
+  await sleep(500);
+}
+ok("방: 열 번째 몬스터 뒤 보스 도전 버튼으로 전투를 시작한다", bossClicked);
 // 도전 값(challengeRef)은 곧바로 비고 도달 층은 저장이 렌더된 뒤에 오른다 — 끝난 뒤 3초 안에서 기다린다
 for (let k = 0; k < 30 && st.ch?.challenge === null && (st.ch?.best ?? 0) < 2; k += 1) { await sleep(100); st = await state(); }
 ok("방을 깬다: 도전이 끝나고 도달 층이 2 가 된다", st.ch?.challenge === null && st.ch?.best >= 2, JSON.stringify(st));
@@ -168,7 +178,7 @@ const farm = await state();
 await page.touchscreen.touchEnd();
 for (let i = 0; i < 20 && (await state()).kills <= k0; i += 1) await sleep(500);
 const farm2 = await state();
-ok("자동 사냥 층에서는 움직이는 동안에도 쏘고, 처치가 이어진다", farm.auto > 0 && farm2.kills > k0 && (RULE_ON ? farm2.ch?.stage === 1 : farm2.ch?.stage >= 1), JSON.stringify({ auto: farm.auto, kills: [k0, farm2.kills], stage: farm2.ch?.stage }));
+ok("자동 사냥 층에서는 원거리 캐릭터가 움직이는 동안에도 쏘고, 처치가 이어진다", farm.auto > 0 && farm2.kills > k0 && (RULE_ON ? farm2.ch?.stage === 1 : farm2.ch?.stage >= 1), JSON.stringify({ auto: farm.auto, kills: [k0, farm2.kills], stage: farm2.ch?.stage }));
 
 // ── ③ 차원 균열 판 — 이벤트 센터 '균열 진입'이 쏘는 신호를 그대로 보낸다(단추 쪽은 verify-retention 이 누른다) ──
 const progOf = () => page.evaluate((h) => JSON.parse(localStorage.getItem(`dodgebullets:progression:v1:${h}`) ?? "{}"), H);
