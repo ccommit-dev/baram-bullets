@@ -1,4 +1,6 @@
 import { rewardDepth } from "./stages";
+import { LOADOUT_MAX, SKILL_BY_ID, type SkillWeaponId } from "./skills";
+import { rollDodgeWeak } from "./bossWeak";
 import type { GameWorld } from "./types";
 import { syncBarrierLives } from "./arrows";
 
@@ -26,6 +28,9 @@ export const RARITY_LABEL: Record<PerkRarity, string> = { common: "일반", rare
 
 export type PerkId =
   | "learnFire" | "learnWater" | "learnIce" | "learnEarth" | "learnBolt"
+  | "learnWind" | "learnPoison" | "learnHoly" | "learnShadow" | "learnMeteor"
+  | "rankFire" | "rankWater" | "rankIce" | "rankEarth" | "rankBolt"
+  | "rankWind" | "rankPoison" | "rankHoly" | "rankShadow" | "rankMeteor"
   | "windTwin" | "poisonDeep" | "holyMend" | "shadowMore" | "meteorWide"
   | "gauge" | "heal" | "shotExtra" | "quickdraw" | "boltExtra" | "damageUp"
   | "convertFire" | "convertWater" | "convertIce" | "convertEarth" | "convertBolt"
@@ -65,6 +70,41 @@ const owned = (w: GameWorld, id: keyof GameWorld["skillLevels"]) => (w.skillLeve
 const has = (w: GameWorld, id: keyof GameWorld["skillLevels"]) => owned(w, id) && !!w.runSkills?.[id];
 /** 기본 사격이 나가는가 — 무기를 끼고 있으면 */
 const armed = (w: GameWorld) => (w.rangedWeapon ?? "none") !== "none";
+const activeSkillCount = (w: GameWorld) => Object.entries(w.runSkills ?? {}).filter(([k, v]) => v && k !== "ultimate").length;
+
+const learnSkill = (id: SkillWeaponId, perkId: PerkId): PerkDef => {
+  const def = SKILL_BY_ID[id];
+  return {
+    id: perkId,
+    rarity: "rare",
+    learns: id,
+    label: `스킬 추가 · ${def.weapon}`,
+    desc: `${def.weapon}(${def.name})을 이번 판에 추가합니다`,
+    available: (w) => owned(w, id) && !w.runSkills?.[id] && activeSkillCount(w) < LOADOUT_MAX,
+    apply: (w) => {
+      w.runSkills[id] = true;
+      if (!w.loadout.includes(id)) w.loadout = [...w.loadout, id];
+      w.runSkillTiers = { ...(w.runSkillTiers ?? {}), [id]: 1 };
+      const els = Object.keys(w.runSkills).filter((k) => w.runSkills[k as SkillWeaponId] && k !== "ultimate") as SkillWeaponId[];
+      w.bossWeak = rollDodgeWeak(els, w.bossWeak, w.stageIndex);
+    },
+  };
+};
+
+const rankUpSkill = (id: SkillWeaponId, perkId: PerkId): PerkDef => {
+  const def = SKILL_BY_ID[id];
+  return {
+    id: perkId,
+    rarity: "common",
+    needs: [id],
+    label: `스킬 강화 · ${def.weapon}`,
+    desc: `${def.weapon} 단계 +1 · 피해 +25% · 이펙트 강화`,
+    available: (w) => has(w, id) && (w.runSkillTiers?.[id] ?? 1) < 5,
+    apply: (w) => {
+      w.runSkillTiers = { ...(w.runSkillTiers ?? {}), [id]: Math.min(5, (w.runSkillTiers?.[id] ?? 1) + 1) };
+    },
+  };
+};
 
 /**
  * 원소 전환 — 기본 화살이 그 속성을 띤다 (가이드의 "원소 전환"). 피해 +20%, 그 속성의 상성과 궤적.
@@ -79,6 +119,26 @@ const convert = (id: Exclude<keyof GameWorld["skillLevels"], "ultimate">, name: 
 });
 
 export const PERKS: PerkDef[] = [
+  learnSkill("fire", "learnFire"),
+  learnSkill("water", "learnWater"),
+  learnSkill("ice", "learnIce"),
+  learnSkill("earth", "learnEarth"),
+  learnSkill("bolt", "learnBolt"),
+  learnSkill("wind", "learnWind"),
+  learnSkill("poison", "learnPoison"),
+  learnSkill("holy", "learnHoly"),
+  learnSkill("shadow", "learnShadow"),
+  learnSkill("meteor", "learnMeteor"),
+  rankUpSkill("fire", "rankFire"),
+  rankUpSkill("water", "rankWater"),
+  rankUpSkill("ice", "rankIce"),
+  rankUpSkill("earth", "rankEarth"),
+  rankUpSkill("bolt", "rankBolt"),
+  rankUpSkill("wind", "rankWind"),
+  rankUpSkill("poison", "rankPoison"),
+  rankUpSkill("holy", "rankHoly"),
+  rankUpSkill("shadow", "rankShadow"),
+  rankUpSkill("meteor", "rankMeteor"),
   // 습득 카드는 없다 (2026-10-02) — 스킬 무기는 정비에서 4칸에 **장착**하면 런 시작부터 쏜다. 카드는 장착한 무기를 강화한다
 
   // ── 일반 — 무기만 있으면 고를 수 있다

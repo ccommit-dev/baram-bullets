@@ -76,6 +76,8 @@ export type SkillShot = {
   turnAt: number;
   /** 운석 — 이 높이에 닿으면 터진다. 0 이면 없음 */
   targetY: number;
+  /** 판 내 스킬 강화 단계 (1..5) */
+  tier?: number;
 };
 
 /** 명중 이펙트 — 속성별 색 폭발. 그리기는 draw.ts */
@@ -163,7 +165,7 @@ export function makeSkillShots(): SkillShot[] {
   return Array.from({ length: POOL }, () => ({
     active: false, element: "basic" as Element, x: 0, y: 0, vx: 0, vy: 0,
     radius: 0, lifeMs: 0, fade: 1, hits: 0, power: 0, damage: 1, basic: false, seeker: false, dist: 0, drawOx: 0, drawOy: 0,
-    struck: [] as Arrow[], turnAt: 0, targetY: 0,
+    struck: [] as Arrow[], turnAt: 0, targetY: 0, tier: 1,
   }));
 }
 
@@ -195,7 +197,9 @@ function spawn(world: GameWorld, s: Partial<SkillShot> & { element: Element }): 
   shot.fade = 1;
   shot.hits = s.hits ?? 0;
   shot.power = s.power ?? 0;
-  shot.damage = s.damage ?? 1;
+  const tier = s.basic ? 1 : (world.runSkillTiers?.[s.element as SkillWeaponId] ?? 1);
+  shot.tier = tier;
+  shot.damage = (s.damage ?? 1) * (tier > 1 ? 1 + 0.25 * (tier - 1) : 1);
   shot.basic = s.basic ?? false;
   shot.seeker = s.seeker ?? false;
   shot.dist = 0;

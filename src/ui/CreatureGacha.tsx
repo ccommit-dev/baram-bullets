@@ -12,7 +12,7 @@ import { PET_DEFS, PET_TIER, PET_TRAITS, PET_IDS, type PetId } from "../titans/p
 import { MOUNT_DEFS, MOUNT_TIER, MOUNT_TRAITS, MOUNT_IDS, mountGoldBonus, mountLevel, type MountId } from "../titans/mounts";
 import { PetArt } from "../titans/SpriteArt";
 import type { HuntingAreaDef } from "../titans/model";
-import { PET_GACHA_COST, PET_GACHA_REFUND, MOUNT_GACHA_COST, MOUNT_GACHA_REFUND, applyPetGacha, applyMountGacha, petGachaRate, mountGachaRate, rollPetGacha, rollMountGacha } from "../titans/creatureGacha";
+import { PET_GACHA_COST, PET_GACHA_COST_10, PET_GACHA_REFUND, MOUNT_GACHA_COST, MOUNT_GACHA_COST_10, MOUNT_GACHA_REFUND, applyPetGacha, applyPetGachaTen, applyMountGacha, applyMountGachaTen, petGachaRate, mountGachaRate, rollPetGacha, rollMountGacha } from "../titans/creatureGacha";
 import { GachaFx, SteppeSigil } from "./GachaFx";
 import { CloseX } from "./CloseX";
 import { sfxRelicReveal, sfxRelicSummon } from "./sfx";
@@ -25,8 +25,9 @@ export function PetGacha({ progress, userHash, area, onChange, onMessage }: Comm
   const [last, setLast] = useState<{ id: PetId; dup: boolean; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [summon, setSummon] = useState<GachaTier | null>(null);
-  const [shown, setShown] = useState<{ id: PetId; dup: boolean; tier: GachaTier } | null>(null);
+  const [shown, setShown] = useState<{ id: PetId; dup: boolean; tier: GachaTier; batch?: { id: PetId; dup: boolean; tier: GachaTier }[] } | null>(null);
   const skipRef = useRef<(() => void) | null>(null);
+  const TIER_ORD: GachaTier[] = ["R", "SR", "SSR", "SSSR", "UR", "UUR"];
   const pull = () => {
     if (busy) return;
     if (progress.redGems < PET_GACHA_COST) { onMessage(`보석 ${PET_GACHA_COST}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
@@ -51,11 +52,41 @@ export function PetGacha({ progress, userHash, area, onChange, onMessage }: Comm
       .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
       .finally(() => setBusy(false));
   };
+  const pullTen = () => {
+    if (busy) return;
+    if (progress.redGems < PET_GACHA_COST_10) { onMessage(`보석 ${PET_GACHA_COST_10}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
+    const picks = Array.from({ length: 10 }, () => rollPetGacha());
+    const best = picks.reduce<PetId>((b, id) => (TIER_ORD.indexOf(PET_TIER[id]) > TIER_ORD.indexOf(PET_TIER[b]) ? id : b), picks[0]);
+    const bestTier = PET_TIER[best];
+    let results: { id: PetId; dup: boolean }[] = [], timerDone = false, saved: CharacterProgress | null = null;
+    setBusy(true);
+    setSummon(bestTier);
+    sfxRelicSummon();
+    const reveal = () => {
+      if (!timerDone || !saved) return;
+      skipRef.current = null;
+      setSummon(null);
+      onChange(saved);
+      const bestRes = results.find((r) => r.id === best) ?? results[0];
+      setLast((prev) => ({ id: bestRes.id, dup: bestRes.dup, n: (prev?.n ?? 0) + 1 }));
+      setShown({ id: bestRes.id, dup: bestRes.dup, tier: bestTier, batch: results.map((r) => ({ ...r, tier: PET_TIER[r.id] })) });
+      sfxRelicReveal(bestTier === "UUR" ? "LR" : bestTier === "SSSR" ? "UR" : bestTier);
+    };
+    const timer = window.setTimeout(() => { timerDone = true; reveal(); }, 1200);
+    skipRef.current = () => { window.clearTimeout(timer); timerDone = true; reveal(); };
+    void updateCharacterProgress(userHash, (current) => { const r = applyPetGachaTen(current, picks); if (!r) return current; results = r.results; return r.next; })
+      .then((next) => { saved = next; reveal(); })
+      .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="creature-gacha">
       <div className="creature-gacha-head">
         <div><small>PET DRAW</small><b>펫 뽑기</b></div>
-        <button type="button" className="creature-gacha-go" disabled={busy} onClick={pull}>뽑기 · 보석 {PET_GACHA_COST}</button>
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button type="button" className="creature-gacha-go" disabled={busy} onClick={pull}>1회 · {PET_GACHA_COST}</button>
+          <button type="button" className="creature-gacha-go" disabled={busy} onClick={pullTen}>10회 · {PET_GACHA_COST_10}</button>
+        </div>
       </div>
       {last && (
         <div key={last.n} className="cr-reveal" data-tier={PET_TIER[last.id]}>
@@ -92,10 +123,16 @@ export function PetGacha({ progress, userHash, area, onChange, onMessage }: Comm
           <GachaFx tier={shown.tier} phase="reveal" />
           <div className="relic-draw-card char-draw-card" data-tier={shown.tier} onClick={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setShown(null)} />
-            <b>{shown.dup ? "이미 가진 펫" : "새 펫!"}</b>
+            <b>{shown.batch ? `10회 결과 · 새 펫 ${shown.batch.filter((x) => !x.dup).length}마리` : shown.dup ? "이미 가진 펫" : "새 펫!"}</b>
             <div className="creature-draw-hero"><span className="cr-figure"><PetArt id={shown.id} area={area} stage={0} /></span></div>
             <strong><em className="cr-tier">{shown.tier}</em>{PET_DEFS[shown.id].name}</strong>
-            <small>{shown.dup ? `보석 ${PET_GACHA_REFUND}개를 돌려받았습니다` : `${PET_DEFS[shown.id].desc} · 펫 탭에서 장착합니다`}</small>
+            {shown.batch ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "4px", width: "100%", fontSize: "11px" }}>
+                {shown.batch.map((b, i) => <span key={i} style={{ padding: "2px 6px", borderRadius: "6px", background: "rgba(255,255,255,0.08)" }}>{b.tier} {PET_DEFS[b.id].name}{b.dup ? " (중복)" : " (신규)"}</span>)}
+              </div>
+            ) : (
+              <small>{shown.dup ? `보석 ${PET_GACHA_REFUND}개를 돌려받았습니다` : `${PET_DEFS[shown.id].desc} · 펫 탭에서 장착합니다`}</small>
+            )}
             <button type="button" className="cta" onClick={() => setShown(null)}>확인</button>
           </div>
         </div>,
@@ -111,8 +148,9 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
   const [last, setLast] = useState<{ id: MountId; dup: boolean; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [summon, setSummon] = useState<GachaTier | null>(null);
-  const [shown, setShown] = useState<{ id: MountId; dup: boolean; tier: GachaTier } | null>(null);
+  const [shown, setShown] = useState<{ id: MountId; dup: boolean; tier: GachaTier; batch?: { id: MountId; dup: boolean; tier: GachaTier }[] } | null>(null);
   const skipRef = useRef<(() => void) | null>(null);
+  const TIER_ORD: GachaTier[] = ["R", "SR", "SSR", "SSSR", "UR", "UUR"];
   const pull = () => {
     if (busy) return;
     if (progress.redGems < MOUNT_GACHA_COST) { onMessage(`보석 ${MOUNT_GACHA_COST}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
@@ -137,11 +175,41 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
       .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
       .finally(() => setBusy(false));
   };
+  const pullTen = () => {
+    if (busy) return;
+    if (progress.redGems < MOUNT_GACHA_COST_10) { onMessage(`보석 ${MOUNT_GACHA_COST_10}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
+    const picks = Array.from({ length: 10 }, () => rollMountGacha());
+    const best = picks.reduce<MountId>((b, id) => (TIER_ORD.indexOf(MOUNT_TIER[id]) > TIER_ORD.indexOf(MOUNT_TIER[b]) ? id : b), picks[0]);
+    const bestTier = MOUNT_TIER[best];
+    let results: { id: MountId; dup: boolean }[] = [], timerDone = false, saved: CharacterProgress | null = null;
+    setBusy(true);
+    setSummon(bestTier);
+    sfxRelicSummon();
+    const reveal = () => {
+      if (!timerDone || !saved) return;
+      skipRef.current = null;
+      setSummon(null);
+      onChange(saved);
+      const bestRes = results.find((r) => r.id === best) ?? results[0];
+      setLast((prev) => ({ id: bestRes.id, dup: bestRes.dup, n: (prev?.n ?? 0) + 1 }));
+      setShown({ id: bestRes.id, dup: bestRes.dup, tier: bestTier, batch: results.map((r) => ({ ...r, tier: MOUNT_TIER[r.id] })) });
+      sfxRelicReveal(bestTier === "UUR" ? "LR" : bestTier === "SSSR" ? "UR" : bestTier);
+    };
+    const timer = window.setTimeout(() => { timerDone = true; reveal(); }, 1200);
+    skipRef.current = () => { window.clearTimeout(timer); timerDone = true; reveal(); };
+    void updateCharacterProgress(userHash, (current) => { const r = applyMountGachaTen(current, picks); if (!r) return current; results = r.results; return r.next; })
+      .then((next) => { saved = next; reveal(); })
+      .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
+      .finally(() => setBusy(false));
+  };
   return (
     <div className="creature-gacha">
       <div className="creature-gacha-head">
         <div><small>MOUNT DRAW</small><b>탈것 뽑기</b></div>
-        <button type="button" className="creature-gacha-go" disabled={busy} onClick={pull}>뽑기 · 보석 {MOUNT_GACHA_COST}</button>
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button type="button" className="creature-gacha-go" disabled={busy} onClick={pull}>1회 · {MOUNT_GACHA_COST}</button>
+          <button type="button" className="creature-gacha-go" disabled={busy} onClick={pullTen}>10회 · {MOUNT_GACHA_COST_10}</button>
+        </div>
       </div>
       {last && (
         <div key={last.n} className="cr-reveal" data-tier={MOUNT_TIER[last.id]}>
@@ -178,10 +246,16 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
           <GachaFx tier={shown.tier} phase="reveal" />
           <div className="relic-draw-card char-draw-card" data-tier={shown.tier} onClick={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setShown(null)} />
-            <b>{shown.dup ? "이미 가진 탈것" : "새 탈것!"}</b>
+            <b>{shown.batch ? `10회 결과 · 새 탈것 ${shown.batch.filter((x) => !x.dup).length}종` : shown.dup ? "이미 가진 탈것" : "새 탈것!"}</b>
             <div className="creature-draw-hero"><span className="cr-figure"><img className="mount-gacha-img" src={assetUrl(`titans/mounts/${shown.id}.webp`)} alt="" /></span></div>
             <strong><em className="cr-tier">{shown.tier}</em>{MOUNT_DEFS[shown.id].name}</strong>
-            <small>{shown.dup ? `보석 ${MOUNT_GACHA_REFUND}개를 돌려받았습니다` : "펫 탭 › 탈것에서 장착합니다"}</small>
+            {shown.batch ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "4px", width: "100%", fontSize: "11px" }}>
+                {shown.batch.map((b, i) => <span key={i} style={{ padding: "2px 6px", borderRadius: "6px", background: "rgba(255,255,255,0.08)" }}>{b.tier} {MOUNT_DEFS[b.id].name}{b.dup ? " (중복)" : " (신규)"}</span>)}
+              </div>
+            ) : (
+              <small>{shown.dup ? `보석 ${MOUNT_GACHA_REFUND}개를 돌려받았습니다` : "펫 탭 › 탈것에서 장착합니다"}</small>
+            )}
             <button type="button" className="cta" onClick={() => setShown(null)}>확인</button>
           </div>
         </div>,

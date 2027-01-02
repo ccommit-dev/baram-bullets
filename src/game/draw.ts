@@ -165,17 +165,19 @@ function drawSkillShots(ctx: CanvasRenderingContext2D, world: GameWorld): void {
     const sx = s.x + s.drawOx * blend, sy = s.y + s.drawOy * blend;
     // 궤적 — 속성색, 날아간 만큼 길어진다(최대 36px)
     // 2026-11-23 (리소스 피드백 ① "화살 · 마력탄이 가는 선이라 맞히는 순간이 약하다") — 그림만 굵게: 궤적 48px · 굵기 ×1.6, 물체 기본 사격 ×1.6 · 스킬 ×1.2. 판정(radius)은 그대로
-    const tail = Math.min(48, s.dist * 0.6);
-    ctx.strokeStyle = color; ctx.lineWidth = s.element === "earth" ? 6 : 4; ctx.lineCap = "round";
-    ctx.globalAlpha = s.fade * 0.55;
+    const tier = s.basic ? 1 : (s.tier ?? 1);
+    const tail = Math.min(48 + (tier - 1) * 10, s.dist * 0.65);
+    ctx.strokeStyle = color; ctx.lineWidth = (s.element === "earth" ? 6 : 4) + (tier - 1) * 0.8; ctx.lineCap = "round";
+    ctx.globalAlpha = s.fade * (tier >= 2 ? 0.72 : 0.55);
     ctx.beginPath();
     ctx.moveTo(sx - Math.cos(ang) * tail, sy - Math.sin(ang) * tail);
     ctx.lineTo(sx, sy);
     ctx.stroke();
     ctx.globalAlpha = s.fade;
+    if (!s.basic && tier >= 2) { ctx.shadowColor = color; ctx.shadowBlur = 6 + tier * 2.5; }
     // 화살 물체
     ctx.translate(sx, sy); ctx.rotate(ang);
-    { const k = s.basic ? 1.6 : 1.2; ctx.scale(k, k); }
+    { const k = s.basic ? 1.6 : 1.15 + (tier - 1) * 0.14; ctx.scale(k, k); }
     if (s.basic && world.rangedWeapon === "sword") {
       // 검기 (2026-10-27) — 초승달 모양 빛 베기
       const tint = s.element === "basic" ? "#e0f2fe" : color;

@@ -103,6 +103,7 @@ export function createWorld(width: number, height: number, dpr: number): GameWor
     focusSlow: 0,
     focusArmed: false,
     runSkills: {},
+    runSkillTiers: {},
     collectionMul: 1,
     affinityPop: null,
     bossWeak: null,
@@ -270,7 +271,11 @@ export function resetRun(world: GameWorld, stageIndex = 0): void {
   world.perkRerolled = false;   // runXpMul·restBonus 는 특성이라 loadLoadout 이 둔다
   // 장착한 스킬 무기는 런 시작부터 쏜다 (2026-10-02) — 예전엔 런 중 카드로 '습득'해야 나갔다
   world.runSkills = {};
-  for (const id of world.loadout ?? []) if ((world.skillLevels[id] ?? 0) > 0) world.runSkills[id] = true;
+  world.runSkillTiers = {};
+  for (const id of world.loadout ?? []) if ((world.skillLevels[id] ?? 0) > 0) {
+    world.runSkills[id] = true;
+    world.runSkillTiers[id] = 1;
+  }
   world.draftBoost = false;
   world.primedMs = 0;
   resetPlayer(world.player, world.width, world.floorY, world.stats.extraLives);

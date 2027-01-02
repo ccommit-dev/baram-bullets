@@ -20,7 +20,7 @@ import {
   SKILL_BY_ID,
   SKILL_MAX_LEVEL,
   BASIC_SHOT_COOLDOWN, basicCooldownMul, basicDamageMul,
-  LOADOUT_MAX,
+  START_LOADOUT_MAX,
   type SkillWeaponId,
   skillCost,
   skillSummary,
@@ -397,9 +397,9 @@ export function SkillPanel({
       )}
 
 
-      {/* 장착 4칸 (2026-10-02, 아웃로 디펜스) — 칸을 누르면 해제, 카드의 [장착] 으로 끼운다 */}
-      <div className="exp-loadout" aria-label="장착한 스킬 무기">
-        {Array.from({ length: LOADOUT_MAX }, (_, i) => {
+      {/* 시작 장착 1칸 (2027-01-03) — 전투 중 3택 카드로 최대 4개까지 추가·강화 */}
+      <div className="exp-loadout" aria-label="시작 스킬 무기 (최대 1개)">
+        {Array.from({ length: START_LOADOUT_MAX }, (_, i) => {
           const id = loadout[i];
           const def = id ? SKILL_BY_ID[id] : null;
           return (
@@ -548,10 +548,10 @@ export function SkillPanel({
               </div>
               {open.id !== "ultimate" && lv > 0 && onToggleLoadout && (() => {
                 const on = loadout.includes(open.id as SkillWeaponId);
-                const full = !on && loadout.length >= LOADOUT_MAX;
+                const full = !on && loadout.length >= START_LOADOUT_MAX;
                 return (
                   <button type="button" className={`exp-skill-equip ${on ? "on" : ""}`} disabled={full} onClick={() => onToggleLoadout(open.id as SkillWeaponId)}>
-                    {on ? "장착 해제" : full ? `장착은 ${LOADOUT_MAX}개까지, 먼저 하나를 해제하세요` : "장착 (이번 판부터)"}
+                    {on ? "장착 해제" : full ? `시작 장착은 ${START_LOADOUT_MAX}개까지 (전투 중 추가)` : "시작 스킬로 장착"}
                   </button>
                 );
               })()}

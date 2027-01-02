@@ -121,3 +121,18 @@ export function applyGacha(current: CharacterProgress, pick: CharacterSkinId): {
   const redGems = current.redGems - CHARACTER_GACHA_COST + (dup ? CHARACTER_GACHA_REFUND : 0);
   return { next: { ...current, redGems, ownedCharacters: dup ? current.ownedCharacters : [...current.ownedCharacters, pick] }, dup };
 }
+
+export const CHARACTER_GACHA_COST_10 = CHARACTER_GACHA_COST * 9;
+export function applyGachaTen(current: CharacterProgress, picks: CharacterSkinId[]): { next: CharacterProgress; results: { id: CharacterSkinId; dup: boolean }[] } | null {
+  if (current.redGems < CHARACTER_GACHA_COST_10) return null;
+  let redGems = current.redGems - CHARACTER_GACHA_COST_10;
+  let owned = current.ownedCharacters;
+  const results: { id: CharacterSkinId; dup: boolean }[] = [];
+  for (const pick of picks) {
+    const dup = owned.includes(pick);
+    if (dup) redGems += CHARACTER_GACHA_REFUND;
+    else owned = [...owned, pick];
+    results.push({ id: pick, dup });
+  }
+  return { next: { ...current, redGems, ownedCharacters: owned }, results };
+}

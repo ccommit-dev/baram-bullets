@@ -387,6 +387,7 @@ export type GameWorld = {
    * 영구 레벨은 "어떤 카드가 뜰 수 있는가"와 "습득했을 때의 성능"을 정한다. 새 런에서 비워진다
    */
   runSkills: Partial<Record<ExpeditionSkillId, boolean>>;
+  runSkillTiers?: Partial<Record<SkillWeaponId, number>>;
   /** 수집 보너스 — 누적 스킬 레벨이 주는 모든 화살 재사용 배수 (skills.collectionCooldownMul) */
   collectionMul: number;
   /** 기본 사격 남은 재사용(초) — 무기만 있으면 항상 돈다 */

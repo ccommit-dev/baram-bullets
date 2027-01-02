@@ -46,6 +46,22 @@ export function applyPetGacha(current: CharacterProgress, pick: PetId): { next: 
   return { next: { ...current, redGems, pets: { ...current.pets, [pick]: 1 }, activePet: current.activePet || pick }, dup };
 }
 
+export const PET_GACHA_COST_10 = PET_GACHA_COST * 9;
+export function applyPetGachaTen(current: CharacterProgress, picks: PetId[]): { next: CharacterProgress; results: { id: PetId; dup: boolean }[] } | null {
+  if (current.redGems < PET_GACHA_COST_10) return null;
+  let redGems = current.redGems - PET_GACHA_COST_10;
+  let pets = { ...current.pets };
+  let activePet = current.activePet;
+  const results: { id: PetId; dup: boolean }[] = [];
+  for (const pick of picks) {
+    const dup = (pets[pick] ?? 0) > 0;
+    if (dup) redGems += PET_GACHA_REFUND;
+    else { pets = { ...pets, [pick]: 1 }; activePet = activePet || pick; }
+    results.push({ id: pick, dup });
+  }
+  return { next: { ...current, redGems, pets, activePet }, results };
+}
+
 export const MOUNT_GACHA_COST = 30;
 export const MOUNT_GACHA_REFUND = 10;
 export function rollMountGacha(rand: number = Math.random()): MountId {
@@ -66,4 +82,20 @@ export function applyMountGacha(current: CharacterProgress, pick: MountId): { ne
   if (dup) return { next: { ...current, redGems }, dup };
   const carried = mountLevelFromStones(pick, current.mountStones);
   return { next: { ...current, redGems, mounts: { ...current.mounts, [pick]: carried }, activeMount: current.activeMount || pick }, dup: false };
+}
+
+export const MOUNT_GACHA_COST_10 = MOUNT_GACHA_COST * 9;
+export function applyMountGachaTen(current: CharacterProgress, picks: MountId[]): { next: CharacterProgress; results: { id: MountId; dup: boolean }[] } | null {
+  if (current.redGems < MOUNT_GACHA_COST_10) return null;
+  let redGems = current.redGems - MOUNT_GACHA_COST_10;
+  let mounts = { ...current.mounts };
+  let activeMount = current.activeMount;
+  const results: { id: MountId; dup: boolean }[] = [];
+  for (const pick of picks) {
+    const dup = (mounts[pick] ?? 0) > 0;
+    if (dup) redGems += MOUNT_GACHA_REFUND;
+    else { mounts = { ...mounts, [pick]: mountLevelFromStones(pick, current.mountStones) }; activeMount = activeMount || pick; }
+    results.push({ id: pick, dup });
+  }
+  return { next: { ...current, redGems, mounts, activeMount }, results };
 }

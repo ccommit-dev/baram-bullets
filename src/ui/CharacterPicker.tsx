@@ -15,7 +15,7 @@ import { qaUnlockOpen } from "../progression/qaUnlock";
 import { GachaFx, SteppeSigil } from "./GachaFx";
 import { CloseX } from "./CloseX";
 import { sfxRelicReveal, sfxRelicSummon } from "./sfx";
-import { CHARACTER_GACHA_COST, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, byTier, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
+import { CHARACTER_GACHA_COST, CHARACTER_GACHA_COST_10, CHARACTER_GACHA_REFUND, CHARACTER_TIER, GACHA_POOL, type GachaTier, applyGacha, applyGachaTen, byTier, gachaRate, gachaTier, ownsCharacter, rollCharacterGacha, unlockStatus } from "../titans/characterUnlock";
 import { charLevelOf } from "../titans/characterLevel";
 import { formatPower } from "./powerFormat";
 import "./characterTab.css";
@@ -127,8 +127,9 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
   // 소환진 → 공개 (2026-12-21 사용자: "캐릭터 뽑기도 이펙트 추가") — 유물 · 스킬 뽑기와 같은 판(초원 소환진 · GachaFx · 등급 소리).
   // 소환진 1.2초(누르면 바로)와 저장이 둘 다 끝나야 공개한다
   const [summon, setSummon] = useState<GachaTier | null>(null);
-  const [shown, setShown] = useState<{ id: CharacterSkinId; dup: boolean; tier: GachaTier } | null>(null);
+  const [shown, setShown] = useState<{ id: CharacterSkinId; dup: boolean; tier: GachaTier; batch?: { id: CharacterSkinId; dup: boolean; tier: GachaTier }[] } | null>(null);
   const skipRef = useRef<(() => void) | null>(null);
+  const TIER_ORD: GachaTier[] = ["R", "SR", "SSR", "SSSR", "UR", "UUR"];
   const pull = () => {
     if (busy) return;
     if (progress.redGems < CHARACTER_GACHA_COST) { onMessage(`보석 ${CHARACTER_GACHA_COST}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
@@ -153,12 +154,42 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
       .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
       .finally(() => setBusy(false));
   };
+  const pullTen = () => {
+    if (busy) return;
+    if (progress.redGems < CHARACTER_GACHA_COST_10) { onMessage(`보석 ${CHARACTER_GACHA_COST_10}개가 필요합니다 (보유 ${progress.redGems}개)`); return; }
+    const picks = Array.from({ length: 10 }, () => rollCharacterGacha());
+    const best = picks.reduce<CharacterSkinId>((b, id) => (TIER_ORD.indexOf(gachaTier(id) ?? "R") > TIER_ORD.indexOf(gachaTier(b) ?? "R") ? id : b), picks[0]);
+    const bestTier = gachaTier(best) ?? "R";
+    let results: { id: CharacterSkinId; dup: boolean }[] = [], timerDone = false, saved: CharacterProgress | null = null;
+    setBusy(true);
+    setSummon(bestTier);
+    sfxRelicSummon();
+    const reveal = () => {
+      if (!timerDone || !saved) return;
+      skipRef.current = null;
+      setSummon(null);
+      onChange(saved);
+      const bestRes = results.find((r) => r.id === best) ?? results[0];
+      setLast((prev) => ({ id: bestRes.id, dup: bestRes.dup, n: (prev?.n ?? 0) + 1 }));
+      setShown({ id: bestRes.id, dup: bestRes.dup, tier: bestTier, batch: results.map((r) => ({ ...r, tier: gachaTier(r.id) ?? "R" })) });
+      sfxRelicReveal(bestTier === "UUR" ? "LR" : bestTier === "SSSR" ? "UR" : bestTier);
+    };
+    const timer = window.setTimeout(() => { timerDone = true; reveal(); }, 1200);
+    skipRef.current = () => { window.clearTimeout(timer); timerDone = true; reveal(); };
+    void updateCharacterProgress(userHash, (current) => { const r = applyGachaTen(current, picks); if (!r) return current; results = r.results; return r.next; })
+      .then((next) => { saved = next; reveal(); })
+      .catch(() => { window.clearTimeout(timer); skipRef.current = null; setSummon(null); onMessage("뽑기를 저장하지 못했습니다. 다시 눌러 주세요"); })
+      .finally(() => setBusy(false));
+  };
   const lastTier = last ? gachaTier(last.id) : null;
   return (
     <div className="character-gacha">
       <div className="character-gacha-head">
         <div><small>CHARACTER DRAW</small><b>캐릭터 뽑기</b></div>
-        <button type="button" className="character-gacha-go" disabled={busy} onClick={pull}>뽑기 · 보석 {CHARACTER_GACHA_COST}</button>
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button type="button" className="character-gacha-go" disabled={busy} onClick={pull}>1회 · {CHARACTER_GACHA_COST}</button>
+          <button type="button" className="character-gacha-go" disabled={busy} onClick={pullTen}>10회 · {CHARACTER_GACHA_COST_10}</button>
+        </div>
       </div>
       {last && (
         <div key={last.n} className="cg-reveal" data-tier={lastTier ?? undefined}>
@@ -194,10 +225,16 @@ export function CharacterGacha({ progress, userHash, onChange, onMessage }: Omit
           <GachaFx tier={shown.tier} phase="reveal" />
           <div className="relic-draw-card char-draw-card" data-tier={shown.tier} onClick={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setShown(null)} />
-            <b>{shown.dup ? "이미 가진 장수" : "새 장수!"}</b>
+            <b>{shown.batch ? `10회 결과 · 새 장수 ${shown.batch.filter((x) => !x.dup).length}명` : shown.dup ? "이미 가진 장수" : "새 장수!"}</b>
             <div className="char-draw-hero"><Figure skin={shown.id} /></div>
             <strong><em className="cg-tier">{shown.tier}</em>{CHARACTER_LABEL[shown.id]}</strong>
-            <small>{shown.dup ? `보석 ${CHARACTER_GACHA_REFUND}개를 돌려받았습니다` : `${characterPerk(shown.id)} · 눌러서 장착합니다`}</small>
+            {shown.batch ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "4px", width: "100%", fontSize: "11px" }}>
+                {shown.batch.map((b, i) => <span key={i} style={{ padding: "2px 6px", borderRadius: "6px", background: "rgba(255,255,255,0.08)" }}>{b.tier} {CHARACTER_LABEL[b.id]}{b.dup ? " (중복)" : " (신규)"}</span>)}
+              </div>
+            ) : (
+              <small>{shown.dup ? `보석 ${CHARACTER_GACHA_REFUND}개를 돌려받았습니다` : `${characterPerk(shown.id)} · 눌러서 장착합니다`}</small>
+            )}
             <button type="button" className="cta" onClick={() => setShown(null)}>확인</button>
           </div>
         </div>,

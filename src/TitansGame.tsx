@@ -8172,6 +8172,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <img src={assetUrl("ui/shop/adfree-badge.png")} alt="" aria-hidden="true" />
                     <span><b>광고 제거</b><small>{character.adFree ? "적용 완료" : "영구 제거"}</small></span>
                   </button>}
+                  <button type="button" className={`spq-btn is-dodgex3 ${character.dodgeSpeed3 ? "is-owned" : ""}`} onClick={() => { if (!character.dodgeSpeed3) void buyPaidProduct("dodge-x3"); else flash("초원 수비전 ×3 배속이 이미 적용되어 있습니다", 2000); }}>
+                    <img src={assetUrl("ui/shop/dodge-x3.png")} alt="" aria-hidden="true" />
+                    <span><b>수비전 ×3</b><small>{character.dodgeSpeed3 ? "보유 완료" : "영구 배속"}</small></span>
+                  </button>
                 </div>
               );
             })()}
@@ -8681,7 +8685,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
         {tab === "premium" && premiumCategory === "package" && paidStoreVisible() && (() => {
           // 2026-10-08 송사리 모델 — 상품을 5묶음(매일·주말 / 보석 / 패스·영구 / 1회 한정 / 외형)으로 보여 준다. 묶음 안 순서는 PAID_GROUPS
-          const paidList = STORE_PRODUCTS.filter((product) => product.visible && productOnSale(product.id) && !CASH_TAB_IDS.includes(product.id)).filter((product) => paidProductsUnlocked || product.id.startsWith("gems") || (product.id === "remove-ads" && character.adsWatchedTotal > 0)).filter((product) => !(product.id === "remove-ads" && (character.adFree || !adsConfigured()))).filter((product) => !product.trigger || (packageTriggered(product.trigger, character) && !packagePurchased(character, product.id)));
+          const paidList = STORE_PRODUCTS.filter((product) => product.visible && productOnSale(product.id) && !CASH_TAB_IDS.includes(product.id)).filter((product) => paidProductsUnlocked || product.id === "dodge-x3" || product.id.startsWith("gems") || (product.id === "remove-ads" && character.adsWatchedTotal > 0)).filter((product) => !(product.id === "remove-ads" && (character.adFree || !adsConfigured()))).filter((product) => !product.trigger || (packageTriggered(product.trigger, character) && !packagePurchased(character, product.id)));
           const groupItems = (group: (typeof PAID_GROUPS)[number]) => group.ids.map((id) => paidList.find((p) => p.id === id)).filter((p): p is (typeof paidList)[number] => !!p);
           const shownGroups = PAID_GROUPS.filter((g) => groupItems(g).length > 0);
           // 패키지 종류 탭은 뺐다(2026-12-18 사용자: "패키지에 탭은 삭제 해주고 전체로만") — packageFilter 는 늘 "all"

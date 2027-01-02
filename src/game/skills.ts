@@ -118,7 +118,7 @@ export const SKILL_TIER: Record<ExpeditionSkillId, Tier> = {
 /* ────────────────── 기본 사격 ────────────────── */
 
 /** 활/지팡이만 끼면 나가는 기본 화살 — 스킬이 아니라 무기의 것이다 */
-export const BASIC_SHOT_COOLDOWN = 0.55;   // 1.5 → 0.55 (2026-10-01 방어막): 할 일이 피하기에서 떨구기로 — 활이 쉴 새 없이 나간다
+export const BASIC_SHOT_COOLDOWN = 0.90;   // 0.55 → 0.90 (2027-01-03): 초기 공속 완화, 판 내 카드로 점진 가속
 export const BASIC_SHOT_SPEED = 720;
 /**
  * 기본 사격 강화 (2026-10-02) — 정비 화면에서 **골드만으로** 올린다. 속성 화살과 달리 조각·인장이 없다:
@@ -165,8 +165,9 @@ export const ELEMENT_COLOR: Record<Element, string> = {
 export type ExpeditionSkillId = "fire" | "water" | "ice" | "earth" | "bolt" | "wind" | "poison" | "holy" | "shadow" | "meteor" | "ultimate";
 export type SkillWeaponId = Exclude<ExpeditionSkillId, "ultimate">;
 export const SKILL_WEAPON_IDS: SkillWeaponId[] = ["fire", "water", "ice", "earth", "bolt", "wind", "poison", "holy", "shadow", "meteor"];
-/** 한 판에 장착하는 스킬 무기 수 */
+/** 한 판에 장착하는 스킬 무기 수 (최대 4칸, 시작 시 1칸 장착 후 판 내 카드로 추가) */
 export const LOADOUT_MAX = 4;
+export const START_LOADOUT_MAX = 1;
 
 export const SKILL_MAX_LEVEL = 10;
 

@@ -215,7 +215,7 @@ import {
   DAILIES, dailyClaimable, DAILY_BY_ID, PRIMED_MS, rolledDaily, SUPPLIES, SUPPLY_BY_ID, SUPPLY_MAX,
   type DailyId, type SupplyId,
 } from "./game/expeditionOps";
-import { applySkillLevels, collectionCooldownMul, LOADOUT_MAX, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
+import { applySkillLevels, collectionCooldownMul, LOADOUT_MAX, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, START_LOADOUT_MAX, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
 import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, gateBasicLevel, gateWeaponKind, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
 import { characterKit } from "./titans/characterKit";
 import { cardSheetFor } from "./ui/charCard";
@@ -374,7 +374,7 @@ function loadLoadout(world: GameWorld, levels: ShopLevels, p: CharacterProgress)
   { const sk = characterKit(p.activeCharacter).skill;
     const EL = { emberCut: "fire", frostEdge: "ice", thunderLink: "bolt", voidFinish: "shadow", meteor: "meteor", crit: "wind" } as const;
     world.charSkill = { name: sk.name, cd: sk.cooldownSec, timer: sk.cooldownSec * 0.4, hits: Math.min(3, sk.hits ?? 1), mul: 2.5, bossMul: sk.bossMult ? 1.6 : 1, heal: sk.heal ? sk.heal * 0.5 : 0, element: (EL as Record<string, "fire" | "ice" | "bolt" | "shadow" | "meteor" | "wind">)[sk.look] ?? "holy", casts: 0 }; }
-  world.loadout = p.expeditionLoadout.filter((id) => (p.expeditionSkills[id] ?? 0) > 0);
+  world.loadout = p.expeditionLoadout.filter((id) => (p.expeditionSkills[id] ?? 0) > 0).slice(0, START_LOADOUT_MAX);
   // 테스트 모드에서 낀 잠긴 무기는 테스트 모드를 끄면 활로 쏜다 — 읽을 때만 바꾸고 저장은 그대로 (2026-10-16)
   const wdef = WEAPON_BY_ID[wk];
   world.rangedWeapon = wdef && !weaponUnlocked(wdef, p.dodgeBestStage) ? "bow" : wk;
@@ -1723,7 +1723,7 @@ function App() {
           expeditionShards: { ...p.expeditionShards, [id]: (p.expeditionShards[id] ?? 0) - c.shards },
           expeditionSkills: { ...p.expeditionSkills, [id]: now + 1 },
           // 처음 배운 스킬 무기는 빈 칸이 있으면 바로 장착 — 배우고도 장착을 몰라 안 쏘는 일이 없게 (2026-10-02)
-          expeditionLoadout: now === 0 && id !== "ultimate" && p.expeditionLoadout.length < LOADOUT_MAX && !p.expeditionLoadout.includes(id)
+          expeditionLoadout: now === 0 && id !== "ultimate" && p.expeditionLoadout.length < START_LOADOUT_MAX && !p.expeditionLoadout.includes(id)
             ? [...p.expeditionLoadout, id] : p.expeditionLoadout,
         };
       });
@@ -1739,7 +1739,7 @@ function App() {
       const next = await updateCharacterProgress(userHashRef.current, (p) => {
         const on = p.expeditionLoadout.includes(id);
         if (on) return { ...p, expeditionLoadout: p.expeditionLoadout.filter((x) => x !== id) };
-        if ((p.expeditionSkills[id] ?? 0) <= 0 || p.expeditionLoadout.length >= LOADOUT_MAX) return p;
+        if ((p.expeditionSkills[id] ?? 0) <= 0 || p.expeditionLoadout.length >= START_LOADOUT_MAX) return p;
         return { ...p, expeditionLoadout: [...p.expeditionLoadout, id] };
       });
       setProgress(next);
