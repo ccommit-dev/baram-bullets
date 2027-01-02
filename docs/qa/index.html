@@ -15,8 +15,8 @@
     <noscript><link rel="stylesheet" href="/baram-bullets/qa/fonts/beaver-fonts.css" /></noscript>
     <link rel="stylesheet" href="/baram-bullets/qa/fonts/jua.css" />
     <title>초원기사키우기 / Meadow Knight Idle</title>
-    <script type="module" crossorigin src="/baram-bullets/qa/assets/index-Avgo6A4h.js"></script>
-    <link rel="stylesheet" crossorigin href="/baram-bullets/qa/assets/index-DWt6y5wG.css">
+    <script type="module" crossorigin src="/baram-bullets/qa/assets/index-BjK-gzer.js"></script>
+    <link rel="stylesheet" crossorigin href="/baram-bullets/qa/assets/index-DuH1VKfK.css">
   </head>
   <body>
     <!-- 부팅 화면 (2026-12-14) — 번들을 받는 동안 빈 남색 화면만 십몇 초 보였다. React 가 첫 그리기에서 #root 안을 바꿔 끼우면 사라진다 -->
@@ -44,6 +44,12 @@
       #boot-splash .boot-steppe-title { position: relative; z-index: 2; font-size: 24px; color: #ffe7a6; text-shadow: 0 2px 6px rgba(0,0,0,.85); }
     </style>
     <div id="root"><div id="boot-splash" role="status" aria-live="polite"><img class="logo" src="/baram-bullets/qa/brand/ccommit-games-logo.png" alt="CCOMMIT GAMES" /><i></i><small>불러오는 중…</small></div></div>
+    <script>
+      // 토스 미니앱 밖(웹 · 안드로이드 · QA)에서 "Cannot read properties of undefined (reading 'operationalEnvironment')" 콘솔 오류(2027-01-01, 02 QA) —
+      // @apps-in-toss/web-framework 의 모든 API 가 window.__appsInTossConstants[key] 를 그대로 읽어, 토스 호스트가 없으면 어떤 호출이든 던진다.
+      // 진짜 토스 앱이면 이 줄보다 먼저 호스트가 실제 객체를 동기로 심어 두므로(SDK 주석) 덮어쓰지 않는다 — 없을 때만 빈 객체로 채워 막는다.
+      if (window.__appsInTossConstants == null) window.__appsInTossConstants = {};
+    </script>
     <script>
       (function () {
         try {
