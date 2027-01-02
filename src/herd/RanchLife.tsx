@@ -20,9 +20,12 @@ import "./ranchLife.css";
 /** 발 자리 범위 [x0, y0, x1, y1] 그림 퍼센트 — 울타리 · 게르 · 수레 · 모닥불을 피했다 */
 type Zone = readonly [number, number, number, number];
 const PEN: Zone[] = [[5, 43.5, 29, 48.5], [29, 45.5, 41, 48.5]];
-// 2026-12-31 균열 문(왼쪽 위 y 13~31%) · 특별 상인 야영지(오른쪽 x 65~100% · y 66~82%)가 그림에 들어와 그 자리 구역을 옮겼다(ui/GerCamp camp-layer)
-const PET_ZONES: Zone[] = [[4, 32, 27, 35], [4, 76, 25, 85], [40, 50, 56, 60]];
-const MOUNT_ZONES: Zone[] = [[66, 33, 93, 39.5], [58, 85.5, 80, 92], [34, 89, 52, 95]];
+/** 펫 · 탈것도 양처럼 양 우리 울타리 안에서만(2027-01-02, 사용자: "양우리에 양처럼 양우리 안에서만 있는 모습을 가시성으로") —
+ *  게르 · 게시판 · 카라반 쪽으로 흩어져 목장 전체가 어지럽다는 의견에 따라, 양 우리 칸(ui/GerCamp SPOTS.pen, x2~42%·y31~45%)
+ *  안의 빈 풀밭(양이 쓰는 아래쪽 띠보다 위)으로 거둔다 */
+const PEN_LIFE: Zone[] = [[4, 32.5, 30, 43], [27, 36, 41, 45]];
+const PET_ZONES: Zone[] = PEN_LIFE;
+const MOUNT_ZONES: Zone[] = PEN_LIFE;
 const MAX_PETS = 8, MAX_MOUNTS = 5;
 /** 크기 — 캔버스 폭에 대한 몫. 펫 칸 높이 · 탈것 칸 폭 · 양 폭(펫은 탈것의 0.6배쯤) */
 const PET_H = 0.085, MOUNT_CELL = 0.17, SHEEP_W = 0.066;
@@ -238,7 +241,6 @@ export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStag
   return (
     <>
       <canvas ref={ref} className="ranch-life" aria-hidden="true" data-pets={petIds.length} data-mounts={mountIds.length} data-sheep={sheepN} />
-      {petIds.length + mountIds.length === 0 && <p className="ranch-life-empty">펫과 탈것을 얻으면 목장에서 뛰어놉니다</p>}
     </>
   );
 }

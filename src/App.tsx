@@ -91,6 +91,7 @@ import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";
 import { getArtStyle, isPixelArt, setArtStyle } from "./ui/artStyle";
+import { LANG_LABEL, getLang, nextLang, setLang, t } from "./ui/i18n";
 import { activeSkinPack, cycleSkinPack, skinPixelated } from "./skin/skinPack";
 import { SIDE_VIEW_OPEN, huntView, setHuntView, topdownAvailable } from "./titans/topdown/view";
 // 번들 분할: 비트·대장간·마이페이지·이벤트 센터는 첫 화면(사냥터)에 필요 없다 — 동적 import로 분리
@@ -2051,13 +2052,24 @@ function App() {
               aria-haspopup="menu"
             >
               {/* 2026-10-08 사용자: 설정 아이콘을 마이페이지 쪽에 — 생성 톱니 아이콘, 글자는 보조기술·검사용으로만 */}
-              <img className="settings-gear" src={assetUrl("ui/content-icons/nav-settings.png")} alt="" aria-hidden="true" /><span className="settings-label">설정</span>
+              <img className="settings-gear" src={assetUrl("ui/content-icons/nav-settings.png")} alt="" aria-hidden="true" /><span className="settings-label">{t("설정")}</span>
             </button>
             {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)} aria-hidden="true" />}
             {settingsOpen && (
               <div className="settings-menu" role="menu">
                 {/* 보이는 닫기(2026-12-22 라이브 점검: Esc 로는 닫히는데 X 가 없었다) */}
-                <div className="settings-head"><b>설정</b><CloseX onClose={() => setSettingsOpen(false)} /></div>
+                <div className="settings-head"><b>{t("설정")}</b><CloseX onClose={() => setSettingsOpen(false)} /></div>
+                {/* 언어 (2027-01-02, 사용자: "중국어 영어 로컬라이제이션") — 한국어 → English → 中文 순환. 그림체 · 스킨 팩과 같은 방식: 바꾸면 다시 불러온다 */}
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="settings-lang"
+                  onClick={() => setLang(nextLang(getLang()))}
+                  title="한국어 / English / 中文"
+                >
+                  <span>{t("언어")}</span>
+                  <b className="set-value">{LANG_LABEL[getLang()]}</b><small>{t("기기 화면 문구를 이 언어로 바꿉니다")}</small>
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -2066,7 +2078,7 @@ function App() {
                     setMode("profile");
                   }}
                 >
-                  <span><ContentIcon name="profile" /> 마이페이지</span><b>›</b><small>내 정보 / 외형 / 환생</small>
+                  <span><ContentIcon name="profile" /> {t("마이페이지")}</span><b>›</b><small>{t("내 정보 / 외형 / 환생")}</small>
                 </button>
                 <button
                   type="button"
@@ -2074,13 +2086,13 @@ function App() {
                   onClick={() => void toggleSound()}
                   aria-pressed={soundOn}
                 >
-                  <span>사운드</span>
-                  <SwitchTag on={soundOn} /><small>효과음과 배경 음악</small>
+                  <span>{t("사운드")}</span>
+                  <SwitchTag on={soundOn} /><small>{t("효과음과 배경 음악")}</small>
                 </button>
                 {soundOn && <VolumeSliders />}
                 {/* 스킬 단추 숨기기 (2026-12-22, 사용자: "스킬 ui 숨기기 on/off") — 더 보기 밖, 소리 바로 아래 */}
                 <button type="button" role="menuitem" className="settings-skill-ui" aria-pressed={!skillUiOff} onClick={() => { setSkillUiHidden(!skillUiOff); setSkillUiOff(!skillUiOff); }}>
-                  <span>스킬 · 재화 아이콘</span><SwitchTag on={!skillUiOff} /><small>끄면 사냥 화면의 스킬 단추와 재화 줄을 숨깁니다</small>
+                  <span>{t("스킬 · 재화 아이콘")}</span><SwitchTag on={!skillUiOff} /><small>{t("끄면 사냥 화면의 스킬 단추와 재화 줄을 숨깁니다")}</small>
                 </button>
                 {/* 전투 배속은 사냥 화면 AUTO 옆 x1/x2 칩으로 다시 옮겼다(2026-12-28 UI 리팩토링 1) */}
                 {/* 테스트 스위치 둘 (2026-12-18, 사용자: "해금+재화 on/off 기능 만들어서 테스트 버전이니 모두 해금 풀어지게 · 재화도 무제한") — 더 보기 밖, 소리 바로 아래.
@@ -2105,7 +2117,7 @@ function App() {
                 )}
                 {/* 마이페이지 · 소리만 위에, 나머지는 더 보기 안 (2026-11-05) */}
                 <button type="button" role="menuitem" className="settings-more" aria-expanded={settingsMore} onClick={() => setSettingsMore((v) => !v)}>
-                  <span>더 보기</span><b>{settingsMore ? "▴" : "▾"}</b>{!settingsMore && <small className="settings-build-peek">빌드 {BUILD_LABEL}</small>}
+                  <span>{t("더 보기")}</span><b>{settingsMore ? "▴" : "▾"}</b>{!settingsMore && <small className="settings-build-peek">{t("빌드")} {BUILD_LABEL}</small>}
                 </button>
                 {settingsMore && <>
                 <button
@@ -2115,8 +2127,8 @@ function App() {
                   aria-pressed={dockLeft}
                   onClick={() => { setSkillDockLeft(!dockLeft); setDockLeft(!dockLeft); }}
                 >
-                  <span>스킬 칸 위치</span>
-                  <b className="set-value">{dockLeft ? "왼쪽" : "주인공 곁"}</b><small>전투 중 스킬 버튼 자리</small>
+                  <span>{t("스킬 칸 위치")}</span>
+                  <b className="set-value">{dockLeft ? t("왼쪽") : t("주인공 곁")}</b><small>{t("전투 중 스킬 버튼 자리")}</small>
                 </button>
                 {/* 그림체 (2026-11-17, /goal ③) — 셀(기본) · 도트. 바꾸면 다시 불러온다(ui/artStyle) */}
                 <button
@@ -2127,8 +2139,8 @@ function App() {
                   onClick={() => { setSettingsOpen(false); showToast(getArtStyle() === "pixel" ? "셀 그림체로 바꿔요" : "도트 그림체로 바꿔요", 1200); window.setTimeout(() => setArtStyle(getArtStyle() === "pixel" ? "cel" : "pixel"), 250); }}
                   title="셀: 굵은 외곽선 그림(기본) / 도트: 같은 캐릭터를 도트로"
                 >
-                  <span>그림체</span>
-                  <b className="set-value">{getArtStyle() === "pixel" ? "도트" : "셀"}</b><small>스킨 팩이 없는 그림의 화풍</small>
+                  <span>{t("그림체")}</span>
+                  <b className="set-value">{getArtStyle() === "pixel" ? t("도트") : t("셀")}</b><small>{t("스킨 팩이 없는 그림의 화풍")}</small>
                 </button>
                 {/* 사냥터 보기 (2026-12-11) — 위에서(스틱으로 움직이는 탑뷰 난전 · 기본) / 옆에서(예전 대열). 도트 팩에만 탑뷰 그림이 있다(titans/topdown) */}
                 {topdownAvailable() && SIDE_VIEW_OPEN && (
@@ -2140,8 +2152,8 @@ function App() {
                     onClick={() => { const next = huntView() === "top" ? "side" : "top"; setHuntView(next); showToast(next === "top" ? "사냥터를 위에서 봐요" : "사냥터를 옆에서 봐요", 1200); }}
                     title="위에서: 누른 자리에 생기는 스틱으로 움직입니다 / 옆에서: 예전 대열 그대로"
                   >
-                    <span>사냥터 보기</span>
-                    <b className="set-value">{huntView() === "top" ? "위에서" : "옆에서"}</b><small>위에서 보면 스틱으로 직접 움직여요</small>
+                    <span>{t("사냥터 보기")}</span>
+                    <b className="set-value">{huntView() === "top" ? t("위에서") : t("옆에서")}</b><small>{t("위에서 보면 스틱으로 직접 움직여요")}</small>
                   </button>
                 )}
                 {/* 스킨 팩 — 끔 → 팩 → 다음 팩 … → 끔. 켜면 기본 그림 대신 public/skinpacks/<id>/ 그림(skin/skinPack · docs/SKIN_PACK.md). 바꾸면 다시 불러온다 */}
@@ -2153,8 +2165,8 @@ function App() {
                   onClick={() => { setSettingsOpen(false); void cycleSkinPack().then((r) => showToast(r.message, 1600)); }}
                   title="스킨 팩: 팩에 있는 그림만 바꾸고 나머지는 기본 그림을 씁니다"
                 >
-                  <span>스킨 팩</span>
-                  <b className={`set-value ${activeSkinPack() ? "" : "is-off"}`}>{activeSkinPack()?.name ?? "끔"}</b><small>누를 때마다 다음 그림 묶음</small>
+                  <span>{t("스킨 팩")}</span>
+                  <b className={`set-value ${activeSkinPack() ? "" : "is-off"}`}>{activeSkinPack()?.name ?? t("끔")}</b><small>{t("누를 때마다 다음 그림 묶음")}</small>
                 </button>}
                 <button
                   type="button"
@@ -2164,12 +2176,12 @@ function App() {
                   aria-pressed={!fxLow}
                   title="저사양: 반짝이, 광선 같은 이펙트를 줄입니다. 느린 기기에서는 저절로 켜지기도 합니다"
                 >
-                  <span>화려한 이펙트</span>
-                  <SwitchTag on={!fxLow} /><small>끄면 느린 기기에서 부드러워요</small>
+                  <span>{t("화려한 이펙트")}</span>
+                  <SwitchTag on={!fxLow} /><small>{t("끄면 느린 기기에서 부드러워요")}</small>
                 </button>
                 {/* 외부 그림 크레딧 (2026-11-23) — Sketchfab CC BY 모델(우리 그림체로 다시 렌더). CC BY 는 작가 표기가 조건이라 게임 안에서 볼 수 있게 */}
                 <button type="button" role="menuitem" className="settings-credits-toggle" aria-expanded={creditsOpen} onClick={() => setCreditsOpen((v) => !v)}>
-                  <span>외부 그림 · 음악 크레딧</span><b>{creditsOpen ? "▴" : "▾"}</b>
+                  <span>{t("외부 그림 · 음악 크레딧")}</span><b>{creditsOpen ? "▴" : "▾"}</b>
                 </button>
                 {creditsOpen && (
                   <div className="settings-credits" role="note">
@@ -2194,16 +2206,16 @@ function App() {
                         else showToast(`${fm.app} 안에서는 전체 화면이 안 됩니다. 오른쪽 위 메뉴 › '다른 브라우저로 열기'를 누르세요`, 3600);
                       }}
                     >
-                      <span>전체 화면</span>
-                      {fm.kind === "toggle" ? <SwitchTag on={isFullscreen()} /> : <b className="set-value">브라우저로 열기</b>}<small>주소창을 숨기고 넓게</small>
+                      <span>{t("전체 화면")}</span>
+                      {fm.kind === "toggle" ? <SwitchTag on={isFullscreen()} /> : <b className="set-value">브라우저로 열기</b>}<small>{t("주소창을 숨기고 넓게")}</small>
                     </button>
                   );
                 })()}
                 <button type="button" role="menuitem" className="settings-orientation" onClick={cycleOrientation} aria-label={`화면 방향 ${ORIENTATION_LABEL[orientationPref]}`}>
-                  <span>화면 방향</span><b className="set-value">{ORIENTATION_LABEL[orientationPref]}</b><small>자동 → 가로 → 세로</small>
+                  <span>{t("화면 방향")}</span><b className="set-value">{t(ORIENTATION_LABEL[orientationPref])}</b><small>{t("자동 → 가로 → 세로")}</small>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setGuideAfterPrologue(true); setPrologueOpen(true); }}>
-                  <span>게임 가이드</span><b>진행법</b><small>처음이라면 여기부터</small>
+                  <span>{t("게임 가이드")}</span><b>{t("진행법")}</b><small>{t("처음이라면 여기부터")}</small>
                 </button>
                 {/* 온보딩(§8) — 이벤트류는 마지막 단계(4)에서 열린다 */}
                 {!attendanceDone && (
@@ -2213,7 +2225,7 @@ function App() {
                     disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                     onClick={() => { setSettingsOpen(false); setAttendanceByMenu(true); setAttendanceOpen(true); }}
                   >
-                    <span>출석 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "30일"}</b>
+                    <span>{t("출석 이벤트")}</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : t("30일")}</b>
                   </button>
                 )}
                 <button
@@ -2222,20 +2234,20 @@ function App() {
                   disabled={(!ladderOpen("events", progress.titanBestStage) && !qaOpen)}
                   onClick={() => { setSettingsOpen(false); setEventOpen(true); }}
                 >
-                  <span>모험가 이벤트</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "NEW"}</b>
+                  <span>{t("모험가 이벤트")}</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
-                  <span>세이브 백업</span><b className="menu-badge-warn">권장</b><small>기기를 바꿀 때 옮기는 코드</small>
+                  <span>{t("세이브 백업")}</span><b className="menu-badge-warn">{t("권장")}</b><small>{t("기기를 바꿀 때 옮기는 코드")}</small>
                 </button>
                 {/* 웹 판만 — Play 앱 설치 길(2026-12-30, marketing/storeLink) */}
                 {showStoreLinks() && (
                   <button type="button" role="menuitem" className="menu-store-link" onClick={() => { setSettingsOpen(false); openPlayStore("settings"); }}>
-                    <span>앱으로 받기</span><b>Google Play</b><small>세이브 백업 코드로 이어 합니다</small>
+                    <span>{t("앱으로 받기")}</span><b>Google Play</b><small>{t("세이브 백업 코드로 이어 합니다")}</small>
                   </button>
                 )}
                 {paymentEnvironment() !== "web" && (
                   <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); void handleRestorePurchases(); }}>
-                    <span>구매 복원</span><b>스토어</b>
+                    <span>{t("구매 복원")}</span><b>{t("스토어")}</b>
                   </button>
                 )}
                 {/* QA 빌드 전용 (2026-11-13, 사용자 목표 "신규 유저 시점으로 보기") — 숨은 7탭 대신 보이는 줄. 바꾸면 다시 불러온다. 짝인 테스트 모드 줄은 2026-12-18 더 보기 밖(위)으로 */}

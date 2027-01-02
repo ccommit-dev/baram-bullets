@@ -541,8 +541,10 @@ export function GerCamp(props: {
               2027-01-02 사용자: "실제 지도 위로 두되 대상단 특가랑 안 겹치게 위로" — 그림은 그대로 두고(카라반·지도가 함께 있는 구도가 자연스럽다),
               단추만 대장간(y21-38%)과 대상단 특가(y65-82.5%) 사이 빈 틈(상점 박스 y39-54% 바로 아래)으로 올렸다.
               2027-01-02 사용자(추가): "겹치진 않는데 지도 이미지랑 너무 떨어져 있음" — 틈의 위쪽 절반에 두던 것을 특가 박스 시작선(65%)에 바짝 붙여
-              틈의 아래쪽 끝까지 내렸다 — 겹치지 않는 한도 내에서 그림과 가장 가까운 자리 */}
-          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "69%", top: "57%", width: "18%", height: "8%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
+              틈의 아래쪽 끝까지 내렸다 — 겹치지 않는 한도 내에서 그림과 가장 가까운 자리.
+              2027-01-02 사용자(또): "조금더 내려주고 겹치지 않게" — 상점 박스(54% 끝)와 너무 붙어 보였다. 높이를 8%→6%로 줄이고
+              아래쪽(특가 시작선 65%)은 그대로 둔 채 위쪽만 내려 상점과 틈을 더 벌렸다(59~65%) */}
+          <button type="button" className="camp-spot spot-map" data-camp="map" style={{ left: "69%", top: "59%", width: "18%", height: "6%" }} onClick={(e) => { e.stopPropagation(); setSpot(null); setStep("map"); }}>
             <span className="camp-plate">정복 지도</span>
           </button>
         </div>

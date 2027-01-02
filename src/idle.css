@@ -1476,6 +1476,9 @@ p.expedition-progress { width: auto; height: auto; overflow: visible; border-rad
   background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--blade-aura) 22%, transparent), rgba(8, 14, 26, 0.9) 70%);
 }
 .blade-product .blade-thumb svg { width: 30px; height: 50px; filter: drop-shadow(0 0 5px var(--blade-aura)); }
+/* 장착 중인 외형 카드 — 칭호 칩(.title-chip.active)과 같은 금빛 테두리 언어, 칼날 오라 색으로(2027-01-02, "외형도 … 이쁘게") */
+.blade-product.is-equipped { border-color: var(--blade-aura) !important; box-shadow: 0 0 0 1px var(--blade-aura), 0 0 10px color-mix(in srgb, var(--blade-aura) 40%, transparent); }
+.skin-equipped-tag { margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: var(--blade-aura); color: #0a1a1f; font-size: 10px; font-style: normal; font-weight: 800; vertical-align: middle; }
 .title-product .title-thumb {
   flex: 0 0 40px;
   height: 40px;
@@ -1521,6 +1524,28 @@ p.expedition-progress { width: auto; height: auto; overflow: visible; border-rad
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 0 8px color-mix(in srgb, var(--title-c, #f59e0b) 45%, transparent);
 }
 .character-title-emblem { width: 16px; height: 16px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+/* 뱃지 줄 — 칭호 · 외형을 나란히(2027-01-02) */
+.character-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.character-badges .character-title, .character-badges .character-skin { margin-bottom: 0; }
+/* 외형 — 칭호 뱃지와 같은 모양, 칼날 오라 색(--skin-c)으로 구분(2027-01-02, 사용자: "외형도 … 내정보에 반영되게 이쁘게") */
+.character-skin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--skin-c, #7dd3fc);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--skin-c, #7dd3fc) 22%, #0a1a1f), #0a1a1f 75%);
+  color: var(--skin-c, #bae6fd);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--skin-c, #7dd3fc) 60%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 0 8px color-mix(in srgb, var(--skin-c, #7dd3fc) 45%, transparent);
+}
+.character-skin-emblem { width: 16px; height: 16px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
 
 @media (prefers-reduced-motion: reduce) {
   .equipment-weapon.has-blade-skin { animation: none; }

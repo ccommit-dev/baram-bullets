@@ -8446,12 +8446,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               const owned = character.ownedWeaponSkins.includes(skinId);
               const equipped = character.equippedWeaponSkin === skinId;
               return (
-                <article key={skinId} className="titans-card premium-product-card gem-product blade-product style-show" data-tier={cosmeticTier(def.gemCost)}>
+                <article key={skinId} className={`titans-card premium-product-card gem-product blade-product style-show ${equipped ? "is-equipped" : ""}`} data-tier={cosmeticTier(def.gemCost)} style={weaponSkinStyle(def) as CSSProperties}>
                   <span className="blade-thumb" style={weaponSkinStyle(def) as CSSProperties} aria-hidden="true">
                     <img className="weapon-skin-thumb weapon-skin" src={assetUrl(weaponSkinIcon(skinId, weaponKind, forgedWeaponLevel))} alt="" />
                   </span>
                   <div>
-                    <strong><em className="tier-chip">{TIER_LABEL[cosmeticTier(def.gemCost)]}</em>{def.name}</strong>
+                    <strong><em className="tier-chip">{TIER_LABEL[cosmeticTier(def.gemCost)]}</em>{def.name}{equipped && <em className="skin-equipped-tag">장착 중</em>}</strong>
                     <p>{def.desc}</p>
                   </div>
                   <button

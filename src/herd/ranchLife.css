@@ -1,3 +1,2 @@
 /* 목장 첫 화면 동물들(herd/RanchLife) — 그림 위 겹, 손가락은 아래 단추(camp-spot)가 받는다 */
 .ger-camp .camp-art .ranch-life { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
-.ger-camp .camp-art .ranch-life-empty { position: absolute; left: 50%; top: 61%; transform: translateX(-50%); margin: 0; padding: 3px 8px; border-radius: 999px; background: rgba(29, 20, 38, .72); color: #f6ead0; font-size: 11px; white-space: nowrap; pointer-events: none; }
