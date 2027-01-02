@@ -187,8 +187,6 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
-import { KHAN_EPILOGUE_GEMS, KHAN_EPILOGUE_SEEN, khanEpilogueDue } from "./titans/khanEpilogue";
-import { GenghisEpilogue } from "./ui/GenghisEpilogue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
@@ -5269,8 +5267,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 24층 카라부란 결전(titans/karaburan.ts) — 대장 그림을 고르는 곳이 진행도를 모르니 도달 층을 알려 둔다(같은 값이면 아무 일 없다)
   setKaraburanReached(huntBest);
   const karaburanRescue = ready && ladderOpen("karaburan", huntBest) && karaburanRescueDue(character.titanBestStage, character.claimedRewards);
-  // 칭기즈칸 에필로그(titans/khanEpilogue.ts) — 첫 환생을 마치면 한 번
-  const khanEpilogue = ready && !karaburanRescue && khanEpilogueDue(character.rebirthCount, character.claimedRewards);
   // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
   const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
   const challengeOpen = STAGE_CHALLENGE_ON && challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
@@ -9181,13 +9177,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           void updateCharacterProgress(userHash, (cur) => (cur.claimedRewards.includes(KARABURAN_SEEN) ? cur : { ...cur, redGems: cur.redGems + KARABURAN_GEMS, claimedRewards: [...cur.claimedRewards, KARABURAN_SEEN] }))
             .then((next) => { setCharacter(next); setRedGems(next.redGems); });
           flash("끝없는 천탑에서 카라부란을 쫓아요", 3000);
-        }} />
-      )}
-      {khanEpilogue && (
-        <GenghisEpilogue onDone={() => {
-          void updateCharacterProgress(userHash, (cur) => (cur.claimedRewards.includes(KHAN_EPILOGUE_SEEN) ? cur : { ...cur, redGems: cur.redGems + KHAN_EPILOGUE_GEMS, claimedRewards: [...cur.claimedRewards, KHAN_EPILOGUE_SEEN] }))
-            .then((next) => { setCharacter(next); setRedGems(next.redGems); });
-          flash("칭기즈칸의 증표를 받았습니다", 3000);
         }} />
       )}
       {herdOpen && (
