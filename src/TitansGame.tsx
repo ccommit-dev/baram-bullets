@@ -110,6 +110,7 @@ import {
 } from "./progression/idle";
 import { SKILL_LABEL } from "./beat/rpg";
 import { IdleReturnModal } from "./IdleReturnModal";
+import { MealRestScene } from "./ui/MealRestScene";
 import { huntBlocked, whenScreenFree } from "./titans/huntPause";
 import { useAttentionBudget } from "./ui/attentionBudget";
 import { AreaGateModal } from "./AreaGateModal";
@@ -4757,6 +4758,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     void updateCharacterProgress(userHash, (current) => ({ ...current, idleBoostUntil: Math.max(Date.now(), current.idleBoostUntil) + BOOSTER_AD_HOURS * 3600 * 1000 })).then((next) => { setCharacter(next); flash(`방치 가속 ${BOOSTER_AD_HOURS}시간: 산출 2배`); });
   });
   const retryBossWithAd = () => watchAd("bossRetry", () => { bossRetryBonusRef.current = BOSS_RETRY_BONUS_SEC; flash(`다음 보스 도전 제한시간 +${BOSS_RETRY_BONUS_SEC}초`); });
+  // 게르 식사 보상 연출(2027-01-02, 사용자: "팝업말고 캐릭터와 펫 탈것이 쉬는 애니메이션") — 글자 토스트 대신 MealRestScene. 보여줄 글이 있으면 켜진다
+  const [mealScene, setMealScene] = useState<string | null>(null);
   /** 게르 식사(2027-01-02, progression/mealBuff) — 무료 1일 1회 + 광고 연장, idleBoostUntil과 같은 배선 */
   const claimMealFree = () => {
     const today = new Date().toLocaleDateString("sv-SE");
@@ -4765,10 +4768,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       current.mealFreeClaimDate === today
         ? current
         : { ...current, mealBuffUntil: Math.max(Date.now(), current.mealBuffUntil) + MEAL_FREE_HOURS * 3600 * 1000, mealFreeClaimDate: today },
-    ).then((next) => { setCharacter(next); flash(`식사 완료! 전투력 +20% · ${MEAL_FREE_HOURS}시간`); });
+    ).then((next) => { setCharacter(next); setMealScene(`식사 완료! 전투력 +20% · ${MEAL_FREE_HOURS}시간`); });
   };
   const extendMealWithAd = () => watchAd("mealBuff", () => {
-    void updateCharacterProgress(userHash, (current) => ({ ...current, mealBuffUntil: Math.max(Date.now(), current.mealBuffUntil) + MEAL_AD_HOURS * 3600 * 1000 })).then((next) => { setCharacter(next); flash(`식사 버프 +${Math.round(MEAL_AD_HOURS * 60)}분 연장`); });
+    void updateCharacterProgress(userHash, (current) => ({ ...current, mealBuffUntil: Math.max(Date.now(), current.mealBuffUntil) + MEAL_AD_HOURS * 3600 * 1000 })).then((next) => { setCharacter(next); setMealScene(`식사 버프 +${Math.round(MEAL_AD_HOURS * 60)}분 연장`); });
   });
 
   /** 실결제(₩) — 어댑터가 검증한 구매만 지급. 미연동 환경에서는 안내 토스트만 */
@@ -9127,6 +9130,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             return pv ? { ...pv, price: (() => { const p = STORE_PRODUCTS.find((x) => x.id === "patron-30d"); return p ? priceLabel(p) : "₩5,500"; })(), busy: claimingProduct !== null } : null;
           })()}
           onBuyPatron={() => void buyPaidProduct("patron-30d")}
+        />
+      )}
+
+      {mealScene && (
+        <MealRestScene
+          character={character.activeCharacter || "default"}
+          petId={character.activePet}
+          petStage={character.activePet ? petStageOf(character.petStages, character.activePet as PetId) : 0}
+          mountId={character.activeMount}
+          text={mealScene}
+          onClose={() => setMealScene(null)}
         />
       )}
 
