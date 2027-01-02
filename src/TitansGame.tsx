@@ -140,7 +140,7 @@ import { GearMergePanel } from "./titans/GearMergePanel";
 import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
-import { gearSetEnhanceCost, GEAR_ITEM_PRICE, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_NAME, GEAR_SET_PRICE, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
+import { gearSetEnhanceCost, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
 import { QuestPanel } from "./titans/QuestPanel";
 import { characterWeapon, WEAPON_EFFECTS, WEAPON_KINDS, WEAPON_LABEL, WEAPON_TECH, weaponBadgePath, weaponForgeBonus, weaponGrade, weaponHuntLevel, weaponLevelName, weaponRangeText, weaponStatText, type WeaponKind } from "./titans/weapons";
 import { SUMMON_LEVEL_PULLS, summonLevel, summonLevelProgress, TIERS, TIER_LABEL, TIER_RANK } from "./titans/summonLevel";
@@ -4104,30 +4104,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     sfxPurchase();
     if (id) flash(`${gearItemName(id)} 합성! ${gearTierLabel(gearTierOf(next.gearTiers, id))} · ${gearItemEffectText(id, next.gearSetLevels[id] ?? 0, gearTierOf(next.gearTiers, id))}`);
     else flash(`모두 합성! · ${gearSetSummary(next.equippedGear, weaponKindRef.current, next.gearSetLevels, next.gearTiers)}`);
-  };
-  const buyGear = async (ids: GearItemId[], price: number, label: string) => {
-    const missing = ids.filter((id) => !character.ownedGear.includes(id));
-    // 가진 파츠 한 개를 다시 사면 여분(합성 재료, 2026-11-20) — 세트 묶음 값은 빠진 것만 산다
-    const copyOf = ids.length === 1 && missing.length === 0 && !isLimitedGear(ids[0]) && nextGearTier(gearTierOf(character.gearTiers, ids[0])) !== null ? ids[0] : null;
-    if ((missing.length === 0 && !copyOf) || redGems < price) return;
-    sfxPurchase();
-    if (copyOf) {
-      const next = await updateCharacterProgress(userHash, (c) => (c.redGems < price || !c.ownedGear.includes(copyOf) ? c : { ...c, redGems: c.redGems - price, gearCopies: { ...c.gearCopies, [copyOf]: (c.gearCopies[copyOf] ?? 0) + 1 } }));
-      setCharacter(next);
-      setRedGems(next.redGems);
-      const have = next.gearCopies[copyOf] ?? 0, need = gearMergeCopies(gearTierOf(next.gearTiers, copyOf));
-      flash(have >= need ? `${label} 여분 ${have}개, 대장간 합성 탭에서 합칠 수 있습니다` : `${label} 여분 ${have}/${need}`);
-      return;
-    }
-    const next = await updateCharacterProgress(userHash, (c) => {
-      if (c.redGems < price || ids.every((id) => c.ownedGear.includes(id))) return c;
-      const eq = { ...c.equippedGear };
-      for (const id of ids) if (!eq[gearItemSlot(id)]) eq[gearItemSlot(id)] = id;
-      return { ...c, redGems: c.redGems - price, ownedGear: [...new Set([...c.ownedGear, ...ids])], equippedGear: eq };
-    });
-    setCharacter(next);
-    setRedGems(next.redGems);
-    flash(`${label} 구매! 장비 성장에서 끌어다 낄 수 있어요`);
   };
   // 탈것 (2026-11-03, titans/mounts) — 펫과 같은 길
   // 원하는 한 마리를 바로 사는 길은 뽑기로 옮겼다(2027-01-01, ui/CreatureGacha applyMountGacha) — 여기선 탑승 · 강화만
@@ -8427,35 +8403,17 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <PetGacha progress={character} userHash={userHash} area={area} onChange={(next) => { setCharacter(next); setRedGems(next.redGems); }} onMessage={(msg) => flash(msg, 2200)} />
               </section>
             )}
-            {premiumCategory === "gear" && <p className="list-note">같은 무기를 들면 효과 · 장비 성장에서 끌어다 탈부착</p>}
-            {premiumCategory === "gear" && [...GEAR_SET_KINDS].sort((a, b) => Number(b === wantedWeaponKind) - Number(a === wantedWeaponKind)).flatMap((kind) => {   // 무기별 2차 탭은 뺐다(2026-12-18 사용자) — 든 무기 세트를 맨 위에, 나머지는 차례로
-              const ids = GEAR_SET_SLOTS.map((slot) => gearItemId(kind, slot));
-              const missing = ids.filter((id) => !character.ownedGear.includes(id));
-              const setPrice = missing.length === ids.length ? GEAR_SET_PRICE : missing.length * GEAR_ITEM_PRICE;
-              return [
-                <article key={kind} className="titans-card gear-set-card gear-list-row" data-gear-set={kind}>
-                  <img src={assetUrl(weaponBadgePath(kind, 8))} alt="" aria-hidden="true" />
-                  <div><strong>{GEAR_SET_NAME[kind]} 세트 <em>{WEAPON_LABEL[kind]} 전용</em></strong><p>{gearFullSetText(kind)}</p></div>
-                  {missing.length > 0 ? (
-                    <button type="button" className="gear-set-buy" disabled={redGems < setPrice} onClick={() => void buyGear(ids, setPrice, `${GEAR_SET_NAME[kind]} 세트`)}>
-                      {missing.length === ids.length ? "20% 할인" : `남은 ${missing.length}개`} <GemMark />{setPrice}
-                    </button>
-                  ) : <p className="gear-set-done">모두 보유</p>}
-                </article>,
-                ...ids.map((id) => {
-                  const owned = character.ownedGear.includes(id);
-                  return (
-                    <article key={id} data-tier={gearTierOf(character.gearTiers, id)} data-gear-kind={kind} className="titans-card gear-list-row gear-item-row">
-                      <img src={assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id)))} alt="" aria-hidden="true" />
-                      <div><strong><em className="tier-chip">{gearTierLabel(gearTierOf(character.gearTiers, id))}</em> {gearItemName(id)}</strong><p>{gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))}{owned ? ` · 여분 ${character.gearCopies[id] ?? 0}/${gearMergeCopies(gearTierOf(character.gearTiers, id))}` : ""}</p></div>
-                      <button type="button" className={`gear-piece ${owned ? "owned" : ""}`} data-gear-item={id} disabled={redGems < GEAR_ITEM_PRICE || (owned && nextGearTier(gearTierOf(character.gearTiers, id)) === null)} title={owned ? `${gearItemName(id)} 여분: ${gearMergeCopies(gearTierOf(character.gearTiers, id))}개 모으면 장비 성장에서 합성` : `${gearItemName(id)} · ${gearItemEffectText(id)}`} onClick={() => void buyGear([id], GEAR_ITEM_PRICE, gearItemName(id))}>
-                        {owned ? <><small>여분</small><GemMark />{GEAR_ITEM_PRICE}</> : <><GemMark />{GEAR_ITEM_PRICE}</>}
-                      </button>
-                    </article>
-                  );
-                }),
-              ];
-            })}
+            {/* 세트 장비는 더는 팔지 않는다(2027-01-02 사용자: "세트장비를 빼주라 UI자체를") — 이미 산 것만 남겨 보고 · 강화 · 룬은 대장간에서 그대로 */}
+            {premiumCategory === "gear" && character.ownedGear.length > 0 && <p className="premium-subhead style-subhead"><b>가진 세트 장비</b><small>더는 팔지 않습니다</small></p>}
+            {premiumCategory === "gear" && character.ownedGear.length === 0 && <p className="list-note">더는 팔지 않는 장비예요.</p>}
+            {premiumCategory === "gear" && [...GEAR_SET_KINDS].sort((a, b) => Number(b === wantedWeaponKind) - Number(a === wantedWeaponKind)).flatMap((kind) =>
+              GEAR_SET_SLOTS.map((slot) => gearItemId(kind, slot)).filter((id) => character.ownedGear.includes(id)).map((id) => (
+                <article key={id} data-tier={gearTierOf(character.gearTiers, id)} data-gear-kind={kind} className="titans-card gear-list-row gear-item-row">
+                  <img src={assetUrl(gearItemIconPath(id, gearTierOf(character.gearTiers, id)))} alt="" aria-hidden="true" />
+                  <div><strong><em className="tier-chip">{gearTierLabel(gearTierOf(character.gearTiers, id))}</em> {gearItemName(id)}</strong><p>{gearItemEffectText(id, character.gearSetLevels[id] ?? 0, gearTierOf(character.gearTiers, id))} · 여분 {character.gearCopies[id] ?? 0}/{gearMergeCopies(gearTierOf(character.gearTiers, id))}</p></div>
+                </article>
+              ))
+            )}
             {/* 캐릭터 (2026-12-09, 사용자: "추가된 캐릭터를 상점에서 사거나 뽑기로 얻거나 콘텐츠에서 해금되게") — 보석 캐릭터는 여기서 사고, 뽑기는 뽑기 › 캐릭터 */}
             {premiumCategory === "character" && (
               <section className="shop-character" aria-label="캐릭터 상점">
