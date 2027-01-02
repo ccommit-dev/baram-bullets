@@ -17,7 +17,7 @@ function exactPoolRates<T extends string>(ids: readonly T[], tierOf: (id: T) => 
     const floor = Math.floor(exact);
     return { id, floor, rem: exact - floor };
   });
-  let diff = 1000 - raw.reduce((s, r) => s + r.floor, 0);
+  const diff = 1000 - raw.reduce((s, r) => s + r.floor, 0);
   const byRem = [...raw].sort((a, b) => b.rem - a.rem);
   for (let i = 0; i < diff; i += 1) byRem[i % byRem.length].floor += 1;
   return Object.fromEntries(raw.map((r) => [r.id, r.floor / 10])) as Record<T, number>;

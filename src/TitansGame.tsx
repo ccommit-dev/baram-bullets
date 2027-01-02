@@ -3578,7 +3578,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     return () => window.clearInterval(id);
   }, [autoTrain]);
   const masterySum = save.equipmentTraining.weaponMastery + GEAR_PARTS.reduce((a, p) => a + (save.equipmentTraining[`${p}Mastery` as "helmetMastery"] ?? 0), 0);
-  const goldPiling = save.gold >= 2 * equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery);
   const masterySumRef = useRef<number | null>(null);
   useEffect(() => {
     if (!ready) return;
@@ -7307,9 +7306,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               slots={slots}
               bag={bag}
               onForge={() => openSmithy()}
-            forgeLocked={!ladderOpen("forge", huntBest)}
-            onDodge={() => launchContent("dodge")}
-            dodgeLocked={!ladderOpen("dodge", huntBest)}
               merge={(
                 <GearMergePanel
                   rows={gearBag}
