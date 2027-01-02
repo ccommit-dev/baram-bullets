@@ -1,6 +1,7 @@
 import { CloseX } from "./ui/CloseX";
 import { useState } from "react";
 import { copyToClipboard, exportSave, importSave } from "./game/backup";
+import { markBackupExported } from "./save/backupNudge";
 import { PlayCloudPanel } from "./ui/PlayCloudPanel";
 
 type Props = {
@@ -25,6 +26,7 @@ export function SaveBackupModal({ userHash, onClose }: Props) {
     try {
       const text = await exportSave(userHash);
       setExported(text);
+      markBackupExported(userHash);
       const copied = await copyToClipboard(text);
       setMessage(
         copied

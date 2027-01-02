@@ -72,6 +72,7 @@ const DICT: Record<string, { en: string; zh: string }> = {
   "모험가 이벤트": { en: "Adventurer Event", zh: "冒险者活动" },
   "세이브 백업": { en: "Save Backup", zh: "存档备份" },
   "권장": { en: "Recommended", zh: "推荐" },
+  "백업 안 함": { en: "Not Backed Up", zh: "未备份" },
   "기기를 바꿀 때 옮기는 코드": { en: "A code to move your save when switching devices", zh: "更换设备时用来转移存档的代码" },
   "앱으로 받기": { en: "Get the App", zh: "获取应用" },
   "세이브 백업 코드로 이어 합니다": { en: "Continue with your save-backup code", zh: "使用存档备份代码继续游戏" },

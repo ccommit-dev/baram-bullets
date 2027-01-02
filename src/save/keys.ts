@@ -50,6 +50,7 @@ export const DEVICE_KEY_PREFIXES: readonly string[] = [
   "dodgebullets:stage-diff:v1:", // 스테이지 난이도(일반/어려움, 2026-12-31)
   "dodgebullets:vip:v1:",        // VIP 누적 결제·보상 수령 상태(2026-12-31)
   "dodgebullets:camp-hunt-pos:v1", // 목장 실시간 사냥 창(PIP) 드래그 위치 기억(2026-12-31)
+  "dodgebullets:backup-exported:", // 이 기기에서 백업 코드를 만든 적 있는지(save/backupNudge, 2027-01-02) — 기기별 기억이라 백업 대상 아님
 ];
 
 /** 마이그레이션이 쓰는 키 — 저장 판 번호와 이전 직전 사본 */

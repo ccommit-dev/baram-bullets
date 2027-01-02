@@ -158,6 +158,7 @@ import { barrierRatio, GATE_ASSIST_DAMAGE, gateAssistFor, recordGateResult, star
 import { ENTRY_HUD_BAND, TUNING, syncBarrierLives } from "./game/arrows";
 import { primeRewardedAds } from "./ads/rewarded";
 import { SaveBackupModal } from "./SaveBackupModal";
+import { hasExportedBackup } from "./save/backupNudge";
 import { StoreCtaCard } from "./marketing/StoreCtaCard";
 import { claimStoreCta, openPlayStore, showStoreLinks } from "./marketing/storeLink";
 import { PlayCloudChoice } from "./ui/PlayCloudPanel";
@@ -178,7 +179,7 @@ import { STORE_PRODUCTS } from "./economy/productCatalog";
 import { claimGateFundTier, gemValueRatio, GATE_FUND_TOTAL_GEMS } from "./economy/gateFund";
 import { paidStoreNote, paidStoreVisible, purchaseInFlight, purchaseProduct } from "./payments/store";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
-import { paymentEnvironment } from "./payments/environment";
+import { isStoreApp, paymentEnvironment } from "./payments/environment";
 import { subscribeAppVisibility as subscribeResume } from "./ui/appLifecycle";
 import { drawFrame } from "./game/draw";
 import {
@@ -2241,7 +2242,10 @@ function App() {
                   <span>{t("모험가 이벤트")}</span><b>{(!ladderOpen("events", progress.titanBestStage) && !qaOpen) ? `사냥터 STAGE ${ladderStep("events").stage} 해금` : "NEW"}</b>
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setSettingsOpen(false); setBackupOpen(true); }}>
-                  <span>{t("세이브 백업")}</span><b className="menu-badge-warn">{t("권장")}</b><small>{t("기기를 바꿀 때 옮기는 코드")}</small>
+                  <span>{t("세이브 백업")}</span>
+                  {/* 토스 · 웹은 자동 클라우드 저장이 없다(save/backupNudge, 2027-01-02) — 한 번도 안 만든 기기엔 "권장" 대신 더 눈에 띄는 배지 */}
+                  <b className="menu-badge-warn">{!isStoreApp(paymentEnvironment()) && !hasExportedBackup(userHashRef.current) ? t("백업 안 함") : t("권장")}</b>
+                  <small>{t("기기를 바꿀 때 옮기는 코드")}</small>
                 </button>
                 {/* 웹 판만 — Play 앱 설치 길(2026-12-30, marketing/storeLink) */}
                 {showStoreLinks() && (
