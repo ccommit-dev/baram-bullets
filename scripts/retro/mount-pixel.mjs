@@ -4,7 +4,8 @@
 //   칸 = 38점 정사각(탈것 상자 = 주인공 상자 폭의 2배 = 기사 칸 19점 × 2) → 8배로 키워 304(예전 팩 시트와 같은 1824 × 1216). 왼쪽을 본다(게임이 뒤집는다).
 //   줄 = 대기 4 · 걷기 6 · 덤비기 6 · 버티기 4(anim-layout mount). 몸은 칸마다 정수 점만 오르내리고(기울이지 않음 — 도트가 깨진다), 탄 사람도 같은 값으로 움직인다(MOUNT_RIDE).
 //   node scripts/retro/mount-pixel.mjs [--seat <calib.json>]
-//     → public/skinpacks/retro/monsters/mount-*.webp · icons/mount-*.webp · manifest(탈것 항목) · public/titans/anim/monsters/mount-*.webp · public/titans/mounts/*.webp · src/titans/mountRide.ts
+//     → public/titans/anim/monsters/mount-*.webp · public/titans/mounts/*.webp · src/titans/mountRide.ts
+//   (2027-01-02 배포 용량 정리) 팩을 끈 화면도 이 그림 그대로라 public/skinpacks/retro/ 쪽엔 더 쓰지 않는다 — manifest 에도 안 올린다
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -231,20 +232,17 @@ export async function mountPixelIcon(id, size = 109) {
 }
 
 if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/retro/mount-pixel.mjs")) {
-  const ROOT = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), PUB = join(ROOT, "public"), PACK = join(PUB, "skinpacks/retro");
+  const ROOT = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), PUB = join(ROOT, "public");
   const fix = process.argv.includes("--seat") ? JSON.parse(readFileSync(process.argv[process.argv.indexOf("--seat") + 1], "utf8")) : {};
-  // 매니페스트 순서는 그대로 — 있던 열쇠는 제자리에서 값만, 새 열쇠는 같은 무리(탈것) 마지막 뒤에 끼운다(정렬하면 다른 세션 diff 가 1000줄로 번진다)
-  const put = (o, k, v, re) => { if (k in o) { o[k] = v; return o; } const e = Object.entries(o); let at = -1; e.forEach(([x], i) => { if (re.test(x)) at = i; }); e.splice(at < 0 ? e.length : at + 1, 0, [k, v]); return Object.fromEntries(e); };
-  const man = JSON.parse(readFileSync(join(PACK, "manifest.json"), "utf8")), RIDE = {}, SEAT = {};
+  const RIDE = {}, SEAT = {};
   for (const art of MOUNT_PIXEL) {
     const id = art.replace("mount-", ""), r = ownMountHas(id) ? await ownMount(id) : mountPixel(id), f = fix[art] ?? [-2 / N, -5 / N];   // 기사 엉덩이 보정 — 2026-12-09 굽기에 공통으로 준 [-2, -5] 점을 기본값으로
     RIDE[art] = r.ride; SEAT[art] = [+(r.seat[0] + f[0]).toFixed(4), +(r.seat[1] + f[1]).toFixed(4)];
     const sheet = await (await mountPixelSheet(art)).webp({ lossless: true, effort: 4 }).toBuffer(), icon = await (await mountPixelIcon(art)).webp({ lossless: true }).toBuffer();
-    writeFileSync(join(PACK, "monsters/" + art + ".webp"), sheet); writeFileSync(join(PACK, "icons/" + art + ".webp"), icon);
-    writeFileSync(join(PUB, "titans/anim/monsters/" + art + ".webp"), sheet); writeFileSync(join(PUB, "titans/mounts/" + id + ".webp"), icon);   // 팩을 끈 화면도 같은 그림
-    man.monsters = put(man.monsters, art, "monsters/" + art + ".webp", /^mount-/); man.files = put(man.files, "titans/mounts/" + id + ".webp", "icons/" + art + ".webp", /^titans\/mounts\//);
+    // 팩을 끈 화면도 같은 그림이라(탈것은 팩 여부와 상관없이 늘 이 도트 한 벌) 팩 폴더엔 더 넣지 않는다 — manifest 에도 안 올린다
+    //   (2027-01-02 배포 용량 정리: 팩 쪽 사본 38장 · 약 36MB 가 원본과 바이트까지 같았다 — skin/skinPack "팩이 대주지 않는 그림은 그대로 기본 그림")
+    writeFileSync(join(PUB, "titans/anim/monsters/" + art + ".webp"), sheet); writeFileSync(join(PUB, "titans/mounts/" + id + ".webp"), icon);
   }
-  writeFileSync(join(PACK, "manifest.json"), JSON.stringify(man, null, 1) + "\n");
   const ts = join(ROOT, "src/titans/mountRide.ts"), old = readFileSync(ts, "utf8");
   writeFileSync(ts, old.replace(/(export const MOUNT_RIDE[^=]*= )\{.*\};/, `$1${JSON.stringify(RIDE)};`).replace(/(export const MOUNT_SEAT[^=]*= )\{.*\};/, `$1${JSON.stringify(SEAT)};`));
   console.log("탈것", MOUNT_PIXEL.length, JSON.stringify(SEAT));
