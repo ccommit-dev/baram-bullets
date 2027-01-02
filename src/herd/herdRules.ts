@@ -257,6 +257,15 @@ export function coursesFor(areaIndex: number): CourseDef[] {
   const a = Math.max(1, Math.floor(Number.isFinite(areaIndex) ? areaIndex : 1));
   return COURSES.filter((c) => c.area <= a);
 }
+/**
+ * 2027-01-02 "나담 화살은 어려운데 올라갈때마다 목동런은 아직 너무쉬움" — 코스는 다섯뿐이라 5지역을 연 뒤로는 길이 그대로인데,
+ *   편성 펫은 레벨이 오를수록 떼 유지력 · 늑대 쫓기가 세져 판이 거저가 된다. 나담처럼(nadamGoal) 지역이 오를수록 계속 어려워지게 —
+ *   지금 연 지역이 고른 코스의 원래 지역보다 높을수록 늑대 · 돌풍 · 진흙 · 울타리에 잃는 양이 늘어난다(지역 1단계마다 +12%).
+ */
+export function herdDifficulty(areaIndex: number, courseArea: number): number {
+  const over = Math.max(0, Math.floor(Number.isFinite(areaIndex) ? areaIndex : 1) - Math.max(1, Math.floor(courseArea)));
+  return 1 + 0.12 * over;
+}
 
 export function applyGate(n: number, op: GateOp): number {
   const v = op.kind === "add" ? n + op.n : op.kind === "mul" ? n * op.n : op.kind === "sub" ? n - op.n : Math.floor(n / op.n);
@@ -284,6 +293,8 @@ export const WIND_PUSH = 260;          // 돌풍이 미는 빠르기(길 좌표/
 export const WIND_GRIP = 0.35;         // 돌풍 속에선 양 떼가 손가락을 이만큼만 따라온다(흩어진다)
 export const ICE_GRIP = 0.2;           // 빙판 위에선 이만큼만(미끄러져 굼뜨다) — 바람 저항은 빙판엔 듣지 않는다
 export const WIND_LOSS = 2, WIND_LOSS_PER = 0.06;   // 울타리에 몰린 동안 초당 잃는 양 = 2 + 마릿수 × 0.06
+/** 2027-01-02 "양들이 양쪽 울타리 넘어가면 한마리씩 죽는거 추가" — 돌풍이 없을 때도 울타리에 붙어 있으면 초당 잃는다(돌풍보다는 약하게) */
+export const FENCE_LOSS = 1, FENCE_LOSS_PER = 0.03;
 export const WOLF_TAKE = 6;            // 늑대에 물려 잃는 양(몰이 펫의 떼 유지력만큼 줄어든다)
 export const WOLF_LEAD = 420;          // 양 떼가 이만큼 앞에 오면 늑대가 뛰어나온다 — 양 떼가 그 줄에 닿을 때 길 한가운데를 지나게 빠르기를 맞춘다
 export const WOLF_SP = (TRACK_W / 2 + 30) / (WOLF_LEAD / RUN_SPEED);
@@ -293,17 +304,17 @@ export const FOLLOW = 7;               // 양 떼가 손가락 x 를 따라가�
 
 export type Wolf = { id: number; y: number; from: -1 | 1; x: number; t0: number; done: boolean; scared: boolean; hit: boolean };
 export type RunState = {
-  t: number; y: number; x: number; targetX: number; n: number; golden: number; lostToWolves: number; windLoss: number;
+  t: number; y: number; x: number; targetX: number; n: number; golden: number; lostToWolves: number; windLoss: number; fenceLoss: number;
   ev: number; wolves: Wolf[]; picked: Set<number>; gates: { y: number; side: -1 | 1; before: number; after: number }[];
-  windAcc: number; done: boolean; mods: RunMods; rnd: () => number; log: string[];
+  windAcc: number; fenceAcc: number; done: boolean; mods: RunMods; rnd: () => number; log: string[];
   /** 늑대 포획(시안 10) — lassoOk = 이 판에 길들이기 가능 늑대를 띄울까(보상 런만) · mark = 표시한 늑대 id(-1 아직, -2 놓침) · lassoed = 붙잡았다 */
   lassoOk: boolean; mark: number; lassoed: boolean;
 };
 export function newRun(start: number, mods: RunMods = NO_MODS, rnd: () => number = Math.random): RunState {
-  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start + mods.start, golden: 0, lostToWolves: 0, windLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, done: false, mods, rnd, log: [], lassoOk: false, mark: -1, lassoed: false };
+  return { t: 0, y: 0, x: TRACK_W / 2, targetX: TRACK_W / 2, n: start + mods.start, golden: 0, lostToWolves: 0, windLoss: 0, fenceLoss: 0, ev: 0, wolves: [], picked: new Set(), gates: [], windAcc: 0, fenceAcc: 0, done: false, mods, rnd, log: [], lassoOk: false, mark: -1, lassoed: false };
 }
-/** 한 틱 — dt 초. 손가락 x(길 좌표)는 targetX 로 넣는다 */
-export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] = COURSE_1, len = COURSE_LEN): void {
+/** 한 틱 — dt 초. 손가락 x(길 좌표)는 targetX 로 넣는다. diff = herdDifficulty(지역이 오를수록 위험이 커진다) — 1이면 그대로 */
+export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] = COURSE_1, len = COURSE_LEN, diff = 1): void {
   if (R.done) return;
   R.t += dt;
   const y0 = R.y;
@@ -320,12 +331,19 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
     R.x += e.dir * WIND_PUSH * (1 - R.mods.wind) * dt;
     const pinned = e.dir > 0 ? R.x + rad >= TRACK_W : R.x - rad <= 0;
     if (pinned && R.n > 0) {
-      R.windAcc += (WIND_LOSS + R.n * WIND_LOSS_PER) * (1 - R.mods.keep) * dt;
+      R.windAcc += (WIND_LOSS + R.n * WIND_LOSS_PER) * (1 - R.mods.keep) * diff * dt;
       const lose = Math.floor(R.windAcc);
       if (lose > 0) { R.windAcc -= lose; const k = Math.min(R.n, lose); R.n -= k; R.windLoss += k; }
     }
   }
-  R.x = Math.max(rad * 0.6, Math.min(TRACK_W - rad * 0.6, R.x));
+  const lo = rad * 0.6, hi = TRACK_W - rad * 0.6;
+  // 울타리 — 돌풍이 없을 때도 양쪽 끝에 붙어 있으면 조금씩 잃는다(2027-01-02)
+  if (!inWind && R.n > 0 && (R.x < lo || R.x > hi)) {
+    R.fenceAcc += (FENCE_LOSS + R.n * FENCE_LOSS_PER) * (1 - R.mods.keep) * diff * dt;
+    const lose = Math.floor(R.fenceAcc);
+    if (lose > 0) { R.fenceAcc -= lose; const k = Math.min(R.n, lose); R.n -= k; R.fenceLoss += k; }
+  }
+  R.x = Math.max(lo, Math.min(hi, R.x));
   // 지나간 사건
   events.forEach((e, i) => {
     if (e.t === "gate" && y0 < e.y && R.y >= e.y) {
@@ -342,7 +360,7 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
     }
     if (e.t === "mud" && !R.picked.has(i) && Math.abs(R.y - e.y) < MUD_R && Math.abs(R.x - e.x) < rad * 0.7 + MUD_R) {
       R.picked.add(i);
-      R.n = Math.max(0, R.n - Math.round(MUD_TAKE * (1 - R.mods.keep)));
+      R.n = Math.max(0, R.n - Math.round(MUD_TAKE * (1 - R.mods.keep) * diff));
     }
     if (e.t === "wolf" && !R.wolves.some((w) => w.id === i) && R.y >= e.y - WOLF_LEAD) {
       const w: Wolf = { id: i, y: e.y, from: e.from, x: e.from < 0 ? -30 : TRACK_W + 30, t0: R.t, done: false, scared: R.mods.scare > 0 && R.rnd() < R.mods.scare, hit: false };
@@ -357,7 +375,7 @@ export function stepRun(R: RunState, dt: number, events: readonly CourseEvent[] 
     if (w.x < -60 || w.x > TRACK_W + 60) { w.done = true; continue; }
     if (!w.hit && !w.scared && Math.abs(R.y - w.y) < 26 && Math.abs(R.x - w.x) < rad + 18) {
       w.hit = true;
-      const take = Math.min(R.n, Math.ceil(WOLF_TAKE * (1 - R.mods.keep)));
+      const take = Math.min(R.n, Math.ceil(WOLF_TAKE * (1 - R.mods.keep) * diff));
       R.n -= take; R.lostToWolves += take;
       if (R.golden > 0 && !R.mods.golden) R.golden -= 1;   // 몰이 펫이 없으면 황금 양부터 물어 간다
     }

@@ -134,7 +134,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
   // lasso = 길들이기 가능 늑대(시안 10): 0 없음 · 1 아직 멀다 · 2 밧줄이 닿는다
   const [hud, setHud] = useState({ n: 0, golden: 0, p: 0, left: 0, lasso: 0 });
   const [ambush, setAmbush] = useState(0);         // "늑대 습격!" 띠 — 늑대가 달려들 때마다 다시 튼다
-  const [result, setResult] = useState<{ r: H.RunReward; enc: PetId | null; lostWolves: number; lostWind: number; lassoed: boolean } | null>(null);
+  const [result, setResult] = useState<{ r: H.RunReward; enc: PetId | null; lostWolves: number; lostWind: number; lostFence: number; lassoed: boolean } | null>(null);
   const [tame, setTame] = useState<H.TameState | null>(null);
   const [tameGot, setTameGot] = useState<"new" | "level" | "max" | null>(null);
   const [tamedShow, setTamedShow] = useState(false);   // 포획 연출(0.7초) 뒤 성공 화면으로 바꾼다
@@ -195,7 +195,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     const cv = canvasRef.current; if (!cv) return;
     const ctx = cv.getContext("2d"); if (!ctx) return;
     let raf = 0, last = performance.now(), acc = 0, hudAt = 0;
-    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9, wind: 0, windAt: 0 };
+    const seen = { gates: 0, wolves: 0, golden: 0, n: runRef.current?.n ?? 0, picked: 0, spawned: 0, ambushAt: -9e9, wind: 0, windAt: 0, fence: 0, fenceAt: 0 };
+    const diff = H.herdDifficulty(areaIndex, course.area);
     const frame = (now: number) => {
       const R = runRef.current; if (!R) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -205,12 +206,13 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
       // 키보드
       if (keys.current.l || keys.current.r) R.targetX = Math.max(0, Math.min(H.TRACK_W, R.targetX + (keys.current.r ? 1 : -1) * 320 * dt));
       acc += dt;
-      while (acc >= 1 / 60) { H.stepRun(R, 1 / 60, course.events, course.len); acc -= 1 / 60; }
+      while (acc >= 1 / 60) { H.stepRun(R, 1 / 60, course.events, course.len, diff); acc -= 1 / 60; }
       const fx = innerL + R.x * k;
       // 바뀐 것 → 떠오르는 글자
       if (R.gates.length > seen.gates) { const g = R.gates[R.gates.length - 1]; const d = g.after - g.before; floats.current.push({ text: d >= 0 ? `+${d}` : `관문 ${d}`, x: fx, y: flockY - 60, t0: now, tone: d >= 0 ? "good" : "bad" }); seen.gates = R.gates.length; if (d >= 0) sfxCoinIn(0); else sfxUiDenied(); }
       // 돌풍에 잃은 양도 원인과 함께(2026-12-31 평가: 양이 줄 때 까닭이 안 보였다) — 0.6초마다 모아서 한 번
       if (R.windLoss > seen.wind && now - seen.windAt > 600) { floats.current.push({ text: `돌풍 −${R.windLoss - seen.wind}`, x: fx, y: flockY - 50, t0: now, tone: "bad" }); seen.wind = R.windLoss; seen.windAt = now; }
+      if (R.fenceLoss > seen.fence && now - seen.fenceAt > 600) { floats.current.push({ text: `울타리 −${R.fenceLoss - seen.fence}`, x: fx, y: flockY - 50, t0: now, tone: "bad" }); seen.fence = R.fenceLoss; seen.fenceAt = now; }
       if (R.lostToWolves > seen.wolves) { floats.current.push({ text: `늑대 −${R.lostToWolves - seen.wolves}`, x: fx, y: flockY - 40, t0: now, tone: "bad" }); seen.wolves = R.lostToWolves; sfxUiDenied(); }
       if (R.golden > seen.golden) { floats.current.push({ text: "황금 양!", x: fx, y: flockY - 70, t0: now, tone: "gold" }); sfxCtl("perfect"); }
       seen.golden = R.golden;
@@ -240,7 +242,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     commit((h) => H.gainLoyalty(H.applyRunReward(h, r, day), went), { gold: r.gold, gems: r.gems, flock: R.n });
     // 달리며 포획한 늑대는 양을 다 잃어도 따라온다 — 아니면 예전 확률대로
     const enc = !r.rewarded ? null : R.lassoed ? "wolf" : R.n > 0 ? H.rollEncounter(R.lostToWolves > 0, Math.random, local.tameCount === 0) : null;
-    setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss, lassoed: R.lassoed });
+    setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss, lostFence: R.fenceLoss, lassoed: R.lassoed });
     setPhase("result");
   };
 
@@ -477,7 +479,11 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
           ) : <p className="herd-note">오늘 보상은 다 받아 연습으로 끝났습니다.</p>}
           {/* 가호는 새 층 도전과 차원 균열 판에서 받는 피해를 줄인다 — 도전 규칙이 꺼진 동안(stageChallenge)은 균열만 남아 글을 균열로 적는다 */}
           <p className="herd-bless">{bless > 0 ? `목장 가호: ${BLESS_WHERE}에서 받는 피해 −${bless}%` : `목장 양 50마리마다 ${BLESS_WHERE}에서 받는 피해가 1% 줄어듭니다`}</p>
-          {(result.lostWolves > 0 || result.lostWind > 0) && <p className="herd-note">늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리를 잃었습니다.</p>}
+          {(result.lostWolves > 0 || result.lostWind > 0 || result.lostFence > 0) && (
+            <p className="herd-note">
+              늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리{result.lostFence > 0 ? `, 울타리에 ${result.lostFence}마리` : ""}를 잃었습니다.
+            </p>
+          )}
           {result.enc && (
             <div className="herd-encounter">
               <PetFace strip={stripOf(result.enc)} />
@@ -628,6 +634,8 @@ function draw(ctx: CanvasRenderingContext2D, R: H.RunState, course: H.CourseDef,
     ctx.restore();
   };
   const img = (name: SpriteName, x: number, y: number, h: number, flip = false, frame = -1, frames = 1, alpha = 1) => {
+    // 2027-01-02 "목동런에 늑대 애니메이션 없는거" — 늑대만은 한 자세 + 코드 통통임(pose) 대신 실제 네 칸 질주 띠(strip)를 쓴다(다리가 실제로 바뀐다)
+    if (name === "wolf-run.png") { ctx.imageSmoothingEnabled = true; strip(sprite(name), x, y, h, Math.max(0, frame), frames, flip, alpha); ctx.imageSmoothingEnabled = false; return; }
     if (POSE[name]) { pose(name, sprite(name), x, y, h, Math.max(0, frame), frames > 1, flip, alpha); return; }
     strip(sprite(name), x, y, h, Math.max(0, frame), frames, flip, alpha);
   };
