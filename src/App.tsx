@@ -215,7 +215,7 @@ import {
   DAILIES, dailyClaimable, DAILY_BY_ID, PRIMED_MS, rolledDaily, SUPPLIES, SUPPLY_BY_ID, SUPPLY_MAX,
   type DailyId, type SupplyId,
 } from "./game/expeditionOps";
-import { applySkillLevels, collectionCooldownMul, LOADOUT_MAX, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, START_LOADOUT_MAX, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
+import { applySkillLevels, collectionCooldownMul, shardDrops, skillCost, SKILL_BY_ID, SKILL_MAX_LEVEL, skillUnlocked, START_LOADOUT_MAX, type ExpeditionSkillId, type ExpeditionSkillLevels, type RangedWeaponId, type SkillWeaponId } from "./game/skills";
 import { ELEMENT_COLOR, ELEMENT_LABEL, EXPEDITION_SKILLS, gateBasicLevel, gateWeaponKind, SKILL_TIER, skillLinked, WEAPON_BY_ID, weaponUnlocked, type Element as SkillElement } from "./game/skills";
 import { characterKit } from "./titans/characterKit";
 import { cardSheetFor } from "./ui/charCard";

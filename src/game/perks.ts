@@ -77,7 +77,6 @@ const learnSkill = (id: SkillWeaponId, perkId: PerkId): PerkDef => {
   return {
     id: perkId,
     rarity: "rare",
-    learns: id,
     label: `스킬 추가 · ${def.weapon}`,
     desc: `${def.weapon}(${def.name})을 이번 판에 추가합니다`,
     available: (w) => owned(w, id) && !w.runSkills?.[id] && activeSkillCount(w) < LOADOUT_MAX,
@@ -96,7 +95,6 @@ const rankUpSkill = (id: SkillWeaponId, perkId: PerkId): PerkDef => {
   return {
     id: perkId,
     rarity: "common",
-    needs: [id],
     label: `스킬 강화 · ${def.weapon}`,
     desc: `${def.weapon} 단계 +1 · 피해 +25% · 이펙트 강화`,
     available: (w) => has(w, id) && (w.runSkillTiers?.[id] ?? 1) < 5,
@@ -118,7 +116,7 @@ const convert = (id: Exclude<keyof GameWorld["skillLevels"], "ultimate">, name: 
   apply: (w) => { w.runMods.convert = id; },
 });
 
-export const PERKS: PerkDef[] = [
+const DYNAMIC_SKILL_CARDS: PerkDef[] = [
   learnSkill("fire", "learnFire"),
   learnSkill("water", "learnWater"),
   learnSkill("ice", "learnIce"),
@@ -139,6 +137,9 @@ export const PERKS: PerkDef[] = [
   rankUpSkill("holy", "rankHoly"),
   rankUpSkill("shadow", "rankShadow"),
   rankUpSkill("meteor", "rankMeteor"),
+];
+
+export const PERKS: PerkDef[] = [
   // 습득 카드는 없다 (2026-10-02) — 스킬 무기는 정비에서 4칸에 **장착**하면 런 시작부터 쏜다. 카드는 장착한 무기를 강화한다
 
   // ── 일반 — 무기만 있으면 고를 수 있다
@@ -331,7 +332,7 @@ function rollRarity(odds: Record<PerkRarity, number>, r: number): PerkRarity {
  * 그 등급에 남은 카드가 없으면 한 단계씩 내려온다(에픽→레어→일반). 결정적 rng 를 넣으면 재현된다.
  */
 export function pickPerks(world: GameWorld, rng: () => number = Math.random, count = 3, stageIndex = rewardDepth(world.stageIndex ?? 0)): PerkDef[] {
-  const pool = PERKS.filter((p) => p.available(world));
+  const pool = [...PERKS, ...DYNAMIC_SKILL_CARDS].filter((p) => p.available(world));
   // [정예 선발] 소모품 — 이번 3택만 전부 레어 이상. 쓰고 나면 꺼진다 (game/expeditionOps.ts)
   const odds = world.draftBoost ? { common: 0, rare: 0.55, epic: 0.45 } : rarityOdds(stageIndex);
   const out: PerkDef[] = [];
@@ -390,7 +391,7 @@ export function perksUnlockedBy(skill: keyof GameWorld["skillLevels"] | "basic")
 }
 
 export function applyPerk(world: GameWorld, id: PerkId): boolean {
-  const perk = PERKS.find((p) => p.id === id);
+  const perk = [...PERKS, ...DYNAMIC_SKILL_CARDS].find((p) => p.id === id);
   if (!perk || !perk.available(world)) return false;
   perk.apply(world);
   return true;
