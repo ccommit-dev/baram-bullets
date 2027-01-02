@@ -29,6 +29,7 @@ import { ALLIES_ON } from "../../progression/contentCut";
 import { AIM_HALF, AIM_LEN, CHARGE_FULL, DASH_LEN, chargeAt, type CtlKind } from "./skillControl";
 import { sfxCtl, sfxGearStrike, sfxRoll, sfxRush, sfxSkillCast } from "../../ui/sfx";
 import { haptic } from "../../ui/haptics";
+import { applyLowFx, frameMonitor, setLowFx } from "../../ui/perfMode";
 import { dressKey, dressSheet, gearGlow, type Dress, type DressZones } from "./gearDress";
 import { scatterProps, type Prop } from "./worldProps";
 import { drawMapEdge } from "./mapEdge";
@@ -666,6 +667,9 @@ function numTextW(HX: HunterIndex, tone: "gold" | "silver", text: string): numbe
 function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, size, floor: floorRef }: DrawCtx) {
   const g0 = cv.getContext("2d");
   if (!g0) return;
+  // 저사양 모드(ui/perfMode) — 초원 수비전 · 비트 수련은 이미 연결돼 있었는데 사냥터(가장 오래 보는 화면)만 빠져 있었다(2027-01-02).
+  //   켜져 있으면 이 캔버스의 shadowBlur 도 0 으로 고정한다(WeakSet 가드라 매 프레임 불러도 싸다)
+  applyLowFx(g0);
   // let — tint() 가 몸 그리기를 잠깐 작은 판(tintCanvas)으로 돌려 실루엣을 뜬다(그리는 함수들이 g 를 그대로 쓰게)
   let g: CanvasRenderingContext2D = g0;
   /** 실루엣 색칠(2026-12-15, 사용자: "피격 애니메이션 이펙트") — box(맵 좌표) 안에 body 로 그린 몸 모양만 rgb 로 칠해 a 만큼 덮는다.
@@ -831,9 +835,11 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.beginPath(); g.ellipse(pin.x, pin.y, rw, rw * 0.38, 0, 0, Math.PI * 2); g.stroke(); g.restore();
   }
   // 스킬 손맛 조작 미리보기(skillControl, 2026-12-15) — 단추를 누르는 동안: 모으기 고리 · 조준 띠 · 돌진 길
-  // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다(곱하기). 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
+  // 대장전 땅거미(2026-12-18) — 대장이 서면 1.2초에 걸쳐 바닥만 푸른 저녁빛으로 누른다. 경고 띠 · 몸 · 효과 빛은 그 위에 그려 도드라진다
+  //   multiply 합성은 화면 크기 사각형을 보스전 내내(죽을 때까지) 매 프레임 덮어 안드로이드에서 프레임 드랍을 냈다(2027-01-02) —
+  //   곱하기 대신 hardMode 톤과 같은 반투명 덧칠(source-over)로 바꿔 같은 느낌을 훨씬 싼 값에 낸다
   { const B = S.mons.find((m) => m.boss && m.dead === null), k = B ? Math.min(1, (t - (B.born ?? t)) / 1.2) : 0;
-    if (k > 0) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${Math.round(255 - 90 * k)},${Math.round(255 - 75 * k)},${Math.round(255 - 35 * k)})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
+    if (k > 0) { g.save(); g.fillStyle = `rgba(14,16,42,${0.26 * k})`; g.fillRect(v.x0 - 200, v.y0 - 300, v.x1 - v.x0 + 400, v.y1 - v.y0 + 500); g.restore(); } }
   drawCtl(g, S, P.warn);
   if (S.bossAtk) drawBossTele(g, S.bossAtk, t);
   drawMonShots(g, S, t);
@@ -2019,11 +2025,15 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     let raf = 0, last = performance.now(), shown = true, modeTxt = "", focusTxt = "", rushWas = false, fno = 0, blockN = 0, blocked = false;
     const io = new IntersectionObserver(([en]) => { shown = en.isIntersecting; });
     io.observe(cv);
+    // 저사양 자동 감지(ui/perfMode) — 초원 수비전 · 비트 수련에서만 느린 기기를 재고 있었는데, 정작 가장 오래 보는
+    //   사냥터 화면에선 느려도 한 번도 안 잰다. 여기서도 같은 방식으로 재서 켠다(2027-01-02)
+    const watchHuntFrames = frameMonitor();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      const rawDtMs = now - last;
       // 늦은 프레임도 10fps 까지는 제 시간대로. 0 아래로도 자른다 — 첫 rAF 시각이 시작 때 잰 performance.now() 보다 이를 수 있어 dt 가 음수가 되면
       //   걸음(ph)이 음수가 되고 탈것 칸 번호(ph % 4)가 -1 이 되어 그리기가 멈췄다(창을 열고 닫으면 다시 생긴다)
-      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+      const dt = Math.max(0, Math.min(0.1, rawDtMs / 1000));
       last = now;
       if (!shown || document.visibilityState === "hidden") return;
       // 전면 창 · 패널이 덮으면 사냥터도 멈춘다 — 자동 공격 · 보스 시간과 같은 판단(titans/huntPause). 여섯 프레임에 한 번만 DOM 을 본다
@@ -2031,6 +2041,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       //   주인공 · 몬스터가 안 보이는데 처치 수만 올랐다
       if (++blockN % 6 === 0) { const was = blocked; blocked = huntBlocked(); simRef.current.camHigh = !!document.querySelector(".titans-layer > .hub-inline:not([hidden])"); if (was && !blocked && !simRef.current.sized) measureRef.current(); }
       if (blocked) return;
+      if (watchHuntFrames(rawDtMs)) setLowFx(true);
       const S = simRef.current, P = propsRef.current;
       S.wall = now / 1000;
       S.mount = P.activeMount ?? ""; S.heroKey = P.heroKey;
