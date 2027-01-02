@@ -22,6 +22,7 @@ import {
   CHARACTER_LABEL, type CharacterSkinId } from "./titans/anim";
 import {
   BOSS_TIME_SEC,
+  MIN_BOSS_FIGHT_SEC,
   HEROES,
   MOBS_PER_STAGE,
   SKILLS,
@@ -40,6 +41,7 @@ import {
   playerIdleDps,
   AUTO_SWING_MIN,
   AUTO_SWING_SCALE,
+  ATTACK_PACE_MUL,
   earlyHitMul,
   huntingArea,
   stageClearBonus,
@@ -138,7 +140,7 @@ import { canRebirthNow, performRebirth, rebirthGains, rebirthWallStatus, WALL_BO
 import { BATTLE_SPEED_EVENT, SKILL_DOCK_EVENT, noteBattleSpeed, skillDockLeft, skillUiHidden, takeBattleSpeedRequest } from "./ui/skillDockPref";
 import { type EquipSlotId, EquipWindow, type EquipBagItem, type EquipSlotView } from "./titans/EquipWindow";
 import { GearMergePanel } from "./titans/GearMergePanel";
-import { Smithy, type SmithyTab, type ForgeWorkView } from "./ui/Smithy";
+import { Smithy } from "./ui/Smithy";
 import { canHoldRunes, engraveRune, gearRuneEffects, resonantRunesOf, nextRuneSocketAt, rollRuneOffer, RUNE_DEF, RUNE_GRADE_LABEL, RUNE_OPEN_COST, RUNE_REROLL_COST, RUNE_SOCKETS_MAX, runeCutText, runeCutValue, runeEffectsText, runeResonance, runeSocketCount, type RuneId } from "./equipment/gearRunes";
 import { partEquipTier, shoulderEquipTier, weaponEquipTier } from "./equipment/equipTier";
 import { gearSetEnhanceCost, gearMergeCopies, gearTierLabel, canMergeGear, gearTierOf, mergeAllGear, mergeGear, nextGearTier, GEAR_SET_KINDS, GEAR_SET_SLOTS, gearFullSetText, gearItemEffectText, gearItemIconPath, gearItemId, gearItemKind, gearItemName, gearItemSlot, gearSetEffects, gearSetSummary, isGearItemId, type GearItemId, gearItemSetLabel, isLimitedGear } from "./equipment/gearSets";
@@ -342,8 +344,8 @@ const ALLY_PAGE_SIZE = 6;   // 접힌 카드가 한 줄씩이 되어 폰 세로 
 const MANAGEMENT_PAGE_COPY: Partial<Record<ShopTab, { kicker: string; title: string; desc: string }>> = {
   // 모험 허브 (2026-10-13, docs/FOCUS_CAPYGO P0): 콘텐츠·모험 팝업 둘을 한 화면으로 — 카드 6장 + 루틴 줄
   hub: { kicker: "RANCH", title: "목장", desc: "게르와 양 우리, 개집, 상인, 전령, 출정 깃발이 있는 목장입니다." },
-  // 대장간 허브 (2026-12-21, QA 테스트 "대장간 단일 허브") — 숙련 · 세트 파츠 강화 · 합성 · 작업장(대장간 화면)을 한 시트에
-  smithy: { kicker: "BLACKSMITH", title: "대장간", desc: "강화, 합성, 작업장을 한곳에서 합니다." },
+  // 대장간 허브 (2026-12-21, QA 테스트 "대장간 단일 허브" → 2027-01-02 "강화만, 선택지는 적게") — 합성은 장비 탭으로, 작업장은 없앴다
+  smithy: { kicker: "BLACKSMITH", title: "대장간", desc: "골드와 강화석으로 숙련을 올립니다." },
   expedition: { kicker: "EXPEDITION", title: "파견", desc: "벤치 동료를 보내 두면 시간이 지난 뒤 조각·강화석을 들고 돌아옵니다." },
   // 캐릭터 (2026-12-09, 사용자: "캐릭터 변경 탭이 없어 · 캐릭터 아이콘 추가 및 설정 · 동료 왼쪽에") — 마이페이지 안에만 있던 고르기를 아래 메뉴로
   character: { kicker: "CHARACTER", title: "캐릭터", desc: "가진 캐릭터는 누르면 바로 바뀝니다. 보석 캐릭터는 두 번 눌러 삽니다." },
@@ -1384,6 +1386,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const autoBossFailRef = useRef<{ power: number; at: number; ups?: number | null; weaponAt?: number } | null>(null);
   /** 이번 대장전에 넣은 피해 — 전부 · 평타(합 · 횟수) · 무기 기술. 실패하면 "무기 강화 N번이면 잡아요" 를 이 몫으로 센다(2026-12-21 라이브 점검 3번) */
   const bossFightDmgRef = useRef({ all: 0, auto: 0, autoN: 0, tech: 0 });
+  /** 2027-01-02(사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — bossLeft 는 제한 '상한'(허용 시간)만 뒀지 하한은 없어
+   *  고배율 환생 유저는 한두 방에 대장이 녹았다. 대장이 뜬 시각을 적어 두고 그로부터 MIN_BOSS_FIGHT_SEC 이 지나기 전엔 체력이 1 아래로 안 떨어지게 묶는다 */
+  const bossFightStartRef = useRef(0);
   const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
   useEffect(() => { powerDeltaRef.current.armedAt = performance.now() + 4000; }, []);
   useEffect(() => {
@@ -1418,6 +1423,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setHp(mhp);
     setMaxHp(mhp);
     setBossLeft(fightSec);
+    bossFightStartRef.current = asBoss ? performance.now() : 0;
     waveRef.current = nextWave;
     bossRef.current = asBoss;
     specialRef.current = special;
@@ -2448,7 +2454,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
 
-      const next = hpRef.current - dealt;
+      // 2027-01-02(사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — 대장전 시작 뒤 MIN_BOSS_FIGHT_SEC 이 지나기 전엔 체력 1 아래로 안 떨어진다.
+      //   패턴 · 필살기를 한 번도 못 보고 끝나던 고배율 환생 유저 문제 — 숫자는 실제로 들어간 만큼 보이되(shownDmg 위), 죽지만 않는다
+      const minHold = bossRef.current && !specialRef.current && performance.now() - bossFightStartRef.current < MIN_BOSS_FIGHT_SEC * 1000;
+      const next = minHold ? Math.max(1, hpRef.current - dealt) : hpRef.current - dealt;
       if (next > 0) {
         hpRef.current = next;
         setHp(next);
@@ -3035,7 +3044,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       }
       if (battlePhaseRef.current === "combat" && formationReadyRef.current && document.visibilityState !== "hidden") {
         // 급류 연타(가속) — 영웅 자동 공격 간격 단축. 활 세트 공격 속도도 여기서 나눈다(2026-12-22 — 예전엔 동료 줄에만 있어 동료를 뺀 뒤 활 세트가 효과 0 이었다)
-        const slowInterval = Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
+        const slowInterval = ATTACK_PACE_MUL * Math.max(.48, 1.08 - Math.min(.6, saveRef.current.equipmentTraining.weaponMastery * .012)) * (now < buff.hasteUntil ? buff.hasteMult : 1) / (1 + gearEffects(gearMasteryOf(saveRef.current.equipmentTraining), characterRef.current.gearEnhance).autoSpeed) / ladderEffects(characterRef.current.bossLadder).speedMul / WEAPON_EFFECTS[weaponKindRef.current].autoSpeedMul / gearSetEffects(characterRef.current.equippedGear, weaponKindRef.current, characterRef.current.gearSetLevels, characterRef.current.gearTiers).autoSpeedMul / (topdownRef.current?.rushMul() ?? 1) / (topdownRef.current?.awakenSpeed() ?? 1);   // ÷ 각성(2026-12-18) · ÷ 초원 질주(위에서 보기 · 집중을 다 채우면 5초, 2026-12-15) · ÷ 신발 · ÷ 대장 사다리 공속 · ÷ 활(2026-10-27)
         // 빠른 평타(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 위 간격(예전 그대로)을 AUTO_SWING_SCALE 배로 줄여 더 자주 휘두르고,
         //   한 방 피해(아래 swingShare)는 같은 비율로 줄여 초당 피해 · 밸런스는 예전 그대로다. 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 아래로는 안 내려간다
         const autoInterval = Math.max(AUTO_SWING_MIN, slowInterval * AUTO_SWING_SCALE), swingShare = autoInterval / slowInterval;
@@ -3156,7 +3165,10 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             }
           };
           // 원거리 · 힐러는 탄이 꽂히는 순간에 피해 — 눈으로 따라간다 (2026-10-21, 사용자: "공격이 몬스터까지 날아가는 탄과 궤적")
-          if (flight > 0) window.setTimeout(land, flight); else land();
+          // 근접 · 탱커는 실제로 닿는 거리에 있을 때만 맞는다(2027-01-02, 사용자: "근거리 공격 캐릭터들이 멀리서도 원거리처럼 공격되는 현상") — 주인공 자신의 canAutoAttack 과 같은 잣대
+          const meleeRole = role === "melee" || role === "tank";
+          if (flight > 0) window.setTimeout(land, flight);
+          else if (!meleeRole || (topdownRef.current?.canAllyAutoAttack(h.id) ?? true)) land();
         }
       }
 
@@ -5388,15 +5400,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const dismiss = (key: string) => setDismissedAlerts((items) => [...items, key]);
   // 성장 서랍 단추 (2026-12-17) — 오른쪽 아이콘 줄 · 옆 보기 탭 줄 · 위에서 보기 하단 메뉴(장비 · 스킬 · 유물)가 같은 함수 · 같은 빨간 점을 쓴다
   // 대장간 허브 — 잠금 없이 연다(STAGE 14 전엔 작업장만 미리 보기). 캠프 대장장이 · 장비창 · 마이페이지 목표 · 안내가 모두 여기로
-  const [smithyTab, setSmithyTab] = useState<SmithyTab>(initialTab === "smithy" ? "work" : "enhance");
-  const openSmithy = (t?: SmithyTab) => { setNavPopup(null); setGrowthOpen(false); if (t) setSmithyTab(t); setTab("smithy"); };
-  /** 작업장 → 대장간 화면(ForgeGame)의 그 탭으로 — 한 번 읽고 지운다 */
-  const openForgeView = (view: ForgeWorkView) => {
-    try { sessionStorage.setItem("dodgebullets:forge-view", view); } catch { /* 못 남겨도 첫 탭으로 열린다 */ }
-    // 견갑 화면을 처음 열었는데 전설 등급이 하나도 없으면 1회 — 돌파 보급 "용아 견갑"(2027-01-02)
-    if (view === "armor" && !character.ownedShoulders.some((id) => SHOULDER_DEFINITIONS[id].grade === "legendary")) openOffer("no-legendary-gear");
-    openContent("forge");
-  };
+  // 2027-01-02 "대장간은 강화만" — 탭이 강화 하나만 남아 smithyTab 은 더 없다. 작업장(ForgeGame)은 화면 진입로를 없앴다(로직·세이브는 그대로)
+  const openSmithy = () => { setNavPopup(null); setGrowthOpen(false); setTab("smithy"); };
   const toggleGrowth = (t: "quest" | "sword" | "skills" | "relic") => {
     if (t !== "sword" && !ladderOpen(t, huntBest)) { flash(ladderLockLine(t), 3000); return; }
     setNavPopup(null);
@@ -6621,7 +6626,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           data-best-upgrade
           disabled={!bestUpgrade}
           onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => { e.stopPropagation(); openSmithy("enhance"); }}
+          onClick={(e) => { e.stopPropagation(); openSmithy(); }}
           title={bestUpgrade ? `${bestUpgrade.name} +1 · ${formatGold(bestUpgrade.cost)} 골드` : nextUpgrade ? `${nextUpgrade.name} Lv.${nextUpgrade.level + 1} · 필요 골드 ${formatGold(nextUpgrade.cost)}` : "골드가 모이면 켜집니다"}
         >
           <b>
@@ -6761,7 +6766,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                   <path d="M 43 12.4 A 30 30 0 0 1 63 22.5" fill="none" stroke="#f59e0b" strokeWidth="4.2" strokeLinecap="round" />
                 </svg>
                 <img src={assetUrl(`ui/buttons/attack-${weaponKind}.png`)} alt="" aria-hidden="true" />
-                <small>{save.autoAttack ? `${wLabel}·자동` : `${wLabel}·공격`}</small>
+                {/* 2027-01-02 UI 과밀 정리 — "자동" 표기가 화면마다 검·자동/자동사냥 등 말이 달라 헷갈렸다. 무기는 그림이 보여 주니 글자는 자동/수동 하나로 */}
+                <small>{save.autoAttack ? "자동" : "수동"}</small>
               </button>
             );
           })()}
@@ -7039,7 +7045,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                       if (q.talk) { talkToNpc(); return; }
                       if (q.go === "nadam") { goGate(); return; }
                       if (q.go === "dodge") openContent("dodge");
-                      else if (q.go === "smithy") openSmithy("enhance");
+                      else if (q.go === "smithy") openSmithy();
                       else if (q.go === "events") openEvents("daily");
                       else if (q.go === "herd") { setHerdMode("pen"); setHerdOpen(true); }
                       else if (q.go === "challenge") { setTab("sword"); startChallenge(); }
@@ -7269,7 +7275,19 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <EquipWindow
               slots={slots}
               bag={bag}
-              onForge={() => openSmithy("enhance")}
+              onForge={() => openSmithy()}
+              merge={(
+                <GearMergePanel
+                  rows={gearBag}
+                  tierLabel={gearTierLabel}
+                  info={(key) => {
+                    const id = key as GearItemId, tier = gearTierOf(character.gearTiers, id), next = nextGearTier(tier), lv = character.gearSetLevels[id] ?? 0;
+                    return { name: gearItemName(id), nowText: gearItemEffectText(id, lv, tier), nextText: next ? gearItemEffectText(id, lv, next) : undefined };
+                  }}
+                  onMerge={(key) => void mergeGearPiece(key && isGearItemId(key) ? key : undefined)}
+                  onShop={() => openCampMerchant("gear")}
+                />
+              )}
               // 장비창 인형도 탄 모습 (2026-12-07, 사용자: "인벤토리에 탈것 있을 때 캐릭터 모습에 반영") — 예전엔 탈것 칸에 끼워도 인형은 걸어 다니는 모습 그대로였다.
               //   마이페이지(CharacterStatus)와 같은 방식: 탈것 그림을 아래에 깔고 주인공은 안장 자리에 앉힌다
               hero={(() => {
@@ -7296,7 +7314,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         <span><b><em className={`tier-chip tier-${cosmeticTier(MOUNT_DEFS[mid].gemPrice)}`}>{TIER_LABEL[cosmeticTier(MOUNT_DEFS[mid].gemPrice)]}</em> {MOUNT_DEFS[mid].name} Lv.{lv}</b>
                           <small className="mount-info">사냥 골드 +{(mountGoldBonus(mid, lv) * 100).toFixed(1)}%{MOUNT_DEFS[mid].idleBase > 0 ? ` · 방치 +${(mountIdleBonus(mid, lv) * 100).toFixed(1)}%` : ""}{cost !== null ? ` → 다음 +${(mountGoldBonus(mid, lv + 1) * 100).toFixed(1)}%` : " (최대)"}</small>
                           <small className="mount-move">이동 속도 +{Math.round(MOUNT_DEFS[mid].move * 100)}%</small></span>
-                        <button type="button" className="equip-smithy-link mount-smithy-link" onClick={() => openSmithy("enhance")}>강화는 대장간 ›</button>
+                        <button type="button" className="equip-smithy-link mount-smithy-link" onClick={() => openSmithy()}>강화는 대장간 ›</button>
                         <button type="button" className="mount-unequip" onClick={() => void equipMount(mid)}>내리기</button>
                       </div>
                     );
@@ -7315,7 +7333,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                         return <small className="gear-set-rule">{josa(WEAPON_LABEL[wantedWeaponKind], "을/를")} 들 때는 {WEAPON_LABEL[wantedWeaponKind]} 세트 파츠만 셉니다{off > 0 ? ` · 지금 낀 ${off}개는 다른 무기 세트라 빠져요` : ""}</small>;
                       })()}
                       {runeEffectsText(runeFx) ? <small className="gear-rune-total">룬 · {runeEffectsText(runeFx)}</small> : null}
-                      {character.equippedGear[slot] && !isLimitedGear(character.equippedGear[slot]!) && <button type="button" className="equip-smithy-link" onClick={() => openSmithy("enhance")}>강화 · 룬은 대장간에서 ›</button>}
+                      {character.equippedGear[slot] && !isLimitedGear(character.equippedGear[slot]!) && <button type="button" className="equip-smithy-link" onClick={() => openSmithy()}>강화 · 룬은 대장간에서 ›</button>}
                     </>
                   )}
                 </div>
@@ -7360,37 +7378,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         })()}
         {tab === "smithy" && (
           <Smithy
-            tab={smithyTab}
-            onTab={setSmithyTab}
             materials={[
               { key: "gold", name: "골드", amount: formatGold(Math.floor(save.gold)), icon: <RewardIcon kind="gold" size={22} />, gets: "사냥 처치, 퀘스트", uses: "무기 숙련, 부위 숙련, 스킬 강화", go: [{ label: "사냥터", run: () => setTab("sword") }] },
-              { key: "silver", name: "은화", amount: formatGold(character.sharedCoins), icon: <RewardIcon kind="silver" size={22} />, gets: `${NAMES.idleClaim}, 초원 수비전, 균열`, uses: "세트 파츠 강화, 룬, 작업장", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: NAMES.rift, run: () => openEvents("rift") }] },
+              { key: "silver", name: "은화", amount: formatGold(character.sharedCoins), icon: <RewardIcon kind="silver" size={22} />, gets: `${NAMES.idleClaim}, 초원 수비전, 균열`, uses: "세트 파츠 강화, 룬", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: NAMES.rift, run: () => openEvents("rift") }] },
               { key: "materials", name: "강화석", amount: formatGold(character.enhancementMaterials), icon: <RewardIcon kind="materials" size={22} />, gets: "초원 수비전, 균열, 방치", uses: "세트 파츠 강화, 룬, 견갑 숙련, 탈것", go: [{ label: "초원 수비전", run: () => openContent("dodge") }, { label: NAMES.rift, run: () => openEvents("rift") }] },
             ]}
             enhance={smithyEnhanceNode}
-            merge={(
-              <div className="equip-window smithy-merge-host">
-                <GearMergePanel
-                  rows={gearBag}
-                  tierLabel={gearTierLabel}
-                  info={(key) => {
-                    const id = key as GearItemId, tier = gearTierOf(character.gearTiers, id), next = nextGearTier(tier), lv = character.gearSetLevels[id] ?? 0;
-                    return { name: gearItemName(id), nowText: gearItemEffectText(id, lv, tier), nextText: next ? gearItemEffectText(id, lv, next) : undefined };
-                  }}
-                  onMerge={(key) => void mergeGearPiece(key && isGearItemId(key) ? key : undefined)}
-                  onShop={() => openCampMerchant("gear")}
-                />
-              </div>
-            )}
-            mergeReady={gearBag.some((b) => b.mergeable)}
-            work={[
-              { view: "forge", name: "무기 단계 강화", level: `+${weaponKind === "sword" ? drumLevel : character.expeditionWeaponForge?.[weaponKind] ?? 0}`, icon: <ContentIcon name="forge" />, desc: "은화로 장착 무기의 단계를 올려요. 높은 단계는 실패하면 내려가거나 깨질 수 있어요" },
-              { view: "gear", name: "부위 강화", icon: <img src={assetUrl("titans/gear/helmet-2.png")} alt="" />, desc: "투구, 갑옷, 장갑, 신발을 +10까지. 단계마다 숙련 효과가 10% 올라요" },
-              { view: "armor", name: "견갑 강화", icon: <img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" />, desc: "강화석과 견갑 조각으로 견갑을 올려요. 실패하면 방지권을 써요" },
-              { view: "exchange", name: "조합소", icon: <RewardIcon kind="forgeTickets" size={36} />, desc: "실패하고 주운 검 조각으로 방지권과 새 검을 만들어요" },
-            ]}
-            workLock={ladderOpen("forge", huntBest) ? null : `STAGE ${ladderStep("forge").stage}에 열려요`}
-            onWork={openForgeView}
           />
         )}
         {tab === "hub" && (
@@ -7439,7 +7432,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             onRanchReward={(r) => {
               if (r.gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + r.gold }));
             }}
-            onForge={() => openSmithy("enhance")}
+            onForge={() => openSmithy()}
             initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
             initialPick={campSpot?.pick}
@@ -8085,7 +8078,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 <header className="merchant-hero">
                   <img className="merchant-hero-npc" src={assetUrl("ui/camp/special-merchant.png")} alt="" aria-hidden="true" />
                   <div className="merchant-hero-text">
-                    <b>비단길 특별 상인</b>
+                    {/* 2027-01-02 UI 과밀 정리 — 목장 진입 라벨("대상단 특가")과 도착 화면 이름이 서로 달라 헷갈렸다. 진입 라벨을 앞에 붙여 잇는다 */}
+                    <b><em className="merchant-hero-tag">대상단 특가</em>비단길 특별 상인</b>
                     <small>3시간마다 새 짐 · 최대 80% 할인</small>
                     <em className="merchant-timer">새 진열까지 {merchantClock(msUntilNextPeriod(nowTick))}</em>
                   </div>
@@ -9105,7 +9099,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             if (coach.target === "sword") {
               if (bestUpgrade) { doBestUpgrade(); return; }
               if (coachAnchor && pulse(".titans-field .hud-best-upgrade")) return;
-              if (tab !== "smithy" || smithyTab !== "enhance") openSmithy("enhance"); else pulse(".equipment-training-card button");
+              if (tab !== "smithy") openSmithy(); else pulse(".equipment-training-card button");
             }
             if (coach.target === "heroes") { if (tab !== "heroes") setTab("heroes"); else pulse('[data-ally="mia"] .ally-card-actions button'); }
           }}

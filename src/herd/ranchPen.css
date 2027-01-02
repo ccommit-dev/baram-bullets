@@ -24,24 +24,7 @@
   cursor: crosshair;
 }
 
-/* A. 일감 자리 단추 — 섬 위 소품에 붙는다 */
-#root .ranch-station {
-  position: absolute;
-  transform: translate(-50%, -120%);
-  padding: 4px 9px;
-  border: 2px solid #8fc27a;
-  border-radius: 12px;
-  background: #fff6e2;
-  color: #2b1d0e;
-  font-size: 11.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  cursor: pointer;
-  animation: ranch-station-bob 2.4s ease-in-out infinite;
-}
-#root .ranch-station.is-shear { border-color: #c98a2e; }
-#root .ranch-station:active { transform: translate(-50%, -112%); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+/* 2027-01-02 UI 과밀 정리 — 섬 위 일감 단추(.ranch-station)는 일감 카드와 3중으로 겹쳐 지웠다(herd/RanchPen.tsx) */
 @keyframes ranch-station-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -3px; } }
 #root .ranch-pen-tip {
   position: absolute;
@@ -148,7 +131,6 @@
   100% { transform: translate(-50%, -26px) scale(1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #root .ranch-station { animation: none; }
   #root .ranch-pen-combo { animation-duration: 0.01s; }
 }
 

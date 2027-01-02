@@ -120,13 +120,16 @@ html body #root .titans-layer .equip-window .equip-bag .equip-shop-link { aspect
 html body #root .titans-layer .equip-window .equip-empty { color: #e5ecfa !important; }
 
 /* 맨 아래 단추 둘 — 자동 장착(청록) · 대장간(금) */
-html body #root .titans-layer .equip-window .equip-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; bottom: -8px; margin: 0 -8px -8px; padding: 8px; background: linear-gradient(180deg, rgba(22, 33, 58, 0), var(--d22-navy) 30%); z-index: 4; }
+html body #root .titans-layer .equip-window .equip-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; position: sticky; bottom: -8px; margin: 0 -8px -8px; padding: 8px; background: linear-gradient(180deg, rgba(22, 33, 58, 0), var(--d22-navy) 30%); z-index: 4; }
 html body #root .titans-layer .equip-window .equip-actions > button {
   min-height: 44px; border-radius: 10px !important; font-size: 16px !important; font-weight: 900; letter-spacing: .02em; padding: 0 !important;
   border: 2px solid #0d1526 !important; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 3px 0 rgba(0, 0, 0, .45) !important;
 }
 html body #root .titans-layer .equip-window .equip-actions > .equip-auto { background: linear-gradient(180deg, var(--d22-teal2), var(--d22-teal)) !important; color: #04201c !important; }
 html body #root .titans-layer .equip-window .equip-actions > .equip-forge-link { background: linear-gradient(180deg, var(--d22-gold2), #d89a2a) !important; color: var(--d22-ink) !important; }
+/* 합성 단추(보라) — 2027-01-02 합성을 대장간에서 장비창으로 되돌렸다 */
+html body #root .titans-layer .equip-window .equip-actions > .equip-merge-toggle { background: linear-gradient(180deg, #c4b5fd, #7c3aed) !important; color: #fff !important; position: relative; }
+html body #root .titans-layer .equip-window .equip-actions > .equip-merge-toggle.has-ready::after { content: ""; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
 html body #root .titans-layer .equip-window .equip-actions > button:active { translate: 0 2px; box-shadow: none !important; }
 /* 크림 상점 판 테두리가 남색 장비창 밖에 한 겹 더 보였다 */
 html body #root .titans-layer .titans-shop:has(> .equip-window) { background: var(--d22-navy) !important; border-color: var(--d22-gold) !important; border-image: none !important; padding: 4px !important; }

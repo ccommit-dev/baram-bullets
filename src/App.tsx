@@ -120,7 +120,7 @@ const CharacterStatus = lazy(() => withChunkReload(() => import("./CharacterStat
 import { AttendanceModal, readAttendanceClaimedToday, readAttendanceDone } from "./AttendanceModal";
 import { TOWER_DAILY_TICKETS, TOWER_TICKET_SEALS, buyTowerTicketWithSeals, consumeTowerTicket, refillTowerTickets } from "./game/towerTickets";
 import { SWEEP_MULTIPLIERS, applySweep, canSweep, sweepBudget, sweepStageIndex, sweepsLeft, type SweepMultiplier, type SweepReward } from "./game/sweep";
-import { MERCHANT_SEALS, applyDayChoice, dayEventFor, type DayEvent, type DayEventChoice } from "./game/dayEvents";
+import { applyDayChoice, dayEventFor, type DayEvent, type DayEventChoice } from "./game/dayEvents";
 import { TALENT_EFFECT, hasTalent } from "./forge/talents";
 import { grantChest } from "./economy/chests";
 const EventCenter = lazy(() => withChunkReload(() => import("./EventCenter")).then((m) => ({ default: m.EventCenter })));
@@ -587,10 +587,8 @@ function App() {
   const [shoulderDrop, setShoulderDrop] = useState("");
   /** 허브에서 "끝없는 성벽"을 눌러 성문 메뉴에 들어왔다 — 메뉴가 뜨면 한 번 등반을 시작한다 (2026-10-13 P0) */
   const [towerIntent, setTowerIntent] = useState(false);
-  /** 2택 사건 (2026-10-13 P1, game/dayEvents): 출발 전 선택(메뉴에서 고름, 기본 첫째) · 대장 직전 계약 제안(HUD, 8초) */
-  const [startChoice, setStartChoice] = useState<DayEventChoice["id"] | null>(null);
-  const startChoiceRef = useRef<DayEventChoice["id"] | null>(null);
-  useEffect(() => { startChoiceRef.current = startChoice; }, [startChoice]);
+  /** 2택 사건 (2026-10-13 P1, game/dayEvents): 대장 직전 계약 제안(HUD, 8초).
+   * 출발 전 선택 카드는 삭제했다(2027-01-02, 사용자 피드백 "휴식 카드 이런거 모두 제거") — 항상 첫째(안전한 쪽)를 자동으로 쓴다 */
   const [pactOffer, setPactOffer] = useState<DayEvent | null>(null);
   const pactTimerRef = useRef(0);
   /** 등반권은 시작이 아니라 첫 층을 깼을 때 쓴다(실패해도 미소모, 카피바라 Go! 자원 던전 규칙) — 이번 등반에서 아직 안 썼으면 true */
@@ -1618,11 +1616,11 @@ function App() {
       }
     }
     prepareWorldForStage(fromStage);
-    // 출발 전 2택 사건 — 메뉴에서 고른 것(없으면 첫째 = 안전한 쪽). 상인은 인장이 있어야 한다
+    // 출발 전 2택 사건 — 고르는 카드 UI는 없다, 항상 첫째(안전한 쪽)를 쓴다. 상인은 인장이 있어야 한다
     setPactOffer(null);
     const startEv = dayEventFor(fromStage, "start");
     if (startEv && world) {
-      let pick: DayEventChoice["id"] = startEv.choices.some((c) => c.id === startChoiceRef.current) ? (startChoiceRef.current as DayEventChoice["id"]) : startEv.choices[0].id;
+      let pick: DayEventChoice["id"] = startEv.choices[0].id;
       const chosen = startEv.choices.find((c) => c.id === pick)!;
       if (chosen.seals) {
         if (progress.expeditionSeals >= chosen.seals) {
@@ -2593,24 +2591,8 @@ function App() {
                       <button type="button" className="cta" onClick={() => void handleStart(next)}>
                         스테이지 {Math.floor(next / STAGES_PER_CHAPTER) + 1}-{(next % STAGES_PER_CHAPTER) + 1} 시작 · {STAGES[next].name}
                       </button>
-                      {/* 출발 전 2택 사건 (2026-10-13 P1, game/dayEvents) — 첫째가 기본값, 상인은 인장이 있어야 */}
-                      {(() => {
-                        const ev = dayEventFor(next, "start");
-                        if (!ev) return null;
-                        const sel = ev.choices.some((c) => c.id === startChoice) ? startChoice : ev.choices[0].id;
-                        return (
-                          <div className="day-event-row" data-day-event={ev.id}>
-                            <b>{ev.title}</b>
-                            <div className="day-event-choices">
-                              {ev.choices.map((c) => (
-                                <button key={c.id} type="button" className={sel === c.id ? "on" : ""} disabled={!!c.seals && progress.expeditionSeals < c.seals} onClick={() => setStartChoice(c.id)}>
-                                  <b>{c.label}</b><small>{c.desc}{c.seals && progress.expeditionSeals < c.seals ? ` · 인장 ${progress.expeditionSeals}/${MERCHANT_SEALS}` : ""}</small>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })()}
+                      {/* 출발 전 2택 사건 고르는 카드 UI 삭제 (2027-01-02, 사용자 피드백 "초원 수비전 휴식 카드 이런거 모두 제거") —
+                          선택은 handleStart 에서 항상 첫째(안전한 쪽)로 자동 적용되고, 결과는 입장 직후 배너로만 보인다 */}
                       {/* 소탕 (2026-10-13, docs/FOCUS_CAPYGO P0 — 카피바라 Go! 탐방 배율): 최고 −1 스테이지 보상을 전투 없이 배율만큼. 하루 5회(×3 배속 보유자 10회, ×10 은 그들만) */}
                       {(() => {
                         const top = sweepStageIndex(progress);
@@ -2882,8 +2864,8 @@ function App() {
             <p className="brand">일시 정지</p>
             <h1 className="title">일시정지</h1>
             <p className="subtitle">운석은 멈춰 있습니다. 재개하면 스킬 쿨타임이 이어집니다.</p>
+            {/* 일시정지 팝업의 사운드 켬/끔 삭제 (2027-01-02, 사용자 피드백 "초원수비전 팝업 ui 사운드 켬껌 삭제") — 사운드는 설정 메뉴에서 그대로 끌 수 있다 */}
             <div className="pause-actions">
-              <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>사운드 <SwitchTag on={soundOn} /></button>
               <button type="button" className="cta cta-ghost exit-toggle" onClick={() => setConfirmDodgeExit(true)} aria-label="사냥터로 돌아가기">사냥터로</button>
             </div>
             <button type="button" className="cta" onClick={() => { lastTsRef.current = 0; stateRef.current = "playing"; setGameState("playing"); }}>계속하기</button>

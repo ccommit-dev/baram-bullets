@@ -171,6 +171,8 @@ export type TitansSave = {
 
 export const MOBS_PER_STAGE = 10;
 export const BOSS_TIME_SEC = 30;
+/** 대장전 최소 길이(2027-01-02, 사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — BOSS_TIME_SEC 는 실패하는 상한뿐이라 하한이 없었다 */
+export const MIN_BOSS_FIGHT_SEC = 15;
 
 /**
  * 은퇴한 동료·스킬 (2026-10-01) — 역할·속성이 겹쳐 "무분별하게 많다"고 지적된 것들. 타입과 표(ALLY_ROLE 등)는 남겨
@@ -522,6 +524,9 @@ export function normalizeTitansSave(value: Partial<TitansSave> | null): TitansSa
 /** 평타 빠르기(2026-12-18, 사용자: "기본 공격속도 … 액션 RPG 로그라이크 처럼") — 자동 공격 간격 × 이 배(1.08초 → 0.49초, 숙련을 다 올리면 0.22초. 2026-12-21 사용자 "공격속도 … 차용" 으로 0.6 → 0.45).
  *  한 방 피해는 같은 비율로 줄어 초당 피해는 그대로다(TitansGame swingShare). 무기 기술 · 아이템 · 질주를 겹쳐도 AUTO_SWING_MIN 초보다 잦지 않다 */
 export const AUTO_SWING_SCALE = 0.24, AUTO_SWING_MIN = 0.084;   // 2027-01-02 사용자 "기본공속 20프로만 줄여줘" — 0.2 → 0.24(간격 1.2배, 공속 20% 감소), 상한도 같은 비율로 0.07 → 0.084
+/** 2027-01-02 2차(사용자: "캐릭터 공속이 너무빨라서 게임이 쉬움 1/3정도로 느리게, 이펙트·화살 퀄은 높게") — 위 AUTO_SWING_SCALE 은 휘두름 '연출' 빈도만 바꾸고
+ *  초당 실제 피해(playerIdleDps / slowInterval)는 그대로였다(스윙마다 몫을 줄여 상쇄). 실제 공속 — 곧 초당 피해 — 를 줄이려면 slowInterval 자체를 늘려야 한다 */
+export const ATTACK_PACE_MUL = 3;
 export function playerIdleDps(swordLevel: number): number {
   return Math.max(1, tapDamage(swordLevel) * 0.45);
 }

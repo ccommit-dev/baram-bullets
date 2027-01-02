@@ -128,7 +128,6 @@ export function RanchPen(props: {
   /** 풀 베기 단추를 누를 때마다 바뀐다 — 목동 둘레에 고리를 띄우고 안내한다 */
   mowCue: number;
   onBond: (label: string, x: number, y: number) => void;
-  onStation: (id: PenStation) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -753,12 +752,6 @@ export function RanchPen(props: {
   }
 
   /* 화면에 얹는 글 · 단추 */
-  const g0 = { W: size.w, H: size.h, S: Math.min(size.w * 1.06, size.h * 1.04) };
-  const stationPos = (nx: number, ny: number) => {
-    const px = ((g0.W / 2 + (nx - 0.5) * g0.S) / Math.max(1, g0.W)) * 100;
-    const py = ((g0.H / 2 + (ny - 0.5) * g0.S) / Math.max(1, g0.H)) * 100;
-    return { left: `${Math.max(13, Math.min(87, px))}%`, top: `${Math.max(10, Math.min(90, py))}%` };
-  };
   const comboOn = hud.combo > 0 && Date.now() - hud.comboAt < 1400;
   const ripe = props.grassCutAt.filter((v) => grassGrowth(v) >= 0.5).length;
 
@@ -767,11 +760,7 @@ export function RanchPen(props: {
       <canvas ref={canvasRef} className="ranch-pen-canvas" aria-label={props.mode === "shear" ? "털 깎기 판 · 양을 문질러요" : "목장 섬"} />
       {props.mode === "home" && (
         <>
-          {STATIONS.map((s) => (
-            <button key={s.id} type="button" className={`ranch-station is-${s.id}`} style={stationPos(s.x, s.y)} onClick={() => props.onStation(s.id)}>
-              {s.label}
-            </button>
-          ))}
+          {/* 2027-01-02 UI 과밀 정리 — 섬 위 일감 단추(STATIONS)는 아래 일감 카드와 겹쳐 3중 진입이었다. 카드가 유일한 목록이라 여기선 뺀다 */}
           <span className="ranch-pen-tip">{props.mowCue > 0 && sim.current!.t - sim.current!.cueAt < 6 ? "목동을 끌거나 풀밭을 누르면 걸어가며 풀을 베요" : `목동을 끌어 풀을 베요 / 자란 풀 ${ripe}/${GRASS_PATCHES}`}{props.poops.length > 0 ? ` / 오물 ${props.poops.length}개` : ""}</span>
           {props.sheepCount === 0 && <span className="ranch-pen-empty">아직 양이 없어요. 양 떼 출정에서 데려와요</span>}
           {props.sheepCount > SHEEP_DRAW_CAP && <span className="ranch-pen-more">양 {props.sheepCount}마리 중 {SHEEP_DRAW_CAP}마리가 섬에 나와 있어요</span>}

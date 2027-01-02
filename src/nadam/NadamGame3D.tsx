@@ -232,7 +232,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     };
 
     // 사수(뒤에서 본 활쏘기 4칸 띠 — 과녁 쪽을 보고 선다) · 펫(공격 4칸 띠, 왼쪽을 봐서 뒤집는다)
-    const HERO_S = 2.5;
+    const HERO_S = 3.3;   // 2027-01-02(사용자: "활쏠때 캐릭터사이즈 넘작은거 마저수정") — 2.5 는 과녁·장애물(2.6 전후)보다도 작아 사수가 왜소해 보였다
     const heroTex = tex(sheetUrl, false);
     heroTex.repeat.set(1 / 4, 1);
     const hero = billboard(heroTex, HERO_S, HERO_S);

@@ -6,6 +6,7 @@
  * 2026-11-06 (사용자 참고 장비창): 발판 빛과 슬롯 연결선 · 등급순 정렬 · 대장간(강화) 단추 · 빈 가방 안내.
  * 2027-01-02 (사용자: "탭피해랑 전투력 탭을 삭제해주고 바로 인벤토리 전체를 보여줘서 스왑하게 하는 단순한 ui") — 주인공 아래 능력치 칩(탭 피해 · 전투력)을 없앴다.
  * 2026-12-21 합성은 대장간 합성 탭으로 옮겼다(titans/GearMergePanel) — 여기엔 대장간 단추의 점만 남는다.
+ * 2027-01-02 (사용자: "대장간은 강화만, 합성은 장비탭 내인벤 쪽에서") — 합성을 다시 여기로. '합성' 단추를 누르면 가방 아래 GearMergePanel 이 펼쳐진다.
  * 2026-12-22 (사용자 시안 반영): 가방은 탭 넷(전체 · 무기 · 방어구 · 탈것)과 5열 칸. 슬롯을 누르면 그 부위만, 탭을 누르면 묶음으로 본다.
  *   맨 아래 '자동 장착'(가장 높은 등급 한 번에) · '대장간' 두 단추. 등급순 정렬 단추는 뺐다 — 가방은 늘 등급 높은 것부터.
  * 2027-01-02 (사용자: "카테고리탭도 날려서 내가가진거 다보이게 스크롤로") — 가방 탭 넷(전체 · 무기 · 방어구 · 탈것)을 없앴다. 가방은
@@ -30,7 +31,7 @@ export type EquipSlotView = { id: EquipSlotId; label: string; icon: string | nul
 
 const DRAG_START_PX = 6;
 
-export function EquipWindow({ slots, bag, hero, footer, onEquip, onDenied, onShop, onForge, onSlotChange, onAutoEquip }: {
+export function EquipWindow({ slots, bag, hero, footer, onEquip, onDenied, onShop, onForge, onSlotChange, onAutoEquip, merge }: {
   slots: EquipSlotView[];
   bag: EquipBagItem[];
   hero: ReactNode;
@@ -45,8 +46,11 @@ export function EquipWindow({ slots, bag, hero, footer, onEquip, onDenied, onSho
   onShop?: (slot: EquipSlotId) => void;
   /** 맨 아래 '자동 장착' — 부위마다 가장 높은 등급을 한 번에 낀다. 바꿀 게 없으면 없음 */
   onAutoEquip?: () => void;
+  /** '합성' 단추를 누르면 가방 아래 펼쳐지는 패널(titans/GearMergePanel) — 없으면 단추 자체가 없다 */
+  merge?: ReactNode;
 }) {
   const [bagSlot, setBagSlot] = useState<EquipSlotId>("weapon");
+  const [showMerge, setShowMerge] = useState(false);
   const anyMergeable = bag.some((b) => b.mergeable);
   // 등급순 — 높은 등급 먼저, 같으면 원래 순서(낀 것 표시는 그대로). 더는 거르지 않는다 — 가방은 늘 전부
   const shown = bag.map((b, i) => ({ b, i })).sort((x, y) => (TIER_RANK[y.b.tier ?? "N"] - TIER_RANK[x.b.tier ?? "N"]) || x.i - y.i).map((x) => x.b);
@@ -146,11 +150,13 @@ export function EquipWindow({ slots, bag, hero, footer, onEquip, onDenied, onSho
           <button type="button" className="equip-shop-link" onClick={() => onShop(bagSlot === "mount" ? "mount" : "armor")}><b>＋</b><span>목장 상인</span></button>
         )}
       </div>
+      {showMerge && merge && <div className="equip-merge-host">{merge}</div>}
       {footer(bagSlot)}
-      {(onAutoEquip || onForge) && (
+      {(onAutoEquip || onForge || merge) && (
         <div className="equip-actions">
           {onAutoEquip && <button type="button" className="equip-auto" onClick={onAutoEquip}>자동 장착</button>}
-          {onForge && <button type="button" className={`equip-forge-link ${anyMergeable ? "has-ready" : ""}`} onClick={onForge} aria-label={anyMergeable ? "대장간, 합성할 수 있는 장비가 있습니다" : "대장간"}>대장간</button>}
+          {merge && <button type="button" className={`equip-merge-toggle ${anyMergeable ? "has-ready" : ""} ${showMerge ? "on" : ""}`} onClick={() => setShowMerge((v) => !v)} aria-expanded={showMerge} aria-label={anyMergeable ? "합성, 합성할 수 있는 장비가 있습니다" : "합성"}>{showMerge ? "합성 닫기" : "합성"}</button>}
+          {onForge && <button type="button" className="equip-forge-link" onClick={onForge} aria-label="대장간">대장간</button>}
         </div>
       )}
       {drag && createPortal(<div className="equip-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true"><img src={drag.item.icon} alt="" /></div>, document.body)}

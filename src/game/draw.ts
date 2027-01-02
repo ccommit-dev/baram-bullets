@@ -603,20 +603,8 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: Arrow): void {
     ctx.save();
     ctx.globalAlpha = pulse;
     const warningColor = a.telegraph === "homing" ? "#c084fc" : a.telegraph === "dash" ? "#38bdf8" : a.telegraph === "perfect" ? "#facc15" : a.telegraph === "blast" ? "#f97316" : "#fb3f5c";
-    ctx.strokeStyle = warningColor;
-    ctx.lineWidth = a.telegraph === "blast" ? 9 : 3;
-    ctx.setLineDash([8, 8]);
-    if (a.telegraph === "blast") {
-      ctx.beginPath();
-      ctx.ellipse(a.x, Math.max(a.y, ty), 34, 12, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(a.x + cos * 900, a.y + sin * 900);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
+    // 낙하 예측선/착지 타원 삭제 (2027-01-02, 사용자 피드백 "어느방향 떨어지는지 예측선 제거") — 점선으로 방향·착지 지점을
+    // 미리 보여주던 부분만 뺐다. 경고 라벨(아래)은 그대로라 "뭔가 온다"는 반응 타이밍은 남는다
     ctx.fillStyle = warningColor;
     ctx.font = "700 11px Sunflower, sans-serif";
     const warningText = a.fromBoss ? (a.smallOrb ? "정예 사격" : "대장 사격") : a.warden ? "결계 정예" : a.telegraph === "homing" ? "정예" : a.telegraph === "sniper" ? "돌진" : a.telegraph === "blast" ? "폭발" : a.telegraph === "charge" ? "멈칫 낙석" : a.telegraph === "aerial" ? "낙하" : a.telegraph === "dash" ? "돌파" : "떼";
@@ -1213,48 +1201,8 @@ function drawFrameInner(ctx: CanvasRenderingContext2D, world: GameWorld): void {
     ctx.restore();
   }
 
-  for (const fx of world.slashHitFx) {
-    if (!fx.active) continue;
-    const alpha = Math.max(0, fx.lifeMs / fx.maxLifeMs);
-    const pop = 1 + (1 - alpha) * 0.35;
-    ctx.save();
-    ctx.translate(fx.x, fx.y);
-    ctx.scale(pop, pop);
-    ctx.globalAlpha = alpha;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    // 에너지 등급별 색: 낮음(시안) → 중간(보라) → 높음(주황). 치명은 금-적 + CRIT 라벨
-    const tier = fx.energy >= 0.66 ? 2 : fx.energy >= 0.36 ? 1 : 0;
-    const midColor = fx.boss ? "#fde047" : fx.crit ? "#fde68a" : tier === 2 ? "#fb923c" : tier === 1 ? "#a78bfa" : "#67e8f9";
-    const lowColor = fx.boss ? "#fb7185" : fx.crit ? "#f97316" : tier === 2 ? "#ef4444" : tier === 1 ? "#7c3aed" : "#0ea5e9";
-    const size = fx.boss ? 30 : fx.crit ? 28 : 20 + tier * 2;
-    ctx.font = `italic 700 ${size}px Sunflower, sans-serif`;
-    ctx.lineWidth = fx.boss || fx.crit ? 7 : 5;
-    ctx.strokeStyle = fx.crit ? "#7c2d12" : "#3b0764";
-    ctx.shadowColor = fx.crit ? "#fbbf24" : midColor;
-    ctx.shadowBlur = fx.crit ? 22 : 16;
-    ctx.strokeText(String(fx.value), 0, 0);
-    const grad = ctx.createLinearGradient(0, -18, 0, 14);
-    grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.45, midColor);
-    grad.addColorStop(1, lowColor);
-    ctx.fillStyle = grad;
-    ctx.fillText(String(fx.value), 0, 0);
-    if (fx.crit) {
-      ctx.font = "italic 700 11px Sunflower, sans-serif";
-      ctx.lineWidth = 3;
-      ctx.strokeText("CRITICAL", 0, -size * 0.78);
-      ctx.fillStyle = "#fef3c7";
-      ctx.fillText("CRITICAL", 0, -size * 0.78);
-    } else if (tier === 2 && !fx.boss) {
-      ctx.font = "700 9px Sunflower, sans-serif";
-      ctx.lineWidth = 3;
-      ctx.strokeText("HIGH ENERGY", 0, -size * 0.8);
-      ctx.fillStyle = "#ffedd5";
-      ctx.fillText("HIGH ENERGY", 0, -size * 0.8);
-    }
-    ctx.restore();
-  }
+  // 데미지 숫자 이펙트 삭제 (2027-01-02, 사용자 피드백 "초원수비전 숫자 이펙트 삭제") — world.slashHitFx 는
+  // 여전히 수명이 돌아가지만(world.ts) 그림만 껐다. 검광·스파크·토막(slashDebris)은 그대로라 타격감은 남는다.
 
   // 위쪽 HUD 그늘(2026-12-30 슬롭 피드백 "수비전 적이 HUD 와 겹친다") — 바위는 화면 맨 위(HUD 띠 0~safeTop+100)에서 나타나 ×1 · 레벨 막대 밑을 지나갔다.
   //   떨어지는 자리 · 시간은 회피 밸런스라 그대로 두고, 그 띠를 어둡게 덮어 바위가 HUD 뒤에서 흐리게 나오는 것으로 보이게 한다. 일섬 게이지 · 대장 막대(270)는 이 뒤에 그려 그대로 선명하다

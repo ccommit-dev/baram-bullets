@@ -22,7 +22,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, juice, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canAllyAutoAttack, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, juice, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -57,6 +57,8 @@ import { MOUNT_DEFS, isMountId } from "../mounts";
 
 export type TopdownHandle = {
   canAutoAttack(): boolean;
+  /** 근접 · 탱커 동료가 실제로 닿는 거리에 있나(원거리 · 힐러는 늘 true) — 주인공 canAutoAttack 과 같은 잣대 */
+  canAllyAutoAttack(id: string): boolean;
   defeatTarget(): void;
   /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
   comboAttack(): number;
@@ -389,12 +391,13 @@ function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
   if (A.done && A.kind !== "shot" && A.kind !== "volley") return;
   const k = Math.max(0, Math.min(1, (t - A.t0) / (A.at - A.t0))), blink = 0.5 + 0.5 * Math.sin(t * (12 + 18 * k));
   g.save();
-  g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.16 + 0.1 * blink})`;
+  /* 2027-01-02(사용자: "보스쪽 이펙트 알파값 덜반영됨") — 예고 칠(0.16·0.35)이 바탕 위에서 거의 안 보였다. 밑칠·진행칠 모두 올린다 */
+  g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.28 + 0.14 * blink})`;
   if (A.kind === "charge") {
     const lx = A.x - A.fx, ly = A.y - A.fy, len = Math.hypot(lx, ly) || 1, an = Math.atan2(ly, lx), hw = A.r;
     g.translate(A.fx, A.fy); g.rotate(an);
     g.beginPath(); g.rect(0, -hw, len, hw * 2); g.fill(); g.stroke();
-    g.fillStyle = `rgba(255,70,30,${0.35 + 0.2 * blink})`; g.fillRect(0, -hw, len * k, hw * 2);
+    g.fillStyle = `rgba(255,70,30,${0.5 + 0.25 * blink})`; g.fillRect(0, -hw, len * k, hw * 2);
     // 가는 쪽 화살촉
     g.fillStyle = "rgba(255,230,200,.85)";
     for (let q = 1; q <= 3; q += 1) { const x = (len * q) / 4; g.beginPath(); g.moveTo(x + 10, 0); g.lineTo(x - 6, -10); g.lineTo(x - 6, 10); g.closePath(); g.fill(); }
@@ -402,9 +405,9 @@ function drawBossTele(g: CanvasRenderingContext2D, A: BossAtk, t: number) {
     // 원이 여럿이면(세 갈래 · 화살비, 2026-12-21) 원마다 같은 판 · 땅울림은 대장 둘레 큰 원에 바깥으로 퍼지는 물결
     const rx = A.r, ry = A.r * 0.55;
     for (const p of [{ x: A.x, y: A.y }, ...(A.pts ?? [])]) {
-      g.save(); g.setLineDash([]); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.16 + 0.1 * blink})`;
+      g.save(); g.setLineDash([]); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,60,40,${0.75 + 0.25 * blink})`; g.fillStyle = `rgba(255,40,20,${0.28 + 0.14 * blink})`;
       g.beginPath(); g.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      if (!A.done) { g.fillStyle = `rgba(255,70,30,${0.4 + 0.2 * blink})`; g.beginPath(); g.ellipse(p.x, p.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
+      if (!A.done) { g.fillStyle = `rgba(255,70,30,${0.55 + 0.25 * blink})`; g.beginPath(); g.ellipse(p.x, p.y, rx * k, ry * k, 0, 0, Math.PI * 2); g.fill(); }
       if (A.kind === "nova" && !A.done) for (let q = 0; q < 3; q += 1) { const w = ((t * 1.6 + q / 3) % 1); g.strokeStyle = `rgba(255,200,140,${0.6 * (1 - w)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x, p.y, rx * w, ry * w, 0, 0, Math.PI * 2); g.stroke(); }
       g.strokeStyle = "rgba(255,230,200,.8)"; g.lineWidth = 1.5; g.setLineDash([4, 4]);
       g.beginPath(); g.moveTo(p.x - rx * 0.3, p.y); g.lineTo(p.x + rx * 0.3, p.y); g.moveTo(p.x, p.y - ry * 0.3); g.lineTo(p.x, p.y + ry * 0.3); g.stroke();
@@ -1016,7 +1019,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
         //   살아 있는 몸은 옅게(일반 0.6 · 대장 0.4) 물들여 무늬가 비치게 한다. 쓰러짐 번쩍임은 그대로
         const flA = m.dead !== null ? 0.92 : m.boss ? 0.4 : 0.6;
         if (fl >= 0 && fl < 1) tint(bx, by, bw + 8, bh + 12, "255,255,255", flA * (1 - fl * fl), body);
-        else if (m.dead === null && tele >= 0) tint(bx, by, bw + 8, bh + 12, "255,70,40", 0.2 + 0.35 * tele + 0.1 * Math.sin(t * 26), body);
+        else if (m.dead === null && tele >= 0) tint(bx, by, bw + 8, bh + 12, "255,70,40", 0.32 + 0.35 * tele + 0.1 * Math.sin(t * 26), body);
         else if (m.dead === null && P.warn === "prepare" && m === sk) tint(bx, by, bw + 8, bh + 12, "255,70,60", 0.28 + 0.18 * Math.sin(t * 22), body);
         g.restore();
       },
@@ -1892,6 +1895,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
 
   useImperativeHandle(ref, () => ({
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
+    canAllyAutoAttack: (id) => canAllyAutoAttack(simRef.current, id),
     heroOnScreen: () => { const S = simRef.current, z = sizeRef.current.zoom; return { x: (S.hero.x - S.cam.x) * z, y: (S.hero.y - S.cam.y) * z }; },
     canSkill: (say) => {
       const S = simRef.current, ok = canHeroSkill(S);

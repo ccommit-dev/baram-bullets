@@ -42,8 +42,6 @@
 .character-skin-row .character-skin-chip.active { background: #ffe38a !important; }
 .character-skin-row .character-skin-chip.active .skin-thumb { background-color: #ffd34d !important; }
 .character-skin-row .character-skin-chip.locked { background: #efe5d2 !important; }
-.character-skin-row .character-skin-chip.locked .skin-thumb { filter: grayscale(.55) opacity(.75) !important; }
-.character-skin-row .character-skin-chip.locked b::before { content: "🔒"; font-size: 10px; margin-right: 1px; }
 
 /* ── 펫 ── */
 .pet-grid { gap: 5px !important; }

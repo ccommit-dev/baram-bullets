@@ -18,7 +18,7 @@ import { ANIMAL, HERD_ROLE, HERD_RUNS_PER_DAY, RANCH_MAX_LEVEL, ranchBlessing, r
 import { choreAction, cleanPoopAction, CHORE_COOLDOWN_MS, cutGrassAction, feedRanchAction, loadRanchCare, petAnimalAction, ranchChores, saveRanchCare, shearRanchAction, tickRanchCare, type RanchCareState, type RanchChoreId } from "../herd/ranchCare";
 import { PET_DEFS, petName, petStageOf, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, isMountId, type MountId } from "../titans/mounts";
-import type { PenMode, PenStation } from "../herd/RanchPen";
+import type { PenMode } from "../herd/RanchPen";
 import { RanchLife } from "../herd/RanchLife";
 import { msUntilNextPeriod } from "../titans/campMerchant";
 import "./gerCamp.css";
@@ -114,7 +114,6 @@ export function GerCamp(props: {
   const [floatMsg, setFloatMsg] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
   const [penMode, setPenMode] = useState<PenMode>("home");
   const [mowCue, setMowCue] = useState(0);
-  const [choresOpen, setChoresOpen] = useState(false);
 
   const [step, setStep] = useState<Step>(props.initialStep ?? "camp");
   const [spot, setSpot] = useState<SpotId | null>(props.initialSpot ?? null);
@@ -238,7 +237,6 @@ export function GerCamp(props: {
     const c = chores.find((x) => x.id === id);
     if (!c) return;
     if (c.state !== "ready") { popFloat(`${c.icon} ${c.note}`, 50, 40); return; }
-    setChoresOpen(false);
     if (id === "shear") { setPenMode("shear"); return; }
     if (id === "mow") { setPenMode("home"); setMowCue((n) => n + 1); return; }
     if (id === "clean") { handleClean(); return; }
@@ -251,9 +249,6 @@ export function GerCamp(props: {
     commitCare(choreAction(care, id, CHORE_COOLDOWN_MS[id] ?? 0, id === "tamed" ? 8 : 4), reward, 50, 40);
     choreBonus(50, 30);
   };
-  /** 섬 위 일감 자리 */
-  const openStation = (id: PenStation) => doChore(id);
-
   /* ── 양 우리 전용 신규 화면 (생동감 있는 초원 들판 캔버스 + 목동 채찍/막대기 몰이 + 풀 뜯는 양 떼) ── */
   if (step === "penCare") {
     return (
@@ -291,7 +286,6 @@ export function GerCamp(props: {
               onShearMilestone={handleShearMilestone}
               onMowDone={() => { handleFeed(); choreBonus(50, 30); }}
               onBond={(label, x, y) => handlePetTouch(x, y, label)}
-              onStation={openStation}
             />
           </Suspense>
           {floatMsg && (
@@ -301,36 +295,23 @@ export function GerCamp(props: {
           )}
         </div>
 
-        {/* 손일 넷 — 털 깎기 · 풀 베기 · 교감 · 일감 (나노바나나 초원 아이콘) */}
+        {/* 2027-01-02 UI 과밀 정리(QA 리뷰 "양 우리 3중 진입 제거") — 털 깎기 · 풀 베기가 섬 라벨 · 손일 버튼 · 일감 카드로 3번 겹쳐 보였다.
+            이제 일감 카드 6장이 유일한 작업 목록이고(늘 펼침), 하단은 교감 하나만 남긴다 */}
         <div className="pen-care-actions">
-          <button type="button" className={`ranch-care-btn ${chores[0].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("shear")}>
-            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/shear.png")} alt="" aria-hidden="true" />
-            <b>{chores[0].state === "wait" ? chores[0].note : "털 깎기"}</b>
-          </button>
-          <button type="button" className={`ranch-care-btn ${care.hunger < 70 && chores[1].state === "ready" ? "is-ready" : ""}`} onClick={() => openStation("mow")}>
-            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/mow.png")} alt="" aria-hidden="true" />
-            <b>풀 베기</b>
-          </button>
           <button type="button" className="ranch-care-btn" onClick={() => setPenMode(penMode === "bond" ? "home" : "bond")}>
             <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/bond.png")} alt="" aria-hidden="true" />
             <b>교감</b>
           </button>
-          <button type="button" className={`ranch-care-btn ${choresOpen ? "is-open" : ""}`} aria-expanded={choresOpen} onClick={() => setChoresOpen((o) => !o)}>
-            <img className="ranch-care-ico" src={assetUrl("ui/steppe-icons/chores.png")} alt="" aria-hidden="true" />
-            <b>일감 {chores.filter((c) => c.state === "ready").length}</b>
-          </button>
         </div>
-        {choresOpen && (
-          <ul className="ranch-chores" aria-label="목장 일감">
-            {chores.map((c) => (
-              <li key={c.id}>
-                <button type="button" className={`ranch-chore is-${c.state}`} onClick={() => doChore(c.id)}>
-                  <span aria-hidden="true">{c.state === "locked" ? "🔒" : c.icon}</span><b>{c.name}</b><small>{c.note}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="ranch-chores" aria-label="목장 일감">
+          {chores.map((c) => (
+            <li key={c.id}>
+              <button type="button" className={`ranch-chore is-${c.state}`} onClick={() => doChore(c.id)}>
+                <span aria-hidden="true">{c.state === "locked" ? "🔒" : c.icon}</span><b>{c.name}</b><small>{c.note}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
 
         {/* 양 떼 출정하기 버튼 */}
         <button type="button" className="pen-care-depart" onClick={() => props.onHerdRun("pen")}>
@@ -465,7 +446,7 @@ export function GerCamp(props: {
         {head("부족 전령", "칸의 의뢰 · 패스 · 목장 일감")}
         <div className="camp-herald-wrap">{props.heraldNode}</div>
         <div className={`camp-panel-actions${expedition ? " is-two" : ""}`}>
-          <button type="button" className="camp-work-open" onClick={() => { setSpot(null); setStep("penCare"); setChoresOpen(true); }}>목장 일감 ›</button>
+          <button type="button" className="camp-work-open" onClick={() => { setSpot(null); setStep("penCare"); }}>목장 일감 ›</button>
           {expedition && <button type="button" className={expedition.locked ? "tab-locked" : "is-sub"} onClick={() => (expedition.locked ? locked(expedition) : props.onGo(expedition))}>{expedition.label} · {expedition.remaining} ›</button>}
         </div>
       </>

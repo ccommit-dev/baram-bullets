@@ -22,6 +22,9 @@
 .equip-window .equip-empty { grid-column: 1 / -1; margin: 0; padding: 14px 4px; text-align: center; color: #e7cfa4; font-size: 13px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .equip-window .equip-pad { animation: none; } }
 
+/* 합성 패널 호스트 — 2027-01-02 합성을 대장간에서 장비창 '합성' 단추 펼침으로 */
+.equip-window .equip-merge-host { margin-top: 6px; }
+
 /* 탈것 칸 (2026-11-18) — 인형 아래 가운데 한 칸, 다른 칸과 같은 판 */
 .equip-window .equip-mount-row { display: flex; justify-content: center; margin: 2px 0 6px; }
 .equip-window .equip-mount-row .equip-slot { width: min(96px, 26%); }

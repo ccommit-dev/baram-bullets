@@ -1359,11 +1359,13 @@ html body #root .gate-modal.is-steppe-gate .gate-cta-sub {
   white-space: nowrap;
   pointer-events: none;
 }
+/* 2027-01-02 UI 과밀 정리 — 털 깎기 · 풀 베기 · 일감 단추를 지워(일감 카드 하나로) 교감만 남아 4열 그리드 대신 가운데 단추 하나로 */
 #root .pen-care-actions {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  justify-content: center;
   gap: 6px;
 }
+#root .pen-care-actions .ranch-care-btn { min-width: 96px; }
 html body #root .ger-camp.step-penCare .ranch-care-btn {
   border-image: none !important;
   border: 2px solid #d4a84f !important;
@@ -1440,7 +1442,6 @@ html body #root .ger-camp .ranch-chore b { font-size: 11px; white-space: nowrap;
 html body #root .ger-camp .ranch-chore small { font-size: 10px; color: #f5deb3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #root .ger-camp .ranch-chore.is-ready { background: linear-gradient(180deg, #d97706 0%, #92400e 100%); border-color: #fef08a; }
 #root .ger-camp .ranch-chore.is-locked { opacity: 0.62; filter: grayscale(0.5); }
-html body #root .ger-camp.step-penCare .ranch-care-btn.is-open { border-color: #fef08a !important; }
 
 /* ── 14. 스킬 카드 배지 겹침 해소 + 유물 세트 접기/펼치기 슬롭 정리 (2026-12-31) ── */
 /* (사냥터 우측 하단 스킬/구르기/고유·탈것/원형 물약 변신 배치는 최종 시트 hudSquare1231.css 맨 아래에서 통합 제어) */

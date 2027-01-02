@@ -211,7 +211,8 @@ export function CampHuntLive({ heroAt, title, area, goldGain, boss, onOpen, onCl
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); onClose(); }}
       >✕</span>
-      <span className="chl-badge"><em className="chl-grip" aria-hidden="true">⋮⋮</em><i aria-hidden="true" />자동 사냥</span>
+      {/* 2027-01-02 UI 과밀 정리 — "자동" 표기를 화면마다 다르게(자동/검·자동/자동사냥) 쓰던 것을 "자동" 하나로 */}
+      <span className="chl-badge"><em className="chl-grip" aria-hidden="true">⋮⋮</em><i aria-hidden="true" />자동</span>
       <span className="chl-info">
         <span><b>{title}</b><small>{area}</small></span>
         <em className="chl-go">이동 ›</em>

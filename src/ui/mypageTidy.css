@@ -4,13 +4,16 @@
  *  - 잠긴 캐릭터: grayscale(.55) opacity(.75)(codexCompact.css)로 바래 무엇인지 안 보였다 → 색은 살리고 자물쇠 표시만
  *  - 배지: 유니코드 기호(⚔ ♛ ➶ …)를 30px 원에 → 스티커 그림 48px(badges.ts art). 잠긴 배지는 그림을 흐리게 + 자물쇠
  * App.tsx 맨 뒤에서 불러온다
+ *
+ * 2027-01-02 UI 과밀 정리(QA 리뷰 "캐릭터 카드 자물쇠 33개, 흐림 처리로 대체하면 화면이 바로 비어요") —
+ * 카드마다 🔒 글자를 이름 앞에 박아 두던 것(codexCompact.css)을 지우고, 대신 그림 자체를 흐리게 해 한눈에 "아직 없다"를 알린다.
  */
 /* 칸 안 맞춤은 절대 위치로 — 격자 place-items 는 앞 층 규칙과 섞여 위에 붙었다(1차: 귀만 보임) */
 .character-equipment-preview { position: relative !important; padding: 0 !important; }
 .character-equipment-preview .character-equipment-facing { position: absolute !important; left: 50%; bottom: -14px; width: 70px !important; height: 140px !important; --hero-size: 70px; translate: -50% 0; }
 .character-equipment-preview .equipped-character { width: 70px !important; height: 140px !important; }
 
-.character-skin-row .character-skin-chip.locked .skin-thumb { filter: saturate(.85) brightness(.96) !important; }
+.character-skin-row .character-skin-chip.locked .skin-thumb { filter: blur(2px) saturate(.8) brightness(.92) !important; }
 
 .character-page .mp-badge > b.has-art { position: relative; width: 48px; height: 48px; border-radius: 0; background: none !important; box-shadow: none !important; }
 .character-page .mp-badge > b.has-art > img:not(.lock-ico) { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 2px 0 rgba(59, 36, 21, .25)); }
