@@ -105,6 +105,14 @@
   transform: scale(0.97);
 }
 
+/* 콘텐츠 중간 취소 경고(2027-01-02) — .game-overlay · .overlay-content · .cta 그대로 쓰고 느낌표 배지만 더한다 */
+.confirm-exit-overlay { z-index: 40; }
+.confirm-exit-warn {
+  display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-bottom: 2px;
+  border-radius: 50%; font-style: normal; font-size: 28px; font-weight: 900; color: #451a03;
+  background: linear-gradient(180deg, #fde047, #f59e0b); box-shadow: 0 4px 0 #92400e, 0 8px 16px rgba(0, 0, 0, .4);
+}
+
 .hud {
   position: absolute;
   top: 0;

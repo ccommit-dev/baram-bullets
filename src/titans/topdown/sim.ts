@@ -784,11 +784,12 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR, immediate = 
     const sx = S.hero.x, sy = S.hero.y - (w === "staff" ? 40 : 30), ang = Math.atan2(mm.y - 22 - sy, mm.x - sx);
     if (w === "bow") {
       shoot(S, { x: sx, y: sy }, mm, "arrow", heavy ? 48 : 39, 640, { f: "cut-leaf", w: heavy ? 80 : 54, dur: 0.22, kind: "px" });
-      // 2타 = 두 발(살짝 벌려) · 3타 = 세 발 부채꼴 — 옆 화살은 그림만(곁의 몬스터가 있으면 그쪽으로)
-      const side = nearest(S, 4).filter((o) => o !== mm).slice(0, step - 1);
+      // 2타 = 두 발(살짝 벌려) · 3타 = 세 발 부채꼴 — 옆 화살은 그림만. 전엔 곁의 다른 몬스터를 노려 쐈는데, 그 몬스터가
+      // 영 딴 쪽에 있으면 한 번의 시위 당기기 동작에서 화살이 사방으로(2027-01-02 사용자: "애니메이션에 맞지 않게 너무 많은 방향으로") —
+      // 이제 늘 겨눈 쪽(ang) 좌우로 좁게만 벌린다(대상이 없을 때의 즉각 연계와 같은 폭)
       for (let k = 0; k < step - 1; k += 1) {
-        const o = side[k], spread = (k ? -1 : 1) * 0.22;
-        shoot(S, { x: sx, y: sy }, o ?? { x: sx + Math.cos(ang + spread) * d, y: sy + Math.sin(ang + spread) * d + 22 }, "arrow", 34, 640, o ? { f: "cut-leaf", w: 44, dur: 0.2, kind: "px" } : undefined);
+        const spread = (k ? -1 : 1) * 0.22;
+        shoot(S, { x: sx, y: sy }, { x: sx + Math.cos(ang + spread) * d, y: sy + Math.sin(ang + spread) * d + 22 }, "arrow", 34, 640, { f: "cut-leaf", w: 44, dur: 0.2, kind: "px" });
       }
     } else if (w === "staff") {
       shoot(S, { x: sx, y: sy }, mm, "orb", heavy ? 54 : step === 2 ? 42 : 36, heavy ? 360 : 420, { f: "ring", w: heavy ? 110 : 58, dur: heavy ? 0.36 : 0.26, kind: "px" });

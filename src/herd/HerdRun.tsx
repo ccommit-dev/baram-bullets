@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { assetUrl } from "../asset";
 import { CloseX } from "../ui/CloseX";
+import { ConfirmExitModal } from "../ui/ConfirmExitModal";
 import { sfxCoinIn, sfxCtl, sfxTameAct, sfxUiDenied } from "../ui/sfx";
 import { setHuntBgm } from "../ui/bgm";
 import { TameArena } from "./TameArena";
@@ -123,6 +124,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
   herd: H.HerdSave; day: string; killGold: number; pets: Pets; petStages?: Partial<Record<PetId, number>>; activePet: string; activeMount: string; commit: HerdCommit; onClose: () => void; areaIndex?: number; mode?: "pen" | "kennel"; character?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("party");
+  // 달리는 중 "그만두기" 취소 경고(2027-01-02, 사용자: "콘텐츠 중간에 취소버튼 클릭시 ... 경고 얼럿") — 확인 없이 바로 나가 이번 판이 날아갔다
+  const [confirmQuit, setConfirmQuit] = useState(false);
   const unlocked = H.coursesFor(areaIndex);
   const [courseId, setCourseId] = useState(() => unlocked[unlocked.length - 1].id);   // 처음엔 가장 높은 코스 · 다시 달리기도 같은 코스
   const [local, setLocal] = useState(herd);          // 보상 · 먹이 · 편성을 바로 보여 주려고 쥔 사본(저장은 commit)
@@ -570,7 +573,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
           )}
         </div>
       )}
-      <CloseX className="herd-x" label={phase === "run" ? "그만두기" : "닫기"} onClose={onClose} />
+      <CloseX className="herd-x" label={phase === "run" ? "그만두기" : "닫기"} onClose={phase === "run" ? () => setConfirmQuit(true) : onClose} />
+      {confirmQuit && <ConfirmExitModal onStay={() => setConfirmQuit(false)} onLeave={() => { setConfirmQuit(false); onClose(); }} />}
     </section>
   );
 }

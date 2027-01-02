@@ -2916,7 +2916,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const { dmg, crit } = computeTapHit();
     const impactMs = playAttackAnim();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
-    applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    // 검 · 창은 실제로 닿는 거리(canAutoAttack — 자동 공격과 같은 잣대)에 있을 때만 맞는다(2027-01-02 사용자: "근거리인데 멀리서도 공격이 되는 것" 수정) — 칼은 허공을 베고, 활 · 지팡이는 그대로 맞는다
+    if (topdownRef.current?.canAutoAttack() ?? true) applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
     if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
     if (tnow - gate.cd >= TAP_CD_GAP_MS) {
       gate.cd = tnow;
@@ -2935,7 +2936,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (battlePhaseRef.current !== "combat" || !formationReadyRef.current) return;
     const { dmg, crit } = computeTapHit();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
-    applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    // 검 · 창은 실제로 닿는 거리 밖이면 허공을 벤다(휘두름 애니메이션은 그대로 나가되 피해만 없음) — tapMonster 와 같은 기준
+    if (topdownRef.current?.canAutoAttack() ?? true) applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
     if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
     if (tnow - gate.cd >= TAP_CD_GAP_MS) {
       gate.cd = tnow;

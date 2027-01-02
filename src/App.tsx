@@ -106,6 +106,7 @@ import { HomeCoach } from "./ui/HomeCoach";
 import { Prologue, prologueSeen } from "./ui/Prologue";
 import { LazyBoundary } from "./ui/LazyBoundary";
 import { CloseX } from "./ui/CloseX";
+import { ConfirmExitModal } from "./ui/ConfirmExitModal";
 import { BEAT_ON } from "./beat/beatOn";
 installChunkReload();
 const BeatGame = lazy(() => withChunkReload(() => import("./BeatGame")).then((m) => ({ default: m.BeatGame })));
@@ -441,6 +442,9 @@ function App() {
   // 값은 화면에 안 쓴다 — 개발용 배선 상태라 로비에서 뺐다(2026-09-21). 세터는 부팅 경로가 계속 쓴다
   const [, setUserKeySource] = useState<"sdk" | "mock">("mock");
   const [gameState, setGameState] = useState<GameState>("ready");
+  // 수비전 일시정지 중 "사냥터로" 취소 경고(2027-01-02, 사용자: "콘텐츠 중간에 취소버튼 클릭시 ... 경고 얼럿") —
+  //   확인 없이 바로 나가 이번 판(스테이지·퍽) 이 날아갔다
+  const [confirmDodgeExit, setConfirmDodgeExit] = useState(false);
   // 구 '보급소' 탭은 용도 불명으로 삭제돼 상태만 남아 있었다 — 그 자리에 영구 스킬 화면을 넣는다 (2026-09-28)
   const [menuTab, setMenuTab] = useState<"play" | "skill">("play");
   /** 배속 — 참고 게임의 전투 배속. 빨리 돌리면 그만큼 위험해서 인장을 더 준다 */
@@ -2876,11 +2880,15 @@ function App() {
             <p className="subtitle">운석은 멈춰 있습니다. 재개하면 스킬 쿨타임이 이어집니다.</p>
             <div className="pause-actions">
               <button type="button" className="cta cta-ghost sound-toggle" onClick={() => void toggleSound()} aria-pressed={soundOn}>사운드 <SwitchTag on={soundOn} /></button>
-              <button type="button" className="cta cta-ghost exit-toggle" onClick={handleBackToHub} aria-label="사냥터로 돌아가기">사냥터로</button>
+              <button type="button" className="cta cta-ghost exit-toggle" onClick={() => setConfirmDodgeExit(true)} aria-label="사냥터로 돌아가기">사냥터로</button>
             </div>
             <button type="button" className="cta" onClick={() => { lastTsRef.current = 0; stateRef.current = "playing"; setGameState("playing"); }}>계속하기</button>
           </div>
         </div>
+      )}
+
+      {appMode === "dodge" && gameState === "paused" && confirmDodgeExit && (
+        <ConfirmExitModal onStay={() => setConfirmDodgeExit(false)} onLeave={() => { setConfirmDodgeExit(false); handleBackToHub(); }} />
       )}
 
       {appMode === "dodge" && gameState === "perk" && (

@@ -13,6 +13,7 @@ import {
 import { HUNTING_AREAS } from "../titans/model";
 import { archerUrl } from "./archerArt";
 import { CloseX } from "../ui/CloseX";
+import { ConfirmExitModal } from "../ui/ConfirmExitModal";
 import { sfxAreaUnlock, sfxBossFail, sfxCtl, sfxUiTap, sfxWeapon } from "../ui/sfx";
 import type { SafeInsets } from "../game/toss";
 import { NadamGame2D } from "./NadamGame2D";
@@ -56,6 +57,8 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const [pioneered] = useState(pioneeredProp);
   const [stageNo, setStageNo] = useState(areaProp);
   const [phase, setPhase] = useState<"pick" | "play" | "result">("pick");
+  // 활 쏘는 중 닫기 취소 경고(2027-01-02, 사용자: "콘텐츠 중간에 취소버튼 클릭시 ... 경고 얼럿") — 확인 없이 바로 나가 이번 판이 날아갔다
+  const [confirmBack, setConfirmBack] = useState(false);
   const [hud, setHud] = useState<{ shots: NadamShot[]; total: number; wind: number; ready: boolean }>({ shots: [], total: 0, wind: 0, ready: true });
   const [result, setResult] = useState<Result | null>(null);
   const [pops, setPops] = useState<Pop[]>([]);
@@ -586,7 +589,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     <div className="nadam-screen nadam-3d" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <div className="nadam-field" ref={wrapRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} />
       <header className="nadam-hud" style={{ top: insets.top + 8 }}>
-        <CloseX onClose={onBack} />
+        <CloseX onClose={phase === "play" ? () => setConfirmBack(true) : onBack} />
         <p className="nadam-title"><img src={ART("ui-crest.webp")} alt="" /><span><small>나담 활쏘기</small><b>{stageNo}단계 · {stage.name}</b></span></p>
         {phase !== "pick" && (
           <>
@@ -682,6 +685,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
           </div>
         </div>
       )}
+      {confirmBack && <ConfirmExitModal onStay={() => setConfirmBack(false)} onLeave={() => { setConfirmBack(false); onBack(); }} />}
     </div>
   );
 }
