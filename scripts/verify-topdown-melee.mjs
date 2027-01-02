@@ -33,6 +33,17 @@ const manual = encounter("sword", 120);
 const x = manual.hero.x;
 stickDown(manual, 100, 100); stickMove(manual, 54, 100); step(manual, .1);
 assert.ok(manual.hero.x < x, "manual control overrides auto dash");
+const frozen = encounter("sword", 200);
+stickDown(frozen, 100, 100); stickMove(frozen, 50, 100);
+const frozenX = frozen.hero.x;
+for (let i = 0; i < 8; i++) { frozen.freeze = .1; step(frozen, .016); }
+assert.ok(frozen.hero.x < frozenX - 5, "repeated hit stop cannot lock a held drag");
+const missed = encounter("sword", 250);
+const enemyX = missed.mons[0].x;
+heroAttack(missed, false, undefined, true);
+for (let i = 0; i < 10; i++) step(missed, .01);
+assert.equal(missed.mons[0].hitT, -9, "missed manual slash must not remotely stun the enemy");
+assert.equal(missed.mons[0].x, enemyX, "missed manual slash must not knock the enemy back");
 const ranged = encounter("bow", 180);
 assert.equal(canHeroAutoAttack(ranged), true, "ranged weapon keeps ranged attack");
 const boss = encounter("sword", 150, 0, true);

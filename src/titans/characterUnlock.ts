@@ -51,7 +51,7 @@ export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
   hordegen: "UR",
   moonarcher: "UR",
   skygeneral: "UUR",
-  skyshaman: "UUR",
+  skyshaman: "UR",
   herder: "R",
   spearling: "R",
   wolfscout: "SR",
@@ -62,7 +62,7 @@ export const CHARACTER_TIER: Record<CharacterSkinId, GachaTier> = {
   gwonyul: "SR",
   qijiguang: "SR",
   goldarrow: "UR",
-  zhugeliang: "UR",
+  zhugeliang: "UUR",
   yukimura: "UR",
 };
 export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier }[] = [
@@ -83,7 +83,7 @@ export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier 
   { id: "hordegen", weight: 2, tier: "UR" },
   { id: "moonarcher", weight: 2, tier: "UR" },
   { id: "skygeneral", weight: 1, tier: "UUR" },
-  { id: "skyshaman", weight: 1, tier: "UUR" },
+  { id: "skyshaman", weight: 2, tier: "UR" },
   // 2026-12-28 R · SR · UR 둘씩 — 같은 등급 기존 무게보다 조금 낮게(R 20 · 18, SR 12 · 10, UR 2 · 2)
   { id: "herder", weight: 20, tier: "R" },
   { id: "spearling", weight: 18, tier: "R" },
@@ -96,7 +96,7 @@ export const GACHA_POOL: { id: CharacterSkinId; weight: number; tier: GachaTier 
   { id: "gwonyul", weight: 8, tier: "SR" },
   { id: "qijiguang", weight: 8, tier: "SR" },
   { id: "goldarrow", weight: 2, tier: "UR" },
-  { id: "zhugeliang", weight: 2, tier: "UR" },
+  { id: "zhugeliang", weight: 1, tier: "UUR" },
   { id: "yukimura", weight: 2, tier: "UR" },
 ];
 /** 화면 정렬용 등급 순서(2026-12-30 사용자: "캐릭터 란에 등급별 정렬 다시해줘") — 낮은 등급부터. 같은 등급은 원래 순서를 지킨다(Array.sort 는 안정 정렬). 뽑기 판(GACHA_POOL) 자체의 순서는 건드리지 않는다 */

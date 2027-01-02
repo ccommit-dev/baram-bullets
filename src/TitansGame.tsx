@@ -22,7 +22,6 @@ import {
   CHARACTER_LABEL, type CharacterSkinId } from "./titans/anim";
 import {
   BOSS_TIME_SEC,
-  MIN_BOSS_FIGHT_SEC,
   HEROES,
   MOBS_PER_STAGE,
   SKILLS,
@@ -1386,9 +1385,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const autoBossFailRef = useRef<{ power: number; at: number; ups?: number | null; weaponAt?: number } | null>(null);
   /** 이번 대장전에 넣은 피해 — 전부 · 평타(합 · 횟수) · 무기 기술. 실패하면 "무기 강화 N번이면 잡아요" 를 이 몫으로 센다(2026-12-21 라이브 점검 3번) */
   const bossFightDmgRef = useRef({ all: 0, auto: 0, autoN: 0, tech: 0 });
-  /** 2027-01-02(사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — bossLeft 는 제한 '상한'(허용 시간)만 뒀지 하한은 없어
-   *  고배율 환생 유저는 한두 방에 대장이 녹았다. 대장이 뜬 시각을 적어 두고 그로부터 MIN_BOSS_FIGHT_SEC 이 지나기 전엔 체력이 1 아래로 안 떨어지게 묶는다 */
-  const bossFightStartRef = useRef(0);
   const [powerDelta, setPowerDelta] = useState<{ from: number; to: number; key: number } | null>(null);
   useEffect(() => { powerDeltaRef.current.armedAt = performance.now() + 4000; }, []);
   useEffect(() => {
@@ -1423,7 +1419,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setHp(mhp);
     setMaxHp(mhp);
     setBossLeft(fightSec);
-    bossFightStartRef.current = asBoss ? performance.now() : 0;
     waveRef.current = nextWave;
     bossRef.current = asBoss;
     specialRef.current = special;
@@ -2454,16 +2449,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       const fxTarget = `${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}`;
       if (fxDelay) window.setTimeout(() => { if (`${saveRef.current.stage}:${waveRef.current}:${bossRef.current ? 1 : 0}` === fxTarget) hitFx(); }, fxDelay); else hitFx();
 
-      // 2027-01-02(사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — 대장전 시작 뒤 MIN_BOSS_FIGHT_SEC 이 지나기 전엔 체력 1 아래로 안 떨어진다.
-      //   패턴 · 필살기를 한 번도 못 보고 끝나던 고배율 환생 유저 문제 — 숫자는 실제로 들어간 만큼 보이되(shownDmg 위), 죽지만 않는다
-      const minHold = bossRef.current && !specialRef.current && performance.now() - bossFightStartRef.current < MIN_BOSS_FIGHT_SEC * 1000;
-      const next = minHold ? Math.max(1, hpRef.current - dealt) : hpRef.current - dealt;
+      // A lethal hit resolves without leaving an apparently empty bar at 1 HP.
+      const next = hpRef.current - dealt;
       if (next > 0) {
         hpRef.current = next;
         setHp(next);
         return;
       }
 
+      hpRef.current = 0;
+      setHp(0);
       const s = saveRef.current;
       const wasBoss = bossRef.current;
       // 차원 균열 판 — 처치를 세고, 열 번째 무리 뒤에도 대장 대신 첫 무리로 돌아간다(events/riftRoom)

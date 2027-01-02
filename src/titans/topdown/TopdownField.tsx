@@ -1491,6 +1491,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const A = HX?.fxa;   // 나노바나나 시안 검기 · 폭발 · 장막 · 마법구가 같은 이름을 덮는다(nb-hunter.mjs)
     for (const f of S.fx) if (!f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, A);
     for (const p of S.projs) {
+      if (p.img === "arrow") continue;
       const e = A?.[p.img] ?? WI.fx[p.img]; if (!e) continue;
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
       // 옆으로 긴 그림(화살 · 쿠나이)은 오른쪽을 보고, 나머지(불덩이)는 위를 본다(-y). 구슬은 돌려도 같다
@@ -1499,6 +1500,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     }
     // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
     if (sk && P.warn === "prepare") drawPx(g, WI, "warn-mark", sk.x + 24, sk.y - (sk.top ?? 56) + 6, 30, (t * 2.4) % 1, 0, false, A);
+  }
+  // High-contrast arrow silhouette stays legible even over bright ground and
+  // in horizontal flight. Draw independently of the optional sprite atlas.
+  for (const p of S.projs) if (p.img === "arrow") {
+    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(36, p.w * 1.3);
+    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "#241727"; g.lineWidth = 7; g.beginPath(); g.moveTo(-len * 0.55, 0); g.lineTo(len * 0.42, 0); g.stroke();
+    g.strokeStyle = "#ffe8a0"; g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#fff5d5"; g.strokeStyle = "#392332"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(len * 0.57, 0); g.lineTo(len * 0.27, -6); g.lineTo(len * 0.27, 6); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = "#8be7ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, -5); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, 5); g.stroke(); g.restore();
   }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();

@@ -456,6 +456,7 @@ export function killAll(S: Sim) { for (const m of alive(S)) kill(S, m); S.bossAt
 /** 대상 처치 — 체력은 맞는 순간 0 이 되지만, 주인공 한 방이 아직 닿기 전이면 그 칸까지 서 있다가 쓰러진다(먼저 쓰러지면 허공을 벤다) */
 export function killTarget(S: Sim) {
   const m = target(S); if (!m) return;
+  if (m.boss) { kill(S, m); return; }
   const wait = (S.hero.impactAt ?? -9) - S.t;
   if (wait > 0 && wait < 0.8) { m.dying = true; later(S, wait + 0.02, () => { if (m.dead === null && S.mons.includes(m)) kill(S, m); }); }
   else kill(S, m);
@@ -627,6 +628,10 @@ export function canHeroAutoAttack(S: Sim): boolean {
   if (S.room && handMoving(S)) return false;   // 방 전투 — 움직이는 동안은 쏘지 않는다
   if (S.weapon === "bow" || S.weapon === "staff") return true;
   // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
+  return meleeInReach(S, m);
+}
+/** Damage and delayed swing/knockback use the same target and reach. */
+function meleeInReach(S: Sim, m: Mon): boolean {
   return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
 }
 /** 근접 · 탱커 동료는 실제로 닿는 거리에 있을 때만 맞는다(원거리 · 힐러는 탄이 날아가 꽂히니 늘 된다) —
@@ -796,6 +801,8 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR, immediate = 
       if (!S.walk || walkable(S.walk, nx, ny)) { H.x = nx; H.y = ny; }
     }
   }
+  // A manual swing outside reach is a miss, not a remote hit or knockback.
+  if (!ranged && !meleeInReach(S, m)) return 0;
   const enc = S.enc, id = m.id;
   const hy = H.y - (w === "staff" ? 40 : 30), d = Math.hypot(m.x - H.x, m.y - 22 - hy);
   const impact = immediate ? 0.02 : wait + ATK_IMPACT * (H.atkDur / ATK_DUR);
@@ -805,6 +812,7 @@ export function heroAttack(S: Sim, chain = false, maxDur = ATK_DUR, immediate = 
   later(S, impact, () => {
     if (S.enc !== enc) return;
     const mm = S.mons.find((o) => o.id === id && o.dead === null) ?? target(S); if (!mm) return;
+    if (!ranged && !meleeInReach(S, mm)) return;
     const sx = S.hero.x, sy = S.hero.y - (w === "staff" ? 40 : 30), ang = Math.atan2(mm.y - 22 - sy, mm.x - sx);
     if (w === "bow") {
       shoot(S, { x: sx, y: sy }, mm, "arrow", heavy ? 48 : 39, 640, { f: "cut-leaf", w: heavy ? 80 : 54, dur: 0.22, kind: "px" });
@@ -1518,7 +1526,8 @@ export function step(S: Sim, dtReal: number) {
   S.shake *= Math.pow(0.05, dtReal); if (S.shake < 0.3) S.shake = 0;
   S.flash.a *= Math.pow(0.02, dtReal); if (S.flash.a < 0.01) S.flash.a = 0;
   S.punch *= Math.pow(0.004, dtReal); if (S.punch < 0.002) S.punch = 0;
-  if (S.freeze > 0) { S.freeze -= dtReal; return; }
+  // Repeated hit stops must not indefinitely starve a held movement gesture.
+  if (S.freeze > 0) { S.freeze -= dtReal; if (!S.stick?.active || !S.stick.dragged || !handMoving(S)) return; S.freeze = 0; }
   if (S.slowUntil && S.t > S.slowUntil) { S.slow = 1; S.slowUntil = 0; }
   const dt = dtReal * S.slow;
   const t = (S.t += dt), H = S.hero, r = S.rect;

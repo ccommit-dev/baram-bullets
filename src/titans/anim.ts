@@ -67,13 +67,13 @@ export const CHARACTER_ACQUIRE: Record<CharacterSkinId, CharacterAcquire> = {
   // 2026-12-28 등급표 시안 여덟 — 보석 값은 등급대로(SSSR 120 · UR 150 · UUR 200), 뽑기에도 낮은 확률로 나온다(characterUnlock GACHA_POOL)
   eaglehunter: { kind: "gems", cost: 120 }, khanguard: { kind: "gems", cost: 120 }, khatun: { kind: "gems", cost: 120 }, windmage: { kind: "gems", cost: 120 },
   hordegen: { kind: "gems", cost: 150 }, moonarcher: { kind: "gems", cost: 150 },
-  skygeneral: { kind: "gems", cost: 200 }, skyshaman: { kind: "gems", cost: 200 },
+  skygeneral: { kind: "gems", cost: 200 }, skyshaman: { kind: "gems", cost: 150 },
   // 2026-12-28 R · SR 넷은 뽑기 캐릭터(목동 · 창병 · 척후 · 무녀 — 그림자 · 청금 · 장미와 같은 길), UR 둘은 보석 150(황금 대군 장수 · 달빛 궁수와 같은 값)
   herder: { kind: "gacha", weight: 20 }, spearling: { kind: "gacha", weight: 18 }, wolfscout: { kind: "gacha", weight: 12 }, herbshaman: { kind: "gacha", weight: 10 },
   blackbanner: { kind: "gems", cost: 150 }, stargazer: { kind: "gems", cost: 150 },
   // 2026-12-30 SR 셋은 뽑기, UR 셋은 보석 150(흑기 장군 · 별점 술사와 같은 값)
   caravan: { kind: "gacha", weight: 9 }, gwonyul: { kind: "gacha", weight: 8 }, qijiguang: { kind: "gacha", weight: 8 },
-  goldarrow: { kind: "gems", cost: 150 }, zhugeliang: { kind: "gems", cost: 150 }, yukimura: { kind: "gems", cost: 150 },
+  goldarrow: { kind: "gems", cost: 150 }, zhugeliang: { kind: "gems", cost: 200 }, yukimura: { kind: "gems", cost: 150 },
 };
 /** 팩에 그림이 없을 때(팩 끔) 빌려 입는 기존 스킨 — 새 6종은 기본 그림(1.7MB/종)을 따로 두지 않는다 */
 const BASE_LOOK: Partial<Record<CharacterSkinId, CharacterSkinId>> = { crimson: "ember", storm: "obsidian", shadow: "obsidian", azure: "frost", rose: "dawn", jade: "frost", yisunsin: "obsidian", tokugawa: "frost",
