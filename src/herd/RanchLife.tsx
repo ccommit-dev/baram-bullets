@@ -110,7 +110,9 @@ function drawTag(g: CanvasRenderingContext2D, m: Mob, x: number, top: number, W:
 
 export function RanchLife(props: { pets: Partial<Record<PetId, number>>; petStages?: Partial<Record<PetId, number>>; activePet: string; mounts: Partial<Record<MountId, number>>; activeMount: string; ranchSheep: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const petIds = owned(PET_IDS, props.pets, props.activePet, MAX_PETS);
+  // 나간 펫(활성 펫)은 여기 풀밭이 아니라 양 우리 안에서 함께 있다(herd/RanchPen) — 같은 펫이 두 군데 다 보여 어지럽다는
+  // 의견(2027-01-02)에 따라 뺀다. 탈것은 그대로(의견에 없었고, 탈것은 수가 적어 덜 번잡하다)
+  const petIds = owned(PET_IDS, props.pets, props.activePet, MAX_PETS + 1).filter((id) => id !== props.activePet).slice(0, MAX_PETS);
   const mountIds = owned(MOUNT_IDS, props.mounts, props.activeMount, MAX_MOUNTS).filter((id) => !!mountStripUrl(id));
   const sheepN = ranchSheepShown(props.ranchSheep);
   // 진화(2026-12-31) — 단계가 바뀌면 다시 만든다. 청년은 1.1배 · 어른은 1.2배 크게 그린다

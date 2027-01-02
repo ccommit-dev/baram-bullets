@@ -268,7 +268,11 @@ function drawSkillShots(ctx: CanvasRenderingContext2D, world: GameWorld): void {
     if (strip) {
       const size = Math.max(56, f.radius * 3.2);
       const frame = Math.min(5, Math.floor(t * 6));
+      ctx.save();
+      // 뿅 나타났다 뚝 끊기지 않게 — 시작 8%는 밝아지고 끝 35%는 옅어진다(2027-01-02, 사용자: "이팩트 알파값이 없고 겉돈다")
+      ctx.globalAlpha *= t < 0.08 ? t / 0.08 : t > 0.65 ? Math.max(0, 1 - (t - 0.65) / 0.35) : 1;
       ctx.drawImage(strip, frame * 256, 0, 256, 256, f.x - size / 2, f.y - size / 2, size, size);
+      ctx.restore();
       continue;
     }
     const color = ELEMENT_COLOR[f.element];

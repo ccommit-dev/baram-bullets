@@ -482,6 +482,10 @@ function mountShadow(g: CanvasRenderingContext2D, x: number, y: number, scale: n
   g.restore();
 }
 
+/** 한 번 터지는 이펙트가 뿅 나타났다 뚝 끊기지 않게 — 시작 8%는 밝아지고 끝 35%는 옅어진다
+ *  (2027-01-02, 사용자: "빙결이나 불길 이팩트 알파값이 없고 너무 겉도는") — 덧그림(additive) 이라 알파 없이 풀 밝기로 켜졌다 꺼지면 유독 튄다 */
+const fxFade = (k: number) => (k < 0.08 ? k / 0.08 : k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1);
+
 /** 빛 띠(옛 fx/*.webp, 칸 = 높이) — 더해 그린다 */
 function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, k: number) {
   const im = fxImage(name) ?? fxImage(name.replace(/-[a-z]+$/, "-light"));
@@ -489,9 +493,9 @@ function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: numbe
   const n = Math.max(1, Math.round(im.width / im.height)), fr = Math.min(n - 1, Math.floor(k * n));
   // 치명 흰 빛은 폭발처럼 옅게(60%) · 끝 40% 동안 사라진다(2026-12-28 리소스 피드백 — 흰 구름이 영웅 · 보스 윤곽을 지웠다)
   const soft = name === "impact-crit", a0 = g.globalAlpha;
-  if (soft) g.globalAlpha = a0 * 0.6 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
+  g.globalAlpha = soft ? a0 * 0.6 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1) : a0 * fxFade(k);
   g.drawImage(im, fr * im.height, 0, im.height, im.height, Math.round(x - w / 2), Math.round(y - w / 2), w, w);
-  if (soft) g.globalAlpha = a0;
+  g.globalAlpha = a0;
 }
 /** 도트 띠(world.json) — 칸 폭 · 칸 수가 따로 적혀 있다. 원본 색 그대로 덮어 그린다 */
 function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: number, y: number, w: number, k: number, rot = 0, flip = false, A?: Record<string, WorldFx>) {
@@ -504,6 +508,7 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
   if (name === "explosion") g.globalAlpha *= 0.56 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
   // 각성 오라(awk-khan · awk-baekho)는 계속 도는 띠라 12초 내내 너무 밝으면 실루엣을 덮는다 — 일격·폭발(awk-burst · awk-finish)은 그대로 두고 상시 오라만 옅게
   else if (name.startsWith("awk-") && name !== "awk-burst" && name !== "awk-finish") g.globalAlpha *= 0.65;
+  else g.globalAlpha *= fxFade(k);
   g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
   g.restore();
 }
