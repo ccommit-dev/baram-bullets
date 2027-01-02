@@ -263,12 +263,25 @@ function riderCell(im: HTMLImageElement, sx: number, sy: number, sw: number, sh:
 }
 /** 탈것 변신(2026-12-18, 12-18 설계 메모 — 주인공 각성에 자동 연동, 따로 게이지 없음). id 는 옛 이름이라 MOUNT_DEFS 이름으로 맞춘다:
  *  말(밤색 말 horse · 백마 drake) 황금 마갑 · 늑대(푸른 늑대 deer) 마젠타 문양 · 호랑이(백호 wolf) 흰 발광 · 낙타 황금 안장 · 보호막 · 곰 강철 갑옷 빛 · 날짐승(흑 그리폰 ostrich) 보랏빛 날개.
- *  나머지는 금빛. 탈것 그림 위에 그 색으로 실루엣을 덮는다(새 그림 없이 — 나노바나나 3 탈것 줄 그대로) */
+ *  나머지는 금빛. 탈것 그림 위에 그 색으로 실루엣을 덮는다(새 그림 없이 — 나노바나나 3 탈것 줄 그대로)
+ *  2027-01-02(사용자: "전부 뭉뚱그려 같은 금빛 덧칠이라 심심해 보일 거예요 … 12종에 각자 어울리는 색 추가") — 남은 12종도 저마다 색을 준다.
+ *  멧돼지 불빛 돌진 · 당나귀 붉은 안장 그대로 · 야크(옛 capy) 초원 풀빛 · 쌍봉낙타 사막 모래빛 · 들소(옛 ram) 흙빛 뿔 ·
+ *  눈표범(옛 panda) 연한 하늘빛 · 코뿔소(옛 yak) 바위 이끼빛 · 아르갈리 닳은 뿔빛 · 설원 사자 붉은빛 · 마랄 사슴(옛 raptor) 에메랄드 ·
+ *  황금 갑옷 말 더 하얗게 빛나는 금빛. 대칸의 흑마(unicorn, UUR)만 무지개 — rgb 한 칸으로는 못 담아 아래 mountAt 에서 시간 따라 색을 돌린다 */
 const MOUNT_AWAKEN: Record<string, { rgb: string; shield?: boolean }> = {
   horse: { rgb: "255,196,64" }, drake: { rgb: "255,210,90" }, deer: { rgb: "255,70,210" }, wolf: { rgb: "226,244,255" },
   camel: { rgb: "255,214,110", shield: true }, bear: { rgb: "196,214,240" }, ostrich: { rgb: "196,150,255" },
+  boar: { rgb: "255,120,60" }, donkey: { rgb: "230,110,90" }, capy: { rgb: "170,220,120" }, bactrian: { rgb: "255,222,170" },
+  ram: { rgb: "200,140,90" }, panda: { rgb: "150,230,255" }, yak: { rgb: "170,200,170" }, argali: { rgb: "225,195,140" },
+  lion: { rgb: "255,90,70" }, raptor: { rgb: "110,230,160" }, goldhorse: { rgb: "255,248,210" },
 };
 const MOUNT_AWAKEN_GOLD = { rgb: "255,214,90" };
+/** 대칸의 흑마(unicorn)만 무지개 — t(초)로 색상환을 돌린다(4초에 한 바퀴) */
+const hueRgb = (deg: number): string => {
+  const h = (((deg % 360) + 360) % 360) / 60, x = 1 - Math.abs((h % 2) - 1);
+  const [r, gg, b] = h < 1 ? [1, x, 0] : h < 2 ? [x, 1, 0] : h < 3 ? [0, 1, x] : h < 4 ? [0, x, 1] : h < 5 ? [x, 0, 1] : [1, 0, x];
+  return `${Math.round(r * 255)},${Math.round(gg * 255)},${Math.round(b * 255)}`;
+};
 /** 각성 중 주인공(탄 탈것 포함) 크기 — 발 기준 */
 const AWAKEN_LOOK = 1.14;
 const mountStripUrl = (id: string): string | undefined => MOUNT_STRIPS[`../../ui/mounts/mount-${id}.png`];
@@ -1137,7 +1150,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (paint && mountIm) { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(sg, 1); g.drawImage(mountIm, fr * 312, 0, 312, 312, -MOUNT_SIZE / 2, -foot * m, MOUNT_SIZE, MOUNT_SIZE); g.restore(); }
     // 탈것 변신(각성 연동) — 탈것마다 다른 빛으로 물들고, 낙타는 보호막을 두른다(잔상 · 실루엣 판에서는 건너뛴다)
     if (paint && mountIm && awakened(S) && !mountTinting && g === g0 && g.globalCompositeOperation === "source-over") {
-      const M = MOUNT_AWAKEN[P.activeMount!] ?? MOUNT_AWAKEN_GOLD;
+      const M = P.activeMount === "unicorn" ? { rgb: hueRgb(t * 90) } : MOUNT_AWAKEN[P.activeMount!] ?? MOUNT_AWAKEN_GOLD;
       mountTinting = true;
       tint(x - MOUNT_SIZE / 2 - 8, y - MOUNT_SIZE - 8, MOUNT_SIZE + 16, MOUNT_SIZE + 24, M.rgb, 0.42 + 0.12 * Math.sin(t * 8), () => mountAt(x, y, side, true));
       mountTinting = false;
