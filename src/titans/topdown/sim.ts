@@ -629,6 +629,15 @@ export function canHeroAutoAttack(S: Sim): boolean {
   // 근접은 물 건너로 치지 않는다(2026-12-14) — 부채꼴 선두 자리(약 72px)에서 자연스럽게 닿도록 여유를 둔다
   return Math.hypot(m.x - S.hero.x, m.y - S.hero.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20))) && (!S.walk || clear(S.walk, S.hero.x, S.hero.y, m.x, m.y, true));
 }
+/** 근접 · 탱커 동료는 실제로 닿는 거리에 있을 때만 맞는다(원거리 · 힐러는 탄이 날아가 꽂히니 늘 된다) —
+ *  2027-01-02 사용자: "근거리 공격 캐릭터들이 멀리서도 원거리처럼 공격되는 현상" 수정. 주인공 자신의 canHeroAutoAttack 과 같은 잣대 */
+export function canAllyAutoAttack(S: Sim, id: string): boolean {
+  const A = S.allies.find((a) => a.id === id);
+  if (!A || !isFront(A)) return true;
+  const m = target(S);
+  if (!m) return false;
+  return Math.hypot(m.x - A.x, m.y - A.y) <= (m.boss ? bossBody(m) + BOSS_SWING_GAP : Math.max(88, 60 + (m.rad ?? 20)));
+}
 /** 근접(검 · 창) 공격 스킬이 닿는 거리(px, 대상 몸 밖에서 잰다) — 이 안이면 달려들어 쓰고(skillFx meleeClose), 밖이면 쓰지 않고 다가간다.
  *  2026-12-31 사용자: "근거리인데 원거리처럼 공격 스킬 써지는거 수정" — 전엔 스킬 시전이 거리를 보지 않아 검 · 창이 걸어가는 중에도 멀리서 터뜨렸다 */
 export const MELEE_SKILL_RANGE = 150;
@@ -647,11 +656,23 @@ export function meleeStopGap(m: Mon): number {
 export function nearest(S: Sim, n: number): Mon[] {
   return alive(S).sort((a, b) => Math.hypot(a.x - S.hero.x, a.y - S.hero.y) - Math.hypot(b.x - S.hero.x, b.y - S.hero.y)).slice(0, n);
 }
-/** 가장 빽빽한 무리 가운데 — 자동 이동 · 스킬 명중 자리 */
+/** 가장 빽빽한 무리 가운데 — 자동 이동 · 스킬 명중 자리(스킬 맞을 때마다 부른다, 2027-01-02 프레임드랍 조사: 몬스터 n마리 x n마리 전부 맞대 보던 것을
+ *  70px 칸으로 미리 나눠(grid bucket) 이웃 칸만 보게 — 몬스터가 몰리는 판(대장 + 부하, 황금 러쉬)에서 이게 프레임을 한꺼번에 여러 틱씩 막던 스파이크 원인이었다 */
 export function cluster(S: Sim): { x: number; y: number; n: number } | null {
   const live = alive(S);
+  if (!live.length) return null;
+  const cell = 70, bucketKey = (x: number, y: number) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
+  const buckets = new Map<string, Mon[]>();
+  for (const m of live) { const k = bucketKey(m.x, m.y), b = buckets.get(k); if (b) b.push(m); else buckets.set(k, [m]); }
   let best: Mon[] | null = null;
-  for (const m of live) { const nb = live.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < 70); if (!best || nb.length > best.length) best = nb; }
+  for (const m of live) {
+    const cx = Math.floor(m.x / cell), cy = Math.floor(m.y / cell), nb: Mon[] = [];
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) {
+      const b = buckets.get(`${cx + dx},${cy + dy}`);
+      if (b) for (const o of b) if (Math.hypot(o.x - m.x, o.y - m.y) < cell) nb.push(o);
+    }
+    if (!best || nb.length > best.length) best = nb;
+  }
   if (!best) return null;
   return { x: best.reduce((s, o) => s + o.x, 0) / best.length, y: best.reduce((s, o) => s + o.y, 0) / best.length, n: best.length };
 }
