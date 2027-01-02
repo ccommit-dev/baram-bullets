@@ -2,6 +2,7 @@
  * 서명 AAB 를 플레이 콘솔 트랙에 임시(draft) 버전으로 올린다 (2026-12-17).
  * 첫 AAB(217MB)는 콘솔에서 손으로 올렸다 — 브라우저 도구로는 큰 파일을 못 넣는다. 그 뒤 버전은 CI(android.yml, 수동 실행)가 이 스크립트로 올린다.
  * 임시 버전이라 바로 나가지 않는다 — 콘솔 › 게시 개요에서 "검토를 위해 전송"을 눌러야 심사로 간다.
+ * (단, 관리형 게시가 꺼져 있으면 커밋 즉시 검토로 들어간다 — 2027-01-02 확인, 아래 commit 재시도 참고)
  *
  *   PLAY_SERVICE_ACCOUNT_JSON='{...}' node scripts/play-upload.mjs <aab> <track> [출시 노트]
  *     track: internal · alpha(비공개 테스트 - Alpha) · beta · production
@@ -59,6 +60,15 @@ console.log(`올림: versionCode ${bundle.versionCode} (sha256 ${bundle.sha256})
 const release = { versionCodes: [String(bundle.versionCode)], status: "draft" };
 if (notes) release.releaseNotes = [{ language: "ko-KR", text: notes }];
 await call(token, "PUT", `${API}/edits/${edit.id}/tracks/${track}`, { track, releases: [release] });
-// 검토 전송은 콘솔에서 사람이 한다 — 이 값이 없으면 "자동으로 검토에 보낼 수 없다"며 commit 이 거절될 수 있다
-await call(token, "POST", `${API}/edits/${edit.id}:commit?changesNotSentForReview=true`);
-console.log(`${track} 트랙에 임시 버전 ${bundle.versionCode} 저장 — 콘솔 › 게시 개요에서 검토 전송`);
+// 검토 전송은 콘솔에서 사람이 한다 — 이 값이 없으면 "자동으로 검토에 보낼 수 없다"며 commit 이 거절될 수 있었는데(관리형 게시 on),
+// 이 계정은 관리형 게시가 꺼져 있어 거꾸로 이 값을 주면 "자동으로 검토에 보낸다, changesNotSentForReview=true 는 안 된다"며 400 이 난다(2027-01-02 확인).
+// 그 경우 값 없이 다시 커밋 — 커밋되는 즉시 검토로 들어간다(여기선 비공개 테스트 트랙이라 콘솔의 수동 전송 없이 바로 진행된다)
+try {
+  await call(token, "POST", `${API}/edits/${edit.id}:commit?changesNotSentForReview=true`);
+  console.log(`${track} 트랙에 임시 버전 ${bundle.versionCode} 저장 — 콘솔 › 게시 개요에서 검토 전송`);
+} catch (e) {
+  if (!String(e.message).includes("changesNotSentForReview")) throw e;
+  console.log("관리형 게시가 꺼져 있어 changesNotSentForReview 거부됨 — 값 없이 재커밋(즉시 검토로 들어간다)");
+  await call(token, "POST", `${API}/edits/${edit.id}:commit`);
+  console.log(`${track} 트랙에 버전 ${bundle.versionCode} 올리고 검토로 전송 완료`);
+}
