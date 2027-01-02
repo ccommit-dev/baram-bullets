@@ -6,7 +6,7 @@
  * 새 저장 데이터가 없다.
  */
 import { ALLY_IDS, ALLY_RARITY } from "../titans/allies";
-import { HATCH_PET_IDS } from "../titans/pets";
+import { HATCH_PET_IDS, petStageOf } from "../titans/pets";
 import type { CharacterProgress } from "./model";
 
 /** 동료 도감 — 최초 획득 시 영구 전투력 (N 10 / R 20 / SR 50 / SSR 120 / UR 200 / LR 320) */
@@ -17,9 +17,16 @@ export function allyCollectionPower(progress: CharacterProgress): number {
   }, 0);
 }
 
-/** 펫 도감 — 부화 1마리당 영구 전투력 +30 (장착 여부 무관). 몬스터 펫 6종만 — 상점 펫 4종(2026-11-24)은 모습 고르기라 세지 않는다(밸런스 불변) */
+/** 펫 도감 — 부화 1마리당 영구 전투력 +30(장착 여부 무관) + 레벨·진화 비례(2027-01-02, 사용자 "펫 진화 시스템 마저 진행 — 기여도 반영":
+ *  "몬스터 펫만, 레벨+진화 비례"). Lv1 · 아기는 그대로 +30(레벨 1 → (lv-1)=0, 단계 0 → 0), Lv20 · 어른이면 +30+38+50=118.
+ *  몬스터 펫 6종만 — 상점 펫 9종(2026-11-24 · 2026-12-28 · 2026-12-31)은 같은 효과의 모습 고르기라 레벨을 올려도 세지 않는다
+ *  (밸런스 불변 — 몬스터 펫을 부화하고 쌍둥이 상점 펫도 사서 키우면 같은 보너스가 두 배로 잡히는 것을 막는다) */
 export function petCollectionPower(progress: CharacterProgress): number {
-  return HATCH_PET_IDS.filter((id) => (progress.pets[id] ?? 0) > 0).length * 30;
+  return HATCH_PET_IDS.reduce((sum, id) => {
+    const lv = progress.pets[id] ?? 0;
+    if (lv <= 0) return sum;
+    return sum + 30 + (lv - 1) * 2 + petStageOf(progress.petStages, id) * 25;
+  }, 0);
 }
 
 export function totalStars(progress: CharacterProgress): number {

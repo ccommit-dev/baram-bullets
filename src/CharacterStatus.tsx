@@ -52,8 +52,8 @@ import {
   PET_STAGE_LABEL,
   type PetId,
 } from "./titans/pets";
-import { starMilestoneMultiplier, starMilestoneNext, totalStars } from "./progression/collection";
-import { TITLES, titleEmblem } from "./economy/gemCatalog";
+import { petCollectionPower, starMilestoneMultiplier, starMilestoneNext, totalStars } from "./progression/collection";
+import { TITLES, titleEmblem, WEAPON_SKINS, weaponSkinIcon } from "./economy/gemCatalog";
 import { renderShareCard, shareCard } from "./ui/shareCard";
 import { shareCardExtras } from "./ui/shareCardData";
 import { sheetFor } from "./titans/anim";
@@ -348,11 +348,22 @@ export function CharacterStatus({
           {cosmeticLabels.length > 0 && (
             <div className="cosmetic-chips">{cosmeticLabels.map((label) => <span key={label}>{label}</span>)}</div>
           )}
-          {progress.activeTitle && TITLES[progress.activeTitle] && (
-            <em className="character-title" style={{ "--title-c": TITLES[progress.activeTitle].color } as CSSProperties}>
-              <img className="character-title-emblem" src={titleEmblem(progress.activeTitle)} alt="" aria-hidden="true" />
-              {TITLES[progress.activeTitle].name}
-            </em>
+          {((progress.activeTitle && TITLES[progress.activeTitle]) || (progress.equippedWeaponSkin && WEAPON_SKINS[progress.equippedWeaponSkin])) && (
+            <div className="character-badges">
+              {progress.activeTitle && TITLES[progress.activeTitle] && (
+                <em className="character-title" style={{ "--title-c": TITLES[progress.activeTitle].color } as CSSProperties}>
+                  <img className="character-title-emblem" src={titleEmblem(progress.activeTitle)} alt="" aria-hidden="true" />
+                  {TITLES[progress.activeTitle].name}
+                </em>
+              )}
+              {/* 외형 — 칭호와 같은 금빛 뱃지 언어를 쓰되 칼날 오라 색으로(2027-01-02, 사용자: "외형도 … 내정보에 반영되게 이쁘게") */}
+              {progress.equippedWeaponSkin && WEAPON_SKINS[progress.equippedWeaponSkin] && (
+                <em className="character-skin" style={{ "--skin-c": WEAPON_SKINS[progress.equippedWeaponSkin].aura } as CSSProperties}>
+                  <img className="character-skin-emblem" src={assetUrl(weaponSkinIcon(progress.equippedWeaponSkin, heroWeaponKind, weaponHuntLevel(heroWeaponKind, progress.equippedWeaponLevel, progress.expeditionWeaponForge ?? {})))} alt="" aria-hidden="true" />
+                  {WEAPON_SKINS[progress.equippedWeaponSkin].name}
+                </em>
+              )}
+            </div>
           )}
           <span>계정 Lv.{progress.level} · 통합 전투력</span>
           <strong>{loaded && forgeLoaded ? formatPower(summary.combatPower) : "…"}</strong>
@@ -495,10 +506,11 @@ export function CharacterStatus({
         <div className={`mypage-group ${mypageTab === "codex" && codexSub === "pet" ? "" : "hidden"}`}>
         <div className="legacy-heading">
           <div><small>PETS</small><strong>도감의 아이들</strong></div>
-          <span>{PET_IDS.filter((id) => (progress.pets[id] ?? 0) > 0).length}/{PET_IDS.length} 부화</span>
+          <span>{PET_IDS.filter((id) => (progress.pets[id] ?? 0) > 0).length}/{PET_IDS.length} 부화 · 전투력 +{petCollectionPower(progress)}</span>
         </div>
         <p className="pet-note">
           같은 몬스터를 {PET_HATCH_KILLS.toLocaleString()}마리 잡으면 그 아기 펫이 부화합니다. 부화하면 전투력 +30, 장착한 1마리는 패시브도 붙습니다.
+          몬스터 펫은 레벨업·진화(청년·어른)시킬수록 전투력도 더 오릅니다.
           {SHOP_PET_IDS.map((id) => PET_DEFS[id].name).join(", ")}은(는) 상점 › 펫에서 데려옵니다.
         </p>
         <div className="pet-grid">

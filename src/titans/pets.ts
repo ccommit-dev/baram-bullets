@@ -15,7 +15,7 @@ import { MONSTER_ANIM_SET } from "./animLayout";
 
 /** 상점 펫 (2026-11-24, 사용자: "sketchfab … 동료 · 캐릭터" → "펫 4종 추가") — 몬스터의 아기가 아니라 도감 처치로는 안 나오고 상점(보석)에서만 데려온다.
  * Sketchfab CC BY 모델을 셀 그림체로 다시 렌더(art-gen/blender/sketchfab_monsters.py · 크레딧 src/ui/credits.ts).
- * 효과 · 값 · 가격은 같은 축의 기존 펫과 똑같다(장착은 1마리라 밸런스 불변) — 모습만 고르는 셈. 도감 전투력(+30)은 몬스터 펫만 센다 */
+ * 효과 · 값 · 가격은 같은 축의 기존 펫과 똑같다(장착은 1마리라 밸런스 불변) — 모습만 고르는 셈. 도감 전투력(부화 +30, 레벨·진화 비례는 progression/collection)은 몬스터 펫만 센다 */
 export type ShopPetId = "cat" | "fox" | "penguin" | "frog" | "eaglechick" | "skywolf" | "lamb" | "goatkid" | "bankhar";
 export type PetId = TitanMonsterKind | ShopPetId;
 

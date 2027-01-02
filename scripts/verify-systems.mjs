@@ -1551,6 +1551,13 @@ ok("진행도 정규화: weeklyEventBuys·forgeTicketsPending 보존", (() => { 
     ok("상점 펫 9종: 같은 축 몬스터 펫과 값 · 가격 같음 · 셀/도트 시트 · 크레딧 · 저장 정규화(Lv · 장착) · 도감 전투력은 몬스터 펫 6마리만(180)",
       pets.SHOP_PET_IDS.length === 9 && same && sheets.length === 0 && noCredit.length === 0 && allPets.pets.cat === 1 && allPets.pets.penguin === 1 && allPets.activePet === "fox" && power === 180 && pets.pendingHatches({ slime: 0, goblin: 0, wolf: 0, ogre: 0, dragon: 0, boss: 0 }, allPets.pets).length === 0,
       JSON.stringify({ same, sheets, noCredit, power, act: allPets.activePet })); }
+  // 2027-01-02 펫 진화 기여도(사용자 "펫 진화 시스템 마저 진행 — 몬스터 펫만, 레벨+진화 비례") — 레벨·진화로 도감 전투력이 더 오르되, 쌍둥이 상점 펫은 레벨을 올려도 여전히 0
+  { const grown = prog.normalizeCharacterProgress({ ...base, pets: { ...base.pets, slime: 20 }, petStages: { slime: 2 } });
+    const grownTwin = prog.normalizeCharacterProgress({ ...base, pets: { ...base.pets, cat: 20 }, petStages: { cat: 2 } });
+    const baby = prog.normalizeCharacterProgress({ ...base, pets: { ...base.pets, slime: 1 } });
+    ok("펫 도감 전투력: 몬스터 펫은 레벨·진화로 오른다(아기 Lv1=30, 어른 Lv20=118) · 쌍둥이 상점 펫은 레벨을 올려도 0(밸런스 불변)",
+      collection.petCollectionPower(baby) === 30 && collection.petCollectionPower(grown) === 118 && collection.petCollectionPower(grownTwin) === 0,
+      JSON.stringify({ baby: collection.petCollectionPower(baby), grown: collection.petCollectionPower(grown), grownTwin: collection.petCollectionPower(grownTwin) })); }
   // 2026-11-24 상점 묶음 그림 → 2026-11-25 셀 그림으로 되돌림(사용자 "아트 풍 일정" → "셀 그림으로 통일") — 파일 · 재화 탭 연결은 그대로, 받은 모델 크레딧은 뺐다
   { const files = ["gems-80", "gems-450", "gems-1200", "gold-pack", "material-pack", "idle-boost", "chest-closed"].map((n) => `public/ui/shop/${n}.png`).filter((p) => !existsSync(root + "/" + p));
     const credits = readFileSync(root + "/src/ui/credits.ts", "utf8"), stale = ["Stylized Crystal Gem pack - Handpainted", "Stylized Treasure Chest", "Stylized Potion", "Stylized Wood Shield", "Golden crown"].filter((n) => credits.includes(n));
