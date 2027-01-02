@@ -1,0 +1,1 @@
+function r(S){return S>=14?"GSSSSR":S>=12?"GSSSR":S>=9?"GSR":S>=6?"SSR":S>=3?"R":"N"}function R(S){return S>=10?"GSSSSR":S>=8?"GSSSR":S>=6?"GSR":S>=4?"SSR":S>=2?"R":"N"}function i(S){return S==="legendary"?"GSR":S==="epic"?"SSR":S==="rare"?"R":"N"}export{R as p,i as s,r as w};
