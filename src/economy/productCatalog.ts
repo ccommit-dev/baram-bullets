@@ -68,6 +68,13 @@ export const RAW_STORE_PRODUCTS: StoreProduct[] = [
   // ── 순간 제안 패키지 (벽·환생) — 감정 고점에서 1회. 개척 축하는 뺐다 (오늘의 보급과 겹침, 2026-10-08) ──
   { id: "pack-wall", kind: "bundle", name: "벽 돌파 세트", description: "성장이 막혔을 때 한 번 열리는 묶음", displayPrice: "₩5,900", badge: "1회", contents: ["출전 동료 조각 ×30", "방치 가속 24h", "보석 ×10"], visible: ALLIES_ON, trigger: "wall" },   // 동료 조각이 주 내용 — 동료 콘텐츠 제외(2026-12-17, progression/contentCut) 동안 팔지 않는다
   { id: "pack-rebirth", kind: "bundle", name: "환생 세트", description: "첫 환생 뒤 한 번 열리는 묶음", displayPrice: "₩12,000", badge: "1회", contents: ["보석 ×40", "스킬 코어 ×10", "출전 동료 조각 ×40"], visible: ALLIES_ON, trigger: "rebirth" },   // 같은 이유로 동료 제외 중엔 팔지 않는다
+  // ── 돌파 보급 5종(2027-01-02) — 캐릭터·탈것·무기·펫·스킬 우선순위, 적절한 타이밍에 하나씩 큰 팝업(economy/momentOffers presentation:"grand").
+  //   wall·rebirth 트리거는 pack-wall·pack-rebirth(동료 콘텐츠라 ALLIES_ON 꺼짐으로 죽어 있던 자리)를 대신 채운다. 전부 이미 있는 자산 재사용 — 새 밸런스 없음 ──
+  { id: "deal-subutai", kind: "entitlement", name: "수부타이", description: "벽에 막혔을 때 한 번 — 전용 캐릭터", displayPrice: "₩1,900", badge: "1회", contents: ["플레이어블 캐릭터 수부타이", "패시브: 방치 효율 +1%p", "고유 스킬: 포위 연베기"], visible: true, trigger: "wall" },
+  { id: "deal-whitetiger", kind: "entitlement", name: "백호", description: "첫 환생 뒤 한 번 — 최상급 탈것", displayPrice: "₩2,900", badge: "1회", contents: ["탈것 백호(SSSR)", "사냥 골드 증가 · 이동 속도 +30%"], visible: true, trigger: "rebirth" },
+  { id: "deal-gobibear", kind: "entitlement", name: "아기 고비곰", description: "출석 3일째 한 번 — 최고 등급 펫", displayPrice: "₩3,900", badge: "1회", contents: ["펫 아기 고비곰(UUR)", "방치 배율 증가"], visible: true },
+  { id: "deal-cores", kind: "bundle", name: "스킬 코어 10개", description: "스킬 배우기가 코어로 막혔을 때 한 번", displayPrice: "₩2,200", badge: "1회", contents: ["스킬 코어 ×10"], visible: true },
+  { id: "deal-fang", kind: "entitlement", name: "용아 견갑", description: "전설 견갑이 하나도 없을 때 한 번 — 팩 전용 디자인", displayPrice: "₩1,900", badge: "1회", contents: ["전설 등급 용아 견갑"], visible: true },
   // 성문 원정 기금 (2026-10-02) — 한 번 사면 성문을 깰 때마다 보석. 수비 보급(소모성)은 BM 간결화로 뺐다 (2026-10-08)
   // 성문 방어 ×3 배속 (2026-10-12, 사용자: "댐원정 X3 유료 결제 아이템") — 영구. 시간 절약형(가이드 3.6 플레이 효율), 밸런스는 그대로
   { id: "dodge-x3", kind: "entitlement", name: "초원 수비전 ×3 배속", description: "초원 수비전 전투를 3배 빠르게 (한 판이 1/3 시간)", displayPrice: "₩2,900", badge: "영구", contents: ["초원 수비전 ×3 배속 버튼"], visible: true },
@@ -130,7 +137,7 @@ export const PAID_GROUPS: ReadonlyArray<{ id: string; label: string; note: strin
   { id: "daily", label: "매일·주말", note: "하루 1회 · 주말 1회", ids: ["daily-deal", "weekend-pack"] },
   { id: "gems", label: "붉은 보석", note: "팩마다 첫 구매 2배", ids: ["gems-80", "gems-450", "gems-1200"] },
   { id: "pass", label: "패스·영구", note: "한 번 사면 계속", ids: ["patron-30d", "dodge-x3", "gate-fund"] },
-  { id: "once", label: "1회 한정", note: "계정마다 한 번", ids: ["adventurer-starter", "pack-wall", "pack-rebirth"] },
+  { id: "once", label: "1회 한정", note: "계정마다 한 번", ids: ["adventurer-starter", "pack-wall", "pack-rebirth", "deal-subutai", "deal-whitetiger", "deal-gobibear", "deal-cores", "deal-fang"] },
   { id: "look", label: "캐릭터·코스튬", note: "외형 + 작은 패시브 · 고유 스킬", ids: ["char-obsidian", "char-dawn", "char-ember", "char-frost"] },
 ];
 

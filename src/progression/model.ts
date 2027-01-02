@@ -32,7 +32,7 @@ import { EXP_UNIT, UNIT_REV } from "../economy/units";
 
 export const PROGRESSION_VERSION = 5;
 
-export type ShoulderId = "scout" | "shadow" | "ogre" | "dragon";
+export type ShoulderId = "scout" | "shadow" | "ogre" | "dragon" | "fang";
 export type EvolutionPath = "novice" | "swordmaster" | "guardian" | "arcane";
 
 export type CharacterProgress = {
@@ -610,7 +610,7 @@ export function normalizeCharacterProgress(
   const rawKeyPts = Array.isArray(rawKeys) ? new Set(rawKeys.filter((k) => k === "boss" || k === "relic")).size : 0;
   const rawChose = evolutionPaths.includes(raw.evolutionPath as EvolutionPath) && raw.evolutionPath !== "novice" ? 1 : 0;
   const evoCredit = evoMergedRaw ? 0 : (integer(raw.evolutionPoints, 0, 999) + rawKeyPts + rawChose) * KEY_CRYSTALS;
-  const shoulderIds: ShoulderId[] = ["scout", "shadow", "ogre", "dragon"];
+  const shoulderIds: ShoulderId[] = ["scout", "shadow", "ogre", "dragon", "fang"];
   const storedShoulders = Array.isArray(raw.ownedShoulders)
     ? raw.ownedShoulders.filter((id): id is ShoulderId => shoulderIds.includes(id as ShoulderId))
     : [];

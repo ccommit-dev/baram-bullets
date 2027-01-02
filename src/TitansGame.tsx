@@ -187,6 +187,8 @@ import { HerdRun, type HerdCommit } from "./herd/HerdRun";
 import { TAME_MAX_WOOL, loyaltyOf, ranchBlessing, tamePet } from "./herd/herdRules";
 import { KARABURAN_GEMS, KARABURAN_SEEN, KARABURAN_STAGE, karaburanRescueDue, setKaraburanReached } from "./titans/karaburan";
 import { KaraburanRescue } from "./ui/KaraburanRescue";
+import { KHAN_EPILOGUE_GEMS, KHAN_EPILOGUE_SEEN, khanEpilogueDue } from "./titans/khanEpilogue";
+import { GenghisEpilogue } from "./ui/GenghisEpilogue";
 import { CHALLENGE_CARD_MS, CHALLENGE_MOB_HIT, CHALLENGE_SHOT_HIT, CHALLENGE_TIME_SEC, STAGE_CHALLENGE_ON, clockText, autoMayAdvance, challengeStage, farmStage, isRoomStage, reachedStage, resumeStageFor } from "./progression/stageChallenge";
 
 import { RIFT_ROOM_EVENT, RIFT_ROOM_SEC, riftRoomPendingKey, riftRoomResult } from "./events/riftRoom";
@@ -260,6 +262,7 @@ import { BOOSTER_AD_HOURS, BOSS_RETRY_BONUS_SEC, adsConfigured, consumeAdReward,
 import { THEMES, WEAPON_FX, cosmeticTier } from "./economy/cosmetics";
 import { MOMENT_OFFERS, activeMomentOffers, momentBonusGems, momentTimeLeft, openMomentOffer, paidOffersUnlocked, patronPreview, type MomentOfferKind } from "./economy/momentOffers";
 import { firstDoubleAvailable, packagePurchased, paidStoreNote, paidStoreVisible, paymentsConfigured, purchaseGrant, purchaseProduct, REFUND_NOTE } from "./payments/store";
+import { GrandOfferModal } from "./ui/GrandOfferModal";
 import { gemPackBonusPercent } from "./economy/gateFund";
 import { onStorePricesChanged, priceLabel, productOnSale } from "./payments/prices";
 import { weekKey as currentWeekKey } from "./events/shadowArena";
@@ -1864,6 +1867,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       window.setTimeout(() => { saveFrozenRef.current = false; }, 10000);   // 안전망 — 다시 불러오기가 어떤 이유로 준비에 닿지 못해도 저장이 영영 멈추지 않게
       setCharacter(r.next);
       setRedGems(r.next.redGems);
+      // 환생 축하 순간 제안은 performRebirth(progression/rebirth.ts) 가 같은 쓰기 안에서 이미 연다 — 여기서 또 열면 그새 다른
+      // productId 로 덮어쓸 뻔했다(돌파 보급, 2027-01-02 — MOMENT_OFFERS.rebirth.productId 만 pack-rebirth → deal-whitetiger 로 바꿔 되살렸다)
       // 진행 중이던 전투 연출(STAGE CLEAR → 퇴장 → 입장)을 끊는다 — 다시 불러오기가 그 타이머를 지워 단계가 멈춰 있었다
       battlePhaseRef.current = "combat";
       setBattlePhase("combat");
@@ -4670,7 +4675,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!def || save.skillInventory.learned.includes(id)) return;
     const learnedInType = SKILLS.filter((skill) => skill.slot === def.slot && save.skillInventory.learned.includes(skill.id)).length;
     if (learnedInType >= skillTypeCapacity) { flash(`${def.slot} 보유 한도 ${skillTypeCapacity}개 · 캐릭터 레벨을 올리세요`); return; }
-    if (save.skillInventory.skillCores < def.learnCoreCost || skillPoints < def.learnSpCost) { flash("스킬 포인트 또는 코어가 부족합니다"); return; }
+    if (save.skillInventory.skillCores < def.learnCoreCost || skillPoints < def.learnSpCost) {
+      flash("스킬 포인트 또는 코어가 부족합니다");
+      // 코어 부족으로 막힌 순간 1회 — 돌파 보급 "스킬 코어 ×10"(2027-01-02)
+      if (save.skillInventory.skillCores < def.learnCoreCost) openOffer("skill-locked");
+      return;
+    }
     // 화면 먼저 (2026-11-24, verify-gacha '배우면 바로 장착 컷인 1.5초' 가 1.85~2.2초로 실패) — 예전엔 진행도 저장(큐 → 읽기 → 옛 키 합치기 → 쓰기)이
     // 끝난 뒤에야 배움 · 장착 · 컷인을 보였다. 저장은 이벤트 루프를 대여섯 번 건너는데, 전장 틱 렌더가 메인 스레드를 꽉 채우면 한 번에 ~110ms 씩 밀려
     // 누른 뒤 2초 가까이 아무 반응이 없었다(토스 WebView 는 브리지 응답이 늦으면 더 길다). 이제 앞에서 확인한 값으로 바로 반영하고 저장은 뒤에서 —
@@ -5259,6 +5269,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 24층 카라부란 결전(titans/karaburan.ts) — 대장 그림을 고르는 곳이 진행도를 모르니 도달 층을 알려 둔다(같은 값이면 아무 일 없다)
   setKaraburanReached(huntBest);
   const karaburanRescue = ready && ladderOpen("karaburan", huntBest) && karaburanRescueDue(character.titanBestStage, character.claimedRewards);
+  // 칭기즈칸 에필로그(titans/khanEpilogue.ts) — 첫 환생을 마치면 한 번
+  const khanEpilogue = ready && !karaburanRescue && khanEpilogueDue(character.rebirthCount, character.claimedRewards);
   // 손으로 깨는 새 층(2026-12-30) — 다음에 도전할 층 · 도전 단추를 띄울까(깬 층에서 자동 사냥 중이고, 그 층이 열린 지역 안일 때)
   const challengeTarget = challengeStage(reachedStage(save.bestStage, character.titanBestStage));
   const challengeOpen = STAGE_CHALLENGE_ON && challenge === null && !boss && !specialFight && battlePhase === "combat" && save.stage < challengeTarget && (qaUnlockOpen() || challengeTarget <= stageCeilingFor(character.pioneeredArea));
@@ -5340,7 +5352,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         value: ok ? `${nextSkill.name} 학습 가능` : !spOk ? `${nextSkill.name} (SP\u00a0${skillPoints}/${nextSkill.learnSpCost})` : `${nextSkill.name} (코어\u00a0${cores}/${nextSkill.learnCoreCost})`,
         ratio: ok ? 1 : Math.min(skillPoints / nextSkill.learnSpCost, save.skillInventory.skillCores / Math.max(1, nextSkill.learnCoreCost)),
         done: ok,
-        onClick: () => setTab("skills"),
+        // 스킬은 성장 옆 칸(growthOpen)으로 연다 — setTab 만 부르면 관리 시트가 없는 탭이라 화면이 다 숨겨졌다(2027-01-02 버그 제보)
+        onClick: () => toggleGrowth("skills"),
         lock: "skills",
         art: `__skill:${nextSkill.id}`,
       });
@@ -5407,6 +5420,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   /** 작업장 → 대장간 화면(ForgeGame)의 그 탭으로 — 한 번 읽고 지운다 */
   const openForgeView = (view: ForgeWorkView) => {
     try { sessionStorage.setItem("dodgebullets:forge-view", view); } catch { /* 못 남겨도 첫 탭으로 열린다 */ }
+    // 견갑 화면을 처음 열었는데 전설 등급이 하나도 없으면 1회 — 돌파 보급 "용아 견갑"(2027-01-02)
+    if (view === "armor" && !character.ownedShoulders.some((id) => SHOULDER_DEFINITIONS[id].grade === "legendary")) openOffer("no-legendary-gear");
     openContent("forge");
   };
   const toggleGrowth = (t: "quest" | "sword" | "skills" | "relic") => {
@@ -5415,6 +5430,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     setGrowthOpen((o) => (tab === t ? !o : true));
     setTab(t);
     if (t === "quest") setQuestProg(questProgRef.current.slice());
+    // 스킬 화면을 열었는데 배울 수 있는 스킬이 코어 부족으로만 막혀 있으면 1회 — 돌파 보급 "스킬 코어 ×10"(2027-01-02)
+    // learnSkill 단추는 canLearn 이 거짓이면 disabled 라 그 안의 같은 트리거는 클릭으로 닿지 않는다 — 화면을 연 시점에 붙인다
+    if (t === "skills" && SKILLS.some((sk) => {
+      if (save.skillInventory.learned.includes(sk.id)) return false;
+      const learnedInType = SKILLS.filter((s) => s.slot === sk.slot && save.skillInventory.learned.includes(s.id)).length;
+      return learnedInType < skillTypeCapacity && skillPoints >= sk.learnSpCost && save.skillInventory.skillCores < sk.learnCoreCost;
+    })) openOffer("skill-locked");
   };
   const skillDot = save.skillInventory.learned.length > 0 && SKILLS.some((x) => (save.skillInventory.copies?.[x.id] ?? 0) > 0 && (!save.skillInventory.learned.includes(x.id) || skillCardPlan(save.skillInventory, x.id).used > 0));
   const relicDot = RELICS.some((r) => relicUpgradable(character.relics, character.relicSpare, r.id));
@@ -5881,15 +5903,22 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           const product = STORE_PRODUCTS.find((p) => p.id === offer.productId && paidStoreVisible() && productOnSale(p.id));
           if (!def || !product) return null;
           const doubleReady = firstDoubleAvailable(character, product.id);
+          const dismiss = () => setDismissedOffers((d) => [...d, product.id]);
+          // 돌파 보급 5종(2027-01-02) — "한 번에 하나만" 은 위 find()가 이미 보장, 여기선 화면만 큰 팝업으로 분기
+          if (def.presentation === "grand") {
+            return (
+              <GrandOfferModal offer={offer} def={def} product={product} doubleReady={doubleReady} claimingProduct={claimingProduct} nowTick={nowTick} onBuy={() => void buyPaidProduct(product.id)} onDismiss={dismiss} />
+            );
+          }
           return (
             <div className={`moment-offer kind-${offer.kind}`} role="dialog" data-product={product.id} onPointerDown={(e) => e.stopPropagation()}>
-              <CloseX onClose={() => setDismissedOffers((d) => [...d, product.id])} />
+              <CloseX onClose={dismiss} />
               <div className="moment-head">{def.title} <small>{priceLabel(product)}</small>{doubleReady && <small>첫 구매 2배</small>}</div>
               <span className="moment-timer">{momentTimeLeft(offer.until, nowTick)}</span>
               <div className="moment-sub">{def.subtitle} · 지금 사면 보석 +{offer.bonusGems}</div>
               <div className="moment-actions">
                 <button type="button" className="moment-buy" disabled={claimingProduct !== null} onClick={() => void buyPaidProduct(product.id)}>{product.name}<em>{priceLabel(product)}</em></button>
-                <button type="button" className="moment-later" onClick={() => setDismissedOffers((d) => [...d, product.id])}>나중에</button>
+                <button type="button" className="moment-later" onClick={dismiss}>나중에</button>
               </div>
             </div>
           );
@@ -6020,11 +6049,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           >
             <i aria-hidden="true" />
             <b>자동 강화</b>
-            <small>{autoTrain ? (autoTrainAffordable ? `가장 싼 장비부터 · ${autoTrainHit?.count ?? 0}회` : "골드가 모이면 이어서 강화") : "켜 두면 골드로 알아서 훈련"}</small>
+            <small>{autoTrain ? (autoTrainAffordable ? `가장 싼 장비부터 · ${autoTrainHit?.count ?? 0}회` : "골드가 모이면 이어서 강화") : "켜 두면 골드로 알아서 강화"}</small>
           </button>
         )}
         {bulkToggle}
         </div>
+        <b className="smithy-section-title">숙련 강화</b>
         {(
           <>
             <article key={autoTrainHit?.slot === "weapon" ? `w${autoTrainHit.seq}` : "w"} data-tier={weaponEquipTier(forgedWeaponLevel)} className={`titans-card equipment-training-card ${autoTrainHit?.slot === "weapon" ? "auto-hit" : ""} ${smithyFocus === "weapon" ? "is-focus" : ""}`} {...focusCard("weapon")}>
@@ -6032,13 +6062,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               <div>
                 <strong data-tier-label={gearTierLabel(weaponEquipTier(forgedWeaponLevel))}>무기 숙련 · Lv.{save.equipmentTraining.weaponMastery}</strong><p>탭 피해 {formatGold(tapDamage(save.equipmentTraining.weaponMastery + forgeBonus))} → {formatGold(tapDamage(save.equipmentTraining.weaponMastery + 1 + forgeBonus))}{haveTag(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery), save.gold, "G")}</p>
               </div>
-              <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>훈련<small className="btn-cost">{goldG(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}</small></button>
+              <button type="button" disabled={save.gold < equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery)} onClick={() => trainEquipment("weapon")}>강화<small className="btn-cost">{goldG(equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery))}</small></button>
             </article>
             <article data-tier={shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade)} className={`titans-card equipment-training-card ${smithyFocus === "shoulder" ? "is-focus" : ""}`} {...focusCard("shoulder")}>
               {/* 다른 파츠와 같은 틀·크기 (2026-10-16) — 미장착이면 정찰 견갑을 흐리게 */}
               <div className={`training-item-icon gear-icon shoulder-gear ${equippedShoulder ? "" : "is-empty"}`}><img src={shoulderIconUrl(equippedShoulder ?? "scout")} alt="" aria-hidden="true" /></div>
               <div><strong data-tier-label={gearTierLabel(shoulderEquipTier(SHOULDER_DEFINITIONS[equippedShoulder ?? "scout"].grade))}>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].name : "견갑 미장착"} · 숙련 Lv.{save.equipmentTraining.shoulderMastery}</strong><p>{equippedShoulder ? SHOULDER_DEFINITIONS[equippedShoulder].effect : "기본 견갑"}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition > 0 ? ` · 강화석 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition}` : ""}{shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat > 0 ? ` · 견갑 조각 ${shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat}` : ""}{haveTag(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery), save.gold, "G")}</p></div>
-              <button type="button" disabled={save.gold < equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery) || character.enhancementMaterials < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition || character.shoulderShards < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat} onClick={() => void trainEquipment("shoulder")}>훈련<small className="btn-cost">{goldG(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery))}</small></button>
+              <button type="button" disabled={save.gold < equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery) || character.enhancementMaterials < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).expedition || character.shoulderShards < shoulderTrainingMaterials(save.equipmentTraining.shoulderMastery).beat} onClick={() => void trainEquipment("shoulder")}>강화<small className="btn-cost">{goldG(equipmentTrainingCost("shoulder", save.equipmentTraining.shoulderMastery))}</small></button>
             </article>
             {/* 파츠 4종 (2026-10-14, 사용자: "카피바라 키우기처럼 파츠 4개 더 · 총 6개 성장") — 숙련은 사냥 골드, 강화는 대장간 */}
             {GEAR_PARTS.map((part) => {
@@ -6055,13 +6085,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                     <strong data-tier-label={gearTierLabel(partEquipTier(enh))}>{def.name}{enh > 0 ? ` +${enh}` : ""} · 숙련 Lv.{lv}</strong>
                     <p>{def.stat} {def.format(now)}{capped ? " (최대)" : ` → ${def.format(next)}`}{!capped && haveTag(cost, save.gold, "G")}</p>
                   </div>
-                  <button type="button" disabled={capped || save.gold < cost} onClick={() => void trainEquipment(part)}>{capped ? "최대" : <>훈련<small className="btn-cost">{goldG(cost)}</small></>}</button>
+                  <button type="button" disabled={capped || save.gold < cost} onClick={() => void trainEquipment(part)}>{capped ? "최대" : <>강화<small className="btn-cost">{goldG(cost)}</small></>}</button>
                 </article>
               );
             })}
           </>
         )}
-      <b className="smithy-section-title">세트 파츠 강화 · 룬</b>
+      <b className="smithy-section-title">장비 강화</b>
       {smithyGearSlots.length === 0 ? <p className="smithy-note">끼고 있는 세트 파츠가 없어요. 장비 탭에서 세트 파츠를 끼면 여기서 강화하고 룬을 새겨요.</p> : (
         <div className="equip-window smithy-gear-host">
           {smithyGearSlots.map((slot) => (
@@ -7265,10 +7295,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             <EquipWindow
               slots={slots}
               bag={bag}
-              stats={[
-                { key: "tap", label: "탭 피해", value: formatGold(Math.round(tapBaseNow())), title: "버프와 치명타를 빼고 탭 한 번에 주는 피해" },
-                { key: "power", label: "전투력", value: formatPower(unifiedPower(character, save.heroes, save.equipmentTraining.weaponMastery)), title: "마이페이지의 통합 전투력과 같은 값" },
-              ]}
               onForge={() => openSmithy("enhance")}
               // 장비창 인형도 탄 모습 (2026-12-07, 사용자: "인벤토리에 탈것 있을 때 캐릭터 모습에 반영") — 예전엔 탈것 칸에 끼워도 인형은 걸어 다니는 모습 그대로였다.
               //   마이페이지(CharacterStatus)와 같은 방식: 탈것 그림을 아래에 깔고 주인공은 안장 자리에 앉힌다
@@ -9155,6 +9181,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           void updateCharacterProgress(userHash, (cur) => (cur.claimedRewards.includes(KARABURAN_SEEN) ? cur : { ...cur, redGems: cur.redGems + KARABURAN_GEMS, claimedRewards: [...cur.claimedRewards, KARABURAN_SEEN] }))
             .then((next) => { setCharacter(next); setRedGems(next.redGems); });
           flash("끝없는 천탑에서 카라부란을 쫓아요", 3000);
+        }} />
+      )}
+      {khanEpilogue && (
+        <GenghisEpilogue onDone={() => {
+          void updateCharacterProgress(userHash, (cur) => (cur.claimedRewards.includes(KHAN_EPILOGUE_SEEN) ? cur : { ...cur, redGems: cur.redGems + KHAN_EPILOGUE_GEMS, claimedRewards: [...cur.claimedRewards, KHAN_EPILOGUE_SEEN] }))
+            .then((next) => { setCharacter(next); setRedGems(next.redGems); });
+          flash("칭기즈칸의 증표를 받았습니다", 3000);
         }} />
       )}
       {herdOpen && (

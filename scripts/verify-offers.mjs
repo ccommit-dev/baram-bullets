@@ -1,6 +1,6 @@
 /**
  * 결제 타이밍(순간 제안) e2e — Stage 6 · 미아 20 시나리오(보스 실패 보장)로
- *   실패 1회 → 무료 +10초 카드 · 실패 2회(벽 최초) → 벽 돌파 세트 카드 → QA 구매 → 보석·보너스·상점 배지
+ *   실패 1회 → 무료 +10초 카드 · 실패 5회(WALL_BOSS_LOSSES·벽 최초) → 수부타이 큰 팝업(deal-subutai) → QA 구매 → 보석·보너스·상점 배지
  *   node scripts/verify-offers.mjs   (dev 서버 5173, DEV 빌드: QA 결제 스텁 dodgebullets:qa-pay)
  */
 import { launchBrowser } from "./launch-browser.mjs";
@@ -64,28 +64,29 @@ await sleep(500);
 ok("무료 카드 수락 → 카드 닫힘 · 유료 제안은 아직 없음", await page.evaluate(() => !document.querySelector(".moment-offer")));
 ok("보스 실패 → 30분 뒤 재도전 알림 예약 호출(id 2)", await page.evaluate(() => (window.__notifyLog || []).some((n) => n.id === 2 && n.at - Date.now() > 25 * 60000)));
 
-await failBossOnce();
+// WALL_BOSS_LOSSES 2 → 5 (2027-01-02, 60일 밸런스 점검 — progression/rebirth.ts) — 1회차는 위에서 이미 썼으니 4번 더 져야 누적 5
+await failBossOnce(); await failBossOnce(); await failBossOnce(); await failBossOnce();
 await sleep(1200);
-r = await page.evaluate(() => { const c = document.querySelector(".moment-offer[data-product]"); return c ? { product: c.dataset.product, head: c.querySelector(".moment-head")?.textContent, timer: c.querySelector(".moment-timer")?.textContent, sub: c.querySelector(".moment-sub")?.textContent } : null; });
-ok("실패 2회(벽 최초 도달) → 벽 돌파 세트 제안 카드 · 타이머 · 보너스 +3", r && r.product === "pack-wall" && /\d+:\d\d/.test(r.timer ?? "") && /\+3(?!\d)/.test(r.sub ?? ""), JSON.stringify(r));
+r = await page.evaluate(() => { const c = document.querySelector(".grand-offer-modal[data-product]"); return c ? { product: c.dataset.product, head: c.querySelector(".grand-offer-title")?.textContent, timer: c.querySelector(".grand-offer-timer")?.textContent, bonus: c.querySelector(".grand-offer-bonus")?.textContent } : null; });
+ok("실패 5회(벽 최초 도달) → 수부타이 큰 팝업 · 타이머 · 보너스 +3", r && r.product === "deal-subutai" && /\d+:\d\d/.test(r.timer ?? "") && /\+3(?!\d)/.test(r.bonus ?? ""), JSON.stringify(r));
 let p = await prog();
-ok("진행도에 제안 창 기록(momentOffers.pack-wall, 15분)", p.momentOffers?.["pack-wall"]?.kind === "wall" && p.momentOffers["pack-wall"].until - Date.now() > 13 * 60000 && p.wallAreas.includes("forest"), JSON.stringify(p.momentOffers));
+ok("진행도에 제안 창 기록(momentOffers.deal-subutai, 15분)", p.momentOffers?.["deal-subutai"]?.kind === "wall" && p.momentOffers["deal-subutai"].until - Date.now() > 13 * 60000 && p.wallAreas.includes("forest"), JSON.stringify(p.momentOffers));
 const gemsBefore = p.redGems, pWall = p;
 await clickText(".titans-bottom-nav button", "상점");
 await sleep(600);
 await clickText(".hub-sheet-switch button", "패키지");
 await sleep(500);
-r = await page.evaluate(() => [...document.querySelectorAll(".premium-product-card")].filter((c) => /벽 돌파/.test(c.textContent)).map((c) => c.querySelector(".moment-bonus-badge")?.textContent ?? null));
-ok("상점 패키지 탭의 벽 돌파 세트에 '지금 +3 보석' 배지", r.length === 1 && /\+3(?!\d)/.test(r[0] ?? ""), JSON.stringify(r));
+r = await page.evaluate(() => [...document.querySelectorAll(".premium-product-card")].filter((c) => /수부타이/.test(c.textContent)).map((c) => c.querySelector(".moment-bonus-badge")?.textContent ?? null));
+ok("상점 패키지 탭의 수부타이 특가에 '지금 +3 보석' 배지", r.length === 1 && /\+3(?!\d)/.test(r[0] ?? ""), JSON.stringify(r));
 await clickText(".titans-bottom-nav button", "사냥터");
 await sleep(600);
-await page.evaluate(() => document.querySelector(".moment-offer[data-product] .moment-buy")?.click());
+await page.evaluate(() => document.querySelector(".grand-offer-modal[data-product] .grand-offer-buy")?.click());
 await sleep(1200);
 p = await prog();
 // 사냥터로 돌아가 있는 동안 새 몬스터를 처음 잡으면 첫 발견 보석 +20 이 같이 들어온다(2026-11-06 전체 검사 150→300) — 아래 픽업 구매처럼 그 몫을 뺀다
 const wallDiscovery = discoveryGemsSince(pWall, p);
-ok("카드에서 구매(QA) → 보석 +10 +3 보너스 · 제안 제거 · 구매 기록", p.redGems - wallDiscovery === gemsBefore + 13 && !p.momentOffers?.["pack-wall"] && p.claimedRewards.some((k) => k.startsWith("purchase:pack-wall:")), `gems ${gemsBefore}→${p.redGems} · 첫 발견 ${wallDiscovery}`);
-ok("구매 후 카드 사라짐", await page.evaluate(() => !document.querySelector(".moment-offer")));
+ok("카드에서 구매(QA) → 수부타이 합류 · 보너스 +3 · 제안 제거 · 구매 기록", p.redGems - wallDiscovery === gemsBefore + 3 && !p.momentOffers?.["deal-subutai"] && p.claimedRewards.some((k) => k.startsWith("purchase:deal-subutai:")) && p.ownedCharacters?.includes("obsidian"), `gems ${gemsBefore}→${p.redGems} · 첫 발견 ${wallDiscovery}`);
+ok("구매 후 팝업 사라짐", await page.evaluate(() => !document.querySelector(".grand-offer-modal")));
 
 // ── retention-3: 9시간 복귀 → 정산 모달에 후원 계약 미리보기 → QA 구매 → patronUntil 30일 ──
 // 떠 있는 게임이 옛 저장을 다시 써 심은 시각이 덮였다 — 문서가 뜨기 전에 심는다
@@ -114,12 +115,12 @@ await sleep(700);
 await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /환생/.test(x.textContent) && !/설명|안내/.test(x.textContent)); b?.click(); });
 await sleep(1500);
 p = await prog();
-ok("환생 실행(벽 2지역) → rebirthCount 1 · 환생 세트 제안 창 30분", p.rebirthCount === 1 && p.momentOffers?.["pack-rebirth"]?.kind === "rebirth", `btn=${rebirthBtn} rebirth=${p.rebirthCount} offers=${Object.keys(p.momentOffers ?? {}).join()}`);
+ok("환생 실행(벽 2지역) → rebirthCount 1 · 백호 제안 창 30분", p.rebirthCount === 1 && p.momentOffers?.["deal-whitetiger"]?.kind === "rebirth", `btn=${rebirthBtn} rebirth=${p.rebirthCount} offers=${Object.keys(p.momentOffers ?? {}).join()}`);
 await page.evaluate(() => document.querySelector(".character-back")?.click());
 await sleep(1800);
 await closeModal();
-r = await page.evaluate(() => { const c = document.querySelector(".moment-offer[data-product]"); return c ? { product: c.dataset.product, head: c.querySelector(".moment-head")?.textContent } : null; });
-ok("사냥터 복귀 시 환생 축하 카드(pack-rebirth ₩12,000)", r?.product === "pack-rebirth" && /환생 축하/.test(r.head ?? ""), JSON.stringify(r));
+r = await page.evaluate(() => { const c = document.querySelector(".grand-offer-modal[data-product]"); return c ? { product: c.dataset.product, head: c.querySelector(".grand-offer-title")?.textContent } : null; });
+ok("사냥터 복귀 시 백호 탑승 큰 팝업(deal-whitetiger ₩2,900)", r?.product === "deal-whitetiger" && /환생 축하/.test(r.head ?? ""), JSON.stringify(r));
 
 // ── retention-5: 픽업 회전 D-2 → 뽑기 페이지에 보석 120 제안(첫 구매 2배) → QA 구매 → 240 + 15 (보석 ÷10) ──
 // 회전 주기 14일·기준 2026-01-05 UTC — 다음 회전 종료 2일 전(+1h)으로 Date.now 를 고정한다 (new Date() 는 실시간이라 출석 문자열엔 영향 없음)

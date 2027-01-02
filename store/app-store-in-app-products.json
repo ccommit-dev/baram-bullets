@@ -256,6 +256,86 @@
           "description": "Play Steppe Defense battles at 3x speed"
         }
       }
+    },
+    {
+      "productId": "deal_subutai",
+      "referenceName": "수부타이 (deal-subutai)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 1900,
+      "localizations": {
+        "ko": {
+          "name": "캐릭터: 수부타이",
+          "description": "전용 캐릭터, 방치 효율 +1%p, 고유 스킬"
+        },
+        "en-US": {
+          "name": "Hero: Subutai",
+          "description": "Unique hero, +1%p idle gain, unique skill"
+        }
+      }
+    },
+    {
+      "productId": "deal_whitetiger",
+      "referenceName": "백호 (deal-whitetiger)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 2900,
+      "localizations": {
+        "ko": {
+          "name": "탈것: 백호",
+          "description": "최상급 탈것(SSSR), 사냥 골드·이동 속도 증가"
+        },
+        "en-US": {
+          "name": "Mount: White Tiger",
+          "description": "Top-tier mount (SSSR), more gold and speed"
+        }
+      }
+    },
+    {
+      "productId": "deal_gobibear",
+      "referenceName": "아기 고비곰 (deal-gobibear)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 3900,
+      "localizations": {
+        "ko": {
+          "name": "펫: 아기 고비곰",
+          "description": "최고 등급 펫(UUR), 방치 배율 증가"
+        },
+        "en-US": {
+          "name": "Pet: Baby Gobi Bear",
+          "description": "Top-tier pet (UUR), boosts idle multiplier"
+        }
+      }
+    },
+    {
+      "productId": "deal_cores",
+      "referenceName": "스킬 코어 10개 (deal-cores)",
+      "type": "CONSUMABLE",
+      "priceKRW": 2200,
+      "localizations": {
+        "ko": {
+          "name": "스킬 코어 10개",
+          "description": "스킬 배우기에 쓰는 스킬 코어 10개"
+        },
+        "en-US": {
+          "name": "Skill Cores x10",
+          "description": "10 skill cores for learning skills"
+        }
+      }
+    },
+    {
+      "productId": "deal_fang",
+      "referenceName": "용아 견갑 (deal-fang)",
+      "type": "NON_CONSUMABLE",
+      "priceKRW": 1900,
+      "localizations": {
+        "ko": {
+          "name": "견갑: 용아 견갑",
+          "description": "팩 전용 전설 등급 견갑, 연속 공격·치명타 강화"
+        },
+        "en-US": {
+          "name": "Shoulder: Fang Pauldron",
+          "description": "Exclusive legendary shoulder gear"
+        }
+      }
     }
   ]
 }

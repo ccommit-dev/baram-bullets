@@ -4,11 +4,17 @@
  * 순간이 지나면 카드는 사라지고 상품은 상점 패키지 탭에 정가로 남는다. 창 안에서 사면 보너스 보석을 더 준다 —
  * 가격은 스토어에 고정돼 있으므로 차이는 구성으로만 만든다.
  *
- *   boss-fail  두 번째 보스 실패(벽이 아닌 경우)     → 초급 모험가 세트 ₩3,900
- *   wall       지역 벽 최초 도달                     → 벽 돌파 세트 ₩5,900
- *   rebirth    환생 직후                             → 환생 세트 ₩12,000
- *   pickup     픽업 회전 D-2                         → 붉은 보석 1,200 ₩15,000 (천장 절반 = 30회분)
- *   ad-free    보상형 광고를 3번 · 10번째 본 직후     → 광고 제거 ₩4,900 (2026-11-02, ads/rewarded.consumeAdReward)
+ *   boss-fail  두 번째 보스 실패(벽이 아닌 경우)     → 초급 모험가 세트 ₩3,900 (작은 카드)
+ *   wall       지역 벽 최초 도달                     → 수부타이 ₩1,900 (큰 팝업) — 예전엔 pack-wall(동료, 꺼짐)
+ *   rebirth    환생 직후                             → 백호 ₩2,900 (큰 팝업) — 예전엔 pack-rebirth(동료, 꺼짐)
+ *   pickup     픽업 회전 D-2                         → 붉은 보석 1,200 ₩15,000 (작은 카드, 천장 절반 = 30회분)
+ *   ad-free    보상형 광고를 3번 · 10번째 본 직후     → 광고 제거 ₩4,900 (작은 카드, 2026-11-02, ads/rewarded.consumeAdReward)
+ *   pet-welcome    출석 3일째(유료 게이트가 막 열리는 순간) → 아기 고비곰 ₩3,900 (큰 팝업, 2027-01-02 돌파 보급)
+ *   skill-locked   스킬 배우기가 코어 부족으로 막힘        → 스킬 코어 ×10 ₩2,200 (큰 팝업, 2027-01-02 돌파 보급)
+ *   no-legendary-gear  전설 등급 견갑이 하나도 없을 때      → 용아 견갑 ₩1,900 (큰 팝업, 2027-01-02 돌파 보급)
+ *
+ * presentation: "grand" 는 작은 인라인 카드 대신 전면 큰 팝업(ui/GrandOfferModal)으로 뜬다 — "한 번에 하나만" 은
+ * activeMomentOffers()가 openedAt 기준 1개만 고르는 기존 규칙을 그대로 쓴다(돌파 보급 5종 전용 가짓수 추가 없음).
  */
 import type { CharacterProgress } from "../progression/model";
 import { STORE_PRODUCTS } from "./productCatalog";
@@ -20,17 +26,22 @@ function packagePurchased(progress: CharacterProgress, productId: string): boole
   return progress.claimedRewards.some((k) => k.startsWith(`purchase:${productId}:`));
 }
 
-export type MomentOfferKind = "boss-fail" | "wall" | "rebirth" | "pickup" | "ad-free";   // 개척·성문(gate-wall)은 BM 간결화로 뺐다 (2026-10-08)
-export type MomentOfferDef = { productId: string; title: string; subtitle: string; bonusGems: number; windowMs: number };
+export type MomentOfferKind = "boss-fail" | "wall" | "rebirth" | "pickup" | "ad-free" | "pet-welcome" | "skill-locked" | "no-legendary-gear";   // 개척·성문(gate-wall)은 BM 간결화로 뺐다 (2026-10-08)
+export type MomentOfferPresentation = "grand" | "card";
+export type MomentOfferDef = { productId: string; title: string; subtitle: string; bonusGems: number; windowMs: number; presentation: MomentOfferPresentation };
 export type MomentOfferState = { kind: MomentOfferKind; until: number; bonusGems: number; openedAt: number };
 
 const MIN = 60_000;
 export const MOMENT_OFFERS: Record<MomentOfferKind, MomentOfferDef> = {
-  "boss-fail": { productId: "adventurer-starter", title: "보스가 벽처럼 느껴진다면", subtitle: "정찰 견갑 + 보석 8 + 은화 500", bonusGems: 2, windowMs: 15 * MIN },
-  wall: { productId: "pack-wall", title: "벽 도달 — 돌파 세트", subtitle: "편성 동료 조각 30 + 방치 2배 24시간 + 보석 10", bonusGems: 3, windowMs: 15 * MIN },
-  rebirth: { productId: "pack-rebirth", title: "환생 축하", subtitle: "두 번째 생을 위한 보석 40 + 스킬 코어 10 + 조각 40", bonusGems: 6, windowMs: 30 * MIN },
-  "ad-free": { productId: "remove-ads", title: "광고 없이 바로 받기", subtitle: BEAT_ON ? "정산 2배 / 가속 4h / 대장 +10초 / 수비전·비트 2배 (영구)" : "정산 2배 / 가속 4h / 대장 +10초 / 수비전 2배 (영구)", bonusGems: 4, windowMs: 24 * 60 * MIN },
-  pickup: { productId: "gems-1200", title: "픽업 교체 D-2", subtitle: "보석 120으로 천장(60회)의 절반, 첫 구매는 2배", bonusGems: 15, windowMs: 2 * 24 * 60 * MIN },
+  "boss-fail": { productId: "adventurer-starter", title: "보스가 벽처럼 느껴진다면", subtitle: "정찰 견갑 + 보석 8 + 은화 500", bonusGems: 2, windowMs: 15 * MIN, presentation: "card" },
+  wall: { productId: "deal-subutai", title: "벽 도달 — 수부타이 합류", subtitle: "방치 효율 +1%p + 고유 스킬 포위 연베기", bonusGems: 3, windowMs: 15 * MIN, presentation: "grand" },
+  rebirth: { productId: "deal-whitetiger", title: "환생 축하 — 백호 탑승", subtitle: "최상급 탈것 백호(SSSR), 사냥 골드·이동 속도 증가", bonusGems: 6, windowMs: 30 * MIN, presentation: "grand" },
+  "ad-free": { productId: "remove-ads", title: "광고 없이 바로 받기", subtitle: BEAT_ON ? "정산 2배 / 가속 4h / 대장 +10초 / 수비전·비트 2배 (영구)" : "정산 2배 / 가속 4h / 대장 +10초 / 수비전 2배 (영구)", bonusGems: 4, windowMs: 24 * 60 * MIN, presentation: "card" },
+  pickup: { productId: "gems-1200", title: "픽업 교체 D-2", subtitle: "보석 120으로 천장(60회)의 절반, 첫 구매는 2배", bonusGems: 15, windowMs: 2 * 24 * 60 * MIN, presentation: "card" },
+  // 돌파 보급 5종(2027-01-02) 나머지 3종 — 이미 추적 중인 신호에 직접 붙는다(새 영구 상태 없음)
+  "pet-welcome": { productId: "deal-gobibear", title: "환영 선물 — 아기 고비곰", subtitle: "최고 등급 펫(UUR), 방치 배율 증가", bonusGems: 4, windowMs: 30 * MIN, presentation: "grand" },
+  "skill-locked": { productId: "deal-cores", title: "코어가 모자라 막혔다면", subtitle: "스킬 코어 ×10으로 바로 배우기", bonusGems: 2, windowMs: 20 * MIN, presentation: "grand" },
+  "no-legendary-gear": { productId: "deal-fang", title: "전설 견갑이 아직 없다면 — 용아 견갑", subtitle: "팩 전용 디자인, 연속 공격·치명타 강화", bonusGems: 2, windowMs: 20 * MIN, presentation: "grand" },
 };
 
 /** 창이 열려 있는(만료 전) 제안 — 상품별 1개 */

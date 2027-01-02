@@ -71,6 +71,12 @@ const ASC_COPY = {
   "patron-30d": ["초원 후원 계약 30일", "30일 동안 매일 보석, 방치 시간 +2시간", "Steppe Patron 30 Days", "Daily gems and +2h idle time for 30 days"],
   "dodge-x3": ["초원 수비전 ×3 배속", "초원 수비전 전투를 3배 속도로", "Steppe Defense x3 Speed", "Play Steppe Defense battles at 3x speed"],
   "gate-fund": ["수비전 기금", "초원 수비전 단계를 깰 때마다 보석 지급", "Defense Fund", "Gems each time you clear a defense stage"],
+  // 돌파 보급 5종(2027-01-02) — 벽·환생 등 적절한 타이밍에 한 번씩
+  "deal-subutai": ["캐릭터: 수부타이", "전용 캐릭터, 방치 효율 +1%p, 고유 스킬", "Hero: Subutai", "Unique hero, +1%p idle gain, unique skill"],
+  "deal-whitetiger": ["탈것: 백호", "최상급 탈것(SSSR), 사냥 골드·이동 속도 증가", "Mount: White Tiger", "Top-tier mount (SSSR), more gold and speed"],
+  "deal-gobibear": ["펫: 아기 고비곰", "최고 등급 펫(UUR), 방치 배율 증가", "Pet: Baby Gobi Bear", "Top-tier pet (UUR), boosts idle multiplier"],
+  "deal-cores": ["스킬 코어 10개", "스킬 배우기에 쓰는 스킬 코어 10개", "Skill Cores x10", "10 skill cores for learning skills"],
+  "deal-fang": ["견갑: 용아 견갑", "팩 전용 전설 등급 견갑, 연속 공격·치명타 강화", "Shoulder: Fang Pauldron", "Exclusive legendary shoulder gear"],
 };
 const ascMissing = rows.filter((r) => !ASC_COPY[r.id]).map((r) => r.id);
 if (ascMissing.length) throw new Error(`App Store 글(ASC_COPY)이 없는 상품: ${ascMissing.join(", ")}`);

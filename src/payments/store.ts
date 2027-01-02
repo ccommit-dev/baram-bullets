@@ -16,6 +16,8 @@ import { closeMomentOffer, momentBonusGems } from "../economy/momentOffers";
 import { normalizeSeason } from "../economy/seasonPass";
 import { QA_BUILD, qaPaidVisible, readProgressReliably, testModeEnabled, updateCharacterProgress } from "../progression/storage";
 import type { CharacterProgress, ShoulderId } from "../progression/model";
+import type { MountId } from "../titans/mounts";
+import type { PetId } from "../titans/pets";
 import { isStoreApp, paymentEnvironment, storeName } from "./environment";
 import { playPurchase } from "./playBilling";
 import { tossPurchase } from "./tossIap";
@@ -24,7 +26,9 @@ import { notifyStoreChanged } from "./prices";
 import { track } from "../analytics/events";
 
 /** Play Console에 등록할 상품 id — productCatalog의 id와 1:1 */
-export const PLAY_PRODUCT_IDS = ["gems-80", "gems-450", "gems-1200", "adventurer-starter", "adventurer-mid", "adventurer-advanced", "daily-deal", "weekend-pack", "char-obsidian", "char-dawn", "patron-30d", "pack-wall", "pack-rebirth", "season-pass", "remove-ads", "char-ember", "char-frost", "gate-fund", "dodge-x3"] as const;
+export const PLAY_PRODUCT_IDS = ["gems-80", "gems-450", "gems-1200", "adventurer-starter", "adventurer-mid", "adventurer-advanced", "daily-deal", "weekend-pack", "char-obsidian", "char-dawn", "patron-30d", "pack-wall", "pack-rebirth", "season-pass", "remove-ads", "char-ember", "char-frost", "gate-fund", "dodge-x3",
+  // 돌파 보급 5종 (2027-01-02) — 벽·환생 등 적절한 타이밍 1회 팝업 전용 개별 타임세일
+  "deal-subutai", "deal-whitetiger", "deal-gobibear", "deal-cores", "deal-fang"] as const;
 export type PlayProductId = (typeof PLAY_PRODUCT_IDS)[number];
 
 /**
@@ -71,7 +75,7 @@ export function paidStoreVisible(): boolean {
 }
 
 /** 상품별 지급 내용 — productCatalog의 contents 문구와 일치해야 한다. allyShards는 출전 1번 동료에게 */
-export type PurchaseGrantSpec = Partial<{ seals: number; skillShards: number; gateFund: boolean; dodgeSpeed3: boolean; gems: number; gold: number; materials: number; cores: number; shoulder: ShoulderId; character: string; patronDays: number; allyShards: number; idleBoostHours: number; seasonPaid: boolean; adFree: boolean }>;
+export type PurchaseGrantSpec = Partial<{ seals: number; skillShards: number; gateFund: boolean; dodgeSpeed3: boolean; gems: number; gold: number; materials: number; cores: number; shoulder: ShoulderId; character: string; mount: MountId; pet: PetId; patronDays: number; allyShards: number; idleBoostHours: number; seasonPaid: boolean; adFree: boolean }>;
 export function purchaseGrant(productId: string): PurchaseGrantSpec | null {
   switch (productId) {
     // 보석 ÷10 (2026-11-18, economy/units) — 상품 id(스토어 SKU)는 그대로, 지급만 줄인다. 스토어 콘솔의 상품 이름 · 설명도 같이 고쳐야 한다
@@ -97,6 +101,12 @@ export function purchaseGrant(productId: string): PurchaseGrantSpec | null {
     // 성문 방어 (2026-10-02)
     case "gate-fund": return { gateFund: true };
     case "dodge-x3": return { dodgeSpeed3: true };
+    // 돌파 보급 5종(2027-01-02) — 벽·환생 등 적절한 타이밍 1회 팝업 전용. 수부타이는 char-obsidian과 같은 캐릭터를 별개 SKU(낮은 타임세일가)로 지급
+    case "deal-subutai": return { character: "obsidian" };
+    case "deal-whitetiger": return { mount: "wolf" };
+    case "deal-gobibear": return { pet: "skywolf" };
+    case "deal-cores": return { cores: 10 };
+    case "deal-fang": return { shoulder: "fang" };
     default: return null;
   }
 }
@@ -138,6 +148,9 @@ export function applyPurchase(current: CharacterProgress, productId: string, tra
     enhancementMaterials: current.enhancementMaterials + (grant.materials ?? 0),
     ownedShoulders: grant.shoulder ? [...new Set([...current.ownedShoulders, grant.shoulder])] : current.ownedShoulders,
     ownedCharacters: grant.character ? [...new Set([...current.ownedCharacters, grant.character])] : current.ownedCharacters,
+    // 돌파 보급(2027-01-02) — 뽑기 없이 탈것·펫을 바로 지급. 이미 가진 레벨은 내리지 않는다
+    mounts: grant.mount ? { ...current.mounts, [grant.mount]: Math.max(current.mounts[grant.mount] ?? 0, 1) } : current.mounts,
+    pets: grant.pet ? { ...current.pets, [grant.pet]: Math.max(current.pets[grant.pet] ?? 0, 1) } : current.pets,
     // 후원 계약은 남은 기간 위에 이어 붙는다 (조기 재구매 손해 없음)
     patronUntil: grant.patronDays ? Math.max(now, current.patronUntil) + grant.patronDays * 86400000 : current.patronUntil,
     allyShards: grant.allyShards && target ? { ...current.allyShards, [target]: (current.allyShards[target] ?? 0) + grant.allyShards } : current.allyShards,
@@ -176,6 +189,21 @@ export function revokePurchase(current: CharacterProgress, productId: string, tr
   if (!stillOwned && grant?.character) {
     const ch = grant.character;
     next = { ...next, ownedCharacters: next.ownedCharacters.filter((c) => c !== ch), activeCharacter: next.activeCharacter === ch ? "default" : next.activeCharacter };
+  }
+  // 돌파 보급(2027-01-02) 전용 — 뽑기 없이 바로 지급된 탈것·펫·견갑도 환불 시 거둔다
+  if (!stillOwned && grant?.mount) {
+    const mid = grant.mount;
+    const restMounts = { ...next.mounts };
+    delete restMounts[mid];
+    next = { ...next, mounts: restMounts, activeMount: next.activeMount === mid ? "" : next.activeMount };
+  }
+  if (!stillOwned && grant?.pet) {
+    const pid = grant.pet;
+    next = { ...next, pets: { ...next.pets, [pid]: 0 }, activePet: next.activePet === pid ? "" : next.activePet };
+  }
+  if (!stillOwned && grant?.shoulder) {
+    const sh = grant.shoulder;
+    next = { ...next, ownedShoulders: next.ownedShoulders.filter((s) => s !== sh), equippedShoulder: next.equippedShoulder === sh ? null : next.equippedShoulder };
   }
   return { progress: next, revoked: true };
 }

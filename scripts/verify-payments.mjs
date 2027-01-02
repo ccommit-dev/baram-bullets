@@ -95,7 +95,7 @@ const fresh = () => {
   const ids = catalog.STORE_PRODUCTS.map((p) => p.id).sort();
   const play = [...store.PLAY_PRODUCT_IDS].sort();
   ok("상품 ID: 카탈로그 = 스토어 등록 목록 (양방향)", JSON.stringify(ids) === JSON.stringify(play), `카탈로그만 ${ids.filter((i) => !play.includes(i)).join(",") || "-"} · 등록만 ${play.filter((i) => !ids.includes(i)).join(",") || "-"}`);
-  ok("영구 상품 = 광고 제거 + 캐릭터 4종 + 성문 원정 기금, 시즌 패스·성문 수비 보급은 소모성", JSON.stringify([...store.PERMANENT_PRODUCT_IDS].sort()) === JSON.stringify(["char-dawn", "char-ember", "char-frost", "char-obsidian", "dodge-x3", "gate-fund", "remove-ads"]) && store.isConsumableProduct("gate-supply") && store.isConsumableProduct("season-pass"), [...store.PERMANENT_PRODUCT_IDS].join(","));
+  ok("영구 상품 = 광고 제거 + 캐릭터 4종 + 성문 원정 기금 + 돌파 보급 4종, 시즌 패스·성문 수비 보급·스킬 코어는 소모성", JSON.stringify([...store.PERMANENT_PRODUCT_IDS].sort()) === JSON.stringify(["char-dawn", "char-ember", "char-frost", "char-obsidian", "deal-fang", "deal-gobibear", "deal-subutai", "deal-whitetiger", "dodge-x3", "gate-fund", "remove-ads"]) && store.isConsumableProduct("gate-supply") && store.isConsumableProduct("season-pass") && store.isConsumableProduct("deal-cores"), [...store.PERMANENT_PRODUCT_IDS].join(","));
 }
 
 // ── 진행도 갱신은 한 줄로 ──

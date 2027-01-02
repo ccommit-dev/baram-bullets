@@ -8,6 +8,8 @@ import type { CharacterProgress, ShoulderId } from "./progression/model";
 import { assetUrl } from "./asset";
 import { WELCOME_GIFT_GEMS } from "./titans/model";
 import { gemsFromOld } from "./economy/units";
+import { openMomentOffer } from "./economy/momentOffers";
+import { packagePurchased } from "./payments/store";
 
 /**
  * 30일 출석 (2026-10-02, 사용자: "출석체크 이벤트는 30일 버전으로 수정하고 완료되면 설정칸에서 안보이게").
@@ -121,7 +123,7 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
         const welcome = day === 0 && isNewAccount(current);
         given = rewardFor(day, welcome);
         const g = given.grant;
-        return {
+        const updated: CharacterProgress = {
         ...current,
         attendanceStreak: streak,
         redGems: current.redGems + (g.gems ?? 0),
@@ -134,6 +136,8 @@ export function AttendanceModal({ userHash, open, onClose, onUpdated, onDone }: 
         // 첫날 보석 1000 을 받았다는 표시 — 첫 대장 처치의 깜짝 선물 500 이 이걸 본다(TitansGame)
         claimedRewards: welcome && !current.claimedRewards.includes("welcome-gift") ? [...current.claimedRewards, "welcome-gift"] : current.claimedRewards,
         };
+        // 출석 3일째(유료 게이트가 막 열리는 순간) 환영 선물 팝업 — 돌파 보급(2027-01-02), 같은 쓰기 안에서 열어야 나중 쓰기가 덮지 않는다
+        return streak === 3 && !packagePurchased(updated, "deal-gobibear") ? openMomentOffer(updated, "pet-welcome") : updated;
       });
       const next: AttendanceSave = { lastClaimDate: today(), lastClaimTimestamp: Date.now(), consecutiveDays: streak, boardIndex: day + 1, totalDays: day + 1 };
       await storageSet(ATTENDANCE_KEY(userHash), JSON.stringify(next));

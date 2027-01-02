@@ -3,6 +3,7 @@ import { MOUNT_DEFS, isMountId, mountSeatShift } from "./titans/mounts";
 import { mountAnimStyle } from "./titans/spriteAnim";
 import { heroFrameMs, heroFrames } from "./titans/spriteAnim";
 import { bootsTierOf, glovesTierOf, shieldTierOf } from "./equipment/anchors";
+import { SHOULDER_DEFINITIONS } from "./equipment/shoulders";
 import { useEffect, useMemo, useState, type ComponentProps, type CSSProperties } from "react";
 import { loadBeatRpg } from "./game/storage";
 import { skillTotal, SKILL_LABEL, type BeatRpgProgress, type SkillId } from "./beat/rpg";
@@ -613,7 +614,7 @@ export function CharacterStatus({
 
       <section className="equipment-strip" aria-label="장착 장비">
         <div><small>무기</small><strong>+{heroWeaponPlus} {heroWeaponName}</strong></div>
-        <div><small>견갑</small><strong>{progress.equippedShoulder ? ({ scout: "정찰 견갑", shadow: "그림자 견갑", ogre: "오우거 견갑", dragon: "용린 견갑" } as const)[progress.equippedShoulder] : "미장착"}</strong></div>
+        <div><small>견갑</small><strong>{progress.equippedShoulder ? SHOULDER_DEFINITIONS[progress.equippedShoulder].name : "미장착"}</strong></div>
         <div><small>재료</small><strong>{progress.enhancementMaterials}개</strong></div>
       </section>
 

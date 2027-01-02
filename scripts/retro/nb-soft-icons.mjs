@@ -27,6 +27,8 @@ export const SHEETS = {
   "skills-c": [2, 2, ["d:meteor", "d:poison", "d:shadow", "d:ultimate"]],
   // 견갑 넷 (2026-12-18) — 팩을 끈 기본 경로는 업로드 판 한 장을 넷이 같이 썼다. 업로드 판 견갑을 참조로 올려 같은 도트 결로 받았다(g: 장비)
   "shoulders": [2, 2, ["g:scout", "g:shadow", "g:ogre", "g:dragon"]],
+  // 용아 견갑(2027-01-02, "돌파 보급" 5종 중 무기 — 신규 전설 등급, 팩 전용) — 나노바나나 3 한 칸 판, 기존 넷과 같은 결로 요청
+  "shoulder-fang": [1, 1, ["g:fang"]],
   // 버튼 아이콘(2026-12-18 사용자: "가독성 좋게 나노바나나3 에서 버튼 icon 다시 그려서") — 24px 로 보여서 굵은 외곽선 · 물건 하나. b: → public/ui/buttons/<id>.png
   "buttons": [3, 2, ["b:up-sword", "b:up-spear", "b:up-bow", "b:up-staff", "b:time", "b:gold"]],
   // 2026-12-21 자체평가 — 살 수 있는 강화를 가리키는 손가락 · 잠긴 칸 자물쇠 (Gemini Enterprise 나노바나나 3)
