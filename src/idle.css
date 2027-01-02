@@ -1500,15 +1500,27 @@ p.expedition-progress { width: auto; height: auto; overflow: visible; border-rad
   border-color: currentColor;
   box-shadow: 0 0 0 1px currentColor, 0 0 10px color-mix(in srgb, currentColor 35%, transparent);
 }
+/* 칭호 — 마이페이지 명패(2027-01-02, 사용자: "칭호 ... 내정보에 반영되게 이쁘게") — 상점 .title-plate 와 같은 금빛 테두리·광택
+   언어를 가져오되, 헤더 한 줄 높이에 맞춘 작은 뱃지로. 엠블럼 그림(titleEmblem)도 같이 보여 상점 카드와 같은 모양으로 읽힌다 */
 .character-title {
-  display: block;
-  margin-bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  margin-bottom: 3px;
+  padding: 2px 8px 2px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--title-c, #f59e0b);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--title-c, #f59e0b) 22%, #1f130a), #1f130a 75%);
+  color: var(--title-c, #fde68a);
   font-size: 11px;
   font-style: normal;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 8px color-mix(in srgb, currentColor 50%, transparent);
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--title-c, #f59e0b) 60%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 0 8px color-mix(in srgb, var(--title-c, #f59e0b) 45%, transparent);
 }
+.character-title-emblem { width: 16px; height: 16px; object-fit: contain; flex: none; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
 
 @media (prefers-reduced-motion: reduce) {
   .equipment-weapon.has-blade-skin { animation: none; }

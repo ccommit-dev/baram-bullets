@@ -349,8 +349,9 @@ export function CharacterStatus({
             <div className="cosmetic-chips">{cosmeticLabels.map((label) => <span key={label}>{label}</span>)}</div>
           )}
           {progress.activeTitle && TITLES[progress.activeTitle] && (
-            <em className="character-title" style={{ color: TITLES[progress.activeTitle].color }}>
-              ✦ {TITLES[progress.activeTitle].name}
+            <em className="character-title" style={{ "--title-c": TITLES[progress.activeTitle].color } as CSSProperties}>
+              <img className="character-title-emblem" src={titleEmblem(progress.activeTitle)} alt="" aria-hidden="true" />
+              {TITLES[progress.activeTitle].name}
             </em>
           )}
           <span>계정 Lv.{progress.level} · 통합 전투력</span>
