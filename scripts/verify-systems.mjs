@@ -556,7 +556,7 @@ export * as pay from "${root}/src/payments/store";`);
   const bought = mo.pay.applyPurchase(p1, PID, "tx-1", t0 + 5000);
   ok(`창 안 구매 → 보석 ${GEM} + 보너스 ${BON} · 제안 제거`, bought.applied && bought.bonus === BON && bought.progress.redGems === GEM + BON && !bought.progress.momentOffers[PID]);
   if (cut.ALLIES_ON) ok("구매한 트리거 팩은 다시 열리지 않음", mo.openMomentOffer(bought.progress, "wall", t0 + 6000) === bought.progress);
-  else ok("동료 제외 중: 벽 · 환생 세트는 진열하지 않고 제안도 열리지 않는다", ["pack-wall", "pack-rebirth"].every((id) => product.STORE_PRODUCTS.find((p) => p.id === id)?.visible === false) && mo.openMomentOffer(p0, "wall", t0) === p0 && mo.openMomentOffer(p0, "rebirth", t0) === p0);
+  else ok("동료 제외 중에도 벽 · 환생 제안은 연다(2027-01-02, 동료 조각 대신 수부타이 · 백호로 교체) — 팩 자체(pack-wall · pack-rebirth)는 여전히 안 보임", ["pack-wall", "pack-rebirth"].every((id) => product.STORE_PRODUCTS.find((p) => p.id === id)?.visible === false) && mo.openMomentOffer(p0, "wall", t0).momentOffers["deal-subutai"]?.kind === "wall" && mo.openMomentOffer(p0, "rebirth", t0).momentOffers["deal-whitetiger"]?.kind === "rebirth");
   const late = mo.pay.applyPurchase(p1, PID, "tx-2", t0 + 20 * 60000);
   ok("창 밖 구매 → 보너스 0 (정가 구성)", late.applied && late.bonus === 0 && late.progress.redGems === GEM);
   ok("유료 게이트 전(출석<3·Lv<20)엔 제안이 열리지 않음", mo.openMomentOffer(prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }), "wall", t0) === prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }) || Object.keys(mo.openMomentOffer(prog.normalizeCharacterProgress({ ...base, attendanceStreak: 1, level: 5 }), "wall", t0).momentOffers).length === 0);
@@ -565,7 +565,7 @@ export * as pay from "${root}/src/payments/store";`);
   ok("후원 미리보기: 캡 +2h × 시급(10K) = 20,000 골드", pv && pv.extraGold === 20000 && pv.extraHours === 2, JSON.stringify(pv));
   ok("후원 미리보기 제외: 후원 중 · 8h 미만 · 게이트 전", mo.patronPreview({ patronUntil: t0 + 1, attendanceStreak: 3, level: 5 }, 9 * 3600, 3600, 80000, 8 * 3600, t0) === null && mo.patronPreview({ patronUntil: 0, attendanceStreak: 3, level: 5 }, 7 * 3600, 0, 1, 1, t0) === null && mo.patronPreview({ patronUntil: 0, attendanceStreak: 1, level: 5 }, 9 * 3600, 3600, 1, 1, t0) === null);
   // retention-4: 개척·환생 제안 — 30분 창, 트리거 팩 구매 후 재개방 없음
-  ok("개척 축하·성문 제안은 뺐다 (2026-10-08 간결화) — 순간 제안은 광고 제거(2026-11-02)·보스 실패·벽·환생·픽업 5종", JSON.stringify(Object.keys(mo.MOMENT_OFFERS).sort()) === JSON.stringify(["ad-free", "boss-fail", "pickup", "rebirth", "wall"]), Object.keys(mo.MOMENT_OFFERS).join(","));
+  ok("개척 축하·성문 제안은 뺐다 (2026-10-08 간결화) — 순간 제안은 광고 제거·보스 실패·벽·환생·픽업 + 돌파 보급 3종(2027-01-02) 8종", JSON.stringify(Object.keys(mo.MOMENT_OFFERS).sort()) === JSON.stringify(["ad-free", "boss-fail", "no-legendary-gear", "pet-welcome", "pickup", "rebirth", "skill-locked", "wall"]), Object.keys(mo.MOMENT_OFFERS).join(","));
   // 송사리 모델: 오늘의 보급 하루 1회 · 주말 보급 토·일 주 1회 (QA 지급만 막고 결제된 주문은 지급)
   const mon = Date.UTC(2026, 9, 5, 3);   // 2026-10-05 월 (KST 낮)
   const sat = Date.UTC(2026, 9, 10, 3);  // 2026-10-10 토
