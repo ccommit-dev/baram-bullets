@@ -660,6 +660,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const topView = useHuntView() === "top";
   const topViewRef = useRef(topView);
   topViewRef.current = topView;
+  // 목장 실시간 사냥 창 접기(2027-01-02, 사용자: "목장에 인앱 게임 움직이는 화면도 삭제버튼 추가 하되 게임은 계속 진행되게") —
+  //   이 화면(탭)에 있는 동안만 기억한다. 사냥 자체는 창과 무관하게 계속 돈다(huntLive 는 미러일 뿐)
+  const [huntLiveClosed, setHuntLiveClosed] = useState(false);
   // 몬스터 한 번 덤빔 = 동료 한 명 피격 (2026-10-19) — 예전엔 한 카운터를 전원이 받아 덤빌 때마다 파티가 같이 움찔하고 공격이 끊겼다
   const [allyHit, setAllyHit] = useState<Record<string, number>>({});
   /** 원정대 체력 (titans/bossPressure, 2026-10-27) — 대장전마다 1 에서 시작, 대장의 공격이 깎는다. 0 이면 대장 도전 실패 */
@@ -7399,7 +7402,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           //   루틴 줄은 전령 말 상자로, 카드는 깃발 → 정복 지도 → 던전 고르기 → 준비 확인 · 대장간은 대장장이 · 파견은 전령으로 갈라 들어간다
           <GerCamp
             key={campSpot?.seq ?? 0}
-            huntLive={topView ? (
+            huntLive={topView && !huntLiveClosed ? (
               <CampHuntLive
                 heroAt={() => topdownRef.current?.heroOnScreen() ?? null}
                 title={specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}${boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}`}`}
@@ -7407,6 +7410,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 goldGain={Math.max(0, Math.floor(save.gold - ranchEntry.gold))}
                 boss={boss}
                 onOpen={() => { setNavPopup(null); setGrowthOpen(false); setTab("sword"); }}
+                onClose={() => setHuntLiveClosed(true)}
               />
             ) : undefined}
             userHash={userHash}

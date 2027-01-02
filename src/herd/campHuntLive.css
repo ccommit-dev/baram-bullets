@@ -38,6 +38,13 @@
   position: absolute; right: 5px; top: 5px; padding: 2px 5px; border-radius: 6px; pointer-events: none;
   background: rgba(120, 53, 15, .88); color: #fde68a; font-size: 9px; font-weight: 800; line-height: 1.2;
 }
+/* 창 닫기(2027-01-02) — 바깥 모서리에 살짝 걸치게 둬 사냥 정보(chl-gold 등)와 안 겹친다. 사냥은 onClose 호출만(뒤 자동 사냥은 그대로) */
+.camp-hunt-live .chl-close {
+  position: absolute; right: -7px; top: -7px; z-index: 1; width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: #27180d; border: 2px solid #6b4a2b; color: #fde68a; font-size: 10px; font-weight: 900; line-height: 1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .45);
+}
 @keyframes chl-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .camp-hunt-live .chl-badge i { animation: none; } }
 /* 말 상자가 열리면(그림이 줄어든다) 숨긴다 */

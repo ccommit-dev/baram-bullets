@@ -18,6 +18,8 @@ type Props = {
   goldGain: number;
   boss: boolean;
   onOpen: () => void;
+  /** 이 창만 접는다 — 사냥은 그대로 뒤에서 계속 돈다(2027-01-02, 사용자: "목장에 인앱 게임 움직이는 화면도 삭제버튼 추가 하되 게임은 계속 진행되게") */
+  onClose: () => void;
 };
 
 const FPS = 30;
@@ -44,7 +46,7 @@ function saveRatio(r: SavedRatio) {
   try { localStorage.setItem(POS_KEY, JSON.stringify(r)); } catch { /* ignore */ }
 }
 
-export function CampHuntLive({ heroAt, title, area, goldGain, boss, onOpen }: Props) {
+export function CampHuntLive({ heroAt, title, area, goldGain, boss, onOpen, onClose }: Props) {
   const btnRef = useRef<HTMLButtonElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const heroRef = useRef(heroAt);
@@ -202,6 +204,13 @@ export function CampHuntLive({ heroAt, title, area, goldGain, boss, onOpen }: Pr
       aria-label={`자동 사냥 중 · ${title} · 드래그로 위치 이동, 누르면 사냥터 입장`}
     >
       <canvas ref={cvRef} aria-hidden="true" />
+      <span
+        className="chl-close"
+        role="button"
+        aria-label="실시간 사냥 창 닫기 · 사냥은 계속됩니다"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); onClose(); }}
+      >✕</span>
       <span className="chl-badge"><em className="chl-grip" aria-hidden="true">⋮⋮</em><i aria-hidden="true" />자동 사냥</span>
       <span className="chl-info">
         <span><b>{title}</b><small>{area}</small></span>
