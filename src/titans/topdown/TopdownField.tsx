@@ -22,7 +22,7 @@ import mountAnchors from "./mountAnchors.json";
 import { formatGold } from "../model";
 import { PET_SAY_MS } from "../petAdvice";
 import { npcArtPath, stageNpcFor } from "../stageNpcs";
-import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canAllyAutoAttack, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, juice, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
+import { AWAKEN_ATK, AWAKEN_SEC, AWAKEN_SPD, awaken, awakened, awakenShowOf, canHeroSkill, GER_CD, GIANT_SCALE, HERO_DASH_RANGE, ITEM_LIFE, ITEM_RGB, MSHOT_R, ALLY_ATK_DUR, ALLY_ATK_IMPACT, PET_HIT, ATK_DUR, ATK_IMPACT, DIR_INDEX, EL_RGB, FOCUS_MAX, RUSH_ATK, STICK_R, allyAttack, allyFlinch, canAllyAutoAttack, canHeroAutoAttack, comboMul, heroAttack, heroRoll, invulnerable, juice, monsterInReach, pickStriker, rollLeft, rollStock, strikerOf, ROLL_CD, heroBlock, heroHurt, heroTag, heroText, hit, inLaneMons, meleeInReach, killTarget, later, lockAt, makeSim, numLife, petPounce, rushing, setAllies, setPet, setRoom, setView, setWalk, spawnEncounter, step, stickDown, stickMove, stickUp, target, visible, type AllyRole, type BossAtk, type Dir, type FieldEvent, type HitIn, type Mon, type RoomKind, type Sim, type WeaponKind } from "./sim";
 import { SKILL_EFFECTS, type SkillEffect } from "../skills";
 import { castSkill, gearStrike, laneCount, type CastOpt } from "./skillFx";
 import { ALLIES_ON } from "../../progression/contentCut";
@@ -63,7 +63,7 @@ export type TopdownHandle = {
   /** 0.13초 뒤 한 번 더 휘두른다 — 돌려주는 값 = 그 한 방이 닿는 때(ms) */
   comboAttack(): number;
   /** 공격 스킬을 지금 쓸 수 있나 — 검 · 창은 대상이 가까워야 한다(sim canHeroSkill). say = 못 쓸 때 주인공 위에 까닭을 띄운다(손으로 누른 때만) */
-  canSkill(say?: boolean): boolean;
+  canSkill(say?: boolean, dash?: { x: number; y: number } | null): boolean;
   /** 주인공 한 방(자동 공격 · 무기 기술 · 직접 공격 즉각 연계) */
   heroAttack(maxDur?: number, immediate?: boolean): number;
   /** 맞은 숫자 · 이펙트 — delayMs 뒤(날아가는 탄이 꽂히는 순간) */
@@ -1501,17 +1501,6 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     // 공격 예고 표 — 덤빌 몸 머리 오른쪽 위에 깜빡이는 경고(나노바나나 3 warn-mark). 머리 위 바로는 이름표 자리라 옆으로 비킨다
     if (sk && P.warn === "prepare") drawPx(g, WI, "warn-mark", sk.x + 24, sk.y - (sk.top ?? 56) + 6, 30, (t * 2.4) % 1, 0, false, A);
   }
-  // High-contrast arrow silhouette stays legible even over bright ground and
-  // in horizontal flight. Draw independently of the optional sprite atlas.
-  for (const p of S.projs) if (p.img === "arrow") {
-    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(36, p.w * 1.3);
-    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = "#241727"; g.lineWidth = 7; g.beginPath(); g.moveTo(-len * 0.55, 0); g.lineTo(len * 0.42, 0); g.stroke();
-    g.strokeStyle = "#ffe8a0"; g.lineWidth = 3; g.stroke();
-    g.fillStyle = "#fff5d5"; g.strokeStyle = "#392332"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(len * 0.57, 0); g.lineTo(len * 0.27, -6); g.lineTo(len * 0.27, 6); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = "#8be7ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, -5); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, 5); g.stroke(); g.restore();
-  }
   // 빛 띠 · 알갱이 · 번개(더해 그림)
   g.save();
   g.globalCompositeOperation = "lighter";
@@ -1533,6 +1522,20 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.beginPath(); g.ellipse(Hh.x, Hh.y - 20, 34, 40, 0, 0, Math.PI * 2); g.stroke();
   }
   g.restore();
+  // High-contrast arrow silhouette stays legible even over bright ground and
+  // in horizontal flight. Draw independently of the optional sprite atlas.
+  for (const p of S.projs) if (p.img === "arrow") {
+    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(36, p.w * 1.3);
+    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "rgba(35,20,47,.65)"; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(-len * 1.1, 0); g.lineTo(-len * 0.45, 0); g.stroke();
+    g.strokeStyle = "#7feeff"; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = "#241727"; g.lineWidth = 7; g.beginPath(); g.moveTo(-len * 0.55, 0); g.lineTo(len * 0.42, 0); g.stroke();
+    g.strokeStyle = "#ffe8a0"; g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#fff5d5"; g.strokeStyle = "#392332"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(len * 0.57, 0); g.lineTo(len * 0.27, -6); g.lineTo(len * 0.27, 6); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = "#8be7ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, -5); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, 5); g.stroke(); g.restore();
+  }
   // 사방 등장 표시
   for (const mk of S.marks) {
     const k = (t - mk.t0) / 0.7; if (k < 0) continue;
@@ -1909,9 +1912,9 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
     canAutoAttack: () => canHeroAutoAttack(simRef.current),
     canAllyAutoAttack: (id) => canAllyAutoAttack(simRef.current, id),
     heroOnScreen: () => { const S = simRef.current, z = sizeRef.current.zoom; return { x: (S.hero.x - S.cam.x) * z, y: (S.hero.y - S.cam.y) * z }; },
-    canSkill: (say) => {
-      const S = simRef.current, ok = canHeroSkill(S);
-      if (!ok && say && S.t - farSaidAt.current > 1.2) { farSaidAt.current = S.t; heroText(S, "더 가까이 붙어야 씁니다"); }
+    canSkill: (say, dash) => {
+      const S = simRef.current, ok = canHeroSkill(S, dash);
+      if (!ok && say && S.t - farSaidAt.current > 1.2) { farSaidAt.current = S.t; heroText(S, dash ? "적을 향해 돌진하세요" : "멈추고 가까이 붙어야 씁니다"); }
       return ok;
     },
     defeatTarget: () => killTarget(simRef.current),
@@ -1920,20 +1923,28 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const s = simRef.current, encounter = s.enc, go = Math.max(0.13, s.hero.atkT + (s.hero.atkDur ?? ATK_DUR) - s.t), at = go + ATK_IMPACT;
       // 이 한 방으로 쓰러질 몬스터는 두 번째 칼이 닿을 때까지 서 있는다(killTarget 이 impactAt 을 본다)
       s.hero.impactAt = Math.max(s.hero.impactAt ?? -9, s.t + at);
-      s.queue.push({ at: s.t + go, run: () => { if (s.enc === encounter && target(s)) heroAttack(s, true); } });
+      const original = target(s);
+      s.queue.push({ at: s.t + go, run: () => { if (original && s.enc === encounter && original.dead === null && target(s) === original) heroAttack(s, true); } });
       return Math.round(at * 1000);
     },
     heroAttack: (maxDur?: number, immediate?: boolean) => {
       const S = simRef.current, at = heroAttack(S, false, maxDur, !!immediate), dress = propsRef.current.gear ?? {};
       // 동료 제외(2026-12-17, contentCut) 동안은 동료 공격 신호가 없어 장비 파츠 타격이 한 번도 안 나왔다 — 낀 부위가 있으면 주인공 평타 사이사이에 친다(그림 · 소리만, 피해는 그대로)
-      if (!ALLIES_ON && S.t - lastStrike.current > HERO_GEAR_GAP && Object.values(dress).some(Boolean)) { lastStrike.current = S.t; const slot = gearStrike(S, dress); if (slot) sfxGearStrike(slot); }
+      if (at > 0 && !ALLIES_ON && S.t - lastStrike.current > HERO_GEAR_GAP && Object.values(dress).some(Boolean)) { lastStrike.current = S.t; const slot = gearStrike(S, dress); if (slot) sfxGearStrike(slot); }
       return at;
     },
     hit: (h0, delayMs) => {
       const h = { ...h0, tag: h0.tag ?? skillTag(h0.skillId) };
       // 늦춘 명중은 캔버스 시계(later)로 — 베기 띠 · 탄과 같은 시계라야 히트스톱 · 느려짐 동안에도 숫자가 칼보다 먼저 뜨지 않는다(2026-12-14)
       // 손으로 싸우는 중(스틱 · 탭 잠금) 주인공 치명 · 큰 한 방은 짧게 떨린다(햅틱 tap 8ms)
-      const run = () => { const S = simRef.current; hit(S, h, formatGold); if (h.hero && (h.crit || h.big) && (S.manual || (S.lockId !== null && S.t < S.lockUntil))) haptic("tap"); };
+      const S = simRef.current, original = target(S), encounter = S.enc;
+      const melee = h.hero && (S.weapon === "sword" || S.weapon === "spear");
+      const run = () => {
+        if (S !== simRef.current || S.enc !== encounter || !original || original.dead !== null || !S.mons.includes(original)) return;
+        if (melee && !meleeInReach(S, original)) return;
+        hit(S, h, formatGold, original);
+        if (h.hero && (h.crit || h.big) && (S.manual || (S.lockId !== null && S.t < S.lockUntil))) haptic("tap");
+      };
       if (delayMs && delayMs > 0) later(simRef.current, delayMs / 1000, run); else run();
     },
     cast: (skill, el, opt) => {
@@ -2040,24 +2051,29 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       try { el.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 손가락 */ }
     };
     const move = (e: PointerEvent) => { if (e.pointerId !== pid) return; const p = pos(e); simRef.current.wall = performance.now() / 1000; trail.push({ ...p, at: e.timeStamp }); if (trail.length > 24) trail.shift(); stickMove(simRef.current, p.x, p.y); };
-    const cancel = (e: PointerEvent) => { if (e.pointerId !== pid) return; pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current); };
+    const reset = () => { pid = null; simRef.current.wall = performance.now() / 1000; stickUp(simRef.current, true); };
+    const cancel = (e: PointerEvent) => { if (e.pointerId === pid) reset(); };
     // 끌지 않고 뗀 손가락 = 탭 — 그 자리 몬스터를 먼저 노리고 한 방. 빈 땅이면 아무 일도 없다
     const up = (e: PointerEvent) => {
       if (e.pointerId !== pid) return;
+      move(e);
       const S = simRef.current;
       if (S.stick && !S.stick.dragged) { const p = pos(e), z = sizeRef.current.zoom; if (lockAt(S, S.cam.x + p.x / z, S.cam.y + p.y / z) !== null) { haptic("tap"); tapMonRef.current?.(); } }
       else if (S.stick?.dragged) {
         const p = pos(e), from = trail.find((q) => e.timeStamp - q.at <= FLICK_MS) ?? trail[trail.length - 1];
         if (from && Math.hypot(p.x - from.x, p.y - from.y) > FLICK_PX && heroRoll(S, { x: p.x - from.x, y: p.y - from.y })) haptic("tap");
       }
-      cancel(e);
+      pid = null;
+      stickUp(S);
     };
+    window.addEventListener("blur", reset);
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", cancel);
     el.addEventListener("lostpointercapture", cancel);
     return () => {
+      window.removeEventListener("blur", reset);
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);

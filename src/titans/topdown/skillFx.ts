@@ -3,14 +3,14 @@
 //   시전 원(발밑) → 탄 · 기둥 · 베기 → 명중(흔들림 · 번쩍임 · 배율 튀김 · 히트스톱), 큰 기술에만 번개. 히트스톱은 잡몹 0.03~0.05 · 마무리 0.18~0.25초.
 //   스킬마다 한 줄씩 — 같은 원소라도 모양이 다르게(불: 장작 타 = 베기 + 불꽃, 용암 숨결 = 불꽃 줄기, 유성우 = 떨어지는 바위 + 폭발).
 //   명중 숫자는 TitansGame 이 hit() 로 따로 넣는다(SHOT_TRAVEL_MS 뒤). 여기는 그림만.
-import { EL_RGB, MELEE_SKILL_RANGE, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, meleeStopGap, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
+import { EL_RGB, canHeroSkill, addFx, burst, cluster, dirOf, inLaneMons, juice, later, lightning, meleeStopGap, nearest, shoot, sparkle, spray, stepHero, target, warpHero, type CastKind, type Mon, type Sim } from "./sim";
 import { tierRank, type Dress, type DressKind, type DressSlot } from "./gearDress";
 import { AIM_HALF, AIM_LEN, COUNTER_IFRAME, COUNTER_STEP, DASH_LEN, type Grade } from "./skillControl";
 
 type P = { x: number; y: number };
 const heroAt = (S: Sim, dy = -30): P => ({ x: S.hero.x, y: S.hero.y + dy });
 // 조준 = 무리 가운데에 가장 가까운 몸(2026-12-15 리포트 3번) — 무리 평균 좌표는 몬스터 사이 빈 땅일 때가 많아 스킬이 허공에 터졌다
-const aimMon = (S: Sim): Mon | null => { const c = cluster(S) ?? target(S); if (!c) return null; return nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? null; };
+const aimMon = (S: Sim): Mon | null => { if (!ranged(S)) return target(S); const c = cluster(S) ?? target(S); if (!c) return null; return nearest(S, 99).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] ?? null; };
 const aim = (S: Sim): P => { const m = aimMon(S); return m ? { x: m.x, y: m.y - 14 } : { x: S.hero.x, y: S.hero.y - 120 }; };
 /** 큰 베기 초승달 — 휘두르는 쪽 d 로 볼록한 쪽을 돌리고, 꼬리가 주인공 가슴에 닿게 그 앞에 둔다(2026-12-18, 사용자: "공격 스킬 이펙트가 부자연스럽지 않게".
  *  전엔 아래로 볼록한 옛 도트를 좌우로만 뒤집어 무리 자리(aim)에 띄워, 조준한 쪽으로 휘두르는 칼과도 몬스터와도 떨어진 그림이 됐다) */
@@ -561,10 +561,8 @@ const MELEE_CLOSE_SEC = 0.12;
  *  먼지를 차고 곁(자동 이동의 멈춤 거리)까지 몸을 날린다. 끌어서 겨눈 돌진 · 조준(o.aim)은 그 방향 몸놀림이 따로 있어 건너뛴다. 달려들었으면 true */
 function meleeClose(S: Sim, o: CastOpt): boolean {
   if (!o.close || ranged(S) || (o.manual && o.aim)) return false;
-  const H = S.hero, near = target(S), c = aimMon(S);
-  // 무리 한가운데 몬스터가 닿는 거리 안이면 그쪽으로, 아니면 가장 가까운 대상에게
-  const m = c && Math.hypot(c.x - H.x, c.y - H.y) <= MELEE_SKILL_RANGE + (c.rad ?? 20) ? c : near;
-  if (!m) return false;
+  const H = S.hero, m = target(S);
+  if (!m || !canHeroSkill(S)) return false;
   const dx = m.x - H.x, dy = m.y - H.y, dist = Math.hypot(dx, dy), stop = meleeStopGap(m);
   if (dist <= stop + 14) return false;
   const u = unit(dx, dy);

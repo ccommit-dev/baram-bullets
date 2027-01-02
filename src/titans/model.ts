@@ -171,8 +171,6 @@ export type TitansSave = {
 
 export const MOBS_PER_STAGE = 10;
 export const BOSS_TIME_SEC = 30;
-/** 대장전 최소 길이(2027-01-02, 사용자: "보스들이 너무빨리죽음 최소 15초는 걸리게") — BOSS_TIME_SEC 는 실패하는 상한뿐이라 하한이 없었다 */
-export const MIN_BOSS_FIGHT_SEC = 15;
 
 /**
  * 은퇴한 동료·스킬 (2026-10-01) — 역할·속성이 겹쳐 "무분별하게 많다"고 지적된 것들. 타입과 표(ALLY_ROLE 등)는 남겨

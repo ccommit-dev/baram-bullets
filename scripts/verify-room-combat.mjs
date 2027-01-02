@@ -43,7 +43,7 @@ const RULE_ON = /export const STAGE_CHALLENGE_ON = true;/.test(readFileSync("src
   const S = fresh("room");
   const still = sim.canHeroAutoAttack(S);
   tilt(S, 1, 0); const moving = sim.canHeroAutoAttack(S);
-  sim.stickUp(S); const after = sim.canHeroAutoAttack(S);
+  sim.step(S, 0.08); sim.stickUp(S); const after = sim.canHeroAutoAttack(S);
   ok("방: 서 있으면 평타가 나간다 · 스틱을 기울이면 안 나간다 · 손을 떼면 다시 나간다", still && !moving && after, JSON.stringify({ still, moving, after }));
   const O = fresh(null); tilt(O, 1, 0);
   ok("방 밖(평소 도전 · 자동 사냥)은 움직여도 쏜다", sim.canHeroAutoAttack(O), String(sim.canHeroAutoAttack(O)));
@@ -131,7 +131,14 @@ ok("방: 손을 대지 않고 서 있으면 평타가 나간다", st.auto >= 2, 
 const box = await page.evaluate(() => { const r = document.querySelector(".td-canvas")?.getBoundingClientRect(); return r ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; });
 const sx = box.x + box.w * 0.5, sy = box.y + box.h * 0.6;
 // 방 카드 창이 뜨면 전장 위 손가락이 끊긴다 — 고른 뒤 다시 대고 처음부터 잰다
-const grab = async () => { await page.touchscreen.touchStart(sx, sy); for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx, sy - (60 * k) / 6); await sleep(16); } await sleep(300); await page.evaluate(() => window.__huntDmgReset?.()); return page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y })); };
+const grab = async () => {
+  const origin = await page.evaluate(() => ({ x: window.__topdown.hero.x, y: window.__topdown.hero.y }));
+  await page.touchscreen.touchStart(sx, sy);
+  for (let k = 1; k <= 6; k++) { await page.touchscreen.touchMove(sx, sy - 10 * k); await sleep(16); }
+  await sleep(300);
+  await page.evaluate(() => window.__huntDmgReset?.());
+  return origin;
+};
 let hero0 = await grab();
 // 맞선 표본 = 전투 중 · 대열이 자리 잡음 · 살아 있는 몬스터 — 무리 사이 넘어가는 틈엔 원래 쏠 대상이 없어 표본에서 뺀다. 맞선 표본이 넷 모일 때까지(최대 6초)
 const engagedNow = () => page.evaluate(() => { const h = window.__huntState(); return h.phase === "combat" && h.formation && window.__topdown.mons.some((m) => m.dead === null); });
@@ -168,13 +175,17 @@ st = await state();
 const go = await page.evaluate(() => ({ card: document.querySelector(".td-challenge-card")?.innerText.replace(/\s+/g, " ").trim() ?? "", btn: document.querySelector(".td-challenge-go")?.innerText.replace(/\s+/g, " ").trim() ?? "" }));
 if (RULE_ON) ok("깬 층은 방 규칙 없이 그 층(1층)을 자동 사냥한다 · 다음 도전은 STAGE 2", st.room === null && st.ch?.stage === 1 && /STAGE 2/.test(go.card + go.btn), JSON.stringify({ st, go }));
 else ok("규칙 끔: 깬 뒤에는 방 규칙 없이 자동 사냥이 이어지고 도전 단추가 없다", st.room === null && st.ch?.stage >= 1 && go.btn === "", JSON.stringify({ st, go }));
+await page.evaluate(() => document.querySelector(".td-challenge-card button:not(.is-main)")?.click());
 await shot("room-3-farm");
+const farmOrigin = await page.evaluate(() => window.__topdown.hero.x);
 const k0 = st.kills;
 await page.touchscreen.touchStart(sx, sy);
 for (let k = 1; k <= 6; k += 1) { await page.touchscreen.touchMove(sx + (60 * k) / 6, sy); await sleep(16); }
 await page.evaluate(() => window.__huntDmgReset?.());
 for (let k = 0; k < 10; k += 1) { await page.touchscreen.touchMove(sx + 60 + (k % 2 ? 4 : -4), sy); await sleep(250); }
 const farm = await state();
+const moved = await page.evaluate(x => window.__topdown.hero.x - x, farmOrigin);
+ok("자동 사냥: 터치 드래그로 오른쪽 이동", moved > 10, String(moved));
 await page.touchscreen.touchEnd();
 for (let i = 0; i < 20 && (await state()).kills <= k0; i += 1) await sleep(500);
 const farm2 = await state();
@@ -246,6 +257,8 @@ await page.waitForSelector(".rift-event", { timeout: 15000 }).catch(() => {});
 const hadEvent = !!(await page.$(".rift-event"));
 await page.evaluate(() => [...document.querySelectorAll(".rift-event button")].find((b) => /균열 진입/.test(b.textContent ?? ""))?.click());
 await sleep(2500);
+const realCoins = (await progOf()).sharedCoins ?? 0;
+const realBase = await page.evaluate(h => JSON.parse(localStorage.getItem(`dodgebullets:rift-room-pending:${h}`) ?? "null"), H);
 const r1 = await page.evaluate(() => ({ rift: window.__stageChallenge?.state().rift ?? null, stage: window.__stageChallenge?.state().stage, best: window.__stageChallenge?.state().best, room: window.__topdown?.room ?? null, event: !!document.querySelector(".event-modal"), camp: !!document.querySelector(".ger-camp") }));
 await sleep(2000);
 const r2 = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null);
@@ -255,9 +268,16 @@ await shot("room-5-rift-real");
 let last = r2;
 // 방 카드 창이 뜨면 균열 시간이 멈춘다 — 첫 장을 바로 골라 판을 잇는다
 for (let i = 0; i < 120; i += 1) { await takePick(); const cur = await page.evaluate(() => window.__stageChallenge?.state().rift ?? null); if (!cur) break; last = cur; await sleep(500); }
+await page.waitForFunction(() => /차원 균열/.test(document.querySelector(".reward-pop")?.textContent ?? ""), {timeout: 5000}).catch(() => {});
 const popReal = await page.evaluate(() => document.querySelector(".reward-pop")?.textContent ?? "");
 console.log(`참고 — STAGE 14 계정(숙련 60) 13층 균열을 서서만: 처치 ${last?.kills} · 남은 ${last?.left}ms · 정산 "${popReal}"`);
-ok("실제 길: 판이 저절로 끝나고 정산된다", !(await page.evaluate(() => window.__stageChallenge?.state().rift)), JSON.stringify(last));
+const settled = await page.evaluate(h => ({
+  state: window.__stageChallenge?.state(),
+  pending: localStorage.getItem(`dodgebullets:rift-room-pending:${h}`),
+}), H);
+const gain = ((await progOf()).sharedCoins ?? 0) - realCoins;
+const expected = Math.floor(realBase?.gold * riftRoom.riftRoomResult(last?.kills ?? 0).mult);
+ok("실제 길: 시간 종료 → 균열 보상 지급 · 중복 정산 방지 · 층 보존", !!r2 && !settled.state?.rift && settled.state?.best === 14 && settled.pending === null && /차원 균열/.test(popReal) && gain >= expected && expected > 0, JSON.stringify({ last, gain, expected, popReal }));
 ok("페이지 오류 없음", errors.length === 0, errors.join(" | "));
 await browser.close();
 

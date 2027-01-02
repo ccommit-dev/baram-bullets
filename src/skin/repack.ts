@@ -6,7 +6,7 @@
  * 결과는 blob URL — 게임 그리기 코드는 기본 시트와 똑같은 배치를 받는다.
  */
 import { SKIN_CATEGORIES, type SkinLayout, type SkinManifest } from "./manifest";
-import { skinPackDir } from "./skinPack";
+import { skinFile } from "./skinPack";
 import { sameLayout, targetOf, type TargetLayout } from "./targets";
 
 const MANIFEST_LAYOUT = { hero: "hero", allies: "ally", monsters: "monster", bosses: "boss", effects: "effect", tiles: null } as const;
@@ -69,7 +69,7 @@ export async function repackAll(s: { id: string; manifest: SkinManifest }, out: 
       const layout = e.layout ?? (lk ? s.manifest.layouts[lk] : undefined);
       const t = targetOf(cat, id);
       if (!layout || !t) continue;
-      const key = `${cat}:${id}`, url = skinPackDir(s.id) + e.src;
+      const key = `${cat}:${id}`, url = skinFile(s.id, e.src);
       if (sameLayout(layout, t)) { out.set(key, url); continue; }
       jobs.push(async () => {
         try {

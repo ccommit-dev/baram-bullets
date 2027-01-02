@@ -13,19 +13,19 @@ import { ALLY_ANIM_MS, allyAnimStyle, hasAllyAnim, hasMonsterAnim, monsterAnimSt
 const ALLY_SHEET = assetUrl("titans/generated/ally-roster-weaponless-v2.png");
 
 const MONSTER_ASSET: Record<Exclude<TitanMonsterKind, "boss">, string> = {
-  slime: assetUrl("titans/generated/monsters/slime.png"),
-  goblin: assetUrl("titans/generated/monsters/goblin.png"),
-  wolf: assetUrl("titans/generated/monsters/shadow-wolf-clean.png"),
-  ogre: assetUrl("titans/generated/monsters/ogre.png"),
-  dragon: assetUrl("titans/generated/monsters/dragon.png"),
+  slime: "titans/generated/monsters/slime.png",
+  goblin: "titans/generated/monsters/goblin.png",
+  wolf: "titans/generated/monsters/shadow-wolf-clean.png",
+  ogre: "titans/generated/monsters/ogre.png",
+  dragon: "titans/generated/monsters/dragon.png",
 };
 
 const BOSS_ASSET: Record<string, string> = {
-  meadow: assetUrl("titans/generated/monsters/moss-golem-clean.png"),
-  forest: assetUrl("titans/generated/monsters/moon-wolf-king-clean.png"),
-  ruins: assetUrl("titans/generated/monsters/wolf-king-clean.png"),
-  volcano: assetUrl("titans/generated/monsters/flame-wyvern-clean.png"),
-  abyss: assetUrl("titans/generated/monsters/abyss-titan.png"),
+  meadow: "titans/generated/monsters/moss-golem-clean.png",
+  forest: "titans/generated/monsters/moon-wolf-king-clean.png",
+  ruins: "titans/generated/monsters/wolf-king-clean.png",
+  volcano: "titans/generated/monsters/flame-wyvern-clean.png",
+  abyss: "titans/generated/monsters/abyss-titan.png",
 };
 
 const allyIndex: Partial<Record<TitanHeroId, number>> = {
@@ -215,16 +215,16 @@ export function monsterAssetFor(kind: TitanMonsterKind, area: HuntingAreaDef, bo
   // 사냥터 전장은 스테이지를 넘겨 지역 변종·보스 교대를 고른다 (2026-10-06). 도감·펫·이벤트는 stage 없이 대표 그림
   if (stage !== undefined && !golden) {
     const v = boss ? huntBossVariant(area, stage) : kind !== "boss" ? huntMonsterVariant(kind, area, stage) : null;
-    if (v) { const base = assetUrl(`titans/generated/monsters/${v.art}.png`); return state === "idle" ? base : base.replace(/\.png$/, `-${state}.png`); }
+    if (v) return assetUrl(`titans/generated/monsters/${v.art}${state === "idle" ? "" : `-${state}`}.png`);
   }
   // kind "boss"인데 boss=false는 펫(타이탄의 그림자) 렌더다 — 심연 타이탄 아트로 고정한다.
   // MONSTER_ASSET에는 boss 키가 없어 그대로 두면 src가 undefined로 깨진다.
   const base = golden
-    ? assetUrl("titans/generated/monsters/golden-lion-clean.png")
+    ? "titans/generated/monsters/golden-lion-clean.png"
     : boss || kind === "boss"
       ? (boss ? (BOSS_ASSET[area.id] ?? BOSS_ASSET.abyss) : BOSS_ASSET.abyss)
       : MONSTER_ASSET[kind as Exclude<TitanMonsterKind, "boss">];
-  return state === "idle" ? base : base.replace(/\.png$/, `-${state}.png`);
+  return assetUrl(state === "idle" ? base : base.replace(/\.png$/, `-${state}.png`));
 }
 
 export function MonsterArt({

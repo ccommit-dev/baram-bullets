@@ -21,5 +21,7 @@ const sim = makeSim({ x0: 0, x1: 400, y0: 0, y1: 600 });
 sim.mons.push({ id: 1, key: "boss", x: sim.hero.x + 70, y: sim.hero.y, sp: 0, ph: 0, dir: "left", boss: true, dead: null, hitT: -9, enc: 1 });
 sim.hero.impactAt = sim.t + 0.7;
 killTarget(sim);
+assert.equal(sim.slow, 1, "boss death must not linger in slow motion");
+assert.ok(sim.freeze < .1);
 assert.notEqual(sim.mons[0].dead, null, "a defeated boss should not wait for another attack animation");
 console.log("PASS boss defeat and character rarity consistency");

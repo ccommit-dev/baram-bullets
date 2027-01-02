@@ -2928,7 +2928,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const impactMs = playAttackAnim();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
     // 검 · 창은 실제로 닿는 거리(canAutoAttack — 자동 공격과 같은 잣대)에 있을 때만 맞는다(2027-01-02 사용자: "근거리인데 멀리서도 공격이 되는 것" 수정) — 칼은 허공을 베고, 활 · 지팡이는 그대로 맞는다
-    if (topdownRef.current?.canAutoAttack() ?? true) applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    if (topdownRef.current && !topdownRef.current.canAutoAttack()) return;
+    applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
     if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
     if (tnow - gate.cd >= TAP_CD_GAP_MS) {
       gate.cd = tnow;
@@ -2948,7 +2949,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const { dmg, crit } = computeTapHit();
     setSave((prev) => ({ ...prev, totalTaps: prev.totalTaps + 1 }));
     // 검 · 창은 실제로 닿는 거리 밖이면 허공을 벤다(휘두름 애니메이션은 그대로 나가되 피해만 없음) — tapMonster 와 같은 기준
-    if (topdownRef.current?.canAutoAttack() ?? true) applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
+    if (topdownRef.current && !topdownRef.current.canAutoAttack()) return;
+    applyDamage(Math.max(1, dmg * TAP_DMG_MUL * (topdownRef.current?.comboMul() ?? 1)), crit, { fromAlly: "tap", source: "tap", fxDelayMs: impactMs });
     if (chestRef.current) setGoldenRush((r) => (r ? { hits: r.hits + 1 } : r));
     if (tnow - gate.cd >= TAP_CD_GAP_MS) {
       gate.cd = tnow;
@@ -4421,9 +4423,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const now = performance.now();
     // 손맛 판정 — 위에서 보기에서만(옆 보기엔 조준 띠 · 박자 고리가 없다). 보상은 이 한 번만 최대 +30%: 피해(때리는 기술) 또는 지속 시간(강화 기술)
     const ctlKind = topView && ctl ? ctlFor(id, weaponKindRef.current) : undefined;
-    // 검 · 창은 때리는 스킬을 대상 곁에서만(끌어서 쓰는 돌진은 몸이 날아가니 예외) — 멀면 쿨을 쓰지 않고 까닭을 띄운다
+    // 검 · 창은 때리는 스킬을 대상 곁에서만(돌진은 겨눈 경로도 확인) — 멀면 쿨을 쓰지 않고 까닭을 띄운다
     const hitSkill = SKILL_EFFECTS[id].kind === "hit" || SKILL_EFFECTS[id].kind === "execute";
-    if (hitSkill && ctlKind !== "dash" && topdownRef.current && !topdownRef.current.canSkill(true)) return;
+    if (hitSkill && topdownRef.current && !topdownRef.current.canSkill(true, ctlKind === "dash" ? ctl?.aim : null)) return;
     const ctlRes0 = judgeCtl(ctlKind, ctl, now);
     const chargeRefund = ctlKind === "charge" && ctlRes0.grade === "perfect";   // 완벽 모으기 = 쿨타임 30% 덜(skillControl CHARGE_PERFECT_CD)
     const ctlRes = chargeRefund && ctlRes0.text ? { ...ctlRes0, text: `${ctlRes0.text}, 쿨 −${Math.round(CHARGE_PERFECT_CD * 100)}%` } : ctlRes0;
@@ -4524,8 +4526,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     if (!look) return;
     // 캐릭터 패시브(2026-12-28) — 고유 스킬 피해 · 쿨, 고무 지속, 회복량
     const cp = characterPassiveTotals(characterRef.current.ownedCharacters);
-    // 검 · 창의 때리는 고유 스킬은 대상 곁에서만(끌어서 쓰는 돌진은 예외) — 멀면 쿨을 쓰지 않는다
-    if (sk.mult && !(topView && ctl && specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) === "dash") && topdownRef.current && !topdownRef.current.canSkill(true)) return;
+    // 검 · 창의 때리는 고유 스킬은 대상 곁에서만(돌진은 겨눈 경로도 확인) — 멀면 쿨을 쓰지 않는다
+    const dash = topView && ctl && specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) === "dash";
+    if (sk.mult && topdownRef.current && !topdownRef.current.canSkill(true, dash ? ctl?.aim : null)) return;
     uniqueCdRef.current = sk.cooldownSec * (1 - cp.uniqueCd);
     uniqueWaitRef.current = 0;
     const now = performance.now();
@@ -4580,13 +4583,14 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const sk = MOUNT_SKILLS[mid], look = SKILLS.find((s) => s.id === sk.look);
     if (!look) return;
     const cp = characterPassiveTotals(characterRef.current.ownedCharacters);   // 캐릭터 패시브(2026-12-28) — 탈것 스킬 피해 · 쿨, 고무 지속, 회복량
+    if (sk.mult && topdownRef.current && !topdownRef.current.canSkill(true, ctl?.aim)) return;
     mountCdRef.current = sk.cooldownSec * (1 - cp.mountCd);
     mountWaitRef.current = 0;
     const now = performance.now(), geo = castGeometry();
     // 손맛(2026-12-28) — 탈것은 모두 돌진: 끌어서 말을 몰면 지나간 줄의 마릿수만큼
     const ctlKind = topView && ctl ? specialCtl("mount") : undefined;
     const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
-    topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, text: [sk.name, ctlRes.text].filter(Boolean).join(" · "), ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, move: "dash" as const } : {}) });
+    topdownRef.current?.cast(`m:${mid}`, look.element, { sfx: sk.look, close: !!sk.mult, text: [sk.name, ctlRes.text].filter(Boolean).join(" · "), ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, move: "dash" as const } : {}) });
     if (geo) { spawnShot("shot", sk.look, look.element, geo.hx, geo.hy, geo.mx, geo.my); spawnShot("impact", sk.look, look.element, geo.mx, geo.my, geo.mx, geo.my, false, SHOT_TRAVEL_MS); }
     for (let h = 0, hits = (sk.hits ?? 1) > 1 ? (sk.hits ?? 1) + cp.hitsUp : 1; h < hits; h += 1) {
       const { dmg } = computeTapHit(false);

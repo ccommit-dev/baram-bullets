@@ -28,8 +28,17 @@ export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<
     p.then((v) => { window.clearTimeout(timer); resolve(v); }, () => { window.clearTimeout(timer); resolve(fallback); });
   });
 }
-/** 네이티브 앱(안드로이드/iOS) — 토스 브리지를 건너뛴다 */
+function hasTossHostConstants(): boolean {
+  if (typeof window === "undefined") return false;
+  const c = (window as unknown as { __appsInTossConstants?: unknown }).__appsInTossConstants;
+  return !!c && typeof c === "object" && Object.keys(c as Record<string, unknown>).length > 0;
+}
+/** 네이티브 앱(안드로이드/iOS) 또는 토스 호스트가 없는 GitHub Pages — 토스 브리지를 건너뛴다 */
 function skipTossBridge(): boolean {
+  // index.html 이 일반 브라우저에서 window.__appsInTossConstants = {} 를 미리 심어 두므로
+  // 키 존재("in window")만 보면 항상 true 가 된다. GitHub Pages 에서는 실제 토스 호스트 상수가
+  // 비어 있을 때 SDK import 자체가 버전 파싱 예외를 던지므로 건너뛴다.
+  if (import.meta.env?.BASE_URL?.startsWith("/baram-bullets/") && !hasTossHostConstants()) return true;
   try { return isNativePlatform(); } catch { return false; }
 }
 
@@ -295,7 +304,7 @@ export async function isAppsInToss(): Promise<boolean> {
   // SDK getConstant() 는 window.__appsInTossConstants[name] 을 바로 읽어 브리지가 없는 일반 웹에선
   // "Cannot read properties of undefined (reading 'operationalEnvironment')" 를 던진다(2027-01-01 QA) —
   // try/catch 로 막히긴 하지만, 브리지 전역이 아예 없을 땐 부르지 않는 편이 안전하다
-  if (typeof window === "undefined" || !("__appsInTossConstants" in window)) return false;
+  if (!hasTossHostConstants()) return false;
   try {
     const { getOperationalEnvironment } = await import("@apps-in-toss/web-framework");
     const env = getOperationalEnvironment?.();

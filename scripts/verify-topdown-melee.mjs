@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { canHeroAutoAttack, heroAttack, makeSim, step, stickDown, stickMove } from "../src/titans/topdown/sim.ts";
+import { canHeroAutoAttack, canHeroSkill, heroAttack, makeSim, step, stickDown, stickMove, stickUp } from "../src/titans/topdown/sim.ts";
 import { build } from "esbuild";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,6 +45,43 @@ for (let i = 0; i < 10; i++) step(missed, .01);
 assert.equal(missed.mons[0].hitT, -9, "missed manual slash must not remotely stun the enemy");
 assert.equal(missed.mons[0].x, enemyX, "missed manual slash must not knock the enemy back");
 const ranged = encounter("bow", 180);
+for (const room of [null, "room", "rift"]) {
+  const drag = encounter("sword", 120, 0, true);
+  drag.room = room;
+  const start = drag.hero.x;
+  stickDown(drag, 100, 100); stickMove(drag, 93, 100); stickUp(drag);
+  for (let i = 0; i < 8; i++) { drag.freeze = 0.1; step(drag, 0.016); }
+  assert.ok(drag.hero.x < start - 3, "short drag must survive pointerup between frames");
+  const stop = drag.hero.x;
+  for (let i = 0; i < 8; i++) step(drag, 0.016);
+  assert.equal(drag.hero.x, stop, "no drift after short drag");
+}
+const swung = encounter("sword", 72);
+const pinned = encounter("sword", 180);
+const { x: px, y: py } = pinned.hero;
+pinned.blocks = [{ e: false, a: px - 30, b: py - 60, c: px + 30, d: py - 6 }];
+stickDown(pinned, 100, 100); stickMove(pinned, 100, 40);
+for (let i = 0; i < 40; i++) {
+  step(pinned, .02);
+  assert.ok(pinned.hero.y >= py - 6 || Math.abs(pinned.hero.x - px) >= 30, "drag cannot cross a blocked tile");
+}
+assert.ok(pinned.hero.y < py - 40, "drag skirts a solid building instead of stalling against it");
+heroAttack(swung);
+swung.mons[0].dead = swung.t;
+swung.mons.push({ ...swung.mons[0], id: 2, dead: null });
+step(swung, .06);
+assert.equal(swung.mons[1].hitT, -9, "a delayed swing cannot transfer to the next target");
+const giant = encounter("spear", 130);
+giant.mons[0].rad = 100;
+assert.equal(canHeroAutoAttack(giant), false);
+assert.equal(canHeroSkill(giant, { x: -1, y: 0 }), false);
+assert.equal(canHeroSkill(giant, { x: 1, y: 0 }), true);
+const arrow = encounter("bow", 60, -8);
+arrow.lowFx = true;
+heroAttack(arrow);
+step(arrow, .1);
+step(arrow, .08);
+assert.ok(arrow.projs.some(p => p.img === "arrow" && Math.abs(p.y - p.ty) < 1), "horizontal arrow remains visible even at low FPS");
 assert.equal(canHeroAutoAttack(ranged), true, "ranged weapon keeps ranged attack");
 const boss = encounter("sword", 150, 0, true);
 for (let i = 0; i < 10 && !canHeroAutoAttack(boss); i++) step(boss, .1);

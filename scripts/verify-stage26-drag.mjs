@@ -33,4 +33,10 @@ try {
   const distance = Math.hypot(after.x - before.x, after.y - before.y);
   assert.ok(after.manual && distance > 20, `stage 26 drag: ${JSON.stringify({ before, after, distance })}`);
   console.log(`PASS stage 26 touch drag ${distance.toFixed(0)}px`);
+  const startX = await page.evaluate(() => window.__topdown.hero.x);
+  await page.touchscreen.touchStart(before.sx, before.sy);
+  await page.touchscreen.touchMove(before.sx + 8, before.sy);
+  await page.touchscreen.touchEnd();
+  await page.waitForFunction(x => window.__topdown.hero.x > x + 2, { timeout: 2000 }, startX);
+  console.log("PASS stage 26 short touch drag");
 } finally { await browser.close(); }

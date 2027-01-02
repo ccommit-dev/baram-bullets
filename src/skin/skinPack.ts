@@ -15,6 +15,7 @@
  */
 import { parseManifest, resolveEntry, type Resolved, type SkinManifest } from "./manifest";
 import DEFAULT_MANIFEST from "../../public/skinpacks/retro/manifest.json";
+import { canonicalAsset } from "../ui/artStyle";
 import { TOSS_BUILD } from "../game/tossBuild";
 
 /** 처음 켰을 때의 팩 — 위 import 와 같은 팩이어야 한다 */
@@ -36,6 +37,7 @@ type State = { id: string; manifest: SkinManifest; raw: string };
 
 const BASE = () => import.meta.env.BASE_URL;
 export const skinPackDir = (id: string) => `${BASE()}skinpacks/${id}/`;
+export const skinFile = (id: string, src: string) => BASE() + canonicalAsset(`skinpacks/${id}/${src}`);
 
 let state: State | null | undefined;
 /** 다시 짠 시트: "분류:id" → blob URL (실패면 null = 기본 그림) */
@@ -129,7 +131,7 @@ export function skinUrl(path: string): string | null {
     if (repacked.has(k)) return repacked.get(k) ?? null;
     if (!prepared) return null;   // 부팅 준비 전(맨 위 모듈) — 배치를 모르니 기본 그림
   }
-  return skinPackDir(s.id) + r.src;
+  return skinFile(s.id, r.src);
 }
 
 /** public/skinpacks/index.json — 고를 수 있는 팩 목록 */

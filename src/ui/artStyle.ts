@@ -5,6 +5,11 @@
  * 기기마다의 편의 값이라 localStorage 에 둔다(못 읽으면 셀). 바꾸면 다시 불러온다 — 미리 읽어 둔 그림 · 캔버스가 섞이지 않게.
  */
 export type ArtStyle = "cel" | "pixel";
+declare const __PIXEL_FALLBACKS__: string[] | undefined;
+declare const __ASSET_ALIASES__: Record<string, string> | undefined;
+const ORIGINALS = new Set(typeof __PIXEL_FALLBACKS__ === "undefined" ? [] : __PIXEL_FALLBACKS__);
+const ALIASES = typeof __ASSET_ALIASES__ === "undefined" ? {} : __ASSET_ALIASES__;
+export function canonicalAsset(path: string): string { return ALIASES[path] ?? path; }
 declare const __IDENTICAL_PIXEL_MONSTERS__: string[] | undefined;
 const IDENTICAL_PIXEL_MONSTERS = new Set(typeof __IDENTICAL_PIXEL_MONSTERS__ === "undefined" ? [] : __IDENTICAL_PIXEL_MONSTERS__);
 const KEY = "dodgebullets:art-style";
@@ -40,7 +45,7 @@ const PIXEL_PATHS: [RegExp, string][] = [
   [/^titans\/mounts\//, "titans/mounts-px/"],   // 탈것 아이콘(장비창) — scripts/make-mount-icons.mjs
 ];
 export function pixelPath(path: string): string {
-  if (!isPixelArt()) return path;
+  if (!isPixelArt() || ORIGINALS.has(path)) return path;
   const monster = /^titans\/anim\/monsters\/([^/]+\.webp)$/.exec(path);
   if (monster && IDENTICAL_PIXEL_MONSTERS.has(monster[1])) return path;
   if (/\/hero-portrait\.webp$/.test(path)) return path;   // 초상은 셀 그림 그대로(아이콘 칸)
