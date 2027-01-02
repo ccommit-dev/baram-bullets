@@ -18,10 +18,10 @@
   html body #root .titans-field.view-top .tech-gauge { bottom: calc(var(--ac-row-bottom, 72px) - 12px) !important; }
 
   /* 전투 화면의 11px 글자 — 14px(약 30%) · 굵게 · 어두운 칩 */
-  html body #root .titans-field.view-top .td-mode b,
-  html body #root .titans-field.view-top .td-mode small { font-size: 14px !important; font-weight: 900 !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode b,
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode small { font-size: 14px !important; font-weight: 900 !important; }
   /* 글자가 커진 만큼 위아래 여백을 1px 씩 줄여 칩 높이(29px)를 그대로 — 바로 아래 버프 칩(topdown.css 고정 top)에 닿지 않게 */
-  html body #root .titans-field.view-top .td-mode { padding-top: 2px !important; padding-bottom: 2px !important; }
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode { padding-top: 2px !important; padding-bottom: 2px !important; }
   html body #root .titans-field.view-top .td-roll.td-roll small,
   html body #root .titans-field.view-top .td-awaken small,
   html body #root .titans-field.view-top .titans-skill-dock .auto-skill-tag {

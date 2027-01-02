@@ -7405,7 +7405,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             huntLive={topView && !huntLiveClosed ? (
               <CampHuntLive
                 heroAt={() => topdownRef.current?.heroOnScreen() ?? null}
-                title={specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}${boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}`}`}
+                // "5/10" 이 무엇을 세는지 이름이 없었다(2027-01-02 QA 5번: "여전히 무엇을 세는지 이름이 없고") — "처치" 를 붙인다
+                title={specialFight ? SPECIAL_TITLE[specialFight.kind] : `STAGE ${save.stage}${boss ? " BOSS" : bossReady ? " · 보스 대기" : ` · 처치 ${Math.min(wave, MOBS_PER_STAGE)}/${MOBS_PER_STAGE}`}`}
                 area={area.name}
                 goldGain={Math.max(0, Math.floor(save.gold - ranchEntry.gold))}
                 boss={boss}

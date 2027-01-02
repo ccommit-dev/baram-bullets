@@ -17,7 +17,7 @@
   html body #root .titans-field.view-top .td-awaken small { font-size: 11px; }
 
   /* 11px 아래로 남은 전투 화면 글자 */
-  html body #root .titans-field.view-top .td-mode small,
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode small,
   html body #root .titans-field.view-top .titans-hp .titans-hp-label,
   html body #root .titans-field.view-top .titans-boss-challenge .auto-boss-note,
   html body #root .titans-field.view-top .titans-boss-challenge small,

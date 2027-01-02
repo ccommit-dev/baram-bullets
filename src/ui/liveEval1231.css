@@ -90,9 +90,6 @@ html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-
 /* 무기 단추 — "무기 Lv.N" · 골드 두 줄이 빽빽했다(행간 18px 위에 골드 줄이 붙음) */
 html body #root .titans-layer:not(.is-management-page) > .titans-field.view-top .hud-best-upgrade.hud-best-upgrade { row-gap: 3px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
 
-/* ── P3-1 집중 칩 — 주인공이 오른쪽 끝이면 왼쪽에(TopdownField 가 data-side 를 정한다) ── */
-html body #root .titans-field.view-top .td-hero-anchor[data-side="l"] .td-mode.td-mode { left: auto !important; right: calc(100% + 2px) !important; }
-
 /* ── P2-5 빈 판은 내용 높이로 ──
    펫이 없을 때 위 무대가 이미 "펫 없음"을 보여 주는데, 아래 동행 펫 판이 빈 그림 칸(76px)과 "없음"을 한 번 더 그려 판 하나가 통째로 비었다. 빈 판은 안내 한 줄만 남긴다 */
 html body #root .pet-mount-unified .pet-panel-main.is-empty.is-empty { grid-template-columns: minmax(0, 1fr) !important; min-height: 0 !important; padding: 8px 12px !important; }

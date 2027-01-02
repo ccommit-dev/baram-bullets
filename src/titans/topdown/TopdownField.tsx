@@ -2118,9 +2118,6 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       const H = S.hero, tg = target(S), cx = S.cam.x, cy = S.cam.y, zoom = sizeRef.current.zoom;
       const hx = Math.round((H.x - cx) * zoom), hy = Math.round((H.y - cy - heroTall) * zoom);
       if (heroAnchor.current) heroAnchor.current.style.transform = `translate3d(${hx - 27}px, ${hy}px, 0)`;
-      // 집중 칩은 주인공 오른쪽 — 오른쪽 끝(칩 폭 ~80px)에 닿으면 왼쪽으로 돌린다(2026-12-31 라이브 재테스트 P2-4 · P3-1: 화면 끝에서 % 가 잘렸다)
-      const side = hx > sizeRef.current.w - 112 ? "l" : "r";
-      if (heroAnchor.current && heroAnchor.current.dataset.side !== side) heroAnchor.current.dataset.side = side;
       let near = false;
       if (targetAnchor.current) {
         const e = tg ? monsterEntry(idxRef.current, tg) : null;
@@ -2181,13 +2178,20 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       <canvas ref={miniRef} className="td-mini" width={72} height={84} aria-hidden="true" />
       <div ref={heroAnchor} className="td-anchor td-hero-anchor">
         {props.heroInfo}
-        <div className="td-mode td-ignore" data-mode="auto" data-show="0" data-zero="1" aria-live="off" title="집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
-          <b ref={modeRef}>집중</b>
-          <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
-          <small ref={focusText}>+0%</small>
-        </div>
       </div>
       <div ref={targetAnchor} className="td-anchor td-target-anchor">{props.targetInfo}</div>
+      {/* 집중 칩 — 전엔 주인공 옆에 붙어 따라다녀 캐릭터 · 적 위에 얹혔다(2027-01-02 QA: "집중 +n%가 캐릭터와 적 위에 얹혀요").
+          각성 구슬(.td-awaken)과 같이 하단 메뉴에 portal 로 꽂아 늘 같은 자리(구슬 바로 위 8px)에 고정한다 */}
+      {(() => {
+        const modeBox = (
+          <div className="td-mode td-ignore" data-mode="auto" data-show="0" data-zero="1" aria-live="off" title="집중: 직접 움직이거나 몬스터를 치면 차요(최대 +30%). 다 차면 초원 질주">
+            <b ref={modeRef}>집중</b>
+            <span className="td-focus" aria-hidden="true"><i ref={focusBar} /></span>
+            <small ref={focusText}>+0%</small>
+          </div>
+        );
+        return navHost ? createPortal(modeBox, navHost) : modeBox;
+      })()}
       {/* 구르기(2026-12-18) — 누르면 스틱 쪽(없으면 대장 예고 밖 · 보는 쪽)으로 몸을 날린다. 화면을 빠르게 그어도 같다 */}
       {/* 2026-12-28 12/23 손맛 피드백 2 — 누른 순간 30ms 진동 · 휙 소리. 모든 단추에 거는 8ms 진동(installTapHaptics)과 겹치지 않게 data-no-haptic */}
       <button ref={rollRef} type="button" className="td-roll td-ignore" data-ready="1" data-no-haptic="" aria-label="구르기"

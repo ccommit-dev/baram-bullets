@@ -28,8 +28,10 @@
 .td-hero-anchor .hero-cast-tag { bottom: calc(100% + 6px); }
 .td-hero-anchor .hero-buff-tray { top: auto; bottom: calc(100% + 28px); transform: translateX(-50%); }
 
-/* 자동 / 수동 · 집중 — 위 HUD 띠 왼쪽(편지함 아래). 아래는 스킬 칸 · AUTO 단추가 덮는다 */
-.td-mode { position: absolute; left: 6px; top: 64px; z-index: 7; display: grid; grid-template-columns: auto 44px; grid-template-rows: auto auto; column-gap: 5px; row-gap: 3px; align-items: center; padding: 4px 7px 3px; border-radius: 8px; background: rgba(16, 10, 28, .72); border: 1px solid rgba(255, 255, 255, .2); pointer-events: none; }   /* row-gap · 위 여백: 게이지가 테두리와 "집중 +0%" 글자에 붙어 있었다(2026-12-21 플레이 점검). 높이 27.5px 까지 — 아래 버프 줄이 30px 밑에서 시작한다 */
+/* 자동 / 수동 · 집중 — 전엔 주인공 옆에 붙어 화면을 돌아다녀 캐릭터 · 적 위에 얹혔다(2027-01-02 QA: "집중 +n%가 캐릭터와 적 위에 얹혀요").
+   각성 구슬(.td-awaken, battleSlim1228.css)과 같이 하단 메뉴(.titans-bottom-nav)에 portal 로 꽂아 늘 같은 자리에 고정한다 — TopdownField.tsx 참고.
+   구슬은 top:-50px·높이 56px(아래쪽이 메뉴 위로 6px 겹친다) — 그 위 8px 틈을 두려면 bottom: 50 + 8 = 58px */
+.td-mode { position: absolute; left: 50%; top: auto; bottom: calc(100% + 58px); transform: translateX(-50%); z-index: 61; display: grid; grid-template-columns: auto 44px; grid-template-rows: auto auto; column-gap: 5px; row-gap: 3px; align-items: center; padding: 4px 7px 3px; border-radius: 8px; background: rgba(16, 10, 28, .72); border: 1px solid rgba(255, 255, 255, .2); pointer-events: none; }   /* row-gap · 위 여백: 게이지가 테두리와 "집중 +0%" 글자에 붙어 있었다(2026-12-21 플레이 점검). 높이 27.5px 까지 — 아래 버프 줄이 30px 밑에서 시작한다 */
 .td-mode b { grid-row: 1 / 3; min-width: 34px; font-size: 11px; font-weight: 900; color: #7fdcff; white-space: nowrap; }
 .td-mode[data-mode="manual"] b { color: #ffd34d; }
 .td-mode .td-focus { position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .18); overflow: hidden; }

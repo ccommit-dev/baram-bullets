@@ -213,13 +213,13 @@ html.skill-ui-hidden .titans-wallet {
     color: #fef08a !important;
     margin-right: 5px;
   }
-  html body #root .titans-field.view-top .td-mode {
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode {
     background: rgba(11, 16, 30, 0.86) !important;
     border: 1px solid rgba(240, 196, 85, 0.42) !important;
     padding: 3px 8px !important;
     border-radius: 8px !important;
   }
-  html body #root .titans-field.view-top .td-mode small {
+  html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode small {
     font-size: 12px !important;
     color: #f8fafc !important;
     font-weight: 800 !important;

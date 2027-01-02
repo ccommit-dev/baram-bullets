@@ -53,13 +53,9 @@ html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-
 }
 html body #root .titans-layer .titans-field.view-top .titans-skill-dock .battle-qol .qol-btn.qol-speed.qol-speed:not(.on) { color: #e5e7eb !important; }
 
-/* 집중 칩 — 평소엔 숨기고, 반 넘게 차면 주인공 오른쪽에 작게 */
-html body #root .titans-field.view-top .td-hero-anchor .td-mode {
-  position: absolute !important;
-  left: calc(100% + 2px) !important;
-  top: 22px !important;
-  right: auto !important;
-  bottom: auto !important;
+/* 집중 칩 — 평소엔 숨기고, 반 넘게 차면 보인다. 2027-01-02 QA(캐릭터 · 적 위에 얹힘)로 주인공 옆이 아니라 각성 구슬
+   위 고정 자리로 옮겼다(.td-awaken 과 같이 하단 메뉴에 portal, topdown.css 참고) — 선택자도 그 자리를 따라간다 */
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode {
   display: none !important;
   width: auto !important;
   min-width: 0 !important;
@@ -75,10 +71,10 @@ html body #root .titans-field.view-top .td-hero-anchor .td-mode {
   pointer-events: none !important;
   white-space: nowrap;
 }
-html body #root .titans-field.view-top .td-hero-anchor .td-mode[data-show="1"] { display: inline-flex !important; align-items: center !important; }
-html body #root .titans-field.view-top .td-hero-anchor .td-mode .td-focus { display: none !important; }
-html body #root .titans-field.view-top .td-hero-anchor .td-mode b,
-html body #root .titans-field.view-top .td-hero-anchor .td-mode small {
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode[data-show="1"] { display: inline-flex !important; align-items: center !important; }
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode .td-focus { display: none !important; }
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode b,
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode small {
   grid-row: auto !important;
   min-width: 0 !important;
   font-size: 11px !important;
@@ -86,7 +82,7 @@ html body #root .titans-field.view-top .td-hero-anchor .td-mode small {
   color: #ffe9a8 !important;
   line-height: 1.1 !important;
 }
-html body #root .titans-field.view-top .td-hero-anchor .td-mode small::before { content: none !important; }
+html body #root .titans-layer:has(> .view-top) > .titans-bottom-nav .td-mode small::before { content: none !important; }
 
 /* ── 2. 스킬 단추 셋(초원 일격 · 고유 · 구르기) — 이름 라벨 · 둥근 게이지 + 남은 초 · 다 차면 밝게 ─── */
 html body #root .titans-field.view-top .titans-skill { overflow: visible !important; }
