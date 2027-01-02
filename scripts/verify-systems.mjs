@@ -1851,7 +1851,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const all10 = N.scoreShots(Array(10).fill(0)).total, plain = N.scoreShots([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]).total;
   ok("나담 점수: 10발 모두 정중앙 218(콤보 +2씩 · 마지막 두 배) · 6점만 66", all10 === 218 && plain === 66, `${all10} / ${plain}`);
   ok("나담 콤보: 빗나가면 끊긴다", N.scoreShots([0, 0, 2, 0, 0, 0, 0, 0, 0, 0]).shots[3].combo === 1);
-  ok("나담 목표: 1지역 60 · 지역마다 +10 · 6점만 맞혀도(66) 통과한다(2027-01-01 완화, 옛 80은 ★2 문턱) · 보상도 오른다", N.nadamGoal(1) === 60 && N.nadamGoal(4) === 90 && plain >= N.nadamGoal(1) && N.nadamReward(2).gems > N.nadamReward(1).gems);
+  ok("나담 목표: 1지역 40 · 지역마다 +10 · 6점만 맞혀도(66) 통과한다(2027-01-02 완화, 옛 60 · 80은 ★2 · ★3 문턱) · 보상도 오른다", N.nadamGoal(1) === 40 && N.nadamGoal(4) === 70 && plain >= N.nadamGoal(1) && N.nadamReward(2).gems > N.nadamReward(1).gems);
   // 3D 활터(2026-12-30) — 단계마다 바람 · 장애물이 오르고, 어느 단계든 바람을 셈한 조준이면 정중앙이 난다(이길 수 있다).
   // 2026-12-31 "너무 쉽다": 1단계도 과녁이 오가고, 쏠 때마다 조준이 흐트러져 다시 겨눠야 한다
   const s1 = N.nadamStage(1);
@@ -1883,7 +1883,7 @@ ok("모험가 스킬 그림 아이콘이 스킬마다 있다 (public/ui/skills/t
   const p1 = N.nadamPayout(2, 200, [], false), p2 = N.nadamPayout(2, 200, p1.ids, false), pOld = N.nadamPayout(2, N.nadamGoal(2), [], true);
   ok("나담 단계 보상: ★3 점수면 별 셋 보상을 한 번에, 다시 이겨도 0, 옛 우승 단계는 ★1 다시 안 줌", p1.stars === 3 && p1.ids.length === 3 && p1.gems === N.nadamStageRewards(2).reduce((a, r) => a + r.gems, 0) && p2.gems === 0 && p2.ids.length === 0 && pOld.gems === 0 && pOld.stars === 1, JSON.stringify({ p1, p2, pOld }));
   ok("나담 단계 수: 관문 지역(마지막 지역 앞까지)마다 활터 단계가 하나씩 있다 — 단계가 모자라면 그 뒤 땅을 열 수 없다", N.NADAM_STAGES.length === model.HUNTING_AREAS.length - 1 && N.NADAM_STAGES.every((s, i) => s.area === i + 1), `${N.NADAM_STAGES.length} / ${model.HUNTING_AREAS.length - 1}`);
-  ok("나담 별 문턱: 통과 = ★1(60) · ★2 는 옛 통과선(+20) · ★3 은 +40, 9지역도 열 발 정중앙(218) 안", N.nadamStars(1, 59) === 0 && N.nadamStars(1, 60) === 1 && N.nadamStars(1, 80) === 2 && N.nadamStars(1, 100) === 3 && N.NADAM_STAGES.every((s) => { const [a, b, c] = N.nadamStarNeeds(s.area); return a < b && b < c && c <= 218; }), N.NADAM_STAGES.map((s) => N.nadamStarNeeds(s.area).join("-")).join(" / "));
+  ok("나담 별 문턱: 통과 = ★1(40) · ★2 는 옛 통과선(+20=60) · ★3 은 +40(=80), 9지역도 열 발 정중앙(218) 안", N.nadamStars(1, 39) === 0 && N.nadamStars(1, 40) === 1 && N.nadamStars(1, 60) === 2 && N.nadamStars(1, 80) === 3 && N.NADAM_STAGES.every((s) => { const [a, b, c] = N.nadamStarNeeds(s.area); return a < b && b < c && c <= 218; }), N.NADAM_STAGES.map((s) => N.nadamStarNeeds(s.area).join("-")).join(" / "));
   const q = (id) => stageNpcs.STAGE_QUESTS.find((x) => x.id === id);
   const base = { ...prog.emptyCharacterProgress() };
   ok("NPC 게이트 퀘스트: 마지막 지역 앞까지 지역마다 하나 — 1나담·2수비전·3목동런·4~9나담 로테이션과 go 일치", Array.from({ length: model.HUNTING_AREAS.length - 1 }, (_, i) => i + 1).every((a) => q(`npc-${a}-nadam`)?.go === idle.gateContentFor(a) && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a + 1 }) === 1 && q(`npc-${a}-nadam`).progressOf({ ...base, pioneeredArea: a }) === 0) && idle.gateContentFor(1) === "nadam" && idle.gateContentFor(2) === "dodge" && idle.gateContentFor(3) === "herd" && idle.gateContentFor(4) === "nadam");
