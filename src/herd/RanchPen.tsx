@@ -115,7 +115,10 @@ export function RanchPen(props: {
   petStage?: number;
   mountId: string; mountName: string;
   onCleanPoop: (id: number) => void;
-  onShearDone: () => void;
+  /** combo = 다 깎였을 때 쌓인 콤보 단계(1 · 2 · 3) — 2027-01-02 라이브 피드백: 끝까지 깎아야만 보상이 보이던 것을 콤보로도 체감되게 */
+  onShearDone: (combo: number) => void;
+  /** 깎은 비율이 50 · 80%를 처음 넘는 순간 한 번씩 — 끝까지 깎기 전에도 작은 양털을 준다(2027-01-02 라이브 피드백 "80% 전까진 보상이 안 보인다") */
+  onShearMilestone?: (pct: 50 | 80) => void;
   /** 섬 풀 서른여섯 포기의 벤 시각(ranchCare.grassCutAt) */
   grassCutAt: number[];
   /** 목동이 풀을 벴다 — 섬이 아는 벤 시각 전부(저장할 쪽이 합친다) */
@@ -142,6 +145,8 @@ export function RanchPen(props: {
     cam: { x: number; y: number; z: number };
     bondId: number; bondProg: number; bondCool: number; press: { x: number; y: number; at: number; ent: Ent | null; down: boolean; moved: boolean } | null;
     puffs: Puff[]; shearDone: number; tickle: number; stroke: number; lastPt: { x: number; y: number; t: number } | null; basket: number;
+    /** 50 · 80% 중간 보상을 이미 줬나(이번 판) */
+    shearM50: boolean; shearM80: boolean;
     grassCut: number[]; cutBuf: number[]; cutFlushAt: number; ripeCut: number; drag: { dy: number } | null; cmd: boolean; cueAt: number; hPrev: { x: number; y: number } | null;
     tool: { x: number; y: number; on: boolean; ang: number };
     hudAt: number; butterflies: { x: number; y: number; ph: number; vx: number }[];
@@ -165,7 +170,7 @@ export function RanchPen(props: {
       ents, parts: [], t: 0, last: 0, mode: props.mode,
       cam: { x: 0.5, y: 0.5, z: 1 },
       bondId: 0, bondProg: 0, bondCool: 0, press: null,
-      puffs: [], shearDone: 0, tickle: 0, stroke: 0, lastPt: null, basket: 0,
+      puffs: [], shearDone: 0, tickle: 0, stroke: 0, lastPt: null, basket: 0, shearM50: false, shearM80: false,
       grassCut: [...props.grassCutAt], cutBuf: [], cutFlushAt: 0, ripeCut: 0, drag: null, cmd: false, cueAt: -9, hPrev: null,
       tool: { x: 0, y: 0, on: false, ang: 0 },
       hudAt: 0,
@@ -218,7 +223,7 @@ export function RanchPen(props: {
         if (dx * dx + dy * dy <= 1) puffs.push({ x, y, r: 0.056 + Math.random() * 0.02, gone: false, shade: Math.random() });
       }
       puffs.sort((a, b) => a.y - b.y);
-      S.puffs = puffs; S.shearDone = 0; S.tickle = 0; S.stroke = 0; S.basket = 0;
+      S.puffs = puffs; S.shearDone = 0; S.tickle = 0; S.stroke = 0; S.basket = 0; S.shearM50 = false; S.shearM80 = false;
       setHud((h) => ({ ...h, prog: 0, combo: 0, hint: "양을 문지르면 지나간 자리만 털이 벗겨져요" }));
     }
     if (props.mode === "bond") {
@@ -320,13 +325,18 @@ export function RanchPen(props: {
         if (S.stroke >= 9 && S.stroke - n < 9) setHud((h) => ({ ...h, combo: 2, comboAt: Date.now() }));
         if (S.stroke >= 18 && S.stroke - n < 18) setHud((h) => ({ ...h, combo: 3, comboAt: Date.now() }));
         setHud((h) => ({ ...h, prog }));
+        // 2027-01-02 라이브 피드백 "80% 전까진 보상이 안 보인다" — 다 깎기 전에도 50 · 80%를 처음 넘는 순간 작은 양털을 준다
+        if (prog >= 0.5 && !S.shearM50) { S.shearM50 = true; propsRef.current.onShearMilestone?.(50); }
+        if (prog >= 0.8 && !S.shearM80) { S.shearM80 = true; propsRef.current.onShearMilestone?.(80); }
         if (prog >= 0.94 && !S.shearDone) {
           S.shearDone = now;
           for (const p of S.puffs) if (!p.gone) { p.gone = true; burst("wool", sg.x + p.x * sg.w, sg.y + p.y * sg.h, 1); }
           burst("spark", sg.x + sg.w * 0.5, sg.y + sg.h * 0.3, 14);
           burst("heart", sg.x + sg.w * 0.8, sg.y + sg.h * 0.1, 5);
           setHud((h) => ({ ...h, prog: 1, hint: "다 깎았어요!" }));
-          window.setTimeout(() => propsRef.current.onShearDone(), 1100);
+          // 콤보(9 · 18번 이상 연속 적중 = 2 · 3단)를 끝 보상에도 반영 — 2027-01-02 "콤보 보너스가 완료 뒤에도 유지돼야"
+          const combo = S.stroke >= 18 ? 3 : S.stroke >= 9 ? 2 : 1;
+          window.setTimeout(() => propsRef.current.onShearDone(combo), 1100);
         }
       }
     };

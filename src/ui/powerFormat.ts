@@ -100,8 +100,7 @@ export function formatPower(raw: number): string {
   if (p < 1) return p.toFixed(2);
   if (p < 10) return p.toFixed(1);
   if (p < 10_000) return Math.round(p).toLocaleString();
-  // formatGold stops at T, producing unbounded labels for late-game saves.
-  if (!Number.isFinite(p)) return 'MAX';
-  if (p >= 999.995e12) return bigUnit(p);
+  // formatGold 처럼 1000T 넘으면 표기를 "999.99T+" 로 고정한다(2027-01-02 — bigUnit, titans/model)
+  if (!Number.isFinite(p) || p >= 999.995e12) return bigUnit();
   return formatGold(Math.round(p));
 }

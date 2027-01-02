@@ -162,6 +162,9 @@ type Props = {
   hardMode?: boolean;
   /** 대장 예고 공격 — 예고 · 맞음 · 피함(TitansGame 이 원정대 체력을 깎는다) */
   onField?: (e: FieldEvent) => void;
+  /** 전투 배속(1 · 2, TitansGame save.battleSpeed) — 2027-01-02 라이브 피드백 "x2도 빠르다기보다 x1이 멈춘 것 같다":
+   *  이 탑뷰 루프는 실제 경과 시간(rawDtMs)만으로 돌아 배속이 전혀 안 먹었다. sim 의 step() 에 넘기는 dt 에만 곱한다(그리기 자체의 시계는 그대로). */
+  speed?: number;
 };
 
 const OL = "#33190c";
@@ -500,6 +503,36 @@ function mountShadow(g: CanvasRenderingContext2D, x: number, y: number, scale: n
  *  (2027-01-02, 사용자: "빙결이나 불길 이팩트 알파값이 없고 너무 겉도는") — 덧그림(additive) 이라 알파 없이 풀 밝기로 켜졌다 꺼지면 유독 튄다 */
 const fxFade = (k: number) => (k < 0.08 ? k / 0.08 : k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1);
 
+/** 원소 이펙트(world.json 도트, drawPx) 뒤에 까는 은은한 번짐 색 · 세기 — 그림 자체가 칼로 오린 듯 알파가 0 · 255 뿐이라
+ *  (2027-01-02, 사용자: "빙결이나 불길 이팩트 알파값이 없고 너무 겉도는 … 조금 투명하게 어색하지않게 … 스킬 이펙트들 모두") 배경과 겉돈다.
+ *  그림은 그대로 두고 그 뒤에만 원소 색 방사 그라디언트를 옅게 깔아 번지는 느낌을 더한다 — 물리 타격(칼날 · 화살 · 방어구 등)은 원소가 아니라 건드리지 않는다 */
+const FX_GLOW: Record<string, readonly [string, number]> = {
+  ice: ["170,225,255", 0.5], "circ-ice": ["170,225,255", 0.42], "cut-ice": ["170,225,255", 0.5],
+  flam: ["255,150,60", 0.6], "cut-fire": ["255,150,60", 0.6], "curve-fire": ["255,150,60", 0.58], "cutx-fire": ["255,150,60", 0.6], fireball: ["255,150,60", 0.65],
+  crimson: ["255,80,70", 0.55], "circ-crimson": ["255,80,70", 0.48], "cutx-crimson": ["255,80,70", 0.55], "big-crimson": ["255,80,70", 0.58],
+  thunder: ["255,245,160", 0.65], spark: ["255,245,160", 0.55], "circ-light": ["255,245,160", 0.5], "cut-light": ["255,245,160", 0.55], "cutx-light": ["255,245,160", 0.55],
+  "cut-earth": ["205,160,95", 0.35], "whirl-earth": ["205,160,95", 0.35], "circ-earth": ["205,160,95", 0.35], rockspike: ["205,160,95", 0.35],
+  "cut-leaf": ["150,225,130", 0.4], "whirl-leaf": ["150,225,130", 0.4], "thin-leaf": ["150,225,130", 0.35], "circ-leaf": ["150,225,130", 0.4],
+  void: ["185,125,255", 0.5], "cutx-void": ["185,125,255", 0.5], "cut-void": ["185,125,255", 0.5], "big-void": ["185,125,255", 0.55],
+  water: ["120,205,255", 0.4],
+};
+/** FX_GLOW 에 있는 이름이면 (x,y) 중심에 반경 w*0.62 방사 그라디언트를 더해 그린다(lighter) — 없으면 아무 일도 안 한다 */
+function drawFxGlow(g: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, k: number, alpha: number): void {
+  const hit = FX_GLOW[name];
+  if (!hit) return;
+  const [rgb, peak] = hit, a = peak * fxFade(k) * alpha;
+  if (a <= 0.01) return;
+  const r = w * 0.62;
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, `rgba(${rgb},${a})`);
+  grad.addColorStop(1, `rgba(${rgb},0)`);
+  g.save();
+  g.globalCompositeOperation = "lighter";
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+
 /** 빛 띠(옛 fx/*.webp, 칸 = 높이) — 더해 그린다 */
 function drawGlow(g: CanvasRenderingContext2D, name: string, x: number, y: number, w: number, k: number) {
   const im = fxImage(name) ?? fxImage(name.replace(/-[a-z]+$/, "-light"));
@@ -518,11 +551,13 @@ function drawPx(g: CanvasRenderingContext2D, W: WorldIndex, name: string, x: num
   if (!e || !im) return;
   const fr = Math.min(e.n - 1, Math.floor(k * e.n)), h = (w * e.ch) / e.cw;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (rot) g.rotate(rot); if (flip) g.scale(-1, 1);
+  const a0 = g.globalAlpha;
+  drawFxGlow(g, name, 0, 0, w, k, a0);
   // 폭발은 뒤 몸이 비치게 옅게(56%), 끝 40% 동안 사라진다(2026-12-23 준카소 리소스 피드백 — 폭발 중에도 보스·영웅 윤곽 가시성 확보)
-  if (name === "explosion") g.globalAlpha *= 0.56 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
+  if (name === "explosion") g.globalAlpha = a0 * 0.56 * (k > 0.6 ? Math.max(0, 1 - (k - 0.6) / 0.4) : 1);
   // 각성 오라(awk-khan · awk-baekho)는 계속 도는 띠라 12초 내내 너무 밝으면 실루엣을 덮는다 — 일격·폭발(awk-burst · awk-finish)은 그대로 두고 상시 오라만 옅게
-  else if (name.startsWith("awk-") && name !== "awk-burst" && name !== "awk-finish") g.globalAlpha *= 0.65;
-  else g.globalAlpha *= fxFade(k);
+  else if (name.startsWith("awk-") && name !== "awk-burst" && name !== "awk-finish") g.globalAlpha = a0 * 0.65;
+  else g.globalAlpha = a0 * fxFade(k);
   g.drawImage(im, fr * e.cw, 0, e.cw, e.ch, -w / 2, -h / 2, w, h);
   g.restore();
 }
@@ -1625,14 +1660,17 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     if (!showTag) { if (looseLeft <= 0) continue; looseLeft -= 1; }   // order 는 태그 없는 숫자를 새것부터 돈다 — 새것이 남는다
     const under = !showTag && tagAt.some((p) => Math.abs(p.x - n.x) < 50 && n.y - p.y > -70 && n.y - p.y < 10);
     const k = (t - n.t0) / numLife(n);
+    // 2027-01-02 라이브 피드백 "크리티컬은 색과 크기로 확실히 구분해라" — 평타 치명(kind "h"·"n")은 보통 타격과 크기가 똑같았다(스킬·big 만
+    // 이미 크게 나왔다). critical tag 가 붙은 숫자는 크기만큼은 big 급으로 올린다(가진 bitmap 숫자 띠 자체는 금색 그대로 — 위 CRITICAL! 그림이 색을 구분한다)
+    const isCrit = n.tag === "critical";
     // h = 주인공 자신의 한 방 — 동료 · 펫 숫자보다 크게 금빛으로(2026-12-15 "숫자 작고 짧게 뜨는 게 손맛을 제일 깎는다")
-    const sz = n.kind === "big" ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
+    const sz = n.kind === "big" || isCrit ? 22 : n.kind === "c" || n.kind === "h" ? 19 : n.kind === "hurt" ? 13 : n.kind === "s" ? 13 : n.kind === "tag" ? 18 : n.kind === "combo" ? (n.total === 3 ? 18 : 15) : 15;   // tag 글자 = 손맛 판정("완벽 모으기!")
     g.font = `800 ${sz}px ${font}`;
     g.globalAlpha = (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1) * (under ? 0.35 : 1);
     // 큰 숫자 · 치명은 처음에 크게 튀었다가 줄어든다(2026-12-21, 사용자: "이펙트 차용" — 방치형 RPG 의 터지는 피해 숫자). 0.12 → 0.16초 · 튀는 폭 ×3 → ×5
-    const pop0 = (n.kind === "big" || n.kind === "c" || n.kind === "h") && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
+    const pop0 = (n.kind === "big" || n.kind === "c" || n.kind === "h" || isCrit) && k < 0.16 ? 1 + (0.16 - k) * 5 : (n.kind === "tag" || n.kind === "combo") && k < 0.12 ? 1 + (0.12 - k) * 3 : 1;
     // 최대 크기 상한(2026-12-28 UI 리팩토링 5) — 숫자 띠 배율(큰 한 방 1.8) × 튀는 배율(1.8)이 3.2배까지 커져 주인공을 덮었다. 둘을 곱한 크기가 기본 숫자의 NUM_MAX_SCALE 배를 넘지 않게 튀는 폭만 줄인다
-    const ns = n.kind === "big" ? 1.5 : n.kind === "c" ? 1.4 : n.kind === "h" ? 1.2 : n.kind === "s" ? 0.8 : 1;
+    const ns = n.kind === "big" || isCrit ? 1.5 : n.kind === "c" ? 1.4 : n.kind === "h" ? 1.2 : n.kind === "s" ? 0.8 : 1;
     const unit = HX && n.kind !== "hurt" && n.kind !== "tag" && n.kind !== "combo" ? ns : sz / 15;
     const pop = Math.min(pop0, Math.max(1, NUM_MAX_SCALE / unit));
     // 글자 그림(CRITICAL! 등)은 숫자보다 넓다 — 화면 끝 여백을 그 반폭(튀는 1.36배 포함)으로 잡는다. 숫자 폭(6)만 보면 맵 끝에서 "ICAL!" 로 잘렸다(2026-12-17 리뷰)
@@ -2061,7 +2099,7 @@ export const TopdownField = forwardRef<TopdownHandle, Props>(function TopdownFie
       S.heroMove = isMountId(S.mount) ? 1 + MOUNT_DEFS[S.mount].move : 1;   // 탈것 등급 이동 속도(activeMount 는 가진 탈것만 온다)
       S.challenge = !!P.challenge;
       setRoom(S, P.room ?? null);
-      step(S, dt);
+      step(S, dt * Math.max(1, P.speed ?? 1));
       // 대장 예고 · 맞음 · 피함 — TitansGame 이 원정대 체력 · 받아치기를 맡는다
       if (S.events.length) { const evs = S.events.splice(0); for (const e of evs) P.onField?.(e); }
       // 구르기 단추 — 남은 대기를 둘레 그늘로(0 = 다 참)

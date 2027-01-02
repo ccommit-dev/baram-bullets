@@ -2762,7 +2762,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             spawn(s.stage, 1, false);
             battlePhaseRef.current = "combat";
             setBattlePhase("combat");
-          }, 700);
+          }, 700 / Math.max(1, saveRef.current.battleSpeed));
           return;
         }
 
@@ -2777,26 +2777,30 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         if (challengeClear) setChallenge(null);
         pendingStageRef.current = nextStage;
         pendingSpawnRef.current = [nextStage, 1];
-        later(() => {
-          battlePhaseRef.current = "stage-clear";
-          setBattlePhase("stage-clear");
-        }, 360);
-        later(() => {
-          battlePhaseRef.current = "stage-exit";
-          setBattlePhase("stage-exit");
-        }, 820);
-        later(() => {
-          pendingSpawnRef.current = null;
-          spawn(nextStage, 1, false);
-          if (challengeClear) setChallengeCard({ kind: "clear", stage: s.stage, retry: false, key: Date.now() });
-          battlePhaseRef.current = "stage-enter";
-          setBattlePhase("stage-enter");
-        }, 1500);
-        later(() => {
-          battlePhaseRef.current = "combat";
-          setBattlePhase("combat");
-          pendingStageRef.current = null;
-        }, 1980);
+        // 2027-01-02 라이브 피드백 "적 0마리 구간이 길다" — 이 연출 간격도 배속만큼 나눈다(아래 일반 웨이브 전환과 같은 처리)
+        {
+          const bsNext = Math.max(1, saveRef.current.battleSpeed);
+          later(() => {
+            battlePhaseRef.current = "stage-clear";
+            setBattlePhase("stage-clear");
+          }, 360 / bsNext);
+          later(() => {
+            battlePhaseRef.current = "stage-exit";
+            setBattlePhase("stage-exit");
+          }, 820 / bsNext);
+          later(() => {
+            pendingSpawnRef.current = null;
+            spawn(nextStage, 1, false);
+            if (challengeClear) setChallengeCard({ kind: "clear", stage: s.stage, retry: false, key: Date.now() });
+            battlePhaseRef.current = "stage-enter";
+            setBattlePhase("stage-enter");
+          }, 1500 / bsNext);
+          later(() => {
+            battlePhaseRef.current = "combat";
+            setBattlePhase("combat");
+            pendingStageRef.current = null;
+          }, 1980 / bsNext);
+        }
         return;
       }
 
@@ -2805,13 +2809,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         showHuntStamp("골드 ×10!", `+${goldG(goldGain)}`, "gold");
         if (!lowFxRef.current) for (let k = 0; k < 6; k += 1) pushFxAt("coin", "monster", 0.5, 0.4, 70, 40, undefined, 0.45);
       }
+      // 몬스터를 잡고 다음이 들어오기까지 틈(2027-01-02 라이브 피드백 "적 0마리 구간이 길다 · x1에서 4초 무변화") —
+      //   배속(save.battleSpeed)을 그대로 안 타던 고정 실시간 지연이라 ×2를 눌러도 이 틈만은 안 줄었다. 배속만큼 나눈다(연출 순서는 그대로)
+      const bs = Math.max(1, saveRef.current.battleSpeed);
       if (waveRef.current >= MOBS_PER_STAGE) {
         if (bossReady) {
           later(() => {
             spawn(s.stage, MOBS_PER_STAGE, false);
             battlePhaseRef.current = "combat";
             setBattlePhase("combat");
-          }, 360);
+          }, 360 / bs);
           return;
         }
         setBossReady(true);
@@ -2821,43 +2828,43 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         later(() => {
           battlePhaseRef.current = "stage-clear";
           setBattlePhase("stage-clear");
-        }, 300);
+        }, 300 / bs);
         later(() => {
           battlePhaseRef.current = "stage-exit";
           setBattlePhase("stage-exit");
-        }, 680);
+        }, 680 / bs);
         later(() => {
           pendingSpawnRef.current = null;
           spawn(s.stage, MOBS_PER_STAGE, false);
           battlePhaseRef.current = "stage-enter";
           setBattlePhase("stage-enter");
-        }, 1360);
+        }, 1360 / bs);
         later(() => {
           battlePhaseRef.current = "combat";
           setBattlePhase("combat");
-        }, 1840);
+        }, 1840 / bs);
       } else {
         pendingSpawnRef.current = [s.stage, waveRef.current + 1];
         later(() => {
           pendingStageRef.current = s.stage;
           battlePhaseRef.current = "stage-clear";
           setBattlePhase("stage-clear");
-        }, 220);
+        }, 220 / bs);
         later(() => {
           battlePhaseRef.current = "stage-exit";
           setBattlePhase("stage-exit");
-        }, 540);
+        }, 540 / bs);
         later(() => {
           pendingSpawnRef.current = null;
           spawn(s.stage, waveRef.current + 1, false);
           battlePhaseRef.current = "stage-enter";
           setBattlePhase("stage-enter");
-        }, 1_180);
+        }, 1_180 / bs);
         later(() => {
           pendingStageRef.current = null;
           battlePhaseRef.current = "combat";
           setBattlePhase("combat");
-        }, 1_660);
+        }, 1_660 / bs);
       }
     },
     [bossReady, later, spawn, userHash],
@@ -4520,7 +4527,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     const ctlKind = topView && ctl ? specialCtl("unique", characterWeapon(charId) ?? weaponKindRef.current) : undefined;
     const ctlRes = judgeCtl(ctlKind, ctl, now), cm = ctlRes.mult;
     playAttackAnim();
-    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look, close: !!sk.mult, ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, power: ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined, move: ctlKind === "dash" || ctlKind === "counter" ? ctlKind : undefined, text: ctlRes.text } : {}) });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
+    // 2027-01-02 라이브 피드백 "고유 스킬(명궁 등) 써도 화면 중앙에 표시가 없다" — 손으로 쥐지 않고 자동(AUTO)으로 나가면
+    // ctl 이 없어 판정 글자(ctlRes.text)도 같이 비어, 맞는 순간의 번쩍임 말고는 아무 글자도 안 떴다. 자동이면 스킬 이름이라도 뜨게
+    topdownRef.current?.cast(`u:${charId}`, look.element, { sfx: sk.look, close: !!sk.mult, text: ctl ? ctlRes.text : sk.name, ...(ctl ? { aim: ctl.aim, manual: true, grade: ctlRes.grade, power: ctlKind === "charge" ? Math.min(1, ctl.hold / CHARGE_FULL) : undefined, move: ctlKind === "dash" || ctlKind === "counter" ? ctlKind : undefined } : {}) });   // 위에서 보기 — 캐릭터마다 따로 그린 순서표(소리는 빌린 스킬 갈래)
     if (geo) spawnShot("aura", sk.look, look.element, geo.hx, geo.hy + 28);
     if (sk.mult) {
       if (geo) {
@@ -6320,6 +6329,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             gear={dressFrom(character.equippedGear, character.gearTiers, weaponKind)}
             area={area.id}
             stage={save.stage}
+            speed={save.battleSpeed}
             heroInfo={<>{heroCastTray}</>}
             heroHp={partyHp}
             challenge={challenge !== null}

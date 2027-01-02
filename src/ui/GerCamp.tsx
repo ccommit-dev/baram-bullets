@@ -186,15 +186,24 @@ export function GerCamp(props: {
     const gold = Math.max(15, props.lastClearedStage * 12);
     commitCare(res.next, { gold, wool: res.wool, text: `🌾 건초 급여! +${gold}G${res.wool > 0 ? ` · 양털 +${res.wool}` : ""}` }, 50, 44);
   };
-  const handleShear = () => {
+  /** combo 1 · 2 · 3단(RanchPen 문지르기 연속 적중) — 2027-01-02 라이브 피드백 "콤보 보너스가 완료 뒤에도 유지돼야" */
+  const handleShear = (combo = 1) => {
     const res = shearRanchAction(care, Math.max(1, props.herd.ranchSheep), Date.now());
     if (!res.ok) {
       const m = Math.max(1, Math.ceil(res.waitSec / 60));
       popFloat(`✂️ 털 자라는 중 (${m}분)`, 48, 46);
       return;
     }
+    const comboMul = combo >= 3 ? 1.3 : combo >= 2 ? 1.15 : 1;
+    const wool = Math.round(res.wool * comboMul);
     const gold = Math.max(25, props.lastClearedStage * 18);
-    commitCare(res.next, { gold, wool: res.wool, text: `✂️ 털갈이! 양털 +${res.wool} · +${gold}G` }, 48, 42);
+    commitCare(res.next, { gold, wool, text: `✂️ 털갈이! 양털 +${wool}${combo > 1 ? ` (콤보 ×${combo})` : ""} · +${gold}G` }, 48, 42);
+  };
+  /** 다 깎기 전 50 · 80% 중간 보상 — 2027-01-02 라이브 피드백 "80% 전까진 보상이 안 보인다". shearReadyAt(재자람 쿨타임)은 그대로 두고 양털만 준다 */
+  const handleShearMilestone = (pct: 50 | 80) => {
+    const wool = pct === 80 ? 10 : 6;
+    props.onHerdSave((h) => ({ ...h, wool: h.wool + wool }));
+    popFloat(`✂️ ${pct}%! 양털 +${wool}`, 48, 42);
   };
   const handleClean = (poopId?: number) => {
     const res = cleanPoopAction(care, poopId);
@@ -278,7 +287,8 @@ export function GerCamp(props: {
               mountId={props.activeMount ?? "horse"}
               mountName={activeMountName}
               onCleanPoop={(id) => handleClean(id)}
-              onShearDone={() => { handleShear(); choreBonus(48, 30); setPenMode("home"); }}
+              onShearDone={(combo) => { handleShear(combo); choreBonus(48, 30); setPenMode("home"); }}
+              onShearMilestone={handleShearMilestone}
               onMowDone={() => { handleFeed(); choreBonus(50, 30); }}
               onBond={(label, x, y) => handlePetTouch(x, y, label)}
               onStation={openStation}

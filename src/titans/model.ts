@@ -527,23 +527,17 @@ export function playerIdleDps(swordLevel: number): number {
 }
 
 /**
- * 1000T 부터는 글자 단위 — aa · ab · … · az · ba …(1000배마다 한 칸). 예전엔 지수 꼴(4.02e29)이라 테스트 화면처럼 보였다(2026-12-21 라이브 재테스트 5번)
+ * 1000T 넘는 값의 표기 — 예전엔 글자 단위(aa · ab · … )를 더 붙였는데 "'af' 같은 알파벳 2자리 단위"가 숫자처럼 안 읽혔다
+ * (2027-01-02 라이브 피드백) — K/M/B/T 까지만 쓰고 그 이상은 "999.99T+" 로 표기를 고정한다. 실제 보유량(세이브)은 그대로 둔다 — 화면 표기만 캡
  */
-export function bigUnit(value: number): string {
-  if (!Number.isFinite(value)) return "MAX";
-  let tier = Math.floor(Math.log10(value) / 3);
-  let mant = value / Math.pow(1000, tier);
-  if (mant >= 999.995) { tier += 1; mant /= 1000; }
-  const i = tier - 5;   // 1e15 = aa
-  if (i < 0) return `${mant.toFixed(2)}T`;
-  if (i >= 26 * 26) return "MAX";
-  return `${mant.toFixed(2)}${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`;
+export function bigUnit(): string {
+  return "999.99T+";
 }
 
 export function formatGold(value: number): string {
   // 반올림 경계 (2026-10-12, 사용자: "금액 잘림"): 999,950 은 "1000.0K" 가 아니라 "1.00M" — 자릿수가 한 칸 늘어 지갑 칩에서 잘렸다
-  // 1000T 부터는 전투력(ui/powerFormat)과 같은 지수 꼴 — toFixed 는 1e21 넘으면 "2.35e+24" 를 돌려 "2.350838…e+24T" 로 깨졌다(2026-12-15 캡처)
-  if (value >= 999.995e12) return bigUnit(value);
+  // 1000T 부터는 표기를 고정 캡(2027-01-02) — toFixed 는 1e21 넘으면 "2.35e+24" 를 돌려 "2.350838…e+24T" 로 깨졌었다(2026-12-15 캡처)
+  if (value >= 999.995e12) return bigUnit();
   if (value >= 999.5e9) return `${(value / 1e12).toFixed(2)}T`;
   if (value >= 999.5e6) return `${(value / 1e9).toFixed(2)}B`;
   if (value >= 999.95e3) return `${(value / 1e6).toFixed(2)}M`;

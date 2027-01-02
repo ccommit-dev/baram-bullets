@@ -325,8 +325,11 @@ export function visible(S: Sim): Rect {
 }
 function camGoal(S: Sim, lead: { x: number; y: number }) {
   const v = S.view, r = S.rect;
-  // 영웅을 화면 왼쪽(36% 지점)에 두고 오른쪽 부채꼴 무리 · 대장이 가운데~오른쪽에 넓게 펼쳐지게
-  const anchorX = S.manual ? (v.x0 + v.x1) * 0.5 : v.x0 + (v.x1 - v.x0) * 0.36;
+  // 영웅을 화면 왼쪽에 두고 오른쪽 부채꼴 무리 · 대장이 가운데~오른쪽에 넓게 펼쳐지게 — 2027-01-02 라이브 피드백
+  // "기사가 왼쪽 가장자리에 고정돼 보인다 · 화면 중앙 60%가 빈 풀밭": 36% → 30%(안쪽으로 당김)로 조금 더 당기고,
+  // 끌 때(manual)만 50%로 홱 바뀌던 것을 없앴다 — 드래그 시작 순간 카메라 기준점이 점프해 손가락 움직임과 반대로
+  // 화면이 따라와 "끌어도 안 움직인다"처럼 보였다. 이제 기준점은 항상 고정이라 영웅의 실제 이동만 그대로 보인다
+  const anchorX = v.x0 + (v.x1 - v.x0) * 0.3;
   const gx = S.hero.x + lead.x - anchorX, gy = S.hero.y + lead.y - (v.y0 + (v.y1 - v.y0) * (S.camHigh ? 0.26 : 0.55));
   // 맵 밖을 비추지 않게(맵이 놀이 칸보다 좁으면 가운데)
   const minX = r.x0 - v.x0, maxX = r.x1 - v.x1, minY = r.y0 - v.y0, maxY = r.y1 - v.y1;
@@ -896,10 +899,12 @@ export function hit(S: Sim, h: HitIn, fmt: (v: number) => string) {
     if (!S.lowFx || S.fx.length < 8) addFx(S, { f: `hit-${h.el === "blade" ? "blade" : h.el}`, x: x + (S.rnd() - 0.5) * 16, y: body + (S.rnd() - 0.5) * 12, w: 46, dur: 0.22, kind: "glow" });
     if (!h.ally && S.freeze <= 0) S.freeze = 0.03;   // 잡몹 타격 — 아주 짧게(준카소 0.03)
     const nk = h.ally ? "s" : h.hero ? "h" : "n", cur = S.nums.find((n) => n.mon === (m?.id ?? null) && n.kind === nk && S.t - n.t0 < 0.6);
-    if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; }
+    // 2027-01-02 라이브 피드백 "크리티컬은 색과 크기로 확실히 구분해라" — 평타(스킬·big 이 아닌 수)는 치명이어도 tag 가
+    // 전혀 안 붙어 숫자가 보통 타격과 똑같았다(스킬·big 경로만 위에서 "critical" tag 를 붙였다). 같은 tag 를 그대로 쓴다
+    if (cur) { cur.total += h.amount; cur.text = fmt(cur.total); cur.t0 = S.t - 0.08; if (h.crit) cur.tag = "critical"; }
     else {
       const pos = clearNumPos(S, x, y);
-      S.nums.push({ x: pos.x, y: pos.y, text: h.text, kind: nk, t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label });
+      S.nums.push({ x: pos.x, y: pos.y, text: h.text, kind: nk, t0: S.t, mon: m?.id ?? null, total: h.amount, label: h.label, tag: h.crit ? "critical" : undefined });
     }
   }
   const cap = S.lowFx ? 10 : 24;
@@ -1420,7 +1425,9 @@ function roamPoint(S: Sim): { x: number; y: number } {
 }
 
 export const HERO_DASH_RANGE = 340;   // 검 · 창 자동 돌진 거리 — 대상 표(TopdownField)가 같이 본다
-const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_MAN_SP = 100, ROAM_SP = 46;
+// 2027-01-02 라이브 피드백 "드래그로 끌어도 손가락을 잘 안 따라온다" — 손으로 끄는 속도(HERO_MAN_SP)가 자동 속도(155)보다
+// 느려(100) 직접 조작이 자동보다 굼뜨게 느껴졌다. 자동보다 빠르게 잡아 끄는 손맛이 먼저 나게 한다
+const HERO_AUTO_SP = 155, HERO_DASH_SP = 400, HERO_MAN_SP = 175, ROAM_SP = 46;
 
 /** dt = 실제 초. 히트스톱 동안은 세상이 멈추고(연출 감쇠만 돈다), 느려짐 동안은 느리게 */
 const ITEM_KINDS: [ItemKind, number][] = [["heal", 0.24], ["haste", 0.16], ["giant", 0.13], ["wolf", 0.13], ["gold", 0.12], ["shield", 0.11], ["bomb", 0.11]];
@@ -1581,8 +1588,11 @@ export function step(S: Sim, dtReal: number) {
   }
   // 각성 중엔 걷거나 칠 때도 잔상이 남는다 — 각성 잔상은 1장만(실루엣이 안 겹치게), 돌진 잔상은 그대로 3장
   const awkTrail = awakened(S) && (H.moving || t - H.atkT < ATK_DUR);
-  if ((dashing || awkTrail) && t - (H.trailT ?? -9) > (dashing ? 0.035 : 0.07)) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, dashing ? 3 : 1); H.trailT = t; }
-  else if (!dashing && !awkTrail && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
+  // 2027-01-02 라이브 피드백 "기본 공격에 궤적(트레일)이 안 보인다" — 각성·돌진 때만 잔상이 남아 보통 평타는 아예 없었다.
+  // 평타 휘두르는 ATK_DUR(0.11초, 100~150ms 구간) 동안만 짧게 1장 남긴다 — 위 돌진·각성 잔상과 같은 그림을 그대로 쓴다
+  const atkTrail = !awakened(S) && !dashing && t - H.atkT < ATK_DUR;
+  if ((dashing || awkTrail || atkTrail) && t - (H.trailT ?? -9) > (dashing ? 0.035 : 0.07)) { H.trail = [{ x: H.x, y: H.y, dir: H.dir }, ...(H.trail ?? [])].slice(0, dashing ? 3 : 1); H.trailT = t; }
+  else if (!dashing && !awkTrail && !atkTrail && H.trail?.length && t - (H.trailT ?? -9) > 0.04) { H.trail.pop(); H.trailT = t; }
   // 시전 중(조준한 쪽 · 돌진하는 쪽)에는 그쪽을 본 채로 둔다
   const casting = H.castT !== undefined && t - H.castT < (H.castDur ?? 0.42);
   if (!H.moving && t - H.atkT > ATK_DUR && !casting) { const m = target(S); if (m) H.dir = dirOf(m.x - H.x, m.y - H.y); }
