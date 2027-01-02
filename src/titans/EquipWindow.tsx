@@ -3,10 +3,13 @@
  * 가운데 주인공 · 양옆 슬롯 6칸 · 아래 가방. 가방 아이템을 맞는 슬롯으로 끌어다 놓으면 끼워지고, 짧게 누르면 바로 낀다(한 손 · 접근성).
  * 슬롯을 누르면 가방이 그 부위 아이템만 보여 준다 — 세트 파츠까지 스무 개가 넘어 한 판에 다 깔면 길었다(equipment/gearSets).
  * 터치 스크롤과 안 싸우게 6px 움직여야 끌기로 친다. 고스트는 시트의 transform 에 갇히지 않게 body 포털.
- * 2026-11-06 (사용자 참고 장비창): 주인공 아래 능력치 칩 · 발판 빛과 슬롯 연결선 · 등급순 정렬 · 대장간(강화) 단추 · 빈 가방 안내.
+ * 2026-11-06 (사용자 참고 장비창): 발판 빛과 슬롯 연결선 · 등급순 정렬 · 대장간(강화) 단추 · 빈 가방 안내.
+ * 2027-01-02 (사용자: "탭피해랑 전투력 탭을 삭제해주고 바로 인벤토리 전체를 보여줘서 스왑하게 하는 단순한 ui") — 주인공 아래 능력치 칩(탭 피해 · 전투력)을 없앴다.
  * 2026-12-21 합성은 대장간 합성 탭으로 옮겼다(titans/GearMergePanel) — 여기엔 대장간 단추의 점만 남는다.
  * 2026-12-22 (사용자 시안 반영): 가방은 탭 넷(전체 · 무기 · 방어구 · 탈것)과 5열 칸. 슬롯을 누르면 그 부위만, 탭을 누르면 묶음으로 본다.
  *   맨 아래 '자동 장착'(가장 높은 등급 한 번에) · '대장간' 두 단추. 등급순 정렬 단추는 뺐다 — 가방은 늘 등급 높은 것부터.
+ * 2027-01-02 (사용자: "카테고리탭도 날려서 내가가진거 다보이게 스크롤로") — 가방 탭 넷(전체 · 무기 · 방어구 · 탈것)을 없앴다. 가방은
+ *   늘 전부(등급순) · 슬롯을 눌러도 더는 거르지 않는다(위 칸 버튼은 고른 부위 정보만 아래 footer 에 보여 준다).
  * 2026-11-20 합성(equipment/gearSets mergeGear): 가방 위 '합성' 단추 → 가방 자리에 합성 줄 [파츠] + [여분] + [여분] = [한 등급 위] · 줄마다 합성 · 모두 합성.
  *   합성할 수 있는 게 있으면 단추에 점 하나(새 알림 판은 안 만든다).
  */
@@ -24,21 +27,13 @@ export type EquipBagItem = { key: string; slot: EquipSlotId; label: string; leve
   /** 합성 결과 칸 그림(2026-11-23) — 등급 그림이 바뀌는 단(영웅 · 신화)이면 바뀐 모습을 미리 보여 준다 */
   nextIcon?: string };
 export type EquipSlotView = { id: EquipSlotId; label: string; icon: string | null; level?: string; tier?: Tier; tierLabel?: string; active?: boolean };
-export type EquipStat = { key: string; label: string; value: string; title?: string };
 
 const DRAG_START_PX = 6;
 
-/** 가방 탭 — 묶음(전체 · 무기 · 방어구 · 탈것) 또는 슬롯 하나 */
-type BagView = "all" | "armor" | EquipSlotId;
-const BAG_TABS: { id: BagView; label: string }[] = [{ id: "all", label: "전체" }, { id: "weapon", label: "무기" }, { id: "armor", label: "방어구" }, { id: "mount", label: "탈것" }];
-const inView = (v: BagView, s: EquipSlotId) => v === "all" || v === s || (v === "armor" && s !== "weapon" && s !== "mount");
-
-export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied, onShop, onForge, onSlotChange, onAutoEquip }: {
+export function EquipWindow({ slots, bag, hero, footer, onEquip, onDenied, onShop, onForge, onSlotChange, onAutoEquip }: {
   slots: EquipSlotView[];
   bag: EquipBagItem[];
   hero: ReactNode;
-  /** 주인공 아래 능력치 칩 — 지금 실제로 쓰이는 값만 */
-  stats?: EquipStat[];
   /** 강화하러 대장간으로 */
   onForge?: () => void;
   footer: (slot: EquipSlotId) => ReactNode;
@@ -52,10 +47,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
   onAutoEquip?: () => void;
 }) {
   const [bagSlot, setBagSlot] = useState<EquipSlotId>("weapon");
-  const [view, setView] = useState<BagView>("all");
   const anyMergeable = bag.some((b) => b.mergeable);
-  // 등급순 — 높은 등급 먼저, 같으면 원래 순서(낀 것 표시는 그대로)
-  const shown = bag.filter((b) => inView(view, b.slot)).map((b, i) => ({ b, i })).sort((x, y) => (TIER_RANK[y.b.tier ?? "N"] - TIER_RANK[x.b.tier ?? "N"]) || x.i - y.i).map((x) => x.b);
+  // 등급순 — 높은 등급 먼저, 같으면 원래 순서(낀 것 표시는 그대로). 더는 거르지 않는다 — 가방은 늘 전부
+  const shown = bag.map((b, i) => ({ b, i })).sort((x, y) => (TIER_RANK[y.b.tier ?? "N"] - TIER_RANK[x.b.tier ?? "N"]) || x.i - y.i).map((x) => x.b);
   const rootRef = useRef<HTMLElement | null>(null);
   const [drag, setDrag] = useState<{ item: EquipBagItem; x: number; y: number; over: EquipSlotId | null } | null>(null);
   const pressRef = useRef<{ item: EquipBagItem; id: number; x0: number; y0: number; dragging: boolean } | null>(null);
@@ -107,7 +101,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
     const accepts = !!drag && drag.item.slot === s.id;
     const denied = !!drag && drag.over === s.id && drag.item.slot !== s.id;
     return (
-      <button key={s.id} type="button" data-equip-slot={s.id} data-tier={s.icon ? s.tier : undefined} data-tier-label={s.icon ? s.tierLabel : undefined} title={s.icon && s.tier ? `${s.tierLabel ?? TIER_LABEL[s.tier]} ${s.label}` : s.label} aria-pressed={bagSlot === s.id} onClick={() => { setBagSlot(s.id); setView(s.id); onSlotChange?.(s.id); }} className={`equip-slot slot-${s.id} ${bagSlot === s.id ? "selected" : ""} ${s.active ? "set-active" : ""} ${s.icon ? "" : "is-empty"} ${accepts ? "can-drop" : ""} ${accepts && drag?.over === s.id ? "drop-over" : ""} ${denied ? "drop-denied" : ""}`} aria-label={s.label}>
+      <button key={s.id} type="button" data-equip-slot={s.id} data-tier={s.icon ? s.tier : undefined} data-tier-label={s.icon ? s.tierLabel : undefined} title={s.icon && s.tier ? `${s.tierLabel ?? TIER_LABEL[s.tier]} ${s.label}` : s.label} aria-pressed={bagSlot === s.id} onClick={() => { setBagSlot(s.id); onSlotChange?.(s.id); }} className={`equip-slot slot-${s.id} ${bagSlot === s.id ? "selected" : ""} ${s.active ? "set-active" : ""} ${s.icon ? "" : "is-empty"} ${accepts ? "can-drop" : ""} ${accepts && drag?.over === s.id ? "drop-over" : ""} ${denied ? "drop-denied" : ""}`} aria-label={s.label}>
         {s.icon ? <img src={s.icon} alt="" draggable={false} /> : null}
         {s.level ? <em>{s.level}</em> : null}
         <small>{s.label}</small>
@@ -123,13 +117,7 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
         <div className="equip-col">{right.map(slotEl)}</div>
         {mount && <div className="equip-mount-slot">{slotEl(mount)}</div>}
       </div>
-      {stats && stats.length > 0 && (
-        <div className="equip-stats">{stats.map((st) => <span key={st.key} className={`equip-stat stat-${st.key}`} title={st.title}><small>{st.label}</small><b>{st.value}</b></span>)}</div>
-      )}
       {/* 탈것 칸은 오른쪽 줄 맨 아래로(2026-12-18 사용자: "장비 … 스크롤하지 않고 모두다 보이게") — 혼자 한 줄을 차지해 가방이 잘렸다 */}
-      <div className="equip-bag-bar equip-bag-tabs" role="tablist" aria-label="가방 보기">
-        {BAG_TABS.map((t) => <button key={t.id} type="button" role="tab" className={view === t.id ? "on" : ""} aria-selected={view === t.id} data-bag-view={t.id} onClick={() => setView(t.id)}>{t.label}</button>)}
-      </div>
       <div className="equip-bag" role="group" aria-label="가방 — 끌어다 슬롯에 놓거나 눌러서 장착">
         {shown.map((item) => (
           <button
@@ -153,9 +141,9 @@ export function EquipWindow({ slots, bag, hero, stats, footer, onEquip, onDenied
           </button>
         ))}
         {/* 빈 칸에 얻는 길이 없었다(2026-12-18 QA 평가: 탈것 빈 슬롯) — 칸마다 어디서 얻는지 */}
-        {shown.length === 0 && <p className="equip-empty">{view === "mount" ? "탈것이 없어요. 목장 상인에게서 데려와요" : view === "shoulder" ? "견갑이 없어요. 목장 상인에게서 얻어요" : view === "weapon" ? "낄 수 있는 무기가 없어요. 대장간에서 만들어요" : "낄 수 있는 장비가 없어요. 목장 상인에게서 얻어요"}</p>}
-        {onShop && view !== "weapon" && (
-          <button type="button" className="equip-shop-link" onClick={() => onShop(view === "all" || view === "armor" ? "armor" : view)}><b>＋</b><span>목장 상인</span></button>
+        {shown.length === 0 && <p className="equip-empty">낄 수 있는 장비가 없어요. 목장 상인에게서 얻어요</p>}
+        {onShop && (
+          <button type="button" className="equip-shop-link" onClick={() => onShop(bagSlot === "mount" ? "mount" : "armor")}><b>＋</b><span>목장 상인</span></button>
         )}
       </div>
       {footer(bagSlot)}

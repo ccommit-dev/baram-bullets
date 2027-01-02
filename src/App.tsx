@@ -86,6 +86,7 @@ import "./ui/hudSquare1231.css";   // 2026-12-31 사냥터 HUD 네모 칸 · 2 �
 import "./ui/radialSkillHud.css";   // 2027-01-01 원형 발광 스킬 HUD · 무기 4종/필살기/고유/탈것 구분 (최우선)
 import "./ui/hudFix0101.css";   // 2027-01-01 돌발 퀘스트 느낌표 배지 다시 키움 (맨 뒤)
 import "./ui/tossNotices.css";   // 2026-12-31 앱인토스 전용 안내 + 2027-01-01 iOS safe-area 하단 내비 틈·파란 띠 마감 (맨 뒤)
+import "./ui/equipFullscreen0102.css";   // 2027-01-02 장비 탭 서랍을 전체화면으로 · 뒤 전투 화면은 숨김 (맨 뒤)
 import { haptic } from "./ui/haptics";
 import { subscribeAppVisibility } from "./ui/appLifecycle";
 import { assetUrl } from "./asset";

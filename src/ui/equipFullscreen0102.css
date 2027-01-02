@@ -1,0 +1,22 @@
+/*
+ * 장비 탭 전체화면 (2027-01-02, 사용자: "ui 전투화면이 안보이게 해주고") — 장비 서랍(.hub-inline > .titans-shop)이 사냥터
+ * 위에 작은 창으로 떠서 위아래·옆으로 전투 화면(상단 재화 줄 · STAGE 막대 · 구르기 단추 · 초원 바탕)이 비쳐 보였다.
+ * 장비 탭(.page-sword)만 — 서랍을 화면 끝까지 꽉 채우고, 그 뒤 전투 화면은 통째로 숨긴다(레이아웃은 그대로 두고 visibility 만 끈다 —
+ * 자동 사냥 로직은 안 보여도 계속 돈다). 하단 메뉴(탭 전환)는 그대로 둔다. 스킬 · 칸 성장 · 유물 탭은 손대지 않는다.
+ */
+@media (orientation: portrait) {
+  html body #root .titans-layer.growth-open.page-sword:not(.is-management-page):has(> .view-top) > .hub-inline > .titans-shop {
+    top: env(safe-area-inset-top, 0px) !important;
+    bottom: calc(var(--td-nav-h, 54px) + env(safe-area-inset-bottom, 0px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+  }
+  html body #root .titans-layer.growth-open.page-sword:not(.is-management-page) > .titans-field.view-top,
+  html body #root .titans-layer.growth-open.page-sword:not(.is-management-page) > .titans-header {
+    visibility: hidden !important;
+  }
+}
