@@ -196,7 +196,7 @@ import {
   statsFromLevels,
 } from "./game/shop";
 import { createSoundController, loadSoundEnabled } from "./game/sound";
-import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, areaOpenedByClear, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
+import { BRANCHES, CHAPTERS, PATTERN_LABEL, STAGES, newThingBanner, STAGES_PER_CHAPTER, TOWER_START_INDEX, TOWER_UNLOCK_STAGE, branchOf, getStage, isBranchIndex, isLastStage, nextStageIndex, rewardDepth, stageTag, stageUnlocked, towerFloorOf, waveAt } from "./game/stages";
 import { gateContentFor } from "./progression/idle";
 import { RouteMap, branchRewardLabel } from "./game/RouteMap";
 import { addRelicSpare, grantRelicShards, relicMerged } from "./titans/relics";
@@ -1342,13 +1342,15 @@ function App() {
                 enhancementMaterials: current.enhancementMaterials + 30 + ch * 15,
               }));
             }
-            // 원정 장 대장이 사냥터 지역을 열던 것(2026-10-02~12-27)은 뺐다가, 2027-01-02에 2지역 한 곳만 되살렸다(gateContentFor) —
-            //   나담만 9번 반복하면 단조롭다는 의견으로 2 · 3지역은 초원 수비전 · 목동 런과 번갈아 게이트를 쓴다.
-            //   지금 게이트가 아닌 지역에서 장 대장을 깨도(예: 이미 지난 1장을 복습) 개척도는 그대로 — 나담처럼 "지금 그 관문"일 때만 연다
+            // 원정 장 대장이 사냥터 지역을 열던 것(2026-10-02~12-27)은 뺐다가, 2027-01-02에 되살렸다(gateContentFor) —
+            //   나담만 반복하면 단조롭다는 의견으로 일부 지역은 초원 수비전 · 목동 런과 번갈아 게이트를 쓴다.
+            //   예전엔 "1장 대장 → 2지역"처럼 장 번호로 지역을 고정해 5지역 너머로는 못 늘렸다(game/stages CHAPTER_COUNT=5 한계) —
+            //   목동 런처럼 "지금 그 관문이 수비전이면, 아무 장 대장이나 깨는 순간" 열리게 바꿔 1~10지역 어디에도 쓸 수 있다.
+            //   지금 게이트가 아닌 지역에서 장 대장을 깨도(예: 이미 지난 장을 복습) 개척도는 그대로 — "지금 그 관문"일 때만 연다
             if (towerFloorOf(world.stageIndex) === 0 && !branch && getStage(world.stageIndex).slotKind === "boss") {
-              const opened = areaOpenedByClear(world.stageIndex);
               const cur = Math.max(1, Math.floor(nextProgress.pioneeredArea));
-              if (opened === cur + 1 && gateContentFor(cur) === "dodge") {
+              if (gateContentFor(cur) === "dodge" && cur < HUNTING_AREAS.length) {
+                const opened = cur + 1;
                 nextProgress = await updateCharacterProgress(userHashRef.current, (current) => ({
                   ...current,
                   pioneeredArea: Math.max(current.pioneeredArea, opened),

@@ -256,14 +256,22 @@ export function nextAreaName(pioneeredArea: number): string | null {
 
 export type GateContent = "nadam" | "dodge" | "herd";
 /**
- * 지역 게이트 배정 (2027-01-02, 사용자: "나담만 해서 단조롭다") — 나담 활쏘기만 9번 반복하는 대신 1~4지역 구간만
- * 초원 수비전 · 목동 런과 번갈아 쓴다(둘 다 5지역까지만 제 난이도가 있다, game/stages.ts CHAPTER_COUNT · herd/herdRules.ts COURSES).
- * 1지역(온보딩 스크립트 고정)과 4지역(카라부란 결전 직전 클라이맥스)은 나담을 그대로 둔다.
- * herdGoal = 그 판에 모아야 하는 양 수(평생 최고치가 아니라 이번 판 — herdCommit 에서 건다. 옆 퀘스트 목표와 같은 수)
+ * 지역 게이트 배정 (2027-01-02, 사용자: "나담만 해서 단조롭다" → 그다음 "수비전 해금방식도 같이 고치면서 1~10 사이
+ * 번갈아가며 할 수 있게 나담3 목동런2 수비전1.5 정도로 비율 수정") — 10지역 전체에 나담 : 목동 런 : 수비전 = 5 : 3 : 2
+ * 비율(3:2:1.5 를 정수로 편 것)로 번갈아 배정한다. 같은 콘텐츠가 이웃 지역에 겹치지 않게 고르게 편다.
+ * 2 · 3지역(기존 배정)은 그대로 두고 5 · 7 · 9지역에 더했다 — 1 · 4 · 6 · 8 · 10지역은 나담(기본값, 항목 없음).
+ * 수비전은 App.tsx 의 장 대장 격파 판정이 "그 관문이 수비전이면 아무 장이나 깨는 순간" 열리는 방식으로 바뀌어(예전엔
+ * 장 번호 → 지역 고정이라 game/stages.ts CHAPTER_COUNT=5 에 막혀 5지역 너머로 못 늘렸다) 1~10지역 어디에도 쓸 수 있다.
+ * 목동 런은 원래도 장 제한이 없다(herd/herdRules.ts COURSES 는 5지역 너머로는 가장 어려운 코스로 그대로 유지된다).
+ * herdGoal = 그 판에 모아야 하는 양 수(평생 최고치가 아니라 이번 판 — herdCommit 에서 건다). 3지역은 옆 퀘스트 목표(30)와
+ * 같은 수를 쓰고, 5 · 9지역은 3지역 → 6지역 옆 퀘스트(30 → 45, stageNpcs.ts npc-6-herd)의 증가폭을 그대로 늘려 잡았다.
  */
 const GATE_CONTENT: Partial<Record<number, { kind: GateContent; herdGoal?: number }>> = {
   2: { kind: "dodge" },
   3: { kind: "herd", herdGoal: 30 },
+  5: { kind: "herd", herdGoal: 40 },
+  7: { kind: "dodge" },
+  9: { kind: "herd", herdGoal: 60 },
 };
 export function gateContentFor(pioneeredArea: number): GateContent {
   return GATE_CONTENT[Math.floor(pioneeredArea)]?.kind ?? "nadam";

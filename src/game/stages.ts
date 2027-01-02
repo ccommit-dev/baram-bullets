@@ -342,12 +342,6 @@ export function buildStage(index: number): StageDef {
 
 export const STAGES: StageDef[] = Array.from({ length: CHAPTER_COUNT * STAGES_PER_CHAPTER }, (_, i) => buildStage(i));
 
-/** 장 대장 스테이지를 깨면 그 장소(사냥터 지역)가 열린다 — 1장 대장(10) → 지역 2 … 4장 대장(40) → 지역 5 */
-export function areaOpenedByClear(stageIndex: number): number {
-  const s = STAGES[stageIndex];
-  return s && s.slotKind === "boss" ? Math.min(5, s.chapter + 2) : 0;
-}
-
 /* ────────────────── 끝없는 성벽 ──────────────────
  * 1장 대장(10 스테이지)을 깨면 열린다. `stageIndex >= STAGES.length` 를 층으로 해석해 `getStage` 가 층을 즉석에서 만든다.
  * 2026-10-02 (사용자: "조금 더 어렵게"): 1층이 10 스테이지(1장 대장) 수준에서 시작해 층마다 한 스테이지씩 깊어지고,
