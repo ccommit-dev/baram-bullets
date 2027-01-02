@@ -1522,36 +1522,73 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.beginPath(); g.ellipse(Hh.x, Hh.y - 20, 34, 40, 0, 0, Math.PI * 2); g.stroke();
   }
   g.restore();
-  // High-contrast arrow silhouette stays legible even over bright ground and
-  // in horizontal flight. Draw independently of the optional sprite atlas.
+  // 캐릭터별 원거리 탄(화살 · 마법 구체) 색조 팔레트
+  const projTone = (() => {
+    const TABLE: Record<string, [string, string, string]> = {
+      ember: ["255, 130, 60", "#ffedd5", "#fb923c"],
+      frost: ["103, 232, 249", "#ecfeff", "#38bdf8"],
+      dawn: ["253, 224, 71", "#fefce8", "#f59e0b"],
+      obsidian: ["168, 85, 247", "#f3e8ff", "#9333ea"],
+      fox: ["244, 114, 182", "#fdf2f8", "#ec4899"],
+      crimson: ["248, 113, 113", "#fef2f2", "#ef4444"],
+      storm: ["96, 165, 250", "#eff6ff", "#6366f1"],
+      windmage: ["110, 231, 183", "#ecfdf5", "#34d399"],
+      goldarrow: ["250, 204, 21", "#fefce8", "#eab308"],
+      moonarcher: ["196, 181, 253", "#f5f3ff", "#8b5cf6"],
+      zhugeliang: ["56, 189, 248", "#f0f9ff", "#0ea5e9"],
+      skygeneral: ["251, 191, 36", "#fffbeb", "#d97706"],
+      skyshaman: ["45, 212, 191", "#f0fdfa", "#14b8a6"],
+    };
+    const k = P.heroKey ?? "default";
+    if (TABLE[k]) return TABLE[k];
+    const PAL: [string, string, string][] = [
+      ["125, 211, 252", "#f0f9ff", "#38bdf8"],
+      ["192, 132, 252", "#faf5ff", "#a855f7"],
+      ["251, 191, 36", "#fffbeb", "#f59e0b"],
+      ["110, 231, 183", "#ecfdf5", "#10b981"],
+      ["244, 114, 182", "#fdf2f8", "#ec4899"],
+    ];
+    let h = 0; for (let i = 0; i < k.length; i += 1) h = (h * 31 + k.charCodeAt(i)) | 0;
+    return PAL[Math.abs(h) % PAL.length];
+  })();
+  // 활 화살: 실제 도트 화살 리소스(WI.fx.arrow / arrow.png) + 캐릭터별 꼬리 오라
+  const A_FX = HX?.fxa;
+  const arrowEntry = A_FX?.["arrow"] ?? WI?.fx["arrow"];
+  const arrowImgFallback = !arrowEntry ? tdImage("skinpacks/retro/topdown/fx/arrow.png") : null;
   for (const p of S.projs) if (p.img === "arrow") {
-    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(42, p.w * 1.45);
-    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = "rgba(18,12,28,.75)"; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(-len * 1.35, 0); g.lineTo(-len * 0.4, 0); g.stroke();
-    g.strokeStyle = "#7feeff"; g.lineWidth = 3; g.stroke();
-    g.strokeStyle = "#1f1224"; g.lineWidth = 8; g.beginPath(); g.moveTo(-len * 0.58, 0); g.lineTo(len * 0.44, 0); g.stroke();
-    g.strokeStyle = "#fffbeb"; g.lineWidth = 4; g.stroke();
-    g.fillStyle = "#fff7cc"; g.strokeStyle = "#2b1628"; g.lineWidth = 2.4;
-    g.beginPath(); g.moveTo(len * 0.65, 0); g.lineTo(len * 0.25, -7.5); g.lineTo(len * 0.25, 7.5); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = "#a5f3fc"; g.lineWidth = 3.2; g.beginPath(); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, -6); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, 6); g.stroke(); g.restore();
+    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(40, p.w * 1.2);
+    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round";
+    g.strokeStyle = `rgba(${projTone[0]}, 0.55)`; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(-len * 1.15, 0); g.lineTo(-len * 0.15, 0); g.stroke();
+    g.strokeStyle = projTone[1]; g.lineWidth = 2.2; g.stroke();
+    g.restore();
+    if (WI && arrowEntry) {
+      drawPx(g, WI, "arrow", p.x, p.y, len, arrowEntry.n > 1 ? ((t - p.t0) * 8) % 1 : 0, arrowEntry.cw > arrowEntry.ch * 1.5 ? ang : ang + Math.PI / 2, false, A_FX);
+    } else if (arrowImgFallback) {
+      g.save(); g.translate(p.x, p.y); g.rotate(ang);
+      g.drawImage(arrowImgFallback, -len * 0.5, -len * 0.28, len, len * 0.56);
+      g.restore();
+    }
   }
-  // Staff ranged magic orb (지팡이 원격 마법 구체) — luminous arcane sphere + tail
+  // 지팡이 원격 마법 구체: 캐릭터별 색조 구체 + 도트 orb 리소스 합성
+  const orbEntry = A_FX?.["orb"] ?? WI?.fx["orb"];
   for (const p of S.projs) if (p.img === "orb") {
     const ang = Math.atan2(p.ty - p.y, p.tx - p.x), r = Math.max(10, p.w * 0.28);
     g.save(); g.translate(p.x, p.y); g.rotate(ang);
-    const aura = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
-    aura.addColorStop(0, "rgba(167, 139, 250, 0.85)");
-    aura.addColorStop(0.5, "rgba(103, 232, 249, 0.45)");
-    aura.addColorStop(1, "rgba(103, 232, 249, 0)");
-    g.fillStyle = aura; g.beginPath(); g.arc(0, 0, r * 1.9, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(124, 58, 237, 0.7)"; g.lineWidth = r * 0.55; g.lineCap = "round";
-    g.beginPath(); g.moveTo(-r * 2.2, 0); g.lineTo(-r * 0.4, 0); g.stroke();
-    g.strokeStyle = "#a5f3fc"; g.lineWidth = r * 0.24; g.stroke();
-    g.fillStyle = "#c084fc"; g.strokeStyle = "#241727"; g.lineWidth = 2.5;
+    const aura = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.0);
+    aura.addColorStop(0, `rgba(${projTone[0]}, 0.9)`);
+    aura.addColorStop(0.55, `rgba(${projTone[0]}, 0.4)`);
+    aura.addColorStop(1, `rgba(${projTone[0]}, 0)`);
+    g.fillStyle = aura; g.beginPath(); g.arc(0, 0, r * 2.0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = `rgba(${projTone[0]}, 0.65)`; g.lineWidth = r * 0.55; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-r * 2.1, 0); g.lineTo(-r * 0.35, 0); g.stroke();
+    g.fillStyle = projTone[2]; g.strokeStyle = "#241727"; g.lineWidth = 2.4;
     g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.fillStyle = "#f0f9ff"; g.beginPath(); g.arc(-r * 0.18, -r * 0.18, r * 0.48, 0, Math.PI * 2); g.fill();
+    g.fillStyle = projTone[1]; g.beginPath(); g.arc(-r * 0.18, -r * 0.18, r * 0.48, 0, Math.PI * 2); g.fill();
     g.restore();
+    if (WI && orbEntry) {
+      drawPx(g, WI, "orb", p.x, p.y, p.w * 0.9, orbEntry.n > 1 ? ((t - p.t0) * 8) % 1 : 0, 0, false, A_FX);
+    }
   }
   // 사방 등장 표시
   for (const mk of S.marks) {

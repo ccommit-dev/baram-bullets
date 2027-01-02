@@ -3577,7 +3577,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (!last) return;
       setSave((prev) => buyAll(prev).next);
       setAutoTrainHit((h) => ({ slot: last, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + n }));
-      setAutoTrainLog((prev) => [`${last === "weapon" ? "무기" : GEAR_PART_DEF[last].label} +${n}회 (-${formatGold(spent)}G)`, ...prev].slice(0, 5));
+      setAutoTrainLog((prev) => [`${last === "weapon" ? "무기" : GEAR_PART_DEF[last].name} +${n}회 (-${formatGold(spent)}G)`, ...prev].slice(0, 5));
     }, 300);
     return () => window.clearInterval(id);
   }, [autoTrain]);

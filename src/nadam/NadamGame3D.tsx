@@ -700,13 +700,13 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
                   : <p className="nadam-result-text">이 별 보상은 이미 받았습니다{result.stars < 3 ? `. ★${result.stars + 1} 은 ${needs[result.stars]}점` : ""}</p>}
                 {stageNo === maxStage && pioneered <= stageNo
                   ? <button type="button" className="nadam-btn is-main" onClick={onBack}>다음 지역으로</button>
-                  : <button type="button" className="nadam-btn is-main" onClick={start}>다시 쏘기</button>}
+                  : <button type="button" className="nadam-btn is-main" onClick={() => start(practice)}>다시 쏘기</button>}
                 <button type="button" className="nadam-btn" onClick={toPick}>단계 고르기</button>
               </>
             ) : (
               <>
                 <p className="nadam-result-text">{goal - result.total}점 모자랍니다. 몇 번이든 다시 쏠 수 있습니다</p>
-                <button type="button" className="nadam-btn is-main" onClick={start}>다시 쏘기</button>
+                <button type="button" className="nadam-btn is-main" onClick={() => start(practice)}>다시 쏘기</button>
                 <button type="button" className="nadam-btn" onClick={onBack}>사냥터로</button>
               </>
             )}
