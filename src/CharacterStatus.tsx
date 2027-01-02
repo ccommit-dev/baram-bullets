@@ -28,6 +28,7 @@ import {
   idleCapHours,
 } from "./progression/idle";
 import { HUNTING_AREAS, formatGold, huntingArea } from "./titans/model";
+import { charLevelOf } from "./titans/characterLevel";
 import { formatWallet } from "./ui/WalletBar";
 import { CharacterPicker } from "./ui/CharacterPicker";
 import { performRebirth, rebirthGains, rebirthWallStatus, WALL_BOSS_LOSSES } from "./progression/rebirth";
@@ -365,11 +366,19 @@ export function CharacterStatus({
               )}
             </div>
           )}
-          <span>계정 Lv.{progress.level} · 통합 전투력</span>
-          <strong>{loaded && forgeLoaded ? formatPower(summary.combatPower) : "…"}</strong>
-          <small>EXP {levelProgress.current}/{levelProgress.required}</small>
-          {loadFailed && <button type="button" className="character-reload" onClick={() => { setLoadFailed(false); setReloadKey((k) => k + 1); }}>다시 불러오기</button>}
-          <i className="character-exp"><b style={{ width: `${levelProgress.ratio * 100}%` }} /></i>
+          {(() => {
+            const charLv = charLevelOf(progress);
+            const charPct = charLv.need > 0 ? Math.min(100, (charLv.into / charLv.need) * 100) : 100;
+            return (
+              <>
+                <span>캐릭터 Lv.{charLv.level} (계정 Lv.{progress.level}) · 통합 전투력</span>
+                <strong>{loaded && forgeLoaded ? formatPower(summary.combatPower) : "…"}</strong>
+                <small>캐릭터 EXP {charLv.into}/{charLv.need} · 계정 {levelProgress.current}/{levelProgress.required}</small>
+                {loadFailed && <button type="button" className="character-reload" onClick={() => { setLoadFailed(false); setReloadKey((k) => k + 1); }}>다시 불러오기</button>}
+                <i className="character-exp"><b style={{ width: `${charPct}%` }} /></i>
+              </>
+            );
+          })()}
         </div>
         <div className="character-quick-stats">
           <span><b>{formatGold(progress.sharedCoins)}</b> 은화</span>

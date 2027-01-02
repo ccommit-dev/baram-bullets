@@ -131,6 +131,7 @@ import { ClimbPoster } from "./titans/ClimbPoster";
 import { CLIMB_OPEN_EVENT, afterClimb, canClimbToday, climbClearsToday, climbFace, climbHp, climbReward, climbStage } from "./titans/riftClimb";
 import { UrgentPoster } from "./titans/UrgentPoster";
 import { LADDER, ladderCount, ladderCut, ladderLockLine, ladderOpen, ladderStep, nextLadder, type LadderId } from "./progression/ladder";
+import { paymentEnvironment } from "./payments/environment";
 import { ALLIES_ON, KHAN_ON } from "./progression/contentCut";
 import "./ui/focus.css";   // 2026-11-13 정리 — 다음 목표 한 줄 · 우편함 · 잠긴 탭
 import { trialCeiling, trialDpsMul } from "./titans/trialAlly";
@@ -833,6 +834,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [smithyFocus, setSmithyFocus] = useState<string>("weapon");
   const focusCard = (id: string) => ({ onClick: (e: { target: EventTarget }) => { if (!(e.target as HTMLElement).closest("button")) setSmithyFocus(id); } });
   const [autoTrain, setAutoTrain] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1"; } catch { return false; } });
+  const [autoTrainConfirm, setAutoTrainConfirm] = useState(false);
+  const autoTrainMinGoldRef = useRef<number>(0);
   /** 자동 강화를 한 번이라도 켰나 — 셋째 목표 "자동 강화 켜기"는 켠 적 없는 동안만 나온다(일부러 끈 사람에게 다시 조르지 않는다) */
   const [autoTrainSeen, setAutoTrainSeen] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1" || localStorage.getItem("dodgebullets:auto-train-seen") === "1"; } catch { return false; } });
   const [autoTrainHit, setAutoTrainHit] = useState<{ slot: string; seq: number; count: number } | null>(null);
@@ -3536,12 +3539,13 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     try { localStorage.setItem("dodgebullets:auto-train", autoTrain ? "1" : "0"); if (autoTrain) localStorage.setItem("dodgebullets:auto-train-seen", "1"); } catch { /* 저장 못 해도 이번 실행엔 켜짐 */ }
     if (!autoTrain) return;
     setAutoTrainSeen(true);
-    // 한 틱에 살 수 있는 만큼 산다(2026-12-28 봇 피드백 — 한 틱 한 단계면 보스 보상 뒤 2~3초 골드가 강화값의 몇 배로 쌓여 보였다). 무한 반복을 막는 상한 30
     const buyAll = (s: TitansSave) => {
       let next = s;
       let last: "weapon" | GearPart | null = null;
       let n = 0;
-      for (; n < 30; n += 1) {
+      let budgetHit = false;
+      const minGold = autoTrainMinGoldRef.current;
+      for (; n < 5; n += 1) {
         const options: { slot: "weapon" | GearPart; cost: number }[] = [{ slot: "weapon", cost: equipmentTrainingCost("weapon", next.equipmentTraining.weaponMastery) }];
         for (const part of GEAR_PARTS) {
           const lv = next.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
@@ -3551,36 +3555,35 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         }
         const pick = options.filter((o) => o.cost <= next.gold).sort((a, b) => a.cost - b.cost)[0];
         if (!pick) break;
+        if (minGold > 0 && next.gold - pick.cost < minGold) {
+          budgetHit = true;
+          break;
+        }
         const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
         next = { ...next, gold: next.gold - pick.cost, equipmentTraining: { ...next.equipmentTraining, [key]: (next.equipmentTraining[key] ?? 0) + 1 } };
         last = pick.slot;
       }
-      return { next, last, n };
+      return { next, last, n, budgetHit };
     };
     const id = window.setInterval(() => {
-      const { last, n } = buyAll(saveRef.current);
+      const { last, n, budgetHit } = buyAll(saveRef.current);
+      if (budgetHit) {
+        setAutoTrain(false);
+        flash("자동 강화 골드 상한에 도달해 꺼졌습니다", 2600);
+      }
       if (!last) return;
       setSave((prev) => buyAll(prev).next);
       setAutoTrainHit((h) => ({ slot: last, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + n }));
     }, 300);
     return () => window.clearInterval(id);
   }, [autoTrain]);
-  // 자동 강화 기본 켜짐 (2026-12-28 봇 피드백 "손 놓으면 골드가 쌓이기만 한다") — 둘 중 먼저 오는 때 켠다:
-  //   ① 무기 · 파츠 숙련 합이 처음 오를 때(손으로 첫 강화) ② 손을 놓아 골드가 무기 강화값의 2배에 닿을 때(한 번도 누르지 않은 사람)
-  // 켠 적이 있으면(autoTrainSeen) 고른 것으로 본다 — 끄려면 먼저 켜야 하므로 일부러 끈 사람은 그대로 둔다. 끄는 단추는 사냥터 알약 · 장비 탭에 남는다.
-  // 불러오기(ready) 전 기본값과는 견주지 않는다(옛 저장을 불러온 것을 강화로 보지 않게)
   const masterySum = save.equipmentTraining.weaponMastery + GEAR_PARTS.reduce((a, p) => a + (save.equipmentTraining[`${p}Mastery` as "helmetMastery"] ?? 0), 0);
   const goldPiling = save.gold >= 2 * equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery);
   const masterySumRef = useRef<number | null>(null);
   useEffect(() => {
     if (!ready) return;
-    const prev = masterySumRef.current;
     masterySumRef.current = masterySum;
-    if (prev === null || autoTrain || autoTrainSeen) return;
-    if (masterySum <= prev && !goldPiling) return;
-    setAutoTrain(true);
-    flash("자동 강화가 켜졌습니다. 골드가 모이면 알아서 강화합니다 (끄기: 자동 강화 단추)", 3200);
-  }, [ready, masterySum, goldPiling, autoTrain, autoTrainSeen]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, masterySum]);
   const autoTrainAffordable = save.gold >= equipmentTrainingCost("weapon", save.equipmentTraining.weaponMastery) || GEAR_PARTS.some((part) => {
     const lv = save.equipmentTraining[`${part}Mastery` as "helmetMastery"] ?? 0;
     return gearPartValue(part, lv, character.gearEnhance?.[part] ?? 0) < GEAR_PART_DEF[part].cap && save.gold >= gearTrainingCost(part, lv);
@@ -5400,7 +5403,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   // 성장 서랍 단추 (2026-12-17) — 오른쪽 아이콘 줄 · 옆 보기 탭 줄 · 위에서 보기 하단 메뉴(장비 · 스킬 · 유물)가 같은 함수 · 같은 빨간 점을 쓴다
   // 대장간 허브 — 잠금 없이 연다(STAGE 14 전엔 작업장만 미리 보기). 캠프 대장장이 · 장비창 · 마이페이지 목표 · 안내가 모두 여기로
   // 2027-01-02 "대장간은 강화만" — 탭이 강화 하나만 남아 smithyTab 은 더 없다. 작업장(ForgeGame)은 화면 진입로를 없앴다(로직·세이브는 그대로)
-  const openSmithy = () => { setNavPopup(null); setGrowthOpen(false); setTab("smithy"); };
+  const openSmithy = () => {
+    if (!ladderOpen("forge", huntBest)) { flash(ladderLockLine("forge"), 3000); return; }
+    setNavPopup(null);
+    setGrowthOpen(false);
+    setTab("smithy");
+  };
   const toggleGrowth = (t: "quest" | "sword" | "skills" | "relic") => {
     if (t !== "sword" && !ladderOpen(t, huntBest)) { flash(ladderLockLine(t), 3000); return; }
     setNavPopup(null);
@@ -6022,15 +6030,34 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
             type="button"
             className={`auto-train-toggle ${autoTrain ? "on" : ""} ${autoTrain && !autoTrainAffordable ? "waiting" : ""}`}
             aria-pressed={autoTrain}
-            onClick={() => { setAutoTrain((v) => !v); setAutoTrainHit(null); }}
+            onClick={() => {
+              if (autoTrain) {
+                setAutoTrain(false);
+                setAutoTrainConfirm(false);
+                setAutoTrainHit(null);
+              } else {
+                setAutoTrainConfirm((v) => !v);
+              }
+            }}
           >
             <i aria-hidden="true" />
             <b>자동 강화</b>
-            <small>{autoTrain ? (autoTrainAffordable ? `가장 싼 장비부터 · ${autoTrainHit?.count ?? 0}회` : "골드가 모이면 이어서 강화") : "켜 두면 골드로 알아서 강화"}</small>
+            <small>{autoTrain ? (autoTrainAffordable ? `가장 싼 장비부터 · ${autoTrainHit?.count ?? 0}회` : "골드가 모이면 이어서 강화") : "켜기 전 사용 한도를 고릅니다"}</small>
           </button>
         )}
         {bulkToggle}
         </div>
+        {autoTrainConfirm && !autoTrain && (
+          <div className="auto-train-confirm" role="dialog" aria-label="자동 강화 예산 설정" style={{ display: "grid", gap: "6px", padding: "10px", margin: "8px 0", borderRadius: "10px", background: "rgba(18, 22, 36, 0.94)", border: "1px solid rgba(255, 214, 120, 0.45)" }}>
+            <strong style={{ fontSize: "12px", color: "#ffe29a" }}>자동 강화 전 골드 사용 한도를 고르세요 (현재 {formatGold(save.gold)}G)</strong>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.8); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>20%까지만</button>
+              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.5); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>50%까지만</button>
+              <button type="button" onClick={() => { autoTrainMinGoldRef.current = 0; setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>상한 없음</button>
+              <button type="button" onClick={() => setAutoTrainConfirm(false)}>취소</button>
+            </div>
+          </div>
+        )}
         <b className="smithy-section-title">숙련 강화</b>
         {(
           <>
@@ -7155,6 +7182,11 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         )}
       {/* data-shop-cat — 상점 칸마다 다른 판 배치(2026-12-22 재화 탭: 보석 3열 · 보석으로 사기 2열, ui/deploy1222.css) */}
       <section className="titans-shop" data-shop-cat={tab === "premium" ? premiumCategory : undefined}>
+        {tab === "premium" && paymentEnvironment() === "web" && (
+          <p className="web-demo-badge" role="note" style={{ gridColumn: "1 / -1", margin: "0 0 6px", padding: "6px 10px", borderRadius: "8px", background: "rgba(255, 224, 130, 0.14)", border: "1px solid rgba(255, 224, 130, 0.35)", color: "#ffe58a", fontSize: "11px", fontWeight: 700, textAlign: "center" }}>
+            체험판(웹) · 실제 결제는 앱 출시 후 지원됩니다
+          </p>
+        )}
         {/* 장비 · 스킬 · 유물 서랍도 오른쪽 위 X 로 닫는다 (2026-12-18) — 서랍 판(fixed · 스크롤) 맨 위에 붙어 스크롤해도 남는다(ui/winX.css growth-x) */}
         {!MANAGEMENT_PAGE_COPY[tab] && growthOpen && <CloseX className="growth-x" onClose={() => setGrowthOpen(false)} />}
         {/* 구매 추천 줄은 뺐다(2026-12-18 사용자: "상점에 구매추천 삭제") */}
@@ -7275,6 +7307,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               slots={slots}
               bag={bag}
               onForge={() => openSmithy()}
+            forgeLocked={!ladderOpen("forge", huntBest)}
+            onDodge={() => launchContent("dodge")}
+            dodgeLocked={!ladderOpen("dodge", huntBest)}
               merge={(
                 <GearMergePanel
                   rows={gearBag}
@@ -7432,6 +7467,9 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
               if (r.gold > 0) setSave((prev) => ({ ...prev, gold: prev.gold + r.gold }));
             }}
             onForge={() => openSmithy()}
+            forgeLocked={!ladderOpen("forge", huntBest)}
+            onDodge={() => launchContent("dodge")}
+            dodgeLocked={!ladderOpen("dodge", huntBest)}
             initialSpot={campSpot?.spot}
             initialStep={campSpot?.step}
             initialPick={campSpot?.pick}

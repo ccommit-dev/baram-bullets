@@ -4,12 +4,12 @@
  */
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { assetUrl } from "../asset";
 import type { CharacterProgress } from "../progression/model";
 import { updateCharacterProgress } from "../progression/storage";
 import { byTier, type GachaTier } from "../titans/characterUnlock";
 import { PET_DEFS, PET_TIER, PET_TRAITS, PET_IDS, type PetId } from "../titans/pets";
 import { MOUNT_DEFS, MOUNT_TIER, MOUNT_TRAITS, MOUNT_IDS, mountGoldBonus, mountLevel, type MountId } from "../titans/mounts";
-import { mountAnimStyle } from "../titans/spriteAnim";
 import { PetArt } from "../titans/SpriteArt";
 import type { HuntingAreaDef } from "../titans/model";
 import { PET_GACHA_COST, PET_GACHA_REFUND, MOUNT_GACHA_COST, MOUNT_GACHA_REFUND, applyPetGacha, applyMountGacha, petGachaRate, mountGachaRate, rollPetGacha, rollMountGacha } from "../titans/creatureGacha";
@@ -145,7 +145,7 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
       </div>
       {last && (
         <div key={last.n} className="cr-reveal" data-tier={MOUNT_TIER[last.id]}>
-          <span className="cr-figure"><i style={mountAnimStyle(MOUNT_DEFS[last.id].art, "walk")} /></span>
+          <span className="cr-figure"><img className="mount-gacha-img" src={assetUrl(`titans/mounts/${last.id}.webp`)} alt="" /></span>
           <div><small>{last.dup ? `이미 보유 · 보석 ${MOUNT_GACHA_REFUND} 돌려받음` : "새 탈것!"}</small><b><em className="cr-tier">{MOUNT_TIER[last.id]}</em>{MOUNT_DEFS[last.id].name}</b><span>사냥 골드 +{(mountGoldBonus(last.id, Math.max(1, mountLevel(progress.mounts, last.id))) * 100).toFixed(1)}% · {MOUNT_TRAITS[last.id].join(" · ")}</span></div>
         </div>
       )}
@@ -153,7 +153,7 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
         {byTier(MOUNT_IDS, (id) => MOUNT_TIER[id]).map((id) => (
           <span key={id} data-tier={MOUNT_TIER[id]} className={`${(progress.mounts[id] ?? 0) > 0 ? "owned" : ""} ${last?.id === id ? "hit" : ""}`} data-pull={last?.id === id ? last.n : undefined}>
             <em className="cr-tier">{MOUNT_TIER[id]}</em>
-            <span className="cr-figure"><i style={mountAnimStyle(MOUNT_DEFS[id].art, "walk")} /></span>
+            <span className="cr-figure"><img className="mount-gacha-img" src={assetUrl(`titans/mounts/${id}.webp`)} alt="" /></span>
             <em>{MOUNT_DEFS[id].name}</em>
             <small className="cr-kit">이동 +{Math.round(MOUNT_DEFS[id].move * 100)}%</small>
             <small>{mountGachaRate(id)}%{(progress.mounts[id] ?? 0) > 0 ? " · 보유" : ""}</small>
@@ -179,7 +179,7 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
           <div className="relic-draw-card char-draw-card" data-tier={shown.tier} onClick={(e) => e.stopPropagation()}>
             <CloseX onClose={() => setShown(null)} />
             <b>{shown.dup ? "이미 가진 탈것" : "새 탈것!"}</b>
-            <div className="creature-draw-hero"><span className="cr-figure"><i style={mountAnimStyle(MOUNT_DEFS[shown.id].art, "walk")} /></span></div>
+            <div className="creature-draw-hero"><span className="cr-figure"><img className="mount-gacha-img" src={assetUrl(`titans/mounts/${shown.id}.webp`)} alt="" /></span></div>
             <strong><em className="cr-tier">{shown.tier}</em>{MOUNT_DEFS[shown.id].name}</strong>
             <small>{shown.dup ? `보석 ${MOUNT_GACHA_REFUND}개를 돌려받았습니다` : "펫 탭 › 탈것에서 장착합니다"}</small>
             <button type="button" className="cta" onClick={() => setShown(null)}>확인</button>
@@ -187,7 +187,7 @@ export function MountGacha({ progress, userHash, onChange, onMessage }: CommonPr
         </div>,
         document.body,
       )}
-      <p className="creature-gacha-note">확률은 위 % 그대로입니다. 이미 가진 탈것이 나오면 보석 {MOUNT_GACHA_REFUND}개를 돌려받습니다.</p>
+      <p className="creature-gacha-note">등급별 가중치(R 20 · SR 10 · SSR 5 · SSSR 3 · UR 2 · UUR 1) 합계 100.0% · 이미 가진 탈것이 나오면 보석 {MOUNT_GACHA_REFUND}개를 돌려받습니다.</p>
     </div>
   );
 }

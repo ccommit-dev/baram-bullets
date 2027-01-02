@@ -325,9 +325,21 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     const retMat = new THREE.SpriteMaterial({ map: retTex, depthTest: false, transparent: true });
     disposables.push(retMat);
     const reticle = new THREE.Sprite(retMat);
-    reticle.scale.set(0.42, 0.42, 1);
+    reticle.scale.set(0.52, 0.52, 1);
     reticle.renderOrder = 10;
     scene.add(reticle);
+
+    // 궤적선(2027-01-03) — 당기는 동안 활에서 바람에 휘어 날아갈 예상 지점까지 점선으로 보여 준다
+    const TRAJ_N = 18;
+    const trajPos = new Float32Array(TRAJ_N * 3);
+    const trajGeo = new THREE.BufferGeometry();
+    trajGeo.setAttribute("position", new THREE.BufferAttribute(trajPos, 3));
+    const trajMat = new THREE.PointsMaterial({ color: 0xffe58a, size: 0.09, transparent: true, opacity: 0.85, depthTest: false });
+    disposables.push(trajGeo, trajMat);
+    const trajDots = new THREE.Points(trajGeo, trajMat);
+    trajDots.renderOrder = 9;
+    trajDots.visible = false;
+    scene.add(trajDots);
 
     // 카메라 — 평소: 사수 왼쪽 뒤 위에서 활터를 내려다본다. 누르는 동안: 사수 오른쪽 어깨에서 과녁을 당겨 본다
     const P0 = new THREE.Vector3(2.1, 3.2, 6.6), L0 = new THREE.Vector3(-1.05, 1.1, -dist * 0.36);
@@ -520,11 +532,23 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         hero.position.lerp(aimAt, e);
         hero.scale.multiplyScalar(1 + (k - 1) * e);
       }
-      // 조준점 — 당겨 볼 때만
+      // 조준점 + 궤적선 — 당겨 볼 때만
       const sw = aimSway(stage, t, s.held, growthMul);
-      reticle.position.set(s.aim.x + sw.x, TARGET_Y + s.aim.y + sw.y, -dist + 0.2);
-      retMat.opacity = Math.max(0, e * 1.4 - 0.4);
+      const axNow = s.aim.x + sw.x, ayNow = s.aim.y + sw.y;
+      reticle.position.set(axNow, TARGET_Y + ayNow, -dist + 0.2);
+      retMat.opacity = Math.max(0, e * 1.6 - 0.2);
       reticle.visible = s.playing && retMat.opacity > 0.02;
+      trajDots.visible = s.playing && s.holding && retMat.opacity > 0.05;
+      if (trajDots.visible) {
+        for (let i = 0; i < TRAJ_N; i += 1) {
+          const q = (i + 1) / TRAJ_N;
+          trajPos[i * 3] = arrowX(axNow, wind, q);
+          trajPos[i * 3 + 1] = 1.48 + (TARGET_Y + ayNow - 1.48) * q + Math.sin(Math.PI * q) * 0.16;
+          trajPos[i * 3 + 2] = -0.3 + (-dist + 0.12 + 0.3) * q;
+        }
+        trajGeo.attributes.position.needsUpdate = true;
+        trajMat.opacity = Math.min(0.88, retMat.opacity);
+      }
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
     }

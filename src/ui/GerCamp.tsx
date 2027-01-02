@@ -90,6 +90,9 @@ export function GerCamp(props: {
   onHerdSave: (fn: (h: HerdSave) => HerdSave) => void;
   onRanchReward?: (reward: { gold: number; wool: number; text: string }) => void;
   onForge: () => void;
+  forgeLocked?: boolean;
+  onDodge?: () => void;
+  dodgeLocked?: boolean;
   onWork: () => void;
   /** 목장 일을 끝냈을 때 일하기 10분 보너스가 차 있으면 받아 준다 — 받은 골드(없으면 0) */
   onChoreBonus?: () => number;
@@ -262,6 +265,7 @@ export function GerCamp(props: {
         <div className="pen-care-status">
           <span>🌾 포만감 <b>{Math.round(care.hunger)}%</b></span>
           <span>♥ 기분 <b>{Math.round(care.mood)}%</b></span>
+          <span>✨ 보상 <b>×{(1 + ((care.hunger + care.mood) / 200) * 0.5).toFixed(2)}</b></span>
           <span>🐑 양 <b>{props.herd.ranchSheep}</b></span>
           <span>🧶 양털 <b>{props.herd.wool.toLocaleString()}</b></span>
         </div>
@@ -469,6 +473,11 @@ export function GerCamp(props: {
         <div className="camp-banner-row">
           <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onNextArea(); }}>관문 · {props.gateLabel}</button>
           <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); setStep("map"); }}>정복 지도</button>
+          {props.onDodge && (
+            <button type="button" className="camp-quick-btn" onClick={() => { setSpot(null); props.onDodge?.(); }}>
+              {props.dodgeLocked ? "초원 수비전 (S2)" : "초원 수비전"}
+            </button>
+          )}
         </div>
       </>
     );
@@ -514,6 +523,7 @@ export function GerCamp(props: {
                 )}
                 <span className="camp-plate">
                   {SPOTS[id].name}
+                  {id === "smithy" && props.forgeLocked && <small className="camp-plate-n">S8 해금</small>}
                   {id === "pen" && <small className="camp-plate-n">양 {props.herd.ranchSheep}</small>}
                   {id === "specialMerchant" && <small className="camp-plate-sp on">{spLeft}</small>}
                   {dots[id] && <i className="hub-dot" aria-label="지금 할 수 있음" />}

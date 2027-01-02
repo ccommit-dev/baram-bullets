@@ -744,7 +744,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   const { w: Wd, h: H0, dpr, font, zoom } = size, t = S.t, Hh = S.hero, R = S.rect;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.imageSmoothingEnabled = false;
-  g.fillStyle = "#120c1c"; g.fillRect(0, 0, Wd, H0);
+  g.fillStyle = P.ground || "#26361f"; g.fillRect(0, 0, Wd, H0);
   // 카메라 — 흔들림 · 맞은 순간 배율(주인공 화면 자리를 축으로)
   const shx = S.shake ? (S.rnd() - 0.5) * 2 * S.shake : 0, shy = S.shake ? (S.rnd() - 0.5) * 2 * S.shake : 0;
   const cx = Math.round(S.cam.x - shx), cy = Math.round(S.cam.y - shy), z = 1 + S.punch;
@@ -1525,16 +1525,16 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
   // High-contrast arrow silhouette stays legible even over bright ground and
   // in horizontal flight. Draw independently of the optional sprite atlas.
   for (const p of S.projs) if (p.img === "arrow") {
-    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(36, p.w * 1.3);
+    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), len = Math.max(42, p.w * 1.45);
     g.save(); g.translate(p.x, p.y); g.rotate(ang); g.lineCap = "round"; g.lineJoin = "round";
-    g.strokeStyle = "rgba(35,20,47,.65)"; g.lineWidth = 5;
-    g.beginPath(); g.moveTo(-len * 1.1, 0); g.lineTo(-len * 0.45, 0); g.stroke();
-    g.strokeStyle = "#7feeff"; g.lineWidth = 2; g.stroke();
-    g.strokeStyle = "#241727"; g.lineWidth = 7; g.beginPath(); g.moveTo(-len * 0.55, 0); g.lineTo(len * 0.42, 0); g.stroke();
-    g.strokeStyle = "#ffe8a0"; g.lineWidth = 3; g.stroke();
-    g.fillStyle = "#fff5d5"; g.strokeStyle = "#392332"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(len * 0.57, 0); g.lineTo(len * 0.27, -6); g.lineTo(len * 0.27, 6); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = "#8be7ff"; g.lineWidth = 3; g.beginPath(); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, -5); g.moveTo(-len * 0.35, 0); g.lineTo(-len * 0.52, 5); g.stroke(); g.restore();
+    g.strokeStyle = "rgba(18,12,28,.75)"; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(-len * 1.35, 0); g.lineTo(-len * 0.4, 0); g.stroke();
+    g.strokeStyle = "#7feeff"; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = "#1f1224"; g.lineWidth = 8; g.beginPath(); g.moveTo(-len * 0.58, 0); g.lineTo(len * 0.44, 0); g.stroke();
+    g.strokeStyle = "#fffbeb"; g.lineWidth = 4; g.stroke();
+    g.fillStyle = "#fff7cc"; g.strokeStyle = "#2b1628"; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(len * 0.65, 0); g.lineTo(len * 0.25, -7.5); g.lineTo(len * 0.25, 7.5); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = "#a5f3fc"; g.lineWidth = 3.2; g.beginPath(); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, -6); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, 6); g.stroke(); g.restore();
   }
   // 사방 등장 표시
   for (const mk of S.marks) {

@@ -3121,7 +3121,7 @@ function App() {
         <SaveBackupModal userHash={userHashRef.current} onClose={() => setBackupOpen(false)} />
       )}
       {bootReady && !backupOpen && <PlayCloudChoice userHash={userHashRef.current} />}
-      {storeCta && <StoreCtaCard trigger={storeCta} onClose={() => setStoreCta(null)} />}
+      {storeCta && pioneeredAreaIndex === null && !eventOpen && !backupOpen && <StoreCtaCard trigger={storeCta} onClose={() => setStoreCta(null)} />}
       {settingsToast && <div className="titans-toast settings-copy-toast">{settingsToast}</div>}
       {inAppLandscape && (() => {
         const fm = fullscreenMode();

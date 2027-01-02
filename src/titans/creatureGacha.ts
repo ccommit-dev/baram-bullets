@@ -10,6 +10,21 @@ import { MOUNT_IDS, MOUNT_TIER, mountLevelFromStones, type MountId } from "./mou
 
 const TIER_WEIGHT: Record<GachaTier, number> = { R: 20, SR: 10, SSR: 5, SSSR: 3, UR: 2, UUR: 1 };
 
+function exactPoolRates<T extends string>(ids: readonly T[], tierOf: (id: T) => GachaTier): Record<T, number> {
+  const total = ids.reduce((s, id) => s + TIER_WEIGHT[tierOf(id)], 0);
+  const raw = ids.map((id) => {
+    const exact = (TIER_WEIGHT[tierOf(id)] / total) * 1000;
+    const floor = Math.floor(exact);
+    return { id, floor, rem: exact - floor };
+  });
+  let diff = 1000 - raw.reduce((s, r) => s + r.floor, 0);
+  const byRem = [...raw].sort((a, b) => b.rem - a.rem);
+  for (let i = 0; i < diff; i += 1) byRem[i % byRem.length].floor += 1;
+  return Object.fromEntries(raw.map((r) => [r.id, r.floor / 10])) as Record<T, number>;
+}
+let petRateCache: Record<PetId, number> | null = null;
+let mountRateCache: Record<MountId, number> | null = null;
+
 export const PET_GACHA_COST = 30;
 export const PET_GACHA_REFUND = 10;
 export function rollPetGacha(rand: number = Math.random()): PetId {
@@ -19,8 +34,8 @@ export function rollPetGacha(rand: number = Math.random()): PetId {
   return PET_IDS[PET_IDS.length - 1];
 }
 export function petGachaRate(id: PetId): number {
-  const total = PET_IDS.reduce((s, i) => s + TIER_WEIGHT[PET_TIER[i]], 0);
-  return Math.round((TIER_WEIGHT[PET_TIER[id]] / total) * 1000) / 10;
+  petRateCache ??= exactPoolRates(PET_IDS, (i) => PET_TIER[i]);
+  return petRateCache[id];
 }
 /** 뽑기 한 번을 저장에 적용 — 보석이 모자라면 null. 이미 가진 펫이 나오면 보석만 돌려받는다(레벨은 간식으로 따로 키운다) */
 export function applyPetGacha(current: CharacterProgress, pick: PetId): { next: CharacterProgress; dup: boolean } | null {
@@ -40,8 +55,8 @@ export function rollMountGacha(rand: number = Math.random()): MountId {
   return MOUNT_IDS[MOUNT_IDS.length - 1];
 }
 export function mountGachaRate(id: MountId): number {
-  const total = MOUNT_IDS.reduce((s, i) => s + TIER_WEIGHT[MOUNT_TIER[i]], 0);
-  return Math.round((TIER_WEIGHT[MOUNT_TIER[id]] / total) * 1000) / 10;
+  mountRateCache ??= exactPoolRates(MOUNT_IDS, (i) => MOUNT_TIER[i]);
+  return mountRateCache[id];
 }
 /** 뽑기 한 번을 저장에 적용 — 이미 가진 탈것이 나오면 보석만 돌려받는다. 새 탈것은 가장 키운 탈것만큼 레벨부터(탈것 강화석은 한 값, buyMount와 같은 규칙) */
 export function applyMountGacha(current: CharacterProgress, pick: MountId): { next: CharacterProgress; dup: boolean } | null {
