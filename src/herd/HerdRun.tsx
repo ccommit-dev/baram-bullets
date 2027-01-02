@@ -182,7 +182,7 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
 
   const start = () => {
     runRef.current = H.newRun(H.startFlock(local.ranchLevel), mods);
-    runRef.current.lassoOk = left > 0;   // 보상 런만 길들이기 가능 늑대가 뜬다(결과의 길들이기도 보상 런만)
+    runRef.current.lassoOk = false;   // 길들이기 콘텐츠 삭제(2027-01-02, 사용자: "길들이기는 애매한거같에 콘텐트 삭제") — 포획 가능 늑대를 더 띄우지 않는다
     runnersRef.current = [party.dog, party.aux].filter((m): m is H.PartyMember => !!m).map((m) => ({ m, name: memberName(m), strip: m.legacy ? null : stripOf(m.id) }));
     floats.current = [];
     setResult(null); setTame(null); setTameGot(null); setAmbush(0);
@@ -240,8 +240,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     const next = H.gainLoyalty(H.applyRunReward(local, r, day), went);
     setLocal(next);
     commit((h) => H.gainLoyalty(H.applyRunReward(h, r, day), went), { gold: r.gold, gems: r.gems, flock: R.n });
-    // 달리며 포획한 늑대는 양을 다 잃어도 따라온다 — 아니면 예전 확률대로
-    const enc = !r.rewarded ? null : R.lassoed ? "wolf" : R.n > 0 ? H.rollEncounter(R.lostToWolves > 0, Math.random, local.tameCount === 0) : null;
+    // 길들이기 콘텐츠 삭제(2027-01-02, 사용자: "길들이기는 애매한거같에 콘텐트 삭제") — 따라오는 아기 동물 인카운터를 더 내지 않는다
+    const enc: PetId | null = null;
     setResult({ r, enc, lostWolves: R.lostToWolves, lostWind: R.windLoss, lostFence: R.fenceLoss, lassoed: R.lassoed });
     setPhase("result");
   };
@@ -279,14 +279,6 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     if ((which === "dog" ? party.aux : party.dog)?.id === id) setParty(which === "dog" ? "aux" : "dog", "none");
     setParty(which, id);
     setPhase("party");
-  };
-  const kennelTame = () => {
-    const next = H.spendKennelTame(local, day);
-    const pet = next ? H.rollEncounter(false, Math.random, true) : null;
-    if (!next || !pet) return;
-    setLocal(next);
-    commit((h) => H.spendKennelTame(h, day) ?? h);
-    beginTame(pet);
   };
   const act = (a: H.TameAct) => {
     if (!tame || tame.over) return;
@@ -332,8 +324,6 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
     return () => setHuntBgm("field");
   }, [phase]);
 
-  const encName = result?.enc ? petName(result.enc) : "";
-  const encLv = result?.enc ? myPets[result.enc] ?? 0 : 0;
   const stars = result ? H.runStars(result.r.sheep) : 0;
   const bless = Math.round(H.ranchBlessing(local.ranchSheep) * 100);
   const cards: { id: string; role: H.HerdRole; level: number; legacy?: H.TamedAnimal }[] = [
@@ -368,13 +358,6 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
           </div>
           <p className="herd-hint">좌우로 끌어 몹니다</p>
           {ambush > 0 && <b key={ambush} className="herd-ambush" role="status">늑대 습격!</b>}
-          {hud.lasso > 0 && <p className="herd-hint is-lasso">{hud.lasso === 2 ? "밧줄이 닿습니다. 지금 포획!" : "길들이기 가능 늑대가 가까이 오면 포획합니다"}</p>}
-          {hud.lasso > 0 && (
-            <button type="button" className={`herd-lasso${hud.lasso === 2 ? " is-near" : ""}`} aria-label="늑대 포획" data-herd="lasso"
-              onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); doLasso(); }}>
-              <i aria-hidden="true" />포획
-            </button>
-          )}
         </div>
       )}
       {phase === "party" && (
@@ -414,11 +397,6 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
                 {slotCard("aux", "보조")}
               </div>
               <ul className="herd-stats">{H.herdStatLines(mods).map((s) => <li key={s.k} data-stat={s.k}>{s.label} <b>{s.value}</b></li>)}</ul>
-              {/* 개집 길들이기(2026-12-31 평가: 길들이기를 목동 런 도착 뒤에만 만났다) — 하루 한 번 양털 30 */}
-              <div className="herd-kennel-tame">
-                <button type="button" data-kennel-tame disabled={!H.kennelTameLeft(local, day) || local.wool < H.KENNEL_TAME_WOOL} onClick={kennelTame}><img className="steppe-act-ico" src={assetUrl("ui/steppe-icons/catch.png")} alt="" aria-hidden="true" /> 길들이기 나가기<small>양털 {H.KENNEL_TAME_WOOL}</small></button>
-                <small>{!H.kennelTameLeft(local, day) ? "오늘은 이미 다녀왔습니다. 내일 다시 나갑니다." : local.wool < H.KENNEL_TAME_WOOL ? `양털이 ${(H.KENNEL_TAME_WOOL - local.wool).toLocaleString()} 모자랍니다. 목동 런에서 모읍니다.` : "하루 한 번 아기 동물을 만나 길들입니다."}</small>
-              </div>
               <p className="herd-note">{slot === "dog" ? "목양견 칸에 넣을 펫을 고릅니다." : "보조 칸에 넣을 펫을 고릅니다."} 편성한 펫은 목동 런에서 충성도가 오릅니다.</p>
               <div className="herd-pets">
                 {cards.map((c) => {
@@ -484,15 +462,8 @@ export function HerdRun({ herd, day, killGold, pets, petStages, activePet, activ
               늑대에게 {result.lostWolves}마리, {lookOf(course.id).windName}에 {result.lostWind}마리{result.lostFence > 0 ? `, 울타리에 ${result.lostFence}마리` : ""}를 잃었습니다.
             </p>
           )}
-          {result.enc && (
-            <div className="herd-encounter">
-              <PetFace strip={stripOf(result.enc)} />
-              <p>{result.lassoed ? `밧줄에 걸린 ${encName}의 기운이 ${H.LASSO_WORN} 깎였습니다.` : `${josa(encName, "이/가")} 양 떼를 따라왔습니다.`} {encLv <= 0 ? "붙잡으면 펫이 됩니다." : encLv >= petLevelCap(petStageOf(petStages, result?.enc ?? "")) ? `다 키운 펫이라 붙잡으면 대신 양털을 받습니다(+${H.TAME_MAX_WOOL}).` : `붙잡으면 내 ${encName}의 레벨이 오릅니다.`}</p>
-              <button type="button" className="is-main" onClick={() => beginTame(result.enc!, result.lassoed ? H.LASSO_WORN : 0)}>길들이기</button>
-            </div>
-          )}
           <div className="herd-row">
-            <button type="button" className={result.enc ? "" : "is-main"} onClick={() => setPhase("party")}>다시 달리기</button>
+            <button type="button" className="is-main" onClick={() => setPhase("party")}>다시 달리기</button>
             <button type="button" onClick={onClose}>목장으로</button>
           </div>
         </div>

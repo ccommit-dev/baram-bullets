@@ -5315,7 +5315,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
     // 2026-10-28 스테이지 해금 없음 — 아직 없는 동료 중 골드로 가장 싸게 부를 수 있는 동료(뽑기로도 만난다)
     const nextAlly = HEROES.filter((h) => h.unlockStage < 9999 && save.heroes[h.id] <= 0 && SHOP_ALLY_GEM_COST[h.id] === undefined)
       .sort((a, b) => a.baseCost - b.baseCost)[0];
-    const nextSkill = SKILLS.find((sk) => !save.skillInventory.learned.includes(sk.id));
     const ceiling = stageCeilingFor(character.pioneeredArea);
     const areaName = nextAreaName(character.pioneeredArea);
     const goals: { id: string; label: string; value: string; ratio: number; done: boolean; onClick: () => void; lock?: LadderId; art?: string }[] = [];
@@ -5330,21 +5329,6 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         onClick: () => setTab("heroes"),
         lock: "allies",
         art: allyPortraitPath(nextAlly.id) ?? undefined,
-      });
-    }
-    if (nextSkill) {
-      const spOk = skillPoints >= nextSkill.learnSpCost, cores = save.skillInventory.skillCores, ok = spOk && cores >= nextSkill.learnCoreCost;
-      // 모자란 쪽을 보인다(2026-12-21 플레이 점검) — SP 만 적어 "SP 4/4" 인데도 못 배우는 까닭(스킬 코어)이 안 보였다. 괄호로 묶고 숫자 앞은 NBSP — 좁은 폰에서 "·" 가 줄 끝에 매달렸다
-      goals.push({
-        id: "skill",
-        label: "다음 스킬",
-        value: ok ? `${nextSkill.name} 학습 가능` : !spOk ? `${nextSkill.name} (SP\u00a0${skillPoints}/${nextSkill.learnSpCost})` : `${nextSkill.name} (코어\u00a0${cores}/${nextSkill.learnCoreCost})`,
-        ratio: ok ? 1 : Math.min(skillPoints / nextSkill.learnSpCost, save.skillInventory.skillCores / Math.max(1, nextSkill.learnCoreCost)),
-        done: ok,
-        // 스킬은 성장 옆 칸(growthOpen)으로 연다 — setTab 만 부르면 관리 시트가 없는 탭이라 화면이 다 숨겨졌다(2027-01-02 버그 제보)
-        onClick: () => toggleGrowth("skills"),
-        lock: "skills",
-        art: `__skill:${nextSkill.id}`,
       });
     }
     if (areaName) {
