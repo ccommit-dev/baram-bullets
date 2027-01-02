@@ -836,6 +836,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
   const [autoTrain, setAutoTrain] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1"; } catch { return false; } });
   const [autoTrainConfirm, setAutoTrainConfirm] = useState(false);
   const autoTrainMinGoldRef = useRef<number>(0);
+  const [autoTrainLog, setAutoTrainLog] = useState<string[]>([]);
   /** 자동 강화를 한 번이라도 켰나 — 셋째 목표 "자동 강화 켜기"는 켠 적 없는 동안만 나온다(일부러 끈 사람에게 다시 조르지 않는다) */
   const [autoTrainSeen, setAutoTrainSeen] = useState(() => { try { return localStorage.getItem("dodgebullets:auto-train") === "1" || localStorage.getItem("dodgebullets:auto-train-seen") === "1"; } catch { return false; } });
   const [autoTrainHit, setAutoTrainHit] = useState<{ slot: string; seq: number; count: number } | null>(null);
@@ -3543,6 +3544,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       let next = s;
       let last: "weapon" | GearPart | null = null;
       let n = 0;
+      let spent = 0;
       let budgetHit = false;
       const minGold = autoTrainMinGoldRef.current;
       for (; n < 5; n += 1) {
@@ -3562,11 +3564,12 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
         const key = pick.slot === "weapon" ? "weaponMastery" : (`${pick.slot}Mastery` as "helmetMastery");
         next = { ...next, gold: next.gold - pick.cost, equipmentTraining: { ...next.equipmentTraining, [key]: (next.equipmentTraining[key] ?? 0) + 1 } };
         last = pick.slot;
+        spent += pick.cost;
       }
-      return { next, last, n, budgetHit };
+      return { next, last, n, spent, budgetHit };
     };
     const id = window.setInterval(() => {
-      const { last, n, budgetHit } = buyAll(saveRef.current);
+      const { last, n, spent, budgetHit } = buyAll(saveRef.current);
       if (budgetHit) {
         setAutoTrain(false);
         flash("자동 강화 골드 상한에 도달해 꺼졌습니다", 2600);
@@ -3574,6 +3577,7 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
       if (!last) return;
       setSave((prev) => buyAll(prev).next);
       setAutoTrainHit((h) => ({ slot: last, seq: (h?.seq ?? 0) + 1, count: (h?.count ?? 0) + n }));
+      setAutoTrainLog((prev) => [`${last === "weapon" ? "무기" : GEAR_PART_DEF[last].label} +${n}회 (-${formatGold(spent)}G)`, ...prev].slice(0, 5));
     }, 300);
     return () => window.clearInterval(id);
   }, [autoTrain]);
@@ -6050,11 +6054,16 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
           <div className="auto-train-confirm" role="dialog" aria-label="자동 강화 예산 설정" style={{ display: "grid", gap: "6px", padding: "10px", margin: "8px 0", borderRadius: "10px", background: "rgba(18, 22, 36, 0.94)", border: "1px solid rgba(255, 214, 120, 0.45)" }}>
             <strong style={{ fontSize: "12px", color: "#ffe29a" }}>자동 강화 전 골드 사용 한도를 고르세요 (현재 {formatGold(save.gold)}G)</strong>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.8); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>20%까지만</button>
-              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.5); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>50%까지만</button>
+              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.8); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>20%까지 ({formatGold(Math.floor(save.gold * 0.2))}G)</button>
+              <button type="button" onClick={() => { autoTrainMinGoldRef.current = Math.floor(save.gold * 0.5); setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>50%까지 ({formatGold(Math.floor(save.gold * 0.5))}G)</button>
               <button type="button" onClick={() => { autoTrainMinGoldRef.current = 0; setAutoTrain(true); setAutoTrainConfirm(false); setAutoTrainHit(null); }}>상한 없음</button>
               <button type="button" onClick={() => setAutoTrainConfirm(false)}>취소</button>
             </div>
+          </div>
+        )}
+        {autoTrainLog.length > 0 && (
+          <div className="auto-train-log" aria-label="자동 강화 소모 기록" style={{ display: "flex", flexWrap: "wrap", gap: "6px", margin: "4px 0 8px", fontSize: "11px", color: "#d6e0ff" }}>
+            {autoTrainLog.map((line, i) => <span key={i} style={{ padding: "2px 6px", borderRadius: "6px", background: "rgba(255,255,255,0.08)" }}>{line}</span>)}
           </div>
         )}
         <b className="smithy-section-title">숙련 강화</b>
@@ -8284,8 +8293,8 @@ export function TitansGame({ insets, userHash, forgedWeaponLevel: drumLevel = 0,
                 {/* 올리는 곳 = 아래 메뉴 유물 칸(위에서 보기) · 오른쪽 유물 단추(옆 보기). 아직 안 열렸으면 여는 층을 말한다 — 2026-12-30 라이브 점검 3번: 없는 "유물 탭"을 가리켰다 */}
                 <p className="list-note">{ladderOpen("relic", huntBest)
                   ? `조각 ${RELIC_SHARDS_PER_STAR}개면 ${topView ? "아래 메뉴" : "오른쪽"} 유물에서 ★+1 올립니다. 같은 계열 3개면 세트 효과입니다.`
-                  : `뽑은 조각은 모아 둡니다. STAGE ${ladderStep("relic").stage}에서 ${topView ? "아래 메뉴" : "오른쪽"} 유물이 열리면 ${RELIC_SHARDS_PER_STAR}개마다 ★+1 올립니다.`}</p>
-                {RELIC_BANNERS.map((banner) => {
+                  : `STAGE ${ladderStep("relic").stage}에 유물과 유물 뽑기가 열립니다.`}</p>
+                {ladderOpen("relic", huntBest) && RELIC_BANNERS.map((banner) => {
                   // 들어간 조각 + 남은 조각(2026-10-28 중복 소진) — 남은 조각으로 채울 수 있는 유물은 나오지 않는다
                   const merged = relicMerged(character.relics, character.relicSpare);
                   const rates = relicDrawRates(merged, banner);

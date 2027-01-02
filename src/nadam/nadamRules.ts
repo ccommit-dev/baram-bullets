@@ -157,7 +157,7 @@ export function swayGrowthMul(level: number): number {
 }
 /** 손떨림 — 조준점이 이만큼 흔들린다(화면 조준점 = 손가락 조준 + 이것). held = 시위를 당기고 있은 시간 · growthMul = swayGrowthMul(레벨) */
 export function aimSway(stage: NadamStage, t: number, held = 0, growthMul = 1): { x: number; y: number } {
-  const k = stage.sway * holdFatigue(held) * growthMul;
+  const k = stage.sway * 0.65 * holdFatigue(held) * growthMul;
   return { x: k * Math.sin(1.7 * t) * Math.cos(0.6 * t), y: k * 0.8 * Math.sin(2.3 * t + 0.7) };
 }
 /** shot 번째 화살을 메겼을 때 조준이 가 있는 자리 — 쏠 때마다 활이 흐트러져 다시 겨눠야 한다(판마다 같다 · 씨앗 고정).

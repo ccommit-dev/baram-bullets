@@ -2,8 +2,8 @@ import { assetUrl } from "../asset";
 import { skinHasHero, skinHeroKind, skinTable } from "../skin/skinPack";
 import { HERO_ANIM, heroFrameMs, type HeroAnimMode } from "./spriteAnim";
 
-export const IDLE_SHEET = assetUrl("titans/character/base/hero-idle.png");
-export const ATTACK_SHEET = assetUrl("titans/character/base/hero-attack.png");
+export const IDLE_SHEET = assetUrl("titans/anim/hero/hero-idle.webp");
+export const ATTACK_SHEET = assetUrl("titans/anim/hero/hero-attack.webp");
 
 /** 구매 캐릭터 스킨 — 2판 시트는 Blender 동물 옷(2026-11-19, art-gen/blender/hero_skins.py · lib/suit_kit.py), 1판 PNG 는 옛 팔레트 파생(scripts/make-character-skins.mjs) */
 export const CHARACTER_SKINS = ["default", "obsidian", "dawn", "ember", "frost", "fox", "crimson", "storm", "shadow", "azure", "rose", "jade", "yisunsin", "tokugawa", "eaglehunter", "khanguard", "khatun", "windmage", "hordegen", "moonarcher", "skygeneral", "skyshaman", "herder", "spearling", "wolfscout", "herbshaman", "blackbanner", "stargazer", "caravan", "gwonyul", "qijiguang", "goldarrow", "zhugeliang", "yukimura"] as const;

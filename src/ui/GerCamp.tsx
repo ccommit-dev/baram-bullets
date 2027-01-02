@@ -429,13 +429,13 @@ export function GerCamp(props: {
       );
       return (
         <>
-          {head("개집 · 목양견 & 목장", `양 ${h.ranchSheep}/${cap} · 가호 -${Math.round(ranchBlessing(h.ranchSheep) * 100)}%`)}
+          {head("개집 · 목양견 & 목장", `양 ${h.ranchSheep}/${cap} · 가호 피해 감소 ${Math.round(ranchBlessing(h.ranchSheep) * 100)}%`)}
           <ul className="camp-party">{who(party.dog, "목양견")}{who(party.aux, "보조")}</ul>
           {!maxed && (
             <ul className="camp-ranch-next is-inline" aria-label="목장을 넓히면 오르는 것">
               <li>양 최대 <b>{cap}→{ranchCapacity(next)}</b></li>
               <li>출발 양 <b>{startFlock(h.ranchLevel)}→{startFlock(next)}</b></li>
-              {blessCap(next) > blessCap(h.ranchLevel) && <li>가호 <b>-{blessCap(h.ranchLevel)}→-{blessCap(next)}%</b></li>}
+              {blessCap(next) > blessCap(h.ranchLevel) && <li>가호 <b>{blessCap(h.ranchLevel)}%→{blessCap(next)}%</b></li>}
             </ul>
           )}
           <div className="camp-panel-actions is-two">

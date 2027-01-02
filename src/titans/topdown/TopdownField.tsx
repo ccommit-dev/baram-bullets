@@ -1491,7 +1491,7 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     const A = HX?.fxa;   // 나노바나나 시안 검기 · 폭발 · 장막 · 마법구가 같은 이름을 덮는다(nb-hunter.mjs)
     for (const f of S.fx) if (!f.under && f.kind === "px" && t >= f.t0) drawPx(g, WI, f.f, f.x, f.y, f.w, (t - f.t0) / f.dur, f.rot, f.flip, A);
     for (const p of S.projs) {
-      if (p.img === "arrow") continue;
+      if (p.img === "arrow" || p.img === "orb") continue;
       const e = A?.[p.img] ?? WI.fx[p.img]; if (!e) continue;
       const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
       // 옆으로 긴 그림(화살 · 쿠나이)은 오른쪽을 보고, 나머지(불덩이)는 위를 본다(-y). 구슬은 돌려도 같다
@@ -1535,6 +1535,23 @@ function draw(cv: HTMLCanvasElement, S: Sim, { idx, c3, W: WI, HX, P, props, siz
     g.fillStyle = "#fff7cc"; g.strokeStyle = "#2b1628"; g.lineWidth = 2.4;
     g.beginPath(); g.moveTo(len * 0.65, 0); g.lineTo(len * 0.25, -7.5); g.lineTo(len * 0.25, 7.5); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = "#a5f3fc"; g.lineWidth = 3.2; g.beginPath(); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, -6); g.moveTo(-len * 0.36, 0); g.lineTo(-len * 0.56, 6); g.stroke(); g.restore();
+  }
+  // Staff ranged magic orb (지팡이 원격 마법 구체) — luminous arcane sphere + tail
+  for (const p of S.projs) if (p.img === "orb") {
+    const ang = Math.atan2(p.ty - p.y, p.tx - p.x), r = Math.max(10, p.w * 0.28);
+    g.save(); g.translate(p.x, p.y); g.rotate(ang);
+    const aura = g.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
+    aura.addColorStop(0, "rgba(167, 139, 250, 0.85)");
+    aura.addColorStop(0.5, "rgba(103, 232, 249, 0.45)");
+    aura.addColorStop(1, "rgba(103, 232, 249, 0)");
+    g.fillStyle = aura; g.beginPath(); g.arc(0, 0, r * 1.9, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "rgba(124, 58, 237, 0.7)"; g.lineWidth = r * 0.55; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-r * 2.2, 0); g.lineTo(-r * 0.4, 0); g.stroke();
+    g.strokeStyle = "#a5f3fc"; g.lineWidth = r * 0.24; g.stroke();
+    g.fillStyle = "#c084fc"; g.strokeStyle = "#241727"; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "#f0f9ff"; g.beginPath(); g.arc(-r * 0.18, -r * 0.18, r * 0.48, 0, Math.PI * 2); g.fill();
+    g.restore();
   }
   // 사방 등장 표시
   for (const mk of S.marks) {

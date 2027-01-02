@@ -2266,6 +2266,7 @@ function App() {
                 <button type="button" role="menuitem" className="settings-build" onClick={tapBuildLabel}>
                   <span>초원기사키우기</span><b>{testMode ? "테스트 모드" : `빌드 ${BUILD_LABEL}`}</b>
                 </button>
+                {testMode && (
                 <button
                   type="button"
                   role="menuitem"
@@ -2288,6 +2289,7 @@ function App() {
                   <span>오류 로그 복사</span>
                   <b>{errorLogCount()}건</b>
                 </button>
+                )}
                 {/* 카페 주소가 없는 빌드에선 숨긴다 — "준비 중" 비활성 버튼은 고장 난 메뉴로 보였다 (2026-10-02) */}
                 {COMMUNITY_URL && (
                   <button type="button" role="menuitem" onClick={openCommunity} title="공식 카페 글 열기">

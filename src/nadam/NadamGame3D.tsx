@@ -57,6 +57,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
   const [pioneered] = useState(pioneeredProp);
   const [stageNo, setStageNo] = useState(areaProp);
   const [phase, setPhase] = useState<"pick" | "play" | "result">("pick");
+  const [practice, setPractice] = useState(false);
   // 활 쏘는 중 닫기 취소 경고(2027-01-02, 사용자: "콘텐츠 중간에 취소버튼 클릭시 ... 경고 얼럿") — 확인 없이 바로 나가 이번 판이 날아갔다
   const [confirmBack, setConfirmBack] = useState(false);
   const [hud, setHud] = useState<{ shots: NadamShot[]; total: number; wind: number; ready: boolean }>({ shots: [], total: 0, wind: 0, ready: true });
@@ -90,7 +91,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
     setResult(null);
     setPops([]);
   };
-  const start = () => { sfxUiTap(); resetRound(); S.current.playing = true; setPhase("play"); };
+  const start = (asPractice = false) => { sfxUiTap(); setPractice(asPractice); resetRound(); S.current.playing = true; setPhase("play"); };
   const toPick = () => { S.current.playing = false; setResult(null); setPhase("pick"); };
 
   const pop = (text: string, tone: Pop["tone"], x: number, y: number) => {
@@ -439,10 +440,10 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         window.setTimeout(() => {
           const win = sc.total >= nadamGoal(stage.area);
           const pay = nadamPayout(stage.area, sc.total, S.current.claimed, pioneered > stage.area);
-          if (win && !S.current.reported) { S.current.reported = true; sfxAreaUnlock(); onWin(sc.total, stage.area); }
-          if (!win) sfxBossFail();
+          if (win && !practice && !S.current.reported) { S.current.reported = true; sfxAreaUnlock(); onWin(sc.total, stage.area); }
+          if (!win || practice) sfxBossFail();
           S.current.playing = false;
-          setResult({ win, total: sc.total, stars: pay.stars, gems: win ? pay.gems : 0, materials: win ? pay.materials : 0 });
+          setResult({ win: win && !practice, total: sc.total, stars: pay.stars, gems: win && !practice ? pay.gems : 0, materials: win && !practice ? pay.materials : 0 });
           setPhase("result");
         }, 900);
       }
@@ -614,7 +615,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
       <div className="nadam-field" ref={wrapRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} />
       <header className="nadam-hud" style={{ top: insets.top + 8 }}>
         <CloseX onClose={phase === "play" ? () => setConfirmBack(true) : onBack} />
-        <p className="nadam-title"><img src={ART("ui-crest.webp")} alt="" /><span><small>나담 활쏘기</small><b>{stageNo}단계 · {stage.name}</b></span></p>
+        <p className="nadam-title"><img src={ART("ui-crest.webp")} alt="" /><span><small>{practice ? "연습 모드" : "나담 활쏘기"}</small><b>{stageNo}단계 · {stage.name}</b></span></p>
         {phase !== "pick" && (
           <>
             <div className={`nadam-board${hud.total >= goal ? " is-clear" : ""}`}>
@@ -677,7 +678,10 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
                 </li>
               ))}
             </ul>
-            <button type="button" className="nadam-btn is-main" onClick={start}>도전!</button>
+            <div style={{ display: "flex", gap: "8px", width: "100%" }}>
+              <button type="button" className="nadam-btn" style={{ flex: 1 }} onClick={() => start(true)}>연습 모드</button>
+              <button type="button" className="nadam-btn is-main" style={{ flex: 2 }} onClick={() => start(false)}>도전!</button>
+            </div>
           </div>
         </div>
       )}
@@ -685,7 +689,7 @@ export function NadamGame3D({ area: areaProp, pioneered: pioneeredProp, characte
         <div className="nadam-result" role="dialog" aria-modal="true">
           <div className={`nadam-result-card ${result.win ? "is-win" : "is-lose"}`}>
             <img className="nadam-card-crest" src={ART(result.win ? "ui-medal.webp" : "ui-bullseye.webp")} alt="" />
-            <p className="nadam-result-head">{result.win ? "나담 우승" : "아쉽게 졌습니다"}</p>
+            <p className="nadam-result-head">{practice ? "연습 완료" : result.win ? "나담 우승" : "아쉽게 졌습니다"}</p>
             <p className="nadam-stars is-big">{[1, 2, 3].map((k) => <i key={k} className={k <= result.stars ? "on" : ""}>★</i>)}</p>
             <p className="nadam-result-score">{result.total}점 <small>/ 목표 {goal}점</small></p>
             {result.win ? (

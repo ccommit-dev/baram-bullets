@@ -79,7 +79,7 @@ function getExpeditionHero(mode: "idle" | "walk", weapon?: string): HTMLImageEle
     expeditionKind = kind;
     for (const m of HERO_ANIM ? (["idle", "walk"] as const) : (["idle"] as const)) {
       const img = new Image();
-      img.src = assetUrl(HERO_ANIM ? `titans/anim/hero/hero-${m}${skinHeroKind(m, weapon)}.webp` : "titans/character/base/hero-idle.png");
+      img.src = assetUrl(HERO_ANIM ? `titans/anim/hero/hero-${m}${skinHeroKind(m, weapon)}.webp` : "titans/anim/hero/hero-idle.webp");
       expeditionHero[m] = predecode(img);
     }
   }
